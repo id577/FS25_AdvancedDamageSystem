@@ -22,6 +22,12 @@
 -- Preview cooling multipliers share the live coolant and radiator curves.
 -- An explicit inactive step cools the old parked interval even after a late wake-up.
 -- A plugged-in block heater maintains the stopped engine on the mission clock.
+-- If the generator runs dry, passive cooling resumes within the same step.
+-- Generator fuel and grid energy share the warm-up time to the thermostat.
+-- Mains energy follows the same interval, at full power until the target and
+-- at thermostat duty after the target, through removal of the vehicle.
+-- Energy uses unscaled mission hours.
+-- Tariff crossings split the metering without changing the thermal step.
 -- The outlet saves and restores the vehicle connection. Only the temperature is saved here.
 -- Running-engine catch-up uses nominal main steps to keep the controller stable.
 -- The cooling models share radiator restriction only within one such step.
@@ -1598,9 +1604,17 @@ function M.getEngineBlockHeaterSource(vehicle)
     return heater and heater.source
 end
 
+local function getEngineBlockHeaterHoldKW(config, ambient)
+    return math.clamp((config.TARGET_C - ambient) * config.HOLD_W_PER_DEGREE / 1000, 0, config.HEATING_KW)
+end
+
+local function warmupSeconds(config, current)
+    return (config.TARGET_C - current) / config.DEGREES_PER_GAME_MINUTE * 60
+end
+
 --- Estimate mains demand without advancing the thermal model. At the set
 --- point the thermostat only replaces heat lost to the surrounding air.
-function M.getEngineBlockHeaterLoadKW(vehicle)
+function M.getEngineBlockHeaterLoadKW(vehicle, hours, previous)
     local spec = vehicle.spec_AdvancedDamageSystem
     local config = ADS_Config.ENGINE_BLOCK_HEATER
     if spec == nil or spec.engineBlockHeater == nil or not config.ENABLED or spec.isCranking
@@ -1611,8 +1625,24 @@ function M.getEngineBlockHeaterLoadKW(vehicle)
     if current == nil or current > config.TARGET_C then return 0 end
     local ambient = getThermalAmbient(spec)
     if ambient >= config.TARGET_C then return 0 end
-    if current < config.TARGET_C then return config.HEATING_KW end
-    return math.min(config.HEATING_KW, (config.TARGET_C - ambient) * config.HOLD_W_PER_DEGREE / 1000)
+    local heating = current < config.TARGET_C
+    local load = heating and config.HEATING_KW or getEngineBlockHeaterHoldKW(config, ambient)
+    local heater = spec.engineBlockHeater
+    if hours and hours > 0 and previous and heater.connectedAtMs and previous >= heater.connectedAtMs then
+        -- Fuel may be sampled either side of the parked temperature update.
+        local targetMs = heater.holdAtMs
+        if heating and not targetMs and spec.parkedThermalMs then
+            targetMs = spec.parkedThermalMs + warmupSeconds(config, current) * 1000
+        end
+        if targetMs then
+            local duration = (targetMs - previous) / 3600000
+            if duration >= hours then return load, config.HEATING_KW end
+            local hold = heating and getEngineBlockHeaterHoldKW(config, ambient) or load
+            if duration <= 0 then return load, hold end
+            return load, config.HEATING_KW, duration, config.HEATING_KW - hold
+        end
+    end
+    return load
 end
 
 function M.connectEngineBlockHeater(vehicle, source)
@@ -1625,7 +1655,11 @@ function M.connectEngineBlockHeater(vehicle, source)
     spec.initialThermalReadings = nil
     AdvancedDamageSystem.flushInactiveSimulation(vehicle, true)
     M.flushParked(vehicle)
+    if ADS_DieselGenerator then ADS_DieselGenerator.settlePowerUntil(source, nil, true) end
     spec.engineBlockHeater = {source = source}
+    if source.adsPowerOutlet and source.adsPowerOutlet.generator then
+        spec.engineBlockHeater.connectedAtMs = spec.parkedThermalMs
+    end
     return true
 end
 
@@ -1633,6 +1667,7 @@ function M.disconnectEngineBlockHeater(vehicle, source)
     if source == nil or M.getEngineBlockHeaterSource(vehicle) ~= source or not vehicle.isServer then return false end
     local spec = vehicle.spec_AdvancedDamageSystem
     if not vehicle.isDeleted and not vehicle:getIsADSExcluded() then
+        if ADS_DieselGenerator then ADS_DieselGenerator.settlePowerUntil(source, nil, true) end
         AdvancedDamageSystem.flushInactiveSimulation(vehicle, true)
         M.flushParked(vehicle)
     end
@@ -1679,25 +1714,121 @@ local function exchangeNode(spec, raw, smooth, seconds, airStart, airEnd, tau)
     local current = spec[raw]
     if not current or current < -80 or (spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures[raw]) then return end
     local result = M.exchangeParked(current, airStart, airEnd, seconds, tau)
-    if raw == "rawEngineTemperature" and spec.engineBlockHeater then
-        local cfg = ADS_Config.ENGINE_BLOCK_HEATER
-        if airEnd < cfg.TARGET_C and not spec.engineBlockHeater.source.isDeleted and cfg.ENABLED then
-            -- The configured heating rate already includes standing losses.
-            -- A hot engine coasts to the thermostat set point first.
-            if current > cfg.TARGET_C then
-                result = math.max(result, cfg.TARGET_C)
-            else
-                result = math.min(cfg.TARGET_C, current + seconds / 60 * cfg.DEGREES_PER_GAME_MINUTE)
-            end
-        end
-    end
     spec[raw], spec[smooth] = result, result
 end
 
-local function advanceParkedNodes(vehicle, spec, seconds, airStart, airEnd, separate, mirror)
+local function getAverageEngineBlockHeaterHoldKW(config, airStart, airEnd)
+    local colder, warmer = math.min(airStart, airEnd), math.max(airStart, airEnd)
+    local coldKW = getEngineBlockHeaterHoldKW(config, colder)
+    local warmKW = getEngineBlockHeaterHoldKW(config, warmer)
+    if coldKW == warmKW then return coldKW end
+
+    -- Integrate the linear thermostat duty between its zero and rated limits.
+    local fullDutyAir = config.TARGET_C - config.HEATING_KW / (config.HOLD_W_PER_DEGREE / 1000)
+    local fullDutySpan = math.max(fullDutyAir - colder, 0)
+    local rampSpan = math.min(warmer, config.TARGET_C) - math.max(colder, fullDutyAir)
+    return (fullDutySpan * coldKW + rampSpan * (coldKW + warmKW) * 0.5) / (warmer - colder)
+end
+
+local function meterEngineBlockHeater(vehicle, config, current, passive, seconds, airStart, airEnd, tau, startMs)
+    -- A long step can finish in warm air after drawing power earlier.
+    -- Clip metering at that crossing without changing the temperature model.
+    if airEnd >= config.TARGET_C then
+        if airStart >= config.TARGET_C then return end
+        seconds = seconds * (config.TARGET_C - airStart) / (airEnd - airStart)
+        airEnd = config.TARGET_C
+        passive = M.exchangeParked(current, airStart, airEnd, seconds, tau)
+    end
+    local heatingSeconds, holdStart = 0, 0
+    if current < config.TARGET_C then
+        heatingSeconds = math.min(seconds, warmupSeconds(config, current))
+        holdStart = heatingSeconds
+    elseif current > config.TARGET_C then
+        if passive >= config.TARGET_C then return end
+        -- Find when the existing passive model first reaches the thermostat.
+        -- Only this coasting phase uses the parked speed multiplier.
+        local low, high = 0, seconds
+        for _ = 1, 32 do
+            local elapsed = (low + high) * 0.5
+            local air = airStart + (airEnd - airStart) * (elapsed / seconds)
+            if M.exchangeParked(current, airStart, air, elapsed, tau) > config.TARGET_C then
+                low = elapsed
+            else
+                high = elapsed
+            end
+        end
+        holdStart = high
+    end
+
+    local meter = ADS_Electricity
+    local endMs = startMs + seconds * 1000
+    local start = startMs
+    while start < endMs do
+        local boundary = meter.nextBoundary and meter.nextBoundary(start) or endMs
+        local finish = math.min(boundary, endMs)
+        local from = (start - startMs) / 1000
+        local to = finish == endMs and seconds or (finish - startMs) / 1000
+        local energy = math.max(0, math.min(heatingSeconds, to) - from) * config.HEATING_KW
+        local holdFrom = math.max(from, holdStart)
+        if holdFrom < to then
+            local holdAir = airStart + (airEnd - airStart) * (holdFrom / seconds)
+            local finalAir = finish == endMs and airEnd or airStart + (airEnd - airStart) * (to / seconds)
+            energy = energy + (to - holdFrom) * getAverageEngineBlockHeaterHoldKW(config, holdAir, finalAir)
+        end
+        if energy > 0 then meter.addEnergy(vehicle, energy / 3600, start, finish) end
+        start = finish
+    end
+end
+
+local function exchangeParkedEngine(vehicle, spec, seconds, airStart, airEnd, tau, meterFromMs)
+    local current = spec.rawEngineTemperature
+    if not current or current < -80 or (spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures.rawEngineTemperature) then
+        return
+    end
+
+    local heater = spec.engineBlockHeater
+    local config = ADS_Config.ENGINE_BLOCK_HEATER
+    local powered = heater and not heater.source.isDeleted and config.ENABLED
+    local remaining, finalAir = 0, airEnd
+    if powered and ADS_DieselGenerator and spec.parkedThermalMs and not spec.roomProbe then
+        local now = spec.parkedThermalMs
+        -- The parked clock already points at the end of this step. Keep
+        -- the crossing for the generator until its fuel reading catches up.
+        if heater.connectedAtMs and current < config.TARGET_C then
+            heater.holdAtMs = now + (warmupSeconds(config, current) - seconds) * 1000
+        end
+        local untilMs = ADS_DieselGenerator.settlePowerUntil(heater.source, now)
+        if untilMs < now then
+            remaining = math.min(seconds, (now - untilMs) / 1000)
+            airEnd = airEnd + (airStart - airEnd) * (remaining / seconds)
+            seconds = seconds - remaining
+        end
+    end
+    local passive = M.exchangeParked(current, airStart, airEnd, seconds, tau)
+    local result = passive
+    if powered and seconds > 0 then
+        if airEnd < config.TARGET_C then
+            -- The configured heating rate already includes standing losses.
+            -- A hot engine coasts to the thermostat set point first.
+            if current > config.TARGET_C then
+                result = math.max(result, config.TARGET_C)
+            else
+                result = math.min(config.TARGET_C, current + seconds / 60 * config.DEGREES_PER_GAME_MINUTE)
+            end
+        end
+        if meterFromMs and not spec.isCranking then
+            meterEngineBlockHeater(vehicle, config, current, passive, seconds, airStart, airEnd, tau, meterFromMs)
+        end
+    end
+    if remaining > 0 then result = M.exchangeParked(result, airEnd, finalAir, remaining, tau) end
+    if heater and result ~= config.TARGET_C then heater.holdAtMs = nil end
+    spec.rawEngineTemperature, spec.engineTemperature = result, result
+end
+
+local function advanceParkedNodes(vehicle, spec, seconds, airStart, airEnd, separate, mirror, meterFromMs)
     local tau = parkedTimeConstants(vehicle, spec, separate)
     if not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
-        exchangeNode(spec, "rawEngineTemperature", "engineTemperature", seconds, airStart, airEnd, tau.engine)
+        exchangeParkedEngine(vehicle, spec, seconds, airStart, airEnd, tau.engine, meterFromMs)
     end
     if mirror then
         if not (spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures.rawTransmissionTemperature) then
@@ -1743,7 +1874,8 @@ local function advanceParked(vehicle, spec, airEnd, separate, mirror, fallbackDt
     local fuelMs, fuelAir = spec.parkedFuelMs, spec.parkedFuelAir
     spec.parkedFuelMs, spec.parkedFuelAir = nil, nil
     if seconds <= 0 then return false end
-    advanceParkedNodes(vehicle, spec, seconds, airStart, airEnd, separate, mirror)
+    local meterFromMs = vehicle.isServer and now and ADS_Electricity and previous
+    advanceParkedNodes(vehicle, spec, seconds, airStart, airEnd, separate, mirror, meterFromMs)
     if spec.fuelState and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
         local fuelSeconds = now and fuelMs and math.max(now - fuelMs, 0) / 1000 or seconds
         ADS_VehicleState.advanceParkedFuelTemperature(vehicle, fuelSeconds, fuelAir or airStart, airEnd)
@@ -1762,7 +1894,8 @@ function M.flushParked(vehicle, resolvingRoom)
         or spec.parkedThermalMs == missionTimeMs() then return end
     if not resolvingRoom then spec.initialThermalReadings = nil end
     local mirror = AdvancedDamageSystem.hasCVTTransmission(vehicle) and AdvancedDamageSystem.hasCVTAddon(vehicle)
-    if advanceParked(vehicle, spec, getThermalAmbient(spec), spec.rawHydraulicOilTemperature ~= nil, mirror, 0) then
+    if advanceParked(vehicle, spec, getThermalAmbient(spec), spec.rawHydraulicOilTemperature ~= nil, mirror, 0)
+        and not vehicle.isDeleting then
         M.markDirty(vehicle)
     end
 end

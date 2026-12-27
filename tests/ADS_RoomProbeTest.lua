@@ -217,10 +217,49 @@ assert(not contains(lines, "gap"), "sub-step slit must still be detected from an
 anim.time = 0
 waitFor("closed")
 light.time = 0.4
+local beforeLight = calls
 step(200)
-waitFor("closed")
+step(200)
+draw()
+assert(calls == beforeLight and contains(hud, "ads_room_closed"), "a lamp is not a gate")
 
+-- A custom gate may have a kinematic collision body outside its animation
+-- hierarchy. Verify that collision instead of discarding unknown animations.
 feetU, feetV = 3, 24
+local gateParts = anim.parts
+anim.parts = {}
+cmd()
+waitFor("closed")
+light.time = 0.8
+beforeLight = calls
+for i = 1, 10 do
+    step(200)
+    draw()
+    assert(contains(hud, "ads_room_closed"), "checking unassigned bodies preserves the enclosure")
+end
+assert(calls > beforeLight and calls - beforeLight < 50)
+anim.time = 1
+waitFor("open")
+anim.time = 0
+waitFor("closed")
+anim.parts = gateParts
+
+-- A door closes between two rays of the very first scan. Earlier misses
+-- must be revisited even though later hits identify the animation.
+do
+    anim.time = 1
+    local site = ADS_RoomProbe.createSite(world(3, 0, 24))
+    for i = 1, 200 do
+        ADS_RoomProbe.updateSite(site, 16, true)
+        if #site.checks > 0 then break end
+    end
+    assert(site.status == "scanning" and #site.checks > 0)
+    anim.time = 0
+    ADS_RoomProbe.updateSite(site, cfg.ANIMATION_INTERVAL_MS, false)
+    for i = 1, 300 do ADS_RoomProbe.updateSite(site, 16, true) end
+    assert(site.status == "closed", "first-scan door motion left a stale gap")
+end
+
 gateMissing, foreign = true, true
 cmd()
 waitFor("open")
@@ -305,6 +344,19 @@ waitFor("closed")
 assert(contains(hud, "50.0 × 19.8"), "side partition must not split the main hall")
 
 -- A fresh probe must resolve a connection even when the leaf is already absent.
+do
+    -- In an unmarked building, the open partition is inside the initial
+    -- footprint. Closing it must shorten the hall even if no outer ray changes.
+    local masks = shed.spec_indoorAreas
+    shed.spec_indoorAreas, bayGate.time, feetU = nil, 1, 14
+    cmd()
+    waitFor("open")
+    assert(contains(hud, "50.0 × 26.0"))
+    bayGate.time = 0
+    waitFor("closed")
+    assert(contains(hud, "50.0 × 19.8"))
+    shed.spec_indoorAreas, feetU = masks, 39
+end
 bayGate.time = 1
 cmd()
 waitFor("closed")
@@ -893,12 +945,12 @@ do
         local xml = {}
         function xml:setValue(k,v) self[k]=v end
         function xml:getValue(k,default) if self[k] ~= nil then return self[k] end return default end
-        local function appliance(node, v, power, key)
+        local function appliance(node, v, power, key, portable)
             roots[node] = {u=8, v=v}
             local p = {isServer=true, rootNode=node, xmlFile=xml, getNextDirtyFlag=function() return 1 end,
                 raiseDirtyFlags=function() end}
             xml["placeable.roomHeater#powerKW"] = power
-            wall.onLoad(p)
+            if portable then wall.init(p, "placeable.roomHeater", true) else wall.onLoad(p) end
             if key then wall.loadFromXMLFile(p,xml,key,false) end
             wall.onFinalizePlacement(p)
             return p
@@ -910,6 +962,57 @@ do
                 if source and source.zone and source.site.status == "closed" and not source.site.savedBays then return source end
             end
             error("wall heater did not settle")
+        end
+        do
+            -- A continuously moving lift must not block initial discovery,
+            -- hide a door that started open, or pause a later heat interval.
+            anim.time = 1
+            local unit = appliance(138, 0, 15)
+            wall.setEnabled(unit, true)
+            local function tick(gameMs)
+                light.time = (light.time + 0.07) % 1
+                step(200, gameMs or 0)
+                return unit.adsWallHeater.source.site
+            end
+            local function awaitGate(status)
+                for i = 1, 260 do
+                    local site = tick()
+                    if site.status == status then return site end
+                end
+                error("lift blocked the gate scan: " .. status)
+            end
+            local site = awaitGate("open")
+            local state = unit.adsWallHeater
+            local zone = state.source.zone
+            assert(zone.ventilated)
+            local revision, rays = state.snapshot.revision, calls
+            assert(heating.getStorageTemperature(zone.x, zone.y + 1, zone.z) == zone.temperature)
+            assert(heating.getStorageTemperature(zone.x, zone.y + 50, zone.z) == nil)
+            assert(heating.getStorageTemperature(zone.x + 500, zone.y + 1, zone.z) == nil)
+            assert(calls == rays, "a battery lookup must not cast rays")
+            for i = 1, 30 do step(200, 0) end
+            assert(calls > rays and not site.checkIndex and site.status == "open")
+            assert(state.snapshot.revision == revision, "checking unchanged gaps must not republish the layout")
+            anim.time = 0
+            awaitGate("closed")
+            assert(not zone.ventilated and state.source.zone == zone)
+            revision, rays = state.snapshot.revision, calls
+            local start = zone.temperature
+            for i = 1, 100 do
+                tick(20000)
+                assert(site.status == "closed" and zone.output > 0 and state.working)
+            end
+            assert(zone.temperature > start and calls == rays and state.snapshot.revision == revision,
+                "unrelated motion must not interrupt heating or trigger periodic scans")
+            anim.time = 0.5
+            assert(tick().status == "moving", "a confirmed gate still invalidates the room immediately")
+            anim.time = 1
+            awaitGate("open")
+            assert(zone.ventilated)
+            anim.time = 0
+            awaitGate("closed")
+            wall.onDelete(unit)
+            listener:deleteMap()
         end
         do
             -- Demolish the shed, leave the unit in the open, then rebuild.
@@ -959,6 +1062,69 @@ do
             assert(zone.loss == loss and calls == rays, "changing loss reuses the measured room")
             wall.onDelete(unit)
             roots[1], roots[2] = nil, nil
+            listener:deleteMap()
+        end
+        do
+            -- The first heater already seeded a closed wing. A second
+            -- heater in the measured hall joins while that scan is pending.
+            local function saved(key, index, v, air)
+                local path = string.format("%s.bay(%d)", key, index)
+                xml[path.."#x"], xml[path.."#y"], xml[path.."#z"] = world(8, 0, v)
+                xml[path.."#temperature"] = air
+            end
+            saved("wing", 0, 14, 7)
+            saved("hall", 0, 2, 16)
+            saved("hall", 1, 14.001, -4) -- rounded duplicate of the seeded wing
+            local first = appliance(141, 0, 3, "wing")
+            local site
+            for i = 1, 200 do
+                step(16, 0)
+                local source = first.adsWallHeater.source
+                site = source and source.site
+                if site and site.savedBays and site.savedBays[1].seeded then break end
+            end
+            assert(site and site.savedBays and site.savedBays[1].seeded and site.status == "scanning")
+            local seed = site.savedBays[1]
+            local second = appliance(142, 0, 15, "hall")
+            step(16, 0)
+            assert(second.adsWallHeater.source.site == site)
+            assert(#site.savedBays == 1 and site.savedBays[1] == seed and not second.adsWallHeater.savedBays)
+            wall.saveToXMLFile(first, xml, "midScan")
+            assert(xml["midScan.bay(0)#temperature"] == 16 and xml["midScan.bay(1)#temperature"] == 7
+                and not xml["midScan.bay(2)#temperature"], "save one reading per room during restoration")
+            local hall = settle(second).zone
+            local _, wing = heating.findSite(world(8, 0, 14))
+            assert(wing and wing.zone.temperature == 7, "second heater lost the pending wing temperature")
+            assert(hall.temperature == 16 and hall.loadedAir == 16)
+            wall.onDelete(first)
+            wall.onDelete(second)
+            listener:deleteMap()
+
+            local reloaded = appliance(141, 0, 3, "midScan")
+            local a = settle(reloaded)
+            local _, b = heating.findSite(world(8, 0, 14))
+            assert(a.zone.temperature == 16 and b.zone.temperature == 7)
+            step(1000, 60000)
+            local ta, tb = a.zone.temperature, b.zone.temperature
+            assert(ta ~= 16 and tb ~= 7)
+            saved("late", 0, 3, -2)
+            saved("late", 1, 15, -3)
+            local late = appliance(142, 0, 15, "late")
+            settle(late)
+            assert(a.zone.temperature == ta and b.zone.temperature == tb,
+                "late records in the same measured rooms must not rewind the simulation")
+            -- More distinct anchors than the building can hold. The two
+            -- measured zones and all pending records share one save limit.
+            for i = 0, cfg.MAX_ROOMS - 1 do saved("overflow", i, 40 + i, i) end
+            local extra = appliance(143, 0, 3, "overflow")
+            wall.update(16) -- inspect the merge before the scanner rejects the first out-of-bounds point
+            assert(#a.site.savedBays == cfg.MAX_ROOMS - 2)
+            wall.saveToXMLFile(reloaded, xml, "bounded")
+            assert(xml["bounded.bay(" .. (cfg.MAX_ROOMS - 1) .. ")#temperature"] ~= nil
+                and xml["bounded.bay(" .. cfg.MAX_ROOMS .. ")#temperature"] == nil)
+            wall.onDelete(extra)
+            wall.onDelete(late)
+            wall.onDelete(reloaded)
             listener:deleteMap()
         end
         local small = appliance(131, 0, 3)
@@ -1060,6 +1226,83 @@ do
         wall.onDelete(small)
         wall.onDelete(large)
         listener:deleteMap()
+        -- Nearby meter, restored sockets and room scan can all start before
+        -- the first distributed pass. Keep the vehicle clocks independent.
+        do
+            local unit = appliance(131, 0, 3, "w03")
+            local oldTime = g_time
+            g_time = 100
+            dofile("scripts/core/ADS_Electricity.lua")
+            dofile("scripts/items/ADS_PowerOutlet.lua")
+            local grid = ADS_Electricity
+            grid.startMission()
+            unit.getOwnerFarmId = function() return 1 end
+            assert(grid.connect(unit))
+            ADS_VehicleProfile = {hasEngineBlockHeater = function() return true end}
+            AdvancedDamageSystem.flushInactiveSimulation = function() end
+            ADS_ServicePoints.getHeaterSocketOffset = ADS_ServicePoints.getEngineOffset
+            local vehicles = {}
+            g_currentMission.vehicleSystem.getVehicleByUniqueId = function(_, id) return vehicles[id] end
+            local function plugged(node, u, farm)
+                local vehicle, spec = thermalTractor(node, u, 2)
+                vehicles[node] = vehicle
+                vehicle.getIsADSExcluded = function() return false end
+                vehicle.getLastSpeed = function() return 0 end
+                spec.rawEngineTemperature, spec.engineTemperature = 40, 40
+                ADS_Thermal.resetParkedClock(vehicle)
+                local socket = {isServer = true, rootNode = node, getOwnerFarmId = function() return farm end,
+                    raiseDirtyFlags = function() end, adsPowerOutlet = {node = node, savedVehicleId = node}}
+                ADS_PowerOutlet.onFinalizePlacement(socket)
+                assert(ADS_Thermal.getEngineBlockHeaterSource(vehicle) == socket)
+                return vehicle, spec
+            end
+            local first, s1 = plugged(156, 8, 2)
+            local second, s2 = plugged(157, 8, 2)
+            local distant = plugged(158, 200, 3)
+            heating.updateVehicle(second)
+            s2.adsUpdateSchedule = {slow = false}
+            assert(not s1.pendingRoomLoad and s2.pendingRoomLoad)
+            local start = s1.parkedThermalMs
+            clock.dayTime = clock.dayTime + 16
+            local reading = grid.getFarmReading(2)
+            assert(reading.kw == 0 and reading.kWh == 0 and s1.pendingRoomLoad and s2.pendingRoomLoad)
+            assert(s1.parkedThermalMs == start and s2.parkedThermalMs == start)
+            assert(grid.getFarmReading(3).kWh > 0, "an unrelated outdoor tractor must not wait")
+            local zone = settle(unit).zone
+            heating.updateVehicle(first)
+            heating.updateVehicle(second)
+            assert(s1.heatedRoom == zone and s2.heatedRoom == zone)
+            local hold = ADS_Config.ENGINE_BLOCK_HEATER.HOLD_W_PER_DEGREE / 1000
+            local expected = 2 * (40 - ta) * hold * 16 / 3600000
+            assert(math.abs(grid.getReadings()[2].kWh - expected) < 1e-14, "catch up once in the saved air")
+
+            -- Force an interleaved connection order independently of Lua's hash seed.
+            local originalPairs = pairs
+            local order = {first, unit, second, distant}
+            pairs = function(t)
+                if not (t[first] and t[unit] and t[second] and t[distant]) then return originalPairs(t) end
+                local i = 0
+                return function()
+                    i = i + 1
+                    local consumer = order[i]
+                    return consumer, t[consumer]
+                end
+            end
+            clock.dayTime = clock.dayTime + 16
+            local sampled = grid.getReadings()[2]
+            pairs = originalPairs
+            assert(zone.temperature ~= ta and s1.parkedAir == zone.temperature and s2.parkedAir == zone.temperature)
+            assert(s1.rawTransmissionTemperature == s2.rawTransmissionTemperature)
+            expected = expected + 2 * (40 - (ta + zone.temperature) / 2) * hold * 16 / 3600000
+            assert(math.abs(sampled.kWh - expected) < 1e-14)
+            grid.prepareSave()
+            assert(grid.getReadings()[2].kWh == sampled.kWh, "saving and rereading at the same time must not replay heat")
+            wall.onDelete(unit)
+            listener:deleteMap()
+            g_currentMission.vehicleSystem.getVehicleByUniqueId = nil
+            ADS_ServicePoints.getHeaterSocketOffset, AdvancedDamageSystem.flushInactiveSimulation = nil, nil
+            ADS_PowerOutlet, ADS_VehicleProfile, ADS_Electricity, g_time = nil, nil, nil, oldTime
+        end
         large = appliance(132,13,60,"w60")
         small = appliance(131,0,3,"w03")
         -- The original room air only becomes available after fitting the
@@ -1121,22 +1364,44 @@ do
         assert(wall.setEnabled(large,true))
         b = settle(large)
         assert(b.zone==restored.zone and b.zone.power==60 and #a.site.heat.zones==2)
-        -- Recreate a client with only a replicated two-room snapshot. Its
-        -- local scan begins in the second bay and the clock keeps advancing
-        -- without network traffic while the temperatures are unchanged.
+        -- A remote scan begins in bay two. Delay the first response until
+        -- the next poll. No more replies are needed for the local clock.
         local server = g_server
-        g_server, heating.active, feetV = nil, false, 14
+        g_server, g_client, heating.active, feetV = nil, {}, false, 14
         local remote = small.adsWallHeater.snapshot
         remote.seconds, remote.lastGameMs = 0, ADS_RoomProbe.gameTimeMs()
+        local queries = {}
+        ADS_RoomDiagnosticEvent = {request = function(probe, id)
+            assert(ADS_RoomProbe.getRemoteView(id) == probe)
+            queries[#queries + 1] = id
+            if #queries == 1 then
+                assert(not probe.remoteHeat and heating.findSite(probe.x, probe.y, probe.z) == a.site)
+            elseif #queries == 2 then
+                assert(ADS_RoomProbe.getRemoteView(queries[1]) == probe)
+                ADS_RoomProbe.applyRemote(probe, queries[1], remote)
+                assert(not ADS_RoomProbe.getRemoteView(queries[1]))
+            end
+        end}
         cmd()
         for i = 1, 200 do step(16, 0) end
+        assert(#queries >= 2 and #queries <= 4)
         step(200, 5000)
         draw()
         assert(contains(hud, "00:00:05") and contains(hud, "#2") and contains(hud, "ads_room_limit"))
         info()
         assert(contains(reports, "Heater demand: 63.00 / 63 kW"))
         cmd("off")
-        g_server, heating.active = server, true
+        local count = #queries
+        step(cfg.HEAT.SYNC_MS, 0)
+        assert(#queries == count and not ADS_RoomProbe.getRemoteView(queries[count]))
+        cmd("heater")
+        for i = 1, 200 do step(16, 0) end
+        assert(#queries == count, "virtual heat must not poll the server")
+        cmd()
+        for i = 1, 200 do step(16, 0) end
+        assert(#queries > count and not ADS_RoomProbe.getRemoteView(queries[count]), "ignore replies for a previous scan")
+        cmd("off")
+        g_server, g_client, heating.active, ADS_RoomDiagnosticEvent = server, nil, true, nil
         wall.onDelete(large)
         wall.onDelete(small)
         listener:deleteMap()
@@ -1285,6 +1550,102 @@ do
             listener:deleteMap()
         end
         checkCycles()
+        do
+            local energy, loads, fixedConnections = {}, {}, {}
+            local ownerEnergy
+            ADS_Electricity = {
+                connect = function(unit, outlet)
+                    assert(outlet == nil and not fixedConnections[unit])
+                    fixedConnections[unit] = true
+                end,
+                disconnect = function(unit)
+                    assert(fixedConnections[unit])
+                    fixedConnections[unit] = nil
+                end,
+                setLoad = function(unit, kw) loads[unit] = kw end,
+                addEnergy = function(unit, kWh)
+                    assert(loads[unit] == 0, "staged and constant loads must not overlap")
+                    energy[unit] = (energy[unit] or 0) + kWh
+                end,
+                ownerChanged = function(unit) ownerEnergy = energy[unit] end
+            }
+            local fixed = appliance(133, 0, 15)
+            local mobile = appliance(134, 2, 60, nil, true)
+            assert(fixedConnections[fixed] and not fixedConnections[mobile])
+            wall.activate(fixed)
+            assert(wall.setMode(fixed, 2) and wall.setEnabled(fixed, true))
+            local base = settle(fixed)
+            mobile.adsWallHeater.enabled = true
+            wall.setSupply(mobile, true, false)
+            assert(loads[mobile] == 60, "the portable uses outdoor air while awaiting a room")
+            local unit = settle(mobile)
+            assert(base.stage == unit.stage and loads[mobile] == 0)
+            cmd("show " .. base.id)
+            draw()
+            assert(not next(energy), "the one-hour forecast must not bill any usage")
+            step(1000, 86400000)
+            local fixedEnergy, mobileEnergy = energy[fixed], energy[mobile]
+            assert(fixedEnergy > 0 and fixedEnergy < 24 * 7.5 and math.abs(fixedEnergy * 8 - mobileEnergy) < 1e-8)
+            assert(unit.meterHours == 0, "the energy ledger must not advance the generator cursor")
+            local _, mean = wall.getLoadKW(mobile, 24)
+            assert(math.abs(mean * 24 - mobileEnergy) < 1e-8 and energy[mobile] == mobileEnergy)
+            assert(wall.setMode(mobile, 1) and loads[mobile] == cfg.HEAT.FAN_KW[60])
+            step(1000, 1800000)
+            assert(energy[mobile] == mobileEnergy, "fan operation only draws its constant load")
+            assert(wall.setMode(mobile, 3) and loads[mobile] == 0)
+            unit.zone.temperature = temperature
+            clock.dayTime = clock.dayTime + 60000
+            local beforeOwnerChange = energy[fixed]
+            wall.onOwnerChanged(fixed)
+            assert(ownerEnergy == energy[fixed] and ownerEnergy > beforeOwnerChange)
+            assert(energy[mobile] > mobileEnergy and unit.meterHours == 0)
+            wall.setSupply(mobile, false, false)
+            mobileEnergy = energy[mobile]
+            step(1000, 3600000)
+            assert(energy[mobile] == mobileEnergy and loads[mobile] == 0)
+            wall.onDelete(mobile)
+            wall.onDelete(fixed)
+            assert(not next(fixedConnections))
+            listener:deleteMap()
+            ADS_Electricity = nil
+        end
+        do
+            dofile("scripts/core/ADS_Electricity.lua")
+            local grid = ADS_Electricity
+            local function measureTariffs(intervals)
+                grid.reset()
+                clock.dayTime = 16 * 3600000
+                local stage = {target = 15, power = 15, output = 0, on = true}
+                local zone = {id = 1, temperature = temperature, loss = 0.5, capacity = 1, stages = {stage}}
+                local source = {stage = stage, power = stage.power, meterHours = 0}
+                local owner = {
+                    isServer = true, getOwnerFarmId = function() return 1 end,
+                    adsWallHeater = {enabled = true, mode = 3, power = stage.power, source = source}
+                }
+                local heat = {live = true, outside = temperature, speed = 1, seconds = 0,
+                    lastGameMs = ADS_RoomProbe.gameTimeMs(), zones = {zone}, links = {}, sources = {source}}
+                source.owner, source.site = owner, {heat = heat, status = "closed"}
+                assert(grid.connect(owner))
+                for _, hours in ipairs(intervals) do
+                    step(0, hours * 3600000)
+                    ADS_RoomProbe.flushHeat(source.site)
+                end
+                local reading = grid.getReadings()[1]
+                assert(source.meterHours == 0 and math.abs(reading.kWh - stage.runHours * source.power) < 1e-8)
+                return reading, zone.temperature
+            end
+
+            -- The cold room reaches its target before 21:00. Night usage is
+            -- all cycling, including many cycles skipped by the solver.
+            local slept, sleptTemperature = measureTariffs({16})
+            local stepped, steppedTemperature = measureTariffs({5, 10, 1})
+            assert(math.abs(slept.dayKWh - stepped.dayKWh) < 1e-8
+                and math.abs(slept.nightKWh - stepped.nightKWh) < 1e-8
+                and math.abs(sleptTemperature - steppedTemperature) < 1e-8,
+                "the overnight thermostat cycles belong to the tariff in effect when the stage runs")
+            assert(slept.dayKWh / 6 > slept.nightKWh / 10, "daytime includes the initial full-power warm-up")
+            ADS_Electricity = nil
+        end
         getTerrainHeightAtWorldPos = oldTerrain
     end
 
@@ -1306,7 +1667,7 @@ do
     step(200, 300000)
     assert(not estimated.zone and not s.heatedRoom and zone.output == 0 and zone.temperature < previousTemp)
     assert(not heating.install(x, y, z, 40), "an unresolved shell must not be duplicated while open")
-    local waiting = {isServer=true, rootNode=135, adsWallHeater={power=3, mode=3, target=15, flag=1, layoutFlag=2},
+    local waiting = {isServer=true, rootNode=135, adsWallHeater={power=3, mode=3, target=15, flag=1},
         raiseDirtyFlags=function() end}
     roots[135] = {u=3, v=23}
     local terrain = getTerrainHeightAtWorldPos

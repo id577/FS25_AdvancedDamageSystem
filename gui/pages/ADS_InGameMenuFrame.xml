@@ -325,19 +325,24 @@
                         </ThreePartBitmap>
                     </GuiElement>
 
-                    <!-- Number and value of the open table, on the dark frame. -->
+                    <!-- Grid use is independent of the selected inventory category. -->
                     <GuiElement profile="ads_menuInvTotals" id="invTotals" visible="false">
-                        <Bitmap profile="ads_menuFleetTotalsDivider" id="invTotalsDivider" position="8px 43px"/>
-                        <Text profile="ads_menuFleetTotalsTitle" id="invTotalCount" size="370px 44px"/>
-                        <!-- Hides the zone below, as in the vehicle table. -->
-                        <Button profile="ads_menuFleetDetailsButton" id="invDetailsButton" position="1136px 7px" onClick="onClickInventoryDetails">
-                            <RoundCorner profile="ads_menuFleetButtonBorder" size="190px 30px"/>
-                            <RoundCorner profile="ads_menuFleetButtonSurface" size="188px 28px"/>
-                            <Bitmap profile="ads_menuFleetButtonIcon" id="invDetailsIcon" position="12px 8px" size="14px 14px"/>
-                            <Text profile="ads_menuFleetButtonText" id="invDetailsText" position="32px 1px" size="146px 28px"/>
-                        </Button>
-                        <Text profile="ads_menuFleetTotalsValue" id="invTotalValue" position="1346px 19px" size="190px 18px"/>
-                        <Text profile="ads_menuFleetTotalsNote" position="1346px 6px" size="190px 12px" text="$l10n_ads_fleet_totals_sum"/>
+                        <GuiElement profile="ads_menuFleetPanel" id="invCategoryTotals" size="1550px 44px" visible="false">
+                            <Bitmap profile="ads_menuFleetTotalsDivider" id="invTotalsDivider" position="8px 43px"/>
+                            <Text profile="ads_menuFleetTotalsTitle" id="invTotalCount" size="370px 44px"/>
+                            <Button profile="ads_menuFleetDetailsButton" id="invDetailsButton" position="1136px 7px" onClick="onClickInventoryDetails">
+                                <RoundCorner profile="ads_menuFleetButtonBorder" size="190px 30px"/>
+                                <RoundCorner profile="ads_menuFleetButtonSurface" size="188px 28px"/>
+                                <Bitmap profile="ads_menuFleetButtonIcon" id="invDetailsIcon" position="12px 8px" size="14px 14px"/>
+                                <Text profile="ads_menuFleetButtonText" id="invDetailsText" position="32px 1px" size="146px 28px"/>
+                            </Button>
+                            <Text profile="ads_menuFleetTotalsValue" id="invTotalValue" position="1346px 19px" size="190px 18px"/>
+                            <Text profile="ads_menuFleetTotalsNote" position="1346px 6px" size="190px 12px" text="$l10n_ads_fleet_totals_sum"/>
+                        </GuiElement>
+                        <GuiElement profile="ads_menuFleetPanel" id="invElectricityStatus" position="433px 0px" size="689px 44px" visible="false">
+                            <Bitmap profile="ads_menuFleetWeakIcon" id="invElectricityIcon" position="0px 12px" size="20px 20px"/>
+                            <Text profile="ads_menuFleetText" id="invElectricityText" position="24px 0px" size="665px 44px" textLayoutMode="resize"/>
+                        </GuiElement>
                     </GuiElement>
 
                     <Text profile="ads_menuFleetTableEmpty" size="1550px 414px" id="inventoryEmptyTableText" text="$l10n_ads_ingame_menu_inv_empty_tools" visible="false"/>

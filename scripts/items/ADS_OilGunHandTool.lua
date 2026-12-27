@@ -10,6 +10,8 @@ local M = ADS_OilGunHandTool
 -- "storable" specializations keep it on the trolley's hose; this one adds
 -- pouring the drum's fluid into ADS vehicles (hold the trigger). The rules and
 -- the server transfer live in ADS_OilBarrels (ADS_OilDispenser.lua).
+-- An active vehicle pour refreshes its update stream on join, even at
+-- a constant level during overflow.
 -- Clients smoothly lower the nozzle into a pour pose and add a small pump
 -- pulse while the server reports a pour. The pose is visual only: the trolley,
 -- fluid transfer, saved state and network protocol are unchanged.
@@ -674,6 +676,15 @@ local function getConsumableKeyIndex(key)
     return 0
 end
 
+-- HandTool:postWriteStream runs when a peer has loaded the tool. Keep the
+-- initial stream unchanged and include the pour in the next regular update.
+function M:onWriteStream(streamId, connection)
+    local spec = getSpec(self)
+    if spec.isPouring and spec.pourVehicle ~= nil and not connection:getIsServer() then
+        spec.pourDisplayPending = true
+    end
+end
+
 function M:onWriteUpdateStream(streamId, connection, dirtyMask)
     if connection:getIsServer() then
         return
@@ -908,6 +919,7 @@ function M.registerEventListeners(handToolType)
     SpecializationUtil.registerEventListener(handToolType, "onDelete", M)
     SpecializationUtil.registerEventListener(handToolType, "onUpdate", M)
     SpecializationUtil.registerEventListener(handToolType, "onDraw", M)
+    SpecializationUtil.registerEventListener(handToolType, "onWriteStream", M)
     SpecializationUtil.registerEventListener(handToolType, "onWriteUpdateStream", M)
     SpecializationUtil.registerEventListener(handToolType, "onReadUpdateStream", M)
     SpecializationUtil.registerEventListener(handToolType, "onHeldStart", M)

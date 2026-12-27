@@ -7,8 +7,9 @@
 --
 -- Standard tool boxes and cases take: a 10 l canister, any filter (loose oil, fuel
 -- and hydraulic filters, the air filter), a battery, a small (S) spare parts
--- box, a single grease cartridge, a grease gun, jumper cables and the case
--- tools (impact wrench, ratchet, filter pliers and battery tester). Capacity follows the
+-- box, a single grease cartridge or chain-oil bottle, a grease gun, a lever
+-- oiler, jumper cables and the case tools (impact wrench, ratchet, filter pliers
+-- and battery tester). Capacity follows the
 -- vehicle's consumable size grade (VEHICLE_TOOL_BOX.SLOTS_BY_GRADE); every
 -- slot holds one item.
 --
@@ -58,6 +59,7 @@ M.KIND = {
     BATTERY = "battery",
     PARTS_BOX = "partsBox",
     CARTRIDGE = "cartridge",
+    CHAIN_OIL = "chainOil",
     GREASE_GUN = "greaseGun",
     TOOL = "tool"
 }
@@ -92,6 +94,7 @@ end
 local GREASE_GUN_XML = "objects/greaseGun/greaseGunItem.xml"
 local CARTRIDGE_ICON = "images/icons/service/radial/greaseCartridge.dds"
 local ICON_CONSUMABLES = "images/icons/service/consumables/"
+local CHAIN_OIL_ICON = ICON_CONSUMABLES .. "chainOil.dds"
 local ICON_PART_FALLBACK = "images/icons/workshop/workshop_part_replacement.dds"
 M.BATTERY_TESTER_ICON = "images/icons/workshop/workshop_performance_battery_charge.dds"
 local MOD_DIRECTORY = g_currentModDirectory
@@ -274,6 +277,10 @@ local function isCartridge(item)
     return ADS_Canisters.isGreaseCartridgeItem ~= nil and ADS_Canisters.isGreaseCartridgeItem(item)
 end
 
+local function isChainOilBottle(item)
+    return ADS_Canisters.isChainOilBottle ~= nil and ADS_Canisters.isChainOilBottle(item)
+end
+
 local function isGreaseGun(item)
     local filename = item.configFileName
     return ADS_Canisters.isToolItem(item) and filename ~= nil
@@ -315,6 +322,9 @@ local function classifyItem(item, container)
     if isCartridge(item) then
         return M.KIND.CARTRIDGE
     end
+    if isChainOilBottle(item) then
+        return M.KIND.CHAIN_OIL
+    end
     if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isGrippable(item) then
         local partState = ADS_ConsumablePack.getPartState(item)
         if partState ~= nil and partState.targetId == "airFilter" then
@@ -334,7 +344,7 @@ local function classifyItem(item, container)
 end
 
 -- Kinds a parts-only locker (owner sets PARTS_ONLY) takes: the sellable parts.
-local PART_KINDS = {canister = true, partsBox = true, filter = true, battery = true}
+local PART_KINDS = {canister = true, chainOil = true, partsBox = true, filter = true, battery = true}
 
 --- What kind of tool box item this is, or nil and a FEEDBACK code.
 --- container: where it would go; a locker whose owner sets ACCEPTS_ALL_PART_SIZES
@@ -681,6 +691,9 @@ function M.getItemIcon(item)
     end
     if isCartridge(item) then
         return { icon = iconIfExists(CARTRIDGE_ICON) or ICON_PART_FALLBACK }
+    end
+    if isChainOilBottle(item) then
+        return { icon = iconIfExists(CHAIN_OIL_ICON) or ICON_PART_FALLBACK }
     end
     local caseSlot = ADS_Canisters.getCaseToolSlot(item)
     if caseSlot ~= nil and caseSlot <= #ADS_Canisters.CASE_TOOL_ITEMS then

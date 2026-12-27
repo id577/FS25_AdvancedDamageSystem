@@ -2,6 +2,7 @@
 -- Client -> server: the player starts or stops working on a vehicle (reason:
 -- why the client stopped, M.STOP_REASONS). Server -> client: the session of
 -- that player started (active) or ended (reason for the message).
+-- Session requests and replies bind that vehicle to a particular order.
 -- Steps identify their order, procedure and predicted starting count. Only
 -- refusals need a reply. Resuming a penalty uses the session reply itself.
 ADS_PlayerWorkEvent = {}
@@ -17,12 +18,13 @@ function ADS_PlayerWorkEvent.emptyNew()
     return Event.new(ADS_PlayerWorkEvent_mt)
 end
 
-function ADS_PlayerWorkEvent.new(vehicle, active, reason, progress)
+function ADS_PlayerWorkEvent.new(vehicle, active, reason, progress, orderId)
     local self = ADS_PlayerWorkEvent.emptyNew()
     self.vehicle = vehicle
     self.actionType = ADS_PlayerWorkEvent.ACTION_SESSION
     self.active = active == true
     self.reason = tostring(reason or "")
+    self.orderId = orderId
     self.progress = progress
     self.quality = 0
     return self
@@ -97,7 +99,9 @@ function ADS_PlayerWorkEvent:writeStream(streamId, connection)
         streamWriteBool(streamId, self.active)
     else
         streamWriteBool(streamId, self.active)
-        streamWriteString(streamId, self.reason)
+        -- Qualify the reason in its existing field, including the empty
+        -- reason of a start. The optional penalty payload stays unchanged.
+        streamWriteString(streamId, self.orderId and (self.orderId .. ":" .. self.reason) or self.reason)
         if self.active then
             streamWriteBool(streamId, self.progress ~= nil)
             if self.progress ~= nil then writeProgress(streamId, self.progress, self.actionType) end
@@ -122,6 +126,10 @@ function ADS_PlayerWorkEvent:readStream(streamId, connection)
     else
         self.active = streamReadBool(streamId)
         self.reason = streamReadString(streamId)
+        local orderId, reason = string.match(self.reason, "^(%d+):(.*)$")
+        if orderId ~= nil then
+            self.orderId, self.reason = tonumber(orderId), reason
+        end
         if self.active and streamReadBool(streamId) then
             self.progress = readProgress(streamId, self.actionType)
         end
@@ -156,15 +164,15 @@ function ADS_PlayerWorkEvent:run(connection)
     end
     if not connection:getIsServer() then
         -- Received by the server from a client.
-        ADS_PlayerWorkshop.onSessionRequest(self.vehicle, self.active, self.reason, connection)
+        ADS_PlayerWorkshop.onSessionRequest(self.vehicle, self.active, self.reason, connection, self.orderId)
     else
-        ADS_PlayerWorkshop.onSessionState(self.vehicle, self.active, self.reason, self.progress)
+        ADS_PlayerWorkshop.onSessionState(self.vehicle, self.active, self.reason, self.progress, self.orderId)
     end
 end
 
-function ADS_PlayerWorkEvent.sendToServer(vehicle, start, reason)
+function ADS_PlayerWorkEvent.sendToServer(vehicle, start, reason, orderId)
     if g_client ~= nil then
-        g_client:getServerConnection():sendEvent(ADS_PlayerWorkEvent.new(vehicle, start, reason))
+        g_client:getServerConnection():sendEvent(ADS_PlayerWorkEvent.new(vehicle, start, reason, nil, orderId))
     end
 end
 

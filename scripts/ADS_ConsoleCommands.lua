@@ -6,6 +6,7 @@
 -- ads_fillServiceLog replaces the service log with a generated test history.
 -- ads_blockHeater tests a fitted heater on the host without needing an outlet model.
 -- ads_generatorLoad previews DG7500 demand using existing occupied outlets.
+-- ads_electricity reports grid load, month-to-date energy and cost by tariff, and lifetime kWh.
 -- ads_room install creates a mission-only server heat source. The separate
 -- heater sandbox temporarily changes nearby temperatures in single player.
 -- Read-only reports accept a per-call output function from Test Lab.
@@ -282,6 +283,24 @@ function AdvancedDamageSystem.ConsoleCommands:reverseFan(rawArgs)
         print(string.format("ADS fan dust: %d outlet(s), source=%s | particles=%d | emitting=%s | vehicle=%s | error=%s",
             #emitters, tostring(source), dust ~= nil and #dust.active or 0,
             tostring(dust ~= nil and dust.emitting == true), tostring(vehicle.configFileName), tostring(spec.radiatorFanDustError)))
+    end
+end
+
+function AdvancedDamageSystem.ConsoleCommands:electricity()
+    if g_currentMission == nil or not g_currentMission:getIsServer() then
+        print("ADS: ads_electricity is available to the host only.")
+        return
+    end
+    local readings = ADS_Electricity.getReadings()
+    local ids = {}
+    for id in pairs(readings) do ids[#ids + 1] = id end
+    table.sort(ids)
+    if #ids == 0 then print("ADS: No grid loads or recorded electricity use.") end
+    for _, id in ipairs(ids) do
+        local row = readings[id]
+        print(string.format("ADS: Farm %d | Grid %.4f kW | Month %.6f kWh, cost %.4f"
+            .. " | Day/flat %.6f kWh, cost %.4f | Night %.6f kWh, cost %.4f | Lifetime %.6f kWh",
+            id, row.kw, row.kWh, row.cost, row.dayKWh, row.dayCost, row.nightKWh, row.nightCost, row.lifetimeKWh))
     end
 end
 
@@ -833,6 +852,13 @@ function AdvancedDamageSystem.ConsoleCommands:randomizeConsumables()
 end
 
 
+function AdvancedDamageSystem.ConsoleCommands:previewWelcome()
+    if ADS_Tutorial == nil or not ADS_Tutorial:previewWelcome() then
+        return "Load a game and close other menus before previewing the welcome dialog."
+    end
+    return "Welcome preview only. Changes will be discarded."
+end
+
 function AdvancedDamageSystem.ConsoleCommands:resetVehicle()
     if forwardRemoteCommand(self, "resetVehicle", nil, nil) then
         return
@@ -928,6 +954,42 @@ function AdvancedDamageSystem.ConsoleCommands:harvestInfo()
         tostring(state.isUnloading == true), tostring(capabilities.isADSExcluded == true)))
 end
 
+local function printManualHydraulics(print, vehicle)
+    local hasLinkage = ADS_Compat ~= nil and ADS_Compat.sampleManualLinkage ~= nil
+    local hasTipping = ADS_Compat ~= nil and ADS_Compat.sampleManualTip ~= nil
+    if not hasLinkage and not hasTipping then return end
+
+    -- Read the last pump sample. A zero-dt update cannot register a VTC stroke.
+    local state = ADS_Hydraulic.getState(vehicle)
+    local registered = { JMZ = 0, VTC = 0 }
+    for _, consumer in ipairs(state ~= nil and state.consumers or {}) do
+        local source = consumer.manualSource
+        if registered[source] ~= nil then registered[source] = registered[source] + 1 end
+    end
+
+    local linkage = ADS_Compat_ManualMachineHydraulicsControl
+    local settings = linkage ~= nil and linkage.settings or nil
+    print(string.format("manual hydraulics (last pump sample: %s)", state ~= nil and "available" or "unavailable"))
+    print(string.format("  JMZ | available=%s | linkage enabled=%s | registered hitch strokes=%d",
+        tostring(hasLinkage), hasLinkage and settings ~= nil and tostring(settings.linkageEnabled == true) or "-",
+        registered.JMZ))
+    print(string.format("  VTC | available=%s | registered tipping strokes=%d", tostring(hasTipping), registered.VTC))
+    if not hasTipping then return end
+
+    local function printTipControl(object)
+        local control = object["spec_FS25_VariableTipControl.variableTipControl"]
+        if control == nil or object.isDeleted == true then return false end
+        print(string.format("    %s | manual tipping enabled=%s | active=%s", object:getFullName(),
+            tostring(control.enabled == true), tostring(control.active == true)))
+        return true
+    end
+    local found = printTipControl(vehicle)
+    for _, object in ipairs(vehicle.spec_AdvancedDamageSystem.implementObjects or {}) do
+        if object ~= vehicle and printTipControl(object) then found = true end
+    end
+    if not found then print("    no manual tipping controls on this vehicle or its attachments") end
+end
+
 -- Reads the same attachment snapshot and thermal debug data that drive the
 -- hydraulic heat and wear, so a report shows which command source was active.
 function AdvancedDamageSystem.ConsoleCommands:hydraulicInfo()
@@ -966,6 +1028,7 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicInfo()
     local guard = ADS_Config.VEHICLE_STATE.HYDRAULIC_STROKE_GUARD or {}
     print(string.format("guard: max continuous stroke %.0f s above %.1f km/h",
         (tonumber(guard.MAX_CONTINUOUS_STROKE_MS) or 0) / 1000, tonumber(guard.MIN_SPEED_KMH) or 0))
+    printManualHydraulics(print, vehicle)
 end
 
 -- Sum of the native tyre loads in tonnes, wheels in contact and all wheels.
@@ -1115,6 +1178,18 @@ function AdvancedDamageSystem.ConsoleCommands:shopVehicleKeys(rawArgs, ...)
     print(string.format("ADS shop vehicles: %d rows written to %s", count, path))
 end
 
+local function getHydraulicReportState(vehicle, action)
+    -- A zero-time refresh would consume the motion sample and report no
+    -- manual flow. Only force a new calculation when applying overrides.
+    if action == "info" and ADS_Compat ~= nil
+        and (ADS_Compat.sampleManualLinkage ~= nil or ADS_Compat.sampleManualTip ~= nil) then
+        local state = ADS_Hydraulic.getState(vehicle)
+        if state ~= nil then return state end
+    end
+    ADS_Hydraulic.update(vehicle, 0)
+    return ADS_Hydraulic.getState(vehicle)
+end
+
 function AdvancedDamageSystem.ConsoleCommands:hydraulicSim(rawArgs, ...)
     local print = self.reportLine or print
     local vehicle = self:getTargetVehicle()
@@ -1151,9 +1226,7 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicSim(rawArgs, ...)
         return
     end
 
-    -- Recalculate now so a manual value shows without waiting for the timer.
-    ADS_Hydraulic.update(vehicle, 0)
-    local state = ADS_Hydraulic.getState(vehicle)
+    local state = getHydraulicReportState(vehicle, action)
     if state == nil then
         print("ADS Hydraulic sim: no hydraulic pump on this vehicle, or the simulation is disabled.")
         return
@@ -1258,8 +1331,7 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicAutoThrottle(rawArgs, ...
         return
     end
 
-    ADS_Hydraulic.update(vehicle, 0)
-    local state = ADS_Hydraulic.getState(vehicle)
+    local state = getHydraulicReportState(vehicle, action)
     local at = ADS_Hydraulic.getAutoThrottleState ~= nil and ADS_Hydraulic.getAutoThrottleState(vehicle) or nil
     if state == nil or at == nil then
         print("ADS Hydraulic auto-throttle: no hydraulic pump on this vehicle, or the simulation is disabled.")
@@ -3523,7 +3595,7 @@ function AdvancedDamageSystem.ConsoleCommands:warrantyInfo()
         vehicle:getFullName(),
         tostring(vehicle.age),
         operatingHours,
-        ADS_Workshop.getAbsoluteHours()
+        ADS_Workshop.getCalendarHours()
     ))
     print(string.format(
         "initialized=%s baselineOpHours=%s voided=%s",
@@ -3537,7 +3609,7 @@ function AdvancedDamageSystem.ConsoleCommands:warrantyInfo()
             "factory: active=%s voided=%s expiresAt=%.2f opHoursLimit=%.2f",
             tostring(status.factoryActive),
             tostring(factory.voided),
-            tonumber(factory.expiresAt) or 0,
+            ADS_Warranty.getExpiryCalendarHours(factory) or 0,
             tonumber(factory.opHoursLimit) or 0
         ))
     else
@@ -3567,7 +3639,7 @@ function AdvancedDamageSystem.ConsoleCommands:warrantyInfo()
             tostring(entry.workshop),
             tostring(entry.covered),
             tostring(entry.voided),
-            tostring(entry.expiresAt),
+            tostring(ADS_Warranty.getExpiryCalendarHours(entry)),
             tostring(entry.opHoursLimit),
             tostring(ADS_Components.isPartDefectRevealed(vehicle, componentId)),
             tostring(ADS_Components.isComponentDefective(vehicle, componentId))
@@ -5324,6 +5396,7 @@ addConsoleCommand("ads_setCondition", "Sets resource for all installed component
 addConsoleCommand("ads_aiWorker", "Hired-worker shift rules of the current vehicle: what self-service would do and why the worker would refuse; service applies self-service now. Usage: ads_aiWorker [status|service]", "aiWorker", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_blockHeater", "Host test supply for a fitted engine block heater. Usage: ads_blockHeater [on|off|status]", "blockHeater", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_generatorLoad", "Host preview of connected loads and estimated DG7500 fuel use. No fuel is consumed.", "generatorLoad", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_electricity", "Host grid load, monthly energy and cost by tariff, and lifetime kWh per farm.", "electricity", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_starterTrace", "Logs starter attempts, motor state changes and starter wear of the current vehicle (on), every vehicle (all) or stops (off). Usage: ads_starterTrace [on|all|off]", "starterTrace", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reverseFan","Starts, stops or shows the reversible-fan blow-out of the installed upgrade. Usage: ads_reverseFan [start|stop|status]", "reverseFan", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: ads_setComponentResource [componentId] [0.0-1.0]", "setComponentResource", AdvancedDamageSystem.ConsoleCommands)
@@ -5337,6 +5410,7 @@ addConsoleCommand("ads_contract", "Repair contract of the current vehicle (The C
 addConsoleCommand("ads_randomizeComponents", "Randomizes resource and stress for all installed components.", "randomizeComponents", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeConsumables", "Randomizes all consumable state values.", "randomizeConsumables", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_resetVehicle", "Resets vehicle state.", "resetVehicle", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_previewWelcome", "Previews the first-run dialog without changing settings or vehicles.", "previewWelcome", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reinitializeVehicle", "Generates ownership history and resets the log. Usage: ads_reinitializeVehicle [random|normal|careful|economical|neglected] [seed]", "reinitializeVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_fillServiceLog", "Test tool: replaces the service log of the current or nearest machine with a generated history, adds operating hours, wears components and opens the log. Usage: ads_fillServiceLog [visits 1-40]", "fillServiceLog", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_getDebugVehicleInfo", "Vehicle debug info", "getDebugVehicleInfo", AdvancedDamageSystem.ConsoleCommands)

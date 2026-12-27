@@ -11,13 +11,19 @@
 --  validates requests and stows the cord when either end becomes invalid.
 --  Appliances ask getIsPowered or getPoweredOutlet; an energized charger
 --  also recharges (ADS_MobileCharger.rechargeServer).
+--  A depleted generator can cover only part of the final recharge interval.
+--  A stretched charger cord keeps its last interval's demand until stowed.
+--  Retain the full-charge time for the current connection until the fuel
+--  timer catches up, regardless of which timer runs first.
 --  getLoadKW reads actual use on demand, including the pumps' server
---  requests, the charger's own battery and the heater thermostat. A cord
+--  requests, receiver refills, the charger's own battery and the heater thermostat. A cord
 --  alone consumes nothing.
+--  Grid metering follows both cord ends. Settle the old supply before a
+--  transfer, including partial MC-60 recharge and thermostat intervals.
 --
 --  With "Equipment needs power" off (ELECTRICAL.EQUIPMENT_NEEDS_POWER) every
 --  appliance counts as powered, the cord stays coiled, and one that is out is
---  stowed. Nothing recharges in that mode.
+--  stowed as soon as the server applies the setting. Nothing recharges in that mode.
 --
 --  I3D nodes, found by name: mainsCordStored (coil and plug, hidden while the
 --  plug is out), mainsPlugPoint (in-world point at the cup), mainsCableOutlet
@@ -265,12 +271,48 @@ local function refreshView(vehicle)
     vehicle:raiseActive() -- wakes the display of the charger
 end
 
+-- Absolute mission time avoids applying the last time scale to the whole
+-- interval. Outside a live environment keep the existing timer fallback.
+function M.flushCharge(vehicle, now, fallbackHours)
+    if vehicle[CHARGER_SPEC] == nil then return end
+    local spec = vehicle[SPEC]
+    -- A manual settlement (unplug, transfer or host reading) includes
+    -- pending clamp output. Periodic cord checks leave its own timer alone.
+    if now == nil and fallbackHours == nil then ADS_MobileCharger.flushOutput(vehicle) end
+    local previous = spec.chargeSince
+    now = now or (ADS_RoomProbe and ADS_RoomProbe.gameTimeMs())
+    local outlet = M.getPoweredOutlet(vehicle)
+    local requested = now
+    if outlet and now and previous and now > previous and ADS_DieselGenerator then
+        now = ADS_DieselGenerator.settlePowerUntil(outlet, now)
+    end
+    spec.chargeSince = requested
+    if outlet == nil then return end
+    local hours = now and previous and (now - previous) / 3600000 or fallbackHours
+    if hours and hours > 0 then
+        spec.fullAtMs = ADS_MobileCharger.rechargeServer(vehicle, hours, previous, now) or spec.fullAtMs
+    end
+end
+
 --- Every peer: the plug is with a player, in an outlet, or stowed (both nil).
 --- A client keeps the network ID of an end that has not arrived yet.
 function M.setEnds(vehicle, holder, outlet, pendingId, pendingIsOutlet, pendingSlot, pendingBank)
     local spec = vehicle[SPEC]
     if spec.holder ~= nil and heldCords[spec.holder] == vehicle then heldCords[spec.holder] = nil end
     local previousOutlet = spec.outlet
+    if vehicle.isServer and previousOutlet ~= outlet then
+        if vehicle[CHARGER_SPEC] and ADS_DieselGenerator then
+            if previousOutlet then ADS_DieselGenerator.settlePowerUntil(previousOutlet, nil, true) end
+            if outlet then ADS_DieselGenerator.settlePowerUntil(outlet, nil, true) end
+        end
+        if previousOutlet ~= nil then
+            if vehicle.adsWallHeater then ADS_WallHeater.flushElectricity(vehicle) end
+            M.flushCharge(vehicle)
+            if ADS_Electricity then ADS_Electricity.disconnect(vehicle) end
+        elseif vehicle[CHARGER_SPEC] then
+            ADS_MobileCharger.flushOutput(vehicle)
+        end
+    end
     spec.holder, spec.outlet = holder, outlet
     spec.pendingId, spec.pendingIsOutlet, spec.pendingSlot = pendingId, pendingIsOutlet, pendingSlot
     spec.pendingBank = pendingBank
@@ -279,6 +321,19 @@ function M.setEnds(vehicle, holder, outlet, pendingId, pendingIsOutlet, pendingS
     if previousOutlet ~= outlet then
         if previousOutlet ~= nil then ADS_PowerOutlet.setAppliance(previousOutlet, nil, vehicle) end
         if outlet ~= nil then ADS_PowerOutlet.setAppliance(outlet, vehicle) end
+        if vehicle.isServer then
+            local grid = outlet and ADS_Electricity and ADS_Electricity.connect(vehicle, outlet)
+            if vehicle[CHARGER_SPEC] then
+                spec.chargeSince = outlet and ADS_RoomProbe and ADS_RoomProbe.gameTimeMs()
+                spec.connectedAtMs = spec.chargeSince
+                spec.fullAtMs = nil
+            elseif vehicle.adsWallHeater then
+                if not vehicle.isDeleting and not vehicle.isDeleted then ADS_PortableHeater.refresh(vehicle) end
+            elseif outlet then
+                M.onSupplyRestored(vehicle)
+                if grid then ADS_Electricity.setLoad(vehicle, M.getToolLoadKW(vehicle)) end
+            end
+        end
     end
     if not vehicle.isDeleted and not vehicle.isDeleting then refreshView(vehicle)
     elseif spec.cord ~= nil then
@@ -291,6 +346,15 @@ local function setEndsServer(vehicle, holder, outlet)
     M.setEnds(vehicle, holder, outlet)
     vehicle:raiseDirtyFlags(vehicle[SPEC].dirtyFlag)
     vehicle:raiseActive()
+end
+
+--- Grid intervals have just been settled. Release the endpoints immediately
+--- so a time skip before the next cord check cannot add another grid charge.
+function M.stowAllServer()
+    savedOutlets = {}
+    for vehicle in pairs(activeCords) do
+        if vehicle.isServer then setEndsServer(vehicle, nil, nil) end
+    end
 end
 
 --- The outlet is being removed: the cord goes back on every peer.
@@ -380,27 +444,54 @@ end
 
 --- Server demand at this particular socket. The spawned tool stays with
 --- its original holder even while the player has it in hand.
-function M.getLoadKW(vehicle, outlet, hours)
+function M.getLoadKW(vehicle, outlet, hours, previous)
     local spec = vehicle[SPEC]
     if not vehicle.isServer or spec == nil or outlet == nil or spec.outlet ~= outlet
-        or not M.isPowerRequired() or not ADS_PowerOutlet.getIsPowered(outlet) or not isCordValid(vehicle, spec) then return 0 end
-    if vehicle[CHARGER_SPEC] ~= nil then return ADS_MobileCharger.getMainsLoadKW(vehicle) end
+        or not M.isPowerRequired() or not ADS_PowerOutlet.getIsPowered(outlet) then return 0 end
+    local valid, overstretched = isCordValid(vehicle, spec)
+    if not valid and not (overstretched and hours and hours > 0 and vehicle[CHARGER_SPEC]) then return 0 end
+    if vehicle[CHARGER_SPEC] ~= nil then
+        -- A late plug without a fuel reading has no history for the old
+        -- appliance. Keep the existing sample for that one mixed interval.
+        if previous and spec.connectedAtMs and previous < spec.connectedAtMs then previous = nil end
+        local load, initial, cut, drop = ADS_MobileCharger.getMainsLoadKW(vehicle, hours, previous, spec.chargeSince, spec.fullAtMs)
+        -- setEnds settles the elapsed charge before disconnecting. A stretched
+        -- cord draws nothing now, even when the generator reads it first.
+        if not valid then return 0, initial or load, cut, drop end
+        return load, initial, cut, drop
+    end
     if vehicle.adsWallHeater ~= nil then return ADS_WallHeater.getLoadKW(vehicle, hours) end
+    -- The second tool result is a deadline, not a generator average.
+    return (M.getToolLoadKW(vehicle))
+end
 
+local function getTetheredTool(vehicle)
     local holders = vehicle.spec_handToolHolders
     local holder = holders and holders.handToolHolders and holders.handToolHolders[1]
     local tool = holder and holder:getSpawnedHandTool()
     if tool == nil or tool.isDeleted or tool.isDeleting or tool.spec_tethered == nil
-        or tool.spec_tethered.attachedHolder ~= holder then return 0 end
+        or tool.spec_tethered.attachedHolder ~= holder then return end
+    return tool
+end
 
+function M.onSupplyRestored(vehicle)
+    local tool = getTetheredTool(vehicle)
+    if tool then adsHandTools.startCompressorRefill(tool) end
+end
+
+--- One demand rule for both the generator and the grid's trigger edges.
+function M.getToolLoadKW(vehicle)
+    local tool = getTetheredTool(vehicle)
+    if not tool then return 0 end
     local C = config()
-    if adsHandTools.isCompressorRunning(tool) then return C.COMPRESSOR_KW end
+    local running, refillUntil = adsHandTools.isCompressorRunning(tool)
+    if running then return C.COMPRESSOR_KW, refillUntil end
     local gun = tool[ADS_OilBarrels.GUN_SPEC]
     if gun == nil or not gun.isPouring or gun.pourStationSource or gun.isWastePickup then return 0 end
     if gun.wastePump ~= nil then
         -- Gravity collection and a station sucking from the cart use no cart power.
         if not gun.wasteTaking and g_time < gun.wastePump.expiresAt and ADS_PushCart.getGunCarrier(tool) == vehicle then
-            return C.DRAIN_PUMP_KW
+            return C.DRAIN_PUMP_KW, gun.wastePump.expiresAt
         end
     elseif ADS_OilBarrels.getGunTrolley(tool) == vehicle then
         return C.DISPENSER_KW
@@ -431,7 +522,7 @@ end
 -- saved ID once the mission runs, or leave the cord on its hooks.
 local function restoreConnection(vehicle, saved)
     local spec = vehicle[SPEC]
-    if spec.outlet ~= nil or spec.holder ~= nil then return end
+    if not M.isPowerRequired() or spec.outlet ~= nil or spec.holder ~= nil then return end
     for outlet in pairs(ADS_PowerOutlet.outlets) do
         if ADS_PowerOutlet.getSocketSlot(outlet) == saved.slot
             and ADS_PowerOutlet.getSocketOwner(outlet):getUniqueId() == saved.id then
@@ -453,16 +544,20 @@ function M.update(dt)
         elapsedMs = 0
         return
     end
+    local interval = config().CHECK_INTERVAL_MS
     elapsedMs = elapsedMs + dt
-    if elapsedMs < config().CHECK_INTERVAL_MS then return end
+    if elapsedMs < interval then return end
     local elapsed = elapsedMs
-    elapsedMs = 0
+    local now = ADS_RoomProbe and ADS_RoomProbe.gameTimeMs()
+    -- On the mission clock only the scheduling remainder carries over.
+    -- The fallback accounts for the complete timer interval directly.
+    elapsedMs = now and elapsedMs % interval or 0
 
     if next(savedOutlets) ~= nil and g_currentMission.isMissionStarted then
         for vehicle, saved in pairs(savedOutlets) do restoreConnection(vehicle, saved) end
         savedOutlets = {}
     end
-    local hours = elapsed * (g_currentMission.missionInfo.timeScale or 1) / 3600000
+    local fallbackHours = not now and elapsed * (g_currentMission.missionInfo.timeScale or 1) / 3600000 or nil
     for vehicle in pairs(activeCords) do
         local spec = vehicle[SPEC]
         if not vehicle.isServer then
@@ -471,8 +566,10 @@ function M.update(dt)
             end
         elseif not M.isPowerRequired() or not isCordValid(vehicle, spec) then
             setEndsServer(vehicle, nil, nil)
-        elseif M.getPoweredOutlet(vehicle) ~= nil and ADS_MobileCharger ~= nil then
-            ADS_MobileCharger.rechargeServer(vehicle, hours)
+        elseif vehicle[CHARGER_SPEC] ~= nil then
+            M.flushCharge(vehicle, now, fallbackHours)
+        elseif ADS_Electricity then
+            ADS_Electricity.checkDeadline(vehicle, now)
         end
     end
 end

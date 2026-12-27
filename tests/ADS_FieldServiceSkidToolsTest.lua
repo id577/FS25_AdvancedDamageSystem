@@ -373,6 +373,13 @@ position.motor[1], position.skidLightSwitch[1] = 0, 0.8
 
 -- Complete deployment is replicated as a workshop capability, separately from visual progress.
 do
+    local oldManager, travel = g_animationManager, {}
+    peer[specKey].craneNodes = {Mast = "mast", Boom = "boom", Brace = "brace", Tip = "tip", Hook = "hook",
+        Hoist = "peerHoist", feed = {"feed1", "feed2", "feed3", "feed4"}}
+    g_animationManager = {setPrevShaderParameter = function(_, node, param, value, _, _, _, _, prev)
+        assert(param == "handChainTravel" and prev == "prevHandChainTravel")
+        travel[node] = value
+    end}
     local originalTargeter, previousCharger = player.targeter, ADS_MobileCharger
     ADS_MobileCharger = {updateStationCables = noop}
     assert(Skid.getWorkshopStations()[station] and Skid.isWorkshopActive(station) and Skid.isWorkshopActive(peer),
@@ -410,6 +417,7 @@ do
 
     local half = ADS_Config.FIELD_SERVICE_SKID.CRANE_DURATION_MS / 2
     Skid.onUpdate(station, half)
+    assert(next(travel) == nil, "the loop stays idle until the hoist appears")
     assert(station[specKey].craneProgress == 0.5 and not Skid.isWorkshopCraneReady(station))
     assert(rotations.skidCraneMast == math.pi * 0.5 and rotations.skidCraneBoom < 0
         and not lampVisibility.skidCraneHoist, "mast clears the tray before the boom opens")
@@ -418,6 +426,7 @@ do
     assert(peer[specKey].craneProgress == 0.5 and not Skid.isWorkshopCraneReady(peer) and #wire == 0,
         "joining during deployment receives the current pose and crane availability")
     Skid.onUpdate(peer, half)
+    assert(math.abs(travel.peerHoist - 0.640) < 1e-6, "a joining client derives hand chain travel from the replicated pose")
     assert(peer[specKey].craneProgress == 1 and not Skid.isWorkshopCraneReady(peer), "client animation cannot unlock the crane")
 
     local clientConnection = {getIsServer = function() return false end}
@@ -427,10 +436,22 @@ do
         Skid.onReadUpdateStream(peer, 1, 0, serverConnection)
         assert(#wire == 0, "crane update has symmetric read and write order")
     end
-    Skid.onUpdate(station, half)
+    -- Sample the same hook height while paying out and winding in. Only the
+    -- lowest independent run has emerged at this point, above the hook run.
+    local function checkChainFeed()
+        assert(scales.skidCraneChains == nil and lampVisibility.skidCraneHoist)
+        assert(math.abs(travel.skidCraneHoist - 0.2025) < 1e-6, "reversing returns the loop to the same phase")
+        assert(math.abs(translations.skidCraneHook[2] + 0.434) < 1e-6)
+        assert(translations.skidCraneFeed1[2] == 0 and translations.skidCraneFeed2[2] == 0
+            and translations.skidCraneFeed3[2] == 0 and math.abs(translations.skidCraneFeed4[2] + 0.098) < 1e-6)
+    end
+    Skid.onUpdate(station, half * 0.875)
+    checkChainFeed()
+    Skid.onUpdate(station, half * 0.125)
     assert(Skid.isWorkshopCraneReady(station) and craneUpdates == 2, "server unlocks the crane at the deployment endpoint")
     assert(math.abs(rotations.skidCraneMast + rotations.skidCraneBoom + rotations.skidCraneHoist) < 1e-6
-        and math.abs(translations.skidCraneTip[1] + 1.38) < 1e-6 and scales.skidCraneChains == 1
+        and math.abs(translations.skidCraneTip[1] + 1.38) < 1e-6 and scales.skidCraneChains == nil
+        and math.abs(translations.skidCraneHook[2] + 0.784) < 1e-6
         and lampVisibility.skidCraneHoist, "deployed hoist hangs vertically at full reach")
     local brace = rotations.skidCraneMast + rotations.skidCraneBrace
     local boom = rotations.skidCraneMast + rotations.skidCraneBoom
@@ -441,7 +462,9 @@ do
     assert(Skid.isWorkshopCraneReady(peer), "the completed deployment unlocks the crane on the client")
     carrierSpeed = 1
     assert(not Skid.isWorkshopActive(station), "server checks live movement before offering workshop service")
-    Skid.onUpdate(station, half)
+    Skid.onUpdate(station, half * 0.125)
+    checkChainFeed()
+    Skid.onUpdate(station, half * 0.875)
     assert(station[specKey].craneProgress == 0.5 and craneUpdates == 3, "the server folds a moving crane immediately")
     syncCrane()
     assert(peer[specKey].craneProgress == 0.5 and not Skid.isWorkshopCraneReady(peer))
@@ -455,6 +478,7 @@ do
     assert(rotations.skidCraneMast == 0 and rotations.skidCraneBoom == 0 and rotations.skidCraneBrace == 0
         and translations.skidCraneTip[1] == -0.89 and not lampVisibility.skidCraneHoist, "folded pose restored")
     station.getDynamicMountObject = nil
+    g_animationManager = oldManager
     player.targeter, ADS_MobileCharger = originalTargeter, previousCharger
     position.player = {0, 0, 0}
 end

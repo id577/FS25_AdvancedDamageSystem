@@ -4,34 +4,203 @@
     <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
 
     <GuiElement profile="adsWelcomeDialog" id="dialogElement" with="anchorMiddleCenter">
-        <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
-        <ThreePartBitmap profile="fs25_dialogBgTop"/>
-        <ThreePartBitmap profile="fs25_dialogBgBottom"/>
+        <RoundCorner profile="adsWelcomeFooter"/>
+        <RoundCorner profile="adsWelcomeFrame" id="dialogFrame"/>
+        <RoundCorner profile="adsWelcomeSurface" id="dialogSurface"/>
 
-        <GuiElement profile="fs25_dialogContentContainer">
-            <Bitmap profile="adsWelcomeHeaderIcon" id="headerIcon"/>
-            <Text profile="adsWelcomeTitle" text="Advanced Damage System"/>
-            <Text profile="adsWelcomeSubtitle" text="$l10n_ads_tutorial_welcome_subtitle"/>
-            <Bitmap profile="adsWelcomeDivider"/>
-            <Text profile="adsWelcomeText" text="$l10n_ads_tutorial_welcome_message"/>
+        <GuiElement profile="adsWelcomeFill" id="settingsPane">
+            <Bitmap profile="adsWelcomeHeader" id="headerImage"/>
+            <Text profile="adsWelcomeTitle" position="28px 604px" size="514px 42px" text="$l10n_ads_welcome_title"/>
+            <Text profile="adsWelcomeParagraph" position="28px 518px" size="490px 76px" text="$l10n_ads_welcome_intro"/>
+            <Button profile="adsWelcomeLink" id="guideButton" position="27px 466px" size="305px 42px"
+                text="$l10n_ads_welcome_guide" onClick="onClickGuide">
+                <Bitmap profile="adsWelcomeIcon" id="guideButtonIcon" position="0px 10px" size="22px 22px"/>
+            </Button>
+
+            <Text profile="adsWelcomeSection" id="settingsCaption" position="26px 405px" size="360px 36px"/>
+            <Button profile="adsWelcomeManualLink" id="manualButton" position="501px 403px" size="253px 40px"
+                onClick="onClickManual"/>
+
+            <GuiElement profile="adsWelcomeFill" id="presetPane">
+                <Button profile="adsWelcomePreset" name="1" id="preset1" position="26px 240px" onClick="onClickPreset"
+                    focusId="adsWelcomeSlow" focusChangeRight="adsWelcomeStandard">
+                    <RoundCorner profile="adsWelcomePresetBorder" id="presetBorder1"/>
+                    <RoundCorner profile="adsWelcomePresetSurface" id="presetSurface1"/>
+                    <Bitmap profile="adsWelcomePresetIcon" id="presetIcon1"/>
+                    <Bitmap profile="adsWelcomePresetCheck" id="presetCheck1"/>
+                    <Text profile="adsWelcomePresetTitle" id="presetTitle1" text="$l10n_ads_welcome_slow"/>
+                    <RoundCorner profile="adsWelcomePresetDivider"/>
+                    <Text profile="adsWelcomePresetService" id="presetService1"/>
+                    <Text profile="adsWelcomePresetLifespan" id="presetLifespan1"/>
+                </Button>
+                <Button profile="adsWelcomePreset" name="2" id="preset2" position="273px 240px" onClick="onClickPreset"
+                    focusId="adsWelcomeStandard" focusChangeLeft="adsWelcomeSlow" focusChangeRight="adsWelcomeFast">
+                    <RoundCorner profile="adsWelcomePresetBorder" id="presetBorder2"/>
+                    <RoundCorner profile="adsWelcomePresetSurface" id="presetSurface2"/>
+                    <Bitmap profile="adsWelcomePresetIcon" id="presetIcon2"/>
+                    <Bitmap profile="adsWelcomePresetCheck" id="presetCheck2"/>
+                    <Text profile="adsWelcomePresetTitle" id="presetTitle2" text="$l10n_ads_welcome_standard"/>
+                    <RoundCorner profile="adsWelcomePresetDivider"/>
+                    <Text profile="adsWelcomePresetService" id="presetService2"/>
+                    <Text profile="adsWelcomePresetLifespan" id="presetLifespan2"/>
+                </Button>
+                <Button profile="adsWelcomePreset" name="3" id="preset3" position="520px 240px" onClick="onClickPreset"
+                    focusId="adsWelcomeFast" focusChangeLeft="adsWelcomeStandard">
+                    <RoundCorner profile="adsWelcomePresetBorder" id="presetBorder3"/>
+                    <RoundCorner profile="adsWelcomePresetSurface" id="presetSurface3"/>
+                    <Bitmap profile="adsWelcomePresetIcon" id="presetIcon3"/>
+                    <Bitmap profile="adsWelcomePresetCheck" id="presetCheck3"/>
+                    <Text profile="adsWelcomePresetTitle" id="presetTitle3" text="$l10n_ads_welcome_fast"/>
+                    <RoundCorner profile="adsWelcomePresetDivider"/>
+                    <Text profile="adsWelcomePresetService" id="presetService3"/>
+                    <Text profile="adsWelcomePresetLifespan" id="presetLifespan3"/>
+                </Button>
+            </GuiElement>
+
+            <GuiElement profile="adsWelcomeFill" id="manualPane">
+                <RoundCorner profile="adsWelcomeFieldBorder" position="26px 320px">
+                    <RoundCorner profile="adsWelcomeFieldSurface"/>
+                    <Bitmap profile="adsWelcomeFieldIcon" id="lifespanIcon"/>
+                    <Text profile="adsWelcomeFieldTitle" text="$l10n_ads_vehicleLifespan_label"/>
+                    <Text profile="adsWelcomeFieldDetail" text="$l10n_ads_welcome_lifespan_detail"/>
+                    <MultiTextOption profile="adsWelcomeOption" id="lifespanOption" onClick="onClickLifespan"/>
+                    <Text profile="adsWelcomeCurrentValue" id="lifespanCurrent"/>
+                </RoundCorner>
+                <RoundCorner profile="adsWelcomeFieldBorder" position="26px 240px">
+                    <RoundCorner profile="adsWelcomeFieldSurface"/>
+                    <Bitmap profile="adsWelcomeFieldIcon" id="consumablesIcon"/>
+                    <Text profile="adsWelcomeFieldTitle" text="$l10n_ads_welcome_consumables"/>
+                    <Text profile="adsWelcomeFieldDetail" id="consumablesDetail"/>
+                    <MultiTextOption profile="adsWelcomeOption" id="consumablesOption" onClick="onClickConsumables"/>
+                    <Text profile="adsWelcomeCurrentValue" id="consumablesCurrent"/>
+                </RoundCorner>
+            </GuiElement>
+
+            <RoundCorner profile="adsWelcomeFieldBorder" position="26px 160px">
+                <RoundCorner profile="adsWelcomeFieldSurface"/>
+                <Bitmap profile="adsWelcomeFieldIcon" id="stressIcon"/>
+                <Text profile="adsWelcomeFieldTitle" text="$l10n_ads_welcome_breakdowns"/>
+                <Text profile="adsWelcomeFieldDetail" text="$l10n_ads_welcome_stress_detail"/>
+                <MultiTextOption profile="adsWelcomeOption" id="stressOption" onClick="onClickStress"/>
+                <Text profile="adsWelcomeCurrentValue" id="stressCurrent"/>
+            </RoundCorner>
+
+            <GuiElement profile="adsWelcomeInitialize" id="initializePane">
+                <Bitmap profile="adsWelcomeIcon" id="initializeIcon" position="3px 25px" size="29px 29px" imageColor="0.8513 0.8513 0.8513 1"/>
+                <Text profile="adsWelcomeText" position="47px 50px" size="681px 24px" textSize="16px" textBold="true"
+                    text="$l10n_ads_welcome_real_hours"/>
+                <Text profile="adsWelcomeParagraph" id="initializeNote" position="47px 2px" size="681px 46px" textSize="15px"
+                    textColor="0.68 0.68 0.62 1" text="$l10n_ads_welcome_initialize"/>
+            </GuiElement>
         </GuiElement>
 
-        <BoxLayout profile="fs25_dialogButtonBox">
-            <Button profile="buttonBack" text="$l10n_ads_tutorial_welcome_disable_button" onClick="onClickDisableTips"/>
-            <Button profile="buttonOK" text="$l10n_ads_tutorial_welcome_enable_button" onClick="onClickEnableTips" focusInit="onOpen"/>
-        </BoxLayout>
+        <RoundCorner profile="adsWelcomeAutostart" id="autostartPane" visible="false">
+            <RoundCorner profile="adsWelcomeFieldSurface" size="726px 78px"/>
+            <Text profile="adsWelcomeFieldTitle" position="17px 46px" size="440px 25px" textSize="18px"
+                text="$l10n_ads_welcome_autostart"/>
+            <Text profile="adsWelcomeAutostartDetail" text="$l10n_ads_welcome_autostart_detail"/>
+            <MultiTextOption profile="adsWelcomeOption" id="autostartOption" position="470px 19px" onClick="onClickAutostart"/>
+        </RoundCorner>
+
+        <GuiElement profile="adsWelcomeGuide" id="guidePane" visible="false">
+            <Bitmap profile="adsWelcomeIcon" id="guideIcon" position="27px 547px" size="34px 34px"/>
+            <Text profile="adsWelcomeTitle" position="75px 541px" size="678px 47px" text="$l10n_ads_welcome_guide"/>
+            <RoundCorner profile="adsWelcomeGuideDivider" position="26px 520px"/>
+            <GuiElement profile="adsWelcomeGuideRow" position="26px 418px">
+                <Bitmap profile="adsWelcomeGuideRowIcon" id="guideInspectIcon"/>
+                <Text profile="adsWelcomeGuideRowTitle" size="566px 32px" text="$l10n_ads_welcome_guide_inspect_title"/>
+                <Text profile="adsWelcomeGuideRowText" id="guideInspectText"/>
+                <InputGlyph profile="adsWelcomeGuideGlyph" id="guideInspectGlyph" visible="false"/>
+                <RoundCorner profile="adsWelcomeGuideDivider" position="0px 0px"/>
+            </GuiElement>
+            <GuiElement profile="adsWelcomeGuideRow" position="26px 316px">
+                <Bitmap profile="adsWelcomeGuideRowIcon" id="guideLoadIcon"/>
+                <Text profile="adsWelcomeGuideRowTitle" text="$l10n_ads_welcome_guide_load_title"/>
+                <Text profile="adsWelcomeGuideRowText" text="$l10n_ads_welcome_guide_load_text"/>
+                <RoundCorner profile="adsWelcomeGuideDivider" position="0px 0px"/>
+            </GuiElement>
+            <GuiElement profile="adsWelcomeGuideRow" position="26px 214px">
+                <Bitmap profile="adsWelcomeGuideRowIcon" id="guideOilIcon"/>
+                <Text profile="adsWelcomeGuideRowTitle" text="$l10n_ads_welcome_guide_oil_title"/>
+                <Text profile="adsWelcomeGuideRowText" id="guideOilText"/>
+                <RoundCorner profile="adsWelcomeGuideDivider" position="0px 0px"/>
+            </GuiElement>
+            <GuiElement profile="adsWelcomeGuideRow" position="26px 112px">
+                <Bitmap profile="adsWelcomeGuideRowIcon" id="guideFieldIcon"/>
+                <Text profile="adsWelcomeGuideRowTitle" size="566px 32px" text="$l10n_ads_welcome_guide_field_title"/>
+                <Text profile="adsWelcomeGuideRowText" id="guideFieldText"/>
+                <InputGlyph profile="adsWelcomeGuideGlyph" id="guideFieldGlyph" visible="false"/>
+                <RoundCorner profile="adsWelcomeGuideDivider" position="0px 0px"/>
+            </GuiElement>
+            <GuiElement profile="adsWelcomeGuideRow" position="26px 10px">
+                <Bitmap profile="adsWelcomeGuideRowIcon" id="guideWorkshopIcon"/>
+                <Text profile="adsWelcomeGuideRowTitle" text="$l10n_ads_welcome_guide_workshop_title"/>
+                <Text profile="adsWelcomeGuideRowText" text="$l10n_ads_welcome_guide_workshop_text"/>
+            </GuiElement>
+        </GuiElement>
+
+        <Button profile="adsWelcomeTips" id="tipsButton" text="$l10n_ads_welcome_tips" onClick="onClickTips">
+            <RoundCorner profile="adsWelcomeTipsBox"/>
+            <RoundCorner profile="adsWelcomeTipsBoxSurface"/>
+            <Bitmap profile="adsWelcomeTipsIcon" id="tipsCheck"/>
+        </Button>
+        <Button profile="adsWelcomeReturn" id="returnButton" text="$l10n_ads_welcome_back" onClick="onClickReturn" visible="false"/>
+        <Button profile="adsWelcomeStart" id="startButton" text="$l10n_ads_welcome_start" onClick="onClickStart" focusInit="onOpen"/>
     </GuiElement>
 
     <GuiProfiles>
-        <!-- Header block matches the service interval dialog: icon, title and
-             muted subtitle, divider right below, then the free-standing message.
-             Message box is sized for 12 text lines: the English text renders 10,
-             every translation is worded to match its length. -->
-        <Profile name="adsWelcomeDialog" extends="fs25_dialogBg"><size value="650px 442px"/></Profile>
-        <Profile name="adsWelcomeHeaderIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 278px"/><size value="54px 54px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
-        <Profile name="adsWelcomeTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 303px"/><size value="534px 30px"/><textSize value="25px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsWelcomeSubtitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 278px"/><size value="534px 24px"/><textSize value="14px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsWelcomeDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 268px"/><size value="600px 1px"/></Profile>
-        <Profile name="adsWelcomeText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="30px 40px"/><size value="570px 228px"/><textSize value="16px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textMaxNumLines value="12"/></Profile>
+        <Profile name="adsWelcomeDialog" extends="fs25_dialogBg"><size value="780px 670px"/></Profile>
+        <Profile name="adsWelcomeLocal" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/></Profile>
+        <Profile name="adsWelcomeFill" extends="adsWelcomeLocal"><size value="780px 670px"/></Profile>
+        <Profile name="adsWelcomeFooter" extends="adsWelcomeFill"><color value="0.0030 0.0030 0.0028 1"/><cornerSize value="0.55"/></Profile>
+        <Profile name="adsWelcomeFrame" extends="adsWsMainPanelBorder"><position value="0px 65px"/><size value="780px 605px"/><cornerSize value="0.46"/></Profile>
+        <Profile name="adsWelcomeSurface" extends="adsWsMainPanelSurface"><position value="1px 66px"/><size value="778px 603px"/><color value="0.018 0.019 0.017 1"/><cornerSize value="0.42"/></Profile>
+        <Profile name="adsWelcomeHeader" extends="adsWelcomeLocal"><position value="0px 452px"/><size value="780px 218px"/><imageSize value="1024 256"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsWelcomeIcon" extends="adsWelcomeLocal"><size value="28px 28px"/><imageSize value="64 64"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsWelcomeText" extends="adsWelcomeLocal"><textColor value="0.942 0.942 0.924 1"/><textSize value="17px"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="resize"/><textUpperCase value="false"/></Profile>
+        <Profile name="adsWelcomeTitle" extends="adsWelcomeText"><textSize value="30px"/><textBold value="true"/></Profile>
+        <Profile name="adsWelcomeParagraph" extends="adsWelcomeText"><textSize value="18px"/><textMaxNumLines value="3"/><textLineHeightScale value="1.23"/><textLayoutMode value="truncate"/></Profile>
+        <Profile name="adsWelcomeSection" extends="adsWelcomeText"><textColor value="$preset_fs25_colorMainHighlight"/><textSize value="16px"/><textBold value="true"/><textUpperCase value="true"/></Profile>
+
+        <Profile name="adsWelcomeButton" extends="adsWsPrimaryButton"><position value="0px 0px"/><textSize value="17px"/><textColor value="0.942 0.942 0.924 1"/><textFocusedColor value="$preset_fs25_colorMainHighlight"/><textHighlightedColor value="$preset_fs25_colorMainHighlight"/><textPressedColor value="$preset_fs25_colorMainHighlight"/><textSelectedColor value="0.942 0.942 0.924 1"/><textUpperCase value="false"/><textAlignment value="left"/><textLayoutMode value="resize"/><updateChildrenState value="true"/><focusOnHighlight value="false"/></Profile>
+        <Profile name="adsWelcomeLink" extends="adsWelcomeButton"><textColor value="$preset_fs25_colorMainHighlight"/><textFocusedColor value="0.70 0.86 0.20 1"/><textHighlightedColor value="0.70 0.86 0.20 1"/><textOffset value="32px 0px"/></Profile>
+        <Profile name="adsWelcomeManualLink" extends="adsWelcomeLink"><textColor value="$preset_adsInspectionText"/><textAlignment value="right"/><textSize value="16px"/><textOffset value="0px 0px"/><iconSize value="20px 20px"/><iconTextOffset value="-8px 0px"/><iconImageSize value="64 64"/><iconImageSliceId value="noSlice"/><iconImageUVs value="0 0 1 1"/><iconColor value="$preset_adsInspectionText"/></Profile>
+        <Profile name="adsWelcomePreset" extends="adsWelcomeButton"><size value="234px 150px"/></Profile>
+        <Profile name="adsWelcomePresetBorder" extends="adsWsMainPanelBorder"><size value="234px 150px"/><color value="0.082 0.083 0.079 1"/><colorFocused value="0.62 0.77 0.15 1"/><colorHighlighted value="0.25 0.32 0.09 1"/><cornerSize value="0.27"/></Profile>
+        <Profile name="adsWelcomePresetSurface" extends="adsWsMainPanelSurface"><position value="1px 1px"/><size value="232px 148px"/><color value="0.024 0.025 0.023 1"/><colorSelected value="0.035 0.043 0.016 1"/><cornerSize value="0.24"/></Profile>
+        <Profile name="adsWelcomePresetIcon" extends="adsWelcomeIcon"><position value="95px 97px"/><size value="44px 44px"/></Profile>
+        <Profile name="adsWelcomePresetCheck" extends="adsWelcomeIcon"><position value="202px 119px"/><size value="20px 20px"/><imageColor value="$preset_fs25_colorMainHighlight"/><imageSelectedColor value="$preset_fs25_colorMainHighlight"/></Profile>
+        <Profile name="adsWelcomePresetTitle" extends="adsWelcomeText"><position value="12px 70px"/><size value="210px 29px"/><textSize value="20px"/><textBold value="true"/><textAlignment value="center"/></Profile>
+        <Profile name="adsWelcomePresetDivider" extends="adsWelcomeLocal"><position value="24px 63px"/><size value="186px 1px"/><color value="0.088 0.098 0.077 1"/><cornerSize value="0"/></Profile>
+        <Profile name="adsWelcomePresetService" extends="adsWelcomePresetTitle"><position value="10px 32px"/><size value="214px 22px"/><textSize value="16px"/></Profile>
+        <Profile name="adsWelcomePresetLifespan" extends="adsWelcomePresetService"><position value="10px 9px"/><textBold value="false"/><textColor value="0.68 0.68 0.62 1"/></Profile>
+
+        <Profile name="adsWelcomeFieldBorder" extends="adsWsMainPanelBorder"><size value="728px 70px"/><cornerSize value="0.27"/></Profile>
+        <Profile name="adsWelcomeFieldSurface" extends="adsWsMainPanelSurface"><position value="1px 1px"/><size value="726px 68px"/><color value="0.010 0.011 0.010 1"/><cornerSize value="0.24"/></Profile>
+        <Profile name="adsWelcomeFieldIcon" extends="adsWelcomeIcon"><position value="17px 17px"/><size value="36px 36px"/></Profile>
+        <Profile name="adsWelcomeFieldTitle" extends="adsWelcomeText"><position value="68px 34px"/><size value="382px 26px"/><textSize value="20px"/><textBold value="true"/></Profile>
+        <Profile name="adsWelcomeFieldDetail" extends="adsWelcomeText"><position value="68px 9px"/><size value="382px 23px"/><textSize value="16px"/><textColor value="0.68 0.68 0.62 1"/></Profile>
+        <Profile name="adsWelcomeOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="470px 14px"/><size value="240px 42px"/><defaultProfileText value="adsWelcomeOptionText"/><defaultProfileBgRound value="adsWelcomeOptionBackground"/><wrap value="false"/></Profile>
+        <Profile name="adsWelcomeOptionBackground" extends="adsWelcomeLocal"><size value="240px 42px"/><color value="0.024 0.025 0.023 1"/><colorFocused value="0.073 0.100 0.033 1"/><cornerSize value="0.23"/></Profile>
+        <Profile name="adsWelcomeOptionText" extends="adsWelcomeText"><position value="36px 0px"/><size value="168px 42px"/><textSize value="18px"/><textBold value="true"/><textAlignment value="center"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/></Profile>
+        <Profile name="adsWelcomeCurrentValue" extends="adsWelcomeOptionText"><position value="470px 14px"/><size value="240px 42px"/><textColor value="$preset_fs25_colorMainHighlight"/></Profile>
+        <Profile name="adsWelcomeInitialize" extends="adsWelcomeLocal"><position value="26px 77px"/><size value="728px 75px"/></Profile>
+        <Profile name="adsWelcomeAutostart" extends="adsWelcomeFieldBorder"><position value="26px 76px"/><size value="728px 80px"/></Profile>
+        <Profile name="adsWelcomeAutostartDetail" extends="adsWelcomeParagraph"><position value="17px 7px"/><size value="442px 38px"/><textSize value="15px"/><textMaxNumLines value="2"/><textLineHeightScale value="1.1"/><textColor value="0.68 0.68 0.62 1"/></Profile>
+
+        <Profile name="adsWelcomeGuide" extends="adsWelcomeLocal"><position value="0px 66px"/><size value="780px 604px"/></Profile>
+        <Profile name="adsWelcomeGuideDivider" extends="adsWelcomeLocal"><size value="728px 1px"/><color value="0.073 0.076 0.070 1"/><cornerSize value="0"/></Profile>
+        <Profile name="adsWelcomeGuideRow" extends="adsWelcomeLocal"><size value="728px 102px"/></Profile>
+        <Profile name="adsWelcomeGuideRowIcon" extends="adsWelcomeIcon"><position value="4px 35px"/><size value="31px 31px"/><imageColor value="0.82 0.83 0.79 1"/></Profile>
+        <Profile name="adsWelcomeGuideRowTitle" extends="adsWelcomeText"><textColor value="0.411 0.610 0.036 1"/><position value="54px 58px"/><size value="674px 32px"/><textSize value="19px"/><textBold value="true"/></Profile>
+        <Profile name="adsWelcomeGuideRowText" extends="adsWelcomeParagraph"><position value="54px 8px"/><size value="674px 53px"/><textSize value="16px"/><textLineHeightScale value="1.15"/><textColor value="0.80 0.80 0.76 1"/></Profile>
+        <Profile name="adsWelcomeGuideGlyph" extends="adsWelcomeLocal"><position value="630px 63px"/><size value="98px 23px"/><glyphColor value="$preset_fs25_colorMainHighlight"/><handleFocus value="false"/></Profile>
+
+        <Profile name="adsWelcomeTips" extends="adsWelcomeButton"><position value="26px 10px"/><size value="315px 45px"/><textOffset value="37px 0px"/><textBold value="false"/><textSelectedColor value="0.942 0.942 0.924 1"/></Profile>
+        <Profile name="adsWelcomeTipsBox" extends="adsWelcomeLocal"><position value="0px 11px"/><size value="24px 24px"/><color value="0.23 0.23 0.21 1"/><colorSelected value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="0.69 0.86 0.21 1"/><colorFocused value="0.69 0.86 0.21 1"/><cornerSize value="0.18"/></Profile>
+        <Profile name="adsWelcomeTipsBoxSurface" extends="adsWelcomeLocal"><position value="1px 12px"/><size value="22px 22px"/><color value="0.012 0.013 0.011 1"/><colorSelected value="$preset_fs25_colorMainHighlight"/><cornerSize value="0.15"/></Profile>
+        <Profile name="adsWelcomeTipsIcon" extends="adsWelcomeIcon"><position value="3px 14px"/><size value="18px 18px"/><imageColor value="0.010 0.015 0.005 1"/><imageSelectedColor value="0.010 0.015 0.005 1"/></Profile>
+        <Profile name="adsWelcomeReturn" extends="buttonBack"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="26px 9px"/><size value="312px 47px"/><handleFocus value="true"/><fitToContent value="false"/><textAutoWidth value="false"/><textAlignment value="left"/><textOffset value="0px 0px"/><textSize value="17px"/><textBold value="true"/><textUpperCase value="true"/><textLayoutMode value="resize"/></Profile>
+        <Profile name="adsWelcomeStart" extends="buttonOK"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="454px 9px"/><size value="300px 47px"/><handleFocus value="true"/><fitToContent value="false"/><textAutoWidth value="false"/><textOffset value="0px 0px"/><textFocusedOffset value="0px 0px"/><textHighlightedOffset value="0px 0px"/><textPressedOffset value="0px 0px"/><textSize value="17px"/><textBold value="true"/><textUpperCase value="true"/><textAlignment value="right"/><textLayoutMode value="resize"/><textColor value="$preset_fs25_colorMainHighlight"/><textFocusedColor value="0.70 0.86 0.20 1"/><textHighlightedColor value="0.70 0.86 0.20 1"/></Profile>
     </GuiProfiles>
 </GUI>

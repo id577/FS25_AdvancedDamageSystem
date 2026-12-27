@@ -39,6 +39,8 @@ local M = ADS_VehiclePerformance
 -- native hopper motion while preserving gravity flow and pose restoration.
 -- Tillage faults expose localized exterior symptoms at their existing effect
 -- stages. Dry or damaged working bearings are not diagnosed by a visual check.
+-- Failed soil tools, bearings, seed openers and row units stop the worker
+-- only at full failure. Intermittent skips do not end the job.
 -- New IDs are appended only.
 -- Speed-lifting effects also extend the selectable cruise-control ceiling;
 -- its full bonus is available at rest while the motor keeps its speed fade.
@@ -5709,7 +5711,7 @@ do
             activationProgress = 1.00,
             curve = "linear",
             parameters = { value = { min = 1.0, max = 1.0 } },
-            metadata = { mode = 0, pos = 0.5 }
+            metadata = { mode = 0, pos = 0.5, disableAi = true }
         }
         local inspection = {}
         if cfg.finding ~= nil then
@@ -5865,7 +5867,7 @@ do
                 activationProgress = 1.00,
                 curve = "linear",
                 parameters = { value = { min = 1.0, max = 1.0 } },
-                metadata = { mode = 0, pos = 0.50 }
+                metadata = { mode = 0, pos = 0.50, disableAi = true }
             }
         },
         indicators = {},

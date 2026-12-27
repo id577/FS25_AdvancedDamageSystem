@@ -2,8 +2,8 @@
 --                     PERSISTENT FLUID STAINS
 -- ==========================================================
 -- A stain left by a field drain or by fluid run over a filler neck. The server
--- owns every stain: it decides the surface under it, ages it with the game
--- clock (time scale and skipped time included), saves it with the savegame and
+-- owns every stain: it decides the surface under it, ages it with the monotonic
+-- game clock (including sleep and month length changes), saves it and
 -- tells the clients. Each client keeps a copy, predicts the same ageing for a
 -- smooth fade and renders the stain through ADS_FieldDrain's stain helpers.
 -- A pressure washer removes opacity in real time. The server checks where
@@ -44,7 +44,8 @@ end
 local function getAbsoluteHours()
     local environment = g_currentMission ~= nil and g_currentMission.environment or nil
     if environment == nil then return nil end
-    return (tonumber(environment.currentDay) or 0) * 24 + (tonumber(environment.dayTime) or 0) / 3600000
+    local day = tonumber(environment.currentMonotonicDay or environment.currentDay) or 0
+    return day * 24 + (tonumber(environment.dayTime) or 0) / 3600000
 end
 
 local function getGameHoursDelta(lastHours)

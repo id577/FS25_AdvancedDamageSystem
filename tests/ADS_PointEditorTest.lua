@@ -198,6 +198,7 @@ ScreenElement = {
     new = function(_, mt) return setmetatable({}, mt) end,
     onOpen = function() end,
     onClose = function() end,
+    update = function() end,
     draw = function() end
 }
 function Class(class, base)
@@ -205,6 +206,7 @@ function Class(class, base)
     return {__index = setmetatable(class, {__index = base})}
 end
 g_currentModDirectory = ""
+dofile("scripts/ADS_Config.lua")
 g_i18n = {getText = function(_, key) return key end}
 
 local rendered = {}
@@ -320,6 +322,7 @@ local function control()
 end
 
 local closed = false
+sceneApi.setViewport = function() end
 sceneApi.bindPoints = function(_, _, points)
     for _, entry in ipairs(points) do
         entry.node = entry.sourceNode
@@ -515,13 +518,21 @@ editor:onCoordEnter(editor.coordX)
 asyncRequest = {}
 editor:onSavePoints()
 assert(editor.pendingChange ~= nil and editor.savePoints.disabled and editor.coordX.disabled)
+editor:onClickBack()
+assert(editor.scene == scene and editor.pendingChange and editor.pendingChange.id == asyncRequest.id,
+    "Back must not discard a save before the server replies")
+assert(editor.backButton.disabled and confirmDiscard == nil and editor.statusText.text == "ads_pointEditor_savePending")
 ADS_PointEditor.onChangeResult(asyncRequest.id + 1, overrides.RESULT.OK, 42)
 assert(editor.pendingChange ~= nil and editor.revision ~= 42)
 ADS_PointEditor.onChangeResult(asyncRequest.id, overrides.RESULT.STALE)
-assert(editor.pendingChange == nil and not editor.savePoints.disabled)
+assert(editor.pendingChange == nil and not editor.savePoints.disabled and not editor.backButton.disabled)
 approx(editor.selected.xyz[1], 1.2)
 approx(editor.selected.original[1], 0.25)
 assert(editor.statusText.text == "ads_pointEditor_saveStale")
+editor:onClickBack()
+assert(confirmDiscard and editor.scene == scene, "a rejected save is still an unsaved draft")
+confirmDiscard(false)
+confirmDiscard = nil
 
 -- A value typed without Enter is saved, whether the field is still active or lost its focus.
 local escape = false
@@ -584,6 +595,57 @@ authored, confirmDiscard = {}, nil
 assert(ADS_PointEditor.open(vehicle))
 editor:onClickBack()
 assert(confirmDiscard == nil and editor.scene == nil, "leaving without edits asks nothing")
+
+-- A lost reply releases the editor without claiming success. A later reply
+-- belongs only to its original request, even during a retry.
+assert(ADS_PointEditor.open(vehicle))
+editor:selectPoint(2)
+editor.coordX:setText("1.2")
+editor:onCoordEnter(editor.coordX)
+asyncRequest = {}
+editor:onSavePoints()
+local expiredId, oldRevision = asyncRequest.id, editor.revision
+editor:update(ADS_Config.SERVICE_POINTS.EDITOR_REQUEST_TIMEOUT_MS - 1)
+assert(editor.backButton.disabled and editor.pendingChange.id == expiredId)
+editor:update(1)
+assert(editor.pendingChange == nil and not editor.backButton.disabled and not editor.savePoints.disabled)
+assert(not editor.coordX.disabled and editor.statusText.text == "ads_pointEditor_saveTimeout")
+approx(editor.selected.xyz[1], 1.2)
+approx(editor.selected.original[1], 0.25)
+editor:onClickBack()
+assert(confirmDiscard and editor.scene == scene)
+confirmDiscard(false)
+confirmDiscard = nil
+editor.coordX:setText("1.4")
+editor:onCoordEnter(editor.coordX)
+editor:onSavePoints()
+assert(asyncRequest.id ~= expiredId)
+ADS_PointEditor.onChangeResult(expiredId, overrides.RESULT.OK, 42)
+assert(editor.pendingChange.id == asyncRequest.id and editor.revision == oldRevision and editor.backButton.disabled)
+approx(editor.selected.xyz[1], 1.4)
+overrides.save(vehicle, asyncRequest.changes)
+ADS_PointEditor.onChangeResult(asyncRequest.id, overrides.RESULT.OK, oldRevision + 1)
+assert(not editor.backButton.disabled and editor.savePoints.disabled and editor.revision == oldRevision + 1)
+approx(editor.selected.original[1], 1.4)
+
+-- Reset uses the same server round trip and must also protect a current draft.
+editor.coordX:setText("1.6")
+editor:onCoordEnter(editor.coordX)
+editor:onRestoreDefault()
+confirmRestore(true)
+editor:onClickBack()
+assert(editor.backButton.disabled and editor.pendingChange.reset and editor.scene == scene)
+ADS_PointEditor.onChangeResult(asyncRequest.id, overrides.RESULT.BUSY)
+assert(not editor.backButton.disabled and editor.statusText.text == "ads_pointEditor_saveBusy")
+approx(editor.selected.xyz[1], 1.6)
+editor:onRestoreDefault()
+confirmRestore(true)
+overrides.save(vehicle, nil)
+ADS_PointEditor.onChangeResult(asyncRequest.id, overrides.RESULT.OK, oldRevision + 2)
+assert(not editor.backButton.disabled and editor.statusText.text == "ads_pointEditor_defaultsRestored")
+editor:onClickBack()
+assert(editor.scene == nil and confirmDiscard == nil, "a confirmed reset leaves no pending draft")
+asyncRequest = nil
 
 -- Each formerly preview-only row must submit its local coordinates and anchor.
 local service = ADS_ServicePoints
@@ -716,6 +778,22 @@ assert(editor.savePoints.disabled)
 ADS_PointEditor.close()
 
 authored = {}
+-- A missing frame can make a stored marker fall back onto a healthy check.
+-- Do not combine them into one edit or silently overwrite the stored marker.
+local getSavedPositions = overrides.getSavedPositions
+local lostId = "grease/hitchLubrication/marker"
+overrides.getSavedPositions = function() return {}, {[lostId] = true} end
+assert(ADS_PointEditor.open(vehicle))
+assert(editor.statusText.text == "ads_pointEditor_missingAnchor")
+local warningRow
+for index, row in ipairs(editor.visiblePoints) do
+    if row.ids[1] == lostId then warningRow = index end
+end
+editor:selectPoint(assert(warningRow))
+assert(#editor.selected.ids == 1 and editor.selected.missingAnchor and editor.selected.label:sub(1, 1) == "!")
+assert(editor.statusText.text == "ads_pointEditor_missingAnchor")
+ADS_PointEditor.close()
+overrides.getSavedPositions = getSavedPositions
 overrides.getAnchor = function(_, node)
     if node == vehicle.rootNode then return tostring(node) end
 end
@@ -726,4 +804,52 @@ asyncRequest = {}
 editor:onSavePoints()
 assert(asyncRequest.id == nil and editor.pendingChange == nil and next(authored) == nil,
     "a save must not submit a partial request if an edited point has no anchor")
+ADS_PointEditor.close()
+
+-- Use the real header fluid rules and service geometry with the editor fixture.
+dofile("scripts/core/ADS_Headers.lua")
+dofile("scripts/core/ADS_ImplementState.lua")
+dofile("scripts/core/ADS_Consumables.lua")
+dofile("scripts/core/ADS_ServicePoints.lua")
+ADS_VehicleProfile.getCatalogValue = function() end
+ADS_VehicleProfile.getObjectCatalogValue = function() end
+ADS_FieldServiceSkid.getDieselTank = function() end
+overrides.resolve = function(_, id, offset, defaultsOnly)
+    return not defaultsOnly and authored[id] or offset
+end
+asyncRequest = nil
+local function headerRows(profile)
+    local header = {rootNode = 1, spec_AdvancedDamageSystemImplement = {implementCapabilities = {header = profile}}}
+    assert(ADS_PointEditor.open(header))
+    local rows = {}
+    for _, row in ipairs(editor.points) do
+        if row.group == "fluids" or row.group == "drains" then
+            for _, id in ipairs(row.ids) do rows[id] = row end
+        end
+    end
+    return rows
+end
+
+local bothOils = {gearOilLiters = 5, hydraulicOilLiters = 25, hydraulicOilType = "utto"}
+local rows = headerRows(bothOils)
+local gearIds = {"fluid/gearOil/check", "fluid/gearOil/fill", "fluid/gearOil/opening",
+    "drain/gearOil/outlet", "drain/gearOil/marker", "drain/gearOil/reach", "drain/gearOil/plug"}
+for _, id in ipairs(gearIds) do
+    local row = assert(rows[id], id)
+    assert(row.label:find("ads_ws_consumable_gear_oil", 1, true))
+    assert(row.icon == "images/icons/service/consumables/gearOil.dds")
+    row.xyz[1] = -1.25
+end
+assert(rows["fluid/hydraulicOil/fill"].icon == "images/icons/service/consumables/transmissionHydraulicOil.dds")
+editor:onSavePoints()
+ADS_PointEditor.close()
+rows = headerRows(bothOils)
+for _, id in ipairs(gearIds) do approx(rows[id].original[1], -1.25) end
+assert(authored["fluid/hydraulicOil/fill"] == nil)
+ADS_PointEditor.close()
+authored = {}
+rows = headerRows({hydraulicOilLiters = 20})
+assert(rows["fluid/hydraulicOil/fill"] and not rows["fluid/gearOil/fill"] and not rows["drain/gearOil/plug"])
+ADS_PointEditor.close()
+assert(next(headerRows({})) == nil, "no fluid rows on a header without its own oil circuits")
 ADS_PointEditor.close()

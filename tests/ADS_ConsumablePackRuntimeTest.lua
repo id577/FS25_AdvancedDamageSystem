@@ -1123,6 +1123,7 @@ end
 -- Loose batteries use the same stored state through lockers, a hand proxy,
 -- native storage snapshots, the charger, and the vehicle streams.
 do
+    dofile("scripts/core/ADS_Electrical.lua")
     local exposure, clockReads = nil, 0
     ADS_Electrical.getStorageExposure = function()
         clockReads = clockReads + 1
@@ -1256,6 +1257,62 @@ do
     assertEqual(restored.cost, 55, "uninstalled stock retains cost")
     ADS_ConsumablePack.setPartState(restored, issued)
     assertEqual(restored.cost, 0, "a dismantled part is still expensed")
+
+    -- Real calendar, self-discharge curve and wear multiplier. Unlike
+    -- charging, moving a battery must not reprice its previous interval.
+    dofile("scripts/core/ADS_Electrical.lua")
+    local month, samples = 0, 0
+    AdvancedDamageSystem.getStorageCalendarTime = function() return month end
+    g_currentMission = {environment = {weather = {getCurrentTemperature = function() return -20 end}}}
+    ADS_RoomHeating = {active = true, getStorageTemperature = function(x, y, z)
+        samples = samples + 1
+        if x == 10 and y == 2 and z == 30 then return 20 end
+    end}
+    function entityExists(id) return nodePositions[id] ~= nil end
+    nodePositions[500] = {10, 2, 30}
+    local indoor = loadLooseBattery({[saveKey .. "#soc"] = 1})
+    local outdoor = loadVehicle("battery", {[saveKey .. "#soc"] = 1}, {isServer = true, isPallet = false})
+    outdoor.rootNode, nodePositions[501] = 501, {11, 2, 30}
+    ADS_ConsumablePack.onLoadFinished(outdoor)
+    month = 1
+    local before = samples
+    ADS_ConsumablePack.updateStoredBatteries(interval - 1)
+    assertEqual(samples, before, "no frame-by-frame position lookup")
+    ADS_ConsumablePack.updateStoredBatteries(1)
+    expectSoc(indoor, 0.97, "one warm month on a shelf")
+    expectSoc(outdoor, 0.995, "outdoor history at -20 C is unchanged")
+    nodePositions[500] = {11, 2, 30}
+    month = 1.5
+    expectSoc(indoor, 0.97 ^ 1.5, "moving outside preserves time spent inside")
+    month = 2
+    local moved = 0.97 ^ 1.5 * 0.995 ^ 0.5
+    expectSoc(indoor, moved, "time outside uses the previous weather sample")
+    local locker = {rootNode = 502}
+    nodePositions[502] = {10, 2, 30}
+    ADS_Canisters.isParked = function(item) return item == indoor end
+    ADS_VehicleToolBox = {getStoredContainer = function() return locker end}
+    expectSoc(indoor, moved, "placing in a locker takes no charge")
+    month = 2.5
+    ADS_Electrical.getStorageExposure()
+    ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR = 0
+    month = 3
+    ADS_Electrical.getStorageExposure()
+    ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR = 1
+    local stored = moved * 0.97 ^ 0.5
+    expectSoc(indoor, stored, "use the locker location and exclude the disabled half-month")
+    ADS_Canisters.isParked = isParked
+    nodePositions[500] = {10, 2, 30}
+    for _, grade in ipairs(indoor[SPEC].grades) do grade.chargerClamps = false end
+    ADS_ConsumablePack.setChargerSource(indoor, {})
+    month = 4
+    ADS_ConsumablePack.setChargerSource(indoor, nil)
+    expectSoc(indoor, stored, "no storage loss during charging")
+    month = 5
+    local warmSave = saveBattery(indoor)
+    local warmReload = loadLooseBattery(warmSave)
+    expectSoc(warmReload, stored * 0.97, "warm save settles once")
+    month = 6
+    expectSoc(warmReload, stored * 0.97 ^ 2, "warm storage continues after reload")
 end
 
 print("ADS_ConsumablePackRuntimeTest: PASS")

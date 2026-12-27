@@ -5,6 +5,7 @@
 -- Preheating retains its independent status lamp while the key is off.
 -- The engine cell pairs measured load with the driver's pedal setting.
 -- The separate adjustment bar remains available even without a load display.
+-- Tall notifications shift up to keep the close prompt above the HUD margin.
 ADS_Hud = {}
 ADS_Hud.modDirectory = g_currentModDirectory
 local ADS_Hud_mt = Class(ADS_Hud, HUDDisplay)
@@ -1293,6 +1294,23 @@ end
 -- last, so the lighter part of the last stroke sits on its own colour.
 local function buildGreaseDetails(display)
     local pointGrams = math.max(tonumber(display.pointGrams) or 0, 0)
+    if display.isChainOil then
+        local ml = g_i18n:getText("ads_unit_ml_short")
+        local color = ADS_Hud.GREASE_TYPE_COLORS.ORIGINAL
+        return {
+            valueText = string.format("%.0f / %.0f %s", display.level * pointGrams, pointGrams, ml),
+            segments = {{amount = display.level, color = color}},
+            legend = {{color = color, text = g_i18n:getText("ads_filltype_chain_oil")}},
+            highlightFrom = display.levelBefore,
+            highlightColor = getLighterColor(color),
+            source = {
+                label = g_i18n:getText("ads_lever_oiler_name"),
+                fraction = display.gunCapacity > 0 and display.gunGrams / display.gunCapacity or 0,
+                valueText = string.format("%.0f %s", display.gunGrams, ml),
+                color = color
+            }
+        }
+    end
     local gunTier = display.gunTier
     -- Without the vehicle's data the fill is shown as the gun's grease.
     local shares = display.shares or {[gunTier or "ORIGINAL"] = 1}
@@ -1954,7 +1972,7 @@ function ADS_Hud:drawNotificationPanel()
         and (panel.padding + (#titleLines * panel.titleLineHeight) + titleSpacing + titleTextExtraSpacing + (#lines * panel.lineHeight) + bottomSectionHeight)
         or (panel.padding * 2 + (#lines * panel.lineHeight))
     local anchorCenterY = panel.y + baseHeight * 0.5
-    local panelY = anchorCenterY - dynamicHeight * 0.5
+    local panelY = math.max(g_hudAnchorBottom or 0.02, anchorCenterY - dynamicHeight * 0.5)
 
     self:drawPanelBackground(
         panel.background,

@@ -4,14 +4,19 @@
 -- Sites stay active independently of the diagnostic panel.
 -- One shared scan per building, one thermal node per accepted bay. A coarse
 -- spatial index rejects distant vehicles before resolving engine geometry.
+-- Loose batteries use the same measured bays without creating a site.
 -- Fixed thermometers resolve their air source when this layout changes.
 -- A room still cooling after its last appliance moved has no owner to
 -- save it. Only these residual temperatures go in the mission save file.
 -- Thermometers near those anchors wait for a measured bay during loading.
 -- On load, parked vehicles near saved bays keep their original clock until
 -- a scan confirms the engine's room. Never infer indoor air from distance.
+-- Heaters joining the same building share a bounded restoration queue.
+-- Keep seeded scans and apply only the first saved reading for each bay.
 -- Rejected appliances can still draw power outside the room simulation.
+-- A source entering the room solver closes its constant electrical load.
 -- Changes to outdoor heat loss also apply to residual rooms without a heater.
+-- Unknown animation checks share the building scanner's round-robin budget.
 ADS_RoomHeating = ADS_RoomHeating or {}
 local M = ADS_RoomHeating
 local scanner = ADS_RoomProbe
@@ -57,6 +62,25 @@ local function rebuildIndex()
     end
 end
 
+local function getBucket(x, z)
+    local span = ADS_Config.ROOM_PROBE.MAX_DISTANCE
+    local column = cells[math.floor(x/span)]
+    return column and column[math.floor(z/span)]
+end
+
+local function getIndexedBay(bucket, x, y, z)
+    for _, site in ipairs(bucket) do
+        local bay = scanner.getBay(site, x, y, z)
+        if bay then return bay end
+    end
+end
+
+function M.getStorageTemperature(x, y, z)
+    local bucket = getBucket(x, z)
+    local bay = bucket and getIndexedBay(bucket, x, y, z)
+    return bay and bay.zone and bay.zone.temperature
+end
+
 local function mayContainSavedBay(records, x, y, z)
     if not records then return false end
     for _, record in ipairs(records) do
@@ -100,6 +124,9 @@ local function addStage(zone, source)
         table.insert(stages, i, {target = target, power = 0, output = 0,
             on = ADS_WallHeater.callsForHeat(zone.temperature, target, running)})
     end
+    if source.owner and not source.stage and ADS_Electricity then
+        ADS_Electricity.setLoad(source.owner, 0)
+    end
     source.stage = stages[i]
     source.meterHours = 0
     source.stage.power = source.stage.power + source.power
@@ -131,22 +158,41 @@ function M.findSite(x, y, z, outletY)
     end
 end
 
--- Savegame anchors are independent of transient room IDs and gate order.
--- Restore only into a measured bay once. Seed a previously isolated wing
--- even if its connecting gate was closed when the save was loaded.
-local function restore(site)
-    local records = site.savedBays
-    if not records or not site.jobs then return end
-    for i = #records, 1, -1 do
-        local record = records[i]
-        local bay = scanner.getBay(site, record.x, record.y + 0.5, record.z)
-        if bay then
-            bay.zone.temperature = record.temperature
-            bay.zone.loadedAir, bay.zone.loadedAt = record.temperature, scanner.gameTimeMs()
-            table.remove(records, i)
+-- XML coordinates can differ slightly after a float round trip. Until
+-- the walls are known, only coalesce centres within one centimetre.
+local function hasSavedAnchor(records, record)
+    for _, other in ipairs(records) do
+        if math.abs(other.x - record.x) <= 0.01 and math.abs(other.y - record.y) <= 0.01
+                and math.abs(other.z - record.z) <= 0.01 then return true end
+    end
+    return false
+end
+
+-- A second heater can join a measured hall while an isolated wing is
+-- still being scanned. Resolve known rooms even if the queue is full.
+-- Live zones and pending anchors share the same savegame slot limit.
+local function restore(site, incoming)
+    if not site.savedBays and not incoming then return end
+    local remaining = ADS_Config.ROOM_PROBE.MAX_ROOMS - #site.heat.zones
+    local pending = {}
+    local function collect(records)
+        if not records then return end
+        for _, record in ipairs(records) do
+            local bay = site.jobs and scanner.getBay(site, record.x, record.y + 0.5, record.z)
+            local zone = bay and bay.zone
+            if zone then
+                if zone.loadedAir == nil then
+                    zone.temperature = record.temperature
+                    zone.loadedAir, zone.loadedAt = record.temperature, scanner.gameTimeMs()
+                end
+            elseif #pending < remaining and not hasSavedAnchor(pending, record) then
+                pending[#pending + 1] = record
+            end
         end
     end
-    if #records == 0 then site.savedBays = nil end
+    collect(site.savedBays)
+    collect(incoming)
+    site.savedBays = #pending > 0 and pending or nil
 end
 
 function M.onScanned(site)
@@ -215,8 +261,8 @@ function M.install(x, y, z, power, owner, outletY)
         source.power = state.enabled and (not state.portable or state.supplied)
             and ADS_WallHeater.selectedPower(state) or 0
         if state.savedBays then
-            site.savedBays, state.savedBays = state.savedBays, nil
-            if site.status ~= "scanning" then restore(site) end
+            restore(site, state.savedBays)
+            state.savedBays = nil
         end
     end
     sources[lastId] = source
@@ -377,10 +423,8 @@ function M.updateVehicle(vehicle)
         M.detach(vehicle)
         return
     end
-    local span = ADS_Config.ROOM_PROBE.MAX_DISTANCE
     local x, _, z = getWorldTranslation(root)
-    local column = cells[math.floor(x/span)]
-    local bucket = column and column[math.floor(z/span)]
+    local bucket = getBucket(x, z)
     local candidate = restoring and (pending or pendingSite(x, z))
     local offset = (bucket or candidate) and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
         and ADS_ServicePoints.getEngineOffset(vehicle)
@@ -395,13 +439,7 @@ function M.updateVehicle(vehicle)
     end
     local record = tracked[vehicle]
     if not pending and record and record.revision == revision and record.x == ex and record.y == ey and record.z == ez then return end
-    local bay
-    if bucket then
-        for _, site in ipairs(bucket) do
-            bay = scanner.getBay(site, ex, ey, ez)
-            if bay then break end
-        end
-    end
+    local bay = bucket and getIndexedBay(bucket, ex, ey, ez)
     if not bay and candidate then
         local site = pending and pending.site
         if not isRestoring(site) then site = pendingSite(x, z, ex, ey, ez) end
@@ -532,6 +570,7 @@ local function canRetire(site)
 end
 
 local function release(site)
+    scanner.flushHeat(site)
     scanner.stop(site)
     if site.waiters then ADS_WallHeater.resume(site) end
     for _, source in ipairs(site.heat.sources) do
@@ -554,7 +593,7 @@ function M.update(dt, allowScan)
         for i = 1, #sites do
             local slot = (cursor + i - 1) % #sites + 1
             local site = sites[slot]
-            if site.status == "scanning" then
+            if site.status == "scanning" or site.checkIndex then
                 if site.restorePriority and site.savedBays then
                     selected, nextCursor = site, nil
                     break

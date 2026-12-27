@@ -509,4 +509,99 @@ do
     assert(math.abs(S.getBlowOutZones(v).radiator[2].offset[1] + 2.88) < 1e-6, "no collision, no correction")
     ADS_Maintenance = originalInspectionZones
 end
+-- A later point edit can force the automatic drive search onto a different component.
+do
+    local driveKey, processKey = "harvestDriveLubrication", "harvestProcessingLubrication"
+    local machine = combine(true)
+    machine.spec_AdvancedDamageSystem.adsVehicleCapabilities = {harvestProfile = {id = "grain"}}
+    machine.spec_combine = {attachedCutters = {}}
+    machine.components = {{node = 1}, {node = 2}}
+    local model = "test:combine.xml"
+    ADS_VehicleProfile.getCatalogKey = function() return model end
+    ADS_Consumables.isConsumableApplicable = function(_, key)
+        return key == "battery" or key == driveKey or key == processKey
+    end
+    g_currentMission = {getIsServer = function() return false end, vehicleSystem = {vehicles = {machine}}}
+    function fileExists() return false end
+    function getRootNode() return 0 end
+    function getName(node) return node == 2 and "lowerPanel" or "root" end
+    function getParent() return 0 end
+    function raycastAll(x, y, z, dx, _, _, length, callback, probe)
+        if dx == 0 then return end
+        local surfaceX = -dx * 1.3
+        local distance = (surfaceX - x) / dx
+        local frame = y < 1.5 and 2 or 1
+        if distance >= 0 and distance <= length then
+            probe[callback](probe, frame, surfaceX, y, z, distance, dx, 0, 0, 0, frame)
+        end
+    end
+    dofile("scripts/core/ADS_ServicePointOverrides.lua")
+    local overrides = ADS_ServicePointOverrides
+    local driveId = overrides.pointId("grease", driveKey, "marker")
+    local batteryId = overrides.pointId("manual", "battery", "marker")
+    local originalDrive = assert(S.getEditableOffset(machine, driveId))
+    local originalProcessing = assert(S.getLubricationPointOffset(machine, processKey))
+    assert(S.isDrainWithinReach(machine, originalDrive, 0, 0, originalDrive[3]))
+    assert(not S.isLubricationPointWithinReach(machine, driveKey, 0, 0, originalDrive[3]),
+        "an automatic panel still requires its outside approach even within hand distance")
+    local driveAnchor = overrides.getAnchor(machine, originalDrive.node)
+    assert(originalDrive.node == 2 and driveAnchor == "component/2/lowerPanel")
+    assert(originalProcessing.node == 2)
+
+    local function assertSavedDrive(record)
+        local drive = assert(S.getLubricationPointOffset(machine, driveKey))
+        local editable = assert(S.getEditableHarvestGreaseOffset(machine, driveKey))
+        local inspection = assert(S.getInspectionPointOffset(machine, driveKey, true))
+        for _, marker in ipairs({drive, editable, inspection}) do
+            assert(marker.edited and marker.node == 2, "the saved drive marker stays on the lower panel")
+            for i = 1, 3 do assert(marker[i] == record[i], "the saved drive marker keeps its coordinates") end
+        end
+        return drive
+    end
+    local driveRecord = {unpack(originalProcessing)}
+    driveRecord.anchor = driveAnchor
+    overrides.applyProfile(model, "", 1, {[driveId] = driveRecord})
+    assertSavedDrive(driveRecord)
+
+    local batteryRecord = {unpack(originalDrive)}
+    local batteryDefault = assert(S.getEditableOffset(machine, batteryId))
+    batteryRecord.anchor = overrides.getAnchor(machine, batteryDefault.node or machine.rootNode)
+    assert(batteryRecord.anchor == "root")
+    overrides.applyProfile(model, "", 2, {[driveId] = driveRecord, [batteryId] = batteryRecord})
+    S.resetGeometryCache(machine)
+    local drive = assertSavedDrive(driveRecord)
+    local battery = assert(S.getInspectionPointOffset(machine, "battery"))
+    assert(battery.edited and (battery.node or machine.rootNode) == machine.rootNode)
+    for i = 1, 3 do assert(battery[i] == originalDrive[i], "the battery keeps the former automatic drive position") end
+    local processing = assert(S.getLubricationPointOffset(machine, processKey))
+    local dx, dy, dz = processing[1] - drive[1], processing[2] - drive[2], processing[3] - drive[3]
+    local separation = config.HARVEST_LUBRICATION_ACCESS.MIN_GREASE_SEPARATION
+    assert(dx^2 + dy^2 + dz^2 >= (separation - 1e-6)^2, "automatic processing grease avoids the edited drive marker")
+
+    -- Stand in front of a saved drive point and behind a saved processing
+    -- point. The HUD receives the approach, while the server resolves the ID.
+    local tolerance = ADS_Config.HAND_TOOLS.GREASE_POINT_SERVER_TOLERANCE
+    for index, key in ipairs({driveKey, processKey}) do
+        local sign = index == 1 and 1 or -1
+        local id = overrides.pointId("grease", key, "marker")
+        overrides.applyProfile(model, "", 2 + index, {[id] = {0, 1.35, sign * 4, anchor = driveAnchor}})
+        local marker, approach = S.getLubricationPointOffset(machine, key)
+        local z = sign * 4.5
+        assert(marker.edited and marker.node == 2 and approach ~= marker)
+        assert(not S.isExteriorWithinReach(machine, approach, 0, 0, z, tolerance))
+        assert(S.isDrainWithinReach(machine, approach, 0, 0, z), "HUD accepts the saved end position")
+        assert(S.isLubricationPointWithinReach(machine, key, 0, 0, z, tolerance), "server accepts the same point")
+
+        local sideX = approach[1] + approach.exteriorSide * (config.EXTERIOR_ACCESS.USE_DISTANCE
+            - config.EXTERIOR_ACCESS.MARKER_CLEARANCE - 0.01)
+        assert(not S.isDrainWithinReach(machine, marker, sideX, 0, marker[3]))
+        assert(S.isDrainWithinReach(machine, approach, sideX, 0, marker[3]))
+        assert(S.isLubricationPointWithinReach(machine, key, sideX, 0, marker[3]), "side access is still usable")
+
+        local limit = marker[3] + sign * config.USE_DISTANCE
+        assert(not S.isDrainWithinReach(machine, approach, 0, marker[2], limit + sign * 0.01))
+        assert(S.isLubricationPointWithinReach(machine, key, 0, marker[2], limit + sign * (tolerance - 0.01), tolerance))
+        assert(not S.isLubricationPointWithinReach(machine, key, 0, marker[2], limit + sign * (tolerance + 0.01), tolerance))
+    end
+end
 print("ADS harvester inspection points: engine bank, hints, steered axle and feeder house passed")

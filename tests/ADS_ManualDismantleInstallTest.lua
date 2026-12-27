@@ -1420,4 +1420,143 @@ do
     ADS_Maintenance.processWorkOrder(tractor, installOrder.totalDuration + 100, {ignoreSchedule = true})
     equal(ADS_Components.isComponentInstalled(tractor, id), true, "hydraulic cylinders reinstalled")
 end
+-- Two workers on the same farm. Orders and sessions travel independently
+-- of vehicle snapshots, including while a worker has the map open.
+do
+    dofile("scripts/events/ADS_WorkOrderCancelEvent.lua")
+    local P, tractor, client = ADS_PlayerWorkshop, makeVehicle(), makeVehicle()
+    tractor.getIsSynchronized = function() return true end
+    tractor.cancelWorkOrder = ADS_Maintenance.cancelWorkOrder
+    tractor.spec_AdvancedDamageSystem.nextWorkOrderId = 70001
+    client.isServer = false
+    g_currentMission.userManager = {getUserIdByConnection = function(_, c) return c.id end}
+    g_farmManager.getFarmByUserId = function() return g_farmManager:getFarmById(1) end
+    local function peer(id)
+        return {id = id, getIsServer = function() return id == 0 end,
+            sendEvent = function(self, event) self[#self + 1] = event end}
+    end
+    local server, first, second = peer(0), peer(2), peer(3)
+    local function deliver(event, from)
+        local stream = {}
+        event:writeStream(stream, nil)
+        stream[1] = from == server and client or tractor
+        event.emptyNew():readStream(stream, from)
+        equal(#stream, 0, "whole packet consumed")
+    end
+    local radiator = P.getHandWorkOption(tractor, "radiator", T.DISMANTLE_COMPONENT)
+    local starter = P.getHandWorkOption(tractor, "starterMotor", T.DISMANTLE_COMPONENT)
+    g_server, g_client = nil, {getServerConnection = function() return server end}
+    check(P.startHandWork(client, radiator))
+    check(P.startHandWork(client, starter))
+    equal(#server, 2, "no unconditional session request after submission")
+    g_server = {}
+    deliver(server[1], first)
+    check(first[1].success and first[2].active and P.hasSession(tractor))
+    local old = tractor:getWorkOrder()
+    equal(first[2].orderId, old.id, "server starts the submitted order")
+    deliver(ADS_PlayerWorkEvent.new(client, false, P.STOP_REASONS.PLAYER, nil, old.id), first)
+    check(not P.hasSession(tractor))
+    deliver(server[2], second)
+    equal(second[1].errorCode, "vehicleAlreadyServiced", "concurrent starter order rejected")
+    check(#second == 1 and not P.hasSession(tractor), "rejection cannot resume the radiator")
+
+    local menu = true
+    g_gui.getIsGuiVisible = function() return menu end
+    g_localPlayer.getPosition = function() return 3, 0, 0 end
+    P.requestSession(tractor, true)
+    check(P.isLocalWorking(tractor))
+    ADS_Maintenance.processWorkOrder(tractor, 16)
+    check(old.hold == nil, "old snapshot would otherwise be playable")
+    P.updateClient(16)
+    check(not P.hasSession(tractor), "host paused on the map")
+    client.spec_AdvancedDamageSystem.workOrder = ADS_Maintenance.deserializeWorkOrder(
+        ADS_Maintenance.serializeWorkOrder(old))
+    deliver(ADS_WorkOrderCancelEvent.new(client, old.id), second)
+    check(second[2].success, "second worker cancels the paused order")
+    deliver(server[2], second)
+    local replacement = tractor:getWorkOrder()
+    check(second[3].success and second[4].active and replacement.id ~= old.id)
+    equal(replacement.procedures[1].targetId, "starterMotor", "replacement job")
+    deliver(ADS_PlayerWorkEvent.new(client, false, P.STOP_REASONS.MENU, nil, replacement.id), second)
+    menu = false
+    P.updateClient(16)
+    check(not P.hasSession(tractor) and not P.isLocalWorking(tractor), "closing the map cannot start the replacement")
+
+    g_server = nil
+    P.requestSession(client, true)
+    g_server = {}
+    deliver(server[3], first)
+    check(not first[#first].active and not P.hasSession(tractor), "server also rejects a stale client snapshot")
+    deliver(ADS_PlayerWorkEvent.new(client, true, "", nil, replacement.id), second)
+    check(P.hasSession(tractor))
+    deliver(second[#second], server)
+    equal(P.localSession.orderId, replacement.id, "acknowledgement identifies the new order")
+    deliver(first[2], server)
+    equal(P.localSession.orderId, replacement.id, "a delayed acknowledgement cannot replace a newer session")
+    equal(P.getMiniGameView(), nil, "old client snapshot cannot open the wrong mini-game")
+    deliver(ADS_PlayerWorkEvent.new(client, false, P.STOP_REASONS.MENU, nil, old.id), second)
+    deliver(second[#second], server)
+    check(P.hasSession(tractor) and P.isLocalWorking(client), "late stop cannot clear the new session")
+
+    -- The start and menu stop acknowledgements can both beat the order
+    -- snapshot. Closing the map must still resume this exact order once.
+    g_server, menu = nil, true
+    P.updateClient(16)
+    equal(server[4].orderId, replacement.id, "menu stop targets the acknowledged order")
+    g_server = {}
+    deliver(server[4], second)
+    deliver(second[#second], server)
+    check(not P.isLocalWorking(client) and not P.hasSession(tractor), "map paused the remote worker")
+    g_server, menu = nil, false
+    P.updateClient(16)
+    equal(#server, 4, "no resume against an older snapshot")
+    deliver(first[2], server)
+    check(not P.isLocalWorking(client), "an old start cannot displace the paused order")
+    client.spec_AdvancedDamageSystem.workOrder = ADS_Maintenance.deserializeWorkOrder(
+        ADS_Maintenance.serializeWorkOrder(replacement))
+    P.updateClient(250)
+    P.updateClient(250)
+    equal(#server, 5, "one resume after the matching snapshot arrives")
+    check(server[5].active and server[5].orderId == replacement.id)
+    g_server = {}
+    deliver(server[5], second)
+    deliver(second[#second], server)
+    check(P.hasSession(tractor) and P.isLocalWorking(client))
+    ADS_Maintenance.processWorkOrder(tractor, 16)
+    client.spec_AdvancedDamageSystem.workOrder = ADS_Maintenance.deserializeWorkOrder(
+        ADS_Maintenance.serializeWorkOrder(replacement))
+    check(P.isMiniGameActive(), "mini-game can start once the matching snapshot arrives")
+    deliver(ADS_WorkOrderCancelEvent.new(client, replacement.id), second)
+    deliver(second[#second - 1], server)
+    check(not P.hasSession(tractor) and not P.isLocalWorking(client), "cancellation ends the matching session")
+
+    deliver(ADS_WorkOrderRequestEvent.new(client, PLAYER, {radiator.descriptor}, false, 0, 0, 100), first)
+    equal(first[#first].errorCode, "priceChanged", "normal requests still check the quoted price")
+    deliver(ADS_WorkOrderRequestEvent.new(client, PLAYER, {radiator.descriptor}, false, 0, 0, 0), first)
+    check(first[#first].success and not P.hasSession(tractor), "a normal workshop order waits for the worker")
+
+    -- A pending menu resume is discarded permanently on timeout, deletion,
+    -- cancellation, a newer order, or a refusal of the stop request.
+    local snapshot = client.spec_AdvancedDamageSystem.workOrder
+    local function discardResume(observed, elapsed, deleted, reason)
+        local before = #server
+        client.spec_AdvancedDamageSystem.workOrder = nil
+        g_server, menu = nil, true
+        P.onSessionState(client, true, "", nil, snapshot.id)
+        P.updateClient(16)
+        P.onSessionState(client, false, reason or P.STOP_REASONS.MENU, nil, snapshot.id)
+        client.spec_AdvancedDamageSystem.workOrder = observed
+        client.isDeleted, menu = deleted, false
+        P.updateClient(elapsed or 16)
+        client.isDeleted = false
+        client.spec_AdvancedDamageSystem.workOrder = snapshot
+        P.updateClient(16)
+        equal(#server, before + 1, "only the stop was sent, no delayed resume")
+    end
+    discardResume(nil, ADS_Config.MAINTENANCE.PLAYER_WORKSHOP.ORDER_SYNC_TIMEOUT_MS)
+    discardResume(nil, 16, true)
+    discardResume(replacement) -- server copy was cancelled after the client snapshot
+    discardResume(tractor:getWorkOrder())
+    discardResume(nil, 16, false, P.STOP_REASONS.ORDER)
+end
 print("ALL ADS_ManualDismantleInstallTest checks passed")

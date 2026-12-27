@@ -23,8 +23,12 @@
 -- Optional visual nodes are mapped by NODE_PATHS below.
 -- Workshop appliances bring their own cords. ADS_MainsCord owns those
 -- connections. Generator leads stay attached as the equipment moves or the
--- supply switches off. The vehicle heater only runs while parked and powered.
+-- supply switches off. Settle MC-60 recharge and clamp output under the old
+-- supply before switching. The vehicle heater only runs while parked and powered.
 -- getLoadKW reads the live demand of one socket on the server.
+-- A generator can also request demand over the elapsed fuel interval.
+-- Register the vehicle lead for grid metering separately from appliance
+-- cords. Thermal settles the last heated interval before releasing it.
 -- ==========================================================
 
 ADS_PowerOutlet = ADS_PowerOutlet or {}
@@ -178,11 +182,17 @@ end
 local function setEnds(placeable, holder, vehicle, pendingId, pendingIsVehicle)
     local state = placeable.adsPowerOutlet
     if state.holder ~= nil and heldOutlets[state.holder] == placeable then heldOutlets[state.holder] = nil end
-    if state.vehicle ~= nil and connectedOutlets[state.vehicle] == placeable then connectedOutlets[state.vehicle] = nil end
+    if state.vehicle ~= nil and connectedOutlets[state.vehicle] == placeable then
+        if placeable.isServer and ADS_Electricity ~= nil then ADS_Electricity.disconnect(state.vehicle) end
+        connectedOutlets[state.vehicle] = nil
+    end
     state.holder, state.vehicle = holder, vehicle
     state.pendingObjectId, state.pendingIsVehicle = pendingId, pendingIsVehicle
     if holder ~= nil then heldOutlets[holder] = placeable end
-    if vehicle ~= nil then connectedOutlets[vehicle] = placeable end
+    if vehicle ~= nil then
+        connectedOutlets[vehicle] = placeable
+        if placeable.isServer and ADS_Electricity ~= nil then ADS_Electricity.connect(vehicle, placeable) end
+    end
     if holder ~= nil or vehicle ~= nil or pendingId ~= nil then
         M.activeOutlets[placeable] = true
     else
@@ -347,6 +357,8 @@ end
 function M.setPowered(outlet, powered)
     local state = outlet.adsPowerOutlet
     if state.generator == nil or state.powered == powered then return end
+    local appliance = isUsable(state.appliance) and state.appliance or nil
+    if outlet.isServer and appliance ~= nil then ADS_MainsCord.flushCharge(appliance) end
     state.powered = powered
     local vehicle = state.vehicle
     if outlet.isServer and vehicle ~= nil then
@@ -357,8 +369,10 @@ function M.setPowered(outlet, powered)
             updateGeneratorHeater(outlet, vehicle)
         end
     end
-    local appliance = state.appliance
-    if isUsable(appliance) then appliance:raiseActive() end
+    if appliance ~= nil then
+        if outlet.isServer and powered then ADS_MainsCord.onSupplyRestored(appliance) end
+        appliance:raiseActive()
+    end
 end
 
 local function playConnectSound(placeable)
@@ -405,27 +419,31 @@ function M.canConnectAppliance(placeable, player)
 end
 
 --- Check the physical reach before plugging in or retaining a connected cord.
+--- Only a stretched generator lead can still have an elapsed charging interval.
 function M.canFeedAppliance(placeable, appliance, node, length, connected)
     local owner = M.getSocketOwner(placeable)
     if not M.outlets[placeable] or not isUsable(owner) or not isUsable(appliance) or appliance == owner then return false end
     local state = placeable.adsPowerOutlet
     if state.generator ~= nil and not hasNode(state.node) then return false end
-    return ((connected and state.generator ~= nil) or sourceReady(state))
-        and inRange(state.node, length, getWorldTranslation(node))
+    local generatorLead = connected and state.generator ~= nil
+    if not generatorLead and not sourceReady(state) then return false end
+    local reachable = inRange(state.node, length, getWorldTranslation(node))
+    if generatorLead and not reachable then return false, true end
+    return reachable
 end
 
 --- A held plug, a pending restore and an idle appliance all draw zero.
 --- Query only the socket in use. No load polling or extra network state.
-function M.getLoadKW(outlet, hours)
+function M.getLoadKW(outlet, hours, previous)
     if outlet == nil or not outlet.isServer or not M.getIsPowered(outlet) then return 0 end
     local state = outlet.adsPowerOutlet
     if state.appliance ~= nil then
-        return ADS_MainsCord.getLoadKW(state.appliance, outlet, hours)
+        return ADS_MainsCord.getLoadKW(state.appliance, outlet, hours, previous)
     end
     local vehicle = state.vehicle
     if vehicle ~= nil and ADS_Config.ENGINE_BLOCK_HEATER.ENABLED and hasValidConnection(outlet, vehicle)
         and (state.generator == nil or (canHeat(vehicle) and ADS_Thermal.getEngineBlockHeaterSource(vehicle) == outlet)) then
-        return ADS_Thermal.getEngineBlockHeaterLoadKW(vehicle)
+        return ADS_Thermal.getEngineBlockHeaterLoadKW(vehicle, hours, previous)
     end
     return 0
 end
@@ -711,7 +729,7 @@ function M.registerOverwrittenFunctions(placeableType)
 end
 
 function M.registerEventListeners(placeableType)
-    for _, name in ipairs({"onLoad", "onFinalizePlacement", "onDelete", "onWriteStream", "onReadStream",
+    for _, name in ipairs({"onLoad", "onFinalizePlacement", "onOwnerChanged", "onDelete", "onWriteStream", "onReadStream",
             "onWriteUpdateStream", "onReadUpdateStream"}) do
         SpecializationUtil.registerEventListener(placeableType, name, M)
     end
@@ -796,6 +814,10 @@ end
 
 function M:onFinalizePlacement()
     forEachSocket(self, finalizeSocket)
+end
+
+function M:onOwnerChanged()
+    if ADS_Electricity ~= nil then ADS_Electricity.ownerChanged(self) end
 end
 
 local function deleteSocket(self)

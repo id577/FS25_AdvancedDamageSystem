@@ -409,6 +409,20 @@ equal(keep.isDeleted, nil, "excluding a part does not destroy it")
 changed = removeObject(dialog, changed.orderLines, keepCoolant)
 equal(changed.summary.total, "+102", "excluding coolant removes its disposal charge")
 equal(changed.summary.expense, "0", "excluded expense disappears")
+do
+    local selection = {moreOil, sell, sellOil}
+    local readLevel = keepCoolant.getFillUnitFillLevel
+    keepCoolant.getFillUnitFillLevel = function() error("unselected fluid was read") end
+    local confirmed = F.getQuoteSignature(F.getDeliveryQuote(keep, selection))
+    local before = #balanceChanges
+    for _, pending in ipairs({keep, sell, sellOil}) do
+        pending.markedForDeletion = true
+        equal(F.deliverServer(keep, nil, confirmed, selection), false, "an unavailable anchor or item cancels settlement")
+        pending.markedForDeletion = nil
+    end
+    equal(#balanceChanges, before, "no partial payout for a stale selection")
+    keepCoolant.getFillUnitFillLevel = readLevel
+end
 local later = box("later", 1)
 O.pallets[later] = true
 dialog:onClickConfirm()

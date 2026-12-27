@@ -79,6 +79,8 @@ function M.refresh(vehicle)
     if mission == nil or not mission.isMissionStarted then return end
     collectHeldNodes(mission)
     checkSupply(vehicle, spec, ADS_Config.ROOM_PROBE.HEAT, false, true)
+    -- A new plug can change the supply without changing the heater's state.
+    ADS_WallHeater.syncElectricLoad(vehicle)
 end
 
 function M.update(dt)

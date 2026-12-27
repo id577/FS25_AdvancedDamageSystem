@@ -5,7 +5,10 @@
 --                        pallet with a trolley ("put drum on trolley" /
 --                        "put drum on pallet" activatable on R),
 --                        the server actions, and pouring from
---                        the gun into vehicles.
+--                        the gun into vehicles. Confirmed pump starts and
+--                        stops bound the dispenser's grid consumption.
+--                        Overflow keeps drawing fluid and cost while the
+--                        gun display only streams changes and join updates.
 --                        The same transfer is offered to the player pushing
 --                        the trolley (entered): ACTIVATE_OBJECT (R, as on
 --                        foot) with the native context hint at the bottom of
@@ -1224,6 +1227,7 @@ function M.startGunPourServer(player, gun, vehicle, connection, drumIndex)
     spec.pourPlayer = player
     spec.pourConnection = connection
     spec.pourStationSource = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isFluidStation(source)
+    if ADS_Electricity then ADS_Electricity.toolChanged(gun) end
     spec.pourStepMs = 0
     spec.pourSkidTank = not diesel and tank or nil
     spec.pourDieselTank = diesel and tank or nil
@@ -1263,6 +1267,7 @@ function M.stopGunPourServer(gun, feedback)
     end
 
     spec.isPouring = false
+    if ADS_Electricity then ADS_Electricity.toolChanged(gun) end
     spec.pourVehicle = nil
     spec.pourPlayer = nil
     spec.pourConnection = nil
@@ -1271,6 +1276,7 @@ function M.stopGunPourServer(gun, feedback)
     spec.pourConsumableKey = nil
     spec.pourTier = nil
     spec.pourIsReplacement = nil
+    spec.pourConsumablesPending, spec.pourDisplayPending = nil, nil
 
     if not gun.isDeleted then
         gun:raiseDirtyFlags(spec.dirtyFlag)
@@ -1447,19 +1453,31 @@ function M.updateGunPourServer(gun, dt)
 
     if liters > 0 then
         local materialLiters = isSkidSource and skid.getMaterialLiters(source) or available
-        ADS_Canisters.pourIntoVehicle(spec, source, sourceIndex, fillTypeIndex, target, liters, materialLiters)
+        local added = ADS_Canisters.pourIntoVehicle(spec, source, sourceIndex, fillTypeIndex, target, liters, materialLiters)
+        if added ~= nil and added > 0 then spec.pourConsumablesPending = true end
     end
 
+    -- For a vehicle pour the key is fixed and only these two values vary.
+    local oldLevel, oldCapacity = spec.pourLevel, spec.pourCapacity
     refreshGunPourDisplay(spec)
-    gun:raiseDirtyFlags(spec.dirtyFlag)
+    if spec.pourDisplayPending or oldLevel ~= spec.pourLevel or oldCapacity ~= spec.pourCapacity then
+        spec.pourDisplayPending = nil
+        gun:raiseDirtyFlags(spec.dirtyFlag)
+    end
     gun:raiseActive()
 
-    -- The full consumables block is batched; the gun streams the live values.
+    -- Flush even a small final addition if the rest of the batch spilled.
+    -- During pure overflow still check unrelated changes against the last sync.
     spec.pourSyncTimer = (spec.pourSyncTimer or 0) + dt
     if spec.pourSyncTimer >= 1000 then
         spec.pourSyncTimer = 0
         ADS_Canisters.syncPourLog(spec)
-        ADS_Consumables.raiseDirty(target)
+        if spec.pourConsumablesPending then
+            spec.pourConsumablesPending = nil
+            ADS_Consumables.raiseDirty(target)
+        else
+            ADS_Consumables.markDirty(target)
+        end
     end
 
     if source:getFillUnitFillLevel(sourceIndex) < EPSILON then

@@ -3,8 +3,13 @@
 -- exchanges heat with the vehicle's local air on the mission clock.
 -- During an ads_room heater test passive exchange follows the probe clock.
 -- A mobile charger integrates charge in bounded SOC steps over mission time.
+-- Settle the connected target before changing supplies or removing clamps.
+-- Only accepted charge and delivered electrical loads reach the grid meter.
+-- Grid charging follows the calendar through sleep and records the actual
+-- charge delivered on each side of a tariff boundary.
 -- Parked batteries lose charge by calendar month, independently of the active
--- capacity setting. All batteries share the same sampled air temperature history.
+-- capacity setting. Loose batteries in measured rooms use local air in
+-- place of the shared outdoor history for the corresponding intervals.
 -- A battery issued to workshop staff stays in storage until installed or returned.
 -- Battery body temperature still governs active capacity, charging and starting.
 -- Missing battery temperatures are seeded with the other thermal readings.
@@ -1066,6 +1071,10 @@ local function storageWear(health)
     return 1 + ADS_Config.ELECTRICAL.STORAGE_WEAR_MULTIPLIER * (1 - health) ^ 2
 end
 
+local function storageExposure(loss, months)
+    return -math.log(1 - loss) * months
+end
+
 local function getAmbientStorageLoss()
     local env = g_currentMission and g_currentMission.environment
     local weather = env and env.weather
@@ -1086,6 +1095,7 @@ function M.setStorageExposure(value)
     local mission = g_currentMission
     if mission == nil then return end
     mission.adsStorageExposure = sanitizeNumber(value, 0, 0)
+    mission.adsStorageMonths = 0
     mission.adsStorageCalendarTime = nil
     mission.adsStorageHistory = nil
 end
@@ -1099,7 +1109,7 @@ local function advanceStorageClock(sampleWeather)
     mission.adsStorageCalendarTime = now
     if history == nil or last == nil or now < last then
         mission.adsStorageHistory = newStorageHistory(now)
-        return mission.adsStorageExposure or 0
+        return mission.adsStorageExposure or 0, mission.adsStorageMonths or 0
     end
 
     -- Close elapsed time at the previously observed rate. Reading an item
@@ -1108,7 +1118,10 @@ local function advanceStorageClock(sampleWeather)
     local loss = history.rates[index]
     if now > last then
         local elapsed = (now - last) * ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR
-        mission.adsStorageExposure = (mission.adsStorageExposure or 0) - math.log(1 - loss) * elapsed
+        mission.adsStorageExposure = (mission.adsStorageExposure or 0) + storageExposure(loss, elapsed)
+        -- Elapsed calendar months already include each interval's setting.
+        -- Only differences between samples in this session are needed.
+        mission.adsStorageMonths = (mission.adsStorageMonths or 0) + elapsed
     end
     if sampleWeather then
         local nextLoss = getAmbientStorageLoss()
@@ -1120,7 +1133,7 @@ local function advanceStorageClock(sampleWeather)
             history.times[index], history.rates[index] = now, nextLoss
         end
     end
-    return mission.adsStorageExposure or 0
+    return mission.adsStorageExposure or 0, mission.adsStorageMonths or 0
 end
 
 function M.updateStorageWeather(dt)
@@ -1136,6 +1149,19 @@ end
 
 function M.getStorageExposure()
     return advanceStorageClock(false)
+end
+
+-- Close the previous interval before adopting a new location. Keep the
+-- outdoor stamp for save compatibility and for all time without a room.
+function M.sampleBatteryStorage(record, exposure, months, air)
+    local last, start = record.batteryStorageExposure, record.batteryStorageMonths
+    local previousAir = record.batteryStorageAir
+    record.batteryStorageExposure, record.batteryStorageMonths, record.batteryStorageAir = exposure, months, air
+    if not last or exposure <= last then return 0 end
+    if previousAir and start and months and months > start then
+        return storageExposure(getMonthlyLoss(previousAir), months - start)
+    end
+    return exposure - last
 end
 
 function M.getExposedBatterySoc(soc, health, exposure)
@@ -1161,12 +1187,67 @@ local function hasIgnition(vehicle, spec)
 end
 
 -- Charge left in the mobile charger's own battery (Ah); math.huge without a limit.
+-- The optional second result identifies power from a fixed grid outlet.
 local function getChargerAvailableAh(source)
-    return ADS_MobileCharger ~= nil and ADS_MobileCharger.getAvailableAh(source) or math.huge
+    if ADS_MobileCharger ~= nil then
+        local availableAh, onGrid = ADS_MobileCharger.getAvailableAh(source)
+        return availableAh or math.huge, onGrid
+    end
+    return math.huge
 end
 
-local function consumeChargerAh(source, amountAh)
-    if ADS_MobileCharger ~= nil then ADS_MobileCharger.consumeServer(source, amountAh) end
+local function consumeChargerAh(source, amountAh, startMs, endMs)
+    if ADS_MobileCharger ~= nil then ADS_MobileCharger.consumeServer(source, amountAh, startMs, endMs) end
+end
+
+local function getChargerGameTimeMs()
+    if ADS_RoomProbe ~= nil and ADS_RoomProbe.gameTimeMs ~= nil then return ADS_RoomProbe.gameTimeMs() end
+end
+
+-- A clamp connection also samples the clock while powered by the built-in
+-- battery, so plugging the charger in starts a fresh grid interval.
+local function sampleMainsChargeInterval(state, onGrid)
+    local previous, now = state.adsMainsChargeSince, getChargerGameTimeMs()
+    state.adsMainsChargeSince = now
+    if onGrid and previous ~= nil and now ~= nil and now >= previous then return previous, now end
+end
+
+local function getChargerChargeHours(dtS, startMs, endMs)
+    if startMs ~= nil then return (endMs - startMs) / 3600000 end
+    local missionInfo = g_currentMission ~= nil and g_currentMission.missionInfo or nil
+    local timeScale = sanitizeNumber(missionInfo ~= nil and missionInfo.timeScale, 1, 0)
+    return dtS * timeScale / 3600
+end
+
+-- Keep the usual solve allocation-free outside a tariff crossing. Record only
+-- cumulative Ah at boundaries, leaving the SOC step sizes and cooling intact.
+local function getChargeTariffSplits(startMs, endMs)
+    if startMs == nil or endMs <= startMs or ADS_Electricity == nil or ADS_Electricity.nextBoundary == nil then return end
+    local boundary = ADS_Electricity.nextBoundary(startMs)
+    if boundary ~= nil and boundary < endMs then return {nextMs = boundary} end
+end
+
+local function recordChargeTariffSplits(splits, endMs, remainingHours, stepHours, deliveredAh, stepAh)
+    local boundary = splits.nextMs
+    local stepStart = endMs - remainingHours * 3600000
+    local stepEnd = stepStart + stepHours * 3600000
+    while boundary ~= nil and boundary <= stepEnd do
+        local fraction = math.clamp((boundary - stepStart) / (stepHours * 3600000), 0, 1)
+        local index = #splits + 1
+        splits[index], splits[index + 1] = boundary, deliveredAh + stepAh * fraction
+        boundary = ADS_Electricity.nextBoundary(boundary)
+    end
+    splits.nextMs = boundary
+end
+
+local function consumeSplitCharge(source, deliveredAh, startMs, endMs, splits)
+    local previousAh = 0
+    for i = 1, #splits, 2 do
+        local boundary, totalAh = splits[i], math.min(splits[i + 1], deliveredAh)
+        consumeChargerAh(source, totalAh - previousAh, startMs, boundary)
+        startMs, previousAh = boundary, totalAh
+    end
+    consumeChargerAh(source, deliveredAh - previousAh, startMs, endMs)
 end
 
 local function hasExternalSupply(connection)
@@ -1847,10 +1928,7 @@ getBatteryChargeAcceptance = function(tempC, soc, health)
 end
 
 -- availableAh: what the charger can still deliver. Returns the charge (Ah) it gave.
-local function integrateMobileChargerCharge(ctx, isCranking, dtS, availableAh)
-    local missionInfo = g_currentMission ~= nil and g_currentMission.missionInfo or nil
-    local timeScale = sanitizeNumber(missionInfo ~= nil and missionInfo.timeScale, 1, 0)
-    local remainingHours = dtS * timeScale / 3600
+local function integrateMobileChargerCharge(ctx, isCranking, remainingHours, availableAh, splits, endMs)
     local capacityAh = math.max(ctx.capacityAh or 0.01, 0.01)
     local maxStepAh = capacityAh * sanitizeNumber(
         ADS_Config.ELECTRICAL.MOBILE_CHARGER_MAX_SOC_STEP, 0.001, 0.0001, 1
@@ -1873,12 +1951,14 @@ local function integrateMobileChargerCharge(ctx, isCranking, dtS, availableAh)
         if nextChargeAh <= ctx.chargeAh then
             break
         end
-        remainingHours = math.max(remainingHours - stepAh / chargeCurrentA, 0)
+        local stepHours = stepAh / chargeCurrentA
+        if splits ~= nil then recordChargeTariffSplits(splits, endMs, remainingHours, stepHours, deliveredAh, stepAh) end
+        remainingHours = math.max(remainingHours - stepHours, 0)
         deliveredAh = deliveredAh + stepAh
         ctx.chargeAh = nextChargeAh
         ctx.soc = math.clamp(ctx.chargeAh / capacityAh, 0, 1)
     end
-    return deliveredAh
+    return deliveredAh, remainingHours
 end
 
 -- ==========================================================
@@ -2960,12 +3040,18 @@ end
 function M.flushElectricalInterval(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     local schedule = spec and spec.adsUpdateSchedule
-    if schedule == nil or schedule.updating or not vehicle.isServer then return end
+    if spec == nil or not vehicle.isServer or (schedule ~= nil and schedule.updating) then return end
+    if schedule == nil and not isMobileChargerConnection(spec.externalPowerConnection) then return end
     local now = getMissionTimeMs()
-    local last = spec._electricalSettledUntil or schedule.lastUpdateTime
+    local connection = spec.externalPowerConnection
+    local lastCharge = connection ~= nil and connection.adsMainsChargeSince or nil
+    local chargeNow = lastCharge ~= nil and getChargerGameTimeMs() or nil
+    -- Connecting a charger records a timestamp even before the first scheduled update.
+    local last = spec._electricalSettledUntil or (schedule and schedule.lastUpdateTime)
     M.flushVehicleStorage(vehicle)
-    if last ~= nil and now > last and vehicle.updateBatteryChargingModel ~= nil then
-        vehicle:updateBatteryChargingModel(now - last, false)
+    local elapsed = last ~= nil and math.max(now - last, 0) or 0
+    if vehicle.updateBatteryChargingModel ~= nil and (elapsed > 0 or (chargeNow ~= nil and chargeNow > lastCharge)) then
+        vehicle:updateBatteryChargingModel(elapsed, false)
         M.markDirty(vehicle)
     end
 end
@@ -3137,24 +3223,29 @@ function M.updateBatteryChargingModel(self, dt, inactive, parkedMonths, endTime)
     end
 
     local dtS = math.max(sanitizeNumber(dt, 0, 0) / 1000, 0)
-    if dtS <= 0 then
-        return
-    end
-
-    ensureBatteryDebugData(spec)
-
-    resetExternalPowerDebug(spec)
-
     local externalConnection = not inactive and spec.externalPowerConnection or nil
+    local usingCharger = isMobileChargerConnection(externalConnection)
+    if dtS <= 0 and not usingCharger then return end
     if externalConnection ~= nil and ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(self) then
         if self.isServer then
             M.clearExternalPowerConnection(self, nil, true)
         end
-        externalConnection = nil
+        externalConnection, usingCharger = nil, false
     end
-    if isMobileChargerConnection(externalConnection) then
-        local sourceObject = externalConnection.object
-        if not isValidConnectionObject(sourceObject) then
+    local sourceObject = usingCharger and externalConnection.object or nil
+    local availableAh, startMs, endMs
+    if usingCharger and isValidConnectionObject(sourceObject) then
+        local onGrid
+        availableAh, onGrid = getChargerAvailableAh(sourceObject)
+        if self.isServer then startMs, endMs = sampleMainsChargeInterval(externalConnection, onGrid) end
+    end
+    if dtS <= 0 and (startMs == nil or endMs <= startMs) then return end
+
+    ensureBatteryDebugData(spec)
+    resetExternalPowerDebug(spec)
+
+    if usingCharger then
+        if availableAh == nil then
             if self.isServer then
                 spec.externalPowerConnection = nil
             end
@@ -3167,7 +3258,6 @@ function M.updateBatteryChargingModel(self, dt, inactive, parkedMonths, endTime)
                     ctx.batteryHealth
                 )
                 local isCranking = spec.isCranking ~= nil and spec.isCranking
-                local availableAh = getChargerAvailableAh(sourceObject)
                 local availableA = availableAh < math.huge and availableAh * 3600 / math.max(dtS, 0.001) or nil
                 local sourceVoltageV, supportCurrentA, chargeCurrentA =
                     getMobileChargerSupport(ctx, isCranking, acceptK, availableA)
@@ -3176,7 +3266,7 @@ function M.updateBatteryChargingModel(self, dt, inactive, parkedMonths, endTime)
                 -- charge can cover the remaining starter or accessory load.
                 local realTimeNetA = ctx.iAltAvail + supportCurrentA - ctx.iLoads
                 local unservedA = 0
-                if realTimeNetA < 0 then
+                if realTimeNetA < 0 and dtS > 0 then
                     local availableA = initialChargeAh * 3600 / dtS
                     if ctx.soc < ADS_Config.ELECTRICAL.DEAD_CHARGE_THRESHOLD then availableA = 0 end
                     unservedA = math.max(-realTimeNetA - availableA, 0)
@@ -3190,8 +3280,19 @@ function M.updateBatteryChargingModel(self, dt, inactive, parkedMonths, endTime)
                     ctx.chargeAh = math.max(initialChargeAh + realTimeNetA * dtS / 3600, 0)
                     ctx.soc = math.clamp(ctx.chargeAh / math.max(ctx.capacityAh or 0.01, 0.01), 0, 1)
                     local supportAh = supportCurrentA * dtS / 3600
-                    local deliveredAh = integrateMobileChargerCharge(ctx, isCranking, dtS, math.max(availableAh - supportAh, 0))
-                    if self.isServer then consumeChargerAh(sourceObject, supportAh + deliveredAh) end
+                    local hours = getChargerChargeHours(dtS, startMs, endMs)
+                    local splits = ctx.soc < 1 and hours > 0 and getChargeTariffSplits(startMs, endMs) or nil
+                    local deliveredAh, remainingHours = integrateMobileChargerCharge(ctx, isCranking, hours,
+                        math.max(availableAh - supportAh, 0), splits, endMs)
+                    if self.isServer then
+                        if splits ~= nil then
+                            -- Supporting the bus lasts the whole solve, even after charging stops.
+                            consumeChargerAh(sourceObject, supportAh, startMs, endMs)
+                            consumeSplitCharge(sourceObject, deliveredAh, startMs, endMs - remainingHours * 3600000, splits)
+                        else
+                            consumeChargerAh(sourceObject, supportAh + deliveredAh, startMs, endMs)
+                        end
+                    end
                     ctx.chargeAh = math.clamp(ctx.chargeAh, 0, math.max(ctx.capacityAh or 0.01, 0.01))
                     ctx.soc = math.clamp(ctx.chargeAh / math.max(ctx.capacityAh or 0.01, 0.01), 0, 1)
                 end
@@ -3569,6 +3670,7 @@ function M.establishMobileChargerConnection(vehicle, sourceObject)
             return false
         end
         ADS_ConsumablePack.setChargerSource(vehicle, sourceObject)
+        vehicle.adsMainsChargeSince = getChargerGameTimeMs()
         return true
     end
 
@@ -3588,7 +3690,9 @@ function M.establishMobileChargerConnection(vehicle, sourceObject)
         sanitizeNumber(C.OCV_FULL_V, 12.7, 0, 30)
     )
     if getChargerAvailableAh(sourceObject) <= 0 then voltageV = getBatteryOpenCircuitVoltage(spec.batterySoc) end
-    spec.externalPowerConnection = {kind = "mobileCharger", object = sourceObject}
+    spec.externalPowerConnection = {
+        kind = "mobileCharger", object = sourceObject, adsMainsChargeSince = getChargerGameTimeMs()
+    }
     spec._electricalSettledUntil = getMissionTimeMs()
 
     -- Starting logic reads these values before the next electrical tick.
@@ -3621,7 +3725,9 @@ function M.clearMobileChargerConnection(vehicle, sourceObject)
         if not vehicle.isServer or ADS_ConsumablePack.getChargerSource(vehicle) ~= sourceObject then
             return false
         end
+        if sourceObject and ADS_MobileCharger then ADS_MobileCharger.flushOutput(sourceObject, vehicle) end
         ADS_ConsumablePack.setChargerSource(vehicle, nil)
+        vehicle.adsMainsChargeSince = nil
         return true
     end
 
@@ -3634,6 +3740,7 @@ function M.clearMobileChargerConnection(vehicle, sourceObject)
     if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
         AdvancedDamageSystem.flushInactiveSimulation(vehicle)
     end
+    if sourceObject and ADS_MobileCharger then ADS_MobileCharger.flushOutput(sourceObject, vehicle) end
     restoreLocalSupply(vehicle, spec)
     return true
 end
@@ -3664,17 +3771,19 @@ function M.chargeLooseBatteryServer(part, dtS)
     if state == nil or not part.isServer then
         return false
     end
+    local source = ADS_ConsumablePack.getChargerSource(part)
+    local availableAh, onGrid = getChargerAvailableAh(source)
+    local startMs, endMs = sampleMainsChargeInterval(part, onGrid)
+    local remainingHours = getChargerChargeHours(math.max(dtS or 0, 0), startMs, endMs)
+    if remainingHours <= 0 then return false end
     local C = ADS_Config.ELECTRICAL or {}
-    local missionInfo = g_currentMission ~= nil and g_currentMission.missionInfo or nil
-    local timeScale = sanitizeNumber(missionInfo ~= nil and missionInfo.timeScale, 1, 0)
-    local remainingHours = math.max(dtS or 0, 0) * timeScale / 3600
     local capacityAh = getLooseBatteryCapacityAh(part)
     local maxStepSoc = sanitizeNumber(C.MOBILE_CHARGER_MAX_SOC_STEP, 0.001, 0.0001, 1)
     local soc = sanitizeNumber(state.soc, 0, 0, 1)
+    local initialSoc = soc
     local health = sanitizeNumber(state.health, 1, 0, 1)
-    local source = ADS_ConsumablePack.getChargerSource(part)
-    local availableAh = getChargerAvailableAh(source)
     local deliveredAh = 0
+    local splits = soc < 1 and getChargeTariffSplits(startMs, endMs) or nil
 
     while remainingHours > 0 and soc < 1 and deliveredAh < availableAh do
         local currentA = getLooseBatteryChargeCurrentA(soc, health)
@@ -3686,12 +3795,21 @@ function M.chargeLooseBatteryServer(part, dtS)
         if stepSoc <= 0 then
             break
         end
-        remainingHours = math.max(remainingHours - stepSoc * capacityAh / currentA, 0)
-        deliveredAh = deliveredAh + stepSoc * capacityAh
+        local stepAh = stepSoc * capacityAh
+        local stepHours = stepAh / currentA
+        if splits ~= nil then recordChargeTariffSplits(splits, endMs, remainingHours, stepHours, deliveredAh, stepAh) end
+        remainingHours = math.max(remainingHours - stepHours, 0)
+        deliveredAh = deliveredAh + stepAh
         soc = math.min(soc + stepSoc, 1)
     end
-    consumeChargerAh(source, deliveredAh)
-    return ADS_ConsumablePack.setBatteryChargeServer(part, soc)
+    if not ADS_ConsumablePack.setBatteryChargeServer(part, soc) then return false end
+    local acceptedAh = (soc - initialSoc) * capacityAh
+    if splits ~= nil then
+        consumeSplitCharge(source, acceptedAh, startMs, endMs - remainingHours * 3600000, splits)
+    else
+        consumeChargerAh(source, acceptedAh, startMs, endMs)
+    end
+    return true
 end
 
 --- DC output demanded from this charger right now. Use the electrical

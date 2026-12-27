@@ -3,6 +3,8 @@
 -- ==========================================================
 -- The battery terminal icon shows their current state. The label names the action.
 -- The wrench cancel action targets the order displayed by its marker.
+-- During manual component work only the active zone accepts input. Its automatic
+-- action and Cancel work stay together below the bolts or repair points.
 -- Periodic look checks select a vehicle by its body or projected service points and
 -- retain it within its body range. Applicable points share that range for display.
 -- Captive drain hoses can be taken from a header through its own or its carrier's wheel.
@@ -17,6 +19,7 @@
 -- Heater controls share a projected triangle. The lower markers show
 -- ventilation or heat level and the target temperature even without focus.
 -- The T-20M uses the ADS reset arrow for its minimum and maximum readings.
+-- The EM-100 keeps its button markers below the LCD and follows the swinging latch.
 -- Only the area under the reticle affects input.
 -- Input selects targets each frame. HUD drawing reprojects visible world anchors with the render camera. The case wheel uses the
 -- same projected markers and keeps the camera in control during selection.
@@ -266,7 +269,7 @@ local points = {
     implementJointLubrication = {title = "ads_lubrication_point_implement_joints", inspectionPoint = true},
     implementBearingLubrication = {title = "ads_lubrication_point_implement_bearings", inspectionPoint = true},
     implementChainLubrication = {title = "ads_lubrication_point_seed_chain", inspectionPoint = true,
-        icon = ICON_DIRECTORY .. "workUnitLubrication.dds"},
+        icon = ICON_DIRECTORY .. "chainOil.dds"},
     implementFasteners = {title = "ads_fasteners_point_implement", label = "ads_service_point_tighten_fasteners",
         inspectionPoint = true},
     -- The machine's compressed-air outlet for the shop blow gun (ADS_ServicePoints.getAirSupplyOffset).
@@ -1155,6 +1158,8 @@ local function getPointOffset(target, key, player)
     end
     if usingPart then return ADS_Canisters.getInstallPointOffset(target, key, serviceTool) end
     if usingGrease then
+        local oiler = adsHandTools.isLeverOiler ~= nil and adsHandTools.isLeverOiler(serviceTool)
+        if (key == "implementChainLubrication") ~= oiler then return nil end
         local owner = target
         if key == "implementJointLubrication" and ADS_ImplementState ~= nil
             and ADS_ImplementState.getAttachedFrontLoader ~= nil then
@@ -1341,7 +1346,8 @@ local function updateLook(player, held, camera, config, pourKey)
     elseif usingPart then
         pointKeys = ADS_Canisters.getPartPointKeys(held)
     elseif usingGrease then
-        pointKeys = ADS_ServicePoints.LUBRICATION_POINT_KEYS
+        pointKeys = adsHandTools.isLeverOiler ~= nil and adsHandTools.isLeverOiler(held)
+            and getGreaseKeys("implementChainLubrication") or ADS_ServicePoints.LUBRICATION_POINT_KEYS
     elseif airGun.using then
         pointKeys = airGun.keys
     elseif pourFluidKey ~= nil then
@@ -1437,7 +1443,7 @@ function M.clear(clearPickup)
     wrench.tool, wrench.level, wrench.repair, wrench.component, wrench.zonePoint = nil, nil, nil, nil, nil
     wrench.pendingRepair, wrench.wasActiveRepair, wrench.flashVehicle = nil, nil, nil
     wrench.boltPulseStartedAt = nil
-    wrench.autoDismantlePill = nil
+    wrench.focusedPill, wrench.pillVehicle, wrench.pillOrderId = nil, nil, nil
     wrench.cartFeedback = nil
     wrench.updateWork()
     inspectionWheel.expanded, inspectionWheel.progress, inspectionWheel.choice = false, 0, nil
@@ -2488,15 +2494,20 @@ function wrench.updateWork()
     end
 end
 
--- In wrench repair mode an active, cancellable work order turns the cart pill
--- under the vehicle marker into a red-bordered "Cancel work" button.
-function wrench.getCancelTarget()
+function wrench.isMiniGameActive()
+    return ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isMiniGameActive ~= nil
+        and ADS_PlayerWorkshop.isMiniGameActive()
+end
+
+-- Manual work anchors Cancel to the component. Otherwise it replaces the
+-- cart under the vehicle marker and requires that marker to be visible.
+function wrench.getCancelTarget(order)
     if wrench.tool == nil or wrench.repair ~= true or vehicle == nil or vehicle.isDeleted
-        or manualInspectionVehicle ~= vehicle or not points.inspection.visible
+        or manualInspectionVehicle ~= vehicle or (order == nil and not points.inspection.visible)
         or ADS_Maintenance == nil or ADS_Workshop == nil then
         return nil
     end
-    local order = vehicle.getWorkOrder ~= nil and vehicle:getWorkOrder()
+    order = order or (vehicle.getWorkOrder ~= nil and vehicle:getWorkOrder())
         or ADS_Maintenance.getWorkOrder(vehicle)
     if order == nil or order.status ~= ADS_Maintenance.WORK_ORDER_STATUS.RUNNING then
         return nil
@@ -2510,6 +2521,17 @@ function wrench.getCancelTarget()
         return nil
     end
     return vehicle, order.id or 0
+end
+
+function wrench.cancelWork(target, orderId)
+    wrench.pendingRepair = nil
+    if ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.cancelWorkOrderNow ~= nil
+        and ADS_WorkshopDialog.cancelWorkOrderNow(target, nil, orderId) then
+        wrench.reportAt = 0
+        playMenuSound("select")
+    else
+        M.playDenied()
+    end
 end
 
 -- ==========================================================
@@ -2865,14 +2887,7 @@ local function selectBoxChoice(player)
         end
         if storeMarker.cancelWork then
             storeMarker.focused = false
-            wrench.pendingRepair = nil
-            if ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.cancelWorkOrderNow ~= nil
-                and ADS_WorkshopDialog.cancelWorkOrderNow(target, nil, storeMarker.cancelWorkOrderId) then
-                wrench.reportAt = 0
-                playMenuSound("select")
-            else
-                M.playDenied()
-            end
+            wrench.cancelWork(target, storeMarker.cancelWorkOrderId)
             return
         end
         if storeMarker.showCart then
@@ -2988,6 +3003,16 @@ function M.updateCase(player)
         pointLook.store, pointLook.holder = {}, {}
         return
     end
+    -- This input pass runs before the wrench update. Finish transfers, but
+    -- never register a second primary action behind the component controls.
+    if wrench.isMiniGameActive() then
+        if boxTransfer ~= nil then updateBoxTransfer(player) end
+        if pendingTransfer ~= nil then updatePendingTransfer(player) end
+        M.clearCase()
+        if boxWheel.vehicle ~= nil then boxWheel = {} end
+        storeMarker.visible, storeMarker.focused = false, false
+        return
+    end
     if ADS_VehicleToolBox ~= nil then updateStoreMarker(player) end
     updatePendingTransfer(player)
     local held = player:getHeldHandTool() or (player:getAreHandsHoldingObject() and true or nil)
@@ -3090,6 +3115,7 @@ function M.isCaseWheelOpenOn(target, player, includeItemActions)
 end
 
 function M.getCaseChoice(player)
+    if wrench.isMiniGameActive() then return nil end
     if M.getOpenCase(player) == nil then
         return ADS_VehicleToolBox ~= nil and getBoxChoiceText(player) or nil
     end
@@ -3115,6 +3141,7 @@ function M.isDeniedCaseChoice(player)
 end
 
 function M.selectCaseChoice(player)
+    if wrench.isMiniGameActive() then return end
     local case = M.getOpenCase(player)
     if case == nil and ADS_VehicleToolBox ~= nil then
         selectBoxChoice(player)
@@ -3424,9 +3451,11 @@ function M.update(player, held, allowFocus, pourKey)
             return
         end
     end
-    if wrenchTool ~= nil and ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isMiniGameActive ~= nil
-        and ADS_PlayerWorkshop.isMiniGameActive() and ADS_PlayerWorkshop.localSession ~= nil then
-        local activeVehicle = ADS_PlayerWorkshop.localSession.vehicle
+    local miniGame = wrenchTool ~= nil and ADS_PlayerWorkshop.getMiniGameView ~= nil
+        and ADS_PlayerWorkshop.getMiniGameView() or nil
+    if miniGame ~= nil then
+        allowFocus = false
+        local activeVehicle = miniGame.vehicle
         if activeVehicle ~= nil and not activeVehicle.isDeleted
             and (vehicle ~= activeVehicle or manualInspectionVehicle ~= activeVehicle or not wrench.repair) then
             vehicle = activeVehicle
@@ -3448,12 +3477,21 @@ function M.update(player, held, allowFocus, pourKey)
     focus = nil
     local bestAim = math.huge
     local hideZones = wrench.hasActiveRepair()
+    local miniGamePoint
+    local activeZone = miniGame ~= nil and miniGame.vehicle == vehicle
+        and ADS_Maintenance.getInspectionZoneId(miniGame.componentId) or nil
     for _, key in ipairs(pointKeys) do
         local point = points[key]
-        local aim = projectPoint(point, camera, px, py, pz, hideZones and point.zone)
-        if aim ~= nil and allowFocus and not point.coveredAtReticle and not (hideZones and point.zone)
-            and (aim < bestAim or (aim == bestAim and point.distance < focus.distance)) then
-            focus, bestAim = point, aim
+        if miniGame ~= nil and (not point.zone or point.zoneId ~= activeZone) then
+            point.visible, point.withinReach, point.coveredAtReticle = false, false, false
+        else
+            local aim = projectPoint(point, camera, px, py, pz, hideZones and point.zone)
+            if miniGame ~= nil and point.visible then
+                miniGamePoint = point
+            elseif aim ~= nil and allowFocus and not point.coveredAtReticle and not (hideZones and point.zone)
+                and (aim < bestAim or (aim == bestAim and point.distance < focus.distance)) then
+                focus, bestAim = point, aim
+            end
         end
     end
     if fluidInspection ~= nil then
@@ -3545,7 +3583,7 @@ function M.update(player, held, allowFocus, pourKey)
         wrench.updateScan(player, allowFocus)
     end
     wrench.updateAutoScan(player, allowFocus)
-    wrench.updateDismantleBolts()
+    local aimedBolt = wrench.updateDismantleBolts(miniGame, miniGamePoint)
     wrench.updateWork()
     local hoverChoice = focus
     if held == nil and focus == points.inspection then
@@ -3555,14 +3593,8 @@ function M.update(player, held, allowFocus, pourKey)
     if wrench.component ~= nil then
         hoverChoice = wrench.component.choice ~= nil
             and (wrench.component.buying and "tier" or "job") .. wrench.component.choice or nil
-    elseif ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isMiniGameActive ~= nil
-        and ADS_PlayerWorkshop.isMiniGameActive() then
-        local mgView = ADS_PlayerWorkshop.getMiniGameView ~= nil and ADS_PlayerWorkshop.getMiniGameView() or nil
-        if wrench.autoDismantlePill ~= nil and wrench.autoDismantlePill.focused then
-            hoverChoice = "autoDismantle"
-        elseif mgView ~= nil and mgView.aimedIndex ~= nil then
-            hoverChoice = "bolt" .. mgView.aimedIndex
-        end
+    elseif miniGame ~= nil then
+        hoverChoice = M.getMiniGameAction() or (aimedBolt ~= nil and "bolt" .. aimedBolt or nil)
     end
     updateMenuHover(pointAudio, vehicle, hoverChoice)
     if focus == nil then return end
@@ -5130,7 +5162,8 @@ wrench.BOLT_DIAMETER = 0.030
 wrench.BOLT_DIAMETER_AIMED = 0.039
 wrench.BOLT_RING_RADIUS = 0.098
 wrench.BOLT_HIT_RADIUS = 0.034
-wrench.autoDismantlePill = {}
+wrench.autoPill = {}
+wrench.cancelPill = {key = "ads_ws_cancel_work"}
 
 function wrench.getBoltRingRadius(boltCount)
     if (boltCount or 0) > 8 then return 0.114 end
@@ -5138,74 +5171,76 @@ function wrench.getBoltRingRadius(boltCount)
     return wrench.BOLT_RING_RADIUS
 end
 
-function M.isAutoDismantleFocused()
-    local pill = wrench.autoDismantlePill
-    return pill ~= nil and pill.visible == true and pill.focused == true
+-- Input and rendering use their own camera projections of the same layout.
+function wrench.getMiniGameRows(y, ringRadius, mode)
+    local barY = y - ringRadius - 0.034
+    local autoY = barY - (mode == "repair" and 0.036 or 0.033)
+    return barY, autoY, autoY - STYLE.PILL_HEIGHT - STYLE.PILL_GAP
 end
 
-function M.clickAutoDismantle()
-    local pill = wrench.autoDismantlePill
-    if not M.isAutoDismantleFocused() or pill.vehicle == nil or ADS_PlayerWorkshop == nil then
-        return false
+function wrench.drawMiniGameActions(x, autoY, cancelY, mode, order)
+    local auto, cancel = wrench.autoPill, wrench.cancelPill
+    auto.key = mode == "repair" and "ads_minigame_auto_repair"
+        or (mode == "install" and "ads_minigame_auto_install" or "ads_minigame_auto_dismantle")
+    local orderId = order.id or 0
+    if wrench.pillVehicle ~= vehicle or wrench.pillOrderId ~= orderId then wrench.focusedPill = nil end
+    wrench.pillVehicle, wrench.pillOrderId = vehicle, orderId
+    auto.halfWidth, auto.height = drawPill(x, autoY, getPathIcon(STYLE.AUTO_INSPECT_ICON),
+        g_i18n:getText(auto.key), wrench.focusedPill == auto, 1)
+    if wrench.getCancelTarget(order) ~= nil then
+        cancel.halfWidth, cancel.height = drawPill(x, cancelY, getPathIcon(STYLE.CANCEL_WORK_ICON),
+            g_i18n:getText(cancel.key), wrench.focusedPill == cancel, 1, false, true)
+    else
+        cancel.halfWidth = nil
+        if wrench.focusedPill == cancel then wrench.focusedPill = nil end
     end
-    ADS_PlayerWorkshop.requestAutoDismantle(pill.vehicle, true)
-    pill.focused = false
-    playMenuSound("select")
+end
+
+function M.getMiniGameAction()
+    return wrench.focusedPill ~= nil and wrench.focusedPill.key or nil
+end
+
+function M.clickMiniGameAction()
+    local pill = wrench.focusedPill
+    if pill == nil or vehicle == nil or wrench.pillVehicle ~= vehicle then return false end
+    wrench.focusedPill = nil
+    if pill == wrench.cancelPill then
+        wrench.cancelWork(vehicle, wrench.pillOrderId)
+    else
+        ADS_PlayerWorkshop.requestAutoDismantle(vehicle, true)
+        playMenuSound("select")
+    end
     return true
 end
 
-function wrench.updateDismantleBolts()
-    local pill = wrench.autoDismantlePill
-    if pill == nil then
-        pill = {}
-        wrench.autoDismantlePill = pill
-    end
-    if ADS_PlayerWorkshop == nil or ADS_PlayerWorkshop.isMiniGameActive == nil
-        or not ADS_PlayerWorkshop.isMiniGameActive() or vehicle == nil then
-        pill.visible, pill.focused = false, false
-        return
-    end
-    local blocked = (storeMarker ~= nil and storeMarker.focused == true)
-        or (boxWheel ~= nil and boxWheel.vehicle ~= nil)
-        or (caseWheel ~= nil and (caseWheel.expanded == true or caseWheel.returnFocused == true))
-    if blocked then
-        pill.focused = false
-        if ADS_PlayerWorkshop.setMiniGameSeatAimed ~= nil then ADS_PlayerWorkshop.setMiniGameSeatAimed(false) end
-        ADS_PlayerWorkshop.setMiniGameAimedBolt(nil)
-        return
-    end
-    local view = ADS_PlayerWorkshop.getMiniGameView ~= nil and ADS_PlayerWorkshop.getMiniGameView() or nil
-    if view == nil or view.vehicle ~= vehicle then
-        pill.visible, pill.focused = false, false
-        return
-    end
-    local activePoint = nil
-    for _, key in ipairs(wrench.keys or {}) do
-        local pt = points[key]
-        if pt ~= nil and pt.zone and pt.visible and not pt.occluded then
-            local sec = wrench.getActiveRepair(pt)
-            if sec ~= nil and sec.componentId == view.componentId then
-                activePoint = pt
-                break
-            end
-        end
-    end
-    if activePoint == nil or not activePoint.withinReach then
-        pill.visible, pill.focused = false, false
-        if ADS_PlayerWorkshop.setMiniGameSeatAimed ~= nil then ADS_PlayerWorkshop.setMiniGameSeatAimed(false) end
-        ADS_PlayerWorkshop.setMiniGameAimedBolt(nil)
-        return
-    end
+function wrench.isPillAimed(pill, x, y)
+    if pill.halfWidth == nil then return false end
+    local dx, dy = getCaseAim(x, y)
+    return math.abs(dx) <= pill.halfWidth * g_screenAspectRatio and math.abs(dy) <= pill.height * 0.5
+end
 
-    pill.focused = false
-    if pill.visible == true and pill.halfWidth ~= nil and pill.height ~= nil and pill.vehicle == vehicle then
-        local dx, dy = getCaseAim(pill.x, pill.y)
-        if math.abs(dx) <= pill.halfWidth * g_screenAspectRatio and math.abs(dy) <= pill.height * 0.5 then
-            pill.focused = true
-            if ADS_PlayerWorkshop.setMiniGameSeatAimed ~= nil then ADS_PlayerWorkshop.setMiniGameSeatAimed(false) end
-            ADS_PlayerWorkshop.setMiniGameAimedBolt(nil)
-            return
+function wrench.updateDismantleBolts(view, activePoint)
+    wrench.focusedPill = nil
+    if view == nil then
+        wrench.pillVehicle = nil
+        return
+    end
+    local reachable = activePoint ~= nil and activePoint.withinReach
+    local order = reachable and ADS_PlayerWorkshop.getRunningSelfServiceOrder(vehicle) or nil
+    local radius = wrench.getBoltRingRadius(#view.bolts)
+    if reachable and vehicle == wrench.pillVehicle and order ~= nil and wrench.pillOrderId == (order.id or 0) then
+        local _, autoY, cancelY = wrench.getMiniGameRows(activePoint.y, radius, view.mode)
+        if wrench.isPillAimed(wrench.autoPill, activePoint.x, autoY) then
+            wrench.focusedPill = wrench.autoPill
+        elseif wrench.isPillAimed(wrench.cancelPill, activePoint.x, cancelY) then
+            wrench.focusedPill = wrench.cancelPill
         end
+    end
+    if not reachable or wrench.focusedPill ~= nil then
+        if not reachable then wrench.pillVehicle = nil end
+        if ADS_PlayerWorkshop.setMiniGameSeatAimed ~= nil then ADS_PlayerWorkshop.setMiniGameSeatAimed(false) end
+        ADS_PlayerWorkshop.setMiniGameAimedBolt(nil)
+        return
     end
 
     if view.phase == "seat" then
@@ -5225,7 +5260,6 @@ function wrench.updateDismantleBolts()
     end
 
     local layout = getWheelLayout(#view.bolts)
-    local radius = wrench.getBoltRingRadius(#view.bolts)
     local bestIdx, bestDist = nil, wrench.BOLT_HIT_RADIUS
     local isRepair = view.mode == "repair"
     for i, bolt in ipairs(view.bolts) do
@@ -5243,6 +5277,7 @@ function wrench.updateDismantleBolts()
         end
     end
     ADS_PlayerWorkshop.setMiniGameAimedBolt(bestIdx)
+    return bestIdx
 end
 
 function wrench.drawBoltBadge(x, y, text, textSize, textColor, borderColor, alpha)
@@ -5362,8 +5397,7 @@ function wrench.drawRepairNodes(point, repairSection, repairProgress, repairOrde
 
     local targetIdx = view.adjustIndex or view.holdingIndex or view.aimedIndex
     local activeNode = targetIdx ~= nil and view.bolts[targetIdx] or nil
-    local barYCenter = point.y - ringRadius - 0.034
-    local pillY = barYCenter - 0.036
+    local barYCenter, autoY, cancelY = wrench.getMiniGameRows(point.y, ringRadius, view.mode)
     if penalty then
         wrench.drawBoltBadge(point.x, barYCenter,
             string.format(g_i18n:getText("ads_minigame_penalty_repair_slip"), (view.penaltyMs or 0) / 1000),
@@ -5406,15 +5440,7 @@ function wrench.drawRepairNodes(point, repairSection, repairProgress, repairOrde
             0.0135, CREAM, MARKER_ACCENT_AIMED, 1)
     end
 
-    local pill = wrench.autoDismantlePill
-    if pill == nil then
-        pill = {}
-        wrench.autoDismantlePill = pill
-    end
-    local halfWidth, height = drawPill(point.x, pillY, getPathIcon(STYLE.AUTO_INSPECT_ICON),
-        g_i18n:getText("ads_minigame_auto_repair"), pill.focused == true, 1, false, false, nil)
-    pill.x, pill.y, pill.halfWidth, pill.height = point.x, pillY, halfWidth, height
-    pill.vehicle, pill.visible = vehicle, true
+    wrench.drawMiniGameActions(point.x, autoY, cancelY, view.mode, repairOrder)
 
     if view.feedbackKey ~= nil and view.feedbackAlpha > 0 then
         local fbTextColor = view.feedbackKind == "perfect" and {0.62, 0.80, 0.24}
@@ -5570,8 +5596,7 @@ function wrench.drawDismantleBolts(point, repairSection, repairProgress, repairO
     -- Progress/torque bar or seating bar or penalty countdown at a fixed slot
     local targetIdx = view.holdingIndex or view.aimedIndex
     local activeBolt = targetIdx ~= nil and view.bolts[targetIdx] or nil
-    local barYCenter = point.y - ringRadius - 0.034
-    local pillY = barYCenter - 0.033
+    local barYCenter, autoY, cancelY = wrench.getMiniGameRows(point.y, ringRadius, view.mode)
     if penalty then
         local penKey = isInstall and "ads_minigame_penalty_overtorque" or "ads_minigame_penalty_dropped"
         wrench.drawBoltBadge(point.x, barYCenter,
@@ -5610,17 +5635,7 @@ function wrench.drawDismantleBolts(point, repairSection, repairProgress, repairO
         end
     end
 
-    -- Auto-dismantle / Auto-install button in a fixed position below the bolt ring
-    local pill = wrench.autoDismantlePill
-    if pill == nil then
-        pill = {}
-        wrench.autoDismantlePill = pill
-    end
-    local pillText = g_i18n:getText(isInstall and "ads_minigame_auto_install" or "ads_minigame_auto_dismantle")
-    local halfWidth, height = drawPill(point.x, pillY, getPathIcon(STYLE.AUTO_INSPECT_ICON),
-        pillText, pill.focused == true, 1, false, false, nil)
-    pill.x, pill.y, pill.halfWidth, pill.height = point.x, pillY, halfWidth, height
-    pill.vehicle, pill.visible = vehicle, true
+    wrench.drawMiniGameActions(point.x, autoY, cancelY, view.mode, repairOrder)
 
     -- Brief feedback directly above the corresponding bolt or center marker
     if view.feedbackKey ~= nil and view.feedbackAlpha > 0 then
@@ -5695,13 +5710,17 @@ function pickup.drawGreaseReload(source, title, notice, blocked, progress)
     local wx, wy, wz = getWorldTranslation(source.rootNode)
     local x, y, depth = project(wx, wy, wz)
     if x <= 0 or x >= 1 or y <= 0 or y >= 1 or depth < 0 or depth > 1 then return end
-    pickup.drawMarker(x, y, getPathIcon(GREASE_RELOAD_ICON), title, notice, blocked, progress)
+    local icon = ADS_Canisters ~= nil and ADS_Canisters.isChainOilBottle ~= nil and ADS_Canisters.isChainOilBottle(source)
+        and "images/icons/service/consumables/chainOil.dds" or GREASE_RELOAD_ICON
+    pickup.drawMarker(x, y, getPathIcon(icon), title, notice, blocked, progress)
 end
 
 function pickup.newPoint(item)
     local point
     if ADS_GreaseBox ~= nil and ADS_GreaseBox.hasCartridge(item) then
         point = {icon = WHEEL_ICON_DIRECTORY .. "greaseCartridge.dds"}
+    elseif ADS_GreaseBox ~= nil and ADS_GreaseBox.hasBottle(item) then
+        point = {icon = "images/icons/service/consumables/chainOil.dds"}
     elseif ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isCanisterPallet(item) then
         point = {icon = "images/icons/workshop/badge_used_fluids.dds"}
     else
@@ -5758,6 +5777,70 @@ function pickup.addControl(key, item, kind, node, icon)
             item = item, control = key, kind = kind, node = node, icon = icon, diameter = STYLE.SKID_MARKER_DIAMETER
         }
     end
+end
+
+function pickup.addMeterControl(item, action)
+    local label, node, _, icon = ADS_ElectricityMeter.getControlKey(item, pickup.player, action)
+    if label == nil then return end
+    pickup.addControl(node, item, "electricityMeter", node, icon)
+    local point = pickup.points[node]
+    point.meterAction = action
+    return point
+end
+
+function pickup.addMeterControls(item)
+    if item.isDeleted or item.isDeleting or item.markedForDeletion or item.rootNode == nil or item.rootNode == 0 then return end
+    local state = item.adsElectricityMeter
+    if not state or not state.x then return end
+    -- Include the open latch when filtering by distance from the mounting root.
+    local reach = ADS_Config.ROOM_PROBE.HEAT.REACH_M + 0.55
+    if (state.x - pickup.px)^2 + (state.y - pickup.py)^2 + (state.z - pickup.pz)^2 > reach^2 then return end
+    local door = pickup.addMeterControl(item, "door")
+    local menu = pickup.addMeterControl(item, "menu")
+    local reset = pickup.addMeterControl(item, "reset")
+    if door ~= nil then door.meterMenu, door.meterReset = menu and menu.node, reset and reset.node end
+    if menu ~= nil then menu.meterOther = reset and reset.node end
+    if reset ~= nil then reset.meterOther = menu and menu.node end
+end
+
+function pickup.projectMeterNode(node)
+    if node ~= nil then return pointLook.project(nil, getWorldTranslation(node)) end
+end
+
+-- Keep each button readable even when its neighbor projects to the same pixel.
+function pickup.meterButtonRow(x, y, otherX, otherY, diameter)
+    local clearance = diameter * 0.65
+    if otherX == nil then return x, x, y - clearance end
+    local middle = (x + otherX) * 0.5
+    local half = math.max(math.abs(x - otherX) * 0.5, clearance / g_screenAspectRatio)
+    return middle - half, middle + half, math.min(y, otherY) - clearance
+end
+
+function pickup.meterPosition(point, x, y)
+    local diameter = point.diameter
+    if point.meterAction ~= "door" then
+        local otherX, otherY = pickup.projectMeterNode(point.meterOther)
+        local left, right, rowY = pickup.meterButtonRow(x, y, otherX, otherY, diameter)
+        local onRight = otherX ~= nil and (x > otherX or (x == otherX and point.meterAction == "menu"))
+        return onRight and right or left, rowY
+    end
+
+    local menuX, menuY = pickup.projectMeterNode(point.meterMenu)
+    local resetX, resetY = pickup.projectMeterNode(point.meterReset)
+    if menuX == nil then menuX, menuY, resetX, resetY = resetX, resetY, nil, nil end
+    if menuX == nil then return x, y end
+    local left, right, rowY = pickup.meterButtonRow(menuX, menuY, resetX, resetY, diameter)
+    local clearance = diameter * 1.3
+    local margin = clearance / g_screenAspectRatio
+    if math.abs(y - rowY) < clearance and x > left - margin and x < right + margin then
+        -- The swung latch ordinarily needs no offset. If viewed end-on, keep its marker clear of the row.
+        local radius = diameter * 0.5 / g_screenAspectRatio
+        local leftEdge, rightEdge = left - margin, right + margin
+        if leftEdge > radius and (x <= (left + right) * 0.5 or rightEdge >= 1 - radius) then return leftEdge, y end
+        if rightEdge < 1 - radius then return rightEdge, y end
+        return x, rowY - clearance
+    end
+    return x, y
 end
 
 pickup.heaterControls = {
@@ -5994,7 +6077,7 @@ function pickup:onOverlap(node)
                 if self.heldTool == nil and self.points[package.node] == nil and placement.getControlKey(item, self.player)
                     and ADS_Canisters.getHeldByPlayer(item) == nil then
                     local kind = item.adsInstallationBox and "boxMount" or "heaterMount"
-                    self.addControl(package.node, item, kind, package.node, placement.ICON)
+                    self.addControl(package.node, item, kind, package.node, package.icon or placement.ICON)
                     self.points[package.node].placement = placement
                 end
                 break
@@ -6113,6 +6196,10 @@ function pickup.project(point, camera, recheck)
             point.label = ADS_DieselGenerator.getControlKey(item, pickup.player)
         elseif point.kind == "wallHeater" then
             point.label, point.node, point.expected = ADS_WallHeaterEvent.getControlKey(item, pickup.player, point.heaterAction)
+        elseif point.kind == "electricityMeter" then
+            local label, node, expected, icon = ADS_ElectricityMeter.getControlKey(item, pickup.player, point.meterAction)
+            if label == nil or node ~= point.node then return end
+            point.label, point.expected, point.icon = label, expected, icon
         elseif point.placement ~= nil then
             point.label = point.placement.getControlKey(item, pickup.player)
         elseif point.kind == "thermometerReset" then
@@ -6171,6 +6258,9 @@ function pickup.project(point, camera, recheck)
         sy = pickup.boxMarkerY(point, sy)
     elseif point.heaterAnchor ~= nil then
         sx, sy = pickup.heaterPosition(point, sx, sy)
+        if sx <= 0 or sx >= 1 or sy <= 0 or sy >= 1 then return end
+    elseif point.meterAction ~= nil then
+        sx, sy = pickup.meterPosition(point, sx, sy)
         if sx <= 0 or sx >= 1 or sy <= 0 or sy >= 1 then return end
     end
     if recheck or g_time >= (point.nextProbe or 0) then
@@ -6256,7 +6346,8 @@ function pickup.updateGunDrums(player, camera)
 end
 
 function M.updatePickupPoints(player, aimed, onlyCart)
-    if not isHandsEnabled() or ADS_Canisters == nil or ADS_Canisters.canUsePickupPoint == nil or not player.isControlled
+    if not isHandsEnabled() or wrench.isMiniGameActive()
+        or ADS_Canisters == nil or ADS_Canisters.canUsePickupPoint == nil or not player.isControlled
         or player:getIsInVehicle() or player:getAreHandsHoldingObject()
         or player.rootNode == nil or player.rootNode == 0 or g_gui:getIsGuiVisible()
         or M.getOpenCase(player) ~= nil or isBoxWheelShown() then
@@ -6335,6 +6426,9 @@ function M.updatePickupPoints(player, aimed, onlyCart)
                     end
                 end
             end
+            if held == nil and ADS_ElectricityMeter ~= nil and ADS_ElectricityMeterEvent ~= nil then
+                for meter in pairs(ADS_ElectricityMeter.instances) do pickup.addMeterControls(meter) end
+            end
         end
         pickup.previous = nil
     end
@@ -6386,7 +6480,7 @@ end
 function M.getWorldControlFocus(player, recheck)
     local point = pickup.player == player and pickup.focus or nil
     if point == nil or point.control == nil or pickup.heldTool ~= player:getHeldHandTool()
-        or not isHandsEnabled() then return end
+        or not isHandsEnabled() or wrench.isMiniGameActive() then return end
     if recheck then
         if g_gui:getIsGuiVisible() or M.getOpenCase(player) ~= nil or isBoxWheelShown()
             or (point.kind == "jack" and ADS_TractorJack.getControlPoints(point.item, player) == nil) then return end
@@ -6423,6 +6517,10 @@ function M.activateWorldControl(player, pressed, label, tool, returning, expecte
         ADS_DieselGenerator.request(point.item, player, label)
     elseif point.kind == "wallHeater" then
         ADS_WallHeaterEvent.request(point.item, player, point.heaterAction, expected)
+    elseif point.kind == "electricityMeter" then
+        if point.expected == expected and ADS_ElectricityMeterEvent.request(point.item, player, point.meterAction, expected) then
+            pickup.nextScan = nil
+        end
     elseif point.placement ~= nil then
         point.placement.start(point.item)
     elseif point.kind == "thermometerReset" then
@@ -6489,6 +6587,10 @@ function pickup.draw(point)
     local x, y = pointLook.project(nil, point.worldX, point.worldY, point.worldZ)
     if x == nil then return end
     if point.placement ~= nil then y = pickup.boxMarkerY(point, y) end
+    if point.meterAction ~= nil then
+        x, y = pickup.meterPosition(point, x, y)
+        if x <= 0 or x >= 1 or y <= 0 or y >= 1 then return end
+    end
     local title = pickup.focus == point and (point.text or point.kind == "holder" and point.label or point.label ~= nil and g_i18n:getText(point.label)
         or ADS_Canisters.getTakeInHandText(point.item)) or nil
     if title ~= nil and (point.kind == "generator" or point.label == "ads_canister_fill_generator") then
@@ -6533,7 +6635,7 @@ end
 
 function M.getSkidHolderPoints(player)
     if not isHandsEnabled() or ADS_FieldServiceSkid == nil or (g_gui ~= nil and g_gui:getIsGuiVisible())
-        or M.getOpenCase(player) ~= nil or isBoxWheelShown() then return nil end
+        or wrench.isMiniGameActive() or M.getOpenCase(player) ~= nil or isBoxWheelShown() then return nil end
     return ADS_FieldServiceSkid.getHolderPoints(player, pointLook.getSkidTarget(player))
 end
 
@@ -6758,6 +6860,10 @@ end
 
 function pointLook.drawWorldPoints(player, held)
     local showCase, showDrain, showStore = getVisiblePoints(player, held)
+    if wrench.isMiniGameActive() then
+        if showDrain then drawPoints(false, true, false) end
+        return showDrain
+    end
     if showCase or showDrain or showStore then drawPoints(showCase, showDrain, showStore) end
     M.drawSkidHolderPoints(player)
     local showPickup = pickup.heldTool == held and pickup.player == player and pickup.visible

@@ -96,6 +96,7 @@ local function runReplacement(workshopType, targetId, procedureType, stock, orig
         updateConditionLevel = function() end, reconcileEffectLifecycle = function() end,
         getOwnerFarmId = function() return 1 end}
     local box = {uniqueId = "source", rootNode = {x = 12, y = 2, z = 8},
+        getOwnerFarmId = vehicle.getOwnerFarmId,
         [SPEC] = {state = {componentId = targetId, tier = "OEM", vehicleModel = "tractor.xml"},
             reservation = {vehicleId = "tractor", workOrderId = 1}},
         delete = function(self) self.isDeleted = true end}
@@ -207,14 +208,18 @@ for _, partState in ipairs({{grade = "M", quality = "PREMIUM", health = 0.8, soc
 end
 
 -- The stock source is gone by completion: remember its position before use.
-local source = {isServer = true, rootNode = {x = 6, y = 3, z = 9}}
+local source = {isServer = true, rootNode = {x = 6, y = 3, z = 9}, getOwnerFarmId = function() return 1 end}
 ADS_ConsumablePack.takePartServer = function(object)
     object.isDeleted, object.rootNode = true, nil
     return {grade = "M", quality = "ORIGINAL", health = 1, soc = 1}, 50
 end
-local ok, cost, state, position = P.takeStock({isServer = true},
-    {kind = "pack", key = "battery", tier = "ORIGINAL", grade = "M", amount = 1},
-    {stock = {{object = source, kind = "pack", key = "battery", tier = "ORIGINAL", grade = "M", amount = 1}}})
+local savedScan = P.scanParts
+P.scanParts = function()
+    return {stock = {{object = source, kind = "pack", key = "battery", tier = "ORIGINAL", grade = "M", amount = 1}}}
+end
+local ok, cost, state, position = P.takeStock({isServer = true, getOwnerFarmId = source.getOwnerFarmId},
+    {kind = "pack", key = "battery", tier = "ORIGINAL", grade = "M", amount = 1})
+P.scanParts = savedScan
 equal(ok, true, "stock part consumed")
 equal(source.isDeleted, true, "source removed")
 equal(position[2], 3, "source position captured before deletion")

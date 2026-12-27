@@ -31,6 +31,7 @@ ADS_Compat = { tryInstallAll = function() end }
 ADS_SettingsPage = { reset = function() end }
 ADS_Audio = nil
 local function noop() end
+ADS_UsedVehicles = {beginInitialSetup = noop}
 ADS_Canisters = {releaseAssets = noop, updateFillTypeWarning = noop,
     updatePendingParkStates = noop, resetPendingParkStates = noop, resetFillTypeAvailability = noop}
 ADS_Cables = {update = noop, deleteAll = noop}

@@ -12,6 +12,8 @@
 -- Runs on the server in the 200 ms state group (ADS_VehicleState). It reuses
 -- the 500 ms attachment snapshot for which functions work (workSource) and
 -- reads live joint alphas and tool heights for the stroke direction.
+-- Manual Machine Hydraulics Control and Variable Tip Control draw oil at
+-- the speed observed on the server. ADS never cancels their commands.
 -- A mounted front loader uses the tractor pump with its own piston leakage
 -- and cylinder speed. Other cylinders sharing the pump keep their own loss.
 -- Wear queries can select the built-in boom, a detachable arm or the rear three-point hitch.
@@ -41,6 +43,8 @@
 -- empty to full load, lowering under its weight) and auxiliary animations
 -- (covers, doors, ridge markers, pickups, pipes, bale loaders, lifting axles)
 -- draw oil while their animation plays; their speed follows the flow too.
+-- Variable Tip Control can move a bed without playing its animation. Its
+-- measured travel feeds the same tipping consumer while VTC controls speed.
 --
 -- Speed: the flow each function receives against what it asks for (delivered /
 -- demanded, counting only the functions that move) sets its actuator speed:
@@ -1107,11 +1111,21 @@ local function addLiftConsumer(context, row, parent, jointDesc, isControlled, ob
     capacityKg, capacitySource = fitDesignedTool(parent, object, jointDesc, loadKg, capacityKg, capacitySource)
     applyLoadPressure(consumer, pump, loadKg, capacityKg)
     consumer.capacitySource = capacitySource
-    -- The carrier's lifting cylinders: volume from its capacity, time from the joint.
+    -- JMZ controls speed independently of the native joint's nominal time.
+    local manual = ADS_Compat ~= nil and ADS_Compat.sampleManualLinkage ~= nil
+        and ADS_Compat.sampleManualLinkage(vehicle, object, jointDesc, context.cache.jointAlpha,
+            context.cache.nextJointAlpha, context.manualDt) and moved and not isControlled
+    local volume = capacityKg / 1000 * C.HITCH_CYLINDER_LITERS_PER_TONNE
     local moveSeconds = jointDesc.moveTime ~= nil and number(jointDesc.moveTime, 0, 0) / 1000 or nil
-    consumer.demand = strokeFlow(capacityKg / 1000 * C.HITCH_CYLINDER_LITERS_PER_TONNE, moveSeconds)
-    if strokeShare ~= nil and moveSeconds ~= nil and context.dt ~= nil and context.dt > 0 then
-        consumer.loweringSpeed = number(strokeShare * moveSeconds * 1000 / context.dt, 0, 0, 1)
+    if manual then
+        consumer.manualSource = "JMZ"
+        consumer.demand = math.min(volume * strokeShare * 60000 / context.manualDt, C.STROKE_FLOW_MAX_LPM)
+    else
+        consumer.demand = strokeFlow(volume, moveSeconds)
+    end
+    local elapsed = manual and context.manualDt or context.dt
+    if strokeShare ~= nil and moveSeconds ~= nil and elapsed ~= nil and elapsed > 0 then
+        consumer.loweringSpeed = number(strokeShare * moveSeconds * 1000 / elapsed, 0, 0, 1)
     end
     applyLoweringFlow(consumer, C.LOWERING_FLOW_SHARE.LIFT)
     consumer.flowSource = "estimate"
@@ -1121,8 +1135,13 @@ local function addLiftConsumer(context, row, parent, jointDesc, isControlled, ob
     -- holds its load on the check valve.
     local hasTravel = math.abs(number(jointDesc.moveAlpha, 0) - number(jointDesc.upperAlpha, 0)) > 0.01
     local stalled = direction == M.DIRECTIONS.UP and consumer.required >= pump.relief and hasTravel
-    consumer.isActive = (jointDesc.isMoving == true or isControlled == true) and (moved or stalled)
-    consumer.protectKey, consumer.commandKey = jointDesc, jointDesc.moveDown == true and "down" or "up"
+    if manual then
+        -- JMZ owns this stroke. No native command to cancel on overload.
+        consumer.isActive = true
+    else
+        consumer.isActive = (jointDesc.isMoving == true or isControlled == true) and (moved or stalled)
+        consumer.protectKey, consumer.commandKey = jointDesc, jointDesc.moveDown == true and "down" or "up"
+    end
     consumer.jointParent = parent
     -- Held on the cylinders: raised, with the whole implement or its known share
     -- of one standing on its own wheels (hydraulic shock, axle load).
@@ -1379,13 +1398,16 @@ local function isAnimationPlaying(object, name)
     return object.getIsAnimationPlaying ~= nil and object:getIsAnimationPlaying(name) == true
 end
 
-local function addAnimationConsumer(context, row, object, name, kind)
+local function addAnimationConsumer(context, row, object, name, kind, manualSpeed, manualSeconds)
     local C, pump = config(), context.pump
-    local isPlaying = isAnimationPlaying(object, name)
-    local speed = object.getAnimationSpeed ~= nil and number(object:getAnimationSpeed(name), 1) or 1
-    local seconds = getAnimationSeconds(object, name)
-    if seconds ~= nil then seconds = seconds / math.max(math.abs(speed), 0.01) end
-    local massTonnes = (object.getTotalMass ~= nil and number(object:getTotalMass(), 0, 0)) or number(row.mass, 0, 0)
+    local isPlaying = manualSpeed ~= nil or isAnimationPlaying(object, name)
+    local speed, seconds, massTonnes = manualSpeed, manualSeconds
+    if manualSpeed == nil then
+        speed = object.getAnimationSpeed ~= nil and number(object:getAnimationSpeed(name), 1) or 1
+        seconds = getAnimationSeconds(object, name)
+        if seconds ~= nil then seconds = seconds / math.max(math.abs(speed), 0.01) end
+        massTonnes = (object.getTotalMass ~= nil and number(object:getTotalMass(), 0, 0)) or number(row.mass, 0, 0)
+    end
     local consumer
     if kind == "tipping" then
         local A = C.ANIMATED.TIPPING
@@ -1395,8 +1417,23 @@ local function addAnimationConsumer(context, row, object, name, kind)
         consumer.loadPressure = ratedRelief(pump) * ratio
         consumer.required = direction == M.DIRECTIONS.DOWN and math.min(C.LOWERING_PRESSURE_BAR, ratedRelief(pump))
             or consumer.loadPressure
-        consumer.demand, consumer.flowSource = resolve(object, "strokeFlowLpm",
-            strokeFlow(massTonnes * A.LITERS_PER_TONNE, seconds))
+        if manualSpeed ~= nil then
+            -- Only this bed moves. Apply the flow limit after measuring the
+            -- actual stroke, even for short XML durations or a partial lever.
+            consumer.manualSource = "VTC"
+            local rated, source = M.getDataValue(object, "strokeFlowLpm")
+            if rated ~= nil then
+                consumer.demand, consumer.flowSource = rated * math.abs(speed), source
+            else
+                local tonnes = object.getTotalMass ~= nil and getOwnMassKg(object) / 1000 or number(row.mass, 0, 0)
+                consumer.demand = math.min(tonnes * A.LITERS_PER_TONNE * math.abs(speed) * 60 / seconds,
+                    C.STROKE_FLOW_MAX_LPM)
+                consumer.flowSource = "estimate"
+            end
+        else
+            consumer.demand, consumer.flowSource = resolve(object, "strokeFlowLpm",
+                strokeFlow(massTonnes * A.LITERS_PER_TONNE, seconds))
+        end
         consumer.loweringSpeed = math.min(math.abs(speed), 1)
         -- A single-acting tipping cylinder lowers under the body's weight.
         applyLoweringFlow(consumer, C.LOWERING_FLOW_SHARE.LIFT)
@@ -1408,13 +1445,16 @@ local function addAnimationConsumer(context, row, object, name, kind)
             "estimate"
     end
     consumer.animation, consumer.isActive = name, isPlaying
-    consumer.protectKey, consumer.commandKey = object, name .. (speed < 0 and ":down" or ":up")
+    if manualSpeed == nil then
+        consumer.protectKey, consumer.commandKey = object, name .. (speed < 0 and ":down" or ":up")
+    end
     table.insert(context.consumers, consumer)
 end
 
 local function addAnimationConsumers(context, row, object)
     local idleTipping, isTipping = nil, false
-    for name, kind in pairs(M.getHydraulicAnimations(object)) do
+    local animations = M.getHydraulicAnimations(object)
+    for name, kind in pairs(animations) do
         if isAnimationPlaying(object, name) then
             addAnimationConsumer(context, row, object, name, kind)
             isTipping = isTipping or kind == "tipping"
@@ -1424,6 +1464,13 @@ local function addAnimationConsumers(context, row, object)
     end
     -- A closed tipping body still sets the speed its next command starts at.
     if idleTipping ~= nil and not isTipping then
+        if object.spec_trailer ~= nil and ADS_Compat ~= nil and ADS_Compat.sampleManualTip ~= nil then
+            local name, speed, seconds = ADS_Compat.sampleManualTip(context.vehicle, object, context.cache, context.manualDt)
+            if name ~= nil and animations[name] == "tipping" then
+                addAnimationConsumer(context, row, object, name, "tipping", speed, seconds)
+                return
+            end
+        end
         addAnimationConsumer(context, row, object, idleTipping, "tipping")
     end
 end
@@ -1715,7 +1762,9 @@ local function computeFlowRatios(consumers, remaining, hasFlow)
     local activeByFunction, largest, stalled, valveLoss, activeTotal = {}, {}, {}, {}, 0
     local raising, idleRaising = {}, {}
     for _, consumer in ipairs(consumers) do
-        if not consumer.isPriority then
+        -- A stalled manual stroke gets no delivery. Its relief load remains
+        -- in the circuit, but it cannot lock another native hitch or bed.
+        if not consumer.isPriority and not (consumer.manualSource ~= nil and consumer.isStalled) then
             local id = consumer.flowGroup or consumer.functionId
             largest[id] = math.max(largest[id] or 0, consumer.potentialDemand or consumer.demand)
             if consumer.isActive ~= false then
@@ -2824,7 +2873,7 @@ function M.installMotorHooks()
     M._motorHooksInstalled = true
 end
 
-function M.update(vehicle, dt)
+function M.update(vehicle, dt, manualDt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then return end
     if not M.isAvailable(vehicle) then
@@ -2852,6 +2901,10 @@ function M.update(vehicle, dt)
     local isRunning = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
     local context = {vehicle = vehicle, spec = spec, pump = pump, cache = cache, consumers = {}, dt = dt,
         steeringRate = takeSteeringRate(spec), isValveFailed = isValveFailed}
+    if ADS_Compat ~= nil and (ADS_Compat.sampleManualLinkage ~= nil or ADS_Compat.sampleManualTip ~= nil) then
+        -- The first sample after the simulation resumes only establishes position.
+        context.manualDt = spec.hydraulicState ~= nil and (manualDt or dt) or 0
+    end
     if isRunning then
         M.collectConsumers(context)
     elseif pump.powerSteering == false or hasDriveSteering(vehicle) then

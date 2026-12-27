@@ -17,8 +17,11 @@ local M = ADS_OwnWorkshop
 --   - player actions put hires, trainings and equipment purchases on the
 --     plan (paid at once, done after their time, in parallel) and fire staff
 --     (with a severance pay) or sell equipment right away;
+--   - training and dismissal must match the player's quoted level and cost.
+--     Earlier sales and dismissals remove their targets from the projection;
 --   - unfinished plan items can be cancelled with a full refund, together
---     with the later trainings of the same profession;
+--     with the later trainings of the same profession. Other staff must
+--     keep their mechanic and required equipment, even while paused;
 --   - a modifier provider turns staff and equipment into work times, work
 --     quality, working hours and price discounts; without them the workshop
 --     is a garage: slow, by day, one vehicle at a time;
@@ -293,12 +296,7 @@ end
 
 --- Elapsed game hours for upgrade plans, independent of calendar length.
 function M.getPlanAbsoluteHours()
-    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
-    if environment == nil then
-        return 0
-    end
-    return (tonumber(environment.currentMonotonicDay) or 0) * 24
-        + (tonumber(environment.dayTime) or 0) / 3600000
+    return ADS_Workshop.getAbsoluteHours()
 end
 
 -- ==========================================================
@@ -313,7 +311,7 @@ ADS_WorkshopState.registerModule(M.STATE_MODULE, {
     end,
     migrate = function(data, fromVersion)
         if fromVersion < 2 then
-            local calendarNow = ADS_Workshop.getAbsoluteHours()
+            local calendarNow = ADS_Workshop.getCalendarHours()
             local planNow = M.getPlanAbsoluteHours()
             for _, item in ipairs(data.plan or {}) do
                 if item.status == M.PLAN_STATUS.RUNNING then
@@ -649,12 +647,17 @@ local function getProjection(record)
     return projection
 end
 
+local function needsStaffQuote(kind)
+    return kind == M.PLAN_KINDS.TRAIN or kind == M.PLAN_KINDS.FIRE
+end
+
 --- Checks plan items against the farm record and prices them. Returns ok,
 --- reason, reasonArgs, priced items {kind, target, level, cost}, the total
 --- cost (negative for a sale) and the projected staff and equipment once
 --- the plan and the items are done. allowEmpty accepts an empty item list
---- (the window prices its plan cart with it).
-function M.priceItems(record, items, allowEmpty)
+--- (the window prices its plan cart with it). Player actions require the
+--- confirmed staff quote, unlike previews and trusted server commands.
+function M.priceItems(record, items, allowEmpty, requireStaffQuote)
     if not M.isManagementEnabled() then
         return false, "ownPlanInvalid"
     end
@@ -666,10 +669,11 @@ function M.priceItems(record, items, allowEmpty)
     local total = 0
     -- The mechanic is hired first (C2): other professions only once a
     -- mechanic works here or is hired in the same plan.
-    local mechanicPlanned = (projection.staff[M.ROLES.MECHANIC] or 0) > 0
+    local hiresMechanic = false
     for _, item in ipairs(items) do
         if type(item) == "table" and item.kind == M.PLAN_KINDS.HIRE and item.target == M.ROLES.MECHANIC then
-            mechanicPlanned = true
+            hiresMechanic = true
+            break
         end
     end
     for _, item in ipairs(items) do
@@ -688,7 +692,9 @@ function M.priceItems(record, items, allowEmpty)
                 if level > 0 then
                     return false, "ownPlanAlreadyHired"
                 end
-                if target ~= M.ROLES.MECHANIC and not mechanicPlanned then
+                -- A dismissal earlier in this cart may have removed the mechanic.
+                if target ~= M.ROLES.MECHANIC and not hiresMechanic
+                    and (projection.staff[M.ROLES.MECHANIC] or 0) <= 0 then
                     return false, "ownPlanNeedsMechanic"
                 end
                 -- A profession may need equipment to be hired (the
@@ -713,7 +719,7 @@ function M.priceItems(record, items, allowEmpty)
             else
                 -- Firing needs a hired employee whose plan is done.
                 local current = M.getStaffLevel(record, target)
-                if current <= 0 then
+                if current <= 0 or level <= 0 then
                     return false, "ownPlanNotHired"
                 elseif projection.roleBusy[target] then
                     return false, "ownPlanRoleBusy"
@@ -736,6 +742,10 @@ function M.priceItems(record, items, allowEmpty)
                     * math.max(tonumber(getConfig().SEVERANCE_MONTHS) or 0, 0)
                 projection.staff[target] = 0
             end
+            if needsStaffQuote(kind) and (requireStaffQuote or item.level ~= nil or item.cost ~= nil)
+                and (item.level ~= entry.level or item.cost ~= entry.cost) then
+                return false, "ownPlanChanged"
+            end
         elseif kind == M.PLAN_KINDS.BUY or kind == M.PLAN_KINDS.SELL then
             if M.getEquipmentConfig(target) == nil then
                 return false, "ownPlanInvalid"
@@ -748,7 +758,7 @@ function M.priceItems(record, items, allowEmpty)
                 projection.equipment[target] = true
                 projection.equipmentBusy[target] = true
             else
-                if not M.hasEquipment(record, target) or projection.equipmentBusy[target] then
+                if not projection.equipment[target] or projection.equipmentBusy[target] then
                     return false, "ownPlanNotOwned"
                 end
                 -- Staff that needs this equipment is let go first.
@@ -839,7 +849,8 @@ ADS_WorkshopState.registerAction(M.ACTION_START_PLAN, {
             return false, "ownPlanInvalid"
         end
         local ok, reason, reasonArgs, _, total = M.priceItems(
-            M.getRecord(context.farmId), payload ~= nil and payload.items or nil)
+            M.getRecord(context.farmId), payload ~= nil and payload.items or nil,
+            false, context.isServerAction ~= true)
         if not ok then
             return false, reason, reasonArgs
         end
@@ -851,7 +862,8 @@ ADS_WorkshopState.registerAction(M.ACTION_START_PLAN, {
     end,
     apply = function(context, payload)
         local farmId = context.farmId
-        local ok, reason, _, priced = M.priceItems(M.getRecord(farmId), payload.items)
+        local ok, reason, _, priced = M.priceItems(M.getRecord(farmId), payload.items,
+            false, context.isServerAction ~= true)
         if not ok then
             return false, reason
         end
@@ -894,37 +906,56 @@ ADS_WorkshopState.registerAction(M.ACTION_START_PLAN, {
     end
 })
 
--- Waiting and running items can be cancelled, with a full refund of their
--- paid cost; the trainings queued after them are cancelled with them.
+-- Check only dependencies of the item being removed. Repricing the rest
+-- would reject old paid quotes, paused staff and unrelated legacy entries.
+-- The third return value names the action the manager needs to take first.
+function M.canCancelPlanItem(record, id)
+    if not M.isManagementEnabled() then
+        return false, "ownPlanInvalid"
+    end
+    local item
+    for _, candidate in ipairs(record.plan or {}) do
+        if candidate.id == id then
+            item = candidate
+            break
+        end
+    end
+    if item == nil then
+        return false, "ownPlanItemNotFound"
+    end
+    if M.isStaffPlanItem(item) and not M.isInternalStaffEnabled() then
+        return false, "ownStaffManagedByContractor"
+    end
+    local mechanic = item.kind == M.PLAN_KINDS.HIRE and item.target == M.ROLES.MECHANIC
+    if mechanic or item.kind == M.PLAN_KINDS.BUY then
+        for _, role in ipairs(M.getRoles()) do
+            if (mechanic and role ~= M.ROLES.MECHANIC)
+                or (not mechanic and M.getRoleConfig(role).REQUIRES_EQUIPMENT == item.target) then
+                for _, other in ipairs(record.plan) do
+                    if other.target == role and M.isStaffPlanItem(other) then
+                        return false, "ownPlanDependency", other
+                    end
+                end
+                -- A later hire can finish first if the duration setting changed.
+                if getStoredStaffLevel(record, role) > 0 then
+                    return false, "ownPlanDependency", {kind = M.PLAN_KINDS.FIRE, target = role}
+                end
+            end
+        end
+    end
+    return true
+end
+
+-- Waiting and running items refund their original payment, including any
+-- queued training of the same profession that would lose a prerequisite.
 ADS_WorkshopState.registerAction(M.ACTION_CANCEL_PLAN_ITEM, {
     permission = "farmManager",
     validate = function(context, payload)
-        if not M.isManagementEnabled() then
-            return false, "ownPlanInvalid"
-        end
-        local record = M.getRecord(context.farmId)
-        local id = tonumber(payload ~= nil and payload.id)
-        for _, item in ipairs(record.plan or {}) do
-            if item.id == id then
-                if M.isStaffPlanItem(item) and not M.isInternalStaffEnabled() then
-                    return false, "ownStaffManagedByContractor"
-                end
-                return true
-            end
-        end
-        return false, "ownPlanItemNotFound"
+        return M.canCancelPlanItem(M.getRecord(context.farmId), tonumber(payload ~= nil and payload.id))
     end,
     apply = function(context, payload)
-        if not M.isManagementEnabled() then
-            return false, "ownPlanInvalid"
-        end
         local farmId = context.farmId
         local id = tonumber(payload.id)
-        for _, item in ipairs(M.getRecord(farmId).plan or {}) do
-            if item.id == id and M.isStaffPlanItem(item) and not M.isInternalStaffEnabled() then
-                return false, "ownStaffManagedByContractor"
-            end
-        end
         local refund = 0
         local updated, reason = updateRecord(farmId, function(data)
             local cancelled = nil
@@ -998,6 +1029,18 @@ ADS_WorkshopState.registerAction(M.ACTION_SET_SETTING, {
 
 --- Client request helpers (the result arrives through callback(ok, reason)).
 function M.requestPlan(vehicle, items, callback, farmId)
+    -- Console commands and existing callers may omit quotes. priceItems
+    -- also checks any terms already supplied before filling in missing ones.
+    for _, item in ipairs(type(items) == "table" and items or {}) do
+        if type(item) == "table" and needsStaffQuote(item.kind)
+            and item.level == nil and item.cost == nil then
+            local owner = vehicle ~= nil and vehicle.getOwnerFarmId ~= nil
+                and vehicle:getOwnerFarmId() or farmId
+            local _, _, _, priced = M.priceItems(M.getRecord(owner), items)
+            items = priced or items
+            break
+        end
+    end
     return ADS_WorkshopState.requestAction(M.ACTION_START_PLAN, {items = items},
         {vehicle = vehicle, farmId = farmId}, callback)
 end
@@ -2043,11 +2086,9 @@ function M.isVehicleAtSite(vehicle, typeId)
     return site ~= nil and (typeId == nil or siteType == typeId)
 end
 
---- Metres from a point to the vehicle area of the workshop (0 inside it).
-function M.getSiteDistance(site, x, y, z)
-    if site == nil or x == nil then
-        return nil
-    end
+-- Read the live trigger once per synchronous parts or storage scan. No
+-- geometry survives the scan, including for a moving workshop or skid.
+local function getSiteSphere(site)
     local node, radius
     if site.fieldServiceSkid ~= nil then
         node, radius = ADS_Workshop.getFieldServiceSkidArea(site)
@@ -2062,8 +2103,25 @@ function M.getSiteDistance(site, x, y, z)
         radius = tonumber(shapeRadius)
     end
     local cx, cy, cz = getWorldTranslation(node)
+    return cx, cy, cz, radius or 0
+end
+
+--- Metres from a point to the vehicle area of the workshop (0 inside it).
+function M.getSiteDistance(site, x, y, z, scan)
+    if site == nil or x == nil then return nil end
+    local cx, cy, cz, radius
+    if scan == nil then
+        cx, cy, cz, radius = getSiteSphere(site)
+    else
+        if scan.measuredSite ~= site then
+            scan.measuredSite = site
+            scan.cx, scan.cy, scan.cz, scan.radius = getSiteSphere(site)
+        end
+        cx, cy, cz, radius = scan.cx, scan.cy, scan.cz, scan.radius
+    end
+    if cx == nil then return nil end
     local dx, dy, dz = x - cx, y - cy, z - cz
-    return math.max(math.sqrt(dx * dx + dy * dy + dz * dz) - (radius or 0), 0)
+    return math.max(math.sqrt(dx * dx + dy * dy + dz * dz) - radius, 0)
 end
 
 -- Server trust: work orders for the staff only for a vehicle in a site of
@@ -2348,6 +2406,10 @@ function M.collectStorageObject(storage, object)
             elseif greaseTier ~= nil then
                 addStorage(storage, M.STORAGE_GROUPS.FLUIDS, M.STORAGE_GREASE_KEY, M.STORAGE_KINDS.GREASE,
                     greaseTier, {tier = greaseTier}, level, 0)
+            elseif ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isChainOilStock ~= nil
+                and ADS_PlayerWorkshop.isChainOilStock(object, fillTypeIndex) then
+                addStorage(storage, M.STORAGE_GROUPS.FLUIDS, "chainOil", ADS_PlayerWorkshop.STOCK_KINDS.CHAIN_OIL,
+                    "", {}, level, 0)
             end
         end
     end
@@ -2356,7 +2418,7 @@ end
 --- The storage of the explicit site or the workshop the vehicle stands in: {site, radius,
 --- entries = {[key] = entry}, list = {entry, ...}}. Without a site the
 --- lists stay empty.
-function M.getStorage(vehicle, site)
+function M.getStorage(vehicle, site, farmId)
     local storage = {site = site or M.getSite(vehicle), radius = M.getStorageRadius(), entries = {}, list = {}}
     if storage.site == nil then
         return storage
@@ -2364,13 +2426,15 @@ function M.getStorage(vehicle, site)
     local mission = g_currentMission
     local objects = mission ~= nil and mission.vehicleSystem ~= nil
         and mission.vehicleSystem.vehicles or {}
-    local seen = {}
+    farmId = farmId or ADS_Workshop.getServiceFarmId(vehicle)
+    local seen, scan = {}, {}
     for _, object in pairs(objects) do
         if not seen[object] and type(object) == "table" and not object.isDeleted
-            and object.rootNode ~= nil and object.rootNode ~= 0 then
+            and object.rootNode ~= nil and object.rootNode ~= 0
+            and ADS_PlayerWorkshop.canUseSupply(object, farmId) then
             seen[object] = true
             local x, y, z = getWorldTranslation(object.rootNode)
-            local distance = M.getSiteDistance(storage.site, x, y, z)
+            local distance = M.getSiteDistance(storage.site, x, y, z, scan)
             if distance ~= nil and distance <= storage.radius then
                 M.collectStorageObject(storage, object)
             end

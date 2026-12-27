@@ -6,11 +6,16 @@
 -- lower zone (invZone, which the player can hide) with the card of the selected item on the left (facts,
 -- purpose, map, actions; a group shows its stock), the value of every category
 -- and the stock of fluids on the right. Tools open to show what they hold, consumables are grouped by kind, parts by machine,
--- identical parts share a row. All figures come from ADS_Inventory.
+-- identical parts share a row. The footer shows grid power, consumption and
+-- charges only when the farm has something to report this month.
+-- Confirm the server's current offer. Changed contents or terms require a
+-- fresh decision, even if the rounded price has stayed the same.
 
 ADS_InventoryPage = ADS_InventoryPage or {}
 
 local M = ADS_InventoryPage
+local saleRequestId = 0
+local saleRequest
 
 M.ROW_EXPAND_ICON = "images/icons/workshop/workshop_expand.dds"
 M.ROW_COLLAPSE_ICON = "images/icons/workshop/workshop_collapse.dds"
@@ -64,6 +69,7 @@ local LIST_SPECS = {
 }
 
 local STATIC_ICONS = {
+    invElectricityIcon = "images/icons/service/powerPlug.dds",
     invTeleportIcon = "images/icons/inventory/teleport.dds",
     invMapIcon = "images/icons/workshop/fleet_map.dds",
     invSellIcon = "images/icons/workshop/own_plan_sell.dds",
@@ -608,6 +614,7 @@ function M.resetState(frame)
     if frame == nil then
         return
     end
+    saleRequest = nil
     frame.invRows = { tools = {}, consumables = {}, parts = {} }
     frame.invDisplayRows = { tools = {}, consumables = {}, parts = {} }
     frame.invExpandedGroups = {}
@@ -619,7 +626,7 @@ function M.resetState(frame)
     frame.invSelectedCategory = nil
     frame.invReloading = false
     frame.pendingTeleportObject = nil
-    frame.pendingSellObject = nil
+    frame.pendingSale = nil
 end
 
 function M.initialize(frame)
@@ -650,6 +657,7 @@ function M.onFrameClose(frame)
     if frame == nil then
         return
     end
+    saleRequest = nil
     for _, spec in ipairs(LIST_SPECS) do
         local list = frame[spec.listField]
         if list ~= nil then
@@ -659,7 +667,8 @@ function M.onFrameClose(frame)
     frame.invSelectedIndex = { tools = 1, consumables = 1, parts = 1 }
     frame.invButtonsCentered = nil
     frame.pendingTeleportObject = nil
-    frame.pendingSellObject = nil
+    frame.pendingSale = nil
+    setVisible(frame.invElectricityStatus, false)
 end
 
 function M.hasItems(frame)
@@ -712,15 +721,51 @@ local function updateSortHeaders(frame)
     end
 end
 
--- Number and value of the open table. A short table gets a line above them.
+-- Number and value of the open table. The meter also has room in an empty table.
 local function updateTotals(frame, spec)
     local totals = frame.invSummary ~= nil and frame.invSummary.categories[spec.key] or nil
     local hasRows = totals ~= nil and totals.count > 0
-    setVisible(frame.invTotals, hasRows)
+    setVisible(frame.invTotals, true)
+    setVisible(frame.invCategoryTotals, hasRows)
     if hasRows and frame.invTotalCount ~= nil then
         frame.invTotalCount:setText(string.format(g_i18n:getText("ads_inv_count_items"), totals.count))
         frame.invTotalValue:setText(formatMoneyValue(totals.value))
         setVisible(frame.invTotalsDivider, #getRowsByCategory(frame, spec.key) < getVisibleRows())
+    end
+end
+
+function M.updateElectricity(frame)
+    if frame.invElectricityStatus == nil or frame.invElectricityText == nil then
+        return
+    end
+
+    local mission = g_currentMission
+    local farmId = mission ~= nil and mission:getFarmId() or FarmManager.SPECTATOR_FARM_ID
+    local canRead = ADS_Electricity ~= nil and ADS_Electricity.getFarmReading ~= nil
+        and farmId > 0 and farmId ~= FarmManager.SPECTATOR_FARM_ID
+    local reading = canRead and ADS_Electricity.getFarmReading(farmId) or nil
+    -- A wall heater can draw power even with an empty inventory. Ignore
+    -- lifetime totals and values that round to zero at two decimal places.
+    local show = reading ~= nil and (reading.kw >= 0.005 or reading.kWh >= 0.005 or reading.cost >= 0.005)
+    setVisible(frame.invElectricityStatus, show)
+    if not show then
+        return
+    end
+
+    local chargeText
+    if reading.cost > 0 or ADS_Config.ELECTRICITY.ENABLED then
+        chargeText = string.format(g_i18n:getText("ads_inv_electricity_due"),
+            g_i18n:formatMoney(reading.cost, 2, true))
+    else
+        chargeText = g_i18n:getText("ads_inv_electricity_no_charge")
+    end
+    -- The small heater in fan mode draws only 0.04 kW.
+    local displayText = string.format(g_i18n:getText("ads_inv_electricity_reading"),
+        g_i18n:formatNumber(reading.kw, reading.kw < 1 and 2 or 1),
+        g_i18n:formatNumber(reading.kWh, reading.kWh < 1 and 2 or 1), chargeText)
+    if displayText ~= frame.invElectricityDisplayText then
+        frame.invElectricityText:setText(displayText)
+        frame.invElectricityDisplayText = displayText
     end
 end
 
@@ -734,10 +779,10 @@ function M.applyActiveCategoryView(frame)
     setVisible(frame.invTableFrame, hasItems)
     setVisible(frame.invTableSurface, hasItems)
     setVisible(frame.invNavContainer, hasItems)
+
+    local activeSpec = getSpecByKey(frame.invActiveCategory) or LIST_SPECS[1]
     if not hasItems then
-        if frame.invTableArea ~= nil then
-            frame.invTableArea:setVisible(false)
-        end
+        updateTotals(frame, activeSpec)
         if frame.inventoryEmptyTableText ~= nil then
             frame.inventoryEmptyTableText:setVisible(false)
         end
@@ -755,14 +800,10 @@ function M.applyActiveCategoryView(frame)
         return
     end
 
-    if frame.invTableArea ~= nil then
-        frame.invTableArea:setVisible(true)
-    end
     if frame.inventoryEmptyAllText ~= nil then
         frame.inventoryEmptyAllText:setVisible(false)
     end
 
-    local activeSpec = getSpecByKey(frame.invActiveCategory) or LIST_SPECS[1]
     frame.invActiveCategory = activeSpec.key
 
     M.updateNavButtons(frame)
@@ -1080,7 +1121,7 @@ function M.updateDetailsPanel(frame)
     frame.invTeleportButton.adsInvRow = row
     frame.invTeleportButton:setDisabled(not row.canTeleport)
     frame.invSellButton.adsInvRow = row
-    frame.invSellButton:setDisabled(row.isStorage or row.object == nil
+    frame.invSellButton:setDisabled(row.isStorage or row.object == nil or row.canSell == false
         or not ADS_Inventory.canLocalPlayerSell(row.object))
 end
 
@@ -1475,55 +1516,94 @@ function M.onTeleportConfirmed(frame, yes)
     end
 end
 
+-- A remote response can arrive after a new selection or after leaving the
+-- page. Keep only the latest request and no reference to a sold object.
+local function requestSale(frame, object, name, signature)
+    local event = ADS_InventoryActionEvent
+    saleRequestId = (saleRequestId + 1) % 65536
+    saleRequest = {frame = frame, name = name, changed = signature ~= nil}
+    local sent, offer = event.send(event.ACTION.QUOTED_SALE, object, saleRequestId, signature)
+    if offer ~= nil then
+        M.onSaleQuote(saleRequestId, object, offer)
+    elseif not sent or g_server ~= nil then
+        saleRequest = nil
+    end
+    return sent
+end
+
 function M.onClickSell(frame, element)
     local row = element ~= nil and element.adsInvRow or nil
-    if row == nil or row.object == nil or ADS_Inventory == nil
+    if row == nil or row.object == nil or ADS_Inventory == nil or ADS_InventoryActionEvent == nil
         or not ADS_Inventory.canLocalPlayerSell(row.object) then
         return
     end
+    requestSale(frame, row.object, row.name, nil)
+end
 
-    local quote = ADS_Inventory.getSellQuote(row.object)
-    if quote == nil then
+function M.onSaleQuote(requestId, object, quote)
+    local request = saleRequest
+    if request == nil or requestId ~= saleRequestId then return end
+    saleRequest = nil
+    local frame = request.frame
+    if frame.isPageOpen == false or frame.pendingTeleportObject ~= nil
+        or (frame.getCurrentSubCategory ~= nil and frame:getCurrentSubCategory() ~= ADS_InGameMenuFrame.SUB_CATEGORY.INVENTORY)
+        or not ADS_Inventory.canLocalPlayerSell(object) then
         return
     end
 
+    local name = request.name or ""
+    if request.changed then M.reload(frame) end
+    if quote.drumLabel ~= nil then
+        name = getTextSafe(quote.drumLabel, getTextSafe("ads_infohud_pallet_barrels", "Pallet of Drums"))
+        if quote.liters > 0 then name = name .. " (" .. formatLiters(quote.liters) .. ")" end
+    end
     local message
-    if quote.payout < 0 then
+    local title = "ads_ingame_menu_inv_sell"
+    if quote.wasteOnly then
+        title = "ads_disposal_confirm"
+        local key = ADS_Inventory.takesWasteContainer(quote) and "ads_ingame_menu_inv_waste_take_confirm"
+            or "ads_ingame_menu_inv_waste_confirm"
+        message = string.format(g_i18n:getText(key), name, formatMoneyValue(quote.payout))
+    elseif quote.payout < 0 then
         message = string.format(
             g_i18n:getText("ads_ingame_menu_inv_dispose_fee_confirm"),
-            row.name or "",
+            name,
             formatMoneyValue(math.abs(quote.payout))
         )
     elseif quote.payout == 0 then
         message = string.format(
             g_i18n:getText("ads_ingame_menu_inv_dispose_free_confirm"),
-            row.name or ""
+            name
         )
     else
         message = string.format(
             g_i18n:getText("ads_ingame_menu_inv_sell_confirm"),
-            row.name or "",
+            name,
             formatMoneyValue(quote.payout)
         )
     end
 
-    frame.pendingSellObject = row.object
+    if request.changed then
+        message = g_i18n:getText("ads_ingame_menu_inv_quote_changed") .. "\n\n" .. message
+    end
+    frame.pendingSale = {object = object, name = request.name, signature = quote.signature}
     YesNoDialog.show(
         M.onSellConfirmed,
         frame,
         message,
-        g_i18n:getText("ads_ingame_menu_inv_sell")
+        g_i18n:getText(title)
     )
 end
 
 function M.onSellConfirmed(frame, yes)
-    local object = frame.pendingSellObject
-    frame.pendingSellObject = nil
+    local sale = frame.pendingSale
+    local object = sale ~= nil and sale.object or nil
+    frame.pendingSale = nil
     if not yes or object == nil or object.isDeleted or ADS_InventoryActionEvent == nil then
         return
     end
 
-    if ADS_InventoryActionEvent.send(ADS_InventoryActionEvent.ACTION.SELL, object) then
+    if requestSale(frame, object, sale.name, sale.signature) then
         frame:updateBalanceDisplay()
         M.reload(frame)
         frame:updateActionButtons()

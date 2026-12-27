@@ -1,12 +1,13 @@
--- Parked leaks use the actual stain registry and vehicle-save hooks. The mock
--- ground and workshop clock keep allocation and save/reload deterministic.
+-- Parked leaks use the workshop clock, stain registry and vehicle-save hooks
+-- with mock ground and a controllable mission calendar.
+AdvancedDamageSystem = {}
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/core/workshop/ADS_Workshop.lua")
 dofile("scripts/core/ADS_Puddles.lua")
 dofile("scripts/core/ADS_ParkedLeaks.lua")
 
 local leaks, puddles = ADS_ParkedLeaks, ADS_Puddles
 local hours = 12
-ADS_Workshop = {getAbsoluteHours = function() return hours end}
 g_currentMission = {environment = {currentDay = 0, dayTime = hours * 3600000}}
 g_terrainNode = 100
 
@@ -42,7 +43,8 @@ ADS_FieldDrain = {
 
 local function advance(vehicle, elapsed)
     hours = hours + elapsed
-    g_currentMission.environment.dayTime = hours * 3600000
+    g_currentMission.environment.currentDay = math.floor(hours / 24)
+    g_currentMission.environment.dayTime = (hours % 24) * 3600000
     leaks.updateServer(vehicle)
 end
 
@@ -66,6 +68,25 @@ local xml = {
     end
 }
 leaks.saveState(vehicle, xml, "vehicle")
+
+-- Reload just before midnight. Keep the saved parking duration and
+-- count one more second even if the calendar day is renumbered.
+local env = g_currentMission.environment
+for _, days in ipairs({{3, 4}, {3, 7}, {24, 13}}) do
+    local parked = makeVehicle()
+    parked.failures = vehicle.failures
+    leaks.loadState(parked, xml, "vehicle")
+    env.currentDay, env.currentMonotonicDay, env.dayTime = days[1], days[1], 86399000
+    leaks.updateServer(parked)
+    env.currentDay, env.currentMonotonicDay, env.dayTime = days[2], days[1] + 1, 0
+    leaks.updateServer(parked)
+    local source = parked.spec_AdvancedDamageSystem.parkedLeaks.sources[radiator]
+    near(source.parkedHours * 3600, 901, "one second after fifteen saved minutes")
+    near(parked.fluids.coolant, 4, "no early coolant loss")
+    assert(#puddles.getServerPuddles() == 0, "parking delay is still in effect")
+end
+env.currentMonotonicDay = nil
+
 local restored = makeVehicle()
 restored.failures = vehicle.failures
 leaks.loadState(restored, xml, "vehicle")

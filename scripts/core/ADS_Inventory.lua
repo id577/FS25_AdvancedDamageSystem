@@ -7,7 +7,7 @@
 -- Categories:
 --   * tools       - hand tools, tool case, drain pan, jacks, large equipment
 --   * consumables - canisters, barrel pallets, waste drums, grease boxes and
---                   cartridges, batteries and air filters
+--                   cartridges, chain oil bottles and boxes, batteries and air filters
 --   * parts       - spare parts boxes and model-bound filters (oil, fuel,
 --                   hydraulic)
 --
@@ -15,8 +15,14 @@
 -- Drum pallets are named and grouped by their contents, not by the fluid they
 -- were bought with; pallets with different fluids or empty drums stand alone.
 -- Stored loose canisters use the warehouse's saved fill type and volume.
+-- A canister in an accessible farm container keeps its loose resale value.
+-- The confirmed offer is bound to the container and slot until settlement.
 -- Single source of truth for classification, location resolution, teleport
 -- eligibility and remote sale valuation used by GUI, network events and tests.
+-- Filled waste drums use dealer handover rules even from the inventory.
+-- The server quotes and rechecks the operation, amount and contents before
+-- settlement, including trolley drum provenance and whether a waste
+-- handover takes the container. A handover never sells remaining fresh stock.
 -- getItemIcon gives every window the same picture of an item.
 -- Tools also carry their purpose and what they hold (slots, litres or grams).
 -- Equipment does not wear, and only what the shop leases (allowLeasing in its
@@ -69,10 +75,18 @@ local ICON_USED_OIL = "images/icons/inventory/usedOil.dds"
 local ICON_USED_FLUIDS = "images/icons/inventory/usedFluids.dds"
 local ICON_CARTRIDGE = "images/icons/service/radial/greaseCartridge.dds"
 local ICON_GREASE_BOX = "images/icons/inventory/greaseCartridgesBox.dds"
+local ICON_CHAIN_OIL = ICON_CONSUMABLES .. "chainOil.dds"
+local LEVER_OILER = "objects/chainservice/leveroiler.xml"
+local CHAIN_OIL_PACKS = {
+    ["objects/chainservice/chainoil.xml"] = 1,
+    ["objects/chainservice/chainoilbox5.xml"] = 5,
+    ["objects/chainservice/chainoilbox10.xml"] = 10
+}
 local ICON_DIESEL = ICON_CONSUMABLES .. "diesel.dds"
 local ICON_CONSUMABLE_FALLBACK = "images/icons/workshop/workshop_consumables.dds"
 
 local TOOL_ICONS = {
+    [LEVER_OILER] = "images/icons/service/leverOiler.dds",
     toolbox = ICON_TOOL_CASE,
     greasegun = "images/icons/workshop/workshop_lubrication.dds",
     airgun = "images/icons/service/radial/airBlower.dds",
@@ -110,6 +124,7 @@ local TOOL_TYPE_NAMES = {
 
 -- What a tool is for, by its file or its object folder (ads_inv_purpose_*).
 local TOOL_PURPOSES = {
+    [LEVER_OILER] = "lubrication",
     ["objects/toolbox/impactwrenchitem.xml"] = "repair",
     ["objects/toolbox/ratchetitem.xml"] = "drain",
     ["objects/toolbox/filterpliersitem.xml"] = "filters",
@@ -157,6 +172,8 @@ local CONSUMABLE_ICON_OVERRIDES = {
     ["objects/oilbarrel/usedoil.xml"] = ICON_USED_OIL,
     ["objects/oilbarrel/usedcoolant.xml"] = ICON_USED_FLUIDS
 }
+
+for filename in pairs(CHAIN_OIL_PACKS) do CONSUMABLE_ICON_OVERRIDES[filename] = ICON_CHAIN_OIL end
 
 local CONSUMABLE_PATH_PREFIXES = {
     "objects/canister/",
@@ -504,11 +521,11 @@ function M.classifyConfigFilename(filename)
         return M.CATEGORY.PARTS
     end
 
-    if TOOL_ICONS[getObjectFolder(subpath)] ~= nil then
+    if TOOL_ICONS[subpath] ~= nil or TOOL_ICONS[getObjectFolder(subpath)] ~= nil then
         return M.CATEGORY.TOOLS
     end
 
-    if matchesAnyPrefix(subpath, CONSUMABLE_PATH_PREFIXES) then
+    if CHAIN_OIL_PACKS[subpath] ~= nil or matchesAnyPrefix(subpath, CONSUMABLE_PATH_PREFIXES) then
         return M.CATEGORY.CONSUMABLES
     end
 
@@ -748,8 +765,47 @@ end
 --                     PRICING & RULES
 -- ==========================================================
 
-function M.getSellQuote(object)
-    if object == nil or object.isDeleted then
+-- Parking also covers hand proxies and temporary reservations. Only a
+-- confirmed storage slot permits valuation of a parked canister. Remote
+-- inventory sales require access, but not proximity to the locker.
+local function checkCanisterStorage(item, player, locInfo)
+    local cans, box = ADS_Canisters, ADS_VehicleToolBox
+    if cans == nil or cans.isCanister == nil or not cans.isCanister(item) then return true end
+    if box ~= nil and box.isPendingItem ~= nil and box.isPendingItem(item) then return false end
+    -- On clients locating a stored item scans the replicated containers.
+    -- Reuse the location resolved for this row or this request only.
+    local container
+    if locInfo ~= nil then
+        container = locInfo.container
+    elseif box ~= nil and box.getStoredContainer ~= nil then
+        container = box.getStoredContainer(item)
+    end
+    if container == nil then return not cans.isParked(item) end
+    local farmId = item.getOwnerFarmId ~= nil and item:getOwnerFarmId() or item.ownerFarmId
+    if not isVehicleOwnedByFarm(container, farmId) or container.isDeleting or container.markedForDeletion
+        or (VehiclePropertyState ~= nil and container.propertyState == VehiclePropertyState.SHOP_CONFIG)
+        or box.isContainer == nil or not box.isContainer(container)
+        or (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale ~= nil
+            and ADS_UsedVehicles.isVehicleForSale(container))
+        or (ADS_ObjectStorage ~= nil and ADS_ObjectStorage.isDisplayCopy ~= nil
+            and ADS_ObjectStorage.isDisplayCopy(container))
+        or (g_server ~= nil and not cans.isStored(item)) or cans.isWasteCanister(item) then
+        return false
+    end
+    local access = g_currentMission ~= nil and g_currentMission.accessHandler or nil
+    if player ~= nil and access ~= nil and access.canPlayerAccess ~= nil
+        and not access:canPlayerAccess(container, player) then
+        return false
+    end
+    local slots, count = box.getSlots(container)
+    for slot = 1, count do
+        if slots[slot] == item then return true, container, slot end
+    end
+    return false
+end
+
+function M.getSellQuote(object, player, locInfo)
+    if object == nil or object.isDeleted or object.isDeleting or object.markedForDeletion then
         return nil
     end
 
@@ -792,21 +848,22 @@ function M.getSellQuote(object)
         }
     end
 
+    local allowed, container, slot = checkCanisterStorage(object, player, locInfo)
+    if not allowed then return nil end
+
     -- Waste fluid pallets (used oil / used coolant / purchased waste drums)
     local isWastePallet = ADS_UsedFluids ~= nil and ADS_UsedFluids.isPallet ~= nil
         and ADS_UsedFluids.isPallet(object)
         and not (ADS_DrainPan ~= nil and ADS_DrainPan.isPan ~= nil and ADS_DrainPan.isPan(object))
     if isWastePallet then
-        if ADS_UsedFluids.getPalletAction ~= nil and ADS_UsedFluids.getPalletAction(object) ~= nil
-            and ADS_UsedFluids.getPickupQuote ~= nil then
-            local quote = ADS_UsedFluids.getPickupQuote(object, { object })
-            if quote ~= nil then
-                local total = tonumber(quote.total) or 0
-                return {
-                    payout = total,
-                    isDisposal = total < 0
-                }
-            end
+        local action = ADS_UsedFluids.getPalletAction(object)
+        if action ~= nil then
+            local getQuote = action == ADS_UsedFluids.ACTION_DELIVER
+                and ADS_UsedFluids.getDeliveryQuote or ADS_UsedFluids.getPickupQuote
+            local quote = getQuote(object, { object })
+            -- An unavailable waste container is not an empty pallet for resale.
+            if quote == nil then return nil end
+            return {payout = quote.total, isDisposal = quote.total < 0, wasteQuote = quote, wasteAction = action}
         end
         if ADS_UsedFluids.isPurchasedPallet ~= nil and ADS_UsedFluids.isPurchasedPallet(object) then
             local sellPrice = tonumber(object.getSellPrice ~= nil and object:getSellPrice() or 0) or 0
@@ -819,15 +876,20 @@ function M.getSellQuote(object)
     end
 
     if ADS_PartsShop ~= nil and ADS_PartsShop.getResaleInfo ~= nil then
-        local info = ADS_PartsShop.getResaleInfo(object)
+        local info = ADS_PartsShop.getResaleInfo(object, container ~= nil)
         if info ~= nil then
             local payout = math.floor((tonumber(info.value) or 0) * getPickupDiscountMultiplier() + 0.5)
             return {
                 payout = math.max(payout, 0),
+                resale = info,
+                container = container,
+                slot = slot,
                 isDisposal = false
             }
         end
     end
+    -- Never fall back to the parked object's native zero sale price.
+    if container ~= nil then return nil end
 
     local barrelSpec = getSpec(object, "adsBarrelPallet")
     if barrelSpec ~= nil and ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getBarrelCount ~= nil
@@ -860,8 +922,10 @@ function M.canTeleport(vehicle, farmId)
     return locInfo.location == M.LOCATION.GROUND
 end
 
-function M.canSell(vehicle, farmId)
-    if vehicle == nil or vehicle.isDeleted or vehicle.isDeleting then
+-- The quote checks storage itself. Keep the remaining rules separate so
+-- building a row or settling a sale only resolves the storage slot once.
+local function canSellObject(vehicle, farmId, locInfo)
+    if vehicle == nil or vehicle.isDeleted or vehicle.isDeleting or vehicle.markedForDeletion then
         return false
     end
     if M.classifyVehicle(vehicle) == nil then
@@ -881,17 +945,22 @@ function M.canSell(vehicle, farmId)
             return false
         end
     end
-    local locInfo = M.getLocationInfo(vehicle)
+    locInfo = locInfo or M.getLocationInfo(vehicle)
     if locInfo.location == M.LOCATION.HANDS or locInfo.location == M.LOCATION.CONNECTED then
         return false
     end
-    return true
+    return true, locInfo
+end
+
+function M.canSell(vehicle, farmId, player)
+    local allowed, locInfo = canSellObject(vehicle, farmId)
+    return allowed and checkCanisterStorage(vehicle, player, locInfo)
 end
 
 function M.canLocalPlayerSell(vehicle)
     local mission = g_currentMission
     local farmId = mission ~= nil and mission:getFarmId() or nil
-    if not M.canSell(vehicle, farmId) then
+    if not M.canSell(vehicle, farmId, g_localPlayer) then
         return false
     end
     return isUserFarmAuthorized(farmId, mission.playerUserId, mission.isMasterUser)
@@ -902,7 +971,7 @@ end
 -- ==========================================================
 
 local function resolveToolIcon(subpath)
-    local iconRel = TOOL_ICONS[getObjectFolder(subpath)]
+    local iconRel = TOOL_ICONS[subpath] or TOOL_ICONS[getObjectFolder(subpath)]
     local iconPath = resolveIconPath(iconRel)
     if iconPath ~= nil and iconRel == ICON_TOOL_CASE then
         for slot, filename in ipairs(ADS_Canisters.CASE_TOOL_ITEMS) do
@@ -939,20 +1008,27 @@ local function hasDrums(vehicle)
     return ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getDrums ~= nil and ADS_BarrelPallet.getDrums(vehicle) ~= nil
 end
 
--- Name, group, fluid info, litres and icon (without a common fluid) of a pallet with independent drums.
-local function getDrumPalletContents(vehicle)
+-- The confirmation can arrive before a fill update on the client. Send
+-- the same language-independent label used by the inventory row.
+local function getDrumLabel(vehicle)
     local fillType, liters, isMixed = ADS_BarrelPallet.getContents(vehicle)
-    if isMixed then return getTextSafe("ads_infohud_pallet_barrels", "Pallet of Drums"), nil, nil, liters, ICON_DRUM_PALLET end
+    if isMixed then return "ads_infohud_pallet_barrels", liters, nil, ICON_DRUM_PALLET, "Pallet of Drums" end
     if fillType == nil then
         if ADS_BarrelPallet.getBarrelCount(vehicle) == 0 then
-            return getTextSafe("ads_infohud_pallet_empty", "Empty Pallet"), nil, nil, 0, ICON_EMPTY_PALLET
+            return "ads_infohud_pallet_empty", 0, nil, ICON_EMPTY_PALLET, "Empty Pallet"
         end
-        return getTextSafe("ads_waste_drum_name", "Empty Drum"), nil, nil, 0, ICON_EMPTY_DRUM
+        return "ads_waste_drum_name", 0, nil, ICON_EMPTY_DRUM, "Empty Drum"
     end
-    local groupKey, info = getDrumFluidGroup(fillType)
     local fluidName = string.lower(g_fillTypeManager:getFillTypeNameByIndex(fillType) or "")
-    return getTextSafe("ads_barrel_pallet_" .. string.gsub(fluidName, "^ads_", ""),
-        g_fillTypeManager:getFillTypeTitleByIndex(fillType)), groupKey, info, liters
+    return "ads_barrel_pallet_" .. string.gsub(fluidName, "^ads_", ""), liters, fillType
+end
+
+-- Name, group, fluid info, litres and icon (without a common fluid) of a pallet with independent drums.
+local function getDrumPalletContents(vehicle)
+    local key, liters, fillType, icon, fallback = getDrumLabel(vehicle)
+    if fillType == nil then return getTextSafe(key, fallback), nil, nil, liters, icon end
+    local groupKey, info = getDrumFluidGroup(fillType)
+    return getTextSafe(key, g_fillTypeManager:getFillTypeTitleByIndex(fillType)), groupKey, info, liters
 end
 
 local function isLooseCanisterSubpath(subpath)
@@ -964,6 +1040,7 @@ end
 local function inferConsumableGroupFromSubpath(subpath)
     subpath = string.lower(subpath or "")
     if subpath == "objects/dieselcan20/dieselcan20.xml" then return "diesel", 20, nil end
+    if CHAIN_OIL_PACKS[subpath] then return "chainOil", nil, CHAIN_OIL_PACKS[subpath] end
     local isCanister = isLooseCanisterSubpath(subpath)
     if subpath == "objects/oilbarrel/usedoil.xml" then
         return "usedOil", nil, nil
@@ -1150,6 +1227,7 @@ local function buildPartBadges(tier, isLooseFilter, isReserved, isUsed)
 end
 
 local CONSUMABLE_GROUP_SPECS = {
+    chainOil = { key = "chainOil", nameKey = "ads_filltype_chain_oil", icon = ICON_CHAIN_OIL, unit = "pcs" },
     motorOil = { key = "motorOil", nameKey = "ads_ws_consumable_motor_oil", icon = ICON_CONSUMABLES .. "motorOil.dds", unit = "liters" },
     transmissionHydraulicOil = { key = "transmissionHydraulicOil", nameKey = "ads_ws_consumable_transmission_hydraulic_oil", icon = ICON_CONSUMABLES .. "transmissionHydraulicOil.dds", unit = "liters" },
     hydraulicOil = { key = "hydraulicOil", nameKey = "ads_ws_consumable_hydraulic_oil", icon = ICON_CONSUMABLES .. "hydraulicOil.dds", unit = "liters" },
@@ -1232,6 +1310,15 @@ local function buildConsumableMeta(vehicle, subpath, fallbackIcon)
     local qtyText = "1"
     local badgeList = {}
     local litersUnit = getTextSafe("unit_literShort", "l")
+
+    -- The stock overview counts bottles, including individual bottles taken from a box.
+    if CHAIN_OIL_PACKS[subpath] then
+        local slots = CHAIN_OIL_PACKS[subpath]
+        local count = slots == 1 and 1 or ADS_GreaseBox.getBottleCount(vehicle)
+        qtyText = slots == 1 and string.format("%d %s", vehicle:getFillUnitFillLevel(1), getTextSafe("ads_unit_ml_short", "ml"))
+            or string.format("%d / %d", count, slots)
+        return name, classText, classColor, qtyText, badgeList, makeConsumableGroupMeta("chainOil", name, fallbackIcon, count)
+    end
 
     -- Canisters, including the reusable FC20.
     if ADS_Canisters ~= nil and ADS_Canisters.getCanisterFluid ~= nil then
@@ -1493,17 +1580,19 @@ local function buildToolContents(vehicle, subpath)
     end
 
     local isGreaseGun = subpath == "objects/greasegun/greasegunitem.xml"
+    local isOiler = subpath == LEVER_OILER
     local isPan = ADS_DrainPan ~= nil and ADS_DrainPan.isPan ~= nil and ADS_DrainPan.isPan(vehicle)
-    if vehicle.getFillUnitFillLevel == nil or not (isGreaseGun or isPan or getSpec(vehicle, "adsDieselGenerator") ~= nil
+    if vehicle.getFillUnitFillLevel == nil or not (isGreaseGun or isOiler or isPan or getSpec(vehicle, "adsDieselGenerator") ~= nil
         or getSpec(vehicle, "adsOilDrainCart") ~= nil or getSpec(vehicle, "adsOilDispenser") ~= nil) then
         return nil
     end
 
     local level = math.max(tonumber(vehicle:getFillUnitFillLevel(1)) or 0, 0)
     local capacity = tonumber(vehicle.getFillUnitCapacity ~= nil and vehicle:getFillUnitCapacity(1) or 0) or 0
-    local unitText = isGreaseGun and getTextSafe("ads_unit_gram_short", "g") or getTextSafe("unit_literShort", "l")
-    local contents = { unit = isGreaseGun and "grams" or "liters", used = level, capacity = capacity }
-    if level > 0.05 and not isGreaseGun then
+    local unitText = isOiler and getTextSafe("ads_unit_ml_short", "ml")
+        or isGreaseGun and getTextSafe("ads_unit_gram_short", "g") or getTextSafe("unit_literShort", "l")
+    local contents = { unit = isOiler and "ml" or isGreaseGun and "grams" or "liters", used = level, capacity = capacity }
+    if level > 0.05 and not isGreaseGun and not isOiler then
         contents.fluidKey, contents.fluidName = getToolFluid(vehicle)
     end
     if capacity > 0 and capacity < math.huge then
@@ -1517,7 +1606,10 @@ local function buildToolContents(vehicle, subpath)
 end
 
 -- Fill of a single canister, cartridge or grease box; packs and pallets have none.
-local function buildConsumableContents(vehicle)
+local function buildConsumableContents(vehicle, subpath)
+    if CHAIN_OIL_PACKS[subpath] == 1 then
+        return {unit = "ml", used = vehicle:getFillUnitFillLevel(1), capacity = vehicle:getFillUnitCapacity(1)}
+    end
     if ADS_Canisters ~= nil and ADS_Canisters.getCanisterFluid ~= nil then
         local fillType, level, capacity = ADS_Canisters.getCanisterFluid(vehicle)
         if fillType ~= nil then
@@ -1528,7 +1620,7 @@ local function buildConsumableContents(vehicle)
     if greaseBoxSpec ~= nil and ADS_GreaseBox ~= nil and ADS_GreaseBox.getCartridgeCount ~= nil then
         return {
             unit = "pcs",
-            used = ADS_GreaseBox.getCartridgeCount(vehicle) or 0,
+            used = CHAIN_OIL_PACKS[subpath] and ADS_GreaseBox.getBottleCount(vehicle) or ADS_GreaseBox.getCartridgeCount(vehicle) or 0,
             capacity = greaseBoxSpec.slotCount or 10
         }
     end
@@ -1575,7 +1667,7 @@ end
 local function buildVehicleEntry(vehicle, category, referencePlayer, ownedModels)
     local locInfo = M.getLocationInfo(vehicle, referencePlayer)
     local storeItem = getStoreItem(vehicle.configFileName)
-    local quote = M.getSellQuote(vehicle)
+    local quote = M.getSellQuote(vehicle, referencePlayer, locInfo)
     local sellPrice = quote ~= nil and quote.payout or 0
     local farmId = vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
     local subpath = extractObjectSubpath(vehicle.configFileName) or ""
@@ -1602,7 +1694,7 @@ local function buildVehicleEntry(vehicle, category, referencePlayer, ownedModels
         sellPrice = sellPrice,
         isDisposal = quote ~= nil and quote.isDisposal == true,
         canTeleport = M.canTeleport(vehicle, farmId),
-        canSell = M.canSell(vehicle, farmId)
+        canSell = quote ~= nil and canSellObject(vehicle, farmId, locInfo)
     }
 
     if category == M.CATEGORY.TOOLS then
@@ -1617,7 +1709,7 @@ local function buildVehicleEntry(vehicle, category, referencePlayer, ownedModels
         entry.classText = classText
         entry.classColor = classColor
         entry.quantityText = qtyText
-        entry.contents = buildConsumableContents(vehicle)
+        entry.contents = buildConsumableContents(vehicle, subpath)
         entry.badges = badgeList
         if groupMeta ~= nil then
             entry.groupKey = groupMeta.groupKey
@@ -1759,6 +1851,10 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
         end
         local packCount = parsed.pack ~= nil and parsed.pack.remainingCount or nil
         local count = packCount or defaultCount or 1
+        if inferredKey == "chainOil" and defaultCount > 1 then
+            local ml = storageObject.palletAttributes and tonumber(storageObject.palletAttributes.fillLevel)
+            if ml then count = math.clamp(math.ceil(ml / ADS_Config.MAINTENANCE.CONSUMABLE_PRICING.CHAIN_OIL_BOTTLE_ML), 0, defaultCount) end
+        end
         local quantityValue = count
         if level ~= nil then
             local capacity = litersPerItem or 10
@@ -2035,28 +2131,111 @@ function M.resetToolToStoreServer(vehicle, farmId)
     return true
 end
 
-function M.sellItemServer(vehicle, farmId, userId, isMasterUser)
-    if g_server == nil or not M.canSell(vehicle, farmId) then
+-- The existing signature travels with the offer on both host and client.
+-- Bind the message to the server's decision even before settings or fills sync.
+local TAKE_CONTAINER_PREFIX = "take|"
+function M.takesWasteContainer(offer)
+    return offer.wasteOnly and string.sub(offer.signature, 1, #TAKE_CONTAINER_PREFIX) == TAKE_CONTAINER_PREFIX
+end
+
+-- Only build this snapshot for a specific confirmation, never for inventory
+-- rows. Both snapshots come from the server so network fill rounding cannot
+-- invalidate a quote. Include fresh and empty drums alongside the waste.
+local function getSaleSignature(vehicle, quote)
+    local fields = {quote.wasteAction or "sell", tostring(quote.payout), tostring(vehicle.propertyState),
+        tostring(vehicle.uniqueId)}
+    if quote.container ~= nil then
+        fields[#fields + 1] = "storage:" .. tostring(quote.container.uniqueId or quote.container) .. ":" .. quote.slot
+    end
+    if quote.wasteQuote ~= nil then
+        fields[#fields + 1] = ADS_UsedFluids.getQuoteSignature(quote.wasteQuote)
+        if not ADS_UsedFluids.keepsWasteContainer(quote.wasteQuote, vehicle) then
+            fields[1] = TAKE_CONTAINER_PREFIX .. fields[1]
+        end
+    end
+    local info = quote.resale
+    if info ~= nil then
+        fields[#fields + 1] = table.concat({"part", tostring(info.componentId), tostring(info.tier),
+            tostring(info.grade), tostring(info.count), tostring(info.resource)}, ":")
+    end
+    -- Swapping empty drums need not change the trolley's fill level or price.
+    if ADS_OilBarrels ~= nil and ADS_OilBarrels.hasTrolleyDrum ~= nil and ADS_OilBarrels.hasTrolleyDrum(vehicle) then
+        local drum = vehicle[ADS_OilBarrels.DISPENSER_SPEC].drum
+        fields[#fields + 1] = "trolleyDrum:" .. tostring(drum.origin) .. ":" .. tostring(drum.paint)
+    end
+    local drums = ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getDrums ~= nil and ADS_BarrelPallet.getDrums(vehicle)
+    if vehicle.getFillUnitFillLevel ~= nil then
+        local units = vehicle.getFillUnits ~= nil and vehicle:getFillUnits() or nil
+        for i = 1, units ~= nil and #units or 1 do
+            local drum = drums and drums[i]
+            local fillType = vehicle.getFillUnitFillType ~= nil and vehicle:getFillUnitFillType(i) or nil
+            fields[#fields + 1] = tostring(fillType) .. ":" .. tostring(vehicle:getFillUnitFillLevel(i))
+            if drum and drum.present then
+                fields[#fields + 1] = "drum:" .. tostring(drum.origin) .. ":" .. tostring(drum.paint)
+            end
+        end
+    end
+    return table.concat(fields, "|")
+end
+
+-- An empty request asks for a quote. A stale confirmation gets a replacement
+-- quote and requires a new decision, with no change to the item or balance.
+function M.sellItemServer(vehicle, farmId, userId, isMasterUser, expectedSignature, player)
+    if g_server == nil or farmId == nil then
         return false
     end
 
-    if not isUserFarmAuthorized(farmId, userId, isMasterUser) then
+    local allowed, locInfo = canSellObject(vehicle, farmId)
+    if not allowed or not isUserFarmAuthorized(farmId, userId, isMasterUser) then
         return false
     end
 
-    local quote = M.getSellQuote(vehicle)
+    local quote = M.getSellQuote(vehicle, player, locInfo)
     if quote == nil then
         return false
     end
+    if quote.container ~= nil and player == nil and g_currentMission ~= nil
+        and g_currentMission.missionDynamicInfo ~= nil and g_currentMission.missionDynamicInfo.isMultiplayer then
+        return false
+    end
+    local signature = getSaleSignature(vehicle, quote)
+    if signature ~= expectedSignature then
+        local offer = {signature = signature, payout = quote.payout, wasteOnly = quote.wasteQuote ~= nil}
+        -- A single filled drum can share the departing pallet with empty ones.
+        if M.takesWasteContainer(offer) and ADS_BarrelPallet.getBarrelCount(vehicle) > 1 then
+            offer.drumLabel = "ads_infohud_pallet_barrels"
+        elseif hasDrums(vehicle) then
+            offer.drumLabel, offer.liters = getDrumLabel(vehicle)
+        end
+        if offer.wasteOnly and offer.drumLabel ~= nil then
+            -- On mixed pallets only waste leaves the farm.
+            offer.liters = 0
+            for _, line in ipairs(quote.wasteQuote.lines) do
+                offer.liters = offer.liters + (line.liters or 0)
+                for _, drum in ipairs(line.drums or {}) do
+                    offer.liters = offer.liters + drum.liters
+                end
+            end
+        end
+        return false, offer
+    end
+    if quote.wasteQuote ~= nil then
+        return ADS_UsedFluids.settleInventoryWasteServer(vehicle, quote.wasteQuote)
+    end
 
     local payout = tonumber(quote.payout) or 0
+    if quote.container ~= nil then
+        if payout ~= 0 and (g_currentMission == nil or g_currentMission.addMoney == nil) then return false end
+        if ADS_VehicleToolBox.removeStoredItemServer == nil
+            or not ADS_VehicleToolBox.removeStoredItemServer(vehicle, true) then return false end
+    end
     if payout ~= 0 and g_currentMission ~= nil and g_currentMission.addMoney ~= nil then
         local moneyType = payout >= 0 and (MoneyType ~= nil and MoneyType.SOLD_VEHICLES or nil)
             or (MoneyType ~= nil and MoneyType.OTHER or nil)
         g_currentMission:addMoney(payout, farmId, moneyType, true, true)
     end
 
-    if ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.removeStoredItemServer ~= nil then
+    if quote.container == nil and ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.removeStoredItemServer ~= nil then
         ADS_VehicleToolBox.removeStoredItemServer(vehicle, true)
     end
 

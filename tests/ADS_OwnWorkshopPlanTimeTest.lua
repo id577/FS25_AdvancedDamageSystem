@@ -547,4 +547,57 @@ equal(O.getRecord(1).plan[1].untilHours - O.getPlanAbsoluteHours(), 42,
 equal(O.getRecord(1).plan[2].untilHours - O.getPlanAbsoluteHours(), 12,
     "disabling Contractor during global pause preserves equipment remainder")
 equal(balance, contractorBalance, "nested mode changes never charge back pay")
+
+-- A prerequisite can follow its dependent in the saved plan. A change to
+-- the time multiplier can also let a later hire finish before installation.
+S.reset()
+local function plan(items)
+    return S.executeServerAction(O.ACTION_START_PLAN, {items = items}, {farmId = 1})
+end
+local function cancel(id)
+    return S.executeServerAction(O.ACTION_CANCEL_PLAN_ITEM, {id = id}, {farmId = 1})
+end
+config.UPGRADE_TIME_MULTIPLIER, config.EQUIPMENT_PRICE_MULTIPLIER = 1, 1
+equal(plan({{kind = "buy", target = "partsStorage"}, {kind = "hire", target = "storekeeper"},
+    {kind = "hire", target = "mechanic"}, {kind = "train", target = "mechanic"},
+    {kind = "hire", target = "bodyworker"}, {kind = "buy", target = "lift"}}),
+    true, "same plan can hire the mechanic in any position")
+local paid = balance
+equal(S.saveToXMLFile(), true, "dependent plan saved")
+equal(S.loadFromXMLFile(), true, "dependent plan restored")
+record = O.getRecord(1)
+local savedPlan = S.serializeData(record.plan)
+equal(cancel(3), false, "cannot cancel mechanic before dependent hires")
+setModes(true, true)
+equal(cancel(1), false, "paused storekeeper still requires storage")
+equal(S.serializeData(record.plan), savedPlan, "rejections preserve deadlines and paid training")
+equal(balance, paid, "rejections do not refund training or equipment")
+setModes(true, false)
+equal(cancel(2), true, "storekeeper hire can be cancelled")
+equal(cancel(3), false, "remaining bodyworker still requires mechanic")
+equal(cancel(1), true, "storage no longer needed")
+equal(cancel(5), true, "last dependent hire cancelled")
+equal(cancel(3), true, "mechanic and its queued training now cancellable")
+equal(#record.plan, 1, "unrelated equipment still installing")
+equal(cancel(6), true, "unrelated installation remains cancellable")
+equal(balance, contractorBalance, "only cancelled items refunded at original cost")
+equal(plan({{kind = "hire", target = "mechanic"}, {kind = "buy", target = "partsStorage"}}),
+    true, "slow prerequisites ordered")
+config.UPGRADE_TIME_MULTIPLIER = 0
+equal(plan({{kind = "hire", target = "storekeeper"}}), true, "later hire completes immediately")
+equal(record.staff.storekeeper, 1, "hire already finished")
+equal(cancel(7), false, "active storekeeper needs the mechanic")
+equal(cancel(8), false, "active storekeeper needs storage")
+setHours(2904)
+O.processServer()
+equal(record.staff.mechanic, 1, "protected mechanic completes")
+equal(record.equipment.partsStorage, true, "protected storage completes")
+equal(plan({{kind = "fire", target = "storekeeper"}}), true, "confirmed dismissal releases prerequisites")
+paid = balance
+local accepted, reason = plan({{kind = "fire", target = "mechanic"}, {kind = "hire", target = "diagnostician"}})
+equal(accepted, false, "cannot use a dismissed mechanic for a later hire")
+equal(reason, "ownPlanNeedsMechanic", "missing mechanic reported")
+equal(balance, paid, "rejected plan charges no severance")
+equal(record.staff.mechanic, 1, "rejected plan leaves mechanic employed")
+equal(record.staff.diagnostician, nil, "rejected plan grants no specialist")
 print("Own workshop plan time: " .. assertions .. " assertions passed")

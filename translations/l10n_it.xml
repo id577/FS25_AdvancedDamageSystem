@@ -428,6 +428,9 @@
         <text name="ads_ingame_menu_inv_sell_confirm" text="Vendere %s a distanza per %s?"/>
         <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Smaltire %s a distanza per %s?"/>
         <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Smaltire %s a distanza?"/>
+        <text name="ads_ingame_menu_inv_waste_confirm" text="Consegnare i liquidi esausti di «%s»? I liquidi nuovi resteranno nei fusti. Totale: %s"/>
+        <text name="ads_ingame_menu_inv_waste_take_confirm" text="Consegnare i liquidi esausti di «%s» insieme al contenitore? Se è un pallet, verrà ritirato con tutti i fusti, anche quelli vuoti. Totale %s."/>
+        <text name="ads_ingame_menu_inv_quote_changed" text="L’articolo o il prezzo è cambiato. Controlla la nuova offerta."/>
         <text name="ads_ingame_menu_inv_loc_hands" text="In mano"/>
         <text name="ads_ingame_menu_inv_loc_hands_player" text="In mano (%s)"/>
         <text name="ads_ingame_menu_inv_loc_toolbox" text="Cassetta degli attrezzi: %s"/>
@@ -504,9 +507,9 @@
         <text name="ads_cloggingSpeed_label" text="Sporcizia di radiatore e presa d'aria"/>
         <text name="ads_cloggingSpeed_tooltip" text="Quanto in fretta si intasano di polvere e paglia. Al 200% il doppio più veloce, al 50% la metà. Non influisce sui filtri."/>
         <text name="ads_lubrication_point_seed_chain" text="Catena di trasmissione del dosatore di sementi"/>
-        <text name="ads_hint_lubricate_seed_chain" text="Ingrassa la catena di trasmissione del dosatore di sementi"/>
-        <text name="ads_grease_activity_seed_chain" text="Ingrassaggio della catena di trasmissione del dosatore di sementi"/>
-        <text name="ads_inspection_tip_implementChainLubrication_info" text="Lubrifica la catena del dosatore con l’ingrassatore. Una velocità di lavoro maggiore e la pioggia aumentano il consumo.&#10;Per questa catena è consigliato il [g=PREMIUM]grasso per cuscinetti[/g]. Con la trasmissione in funzione, il [g=LIZARD]grasso universale[/g] si consuma più in fretta e il [g=ORIGINAL]grasso per carichi elevati[/g] ancora più rapidamente."/>
+        <text name="ads_hint_lubricate_seed_chain" text="Olia la catena del dosatore"/>
+        <text name="ads_grease_activity_seed_chain" text="Lubrificazione della catena del dosatore"/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="La catena di trasmissione del dosatore consuma più olio ad alta velocità di lavoro e sotto la pioggia."/>
         <text name="ads_lubricationDryingSpeed_label" text="Velocità di consumo del grasso"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Al 200% il grasso dura la metà, al 50% il doppio. Vale a motore acceso, in aggiunta alla velocità di usura dei materiali di consumo."/>
         <text name="ads_fieldInspectionDuration_label" text="Tempo di controllo di un punto"/>
@@ -573,11 +576,11 @@
         <text name="ads_aiWorkerMinSpeed_label" text="Velocità minima dell'operaio"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="L'operaio non scende sotto questa velocità, anche se il motore è sovraccarico."/>
         <text name="ads_aiWorkerSelfService_label" text="L'operaio cura il veicolo da solo"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="Prima e durante il lavoro ingrassa i punti, serra i fissaggi degli attrezzi e soffia filtro e radiatore. Paghi solo il grasso; sui veicoli dei contratti è gratis."/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Prima e durante il lavoro, l'operaio lubrifica i punti di ingrassaggio e le catene, serra i fissaggi degli attrezzi e pulisce con aria compressa il filtro dell'aria e il radiatore. Paghi solo il grasso e l'olio per catene usati. Sui veicoli dei contratti è tutto gratis."/>
         <text name="ads_aiWorkerRefusal_label" text="Rifiuta i veicoli trascurati"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="L'operaio non inizia o interrompe il lavoro se fluidi, filtri, grasso o fissaggi sono in cattive condizioni o se i soldi per il grasso non bastano. Non riguarda i veicoli dei contratti."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="L'operaio non inizia o interrompe il lavoro se i fluidi, i filtri o i fissaggi sono in cattive condizioni, se la lubrificazione è insufficiente o se mancano i soldi per il grasso o l'olio per catene. Non riguarda i veicoli dei contratti."/>
         <text name="ads_aiWorker_refusal_message" text="%s: il veicolo è in cattive condizioni, l'operaio non se ne assume la responsabilità. Esegui la manutenzione del veicolo."/>
-        <text name="ads_aiWorker_no_money_notification" text="%s: soldi insufficienti per ingrassare il veicolo."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: soldi insufficienti per il grasso o l'olio per catene."/>
         <text name="ads_debugMode_label" text="Modalità debug"/>
         <text name="ads_debugMode_tooltip" text="Mostra un pannello con i dati interni del veicolo e scrive un registro dettagliato. Serve a cercare errori, lasciala disattivata nel gioco normale."/>
         <text name="ads_warningMessages_label" text="Avvisi sullo schermo"/>
@@ -598,12 +601,25 @@
         <text name="ads_consumablesWear_tooltip" text="Quanto in fretta si degradano oli, altri fluidi, filtri e grasso. Al 200% il doppio più veloce, al 50% la metà. L'intervallo di manutenzione dei veicoli nuovi si adatta da solo; per quelli che hai già usa il pulsante qui sotto."/>
         <text name="ads_vehicleLifespan_tooltip" text="Quante ore di lavoro dura un componente tipico con un uso attento. Più basso è il numero, più in fretta si usurano tutti i veicoli. Predefinito: 100 h."/>
         <text name="ads_passiveWear_tooltip" text="I componenti invecchiano lentamente finché il veicolo resta all'aperto. Al coperto questa usura non c'è."/>
-        <text name="ads_systemStressRate_tooltip" text="Quanto sovraccarico, surriscaldamento e slittamento avvicinano i componenti al guasto. Al 200% il danno raddoppia, al 50% si dimezza. Non influisce sui guasti già avvenuti."/>
+        <text name="ads_systemStressRate_tooltip" text="Quanto il sovraccarico, il surriscaldamento e lo slittamento delle ruote favoriscono i guasti e aggravano quelli esistenti. Al 200% il loro effetto raddoppia, al 50% si dimezza."/>
         <text name="ads_batteryCapacity_tooltip" text="Capacità utile per un veicolo di taglia media; quelli piccoli e grandi ne hanno in proporzione meno o più. Più basso è il valore, prima si scarica la batteria. 150 Ah è realistico, ma allora la scarica si nota appena. Predefinito: 45 Ah."/>
         <text name="ads_alternatorMaxOutput_label" text="Potenza dell'alternatore"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Corrente massima dell'alternatore per un veicolo di taglia media; per gli altri è proporzionale alla batteria. Più è alta, più veloce è la ricarica e più facile è alimentare luci e riscaldamento. Predefinito: 100 A."/>
         <text name="ads_storageDischarge_label" text="Scarica della batteria da fermo"/>
         <text name="ads_storageDischarge_tooltip" text="Quanto in fretta la batteria si scarica da sola a veicolo fermo. Al 200% il doppio più veloce. Allo 0% la scaricano solo luci e altri utilizzatori accesi."/>
+        <text name="ads_electricityEnabled_label" text="Costo dell’elettricità"/>
+        <text name="ads_electricityEnabled_tooltip" text="All’inizio del mese viene addebitato automaticamente il costo dell’elettricità di rete consumata con l’opzione attiva. Il consumo in kWh viene sempre registrato."/>
+        <text name="ads_inv_electricity_reading" text="%s kW · Questo mese %s kWh · %s"/>
+        <text name="ads_inv_electricity_due" text="Da pagare ≈ %s"/>
+        <text name="ads_inv_electricity_no_charge" text="Addebito disattivato"/>
+        <text name="finance_adsElectricityCosts" text="Spese per l’elettricità"/>
+        <text name="ads_electricityExpense" text="Spese per l’elettricità"/>
+        <text name="ads_electricityDualRate_label" text="Tariffe diurna e notturna"/>
+        <text name="ads_electricityDualRate_tooltip" text="Applica prezzi diversi di giorno e di notte. Con la tariffa unica si applica sempre il prezzo diurno."/>
+        <text name="ads_electricityDayPrice_label" text="Tariffa diurna (per kWh)"/>
+        <text name="ads_electricityDayPrice_tooltip" text="Prezzo in valuta di gioco per kWh dalle 07:00 alle 21:00. Con la tariffa unica questo prezzo si applica a tutte le ore."/>
+        <text name="ads_electricityNightPrice_label" text="Tariffa notturna (per kWh)"/>
+        <text name="ads_electricityNightPrice_tooltip" text="Prezzo in valuta di gioco per kWh dalle 21:00 alle 07:00. Con la tariffa unica si applica sempre il prezzo diurno."/>
         <text name="ads_equipmentPower_label" text="Le attrezzature richiedono una presa"/>
         <text name="ads_equipmentPower_tooltip" text="Compressore, distributore di fluidi, carrello di scarico e termoventilatori portatili funzionano solo collegati a una presa, e il caricabatterie mobile si scarica. Se disattivato, tutto funziona senza collegamento."/>
         <text name="ads_mobileChargerBattery_label" text="Capacità del caricabatterie mobile"/>
@@ -1342,7 +1358,7 @@
         <text name="ads_ws_tip_component_plowShares_no_passive" text="Durante il rimessaggio l’attrezzo inutilizzato non si usura, anche all’aperto."/>
         <text name="ads_ws_tip_component_plowShares_factors" text="Lo strisciamento dei vomeri abbassati sulle strade asfaltate, il terreno gelato o bagnato, le svolte strette nel terreno, la velocità eccessiva, gli urti contro le pietre, l’abbassamento rapido in marcia e i bulloni allentati accelerano l’usura e aumentano le sollecitazioni."/>
         <text name="ads_ws_tip_component_plowShares_wear" text="L’usura marcata aumenta la resistenza al traino e riduce la velocità di lavoro massima."/>
-        <text name="ads_ws_tip_component_plowShares_failure" text="La resistenza al traino aumenta ancora, la velocità di lavoro cala e l’aratro devia, lasciando strisce non arate e tratti saltati. Senza i vomeri, ogni lavorazione del terreno è bloccata e gli operai si fermano."/>
+        <text name="ads_ws_tip_component_plowShares_failure" text="La resistenza al traino aumenta ancora, la velocità di lavoro cala e l’aratro devia, lasciando strisce non arate e tratti saltati. Se i vomeri si rompono del tutto o vengono rimossi, l’aratro smette di lavorare il terreno e l’operaio si ferma."/>
         <text name="ads_ws_tip_component_plowShares_service" text="Solleva l’aratro prima di entrare su strada. Abbassalo con delicatezza in capezzagna ed evita svolte strette con i vomeri nel terreno. L’ispezione rivela vomeri scheggiati o usurati. Riparazione e riparazione rapida in campo richiedono la saldatura. Per la sostituzione non servono attrezzature pesanti da officina."/>
         <text name="ads_ws_tip_component_subsoilerShanks_purpose" text="Rompono in profondità gli strati compattati del sottosuolo per migliorare il drenaggio e lo sviluppo delle radici."/>
         <text name="ads_ws_tip_component_subsoilerShanks_life" text="Con le impostazioni attuali, un ricambio originale nuovo dura circa [b]%s ore di lavoro effettivo[/b] in condizioni di riferimento. La durata reale dipende dall’affidabilità dell’attrezzo, dalla qualità del ricambio e dalle condizioni di utilizzo."/>
@@ -1351,7 +1367,7 @@
         <text name="ads_ws_tip_component_subsoilerShanks_no_passive" text="Durante il rimessaggio l’attrezzo inutilizzato non si usura, anche all’aperto."/>
         <text name="ads_ws_tip_component_subsoilerShanks_factors" text="Lo strisciamento su superfici dure, il lavoro su terreno gelato o troppo bagnato, le svolte strette con le ancore in profondità, la velocità eccessiva, i forti urti contro le pietre, l’abbassamento rapido in marcia e i bulloni allentati accelerano l’usura e aumentano le sollecitazioni."/>
         <text name="ads_ws_tip_component_subsoilerShanks_wear" text="L’usura marcata aumenta notevolmente lo sforzo di trazione del trattore e riduce la velocità di lavoro massima."/>
-        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="Lo sforzo di trazione aumenta bruscamente, l’attrezzo tira di lato e la velocità cala. Rimangono strisce non lavorate o tratti saltati a causa dei sobbalzi. Senza le ancore, ogni lavorazione del terreno è bloccata e gli operai si fermano."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="Lo sforzo di trazione aumenta bruscamente, l’attrezzo tira di lato e la velocità cala. Rimangono strisce non lavorate o tratti saltati a causa dei sobbalzi. Se le ancore si guastano del tutto o vengono rimosse, la lavorazione del terreno si interrompe e l’operaio si ferma."/>
         <text name="ads_ws_tip_component_subsoilerShanks_service" text="Evita svolte strette con le ancore in profondità, campi gelati e abbassamenti bruschi in capezzagna. Solleva l’attrezzo su strada. L’ispezione rivela ancore piegate o bulloni di sicurezza tranciati. Per la riparazione in campo e quella rapida serve la saldatura. La sostituzione non richiede una gru."/>
         <text name="ads_ws_tip_component_cultivatorTines_purpose" text="Smovono lo strato superficiale, frantumano le zolle e tagliano le infestanti su tutta la larghezza di lavoro."/>
         <text name="ads_ws_tip_component_cultivatorTines_life" text="Con le impostazioni attuali, un ricambio originale nuovo dura circa [b]%s ore di lavoro effettivo[/b] in condizioni di riferimento. La durata reale dipende dall’affidabilità dell’attrezzo, dalla qualità del ricambio e dalle condizioni di utilizzo."/>
@@ -1360,7 +1376,7 @@
         <text name="ads_ws_tip_component_cultivatorTines_no_passive" text="Durante il rimessaggio l’attrezzo inutilizzato non si usura, anche all’aperto."/>
         <text name="ads_ws_tip_component_cultivatorTines_factors" text="Lo strisciamento su superfici dure, la velocità eccessiva in campo, le svolte strette con i denti nel suolo, il terreno gelato o bagnato, gli urti contro le pietre, gli abbassamenti bruschi in capezzagna e i bulloni allentati accelerano l’usura e aumentano le sollecitazioni."/>
         <text name="ads_ws_tip_component_cultivatorTines_wear" text="L’usura marcata aumenta lo sforzo di trazione e riduce la velocità massima di coltivazione."/>
-        <text name="ads_ws_tip_component_cultivatorTines_failure" text="La resistenza al traino aumenta, il coltivatore tira di lato e la velocità di lavoro cala. Rimangono strisce non lavorate o tratti saltati. Senza i denti, la coltivazione è bloccata e gli operai si fermano."/>
+        <text name="ads_ws_tip_component_cultivatorTines_failure" text="La resistenza al traino aumenta, il coltivatore tira di lato e la velocità di lavoro cala. Rimangono strisce non lavorate o tratti saltati. Se i denti si guastano del tutto o vengono rimossi, la lavorazione del terreno si interrompe e l’operaio si ferma."/>
         <text name="ads_ws_tip_component_cultivatorTines_service" text="Solleva l’attrezzo prima di entrare su strada, rispetta la velocità di lavoro ed evita svolte strette con l’attrezzo abbassato. L’ispezione rivela vomeri disallineati o denti elastici piegati. La riparazione in campo con saldatura, la riparazione rapida e la sostituzione non richiedono una gru da officina."/>
         <text name="ads_ws_tip_component_harrowDiscs_purpose" text="I dischi concavi inclinati tagliano i residui colturali e rimescolano rapidamente lo strato superficiale."/>
         <text name="ads_ws_tip_component_harrowDiscs_life" text="Con le impostazioni attuali, un ricambio originale nuovo dura circa [b]%s ore di lavoro effettivo[/b] in condizioni di riferimento. La durata reale dipende dall’affidabilità dell’attrezzo, dalla qualità del ricambio e dalle condizioni di utilizzo."/>
@@ -1369,7 +1385,7 @@
         <text name="ads_ws_tip_component_harrowDiscs_no_passive" text="Durante il rimessaggio l’attrezzo inutilizzato non si usura, anche all’aperto."/>
         <text name="ads_ws_tip_component_harrowDiscs_factors" text="Lo strisciamento su strada, le svolte strette con i dischi nel terreno, il lavoro su terreno gelato o bagnato, la velocità eccessiva, gli urti contro le pietre, l’abbassamento rapido in capezzagna e i bulloni allentati accelerano l’usura e aumentano le sollecitazioni."/>
         <text name="ads_ws_tip_component_harrowDiscs_wear" text="L’usura marcata aumenta lo sforzo di trazione e riduce la velocità di lavoro consentita."/>
-        <text name="ads_ws_tip_component_harrowDiscs_failure" text="Lo sforzo di trazione aumenta, l’erpice tira di lato e la velocità di lavoro cala. Rimangono strisce non lavorate o tratti saltati. Senza i dischi, la lavorazione del terreno è bloccata e gli operai si fermano."/>
+        <text name="ads_ws_tip_component_harrowDiscs_failure" text="Lo sforzo di trazione aumenta, l’erpice tira di lato e la velocità di lavoro cala. Rimangono strisce non lavorate o tratti saltati. Se i dischi si guastano del tutto o vengono rimossi, la lavorazione del terreno si interrompe e l’operaio si ferma."/>
         <text name="ads_ws_tip_component_harrowDiscs_service" text="Solleva sempre l’attrezzo prima delle superfici dure, evita i terreni sassosi o gelati e compi svolte ampie ad attrezzo abbassato. L’ispezione rivela dischi scheggiati o danneggiati. Riparazione in campo e riparazione rapida richiedono saldatura. Per sostituire i dischi serve una gru leggera."/>
         <text name="ads_ws_tip_component_rollerDrums_purpose" text="Compattano il letto di semina, spingono le pietre nel terreno e frantumano le zolle superficiali."/>
         <text name="ads_ws_tip_component_rollerDrums_life" text="Con le impostazioni attuali, un ricambio originale nuovo dura circa [b]%s ore di lavoro effettivo[/b] in condizioni di riferimento. La durata reale dipende dall’affidabilità dell’attrezzo, dalla qualità del ricambio e dalle condizioni di utilizzo."/>
@@ -1378,7 +1394,7 @@
         <text name="ads_ws_tip_component_rollerDrums_no_passive" text="Durante il rimessaggio l’attrezzo inutilizzato non si usura, anche all’aperto."/>
         <text name="ads_ws_tip_component_rollerDrums_factors" text="Lo strisciamento su superfici dure, il lavoro su terreno gelato, le svolte strette con l’attrezzo abbassato, la velocità eccessiva in campo, gli urti contro le pietre, le vibrazioni su strada, gli abbassamenti rapidi in capezzagna e i bulloni allentati accelerano l’usura e aumentano le sollecitazioni."/>
         <text name="ads_ws_tip_component_rollerDrums_wear" text="L’usura marcata aumenta la resistenza al rotolamento e riduce la velocità di lavoro massima."/>
-        <text name="ads_ws_tip_component_rollerDrums_failure" text="La resistenza al traino aumenta, la velocità di lavoro cala ancora e rimangono strisce non rullate o tratti saltati a causa dei sobbalzi. Senza i rulli, la rullatura è bloccata e gli operai si fermano."/>
+        <text name="ads_ws_tip_component_rollerDrums_failure" text="La resistenza al traino aumenta, la velocità di lavoro cala ancora e rimangono strisce non rullate o tratti saltati a causa dei sobbalzi. Se i rulli si guastano del tutto o vengono rimossi, la rullatura si interrompe e l’operaio si ferma."/>
         <text name="ads_ws_tip_component_rollerDrums_service" text="Ripiega e solleva l’attrezzo prima delle strade asfaltate. Rallenta sui terreni accidentati o sassosi ed evita svolte strette con gli anelli a terra. L’ispezione rivela rulli ammaccati o anelli crepati. Riparazione in campo e riparazione rapida richiedono saldatura. Per la sostituzione serve una gru leggera."/>
         <text name="ads_ws_tip_component_implementToolBearings_purpose" text="Sostengono i mozzi dei dischi e gli alberi dei rulli in rotazione, sotto forti carichi radiali e assiali."/>
         <text name="ads_ws_tip_component_implementToolBearings_life" text="Con le impostazioni attuali, un ricambio originale nuovo dura circa [b]%s ore di lavoro effettivo[/b] in condizioni di riferimento. La durata reale dipende dall’affidabilità dell’attrezzo, dalla qualità del ricambio e dalle condizioni di utilizzo."/>
@@ -1387,7 +1403,7 @@
         <text name="ads_ws_tip_component_implementToolBearings_no_passive" text="Durante il rimessaggio l’attrezzo inutilizzato non si usura, anche all’aperto."/>
         <text name="ads_ws_tip_component_implementToolBearings_factors" text="Grasso per cuscinetti insufficiente o inadatto, svolte strette nel terreno, strisciamento su superfici dure, velocità eccessiva, urti contro le pietre, colpi bruschi all’ingresso nel terreno, vibrazioni su strada e bulloni allentati accelerano l’usura e aumentano le sollecitazioni."/>
         <text name="ads_ws_tip_component_implementToolBearings_wear" text="L’usura marcata aumenta la resistenza al rotolamento e riduce la velocità di lavoro consentita."/>
-        <text name="ads_ws_tip_component_implementToolBearings_failure" text="La resistenza dei cuscinetti aumenta bruscamente, la velocità di lavoro si riduce fino alla metà e rimangono tratti saltati o strisce non lavorate. Senza i cuscinetti, la lavorazione del terreno è bloccata e gli operai si fermano."/>
+        <text name="ads_ws_tip_component_implementToolBearings_failure" text="La resistenza dei cuscinetti aumenta bruscamente, la velocità di lavoro si riduce fino alla metà e rimangono tratti saltati o strisce non lavorate. Se i cuscinetti si guastano del tutto o vengono rimossi, la lavorazione interessata si interrompe e l’operaio si ferma."/>
         <text name="ads_ws_tip_component_implementToolBearings_service" text="Ingrassa regolarmente i cuscinetti con grasso idoneo e solleva l’attrezzo su strada e nelle svolte. Riparazione e sostituzione richiedono macchine utensili in officina. La riparazione rapida non è disponibile."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_purpose" text="Azionano il ripiegamento dell’attrezzo, il ribaltamento dell’aratro e la regolazione idraulica della profondità di lavoro."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_life" text="Con le impostazioni attuali, un ricambio originale nuovo dura circa [b]%s ore di lavoro effettivo[/b] in condizioni di riferimento. La durata reale dipende dall’affidabilità dell’attrezzo, dalla qualità del ricambio e dalle condizioni di utilizzo."/>
@@ -2197,14 +2213,50 @@
         <text name="ads_service_point_unavailable" text="Questo punto di manutenzione non è più disponibile."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
-        <text name="ads_tutorial_welcome_subtitle" text="Rinnovamento completo dei sistemi di usura e manutenzione dei veicoli"/>
-        <text name="ads_tutorial_welcome_disable_button" text="Disattiva suggerimenti"/>
-        <text name="ads_tutorial_welcome_enable_button" text="Attiva suggerimenti"/>
-        <text name="ads_tutorial_welcome_message" text="Benvenuto in ADS! Questa mod rinnova completamente il sistema danni originale del gioco e aggiunge un proprio sistema di manutenzione, guasti e altre meccaniche interessanti.&#10;&#10;La mod è piuttosto complessa, quindi ti consigliamo di non disattivare i suggerimenti. Puoi farlo nelle impostazioni (o ripristinarli e rivederli).&#10;&#10;Se riscontri errori o hai suggerimenti, scrivici sul GitHub del progetto (https://github.com/id577/FS25_AdvancedDamageSystem). Buon divertimento!"/>
+        <text name="ads_welcome_title" text="Ti diamo il benvenuto in ADS!"/>
+        <text name="ads_welcome_intro" text="Ogni componente ha una propria durata. Un uso attento rallenta l’usura. Fai la manutenzione da te o affidala a un’officina."/>
+        <text name="ads_welcome_guide" text="Primi passi"/>
+        <text name="ads_welcome_wear_title" text="Ritmo di usura"/>
+        <text name="ads_welcome_manual" text="Regola a mano"/>
+        <text name="ads_welcome_manual_title" text="Impostazioni personalizzate"/>
+        <text name="ads_welcome_presets" text="Preimpostazioni"/>
+        <text name="ads_welcome_current_title" text="Impostazioni attuali"/>
+        <text name="ads_welcome_slow" text="Lento"/>
+        <text name="ads_welcome_standard" text="Standard"/>
+        <text name="ads_welcome_fast" text="Rapido"/>
+        <text name="ads_welcome_service" text="Manutenzione ogni %s"/>
+        <text name="ads_welcome_lifespan" text="Durata stimata: %s"/>
+        <text name="ads_welcome_breakdowns" text="Frequenza dei guasti"/>
+        <text name="ads_welcome_stress_detail" text="Ritmo di accumulo dello stress nei componenti"/>
+        <text name="ads_welcome_frequency_minimal" text="Quasi mai"/>
+        <text name="ads_welcome_frequency_rare" text="Raramente"/>
+        <text name="ads_welcome_frequency_normal" text="Normale"/>
+        <text name="ads_welcome_frequency_frequent" text="Molto spesso"/>
+        <text name="ads_welcome_frequency_custom" text="Personalizzata"/>
+        <text name="ads_welcome_real_hours" text="Ore di lavoro reali, a prescindere dalla velocità del tempo di gioco."/>
+        <text name="ads_welcome_initialize" text="All’avvio ADS calcola l’usura in base alle ore già lavorate. Se cambi le impostazioni più avanti, l’usura accumulata rimane."/>
+        <text name="ads_welcome_lifespan_detail" text="Per un componente tipico usato con cura"/>
+        <text name="ads_welcome_consumables" text="Usura dei consumabili"/>
+        <text name="ads_welcome_service_detail" text="Intervallo base di manutenzione — %s"/>
+        <text name="ads_welcome_tips" text="Suggerimenti in gioco"/>
+        <text name="ads_welcome_autostart" text="Disattivare l’avvio automatico del motore?"/>
+        <text name="ads_welcome_autostart_detail" text="ADS simula il motorino di avviamento. Consigliamo di avviare il motore manualmente."/>
+        <text name="ads_welcome_back" text="Torna alle impostazioni"/>
+        <text name="ads_welcome_start" text="Inizia a giocare"/>
+        <text name="ads_welcome_guide_inspect_title" text="Controlla la macchina prima di lavorare"/>
+        <text name="ads_welcome_guide_inspect_text" text="Spegni il motore e scendi. A mani vuote, guarda la macchina e tieni premuto %s."/>
+        <text name="ads_welcome_guide_load_title" text="Tieni d’occhio carico e temperatura"/>
+        <text name="ads_welcome_guide_load_text" text="Il sovraccarico accelera l’usura. Se il motore si surriscalda, riduci il carico e controlla che il radiatore sia libero."/>
+        <text name="ads_welcome_guide_oil_title" text="Cambia olio e filtri"/>
+        <text name="ads_welcome_guide_oil_text" text="Con queste impostazioni, cambia l’olio motore ogni %s di lavoro circa. Il contatore ricorda la scadenza, ma non controlla l’olio."/>
+        <text name="ads_welcome_guide_field_title" text="Prova a fare la manutenzione da te"/>
+        <text name="ads_welcome_guide_field_text" text="Acquista materiali e attrezzi in negozio. Se i punti di rabbocco e ingrassaggio sono nascosti, premi %s vicino alla macchina."/>
+        <text name="ads_welcome_guide_workshop_title" text="Prenota manutenzione o riparazioni"/>
+        <text name="ads_welcome_guide_workshop_text" text="Nell’officina del concessionario, scegli «Ripara» per richiedere la manutenzione. In caso di guasto, scegli «Ispezione», poi ripara o sostituisci il pezzo."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiatore e prese d'aria ostruiti"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Il radiatore e le prese d’aria del tuo veicolo sembrano molto intasati.&#10;&#10;Un radiatore sporco non dissipa bene il calore e le prese d’aria ostruite limitano il flusso d’aria al motore. Ciò riduce la potenza e aumenta il consumo di carburante.&#10;&#10;Puoi pulirli con una pistola ad aria (da un compressore, dal kit aria di bordo o dalla stazione di servizio mobile) oppure con una ventola reversibile, se installata.&#10;&#10;Puoi controllare lo stato di radiatore e prese d’aria tramite l’ispezione: tieni premuto il tasto R guardando il veicolo."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Sembra che il radiatore o le prese d’aria siano intasati. Un radiatore intasato trattiene il calore. Prese d’aria ostruite possono ridurre la potenza e aumentare i consumi. Guarda la macchina e tieni premuto R per ispezionarla. Pulisci con una pistola ad aria (compressore, aria di bordo o stazione di servizio) o con la ventola reversibile, se presente."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrificazione necessaria a breve"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Il tuo %s avrà presto bisogno di lubrificazione.&#10;&#10;In ADS, il livello di lubrificazione di vari componenti cala nel tempo, soprattutto quando il componente in questione è molto sollecitato e con tempo piovoso.&#10;&#10;Acquista una Pistola ingrassatrice nel negozio e lubrifica la macchina regolarmente.&#10;&#10;Puoi controllare il livello di lubrificazione tramite l'ispezione: tieni premuto il tasto R mentre guardi il veicolo, oppure avvia un’ispezione manuale dal menu radiale del veicolo."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubrificazione urgente necessaria"/>
@@ -2218,17 +2270,17 @@
         <text name="ads_tutorial_service_interval_title" text="Intervallo di manutenzione"/>
         <text name="ads_tutorial_service_interval_message" text="Lo sapevi? Puoi impostare un intervallo di manutenzione personalizzato in «Veicolo» del menu radiale. È un contatore di ore di lavoro: quando scade, il cruscotto ti ricorda che il veicolo deve passare in manutenzione.&#10;&#10;L&apos;intervallo si calcola di solito sul cambio dell&apos;olio motore. Con le tue impostazioni attuali, l&apos;intervallo consigliato è di circa %s ore di lavoro.&#10;&#10;Importante: il contatore non controlla lo stato dell&apos;olio o di altri materiali di consumo. Ispezionali separatamente e anticipa il servizio quando necessario."/>
         <text name="ads_tutorial_self_service_title" text="Auto-manutenzione"/>
-        <text name="ads_tutorial_self_service_message" text="A proposito: in ADS puoi mantenere alcune parti del veicolo da te: sostituire i materiali di consumo idonei, rabboccare i fluidi e lubrificare i componenti. Costa meno che andare in officina, ma richiede il tuo tempo. Puoi comprare materiali, ricambi e attrezzi nel negozio.&#10;&#10;Con la chiave a cricchetto in mano, guarda un punto di manutenzione e premi il pulsante principale dell’utensile per allentare il tappo. Tieni la batteria o il filtro dell’aria con una presa salda, punta al punto corrispondente sul veicolo e premi il comando principale per sostituire il pezzo. Continua a guardare il punto finché l’anello di avanzamento non si completa. Il pezzo rimosso torna nelle tue mani.&#10;&#10;Per rimuovere un pezzo senza sostituirlo, a mani vuote seleziona «Smonta filtro aria e batteria» nel menu radiale del veicolo, quindi fai clic sul punto di rimozione corrispondente.&#10;&#10;Per rabboccare, punta la tanica o la pistola del distributore dell’olio verso il bocchettone evidenziato e tieni premuto il pulsante principale dell’attrezzo. Durante l’ispezione manuale, usa il punto di ispezione per controllare il livello e la qualità del fluido.&#10;&#10;Seleziona Tubi di scarico nel menu radiale del veicolo e prendi il tubo del fluido. Dirigilo in un fusto per rifiuti, nel carrello da 65 l o nella vaschetta da 18 l. Il pulsante principale apre e chiude il tubo. Usa il cricchetto per i fluidi con tappo di scarico. Riponi il tubo con R o facendo clic sul punto da cui lo hai preso."/>
+        <text name="ads_tutorial_self_service_message" text="Con un po’ di attrezzatura puoi cambiare il filtro dell’aria o la batteria, ingrassare i componenti e rabboccare i liquidi da te. Trovi attrezzi e materiali in negozio. Per aggiungere olio, spegni il motore, punta la tanica verso il bocchettone evidenziato e tieni premuto il tasto «Versa»."/>
         <text name="ads_tutorial_grease_selection_title" text="Quale grasso scegliere?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Lo sapevate? Ogni grasso in ADS ha la sua funzione.&#10;&#10;Universale — adatto ovunque, comodo per lavori vari.&#10;Alta pressione (MoS2) — per carichi e umidità: perni di sterzo, assale anteriore, bracci del caricatore, agganci e snodi di chiusura/ribaltamento degli attrezzi. Meno adatto per l&apos;uso ad alta velocità.&#10;Cuscinetti — per parti a rotazione rapida: unità lavorative delle trebbie, giunti della PTO e cuscinetti di dischi o rulli degli attrezzi. Meno adatto per urti.&#10;&#10;Un grasso inadeguato si consuma più in fretta di quello universale. Per sostituirlo, continuate a pompare nel punto saturo: il grasso nuovo spingerà via quello vecchio."/>
+        <text name="ads_tutorial_grease_selection_message" text="Lo sapevi che il grasso universale va bene su tutti i punti? Usa MoS2 con carichi elevati e umidità (attacchi, assali), a bassa velocità. Usa il grasso per cuscinetti sulle parti veloci (giunti PTO, cuscinetti) poco esposte a urti. Il grasso inadatto si esaurisce prima dell’universale. Per cambiarlo, continua a pompare grasso nuovo nel punto già pieno."/>
         <text name="ads_tutorial_part_tiers_title" text="Quali sono le differenze tra i ricambi?"/>
-        <text name="ads_tutorial_part_tiers_message" text="A proposito, i ricambi costosi non sono sempre necessari — sceglili in base ai compiti del veicolo.&#10;Usato — il più economico, ma acquistarlo è un po&apos; una lotteria: i difetti nascosti sono più probabili e sopporta meno bene i carichi.&#10;Compatibile — più economico dell&apos;OEM, si usura un po&apos; più rapidamente ed è molto più sensibile ai carichi.&#10;OEM — una scelta equilibrata.&#10;Premium — più costoso, ma si usura più lentamente, sopporta meglio i carichi e ha meno probabilità di difetti.&#10;&#10;Per lavori leggeri, pagare di più per Premium potrebbe non convenire; con carichi pesanti, i suoi vantaggi diventano più evidenti."/>
+        <text name="ads_tutorial_part_tiers_message" text="A proposito, spesso bastano i ricambi meno cari. Usato costa meno di tutti, può celare difetti e regge male i carichi elevati. Compatibile costa meno di OEM, si usura un po’ prima e soffre di più i carichi. OEM è equilibrato. Premium costa di più, dura di più sotto carico e presenta meno difetti. Nei lavori leggeri raramente conviene."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Quali materiali di consumo scegliere?"/>
         <text name="ads_tutorial_consumable_tiers_message" text="Lo sapevi? I materiali di consumo costosi non offrono sempre il miglior rapporto qualità-prezzo. In ADS, la scelta migliore dipende dall&apos;intensità di utilizzo del veicolo. Ad esempio, i materiali Lizard sono perfettamente adatti ai lavori leggeri — non serve pagare di più per Premium. Con un uso intenso, i vantaggi dei materiali più costosi diventano più evidenti. Sceglili in base ai compiti del veicolo!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Usura dei materiali di consumo"/>
         <text name="ads_tutorial_consumables_wear_message" text="Lo sapevi? Le condizioni di lavoro influiscono su più dei componenti del veicolo: riguardano anche i materiali di consumo, ciascuno a modo suo. Per esempio, con carico elevato e alte temperature del motore, l&apos;olio motore brucia prima e perde qualità più in fretta. Un motore consumato può aumentare ancora il consumo d&apos;olio.&#10;&#10;Controlla più spesso lo stato dei tuoi materiali di consumo nella finestra dell&apos;ispezione pre-turno: guarda il veicolo e tieni premuto R."/>
         <text name="ads_tutorial_warranty_title" text="Garanzia"/>
-        <text name="ads_tutorial_warranty_message" text="Lo sapevi? I veicoli nuovi in ADS hanno una garanzia di %s mesi di gioco o %s ore di lavoro, a seconda di quale scade prima. In questo periodo i guasti coperti dalla garanzia vengono riparati gratuitamente nell&apos;officina del concessionario.&#10;&#10;Uno stress significativo da olio o grasso insufficiente o filtri intasati può escludere il guasto correlato dalla garanzia e richiedere riparazione preventiva o sostituzione al normale prezzo del concessionario alla restituzione del leasing. I difetti di fabbrica hanno priorità. La manutenzione autonoma corretta è valida. Una riparazione completa o sostituzione avvia un nuovo periodo di valutazione; la sola manutenzione dei consumabili non cancella lo stress passato."/>
+        <text name="ads_tutorial_warranty_message" text="Veicolo nuovo? La garanzia dura %s mesi di gioco o %s ore di lavoro, alla prima scadenza. Guasti coperti riparati gratis dal concessionario. Vale la manutenzione fai da te corretta. Forti sollecitazioni (poco olio o grasso, filtri intasati) possono escludere il guasto correlato e costare la tariffa del concessionario al reso del leasing. Difetti di fabbrica prioritari. La valutazione riparte solo dopo la riparazione o la sostituzione del pezzo."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Affidabilità e facilità di manutenzione"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="A proposito: in ADS contano marca e età del veicolo. Molti modelli premium sono più affidabili: i loro componenti si consumano più lentamente e si guastano meno. Tuttavia, la loro manutenzione e riparazione spesso costa di più e richiede più tempo.&#10;&#10;Le macchine più semplici, specialmente i modelli più vecchi, sono di solito più economiche e rapide da mantenere. I veicoli particolarmente facili da mantenere possono essere riparati persino sul campo con un&apos;officina mobile."/>
         <text name="ads_tutorial_hot_weather_title" text="Clima caldo"/>
@@ -2295,7 +2347,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Due oli in una macchina"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s ha un&apos;idraulica di lavoro separata con serbatoio proprio. La trasmissione usa olio UTTO, l&apos;idraulica olio idraulico (HVLP 46). Controllali e mantienili separatamente: ogni olio ha livello, qualità e filtro propri. Versa l&apos;HVLP solo nell&apos;idraulica e l&apos;UTTO solo nella trasmissione.&#10;&#10;Tieni premuto R guardando il veicolo per aprire l&apos;ispezione pre-lavoro."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Surriscaldamento dell&apos;olio idraulico"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="L&apos;olio dell&apos;idraulica di lavoro si sta surriscaldando. Cause comuni: lavoro prolungato contro la valvola di massima (leva tenuta, cilindro a fine corsa, sollevamento sovraccarico), livello dell&apos;olio basso, radiatore intasato o caldo intenso.&#10;&#10;Riporta le leve in folle, non tenere i cilindri a fine corsa e lascia raffreddare l&apos;olio: l&apos;olio caldo si fluidifica, perde protezione e accelera l&apos;usura di pompa e guarnizioni.&#10;&#10;Controlla il livello e le condizioni dell’olio. Se il surriscaldamento si ripete con il radiatore pulito e un carico adeguato, fai controllare pompa e valvole."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="L’olio idraulico sembra surriscaldarsi. Riporta le leve in folle e lascia raffreddare l’olio. A caldo è più fluido e usura prima pompa e guarnizioni. Evita di tenere i cilindri a fine corsa o sovraccaricare il sollevatore. Caldo, poco olio o radiatore sporco possono causare surriscaldamento. Controlla livello e stato dell’olio. Se ricapita a carico normale e radiatore pulito, fai controllare pompa e valvole."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Olio idraulico freddo"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Stai usando l&apos;idraulica con olio freddo. Il serbatoio idraulico separato si scalda da solo e più lentamente del motore: l&apos;olio freddo è denso, l&apos;idraulica risponde lentamente e la pompa soffre di cavitazione.&#10;&#10;Lascia scaldare l&apos;idraulica a regime moderato, muovi gli attrezzi con delicatezza nei primi minuti ed evita i sollevamenti pesanti finché l&apos;olio non raggiunge circa 30 °C. Un olio di qualità superiore resta fluido più a lungo col gelo."/>
         <text name="ads_tutorial_heavy_lift_message" text="Questo attrezzo è troppo pesante per il tuo %s. L’idraulica lavora al limite: pompa, distributori e cilindri si usurano più in fretta.&#10;&#10;Il carico dipende dalla struttura dell’attrezzo e da quanto è pieno. Se ha ruote proprie, queste reggono parte del peso. Una tramoggia piena invece carica di più il sollevatore.&#10;&#10;Riempi la tramoggia solo in parte o usa un trattore con maggiore capacità di sollevamento."/>
@@ -2314,9 +2366,9 @@
         <text name="ads_tutorial_wheel_slip_title" text="Slittamento ruote"/>
         <text name="ads_tutorial_wheel_slip_message" text="Sembra che le tue ruote stiano pattinando parecchio. Potresti anche essere bloccato in questo momento e poco disposto ad ascoltare consigli, ma tienilo a mente: lo slittamento delle ruote è uno dei fattori più distruttivi per la trasmissione e avvicinerà sensibilmente la tua prossima visita in officina."/>
         <text name="ads_tutorial_battery_low_title" text="Batteria debole"/>
-        <text name="ads_tutorial_battery_low_message" text="La tensione al motorino di avviamento potrebbe essere insufficiente per avviare il motore. Può dipendere da un lungo periodo di inattività, dal freddo, dall'usura della batteria o da un guasto elettrico.&#10;&#10;Se il motore non parte, avvialo da un altro veicolo con i Cavi di avviamento, usa un Avviatore d'emergenza o sostituisci la batteria.&#10;&#10;In caso di sosta prolungata, scollega i morsetti nel menu radiale per interrompere l’assorbimento di corrente del veicolo. La batteria continuerà ad autoscaricarsi lentamente. Ricollega i morsetti prima di avviare il motore."/>
+        <text name="ads_tutorial_battery_low_message" text="Forse al motorino di avviamento manca un po’ di tensione. Freddo, sosta prolungata, usura o guasti elettrici possono impedire l’avviamento. Prova con i cavi da un altro veicolo, un avviatore d’emergenza o una batteria nuova. Prima di una lunga sosta, scollega i morsetti nel menu radiale per togliere l’assorbimento. La batteria continua ad autoscaricarsi. Ricollega i morsetti prima di avviare."/>
         <text name="ads_tutorial_throttle_control_title" text="Controllo dell’acceleratore"/>
-        <text name="ads_tutorial_throttle_control_message" text="Limita la corsa dell’acceleratore per ridurre il carico del motore durante l’accelerazione.&#10;&#10;Per impostazione predefinita, tieni premuto Alt sinistro e gira la rotellina del mouse da fermo o in movimento.&#10;&#10;Il limite vale per il pedale e il cruise control. Viene salvato per ogni veicolo e mostrato accanto al carico del motore.&#10;&#10;Allo 0% l’acceleratore è bloccato. Imposta il 100% per rimuovere il limite.&#10;&#10;Durante la guida manuale, tieni premuto Ctrl mentre acceleri per avere temporaneamente la massima accelerazione."/>
+        <text name="ads_tutorial_throttle_control_message" text="Vuoi alleggerire il carico del motore? Di default, tieni premuto Alt sinistro e gira la rotellina, anche in marcia, per limitare acceleratore e cruise control. Il limite si salva per veicolo e appare accanto al carico. A 0% l’acceleratore è bloccato. A 100% è libero. In guida manuale, tieni premuto Ctrl mentre acceleri per usare tutta la corsa."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Svolte con attrezzo abbassato"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Attenzione in svolta! Sterzare bruscamente con un attrezzo da lavorazione interrato genera forti carichi laterali su telaio, organi lavoranti e cuscinetti — soprattutto in lavorazione profonda o sterzando contro il solco.&#10;&#10;Sollevate sempre l&apos;attrezzo prima delle manovre a fine campo e correggete la traiettoria dolcemente a velocità moderata."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Abbassamento brusco in velocità"/>
@@ -2340,6 +2392,32 @@
         <text name="ads_grease_gun_name" text="Pistola ingrassatrice"/>
         <text name="ads_grease_gun_store_name" text="ADS LG-400 Pistola ingrassatrice"/>
         <text name="ads_grease_gun_function" text="Grassatrice a leva per lubrificare snodi, cuscinetti e altri organi delle macchine."/>
+        <text name="ads_unit_ml_short" text="ml"/>
+        <text name="ads_filltype_chain_oil" text="Olio per catene"/>
+        <text name="ads_chain_oil_bottle_name" text="Flacone di olio per catene, 500 ml"/>
+        <text name="ads_chain_oil_box5_name" text="Olio per catene, confezione da 5 × 500 ml"/>
+        <text name="ads_chain_oil_box10_name" text="Olio per catene, confezione da 10 × 500 ml"/>
+        <text name="ads_chain_oil_box_bottles" text="Flaconi"/>
+        <text name="ads_lever_oiler_name" text="Oliatore a leva"/>
+        <text name="ads_lever_oiler_function" text="Oliatore a leva con serbatoio da 300 ml. Venduto vuoto."/>
+        <text name="ads_chain_oil_function" text="Disponibile in flaconi singoli da 500 ml o in confezioni da 5 o 10 flaconi. I flaconi si estraggono uno alla volta."/>
+        <text name="ads_oiler_action" text="Olia la catena"/>
+        <text name="ads_oiler_refill" text="Riempi l’oliatore"/>
+        <text name="ads_oiler_refilling" text="Riempimento dell’oliatore"/>
+        <text name="ads_oiler_full" text="L’oliatore è pieno"/>
+        <text name="ads_oiler_empty" text="L’oliatore è vuoto. Punta a un flacone di olio per catene per riempirlo."/>
+        <text name="ads_oiler_reloaded" text="Oliatore riempito a %d ml"/>
+        <text name="ads_oiler_ready" text="Posizionamento dell’oliatore"/>
+        <text name="ads_chain_oil_hand_service" text="Prendi l’oliatore a leva, punta a un flacone singolo di olio per catene e riempi l’oliatore. Poi punta al punto di servizio e tieni premuto il comando di lubrificazione."/>
+        <text name="ads_chain_oil_service" text="Ripristina l’olio della catena. Una lubrificazione regolare limita l’usura della catena e delle parti azionate."/>
+        <text name="ads_chain_oil_level" text="Mostra l’olio rimasto sulla catena secondo l’ultima ispezione o manutenzione confermata."/>
+        <text name="ads_chain_oil_state_lubricated" text="La catena ha olio a sufficienza."/>
+        <text name="ads_chain_oil_state_lubricant_low" text="La quantità di olio sta diminuendo. Lubrifica presto la catena."/>
+        <text name="ads_chain_oil_state_lubrication_required" text="Lubrifica la catena prima di riprendere il lavoro. La mancanza di olio accelera l’usura."/>
+        <text name="ads_chain_oil_state_unknown" text="Ispeziona la catena per verificare quanto olio è rimasto."/>
+        <text name="ads_oiler_cancelled" text="Riempimento dell’oliatore annullato"/>
+        <text name="ads_ws_stock_shortage_ungraded" text="%s — Necessario: %s · Disponibile: %s · Mancante: %s"/>
+        <text name="ads_ws_tip_block_chain_oil" text="La catena ha ancora abbastanza olio. Lubrificala di nuovo quando la quantità di olio diminuisce."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Cartuccia di grasso 400 g"/>
         <text name="ads_grease_cartridge_function" text="Cartucce per grassatrice. Il grasso universale è adatto a tutti i punti di ingrassaggio, quello ad alta pressione agli snodi sottoposti a carichi elevati e quello per cuscinetti agli organi che ruotano ad alta velocità."/>
@@ -2631,6 +2709,7 @@
         <text name="ads_disposal_add_all" text="Aggiungi tutto"/>
         <text name="ads_disposal_confirm" text="Conferma consegna"/>
         <text name="ads_disposal_clear" text="Svuota carrello"/>
+        <text name="ads_disposal_take_pallet" text="Si consegna l’intero pallet"/>
         <text name="ads_disposal_quote_changed" text="Oggetti o prezzi cambiati. Controlla il carrello; se un oggetto non è disponibile, riapri questa finestra."/>
         <text name="ads_used_fluids_deliver_question" text="Seleziona ricambi e fluidi da consegnare al concessionario."/>
         <text name="ads_disposal_pickup_loss" text="Perdita per il ritiro"/>
@@ -2792,6 +2871,16 @@
         <text name="ads_thermometer_mount" text="Appendere il termometro alla parete"/>
         <text name="ads_thermometer_aim" text="Mira a una parete vicina"/>
         <text name="ads_thermometer_cancel" text="Annulla il montaggio"/>
+        <text name="ads_em100_name" text="ADS EM-100 Contatore elettrico"/>
+        <text name="ads_em100_function" text="Monta il contatore a parete per vedere quanta elettricità preleva dalla rete l’intera azienda agricola. MENU cambia pagina. RESET torna alla pagina principale senza azzerare le letture."/>
+        <text name="ads_em100_mount" text="Montare il contatore a parete"/>
+        <text name="ads_em100_aim" text="Mira a una parete vicina"/>
+        <text name="ads_em100_cancel" text="Annulla il montaggio"/>
+        <text name="ads_em100_open" text="Aprire lo sportello del contatore"/>
+        <text name="ads_em100_close" text="Chiudere lo sportello del contatore"/>
+        <text name="ads_em100_menu" text="Pagina successiva"/>
+        <text name="ads_em100_reset" text="Torna alla pagina principale"/>
+        <text name="ads_em100_purpose" text="Mostra i consumi mensili e complessivi dell’azienda, i consumi diurni e notturni, la potenza istantanea e il costo."/>
         <text name="ads_installation_box_permission" text="Per installare questo articolo serve il permesso di costruire."/>
         <text name="ads_installation_box_blocked" text="Installazione non riuscita. Controlla la posizione e l’accesso alla scatola."/>
         <text name="ads_thermometer_reset" text="Azzera minimo e massimo"/>
@@ -3173,6 +3262,8 @@
         <text name="ads_ws_error_ownNeedsStaffAndEquipment" text="Serve un %s (livello %d) e un %s."/>
         <text name="ads_ws_error_ownPlanEmpty" text="Il piano di potenziamento è vuoto."/>
         <text name="ads_ws_error_ownPlanInvalid" text="Questo potenziamento non è disponibile."/>
+        <text name="ads_ws_error_ownPlanChanged" text="Il piano dell’officina è cambiato. Controlla i livelli del personale e i costi prima di confermare di nuovo."/>
+        <text name="ads_ws_error_ownPlanDependency" text="Annulla prima la voce del piano che dipende da questa."/>
         <text name="ads_ws_error_ownPlanAlreadyHired" text="Questa professione è già assunta o in fase di assunzione."/>
         <text name="ads_ws_error_ownPlanNotHired" text="Nessuno di questa professione è assunto."/>
         <text name="ads_ws_error_ownPlanMaxLevel" text="Il dipendente ha già il livello massimo."/>
@@ -3758,9 +3849,11 @@
         <text name="ads_pointEditor_restoreConfirm" text="Ripristinare le posizioni predefinite dei punti di servizio per tutti i veicoli con questa configurazione? Anche le modifiche non salvate nell’editor andranno perse."/>
         <text name="ads_pointEditor_defaultsRestored" text="Posizioni predefinite dei punti di servizio ripristinate."/>
         <text name="ads_pointEditor_savePending" text="In attesa del server…"/>
+        <text name="ads_pointEditor_saveTimeout" text="Il server non risponde. Modifiche non confermate."/>
         <text name="ads_pointEditor_saveUnavailable" text="Il server non ha potuto modificare la configurazione di questo veicolo."/>
         <text name="ads_pointEditor_saveRejected" text="Il server ha rifiutato un punto o le sue coordinate."/>
         <text name="ads_pointEditor_saveStale" text="Queste posizioni sono cambiate. Riapri l’editor prima di salvare."/>
+        <text name="ads_pointEditor_missingAnchor" text="Pezzo assente. Posizione non applicata."/>
         <text name="ads_fasteners_point_implement" text="Giunzioni bullonate"/>
         <text name="ads_service_point_tighten_fasteners" text="Serrare i bulloni"/>
         <text name="ads_fasteners_already_tight" text="I bulloni sono già serrati"/>
@@ -3803,13 +3896,13 @@
         <text name="ads_tutorial_drums_and_canisters_title" text="Fusti e taniche"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Comprare i fluidi in fusti è comodo per un parco macchine grande. Monta la pompa manuale LP-200 su un fusto e riempi da lì le taniche. In una tanica iniziata puoi aggiungere solo lo stesso fluido della stessa qualità.&#10;&#10;Sposta un fusto pieno con il carrello DT-200. Uno quasi vuoto, fino a 60 kg, si può portare a mano.&#10;&#10;Non buttare i contenitori vuoti: in taniche e fusti puoi versare qualsiasi fluido di servizio nuovo o i fluidi esausti."/>
         <text name="ads_tutorial_tool_storage_title" text="Dove tenere gli attrezzi"/>
-        <text name="ads_tutorial_tool_storage_message" text="Non serve portare attrezzi e materiali in mano. Ogni macchina semovente ha una cassetta da 4–8 posti: avvicinati al suo indicatore con un oggetto in mano per riporlo. Per prenderlo usa il menu radiale del veicolo a mani vuote.&#10;&#10;La valigetta FS-620 è comoda da portare sul campo.&#10;&#10;Per l’officina c’è il carrello di servizio SC-341: 8 posti per gli attrezzi nel cassetto e altri 8 per i materiali, comprese le scatole grandi di ricambi. Vuoto si può portare a mano, carico si può solo spingere. Prima chiudi il cassetto."/>
+        <text name="ads_tutorial_tool_storage_message" text="Lo sapevi che le macchine semoventi hanno una cassetta degli attrezzi da 4–8 posti? Porta l’oggetto al suo segnalino per riporlo. Riprendilo dal menu radiale a mani vuote. Porta in campo la valigetta FS-620. Il carrello SC-341 ospita 8 attrezzi e 8 scorte, incluse scatole grandi di ricambi. Chiudi il cassetto prima di spostarlo. Portalo a mano se vuoto o spingilo se carico."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Officina mobile"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="L’IVECO Daily, la stazione di servizio mobile SU-400 e il modulo rimovibile WB-600 per pick-up sostituiscono l’officina sul campo. Fermati accanto a una macchina e potrai ripararla e farne la manutenzione nel raggio di 20 m. Per smontare i componenti pesanti apri la gru.&#10;&#10;A bordo ci sono gasolio, oli e liquido refrigerante con pistole, aria compressa, cavi di avviamento, una presa e spazio per attrezzi e ricambi.&#10;&#10;Rifornisci i fluidi dal menu della stazione presso il concessionario o nella tua officina, oppure dai fusti. Il gasolio si prende a un normale distributore. Il concessionario svuota i serbatoi dei fluidi esausti."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Ti serve riparare una macchina direttamente sul campo? Parcheggia IVECO Daily, SU-400 o WB-600 entro 20 m dalla macchina per ripararla o farne la manutenzione. Apri la gru per i pezzi pesanti. A bordo trovi fluidi, aria compressa, cavi di avviamento, una presa e spazio di carico. Rifornisci oli e refrigerante dai fusti o dal menu della stazione dal concessionario o nella tua officina. Fai gasolio al distributore. Il concessionario svuota i serbatoi di raccolta."/>
         <text name="ads_tutorial_seeder_components_title" text="Componenti della seminatrice"/>
-        <text name="ads_tutorial_seeder_components_message" text="In una seminatrice si usurano assolcatori, elementi di semina, dosatore, il suo azionamento, ventola e alimentazione del seme. I componenti dipendono dal modello.&#10;&#10;Usura e guasti aumentano il consumo di seme e lasciano strisce non seminate; un guasto grave ferma la semina. Rispetta la velocità di lavoro, evita i sassi e ingrassa in tempo i punti di servizio, compresa la catena di trasmissione se presente."/>
+        <text name="ads_tutorial_seeder_components_message" text="In una seminatrice si usurano assolcatori, elementi di semina, dosatore, il suo azionamento, ventola e alimentazione del seme. I componenti dipendono dal modello.&#10;&#10;Usura e guasti aumentano il consumo di seme e lasciano strisce non seminate; un guasto grave ferma la semina. Se gli assolcatori o gli elementi di semina si guastano del tutto, anche l’operaio si ferma. Rispetta la velocità di lavoro, evita i sassi e ingrassa in tempo i punti di servizio, e olia la catena di trasmissione con l’oliatore a leva, se presente."/>
         <text name="ads_tutorial_header_components_title" text="Componenti della testata"/>
-        <text name="ads_tutorial_header_components_message" text="In una testata si usurano trasmissione, apparato di taglio e sistema di alimentazione. Prima cala la velocità di lavoro, poi compaiono strisce non tagliate e un guasto totale ferma il raccolto.&#10;&#10;Non superare la velocità di lavoro, ingrassa la testata e serra i bulloni. Il prodotto umido aumenta il carico. Alcuni modelli hanno un proprio riduttore o serbatoio idraulico: controlla lì il livello e lo stato dell’olio."/>
+        <text name="ads_tutorial_header_components_message" text="In una testata si usurano trasmissione, apparato di taglio e sistema di alimentazione. Prima cala la velocità di lavoro, poi compaiono strisce non tagliate e un guasto totale ferma il raccolto.&#10;&#10;Non superare la velocità di lavoro, ingrassa i punti di servizio e serra i bulloni. Usa l’oliatore a leva per le catene. Il prodotto umido aumenta il carico. Alcuni modelli hanno un proprio riduttore o serbatoio idraulico: controlla lì il livello e lo stato dell’olio."/>
         <text name="ads_tutorial_low_fuel_diesel_can" text="Se il distributore è lontano, ti aiuta la tanica FC20 da 20 l. Prendila in mano e versa il gasolio direttamente nel serbatoio. Serve anche a rifornire il generatore diesel.&#10;&#10;Non buttare la tanica vuota: posala accanto a una pompa al distributore e riempila di nuovo."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Completa o annulla l’ordine dell’officina prima di agganciare o sganciare il caricatore frontale."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Completa o annulla la manutenzione in corso prima di vendere o restituire questo veicolo."/>
@@ -4335,7 +4428,7 @@
         <text name="ads_test_lab_tool_deposits" text="Depositi nel motore"/>
         <text name="ads_test_lab_tool_joints" text="Grasso degli snodi dell’attrezzo"/>
         <text name="ads_test_lab_tool_bearings" text="Grasso dei cuscinetti dell’attrezzo"/>
-        <text name="ads_test_lab_tool_chain" text="Grasso della catena dell’attrezzo"/>
+        <text name="ads_test_lab_tool_chain" text="Olio della catena dell’attrezzo"/>
         <text name="ads_test_lab_tool_fasteners" text="Fissaggi dell’attrezzo"/>
         <text name="ads_test_lab_tool_level" text="Livello"/>
         <text name="ads_test_lab_tool_clogging" text="Intasamento"/>
@@ -4531,8 +4624,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Organi di lavoro della testata"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Snodi della testata"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Catene della testata"/>
-        <text name="ads_inspection_tip_headerDriveChain_info" text="La catena di trasmissione della testata consuma grasso ogni volta che gira, anche a vuoto. La pioggia aumenta il consumo.&#10;Usa [g=PREMIUM]grasso per cuscinetti[/g]."/>
-        <text name="ads_inspection_tip_headerFeedChain_info" text="La catena di alimentazione della testata consuma meno grasso a vuoto e di più con l’aumentare del flusso di prodotto. La pioggia aumenta il consumo.&#10;Usa [g=PREMIUM]grasso per cuscinetti[/g]."/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="La catena di trasmissione della testata consuma olio ogni volta che gira, anche a vuoto. La pioggia aumenta il consumo."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="La catena di alimentazione della testata consuma meno olio a vuoto e di più con l’aumentare del flusso di prodotto. La pioggia aumenta il consumo."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Olio idraulico della testata (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Rabbocca il serbatoio idraulico di %s con UTTO"/>
         <text name="ads_canister_gear_oil" text="Bidone di olio per riduttori (10 L)"/>
@@ -4571,8 +4664,8 @@
         <text name="ads_hint_lubricate_header_work" text="Ingrassa gli organi di lavoro della testata"/>
         <text name="ads_grease_activity_header_work" text="Ingrassaggio degli organi di lavoro della testata"/>
         <text name="ads_lubrication_point_header_chains" text="Catene della testata"/>
-        <text name="ads_hint_lubricate_header_chains" text="Ingrassa le catene della testata"/>
-        <text name="ads_grease_activity_header_chains" text="Ingrassaggio delle catene della testata"/>
+        <text name="ads_hint_lubricate_header_chains" text="Olia le catene della testata"/>
+        <text name="ads_grease_activity_header_chains" text="Lubrificazione delle catene della testata"/>
         <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard — olio economico che si degrada più in fretta.&#10;Originale — olio standard per i normali lavori di raccolta.&#10;Premium — mantiene la qualità più a lungo durante l’uso prolungato."/>
         <text name="ads_lab_description_header_work_failure" text="Lascia strisce non tagliate o tratti di andana non raccolti. Seghe e raccoglitori saltano tratti a intermittenza fino al blocco."/>
         <text name="ads_lab_description_header_stop" text="Ferma il taglio e la raccolta. Marcia e scarico restano disponibili."/>

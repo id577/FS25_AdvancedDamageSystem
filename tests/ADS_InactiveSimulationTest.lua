@@ -179,6 +179,10 @@ end
 vehicle = makeVehicle(4)
 vehicle.spec_AdvancedDamageSystem.factorRuntime = {pendingEvents = {starterAttempt = 1}}
 equal(ADS_VehicleState.getIsSimulationInactive(vehicle), false, "pending event forces active consumption")
+vehicle.spec_AdvancedDamageSystem.factorRuntime = {pendingEventImpacts = {starterAttempt = 0.1}}
+equal(ADS_VehicleState.getIsSimulationInactive(vehicle), false, "an impact alone still wakes the vehicle")
+vehicle.spec_AdvancedDamageSystem.factorRuntime = {}
+equal(ADS_VehicleState.getIsSimulationInactive(vehicle), true, "uninitialized event lists are empty")
 vehicle = makeVehicle(4)
 vehicle.motorState = MotorState.STARTING
 equal(ADS_VehicleState.getIsSimulationInactive(vehicle), false, "native starter state wakes without cache")
@@ -200,6 +204,11 @@ local root = makeVehicle(5)
 root.motorState = MotorState.ON
 vehicle.getRootVehicle = function() return root end
 equal(ADS_VehicleState.getIsSimulationInactive(vehicle), false, "root activity stays fast")
+root.motorState = MotorState.OFF
+equal(ADS_VehicleState.getIsSimulationInactive(vehicle), true, "both parts of the parked rig are idle")
+vehicle.lights = 1
+equal(ADS_VehicleState.getIsSimulationInactive(vehicle), false, "idle root does not hide local activity")
+vehicle.lights = 0
 vehicle.getMotorState = nil
 equal(ADS_VehicleState.getIsSimulationInactive(vehicle), false, "unknown engine state stays fast")
 vehicle = makeVehicle(4)

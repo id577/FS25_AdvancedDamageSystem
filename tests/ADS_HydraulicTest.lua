@@ -623,6 +623,18 @@ state = H.solve(gearPump, {mover("lift", 40, true), mover("fold", 40, false)}, f
 near(state.flowRatios.fold, state.availableFlow / 80, 0.001, "an idle function is judged as if it moved with the active ones")
 state = H.solve(gearPump, {mover("lift", 40, true, 250)}, full)
 equal(state.flowRatios.lift, 0, "overloaded stroke does not move")
+for id, source in pairs({lift = "JMZ", tipping = "VTC"}) do
+    local manual, native = mover(id, 100, true, 250), mover(id, 20, true)
+    manual.manualSource = source
+    local mixed = H.solve(gearPump, {manual, native}, full)
+    equal(mixed.isOverloaded, true, source .. " overload still opens the relief")
+    equal(manual.delivered, 0, source .. " stalled stroke gets no oil")
+    equal(native.delivered, 20, source .. " independent native stroke gets oil")
+    equal(mixed.flowRatios[id], 1, source .. " does not lock a native command")
+    manual.required = 60
+    mixed = H.solve(gearPump, {manual, native}, full)
+    near(mixed.flowRatios[id], mixed.availableFlow / 120, 0.001, source .. " moving strokes share the pump")
+end
 state = H.solve(gearPump, {mover("motor", 40, true, 250)}, full)
 equal(state.flowRatios.motor, 0, "stalled motor stops")
 state = H.solve(gearPump, {mover("lift", 20, false, 250)}, full)
@@ -1106,6 +1118,118 @@ tipper.play("tipBack", 1)
 H.update(tipTractor, 200)
 check(H.getState(tipTractor).flowRatios.tipping < 1, "low rpm slows the tipping body")
 tipTractor.motor.rpm = 2200
+
+-- Variable Tip Control positions the selected bed without playAnimation.
+-- Leave the native animation speed at a stale negative value on purpose.
+do
+    local control = {enabled = true, active = true, tiltFullTime = 10000, tipTarget = 0.5, tiltAxis = 0}
+    local times = {back = 0.4, left = 0}
+    local trailer = {tipState = 0, preferedTipSideIndex = 1, tipSides = {
+        {animation = {name = "back"}, doorAnimation = {name = "door"}}, {animation = {name = "left"}}}}
+    local reads = 0
+    local bed = animated({
+        spec_trailer = trailer, ["spec_FS25_VariableTipControl.variableTipControl"] = control,
+        getVTCTipSide = function() return trailer.tipSides[trailer.currentTipSideIndex or trailer.preferedTipSideIndex] end,
+        getAnimationTime = function(_, name) reads = reads + 1; return times[name] end,
+        spec_fillUnit = tipper.spec_fillUnit, getFillUnitCapacity = tipper.getFillUnitCapacity,
+        getFillUnitFillLevel = tipper.getFillUnitFillLevel
+    })
+    local tow = makeTractor("data/vehicles/fendt/vario700/vario700.xml", 237, 7.98)
+    attach(tow, bed, {name = "VTC", supportWheelCount = 4}, nil)
+    local function sample(position, active, label, dt)
+        times[bed:getVTCTipSide().animation.name] = position
+        H.update(tow, dt or 200)
+        local list = consumersOf(tow, "tipping")
+        equal(#list, 1, label .. " single tipping consumer")
+        equal(list[1].isActive, active, label .. " activity")
+        equal(list[1].demand > 0, active, label .. " demand")
+        return list[1]
+    end
+    local function install(loaded)
+        ADS_Compat = nil
+        g_modIsLoaded = {FS25_VariableTipControl = loaded}
+        dofile("scripts/compat/ADS_Compat.lua")
+        dofile("scripts/compat/ADS_Compat_VariableTipControl.lua")
+        ADS_Compat.tryInstallAll()
+        equal(ADS_Compat.pendingCount, 0, "VTC registration settled")
+    end
+    Trailer = {TIPSTATE_CLOSED = 0, TIPSTATE_OPENING = 1, TIPSTATE_OPEN = 2, TIPSTATE_CLOSING = 3}
+    FS25_VariableTipControl = {}
+    install(false)
+    sample(0.38, false, "without VTC")
+    sample(0.40, false, "similar fields without VTC")
+    equal(reads, 0, "no pose reads without VTC")
+    install(true)
+    bed.getAnimationSpeed = function() return -2 end
+    sample(0.4, false, "restored raised bed")
+    local full = sample(0.42, true, "raise towards remote target")
+    equal(full.direction, "up", "actual direction wins over stale speed")
+    equal(full.protectKey, nil, "no native cancellation for a manual stroke")
+    near(full.demand, 21.6, 0.001, "full stroke uses VTC duration")
+    equal(full.manualSource, "VTC", "manual tip diagnostics")
+    near(full.required, H.getState(tow).pump.relief * AN.TIPPING.FULL_PRESSURE_RATIO, 0.01, "loaded bed pressure")
+    near(sample(0.435, true, "half rate", 300).demand, full.demand / 2, 0.001, "actual elapsed time")
+    sample(0.435, false, "target alone does not move oil")
+    control.tipTarget = 0.415
+    local lower = sample(0.415, true, "manual return")
+    equal(lower.direction, "down", "manual return direction")
+    near(lower.demand, full.demand * C.LOWERING_FLOW_SHARE.LIFT, 0.001, "gravity return")
+    check(H.getState(tow).loweringHeat > 0, "manual return throttles oil")
+    sample(0.415, false, "hold")
+    sample(0.42, false, "passive displacement away from the target")
+    trailer.currentTipSideIndex = 2
+    control.tipTarget = 1
+    sample(0.1, false, "switch tip side")
+    trailer.tipState = Trailer.TIPSTATE_OPEN
+    bed.play("door", 1)
+    equal(sample(0.12, true, "adjust during unloading").animation, "left", "selected side")
+    equal(#consumersOf(tow, "auxiliary"), 1, "door counted separately")
+    bed.play("door", nil)
+    trailer.tipState = Trailer.TIPSTATE_OPENING
+    sample(0.14, false, "native opening snap")
+    bed.play("back", -1)
+    trailer.tipState = Trailer.TIPSTATE_CLOSING
+    equal(sample(0.16, true, "native closing").animation, "back", "native tipping takes priority")
+    trailer.tipState = Trailer.TIPSTATE_CLOSED
+    sample(0.18, true, "native playback with VTC active")
+    bed.play("back", nil)
+    sample(0.2, false, "baseline after native playback")
+    control.active = false
+    sample(0.22, false, "per-trailer toggle off")
+    control.active, control.enabled = true, false
+    sample(0.24, false, "VTC disabled by trailer XML")
+    control.enabled = true
+    sample(1, false, "baseline after enable")
+    control.tiltAxis = 1
+    sample(1, false, "held at end stop")
+    control.tipTarget = 0
+    sample(0.5, false, "network correction towards target")
+    near(H.getState(tow).loweringHeat, 0, 0.001, "correction cannot heat oil")
+    sample(0.48, true, "motion resumes from corrected position")
+    tow.spec_enterable = {controllerUserId = 17}
+    sample(0.46, false, "new driver baseline")
+    sample(0.44, true, "new driver moves")
+    C.ENABLED = false
+    H.update(tow, 200)
+    C.ENABLED = true
+    sample(0.42, false, "new baseline after simulation pause")
+    control.tipTarget = 1
+    bed.getTotalMass = function(_, onlyThisTrailer) return onlyThisTrailer and 6 or 12 end
+    near(sample(0.44, true, "second loaded trailer").demand, full.demand, 0.001, "only this bed draws oil")
+    bed.getRootVehicle = function() return bed end
+    sample(0.46, false, "detached before chain refresh")
+    bed.getRootVehicle = function() return tow end
+    sample(0.48, false, "reconnected trailer baseline")
+    control.tiltFullTime = 500
+    near(sample(0.58, true, "quarter speed short stroke").demand, 108, 0.001, "limit after speed scaling")
+    control.tiltFullTime = 2000
+    near(sample(0.68, true, "same travel normal stroke").demand, 108, 0.001, "same measured stroke rate")
+    tow.spec_AdvancedDamageSystem.implements = {}
+    H.update(tow, 200)
+    equal(H.getState(tow).demandFlow, 0, "detached trailer idle")
+    equal(tow.spec_AdvancedDamageSystem.hydraulicSimCache.toolPose[trailer.tipSides[2]], nil, "side sample pruned")
+    ADS_Compat, ADS_Compat_VariableTipControl, FS25_VariableTipControl, g_modIsLoaded, Trailer = nil, nil, nil, nil, nil
+end
 
 -- Hook lift: the carried container is the load.
 local hook = animated({spec_hookLiftTrailer = {unloadingAnimation = "unloading"}})

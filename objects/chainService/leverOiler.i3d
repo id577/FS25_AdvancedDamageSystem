@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="leverOiler" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/chainService/chainService_diffuse.dds"/>
+    <File fileId="2" filename="../../images/textures/chainService/chainService_specular.dds"/>
+    <File fileId="3" filename="leverOilerBeltHull.i3d"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_collision" materialId="1">
+    </Material>
+    <Material name="adsChainService_mat" materialId="2">
+      <Texture fileId="1"/>
+      <Glossmap fileId="2"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="leverOiler.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="leverOiler" shapeId="1" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ff983" clipDistance="60" nodeId="10" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+      <TransformGroup name="triggers" nodeId="11">
+        <Shape name="dynamicMountTrigger" shapeId="2" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" nodeId="12" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="visual" nodeId="13">
+        <Shape name="body" shapeId="3" clipDistance="45" nodeId="14" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <TransformGroup name="pumpHead" nodeId="15">
+          <Shape name="housing" shapeId="4" clipDistance="45" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="2"/>
+          <Shape name="lever" translation="-0.035 0.136 0" shapeId="5" clipDistance="45" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="2"/>
+          <Shape name="plunger" translation="-0.011 0.105977 0" shapeId="6" clipDistance="45" nodeId="18" castsShadows="true" receiveShadows="true" materialIds="2"/>
+          <TransformGroup name="oilOutlet" translation="0.147381 0.217278 0" nodeId="19"/>
+        </TransformGroup>
+        <TransformGroup name="carryGrip" translation="-0.086 0.076 0" nodeId="20"/>
+        <TransformGroup name="oilFill" translation="0 0.094 0" nodeId="21"/>
+      </TransformGroup>
+      <ReferenceNode referenceRuntimeLoaded="true" name="leverOilerBeltHull" referenceId="3" nodeId="24"/>
+    </Shape>
+  </Scene>
+
+</i3D>

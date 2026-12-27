@@ -2,13 +2,13 @@
 -- Overload/overheat control: PID on the cruise speed, specialization timer.
 -- The work limit includes a cutter carried by a mounted harvester.
 -- Optional shift rules, server only, both on by default:
---   self-service greases the points below the threshold with the recommended
---   grease (paid at the cartridge price per gram, free on contract vehicles),
+--   self-service fills points below the threshold with the recommended grease
+--   or chain oil (paid per gram or millilitre, free on contract vehicles),
 --   blows out the removable air-filter clogging and the radiator with the
 --   intakes (reversible-fan cycle when installed); one log record per day;
 --   refusal stops the worker while a consumable violates the warranty and
 --   leasing operating thresholds (ADS_Consumables.getMaintenanceCondition)
---   or self-service lacked the money for grease; contract vehicles are never
+--   or self-service lacked the money for lubrication; contract vehicles are never
 --   refused.
 -- A shift is checked when it starts and every AI_WORKER.SHIFT_CHECK_INTERVAL_MS
 -- of work in the distributed vehicle cycle (adsUpdate). AIJob shifts
@@ -16,7 +16,7 @@
 -- wrapped AIJob:canStartWork, whose refusal message the engine shows when it
 -- stops the job. AutoDrive has no AIJob: its shift starts on the first cycle
 -- it is active and is stopped there like a breakdown stop.
--- Servicing is silent; missing grease money is notified once per shift, the
+-- Servicing is silent; insufficient funds are reported once per shift, the
 -- refusal once per stop. Shift state is transient and never saved.
 -- Load the seeder's front hopper stop reasons on every peer for native AI jobs.
 ADS_AIWorker = ADS_AIWorker or {}
@@ -623,30 +623,40 @@ local function collectAttachedImplements(vehicle)
     return result
 end
 
---- Greases every applicable point below the threshold to full with its
---- recommended grease. A point the farm cannot pay for stays as it is.
-local function greasePoints(vehicle, config, result)
+--- Fill points below the threshold to full, leaving unaffordable points alone.
+local function lubricatePoints(vehicle, config, result)
     local threshold = sanitize(config.LUBRICATION_LEVEL, 0.80, 0, 1)
     local tractorIsContract = isContractVehicle(vehicle)
     local farmId = vehicle:getOwnerFarmId()
     local balance = tractorIsContract and math.huge or getFarmBalance(farmId)
 
-    local function greaseTargetPoints(target, keys, isContract)
+    local function lubricateTarget(target, keys, isContract)
         local targetChanged = false
         for _, key in ipairs(keys) do
             local state = ADS_Consumables.getConsumableState(target, key)
-            if state ~= nil and ADS_Consumables.isConsumableApplicable(target, key)
-                and sanitize(state.level, 1, 0, 1) < threshold then
-                local level = sanitize(state.level, 1, 0, 1)
+            local level = state ~= nil and sanitize(state.level, 1, 0, 1) or 1
+            if level < threshold and ADS_Consumables.isConsumableApplicable(target, key) then
+                local isChain = key == "implementChainLubrication"
                 local tier = ADS_Consumables.getRecommendedGreaseType(key, target)
-                local pricePerGram = isContract and 0 or (ADS_Maintenance.getGreasePricePerGram(tier) or 0)
-                local grams = ADS_Consumables.getLubricationPointGrams(target, key) * (1 - level)
-                if grams * pricePerGram > balance then
+                local amount, unitPrice
+                if isChain then
+                    amount = ADS_Consumables.getChainOilCapacityMl(target) * (1 - level)
+                    unitPrice = isContract and 0 or ADS_Maintenance.getChainOilPricePerMl()
+                else
+                    amount = ADS_Consumables.getLubricationPointGrams(target, key) * (1 - level)
+                    unitPrice = isContract and 0 or (ADS_Maintenance.getGreasePricePerGram(tier) or 0)
+                end
+                if not isContract and amount * unitPrice > balance then
                     result.missingMoney = true
                 else
-                    local usedGrams = ADS_Consumables.addGrease(target, {key}, grams, tier) or 0
-                    if usedGrams > 0 then
-                        local price = usedGrams * pricePerGram
+                    local used
+                    if isChain then
+                        used = ADS_Consumables.addChainOil(target, amount)
+                    else
+                        used = ADS_Consumables.addGrease(target, {key}, amount, tier)
+                    end
+                    if (used or 0) > 0 then
+                        local price = used * unitPrice
                         balance = balance - price
                         ADS_Maintenance.recordWorkerService(target,
                             ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE, key, tier, price)
@@ -660,12 +670,12 @@ local function greasePoints(vehicle, config, result)
         return targetChanged
     end
 
-    greaseTargetPoints(vehicle, LUBRICATION_ORDER, tractorIsContract)
+    lubricateTarget(vehicle, LUBRICATION_ORDER, tractorIsContract)
     local implementKeys = ADS_Consumables.IMPLEMENT_LUBRICATION_KEYS
         or {"implementJointLubrication", "implementBearingLubrication"}
     local fastenersKey = ADS_Consumables.IMPLEMENT_FASTENERS_KEY or "implementFasteners"
     for _, implement in ipairs(collectAttachedImplements(vehicle)) do
-        local implChanged = greaseTargetPoints(implement, implementKeys, tractorIsContract or isContractVehicle(implement))
+        local implChanged = lubricateTarget(implement, implementKeys, tractorIsContract or isContractVehicle(implement))
         local fastenersState = ADS_Consumables.getConsumableState(implement, fastenersKey)
         if fastenersState ~= nil
             and ADS_Consumables.isConsumableApplicable(implement, fastenersKey)
@@ -730,7 +740,7 @@ function M.serviceVehicle(vehicle)
     local result = {changed = false, missingMoney = false, price = 0}
     if not isShiftVehicle(vehicle) then return result end
     local config = ADS_Config.AI_WORKER.SELF_SERVICE or {}
-    greasePoints(vehicle, config, result)
+    lubricatePoints(vehicle, config, result)
     blowOut(vehicle, config, result)
     if result.changed then
         ADS_Consumables.raiseDirty(vehicle)

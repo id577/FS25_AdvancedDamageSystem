@@ -428,6 +428,9 @@
         <text name="ads_ingame_menu_inv_sell_confirm" text="Myydäänkö %s etänä hintaan %s?"/>
         <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Hävitetäänkö %s etänä hintaan %s?"/>
         <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Hävitetäänkö %s etänä?"/>
+        <text name="ads_ingame_menu_inv_waste_confirm" text="Luovutetaanko käytetyt nesteet kohteesta %s? Tuoreet nesteet jäävät tynnyreihin. Yhteensä %s"/>
+        <text name="ads_ingame_menu_inv_waste_take_confirm" text="Luovutetaanko käytetyt nesteet ja niiden säiliö (%s)? Jos kyseessä on lava, se viedään kaikkine tynnyreineen, myös tyhjine. Yhteensä %s."/>
+        <text name="ads_ingame_menu_inv_quote_changed" text="Tuote tai hinta on muuttunut. Tarkista uusi tarjous."/>
         <text name="ads_ingame_menu_inv_loc_hands" text="Kädessä"/>
         <text name="ads_ingame_menu_inv_loc_hands_player" text="Kädessä (%s)"/>
         <text name="ads_ingame_menu_inv_loc_toolbox" text="Työkalulaatikko: %s"/>
@@ -504,9 +507,9 @@
         <text name="ads_cloggingSpeed_label" text="Jäähdyttimen ja ilmanoton likaantuminen"/>
         <text name="ads_cloggingSpeed_tooltip" text="Kuinka nopeasti ne tukkeutuvat pölystä ja oljesta. Arvolla 200% kaksi kertaa nopeammin, arvolla 50% puolet hitaammin. Ei vaikuta suodattimiin."/>
         <text name="ads_lubrication_point_seed_chain" text="Syöttölaitteen käyttöketju"/>
-        <text name="ads_hint_lubricate_seed_chain" text="Voitele syöttölaitteen käyttöketju"/>
-        <text name="ads_grease_activity_seed_chain" text="Syöttölaitteen käyttöketjua voidellaan"/>
-        <text name="ads_inspection_tip_implementChainLubrication_info" text="Voitele syöttölaitteen käyttöketju rasvapuristimella. Suuri työnopeus ja sade lisäävät rasvan kulutusta.&#10;Ketjulle suositellaan [g=PREMIUM]laakerirasvaa[/g]. Käytön aikana [g=LIZARD]yleisrasva[/g] kuluu nopeammin ja [g=ORIGINAL]raskaaseen käyttöön tarkoitettu rasva[/g] nopeimmin."/>
+        <text name="ads_hint_lubricate_seed_chain" text="Öljyä syöttölaitteen käyttöketju"/>
+        <text name="ads_grease_activity_seed_chain" text="Öljytään syöttölaitteen käyttöketjua"/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="Syöttölaitteen käyttöketju kuluttaa enemmän öljyä suurella työnopeudella ja sateella."/>
         <text name="ads_lubricationDryingSpeed_label" text="Rasvan kulumisnopeus"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Arvolla 200% rasva kestää puolet ajasta, arvolla 50% kaksi kertaa pidempään. Vaikuttaa moottorin käydessä yhdessä kulutustarvikkeiden kulumisnopeuden kanssa."/>
         <text name="ads_fieldInspectionDuration_label" text="Yhden kohteen tarkastusaika"/>
@@ -573,11 +576,11 @@
         <text name="ads_aiWorkerMinSpeed_label" text="Työntekijän vähimmäisnopeus"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Työntekijä ei hidasta tämän nopeuden alle, vaikka moottori olisi ylikuormittunut."/>
         <text name="ads_aiWorkerSelfService_label" text="Työntekijä huoltaa ajoneuvon itse"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="Ennen työtä ja sen aikana hän voitelee kohteet, kiristää työkoneiden kiinnitykset ja puhaltaa suodattimen ja jäähdyttimen puhtaaksi. Maksat vain rasvasta, ja sopimusajoneuvoissa se on ilmaista."/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Ennen työtä ja sen aikana työntekijä rasvaa voitelukohteet, öljyää ketjut, kiristää työkoneiden kiinnitykset ja puhaltaa ilmansuodattimen ja jäähdyttimen puhtaiksi. Maksat vain käytetystä rasvasta ja ketjuöljystä. Sopimusajoneuvoissa molemmat ovat ilmaisia."/>
         <text name="ads_aiWorkerRefusal_label" text="Kieltäydy laiminlyödyistä ajoneuvoista"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="Työntekijä ei aloita tai keskeyttää työn, jos nesteet, suodattimet, rasvaus tai kiinnitykset ovat huonossa kunnossa tai rahat eivät riitä rasvaan. Ei koske sopimusajoneuvoja."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Työntekijä ei aloita työtä tai keskeyttää sen, jos nesteet tai suodattimet ovat huonossa kunnossa, voitelu on riittämätöntä, kiinnitykset ovat löysällä tai rahat eivät riitä rasvaan tai ketjuöljyyn. Ei koske sopimusajoneuvoja."/>
         <text name="ads_aiWorker_refusal_message" text="%s: ajoneuvo on huonossa kunnossa, työntekijä ei ota siitä vastuuta. Huolla ajoneuvo."/>
-        <text name="ads_aiWorker_no_money_notification" text="%s: rahat eivät riitä ajoneuvon voiteluun."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: rahat eivät riitä rasvaan tai ketjuöljyyn."/>
         <text name="ads_debugMode_label" text="Virheenkorjaustila"/>
         <text name="ads_debugMode_tooltip" text="Näyttää paneelin ajoneuvon sisäisistä tiedoista ja kirjoittaa yksityiskohtaista lokia. Tarkoitettu virheiden etsintään, älä käytä sitä tavallisessa pelissä."/>
         <text name="ads_warningMessages_label" text="Varoitukset näytöllä"/>
@@ -598,12 +601,25 @@
         <text name="ads_consumablesWear_tooltip" text="Kuinka nopeasti öljyt, muut nesteet, suodattimet ja rasva heikkenevät. Arvolla 200% kaksi kertaa nopeammin, arvolla 50% puolet hitaammin. Uusien ajoneuvojen huoltoväli mukautuu itsestään, nykyisille käytä alla olevaa painiketta."/>
         <text name="ads_vehicleLifespan_tooltip" text="Kuinka monta käyttötuntia tyypillinen osa kestää varovaisessa käytössä. Mitä pienempi luku, sitä nopeammin kaikki ajoneuvot kuluvat. Oletus: 100 h."/>
         <text name="ads_passiveWear_tooltip" text="Osat vanhenevat hitaasti, kun ajoneuvo seisoo ulkona. Katon alla tätä kulumista ei ole."/>
-        <text name="ads_systemStressRate_tooltip" text="Kuinka voimakkaasti ylikuormitus, ylikuumeneminen ja pyörien luisto vievät osia kohti vikaantumista. Arvolla 200% haitta on kaksinkertainen, arvolla 50% puolet. Ei vaikuta jo syntyneisiin vikoihin."/>
+        <text name="ads_systemStressRate_tooltip" text="Miten voimakkaasti ylikuormitus, ylikuumeneminen ja pyörien luistaminen aiheuttavat vikoja ja pahentavat nykyisiä vikoja. Arvolla 200% vaikutus on kaksinkertainen ja arvolla 50% puolet normaalista."/>
         <text name="ads_batteryCapacity_tooltip" text="Käyttökapasiteetti keskikokoiselle ajoneuvolle; pienillä ja suurilla sitä on suhteessa vähemmän tai enemmän. Mitä pienempi arvo, sitä nopeammin akku tyhjenee. 150 Ah on realistinen, mutta silloin purkautumista tuskin huomaa. Oletus: 45 Ah."/>
         <text name="ads_alternatorMaxOutput_label" text="Laturin teho"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Laturin suurin virta keskikokoiselle ajoneuvolle; muilla se on suhteessa akkuun. Mitä suurempi, sitä nopeammin akku latautuu ja sitä helpommin valot ja lämmitys saavat virtaa. Oletus: 100 A."/>
         <text name="ads_storageDischarge_label" text="Akun purkautuminen seisonnassa"/>
         <text name="ads_storageDischarge_tooltip" text="Kuinka nopeasti akku tyhjenee itsestään ajoneuvon seistessä. Arvolla 200% kaksi kertaa nopeammin. Arvolla 0% sitä purkavat vain päälle jätetyt valot ja muut kuluttajat."/>
+        <text name="ads_electricityEnabled_label" text="Sähkökustannukset"/>
+        <text name="ads_electricityEnabled_tooltip" text="Kuukauden alussa veloitetaan automaattisesti sähkö, joka otettiin verkosta asetuksen ollessa käytössä. Kulutus kirjataan aina kilowattitunteina."/>
+        <text name="ads_inv_electricity_reading" text="%s kW · Tässä kuussa %s kWh · %s"/>
+        <text name="ads_inv_electricity_due" text="Maksettavaa ≈ %s"/>
+        <text name="ads_inv_electricity_no_charge" text="Laskutus pois käytöstä"/>
+        <text name="finance_adsElectricityCosts" text="Sähkökulut"/>
+        <text name="ads_electricityExpense" text="Sähkökulut"/>
+        <text name="ads_electricityDualRate_label" text="Päivä- ja yötariffi"/>
+        <text name="ads_electricityDualRate_tooltip" text="Käyttää eri hintoja päivällä ja yöllä. Yhden tariffin tilassa päivähinta on voimassa vuorokauden ympäri."/>
+        <text name="ads_electricityDayPrice_label" text="Päivätariffi (per kWh)"/>
+        <text name="ads_electricityDayPrice_tooltip" text="Hinta pelin valuutassa kilowattitunnilta klo 07:00–21:00. Yhden tariffin tilassa tämä hinta on voimassa vuorokauden ympäri."/>
+        <text name="ads_electricityNightPrice_label" text="Yötariffi (per kWh)"/>
+        <text name="ads_electricityNightPrice_tooltip" text="Hinta pelin valuutassa kilowattitunnilta klo 21:00–07:00. Yhden tariffin tilassa päivähinta on voimassa vuorokauden ympäri."/>
         <text name="ads_equipmentPower_label" text="Laitteet tarvitsevat pistorasian"/>
         <text name="ads_equipmentPower_tooltip" text="Kompressori, nesteannostelija, tyhjennysvaunu ja siirrettävät lämmittimet toimivat vain pistorasiaan kytkettyinä, ja siirrettävä laturi tyhjenee. Jos pois päältä, kaikki toimii ilman kytkentää."/>
         <text name="ads_mobileChargerBattery_label" text="Siirrettävän laturin kapasiteetti"/>
@@ -1342,7 +1358,7 @@
         <text name="ads_ws_tip_component_plowShares_no_passive" text="Käyttämätön työkone ei kulu säilytyksessä edes ulkona."/>
         <text name="ads_ws_tip_component_plowShares_factors" text="vantaiden laahaaminen päällystetyllä tiellä, routainen tai märkä maa, jyrkät käännökset maassa, työnopeuden ylitys, kivi-iskut, auran nopea laskeminen vauhdissa ja löysät pulttiliitokset lisäävät kulumista ja rasitusta."/>
         <text name="ads_ws_tip_component_plowShares_wear" text="voimakas kuluminen kasvattaa vetovastusta ja alentaa suurinta työnopeutta."/>
-        <text name="ads_ws_tip_component_plowShares_failure" text="vetovastus kasvaa, työnopeus laskee ja aura vetää sivulle jättäen kyntämättömiä kaistoja ja yksittäisiä aukkoja. Vantaiden irrotus estää maanmuokkauksen ja pysäyttää palkatut työntekijät."/>
+        <text name="ads_ws_tip_component_plowShares_failure" text="vetovastus kasvaa, työnopeus laskee ja aura vetää sivulle jättäen kyntämättömiä kaistoja ja yksittäisiä aukkoja. Jos vantaat rikkoutuvat kokonaan tai ne irrotetaan, aura ei enää muokkaa maata ja apulainen pysähtyy."/>
         <text name="ads_ws_tip_component_plowShares_service" text="nosta aura ennen tielle ajoa, laske se varovasti päisteessä ja vältä jyrkkiä käännöksiä vantaiden ollessa maassa. Tarkastuksessa näkyvät lohjenneet ja kuluneet vantaat. Kenttä- ja pikakorjaus vaativat hitsausta. Vaihto onnistuu ilman raskaita korjaamolaitteita."/>
         <text name="ads_ws_tip_component_subsoilerShanks_purpose" text="Rikkovat tiivistyneitä pohjamaan kerroksia, mikä parantaa vedenpoistoa ja juurten kasvua."/>
         <text name="ads_ws_tip_component_subsoilerShanks_life" text="Nykyisillä asetuksilla uusi alkuperäinen osa kestää tavanomaisissa oloissa noin [b]%s tuntia aktiivista käyttöä[/b]. Todellinen käyttöikä riippuu työkoneen luotettavuudesta, osan laatuluokasta ja käyttöoloista."/>
@@ -1351,7 +1367,7 @@
         <text name="ads_ws_tip_component_subsoilerShanks_no_passive" text="Käyttämätön työkone ei kulu säilytyksessä edes ulkona."/>
         <text name="ads_ws_tip_component_subsoilerShanks_factors" text="laahaaminen kovalla alustalla, routainen tai liian märkä maa, tiukat käännökset piikkien ollessa syvällä, työnopeuden ylitys, voimakkaat kivi-iskut, nopea laskeminen vauhdissa ja löysät pulttiliitokset lisäävät kulumista ja rasitusta."/>
         <text name="ads_ws_tip_component_subsoilerShanks_wear" text="voimakas kuluminen kasvattaa traktorin vetovastusta selvästi ja alentaa suurinta työnopeutta."/>
-        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="vetovastus kasvaa jyrkästi, työkone vetää sivulle ja työnopeus laskee. Maahan jää muokkaamattomia kaistoja ja pomppimisesta johtuvia aukkoja. Piikkien irrotus estää maanmuokkauksen ja pysäyttää palkatut työntekijät."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="vetovastus kasvaa jyrkästi, työkone vetää sivulle ja työnopeus laskee. Maahan jää muokkaamattomia kaistoja ja pomppimisesta johtuvia aukkoja. Jos piikit rikkoutuvat kokonaan tai ne irrotetaan, maanmuokkaus lakkaa ja apulainen pysähtyy."/>
         <text name="ads_ws_tip_component_subsoilerShanks_service" text="vältä käännöksiä piikkien ollessa syvällä, routaista maata ja kovia laskuja päisteessä. Nosta työkone tiellä. Tarkastuksessa näkyvät taipuneet piikit ja katkenneet murtopultit. Kenttä- ja pikakorjaus vaativat hitsausta. Vaihto onnistuu ilman nosturia."/>
         <text name="ads_ws_tip_component_cultivatorTines_purpose" text="Kuohkeuttavat pintamaata, murskaavat kokkareita ja leikkaavat rikkakasvit koko työleveydeltä."/>
         <text name="ads_ws_tip_component_cultivatorTines_life" text="Nykyisillä asetuksilla uusi alkuperäinen osa kestää tavanomaisissa oloissa noin [b]%s tuntia aktiivista käyttöä[/b]. Todellinen käyttöikä riippuu työkoneen luotettavuudesta, osan laatuluokasta ja käyttöoloista."/>
@@ -1360,7 +1376,7 @@
         <text name="ads_ws_tip_component_cultivatorTines_no_passive" text="Käyttämätön työkone ei kulu säilytyksessä edes ulkona."/>
         <text name="ads_ws_tip_component_cultivatorTines_factors" text="laahaaminen kovalla alustalla, työnopeuden ylitys, jyrkät käännökset piikkien ollessa maassa, routainen tai märkä maa, kivi-iskut, kovat laskut päisteessä ja löysät pulttiliitokset lisäävät kulumista ja rasitusta."/>
         <text name="ads_ws_tip_component_cultivatorTines_wear" text="voimakas kuluminen kasvattaa vetovastusta ja pienentää suurinta muokkausnopeutta."/>
-        <text name="ads_ws_tip_component_cultivatorTines_failure" text="vetovastus kasvaa, kultivaattori vetää sivulle ja työnopeus laskee. Maahan jää muokkaamattomia kaistoja ja aukkoja. Piikkien irrotus estää maanmuokkauksen ja pysäyttää palkatut työntekijät."/>
+        <text name="ads_ws_tip_component_cultivatorTines_failure" text="vetovastus kasvaa, kultivaattori vetää sivulle ja työnopeus laskee. Maahan jää muokkaamattomia kaistoja ja aukkoja. Jos piikit rikkoutuvat kokonaan tai ne irrotetaan, maanmuokkaus lakkaa ja apulainen pysähtyy."/>
         <text name="ads_ws_tip_component_cultivatorTines_service" text="nosta työkone ennen tielle ajoa, noudata työnopeutta ja vältä jyrkkiä käännöksiä työkoneen ollessa laskettuna. Tarkastuksessa löytyvät vinot terät ja taipuneet joustopiikit. Kenttäkorjaus vaatii hitsausta. Pikakorjaus on käytettävissä, eikä vaihto vaadi korjaamonosturia."/>
         <text name="ads_ws_tip_component_harrowDiscs_purpose" text="Vinoon asetetut koverat kiekot leikkaavat kasvijätteen ja sekoittavat sen nopeasti pintamaahan."/>
         <text name="ads_ws_tip_component_harrowDiscs_life" text="Nykyisillä asetuksilla uusi alkuperäinen osa kestää tavanomaisissa oloissa noin [b]%s tuntia aktiivista käyttöä[/b]. Todellinen käyttöikä riippuu työkoneen luotettavuudesta, osan laatuluokasta ja käyttöoloista."/>
@@ -1369,7 +1385,7 @@
         <text name="ads_ws_tip_component_harrowDiscs_no_passive" text="Käyttämätön työkone ei kulu säilytyksessä edes ulkona."/>
         <text name="ads_ws_tip_component_harrowDiscs_factors" text="laahaaminen tiellä, jyrkät käännökset kiekkojen ollessa maassa, routainen tai märkä maa, liian suuri nopeus, kivi-iskut, nopeat laskut päisteessä ja löysät pulttiliitokset lisäävät kulumista ja rasitusta."/>
         <text name="ads_ws_tip_component_harrowDiscs_wear" text="voimakas kuluminen kasvattaa vetovastusta ja alentaa sallittua työnopeutta."/>
-        <text name="ads_ws_tip_component_harrowDiscs_failure" text="vetovastus kasvaa, äes vetää sivulle ja työnopeus laskee. Maahan jää muokkaamattomia kaistoja ja aukkoja. Ilman kiekkoja maanmuokkaus estyy ja palkatut työntekijät pysähtyvät."/>
+        <text name="ads_ws_tip_component_harrowDiscs_failure" text="vetovastus kasvaa, äes vetää sivulle ja työnopeus laskee. Maahan jää muokkaamattomia kaistoja ja aukkoja. Jos kiekot rikkoutuvat kokonaan tai ne irrotetaan, maanmuokkaus lakkaa ja apulainen pysähtyy."/>
         <text name="ads_ws_tip_component_harrowDiscs_service" text="nosta äes aina ennen kovaa alustaa, vältä kivistä tai routaista maata ja tee loivia käännöksiä äkeen ollessa laskettuna. Tarkastuksessa löytyvät lohjenneet tai vaurioituneet kiekot. Kenttä- ja pikakorjaus vaativat hitsausta. Kiekkojen vaihto vaatii kevyen nosturin."/>
         <text name="ads_ws_tip_component_rollerDrums_purpose" text="Tiivistävät kylvöalustan, painavat kivet maahan ja murskaavat pinnan kokkareet työleveydeltä."/>
         <text name="ads_ws_tip_component_rollerDrums_life" text="Nykyisillä asetuksilla uusi alkuperäinen osa kestää tavanomaisissa oloissa noin [b]%s tuntia aktiivista käyttöä[/b]. Todellinen käyttöikä riippuu työkoneen luotettavuudesta, osan laatuluokasta ja käyttöoloista."/>
@@ -1378,7 +1394,7 @@
         <text name="ads_ws_tip_component_rollerDrums_no_passive" text="Käyttämätön työkone ei kulu säilytyksessä edes ulkona."/>
         <text name="ads_ws_tip_component_rollerDrums_factors" text="laahaaminen kovalla alustalla, routainen maa, jyrkät käännökset jyrä laskettuna, ylinopeus pellolla, kivi-iskut, tärinä tiellä, nopeat laskut päisteessä ja löysät pulttiliitokset lisäävät kulumista ja rasitusta."/>
         <text name="ads_ws_tip_component_rollerDrums_wear" text="voimakas kuluminen kasvattaa vierintävastusta ja alentaa suurinta työnopeutta."/>
-        <text name="ads_ws_tip_component_rollerDrums_failure" text="vetovastus kasvaa ja työnopeus laskee edelleen. Maahan jää jyräämättömiä kaistoja tai pomppimisesta johtuvia aukkoja. Ilman teloja jyräys estyy ja palkatut työntekijät pysähtyvät."/>
+        <text name="ads_ws_tip_component_rollerDrums_failure" text="vetovastus kasvaa ja työnopeus laskee edelleen. Maahan jää jyräämättömiä kaistoja tai pomppimisesta johtuvia aukkoja. Jos telat rikkoutuvat kokonaan tai ne irrotetaan, jyräys lakkaa ja apulainen pysähtyy."/>
         <text name="ads_ws_tip_component_rollerDrums_service" text="taita ja nosta jyrä ennen päällystettyä tietä, hidasta epätasaisella tai kivisellä maalla ja vältä jyrkkiä käännöksiä renkaiden ollessa maassa. Tarkastuksessa löytyvät lommoutuneet telat ja haljenneet renkaat. Kenttä- ja pikakorjaus vaativat hitsausta. Vaihto vaatii kevyen nosturin."/>
         <text name="ads_ws_tip_component_implementToolBearings_purpose" text="Kannattelevat pyöriviä kiekkojen napoja ja jyrien akseleita suurilla säteis- ja aksiaalikuormilla."/>
         <text name="ads_ws_tip_component_implementToolBearings_life" text="Nykyisillä asetuksilla uusi alkuperäinen osa kestää tavanomaisissa oloissa noin [b]%s tuntia aktiivista käyttöä[/b]. Todellinen käyttöikä riippuu työkoneen luotettavuudesta, osan laatuluokasta ja käyttöoloista."/>
@@ -1387,7 +1403,7 @@
         <text name="ads_ws_tip_component_implementToolBearings_no_passive" text="Käyttämätön työkone ei kulu säilytyksessä edes ulkona."/>
         <text name="ads_ws_tip_component_implementToolBearings_factors" text="liian vähäinen tai väärä laakerirasva, jyrkät käännökset maassa, laahaaminen kovalla alustalla, liian suuri nopeus, kivi-iskut, iskut työkoneen osuessa maahan, tärinä tiellä ja löysät pulttiliitokset lisäävät kulumista ja rasitusta."/>
         <text name="ads_ws_tip_component_implementToolBearings_wear" text="voimakas kuluminen kasvattaa vierintävastusta ja alentaa sallittua työnopeutta."/>
-        <text name="ads_ws_tip_component_implementToolBearings_failure" text="laakerien vastus kasvaa jyrkästi, työnopeus voi puolittua ja maahan jää aukkoja tai muokkaamattomia kaistoja. Laakerien irrotus estää maanmuokkauksen ja pysäyttää palkatut työntekijät."/>
+        <text name="ads_ws_tip_component_implementToolBearings_failure" text="laakerien vastus kasvaa jyrkästi, työnopeus voi puolittua ja maahan jää aukkoja tai muokkaamattomia kaistoja. Jos laakerit rikkoutuvat kokonaan tai ne irrotetaan, kyseinen työvaihe lakkaa ja apulainen pysähtyy."/>
         <text name="ads_ws_tip_component_implementToolBearings_service" text="voitele laakeripisteet säännöllisesti laakerirasvalla ja nosta työkone tiellä ja käännöksissä. Sekä korjaus että vaihto vaativat korjaamon koneistuslaitteita. Pikakorjaus ei ole käytettävissä."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_purpose" text="Taittavat työkoneen, kääntävät auran ja säätävät työsyvyyttä hydraulisesti."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_life" text="Nykyisillä asetuksilla uusi alkuperäinen osa kestää tavanomaisissa oloissa noin [b]%s tuntia aktiivista käyttöä[/b]. Todellinen käyttöikä riippuu työkoneen luotettavuudesta, osan laatuluokasta ja käyttöoloista."/>
@@ -2197,14 +2213,50 @@
         <text name="ads_service_point_unavailable" text="Tämä huoltopiste ei ole enää käytettävissä."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
-        <text name="ads_tutorial_welcome_subtitle" text="Ajoneuvojen kulu- ja huoltojärjestelmien täydellinen uudistaminen"/>
-        <text name="ads_tutorial_welcome_disable_button" text="Poista vihjeet käytöstä"/>
-        <text name="ads_tutorial_welcome_enable_button" text="Ota vihjeet käyttöön"/>
-        <text name="ads_tutorial_welcome_message" text="Tervetuloa ADS:ään! Tämä muokkaus uudistaa kokonaan pelin vauriojärjestelmän ja lisää siihen oman huoltojärjestelmän, vikoja ja muita mekaniikkoja.&#10;&#10;Muokkaus on melko monimutkainen, joten suosittelemme, ettet poista vihjeitä käytöstä. Voit poistaa ne asetuksista (tai nollata ja katsoa ne uudelleen).&#10;&#10;Jos törmäät vikoihin tai sinulla on ehdotuksia, kirjoita projektin GitHub-sivulle (https://github.com/id577/FS25_AdvancedDamageSystem). Hauskaa peliä!"/>
+        <text name="ads_welcome_title" text="Tervetuloa ADS:ään!"/>
+        <text name="ads_welcome_intro" text="Jokaisella osalla on oma käyttöikänsä. Huolellinen käyttö hidastaa kulumista. Huolla koneet itse tai vie ne korjaamolle."/>
+        <text name="ads_welcome_guide" text="Näin pääset alkuun"/>
+        <text name="ads_welcome_wear_title" text="Kulumisnopeus"/>
+        <text name="ads_welcome_manual" text="Säädä itse"/>
+        <text name="ads_welcome_manual_title" text="Omat asetukset"/>
+        <text name="ads_welcome_presets" text="Valmiit asetukset"/>
+        <text name="ads_welcome_current_title" text="Nykyiset asetukset"/>
+        <text name="ads_welcome_slow" text="Hidas"/>
+        <text name="ads_welcome_standard" text="Normaali"/>
+        <text name="ads_welcome_fast" text="Nopea"/>
+        <text name="ads_welcome_service" text="Huoltoväli %s"/>
+        <text name="ads_welcome_lifespan" text="Käyttöikä noin %s"/>
+        <text name="ads_welcome_breakdowns" text="Vikaantumistiheys"/>
+        <text name="ads_welcome_stress_detail" text="Kuinka nopeasti osien rasitus kertyy"/>
+        <text name="ads_welcome_frequency_minimal" text="Tuskin koskaan"/>
+        <text name="ads_welcome_frequency_rare" text="Harvoin"/>
+        <text name="ads_welcome_frequency_normal" text="Normaali"/>
+        <text name="ads_welcome_frequency_frequent" text="Hyvin usein"/>
+        <text name="ads_welcome_frequency_custom" text="Mukautettu"/>
+        <text name="ads_welcome_real_hours" text="Käyttötunnit kertyvät reaaliajassa pelin aikakertoimesta riippumatta."/>
+        <text name="ads_welcome_initialize" text="Käynnistyessään ADS huomioi koneidesi aiemmat käyttötunnit. Aiempi kuluma säilyy, vaikka muuttaisit asetuksia myöhemmin."/>
+        <text name="ads_welcome_lifespan_detail" text="Tyypilliselle osalle huolellisessa käytössä"/>
+        <text name="ads_welcome_consumables" text="Kulutustarvikkeiden kuluminen"/>
+        <text name="ads_welcome_service_detail" text="Perushuoltoväli — %s"/>
+        <text name="ads_welcome_tips" text="Vinkit pelissä"/>
+        <text name="ads_welcome_autostart" text="Poistetaanko moottorin automaattikäynnistys käytöstä?"/>
+        <text name="ads_welcome_autostart_detail" text="ADS simuloi käynnistysmoottorin toimintaa. Suosittelemme käynnistämään moottorin käsin."/>
+        <text name="ads_welcome_back" text="Takaisin asetuksiin"/>
+        <text name="ads_welcome_start" text="Aloita pelaaminen"/>
+        <text name="ads_welcome_guide_inspect_title" text="Tarkasta kone ennen töitä"/>
+        <text name="ads_welcome_guide_inspect_text" text="Sammuta moottori ja nouse ohjaamosta. Katso konetta tyhjin käsin ja pidä painettuna: %s."/>
+        <text name="ads_welcome_guide_load_title" text="Seuraa kuormaa ja lämpötilaa"/>
+        <text name="ads_welcome_guide_load_text" text="Ylikuormitus nopeuttaa kulumista. Jos moottori ylikuumenee, vähennä kuormaa ja tarkista, ettei jäähdytin ole tukossa."/>
+        <text name="ads_welcome_guide_oil_title" text="Vaihda öljy ja suodattimet"/>
+        <text name="ads_welcome_guide_oil_text" text="Näillä asetuksilla moottoriöljyn vaihtoväli on noin %s. Huoltolaskuri muistuttaa huollosta, mutta ei tarkista öljyä."/>
+        <text name="ads_welcome_guide_field_title" text="Kokeile huoltaa koneet itse"/>
+        <text name="ads_welcome_guide_field_text" text="Osta tarvikkeet ja työkalut kaupasta. Jos täyttö- ja voitelupisteiden merkit on piilotettu, paina koneen luona %s."/>
+        <text name="ads_welcome_guide_workshop_title" text="Tilaa huolto tai korjaus"/>
+        <text name="ads_welcome_guide_workshop_text" text="Valitse jälleenmyyjän korjaamolla ”Korjaa” tilataksesi huollon. Vian sattuessa valitse ”Tarkastus” ja korjaa tai vaihda osa sen jälkeen."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Jäähdyttimen ja ilmanottosuodattimen saastuminen"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Ajoneuvosi jäähdytin ja ilmanottoaukot vaikuttavat pahasti tukkeutuneilta.&#10;&#10;Likainen jäähdytin ei pysty luovuttamaan lämpöä tehokkaasti, ja tukkeutuneet ilmanottoaukot rajoittavat moottorin ilmansaantia. Tämä laskee tehoa ja lisää polttoaineenkulutusta.&#10;&#10;Voit puhdistaa ne puhalluspistoolilla (kompressorista, ajoneuvon omasta paineilmasarjasta tai kenttähuoltoasemasta) tai kääntyvällä tuulettimella, jos sellainen on asennettu.&#10;&#10;Voit tarkistaa jäähdyttimen ja ilmanoton kunnon tarkastuksella: pidä R-näppäintä painettuna katsoessasi ajoneuvoa."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Jäähdytin tai ilmanottoaukot näyttävät tukkeutuneen. Tukkoinen jäähdytin luovuttaa lämpöä huonommin, ja tukkoiset ilmanottoaukot voivat laskea tehoa ja lisätä kulutusta. Katso konetta ja pidä R pohjassa. Puhdista puhalluspistoolilla käyttäen kompressoria, koneen paineilmaa tai kenttähuoltoasemaa. Voit myös käyttää suunnanvaihtotuuletinta, jos sellainen on."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Voitelu pian tarpeen"/>
         <text name="ads_tutorial_needs_lubrication_message" text="%s tarvitsee pian voitelua.&#10;&#10;ADS:ssä useiden osien voitelutaso laskee vähitellen, erityisesti kun kyseistä osaa käytetään paljon ja sateisella säällä.&#10;&#10;Osta kaupasta rasvaruisku ja voitele kone säännöllisesti.&#10;&#10;Voit tarkistaa voitelutason tarkastuksen kautta: pidä R-näppäintä pohjassa ajoneuvoa katsoessasi tai käynnistä manuaalinen tarkastus ajoneuvon säteisvalikosta."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Kiireellistä voitelua tarvitaan"/>
@@ -2218,17 +2270,17 @@
         <text name="ads_tutorial_service_interval_title" text="Huoltoväli"/>
         <text name="ads_tutorial_service_interval_message" text="Tiesitkö? Voit asettaa oman huoltovälin säteittäisvalikon kohdassa ”Ajoneuvo”. Se on käyttötuntien laskuri: sen umpeutuessa kojelauta muistuttaa, että ajoneuvo on huollettava.&#10;&#10;Väli asetetaan yleensä moottoriöljyn vaihdon mukaan. Nykyisillä asetuksilla suositeltu väli on noin %s käyttötuntia.&#10;&#10;Tärkeää: laskuri ei tarkista öljyn tai muiden kuluvien tarvikkeiden kuntoa. Tarkista ne erikseen ja huollo ajoneuvo tarvittaessa aiemmin."/>
         <text name="ads_tutorial_self_service_title" text="Omatoiminen huolto"/>
-        <text name="ads_tutorial_self_service_message" text="Muuten: ADS:ssä voit huoltaa joitakin ajoneuvon osia itse: vaihtaa sopivat kuluvat tarvikkeet, täydentää nesteitä ja voitella komponentteja. Se on halvempaa kuin korjaamossa käynti, mutta vie aikaasi. Tarvitsemasi materiaalit, osat ja työkalut saat kaupasta.&#10;&#10;Katso huoltopistettä räikkäväännin kädessä ja löysää tulppa työkalun ensisijaisella painikkeella. Ota akku tai ilmansuodatin tukevaan otteeseen, tähtää ajoneuvon vastaavaan kohtaan ja paina ensisijaista painiketta vaihtaaksesi osan. Katso kohtaa, kunnes edistymisrengas täyttyy. Irrotettu osa palaa käsiisi.&#10;&#10;Jos haluat irrottaa osan vaihtamatta sitä, valitse tyhjin käsin ajoneuvon säteittäisvalikosta ”Irrota ilmansuodatin ja akku” ja napsauta vastaavaa irrotuskohtaa.&#10;&#10;Lisää nestettä tähtäämällä kanisterilla tai öljyn annostelupistoolilla korostettuun täyttöaukkoon ja pitämällä työkalun ensisijaista painiketta pohjassa. Tarkista nesteen määrä ja laatu käsintarkastuksessa tarkastuspisteen kohdalta.&#10;&#10;Valitse ajoneuvon säteittäisvalikosta Tyhjennysletkut ja ota nesteen letku. Suuntaa se jätetynnyriin, 65 l:n tyhjennysvaunuun tai 18 l:n astiaan. Pääpainike avaa ja sulkee letkun. Käytä räikkää nesteille, joissa on tyhjennystulppa. Palauta letku R-näppäimellä tai napsauttamalla sen ottopistettä."/>
+        <text name="ads_tutorial_self_service_message" text="Muuten, voit itse vaihtaa ilmansuodattimen tai akun, rasvata osia ja lisätä nesteitä. Työkalut ja tarvikkeet saat kaupasta. Kun lisäät öljyä, sammuta moottori, suuntaa kanisteri korostettuun täyttöaukkoon ja pidä Valuta-painiketta painettuna."/>
         <text name="ads_tutorial_grease_selection_title" text="Minkä rasvan valita?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Tiesitkö? Jokaisella ADS:n rasvalla on oma tarkoituksensa.&#10;&#10;Yleisrasva — sopii kaikkeen, kätevä monipuolisiin töihin.&#10;Raskas (MoS2) — kuormitukseen ja kosteuteen: ohjaustapit, etuakseli, kuormaimen varret, kytkimet sekä työkoneiden taitto- ja kääntönivelet. Sopii huonommin nopeaan ajoon.&#10;Laakerirasva — nopeasti pyöriville osille: leikkuupuimurien työyksiköt, VTO:n nivelet sekä työkoneiden kiekko- ja jyrälaakerit. Sopii huonommin iskukuormiin.&#10;&#10;Sopimaton rasva kuluu nopeammin kuin yleisrasva. Vaihtaaksesi jatka pumppausta myös täyteen pisteeseen: tuore rasva työntää vanhan pois."/>
+        <text name="ads_tutorial_grease_selection_message" text="Tiesitkö, että yleisrasva sopii kaikkiin voitelupisteisiin? Käytä MoS2-rasvaa kovalla kuormalla ja märissä oloissa (vetolaitteet, akselit). Laakerirasva sopii nopeasti pyöriviin osiin (VTO-nivelet, laakerit). Vältä MoS2-rasvaa suurilla kierroksilla ja laakerirasvaa iskukuormilla. Väärä rasva kuluu yleisrasvaa nopeammin. Vaihda rasva pumppaamalla lisää täyteen voitelupisteeseen."/>
         <text name="ads_tutorial_part_tiers_title" text="Miten varaosat eroavat toisistaan?"/>
-        <text name="ads_tutorial_part_tiers_message" text="Kalliita osia ei aina tarvita — valitse osat ajoneuvosi tehtävien mukaan.&#10;Käytetty — halvin, mutta ostaminen on hieman arpapeliä: piilevät viat ovat todennäköisempiä ja kuormituksen sieto on heikompi.&#10;Jälkimarkkinointi — OEM-osaa halvempi, kuluu hieman nopeammin ja on huomattavasti herkempi kuormitukselle.&#10;OEM — tasapainoinen valinta.&#10;Premium — kalliimpi, mutta kuluu hitaammin, kestää kuormitusta paremmin ja on harvemmin viallinen.&#10;&#10;Kevyessä työssä Premiumin lisähinta ei välttämättä kannata; raskaassa kuormituksessa sen edut näkyvät selvemmin."/>
+        <text name="ads_tutorial_part_tiers_message" text="Kalleimmat osat eivät aina ole tarpeen. Käytetyt osat ovat halvimpia, mutta niissä voi olla piilovikoja ja ne kestävät huonosti kovaa kuormaa. Tarvikeosat ovat OEM-osia halvempia, kuluvat hieman nopeammin ja kestävät kuormaa heikommin. OEM on tasapainoinen valinta. Premium maksaa enemmän, mutta kestää kovaa kuormaa pidempään ja vikoja on vähemmän. Kevyessä työssä lisähinta kannattaa harvoin."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Mitä kulutustarvikkeita kannattaa valita?"/>
         <text name="ads_tutorial_consumable_tiers_message" text="Tiesitkö? Kalliit kulutustarvikkeet eivät aina tarjoa parasta vastinetta rahalle. ADS:ssä paras valinta riippuu ajoneuvosi käytön intensiteetistä. Esimerkiksi Lizard-tarvikkeet sopivat hyvin kevyeen työhön — Premiumista ei tarvitse maksaa lisää. Kovassa käytössä kalliimpien tarvikkeiden edut näkyvät selvemmin. Valitse ajoneuvosi tehtävien mukaan!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Kuluvien tarvikkeiden kuluminen"/>
         <text name="ads_tutorial_consumables_wear_message" text="Tiesitkö? Työolot vaikuttavat enempään kuin ajoneuvon komponentteihin: ne vaikuttavat myös kuluvista tarvikkeisiin, kukin tavallaan. Esimerkiksi suurella moottorikuormalla ja korkeilla lämpötiloilla moottoriöljy palaa nopeammin ja menettää laatuansa nopeammin. Kulunut moottori voi lisätä öljynkulutusta entisestään.&#10;&#10;Tarkista kuluvien tarvikkeiden kunto useammin vuoroa edeltävän tarkastuksen ikkunassa: katso ajoneuvoa ja pidä R pohjassa."/>
         <text name="ads_tutorial_warranty_title" text="Takuu"/>
-        <text name="ads_tutorial_warranty_message" text="Tiesitkö? ADS:n uusilla ajoneuvoilla on takuu, joka kestää %s pelikuukautta tai %s käyttötuntia, kumpi täyttyy ensin. Tällä aikavälillä takuun kattamat viat korjataan maksutta jälleenmyyjän korjaamossa.&#10;&#10;Öljyn tai rasvan puutteen tai tukkeutuneiden suodattimien aiheuttama merkittävä rasitus voi sulkea siihen liittyvän vian takuun ulkopuolelle ja edellyttää ennaltaehkäisevää korjausta tai vaihtoa tavalliseen jälleenmyyjän hintaan leasingpalautuksessa. Valmistusvirheillä on etusija. Asianmukainen oma huolto on sallittu. Kunnollinen korjaus tai vaihto aloittaa uuden arviointijakson; pelkkä kulutustarvikkeiden huolto ei poista aiempaa rasitushistoriaa."/>
+        <text name="ads_tutorial_warranty_message" text="Kauanko uuden ajoneuvon takuu kestää? %s pelikuukautta tai %s käyttötuntia, kumpi täyttyy ensin. Jälleenmyyjä korjaa takuuviat maksutta. Asianmukainen oma huolto on sallittu. Öljy- tai rasvapulan tai tukkoisten suodattimien aiheuttama kova rasitus voi jättää vian takuun ulkopuolelle. Leasingpalautuksessa saatat maksaa jälleenmyyjän hinnan. Valmistusvirheet ovat etusijalla. Uusi arviointijakso alkaa vasta osan korjauksesta tai vaihdosta."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Luotettavuus ja huollettavuus"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Muuten: ADS:ssä ajoneuvon merkillä ja iällä on väliä. Monet premium-mallit ovat luotettavampia: niiden komponentit kuluvat hitaammin ja hajoavat harvemmin. Niiden huolto ja korjaus kuitenkin maksavat usein enemmän ja kestävät kauemmin.&#10;&#10;Yksinkertaisemmat koneet, erityisesti vanhemmat mallit, ovat yleensä halvempia ja nopeampia huoltaa. Erityisen hyvin huollettavat ajoneuvot voi korjata jopa kentällä liikkuvalla korjaamolla."/>
         <text name="ads_tutorial_hot_weather_title" text="Kuuma sää"/>
@@ -2295,7 +2347,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Kaksi öljyä yhdessä koneessa"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="Koneessa %s on erillinen työhydrauliikka omalla säiliöllä. Vaihteisto käyttää UTTO-öljyä, hydrauliikka hydrauliöljyä (HVLP 46). Tarkasta ja huolla ne erikseen: kummallakin öljyllä on oma tasonsa, laatunsa ja suodattimensa. Kaada HVLP vain hydrauliikkaan ja UTTO vain vaihteistoon.&#10;&#10;Avaa käyttöä edeltävä tarkastus pitämällä R pohjassa ja katsomalla konetta."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Hydrauliöljy ylikuumenee"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Työhydrauliikan öljy kuumenee liikaa. Tavalliset syyt: pitkä työ paineenrajoitusventtiiliä vasten (pidetty vipu, sylinteri ääriasennossa, ylikuormitettu nosto), alhainen öljyn taso, likainen jäähdytin tai helle.&#10;&#10;Palauta vivut vapaalle, älä pidä sylintereitä ääriasennossa ja anna öljyn jäähtyä: kuuma öljy ohenee, menettää suojaavat ominaisuutensa ja nopeuttaa pumpun ja tiivisteiden kulumista.&#10;&#10;Tarkista öljyn määrä ja kunto. Jos öljy kuumenee uudelleen sopivalla kuormalla ja puhtaalla jäähdyttimellä, tarkistuta pumppu ja venttiilit."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Hydrauliöljy näyttää kuumenevan liikaa. Palauta vivut vapaalle ja anna öljyn jäähtyä. Kuuma öljy ohenee ja kuluttaa pumppua ja tiivisteitä nopeammin. Älä pidä sylintereitä ääriasennossa tai ylikuormita nostolaitetta. Helle, öljyn vähyys tai likainen jäähdytin voi aiheuttaa ylikuumenemisen. Tarkista öljyn määrä ja kunto. Jos se toistuu normaalilla kuormalla ja puhtaalla jäähdyttimellä, tarkistuta pumppu ja venttiilit."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Kylmä hydrauliöljy"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Käytät hydrauliikkaa kylmällä öljyllä. Erillinen hydrauliikkasäiliö lämpenee omaan tahtiinsa ja hitaammin kuin moottori: kylmä öljy on paksua, hydrauliikka reagoi hitaasti ja pumppu kärsii kavitaatiosta.&#10;&#10;Anna hydrauliikan lämmetä maltillisilla kierroksilla, liikuta työlaitteita ensimmäiset minuutit rauhallisesti ja vältä raskaita nostoja, kunnes öljy on noin 30 °C. Parempi öljylaatu pysyy pakkasella pidempään juoksevana."/>
         <text name="ads_tutorial_heavy_lift_message" text="Tämä työkone on liian raskas koneelle %s. Hydrauliikka toimii äärirajoillaan: pumppu, venttiilit ja sylinterit kuluvat nopeammin.&#10;&#10;Kuorma riippuu työkoneen rakenteesta ja täyttöasteesta. Jos siinä on omat pyörät, ne kantavat osan painosta. Täysi säiliö taas kuormittaa nostolaitetta enemmän.&#10;&#10;Täytä säiliö vain osittain tai käytä traktoria, jonka nostokyky on suurempi."/>
@@ -2314,9 +2366,9 @@
         <text name="ads_tutorial_wheel_slip_title" text="Pyörän luistaminen"/>
         <text name="ads_tutorial_wheel_slip_message" text="Näyttää siltä, että pyörät luistavat pahasti. Olet ehkä jumiutunut juuri nyt eikä sinua huvita neuvot, mutta pidä tämä mielessä: pyörän luistaminen on yksi tuhoisimmista tekijöistä vaihteistolle ja tuo seuraavan huoltokäynnin paljon lähemmäksi."/>
         <text name="ads_tutorial_battery_low_title" text="Heikko akku"/>
-        <text name="ads_tutorial_battery_low_message" text="Käynnistysmoottorin jännite saattaa olla liian alhainen moottorin käynnistämiseen. Syynä voi olla pitkä seisonta, kylmä sää, akun kuluminen tai sähkövika.&#10;&#10;Jos moottori ei käynnisty, käynnistä kone toisesta ajoneuvosta käynnistyskaapeleilla, käytä käynnistysavustinta tai vaihda akku.&#10;&#10;Jos kone jää pitkäksi aikaa seisomaan, irrota akun navat säteittäisvalikossa, jotta ajoneuvo ei ota virtaa akusta. Akun varaus purkautuu edelleen hitaasti itsestään. Kytke navat ennen käynnistystä."/>
+        <text name="ads_tutorial_battery_low_message" text="Starttimoottorille ei ehkä riitä jännitettä. Syynä voi olla kylmyys, pitkä seisonta, kulunut akku tai sähkövika. Käytä käynnistyskaapeleita toisesta ajoneuvosta, käynnistysavustinta tai vaihda akku. Irrota akun liittimet valintakehästä ennen pitkää seisontaa, jotta virtaa ei kulu. Akku purkautuu silti itsestään. Kytke liittimet ennen käynnistystä."/>
         <text name="ads_tutorial_throttle_control_title" text="Kaasun hallinta"/>
-        <text name="ads_tutorial_throttle_control_message" text="Rajoita kaasupolkimen liikettä vähentääksesi moottorin kuormitusta kiihdytyksessä.&#10;&#10;Oletuksena voit säätää rajaa paikallaan tai ajon aikana pitämällä vasenta Alt-näppäintä painettuna ja vierittämällä hiiren rullaa.&#10;&#10;Raja koskee kaasupoljinta ja vakionopeudensäädintä. Se tallennetaan ajoneuvokohtaisesti ja näkyy moottorin kuormituksen vieressä.&#10;&#10;Kun raja on 0 %, kaasua ei voi antaa. Poista rajoitus asettamalla arvoksi 100 %.&#10;&#10;Kun ajat itse, saat tilapäisesti täyden kaasun pitämällä Ctrl-näppäintä painettuna kaasuttaessasi."/>
+        <text name="ads_tutorial_throttle_control_message" text="Haluatko keventää moottorin kuormaa? Pidä oletusasetuksilla vasen Alt pohjassa ja pyöritä hiiren rullaa. Voit rajoittaa kaasua ja vakionopeudensäädintä myös ajossa. Raja tallentuu ajoneuvokohtaisesti ja näkyy moottorin kuormituksen vieressä. 0 % estää kaasun, 100 % poistaa rajan. Pidä itse kaasuttaessasi Ctrl pohjassa saadaksesi täyden kaasun."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Kääntyminen työkone alhaalla"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Varovasti käännöksissä! Jyrkkä kääntyminen maahan lasketun muokkauskoneen kanssa aiheuttaa voimakkaan sivuttaiskuorman runkoon, työosiin ja laakereihin — erityisesti syvämuokkauksessa tai vakoa vasten käännyttäessä.&#10;&#10;Nosta työkone aina ylös ennen päisteessä kääntymistä ja ohjaa työn aikana pehmeästi maltillisella nopeudella."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Raju lasku vauhdissa"/>
@@ -2340,6 +2392,32 @@
         <text name="ads_grease_gun_name" text="Rasvaruisku"/>
         <text name="ads_grease_gun_store_name" text="ADS LG-400 Rasvaruisku"/>
         <text name="ads_grease_gun_function" text="Vipukäyttöinen rasvaprässi nivelten, laakereiden ja muiden koneenosien voiteluun."/>
+        <text name="ads_unit_ml_short" text="ml"/>
+        <text name="ads_filltype_chain_oil" text="Ketjuöljy"/>
+        <text name="ads_chain_oil_bottle_name" text="Ketjuöljypullo, 500 ml"/>
+        <text name="ads_chain_oil_box5_name" text="Ketjuöljy, laatikko 5 × 500 ml"/>
+        <text name="ads_chain_oil_box10_name" text="Ketjuöljy, laatikko 10 × 500 ml"/>
+        <text name="ads_chain_oil_box_bottles" text="Pullot"/>
+        <text name="ads_lever_oiler_name" text="Vipuöljykannu"/>
+        <text name="ads_lever_oiler_function" text="Vipuöljykannu, jossa on 300 ml:n säiliö. Myydään tyhjänä."/>
+        <text name="ads_chain_oil_function" text="Saatavilla yksittäisenä 500 ml:n pullona tai 5 tai 10 pullon laatikossa. Pullot otetaan laatikosta yksi kerrallaan."/>
+        <text name="ads_oiler_action" text="Öljyä ketju"/>
+        <text name="ads_oiler_refill" text="Täytä öljykannu"/>
+        <text name="ads_oiler_refilling" text="Täytetään öljykannua"/>
+        <text name="ads_oiler_full" text="Öljykannu on täynnä"/>
+        <text name="ads_oiler_empty" text="Öljykannu on tyhjä. Täytä se tähtäämällä ketjuöljypulloon."/>
+        <text name="ads_oiler_reloaded" text="Öljykannu täytetty, %d ml"/>
+        <text name="ads_oiler_ready" text="Asetetaan öljykannua paikalleen"/>
+        <text name="ads_chain_oil_hand_service" text="Ota vipuöljykannu käteen, tähtää irralliseen ketjuöljypulloon ja täytä kannu. Tähtää sitten huoltokohtaan ja pidä öljyystoiminnon painiketta pohjassa."/>
+        <text name="ads_chain_oil_service" text="Lisää öljyä ketjuun. Säännöllinen öljyäminen vähentää ketjun ja sen käyttämien osien kulumista."/>
+        <text name="ads_chain_oil_level" text="Näyttää ketjussa jäljellä olevan öljyn viimeisimmän vahvistetun tarkastuksen tai huollon perusteella."/>
+        <text name="ads_chain_oil_state_lubricated" text="Ketjussa on riittävästi öljyä."/>
+        <text name="ads_chain_oil_state_lubricant_low" text="Öljyn määrä vähenee. Öljyä ketju pian."/>
+        <text name="ads_chain_oil_state_lubrication_required" text="Öljyä ketju ennen työn jatkamista. Liian vähäinen öljy nopeuttaa kulumista."/>
+        <text name="ads_chain_oil_state_unknown" text="Tarkista ketju öljyn määrän selvittämiseksi."/>
+        <text name="ads_oiler_cancelled" text="Öljykannun täyttö peruttu"/>
+        <text name="ads_ws_stock_shortage_ungraded" text="%s — Tarvitaan: %s · Saatavilla: %s · Puuttuu: %s"/>
+        <text name="ads_ws_tip_block_chain_oil" text="Tässä ketjussa on vielä riittävästi öljyä. Öljyä ketju uudelleen, kun öljyn määrä on vähentynyt."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Rasvapatruuna 400 g"/>
         <text name="ads_grease_cartridge_function" text="Patruunat rasvaprässiin. Yleisrasva sopii kaikkiin voitelupisteisiin, raskaan käytön rasva kuormitetuille nivelille ja laakerirasva nopeasti pyöriville osille."/>
@@ -2631,6 +2709,7 @@
         <text name="ads_disposal_add_all" text="Lisää kaikki"/>
         <text name="ads_disposal_confirm" text="Vahvista luovutus"/>
         <text name="ads_disposal_clear" text="Tyhjennä kori"/>
+        <text name="ads_disposal_take_pallet" text="Koko lava luovutetaan"/>
         <text name="ads_disposal_quote_changed" text="Tavarat tai hinnat ovat muuttuneet. Tarkista kori; jos tavara ei ole saatavilla, avaa ikkuna uudelleen."/>
         <text name="ads_used_fluids_deliver_question" text="Valitse jälleenmyyjälle luovutettavat osat ja nesteet."/>
         <text name="ads_disposal_pickup_loss" text="Noudon menetys"/>
@@ -2792,6 +2871,16 @@
         <text name="ads_thermometer_mount" text="Ripusta lämpömittari seinälle"/>
         <text name="ads_thermometer_aim" text="Tähtää läheiseen seinään"/>
         <text name="ads_thermometer_cancel" text="Peruuta asennus"/>
+        <text name="ads_em100_name" text="ADS EM-100 Sähkömittari"/>
+        <text name="ads_em100_function" text="Asenna mittari seinälle, niin voit seurata koko tilan verkkosähkön kulutusta. MENU vaihtaa sivua. RESET palaa pääsivulle nollaamatta lukemia."/>
+        <text name="ads_em100_mount" text="Asenna sähkömittari seinälle"/>
+        <text name="ads_em100_aim" text="Tähtää läheiseen seinään"/>
+        <text name="ads_em100_cancel" text="Peruuta asennus"/>
+        <text name="ads_em100_open" text="Avaa mittarin luukku"/>
+        <text name="ads_em100_close" text="Sulje mittarin luukku"/>
+        <text name="ads_em100_menu" text="Seuraava sivu"/>
+        <text name="ads_em100_reset" text="Palaa pääsivulle"/>
+        <text name="ads_em100_purpose" text="Näyttää tilan kuukauden kulutuksen ja kokonaiskulutuksen, päivä- ja yökulutuksen, nykyisen tehon ja kustannukset."/>
         <text name="ads_installation_box_permission" text="Tarvitset rakennusoikeuden tämän esineen asentamiseen."/>
         <text name="ads_installation_box_blocked" text="Asennus epäonnistui. Tarkista paikka ja pääsy laatikon luo."/>
         <text name="ads_thermometer_reset" text="Nollaa alin ja ylin lämpötila"/>
@@ -3173,6 +3262,8 @@
         <text name="ads_ws_error_ownNeedsStaffAndEquipment" text="Tarvitsee: %s (taso %d) ja %s."/>
         <text name="ads_ws_error_ownPlanEmpty" text="Parannussuunnitelma on tyhjä."/>
         <text name="ads_ws_error_ownPlanInvalid" text="Tämä parannus ei ole käytettävissä."/>
+        <text name="ads_ws_error_ownPlanChanged" text="Korjaamon suunnitelma on muuttunut. Tarkista työntekijöiden tasot ja kustannukset ennen kuin vahvistat uudelleen."/>
+        <text name="ads_ws_error_ownPlanDependency" text="Peru ensin tästä riippuva suunnitelman kohta."/>
         <text name="ads_ws_error_ownPlanAlreadyHired" text="Tämä ammatti on jo palkattu tai palkataan."/>
         <text name="ads_ws_error_ownPlanNotHired" text="Tätä ammattia ei ole palkattu."/>
         <text name="ads_ws_error_ownPlanMaxLevel" text="Työntekijällä on jo korkein taso."/>
@@ -3758,9 +3849,11 @@
         <text name="ads_pointEditor_restoreConfirm" text="Palautetaanko huoltopisteiden oletussijainnit kaikille tämän kokoonpanon ajoneuvoille? Myös muokkaimen tallentamattomat muutokset hylätään."/>
         <text name="ads_pointEditor_defaultsRestored" text="Huoltopisteiden oletussijainnit palautettu."/>
         <text name="ads_pointEditor_savePending" text="Odotetaan palvelinta…"/>
+        <text name="ads_pointEditor_saveTimeout" text="Palvelin ei vastannut. Muutoksia ei vahvistettu."/>
         <text name="ads_pointEditor_saveUnavailable" text="Palvelin ei voinut muokata tämän ajoneuvon kokoonpanoa."/>
         <text name="ads_pointEditor_saveRejected" text="Palvelin hylkäsi pisteen tai sen koordinaatit."/>
         <text name="ads_pointEditor_saveStale" text="Nämä sijainnit ovat muuttuneet. Avaa muokkain uudelleen ennen tallentamista."/>
+        <text name="ads_pointEditor_missingAnchor" text="Osa puuttuu. Tallennettu sijainti ei ole käytössä."/>
         <text name="ads_fasteners_point_implement" text="Pulttiliitokset"/>
         <text name="ads_service_point_tighten_fasteners" text="Kiristä pultit"/>
         <text name="ads_fasteners_already_tight" text="Pulttiliitokset on jo kiristetty"/>
@@ -3803,13 +3896,13 @@
         <text name="ads_tutorial_drums_and_canisters_title" text="Tynnyrit ja kanisterit"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Nesteet kannattaa ostaa tynnyreissä, jos kalustoa on paljon. Asenna tynnyriin LP-200-käsipumppu ja täytä siitä kanistereita. Vajaaseen kanisteriin voi lisätä vain samaa nestettä samaa laatua.&#10;&#10;Siirrä täysi tynnyri DT-200-kärryllä. Lähes tyhjän, enintään 60 kg, voi kantaa käsissä.&#10;&#10;Älä heitä tyhjiä astioita pois: kanistereihin ja tynnyreihin voi kaataa mitä tahansa uutta huoltonestettä tai jätenesteitä."/>
         <text name="ads_tutorial_tool_storage_title" text="Työkalujen säilytys"/>
-        <text name="ads_tutorial_tool_storage_message" text="Työkaluja ja tarvikkeita ei tarvitse kantaa käsissä. Jokaisessa itsekulkevassa koneessa on 4–8 paikan työkalulaatikko: mene sen merkin luo esine käsissä ja laita se talteen. Ota esine tyhjin käsin ajoneuvon valintakehästä.&#10;&#10;FS-620-työkalusalkku on kätevä ottaa mukaan pellolle.&#10;&#10;Korjaamolle sopii SC-341-huoltokärry: 8 paikkaa työkaluille laatikossa ja 8 tarvikkeille, myös suurille varaosalaatikoille. Tyhjää kärryä voi kantaa, kuormattua vain työntää. Sulje ensin laatikko."/>
+        <text name="ads_tutorial_tool_storage_message" text="Tarvitsetko paikan työkaluille? Itsekulkevan koneen työkalulaatikossa on 4–8 paikkaa. Vie esine laatikon merkille. Ota se tyhjin käsin valintakehästä. Vie FS-620-salkku pellolle. SC-341-kärryssä on 8 paikkaa työkaluille ja 8 tarvikkeille, myös isoille varaosalaatikoille. Sulje laatikko ennen siirtämistä. Kanna kärryä tyhjänä tai työnnä kuormattuna."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Liikkuva korjaamo"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="IVECO Daily, SU-400-kenttähuoltoasema ja avolava-autojen irrotettava WB-600-kori korvaavat korjaamon pellolla. Pysähdy koneen viereen, niin voit korjata ja huoltaa sitä 20 m:n säteellä. Avaa nosturi raskaiden osien irrotusta varten.&#10;&#10;Mukana ovat diesel, öljyt ja jäähdytysneste täyttöpistooleineen, paineilma, käynnistyskaapelit, pistorasia sekä tilaa työkaluille ja varaosille.&#10;&#10;Täydennä nesteitä aseman valikosta jälleenmyyjällä tai omalla korjaamolla tai tynnyreistä. Diesel tankataan tavallisella huoltoasemalla. Jälleenmyyjä tyhjentää jätesäiliöt."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Tarvitaanko korjausta suoraan pellolla? Pysäköi IVECO Daily, SU-400 tai WB-600 enintään 20 m:n päähän koneesta huoltoa tai korjausta varten. Avaa nosturi raskaille osille. Mukana on nesteitä, paineilmaa, käynnistyskaapelit, sähköä ja säilytystilaa. Täydennä öljyt ja jäähdytysneste tynnyreistä tai aseman valikosta jälleenmyyjällä tai omalla korjaamolla. Tankkaa diesel huoltoasemalla. Jälleenmyyjä tyhjentää jätesäiliöt."/>
         <text name="ads_tutorial_seeder_components_title" text="Kylvökoneen osat"/>
-        <text name="ads_tutorial_seeder_components_message" text="Kylvökoneessa kuluvat vantaat, kylvöyksiköt, syöttölaite, sen voimansiirto, puhallin ja siemensyöttö. Osat riippuvat mallista.&#10;&#10;Kuluminen ja viat lisäävät siementen kulutusta ja jättävät kylvämättömiä kaistoja, ja vakava vika pysäyttää kylvön. Noudata työnopeutta, vältä kiviä ja rasvaa huoltokohteet ajoissa, myös käyttöketju, jos sellainen on."/>
+        <text name="ads_tutorial_seeder_components_message" text="Kylvökoneessa kuluvat vantaat, kylvöyksiköt, syöttölaite, sen voimansiirto, puhallin ja siemensyöttö. Osat riippuvat mallista.&#10;&#10;Kuluminen ja viat lisäävät siementen kulutusta ja jättävät kylvämättömiä kaistoja, ja vakava vika pysäyttää kylvön. Jos vantaat tai kylvöyksiköt rikkoutuvat kokonaan, myös apulainen pysähtyy. Noudata työnopeutta, vältä kiviä ja rasvaa huoltokohteet ajoissa, ja öljyä mahdollinen käyttöketju vipuöljykannulla."/>
         <text name="ads_tutorial_header_components_title" text="Leikkuupöydän osat"/>
-        <text name="ads_tutorial_header_components_message" text="Leikkuupöydässä kuluvat voimansiirto, leikkuulaite ja syöttölaite. Ensin laskee työnopeus, sitten jää leikkaamattomia kaistoja, ja täydellinen vika keskeyttää puinnin.&#10;&#10;Älä ylitä työnopeutta, rasvaa leikkuupöytä ja kiristä pultit. Kostea kasvusto lisää kuormaa. Joissakin malleissa on oma vaihteisto tai hydrauliikkasäiliö: tarkista niiden öljymäärä ja öljyn kunto."/>
+        <text name="ads_tutorial_header_components_message" text="Leikkuupöydässä kuluvat voimansiirto, leikkuulaite ja syöttölaite. Ensin laskee työnopeus, sitten jää leikkaamattomia kaistoja, ja täydellinen vika keskeyttää puinnin.&#10;&#10;Älä ylitä työnopeutta, rasvaa huoltokohteet ja kiristä pultit. Öljyä ketjut vipuöljykannulla. Kostea kasvusto lisää kuormaa. Joissakin malleissa on oma vaihteisto tai hydrauliikkasäiliö: tarkista niiden öljymäärä ja öljyn kunto."/>
         <text name="ads_tutorial_low_fuel_diesel_can" text="Jos huoltoasema on kaukana, 20 litran FC20-kanisteri auttaa. Ota se käsiin ja kaada diesel suoraan säiliöön. Sillä voi tankata myös dieselgeneraattorin.&#10;&#10;Älä heitä tyhjää kanisteria pois: laske se huoltoasemalla mittarin viereen ja täytä uudelleen."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Suorita tai peruuta korjaamotilaus ennen etukuormaimen kiinnittämistä tai irrottamista."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Suorita tai peruuta nykyinen huolto ennen tämän ajoneuvon myyntiä tai palauttamista."/>
@@ -4335,7 +4428,7 @@
         <text name="ads_test_lab_tool_deposits" text="Moottorin kertymät"/>
         <text name="ads_test_lab_tool_joints" text="Työkoneen nivelrasva"/>
         <text name="ads_test_lab_tool_bearings" text="Työkoneen laakerirasva"/>
-        <text name="ads_test_lab_tool_chain" text="Työkoneen ketjurasva"/>
+        <text name="ads_test_lab_tool_chain" text="Työkoneen ketjuöljy"/>
         <text name="ads_test_lab_tool_fasteners" text="Työkoneen kiinnikkeet"/>
         <text name="ads_test_lab_tool_level" text="Taso"/>
         <text name="ads_test_lab_tool_clogging" text="Tukkeutuminen"/>
@@ -4531,8 +4624,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Leikkuupöydän työosat"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Leikkuupöydän nivelet"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Leikkuupöydän ketjut"/>
-        <text name="ads_inspection_tip_headerDriveChain_info" text="Leikkuupöydän käyttöketju kuluttaa rasvaa aina pyöriessään, myös ilman kasvustoa. Sade lisää kulutusta.&#10;Käytä [g=PREMIUM]laakerirasvaa[/g]."/>
-        <text name="ads_inspection_tip_headerFeedChain_info" text="Leikkuupöydän syöttöketju kuluttaa vähemmän rasvaa tyhjänä käydessään. Kulutus kasvaa, kun syötettävää kasvustoa on enemmän. Sade lisää kulutusta.&#10;Käytä [g=PREMIUM]laakerirasvaa[/g]."/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="Leikkuupöydän käyttöketju kuluttaa öljyä aina pyöriessään, myös ilman kasvustoa. Sade lisää kulutusta."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="Leikkuupöydän syöttöketju kuluttaa vähemmän öljyä tyhjänä käydessään. Kulutus kasvaa, kun syötettävää kasvustoa on enemmän. Sade lisää kulutusta."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Leikkuupöydän hydrauliöljy (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Lisää UTTO-öljyä kohteen %s hydraulisäiliöön"/>
         <text name="ads_canister_gear_oil" text="Vaihteistoöljykanisteri (10 L)"/>
@@ -4571,8 +4664,8 @@
         <text name="ads_hint_lubricate_header_work" text="Voitele leikkuupöydän työosat"/>
         <text name="ads_grease_activity_header_work" text="Leikkuupöydän työosia voidellaan"/>
         <text name="ads_lubrication_point_header_chains" text="Leikkuupöydän ketjut"/>
-        <text name="ads_hint_lubricate_header_chains" text="Voitele leikkuupöydän ketjut"/>
-        <text name="ads_grease_activity_header_chains" text="Leikkuupöydän ketjuja voidellaan"/>
+        <text name="ads_hint_lubricate_header_chains" text="Öljyä leikkuupöydän ketjut"/>
+        <text name="ads_grease_activity_header_chains" text="Öljytään leikkuupöydän ketjuja"/>
         <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard – edullinen öljy, jonka laatu heikkenee nopeammin.&#10;Original – tavallinen öljy normaaliin sadonkorjuuseen.&#10;Premium – säilyttää ominaisuutensa pidempään jatkuvassa työssä."/>
         <text name="ads_lab_description_header_work_failure" text="Jättää leikkaamattomia kaistoja tai noukkimatta jääneitä osuuksia. Sahat ja noukkimet jättävät ajoittain aukkoja, kunnes ne jumittuvat."/>
         <text name="ads_lab_description_header_stop" text="Pysäyttää leikkuun ja noukinnan. Ajaminen ja purkaminen onnistuvat edelleen."/>

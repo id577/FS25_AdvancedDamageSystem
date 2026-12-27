@@ -2,6 +2,9 @@ ADS_Components = ADS_Components or {}
 
 local M = ADS_Components
 
+-- Appraisal values chain oil by its remaining level at the single oil price.
+-- Parked wear uses the roof state for the elapsed interval, including the
+-- last outdoor interval before a vehicle moves into shelter.
 -- Only an engaged external shaft can incur wear from poor shaft lubrication.
 -- Piston, valve train and turbo wear raise oil consumption independently
 -- before wear causes visible exhaust smoke or loss of torque.
@@ -34,6 +37,8 @@ local M = ADS_Components
 -- Direct-discharge conveyors rotate with the main drive. Engine-running idle allows vibration factors;
 -- outdoor passive wear never creates factor stress.
 -- Explicit parked steps preserve passive wear/recovery without replaying active work.
+-- Sheltered motorized steps still normalize and synchronize every component.
+-- Parts with impact events, stress, defects or failures keep the full simulation.
 -- Lifetime totalStress belongs to the vehicle's component slot: only simulated
 -- load/event stress adds to it, before caps and regardless of active failures.
 -- Recovery, repairs, replacements and generated used-part history leave it alone.
@@ -5874,7 +5879,10 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         or 0
     local isActive = false
     local isIdle = false
-    local isUnderRoof = (spec ~= nil and spec.isUnderRoof == true) or (options ~= nil and options.isUnderRoof == true)
+    local isUnderRoof = spec ~= nil and spec.isUnderRoof == true
+    if options ~= nil and options.isUnderRoof ~= nil then
+        isUnderRoof = options.isUnderRoof == true
+    end
     local isPassive = inactive and not isUnderService
         and ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED == true and not isUnderRoof
 
@@ -6244,6 +6252,9 @@ function M.update(vehicle, dt, options)
     local inactive = options ~= nil and options.inactive == true
     local isUnderService = not inactive
         and vehicle.isUnderService ~= nil and vehicle:isUnderService() == true
+    local sheltered = inactive and domain == "motorized" and not collectDebug
+        and options.isUnderRoof == true and spec.isUnderRoof == true
+        and (tonumber(ADS_Config.COMPONENTS.STRESS_RECOVERY_RATE) or 0) >= 0
 
     local resolvedEffectsChanged = false
     local lifecycleChanged = false
@@ -6266,7 +6277,12 @@ function M.update(vehicle, dt, options)
         if definition ~= nil then
             state = normalizeComponentState(componentId, state)
             spec.components[componentId] = state
-            if state.installed ~= false then
+            -- Unlike operating factors, frame impacts can be consumed even on a
+            -- passive step. An earlier component may also have just failed.
+            local unchanged = sheltered and state.stress == 0 and state.resource > 0
+                and not state.defect and definition.eventWearFactors == nil
+                and spec.activeBreakdowns ~= nil and next(spec.activeBreakdowns) == nil
+            if state.installed ~= false and not unchanged then
                 local componentDebug, compResolvedChanged, compLifecycleChanged, compSync = updateComponent(
                     vehicle,
                     definition,
@@ -7110,7 +7126,7 @@ local function getConsumableAppraisal(vehicle)
     for _, key in ipairs(getOrderedStateIds(ADS_Consumables.REPLACEABLE_KEYS)) do
         if ADS_Consumables.isConsumableApplicable(vehicle, key) then
             local state = ADS_Consumables.getConsumableState(vehicle, key)
-            local isGrease = ADS_Consumables.LUBRICATION_KEYS[key] == true
+            local isGrease = key ~= "implementChainLubrication" and ADS_Consumables.LUBRICATION_KEYS[key] == true
             local referenceTier = isGrease and ADS_Consumables.getRecommendedGreaseType(key, vehicle) or "ORIGINAL"
             reference = reference + ADS_Maintenance.getConsumableMaterialPrice(vehicle, key, referenceTier)
             local value = ADS_Maintenance.getConsumableMaterialPrice(vehicle, key, state.tier or "ORIGINAL")

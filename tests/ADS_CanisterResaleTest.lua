@@ -131,6 +131,39 @@ for _,row in ipairs(dialog.items) do
         "catalog must not append a second localized quality to a configured canister name")
 end
 O.pallets,g_i18n.getText=previousRegistry,previousText
+-- Native diesel has no quality tier. Its row is built even when opening
+-- the catalog from a neighbouring oil canister, including after a refresh.
+do
+    local diesel=object("FC",20)
+    diesel.configFileName="/mod/objects/dieselCan20/dieselCan20.xml"
+    names[12],indices.DIESEL,FillType.DIESEL="DIESEL",12,12
+    diesel.getFillUnitFirstSupportedFillType=function() return FillType.DIESEL end
+    diesel.getFillUnitFillType=function(self) return self.liters>0 and FillType.DIESEL or FillType.UNKNOWN end
+    diesel.getFillUnitFillLevel=function(self) return self.liters end
+    diesel.getFillUnitCapacity=function() return 20 end
+    local getItem=g_storeManager.getItemByXMLFilename
+    function g_storeManager:getItemByXMLFilename(filename)
+        if filename==diesel.configFileName then return {xmlFilename=filename,price=60} end
+        return getItem(self,filename)
+    end
+    O.pallets={[diesel]=true,[loose]=true}
+    for _,liters in ipairs({20,0}) do
+        diesel.liters=liters
+        for _,anchor in ipairs({diesel,loose}) do
+            dialog=nil
+            F.showActionDialog(anchor)
+            assert(dialog and dialog.anchor==anchor)
+            for _,rows in ipairs({dialog.items,dialog.getItems()}) do
+                assert(#rows==2)
+                local can,oil=rows[1],rows[2]
+                if can.object~=diesel then can,oil=oil,can end
+                assert(can.object==diesel and can.name=="FC20" and can.detail==liters..".0 / 20.0 ads_ws_liters_unit")
+                assert(oil.object==loose and oil.name:find("ads_ws_quality_original",1,true))
+            end
+        end
+    end
+    O.pallets,g_storeManager.getItemByXMLFilename=previousRegistry,getItem
+end
 local quote=F.getPickupQuote(loose,{loose,cargo})
 loose.liters=15.0833334
 local precise=F.getPickupQuote(loose,{loose,cargo})
@@ -249,6 +282,12 @@ do
     end
     O.pallets = {[can] = true}
     assert(C.isWasteCanister(can) and not F.isPart(can) and F.getPartAction(can) == nil)
+    local oldParked = C.isParked
+    C.isParked = function(item) return item == can end
+    assert(ADS_Inventory.getSellQuote(can) == nil and not ADS_Inventory.canSell(can, 1),
+        "a stored waste canister cannot be handed over separately from its pallet")
+    C.isParked = oldParked
+    assert(ADS_Inventory.canSell(can, 1), "the canister can be handed over after unpacking")
     local action = F.getPalletAction(can)
     assert(action ~= nil)
     local isDelivery = action == F.ACTION_DELIVER
@@ -262,5 +301,103 @@ do
     assert(payment - paid == quote.total and can.liters == 0 and not can.isDeleted)
     assert(F.isPart(can), "the emptied canister is an ordinary one again")
     O.pallets = {}
+end
+-- Inventory uses the actual server slot, including pre-existing cargo that
+-- could not be packed through the current interactive size limits.
+do
+    dofile("scripts/items/ADS_TriWallPallet.lua")
+    dofile("scripts/items/ADS_FieldServiceSkid.lua")
+    dofile("scripts/items/ADS_VehicleToolBox.lua")
+    local I, B = ADS_Inventory, ADS_VehicleToolBox
+    ADS_CanisterEvent = {broadcastParkState = function() end}
+    C.applyParkLocal = function() end -- no engine physics or rendering here
+    local triwall = object("triWallPallet", 0, 1)
+    triwall.configFileName = "/mod/objects/triWallPallet/triWallPallet.xml"
+    triwall["spec_ADS_TEST.adsTriWallPallet"] = {sides = {{}, {}}}
+    local tractor = object("tractor", 0, 1)
+    tractor.spec_AdvancedDamageSystem, tractor.spec_motorized = {}, {}
+    tractor.getIsADSExcluded = function(self) return self.excluded == true end
+    local skid = object("fieldServiceSkid", 0, 1)
+    skid["spec_ADS_TEST.adsFieldServiceSkid"] = {}
+    local can = canister("motorOil", "ADS_MOTOR_OIL", 30, 2, .5)
+    can.getSellPrice = function(self) return ADS_ServiceMaterial.getSellPrice(self, function() return -1 end) end
+    local paid = 0
+    g_currentMission.addMoney = function(_, amount) paid = paid + amount end
+    local function confirm(offer)
+        return I.sellItemServer(can, 1, nil, true, offer and offer.signature, g_localPlayer)
+    end
+    local function expectOffer(previous)
+        local sold, offer = confirm(previous)
+        assert(not sold and offer and offer.payout == 45 and paid == 0 and not can.isDeleted)
+        assert(previous == nil or offer.signature ~= previous.signature)
+        return offer
+    end
+    local function blocked(offer)
+        assert(not I.canSell(can, 1, g_localPlayer) and I.getSellQuote(can, g_localPlayer) == nil)
+        local sold, revised = confirm(offer)
+        assert(not sold and not revised and paid == 0 and not can.isDeleted)
+    end
+    local ground = expectOffer()
+    assert(C.parkStoredServer(can))
+    blocked(ground) -- parked without a known container
+    assert(C.clearStoredServer(can))
+    assert(B.storeItemServer(triwall, 3, can))
+    local onPallet = expectOffer(ground)
+    g_currentMission.vehicleSystem = {vehicles = {can}}
+    local locate, lookups = B.getStoredContainer, 0
+    B.getStoredContainer = function(item)
+        lookups = lookups + 1
+        return locate(item)
+    end
+    local row = I.collectItems(1, g_localPlayer).consumables[1]
+    B.getStoredContainer = locate
+    assert(lookups == 1, "resolve the container once per inventory row")
+    assert(row.canSell and row.sellPrice == 45 and row.location == I.LOCATION.PARTS_PALLET)
+    assert(F.getPickupQuote(triwall, {can}).total == onPallet.payout)
+    local getSlots = B.getSlots
+    B.getSlots = function() return {}, 24 end
+    blocked(onPallet) -- stale reverse link without a matching slot
+    B.getSlots = getSlots
+    triwall.farmId = 2
+    blocked(onPallet)
+    triwall.farmId, triwall.access = 1, false
+    blocked(onPallet)
+    assert(not I.collectItems(1, g_localPlayer).consumables[1].canSell)
+    triwall.access = true
+    assert(B.removeStoredItemServer(can, false, {0, 0, 0, 0}))
+    expectOffer(onPallet)
+    assert(B.getItemKind(can, skid) == B.KIND.CANISTER and B.storeItemServer(skid, 3, can))
+    local inLocker = expectOffer(onPallet)
+    assert(B.removeStoredItemServer(can, true))
+    assert(B.storeItemServer(tractor, 3, can))
+    local inBox = expectOffer(inLocker)
+    tractor.excluded = true
+    blocked(inBox)
+    tractor.excluded = false
+    tractor.markedForDeletion = true
+    blocked(inBox)
+    tractor.markedForDeletion = false
+    assert(B.removeStoredItemServer(can, true) and B.storeItemServer(tractor, 1, can))
+    local moved = expectOffer(inBox)
+    local remove = B.removeStoredItemServer
+    B.removeStoredItemServer = function() return false end
+    assert(not confirm(moved) and paid == 0 and not can.isDeleted and B.getSlotItem(tractor, 1) == can)
+    B.removeStoredItemServer = remove
+    assert(confirm(moved) and paid == 45 and can.isDeleted and not C.isParked(can))
+    assert(not B.isSlotOccupied(tractor, 1) and not confirm(moved) and paid == 45)
+
+    can = canister("motorOil", "ADS_MOTOR_OIL", 10, 2, .5)
+    local loosePrice = I.getSellQuote(can).payout
+    assert(B.getItemKind(can, triwall) == B.KIND.CANISTER and B.storeItemServer(triwall, 2, can))
+    local _, offer = confirm()
+    assert(offer.payout == loosePrice and loosePrice > 0)
+    can.getFillUnitFirstSupportedFillType = function() return indices.ADS_MOTOR_OIL_ORIGINAL end
+    local fresh = can.getFillUnitFillType
+    can.getFillUnitFillType = function() return indices.ADS_USED_OIL end
+    paid = 0
+    assert(C.isWasteCanister(can))
+    blocked(offer)
+    can.getFillUnitFillType = fresh
+    assert(confirm(offer) and paid == loosePrice and can.isDeleted and not B.isSlotOccupied(triwall, 2))
 end
 print("ADS_CanisterResaleTest: PASS")

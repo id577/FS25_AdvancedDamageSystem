@@ -65,6 +65,7 @@ ADS_Config = {
 
     INSTALLATION_BOX = {
         REACH_M = 3.5, -- Target must be within reach of both the player and the carton.
+        PLAYER_EYE_HEIGHT_M = 1.55,
         POST_STEP_M = 0.012, -- Maximum height difference under the mounting plate.
         PREVIEW_INTERVAL_MS = 50
     },
@@ -79,6 +80,7 @@ ADS_Config = {
     },
 
     SERVICE_POINTS = {
+        EDITOR_REQUEST_TIMEOUT_MS = 15000, -- Release the draft if a save or reset reply never arrives.
         LOOK_INTERVAL_MS = 50,
         OCCLUSION_INTERVAL_MS = 100,
         NEARBY_LOOK_INTERVAL_MS = 200,
@@ -897,6 +899,7 @@ ADS_Config = {
         MIN_FLUID_LEVEL = 0.83,
         FLUID_LOSS_PER_SERVICE = 0.10,
         GREASE_DEPLETION_PER_SERVICE = 0.65,
+        CHAIN_OIL_DEPLETION_PER_SERVICE = 0.65,
         GREASE_MIX_CHANCE = 0.15,
         GREASE_PREVIOUS_SHARE = {0.05, 0.25},
         MAX_DEPOSITS = 0.40,
@@ -2733,8 +2736,6 @@ ADS_Config = {
         GREASE_ROTATION = 0.45,
         GREASE_SPEED = 0.20,
         GREASE_LOAD = 0.80,
-        -- Share of rotation loss that follows crop flow on feed chains.
-        FEED_CHAIN_FLOW_SHARE = 0.50,
         -- PICK UP 300 / N3003: 4.37 L/m² of grass raked from 9.7 m at 15 km/h ≈ 177 L/s.
         -- Reference for the grease curve, not a limit on harvested volume.
         PICKUP_FULL_LOAD_LPS = 180,
@@ -3441,7 +3442,18 @@ ADS_Config = {
                 plow = 0.85
             }
         },
-        IMPLEMENT_CHAIN_LUBRICATION = {RATE = 0.8, RAIN_BONUS = 0.30},
+        -- One oil for exposed chains. Effective rates preserve the former
+        -- recommended service intervals without depending on cartridge grades.
+        IMPLEMENT_CHAIN_LUBRICATION = {
+            CAPACITY_ML = 40, REFERENCE_MASS_TONS = 8, MIN_SIZE = 0.6, MAX_SIZE = 2.0,
+            -- Loss per wear interval at rated metering speed.
+            SEEDER_RATE = 0.48, SEEDER_RAIN_MULTIPLIER = 1.27,
+            HEADER_INTERVAL_HOURS = 2.5,
+            ROTATION = 0.45, SPEED = 0.12, LOAD = 0.48, TRANSPORT = 0.025,
+            FEED_CHAIN_FLOW_SHARE = 0.50, REFERENCE_LOAD = 0.80,
+            -- Monthly storage loss. Rain also washes exposed running headers.
+            UNDER_ROOF = 0.04, OUTSIDE = 0.12, RAIN_MULTIPLIER = 2.8
+        },
         SEEDER_BEARING_LUBRICATION_MULTIPLIER = 0.85,
         -- Implement bolted fasteners: loss per interval from active soil work
         -- and transport vibration (~5 h active work to 50%), zero when parked.
@@ -3466,7 +3478,7 @@ ADS_Config = {
         -- PREMIUM bearing grease (polyurea, high temperature). Each scales a
         -- channel of the point modes: LOAD the load part (pins, kingpins,
         -- links under weight and shock), SPEED the speed part (bearings,
-        -- chains and PTO joints turning fast), WATER the rain part of the
+        -- PTO joints turning fast), WATER the rain part of the
         -- weather multiplier. Parked, idling and road modes are the same for
         -- every grease. The right grease gives a point 40-60% longer life,
         -- a wrong special grease is worse than the universal one.
@@ -3483,7 +3495,6 @@ ADS_Config = {
             loaderLubrication = "ORIGINAL",
             workUnitLubrication = "PREMIUM",
             implementJointLubrication = "ORIGINAL",
-            implementChainLubrication = "PREMIUM",
             implementBearingLubrication = "PREMIUM"
         },
         -- Fresh grease pumped into a full point pushes the old out evenly: a
@@ -3501,7 +3512,6 @@ ADS_Config = {
             loaderLubrication = 50,
             workUnitLubrication = 60,
             implementJointLubrication = 35,
-            implementChainLubrication = 40,
             implementBearingLubrication = 50
         },
         GREASE_REFERENCE_MASS_TONS = 8,
@@ -3510,7 +3520,7 @@ ADS_Config = {
         GREASE_HARVEST_WORK_UNIT_MULTIPLIER = 3,
 
         CLOGGING_SPEED = 1.0,
-        -- Shared grease loss multiplier for all lubrication points while the engine runs.
+        -- Shared active loss multiplier for grease and chain oil.
         LUBRICATION_DRYING_SPEED = 1.0,
         CLEANING_SPEED = 0.05,
         -- Simulation milliseconds; cooldown is measured from cycle start.
@@ -4559,6 +4569,10 @@ ADS_Config = {
             GREASE_CARTRIDGE_GRAMS = 400,
             -- Boxes of 5 and 10 cartridges: count x cartridge price x multiplier.
             GREASE_BOX_PRICE_MULTIPLIER = 0.9,
+
+            -- Chain-oil retail prices by bottle count; each bottle holds 500 ml.
+            CHAIN_OIL_BOTTLE_ML = 500,
+            CHAIN_OIL_BOTTLES = { [1] = 8, [5] = 36, [10] = 72 },
 
             FILTERS = {
                 oilFilter = {
@@ -6111,6 +6125,20 @@ ADS_Config = {
             OFFSET = {0, -0.05, 0},
             ROTATION = {0, 0, 0}
         },
+        -- Both models start at their bottom centre. The oiler grip sits on
+        -- the rear handle, with its spout pointing forward in hand.
+        CHAIN_OIL_BOTTLE_HAND = {
+            OFFSET = {0, -0.08, 0},
+            ROTATION = {0, 0, 0}
+        },
+        LEVER_OILER_HAND = {
+            STROKE_ML = 4,
+            LEVER_DEGREES = 14,
+            WORK_PITCH_DEGREES = 24,
+            WORK_FORWARD_METERS = 0.035,
+            OFFSET = {0, -0.076, 0.086},
+            ROTATION = {0, -90, 0}
+        },
         -- Shop blow gun on a machine's own compressed air (ADS_HandTools, vehicle air gun). It is
         -- connected at the machine's air outlet point; the hose runs from under the body like
         -- the jumper leads. Air flows only while the engine runs.
@@ -6737,8 +6765,37 @@ ADS_Config = {
     },
 
 -- ==========================================================
+--                    GRID ELECTRICITY
+-- ==========================================================
+
+    ELECTRICITY = {
+        DISPLAY_UPDATE_MS = 1000,
+        METER = { DISPLAY_DISTANCE_M = 8, LATCH_MS = 160, DOOR_MS = 450, BUTTON_MS = 170 },
+        ENABLED = true,
+        DUAL_RATE = true,
+        -- Game currency per kWh, using the in-game time of consumption.
+        DAY_PRICE = 0.20,
+        NIGHT_PRICE = 0.10,
+        DAY_START_HOUR = 7,
+        NIGHT_START_HOUR = 21,
+        PRICE_TUNING = { min = 0, max = 2, step = 0.01 }
+    },
+
+-- ==========================================================
 --                         TUTORIAL
 -- ==========================================================
+
+    -- Wear presets change only lifespan and consumables. The separate
+    -- frequency selector uses the normal component stress multiplier.
+    WELCOME = {
+        DEFAULT_PRESET_INDEX = 2, -- Standard for the first-run draft, independent of other saves.
+        PRESETS = {
+            { vehicleLifespan = 200, consumablesWearMultiplier = 0.5 },
+            { vehicleLifespan = 100, consumablesWearMultiplier = 1.0 },
+            { vehicleLifespan = 50,  consumablesWearMultiplier = 2.0 }
+        },
+        STRESS_MULTIPLIERS = {0.1, 0.5, 1.0, 2.0}
+    },
 
     TUTORIAL = {
         MODE = true,
@@ -6949,13 +7006,14 @@ end
 -- (5 h == 1.0 == 100%), which is also the default service interval of new
 -- vehicles. The multiplier bounds keep that interval inside the legacy
 -- MAINTENANCE_INTERVAL range of 1..1000 hours.
-local function getConsumablesWearMultiplier()
-    local multiplier = tonumber(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER) or 1
+local function getConsumablesWearMultiplier(proposedMultiplier)
+    local multiplier = tonumber(proposedMultiplier) or tonumber(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER) or 1
     return math.min(math.max(multiplier, 0.005), 5)
 end
 
-function ADS_Config.getConsumablesWearIntervalHours()
-    return (tonumber(ADS_Config.MAINTENANCE.DEFAULT_INTERVAL) or 5) / getConsumablesWearMultiplier()
+-- A welcome preview must not modify the live wear rate.
+function ADS_Config.getConsumablesWearIntervalHours(proposedMultiplier)
+    return (tonumber(ADS_Config.MAINTENANCE.DEFAULT_INTERVAL) or 5) / getConsumablesWearMultiplier(proposedMultiplier)
 end
 
 function ADS_Config.isSimplifiedServiceEnabled()
@@ -7020,6 +7078,16 @@ function ADS_Config.normalizeStorageDischargeFactor(value)
         return ADS_Config.getDefaultSettingValue("ELECTRICAL.STORAGE_DISCHARGE_FACTOR")
     end
     return math.floor(math.clamp(value, 0, 2) * 2 + 0.5) / 2
+end
+
+function ADS_Config.normalizeElectricityPrice(key, value)
+    local range = ADS_Config.ELECTRICITY.PRICE_TUNING
+    value = tonumber(value)
+    if value == nil or value ~= value or value == math.huge or value == -math.huge then
+        return ADS_Config.getDefaultSettingValue("ELECTRICITY." .. key)
+    end
+    local stepsPerUnit = 1 / range.step
+    return math.floor(math.clamp(value, range.min, range.max) * stepsPerUnit + 0.5) / stepsPerUnit
 end
 
 local CONFIG_PERSISTENCE_FIELDS = {
@@ -7096,6 +7164,12 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "ALT_MAX_OUTPUT", valueType = "float", configPath = "ELECTRICAL.ALT_MAX_OUTPUT" },
     { xmlKey = "STORAGE_DISCHARGE_FACTOR", valueType = "float", configPath = "ELECTRICAL.STORAGE_DISCHARGE_FACTOR",
         normalize = ADS_Config.normalizeStorageDischargeFactor },
+    { xmlKey = "ELECTRICITY_ENABLED", valueType = "bool", configPath = "ELECTRICITY.ENABLED" },
+    { xmlKey = "ELECTRICITY_DUAL_RATE", valueType = "bool", configPath = "ELECTRICITY.DUAL_RATE" },
+    { xmlKey = "ELECTRICITY_DAY_PRICE", valueType = "float", configPath = "ELECTRICITY.DAY_PRICE",
+        normalize = function(value) return ADS_Config.normalizeElectricityPrice("DAY_PRICE", value) end },
+    { xmlKey = "ELECTRICITY_NIGHT_PRICE", valueType = "float", configPath = "ELECTRICITY.NIGHT_PRICE",
+        normalize = function(value) return ADS_Config.normalizeElectricityPrice("NIGHT_PRICE", value) end },
     { xmlKey = "CLOGGING_SPEED", valueType = "float", configPath = "CONSUMABLES.CLOGGING_SPEED" },
     { xmlKey = "LUBRICATION_DRYING_SPEED", valueType = "float", configPath = "CONSUMABLES.LUBRICATION_DRYING_SPEED" },
     { xmlKey = "PUDDLE_FADE_SPEED", valueType = "float", configPath = "SERVICE_POINTS.FIELD_DRAIN.PUDDLE_FADE_SPEED",
@@ -7226,6 +7300,14 @@ local function getSavegameSettingsFilePath()
         directory = string.format("%ssavegame%d", getUserProfileAppPath(), savegameIndex)
     end
     return directory .. "/" .. ADS_Config.savegameFile
+end
+
+-- A shared profile supplies defaults for another map. Only the settings
+-- document inside this save (even an unreadable one) identifies a prior run.
+function ADS_Config.isFirstSetup()
+    local path = getSavegameSettingsFilePath()
+    if path == nil then return nil end -- loadMap can precede missionInfo.
+    return not fileExists(path)
 end
 
 local function canSaveSettings()

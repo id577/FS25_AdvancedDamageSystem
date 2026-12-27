@@ -21,7 +21,7 @@ local M = adsCanisterHandTool
 -- The same proxy also carries single fixed-size parts (battery, air filter;
 -- objects/<part>/<part>Hand.xml): they have no fill level and cannot pour,
 -- their grade and label come from ADS_ConsumablePack.
--- A carry proxy (parts box, grease cartridge, empty drum) maps only carryGrip: the client
+-- A carry proxy (parts box, cartridge, bottle, oiler or drum) maps only carryGrip: the client
 -- copies the held item's own visuals there (ADS_Canisters.applyCarryVisuals);
 -- like a part it only carries, and can be put down, stored or destroyed.
 -- Their primary action and progress belong to ADS_ServicePointHud, never the vehicle-wide context.
@@ -1451,8 +1451,8 @@ function M:onUpdate(dt)
             if not spec.isReleased then
                 ADS_Canisters.parkFromClientSnapshot(vehicle)
             end
-            if spec.canPour then
-                spec.pendingCanister = vehicle
+            if spec.canPour or spec.carryGripNode ~= nil then
+                spec.pendingVehicle = vehicle
             else
                 spec.vehicle = vehicle
                 updateVisuals(self)
@@ -1462,16 +1462,16 @@ function M:onUpdate(dt)
         end
     end
 
-    -- Park exactly once above. Replaying a snapshot when loading finishes
-    -- could hide a canister already released by a newer network event.
-    local pending = spec.pendingCanister
+    -- Park once above. A newer release event may already have restored the
+    -- item by the time its visuals finish synchronizing.
+    local pending = spec.pendingVehicle
     if pending ~= nil then
-        local units = pending.spec_fillUnit ~= nil and pending.spec_fillUnit.fillUnits or nil
+        local units = spec.canPour and pending.spec_fillUnit ~= nil and pending.spec_fillUnit.fillUnits or nil
         if spec.isReleased or pending.isDeleted then
-            spec.pendingCanister = nil
-        elseif pending.components ~= nil and units ~= nil and units[ADS_Canisters.FILL_UNIT_INDEX] ~= nil
+            spec.pendingVehicle = nil
+        elseif pending.components ~= nil and (not spec.canPour or (units ~= nil and units[ADS_Canisters.FILL_UNIT_INDEX] ~= nil))
             and (pending.getIsSynchronized == nil or pending:getIsSynchronized()) then
-            spec.vehicle, spec.pendingCanister = pending, nil
+            spec.vehicle, spec.pendingVehicle = pending, nil
             updateVisuals(self)
         else
             self:raiseActive()
@@ -1555,6 +1555,13 @@ function M:onDraw()
     end
 
     if not spec.canPour then
+        -- Both chain oil items carry their own synchronized fill unit in ml.
+        local item = spec.vehicle
+        if self.adsCarryMlTitle ~= nil and item ~= nil and not item.isDeleted then
+            g_currentMission:addExtraPrintText(string.format("%s: %.0f / %.0f %s", g_i18n:getText(self.adsCarryMlTitle),
+                item:getFillUnitFillLevel(1), item:getFillUnitCapacity(1), g_i18n:getText("ads_unit_ml_short")))
+            return
+        end
         -- A carried part (battery, air filter): the state of the parked part.
         if ADS_ConsumablePack ~= nil then
             for _, line in ipairs(ADS_ConsumablePack.getInfoLines(spec.vehicle)) do

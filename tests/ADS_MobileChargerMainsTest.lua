@@ -1,5 +1,5 @@
 -- Built-in battery of the mobile charger and the mains cord it shares with the
--- air compressor: consumption, mains supply, plug requests, the power setting,
+-- air compressor: consumption, mains metering, plug requests, the power setting,
 -- network copies and saves.
 -- Run: python tests/run_tests.py ADS_MobileChargerMainsTest.lua
 local function near(actual, expected, tolerance, message)
@@ -30,9 +30,13 @@ worldToLocal = function(n, x, y, z) return x - n.x, y - n.y, z - n.z end
 setVisibility = function() end
 setMaterialSlotName = function() end
 
+local gameTimeMs
+ADS_RoomProbe = {gameTimeMs = function() return gameTimeMs end}
+g_time = 0
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_Electrical.lua")
+dofile("scripts/core/ADS_Electricity.lua")
 dofile("scripts/items/ADS_PowerOutlet.lua")
 dofile("scripts/items/ADS_MainsCord.lua")
 dofile("scripts/items/ADS_MobileCharger.lua")
@@ -40,6 +44,7 @@ ADS_Config.DEBUG = true
 math.random = function() return 0.5 end
 local C, Outlet, Charger, Cord = ADS_Config.ELECTRICAL, ADS_PowerOutlet, ADS_MobileCharger, ADS_MainsCord
 local SPEC, CORD_SPEC = "spec_ADS_TEST.adsMobileCharger", "spec_ADS_TEST.adsMainsCord"
+local OUTLET_FARM = 7
 assert(C.MOBILE_CHARGER_BATTERY_AH == 100 and ADS_Config.HAND_TOOLS.MAINS_CORD.CABLE_LENGTH_M == 8,
     "the label on the model says 8 m")
 
@@ -66,7 +71,7 @@ g_currentMission = {
 local function newOutlet(x, id, isClient)
     local outlet = {rootNode = node(x), isServer = not isClient, adsPowerOutlet = {node = node(x), dirtyFlag = 1}, id = id,
         getIsSynchronized = function() return true end, raiseDirtyFlags = function() end,
-        getUniqueId = function() return id end}
+        getUniqueId = function() return id end, getOwnerFarmId = function() return OUTLET_FARM end}
     Outlet.outlets[outlet] = true
     return outlet
 end
@@ -90,6 +95,10 @@ end
 -- ----------------------------------------------------------
 local charger, outlet = newCharger(0), newOutlet(6, "outlet-a")
 local spec = charger[SPEC]
+local function meteredKWh(farmId)
+    local reading = ADS_Electricity.getReadings()[farmId or OUTLET_FARM]
+    return reading and reading.kWh or 0
+end
 local function tractor(soc, cranking, source)
     return {isServer = true, getIsMotorStarted = function() return false end,
         getMotor = function() return {maxRpm = 2000, getLastModulatedMotorRpm = function() return 2000 end} end,
@@ -132,9 +141,10 @@ assert(crankAh > 0.02 and crankAh <= C.MOBILE_CHARGER_CRANK_CURRENT_A / 3600 + 1
 local part = {isServer = true}
 local loose = {soc = 0.1, health = 1}
 ADS_Canisters = {GRADE_BY_DESIGN_CONFIG = {}}
-ADS_ConsumablePack = {isPack = function(object) return object == part end, getBatteryChargingState = function() return loose end,
+local pack = {isPack = function(object) return object == part end, getBatteryChargingState = function() return loose end,
     getSelection = function() return 1 end, getChargerSource = function() return charger end,
     setBatteryChargeServer = function(_, soc) loose.soc = soc return true end}
+ADS_ConsumablePack = pack
 g_currentMission.missionInfo.timeScale = 3600
 spec.chargeAh = 50
 ADS_Electrical.chargeLooseBatteryServer(part, 0.5)
@@ -179,6 +189,7 @@ C.MOBILE_CHARGER_BATTERY_AH = 200
 assert(Charger.getAvailableAh(charger) == 40)
 C.MOBILE_CHARGER_BATTERY_AH = 100
 spec.chargeAh = 0
+assert(next(ADS_Electricity.getReadings()) == nil, "battery-powered, disabled and service vehicle charging use no mains energy")
 
 -- ----------------------------------------------------------
 --                    PLUG
@@ -212,16 +223,54 @@ local kwPerAmp = C.MOBILE_CHARGER_SOURCE_VOLTAGE_V / (1000 * C.MOBILE_CHARGER_MA
 near(Outlet.getLoadKW(outlet), 30 * kwPerAmp, 1e-9, "internal battery only")
 
 -- On mains: full output from an empty battery, which recharges in mission time.
-assert(ADS_Electrical.hasExternalStartPower(dead) and gained(solve(tractor(0.05), 50, 10000), 0.05) > 5)
+assert(ADS_Electrical.hasExternalStartPower(dead))
+state = solve(tractor(0.05), 50, 10000)
+given = gained(state, 0.05)
+assert(given > 5)
+near(meteredKWh(), (given + state.iLoads * 0.05 / 3600) * kwPerAmp, 1e-9, "mains covers the real output Ah")
 assert(spec.chargeAh == 0, "the mains carries the output")
+local beforeRecharge = meteredKWh()
 g_currentMission.missionInfo.timeScale = 3600
 Cord.update(249)
 assert(spec.chargeAh == 0)
 Cord.update(751)
 near(spec.chargeAh, C.MOBILE_CHARGER_MAINS_CURRENT_A, 1e-9, "one hour of recharging")
+near(meteredKWh() - beforeRecharge, C.MOBILE_CHARGER_MAINS_CURRENT_A * kwPerAmp, 1e-9, "internal battery input")
 for _ = 1, 4 do Cord.update(1000) end
 assert(spec.chargeAh == 100)
+near(meteredKWh() - beforeRecharge, 100 * kwPerAmp, 1e-9, "internal input stops at full capacity")
+local fullKWh = meteredKWh()
+Cord.update(1000)
 near(Outlet.getLoadKW(outlet), 0, 1e-9, "plugged in, charged and idle")
+assert(meteredKWh() == fullKWh, "full charge and load queries meter nothing")
+do
+    local start = meteredKWh()
+    -- Starter demand uses the real interval even at accelerated game time.
+    local full = solve(tractor(1, true), 1000, 10000)
+    local starterAh = math.min(full.iLoads, C.MOBILE_CHARGER_CRANK_CURRENT_A) / 3600
+    assert(starterAh > 0)
+    near(meteredKWh() - start, starterAh * kwPerAmp, 1e-9, "starter support for one real second")
+
+    start = meteredKWh()
+    local nearlyFull = solve(tractor(0.998), 1000, 10000)
+    assert(nearlyFull.batterySoc == 1)
+    near(meteredKWh() - start, (gained(nearlyFull, 0.998) + nearlyFull.iLoads / 3600) * kwPerAmp,
+        1e-9, "external battery input stops at full capacity")
+
+    ADS_ConsumablePack, loose.soc = pack, 0.998
+    start = meteredKWh()
+    assert(ADS_Electrical.chargeLooseBatteryServer(part, 100) and loose.soc == 1)
+    near(meteredKWh() - start, 0.002 * 100 * kwPerAmp, 1e-9, "loose battery input stops at full capacity")
+
+    loose.soc = 0.998
+    local setBatteryChargeServer = pack.setBatteryChargeServer
+    pack.setBatteryChargeServer = function() return false end
+    start = meteredKWh()
+    assert(not ADS_Electrical.chargeLooseBatteryServer(part, 100) and loose.soc == 0.998 and meteredKWh() == start,
+        "no energy is metered if the loose battery charge is not applied")
+    pack.setBatteryChargeServer = setBatteryChargeServer
+    ADS_ConsumablePack = nil
+end
 do
     local target = tractor(0.05)
     local lead = {connectedVehicleA = target}
@@ -252,7 +301,6 @@ do
     near(Outlet.getLoadKW(outlet), 0, 1e-9, "stale clamp reference")
     charger.spec_handToolHolders = nil
 end
-
 -- Client copy: initial state with late objects, then changes.
 local byId = {}
 local function write(stream, value) stream[#stream + 1] = value return value end
@@ -310,6 +358,40 @@ assert(Cord.request(charger, "unplug") and outlet.adsPowerOutlet.appliance == ni
 sync()
 assert(Cord.getOutlet(copy) == nil and outletCopy.adsPowerOutlet.appliance == nil and not Cord.getIsOut(copy))
 
+-- The simulated clock can jump between checks. Reading or removing the plug
+-- finishes the elapsed interval even if the regular cord update has not run.
+do
+    local before = meteredKWh()
+    gameTimeMs = 3600000
+    g_currentMission.missionInfo.timeScale = 1
+    spec.chargeAh = 0
+    player.rootNode.x = 1
+    assert(Cord.request(charger, "take"))
+    player.rootNode.x = 6
+    assert(Cord.request(charger, "plug", outlet))
+
+    local chargingA = C.MOBILE_CHARGER_MAINS_CURRENT_A
+    gameTimeMs = gameTimeMs + 1800000
+    Cord.update(1000)
+    near(spec.chargeAh, chargingA * 0.5, 1e-9, "the periodic recharge follows the game clock jump")
+
+    gameTimeMs = gameTimeMs + 900000
+    local firstRead = meteredKWh()
+    near(firstRead - before, chargingA * 0.75 * kwPerAmp, 1e-9, "the meter settles the partial interval")
+    assert(meteredKWh() == firstRead, "repeated reads at the same time count once")
+
+    gameTimeMs = gameTimeMs + 360000
+    assert(Cord.request(charger, "unplug", outlet))
+    near(spec.chargeAh, chargingA * 0.85, 1e-9, "unplugging settles the remaining charge")
+    near(meteredKWh() - firstRead, chargingA * 0.1 * kwPerAmp, 1e-9, "the final interval belongs to the old outlet")
+
+    local lastRead = meteredKWh()
+    gameTimeMs = gameTimeMs + 3600000
+    Cord.update(1000)
+    assert(meteredKWh() == lastRead, "the meter stops after unplugging")
+    gameTimeMs = nil
+end
+
 -- The server takes the player from the connection.
 Class = function(class) return {__index = class} end
 Event = {new = function(mt) return setmetatable({}, mt) end}
@@ -342,6 +424,226 @@ local function plugIn(target)
     player.rootNode.x = 6
     assert(Cord.request(charger, "plug", target or outlet))
 end
+
+-- Finish the output interval before changing supply. The vehicle timestamp
+-- and the loose battery's hand tool timer each prevent replay at the next tick.
+do
+    local target = tractor(0.05)
+    local targetSpec = target.spec_AdvancedDamageSystem
+    target.updateBatteryChargingModel = ADS_Electrical.updateBatteryChargingModel
+    targetSpec._electricalSettledUntil = g_currentMission.time
+    local lead = {isMobileChargerCables = true, connectedVehicleA = target}
+    local tool = {["spec_ADS_TEST.adsHandTools"] = lead}
+    charger.spec_handToolHolders = {handToolHolders = {{getSpawnedHandTool = function() return tool end}}}
+    g_currentMission.missionInfo.timeScale = 360
+    spec.chargeAh = 100
+
+    local before = meteredKWh()
+    g_currentMission.time = g_currentMission.time + 1000
+    plugIn()
+    local outputAh = gained(targetSpec, 0.05) + targetSpec.iLoads / 3600
+    assert(outputAh > 0)
+    near(spec.chargeAh, 100 - outputAh, 1e-9, "plugging in finishes output from the built-in battery")
+    assert(meteredKWh() == before, "the meter starts when the grid takes over")
+
+    local priorSoc = targetSpec.batterySoc
+    g_currentMission.time = g_currentMission.time + 1000
+    local firstRead = meteredKWh()
+    outputAh = gained(targetSpec, priorSoc) + targetSpec.iLoads / 3600
+    assert(outputAh > 0)
+    near(firstRead - before, outputAh * kwPerAmp, 1e-9, "the reading includes pending vehicle output")
+    ADS_Electrical.updateBatteryChargingModel(target, 1000)
+    assert(meteredKWh() == firstRead, "the next electrical tick does not replay the settled interval")
+
+    priorSoc = targetSpec.batterySoc
+    g_currentMission.time = g_currentMission.time + 1000
+    local oldOwner, nextFarm = outlet.getOwnerFarmId, OUTLET_FARM + 1
+    outlet.getOwnerFarmId = function() return nextFarm end
+    ADS_Electricity.ownerChanged(outlet)
+    outputAh = gained(targetSpec, priorSoc) + targetSpec.iLoads / 3600
+    assert(outputAh > 0)
+    near(meteredKWh() - firstRead, outputAh * kwPerAmp, 1e-9, "an ownership change settles output for the old owner")
+    assert(meteredKWh(nextFarm) == 0)
+
+    priorSoc = targetSpec.batterySoc
+    g_currentMission.time = g_currentMission.time + 1000
+    assert(Cord.request(charger, "unplug", outlet))
+    outputAh = gained(targetSpec, priorSoc) + targetSpec.iLoads / 3600
+    assert(outputAh > 0)
+    near(meteredKWh(nextFarm), outputAh * kwPerAmp, 1e-9, "unplugging finishes grid-fed vehicle output for the new owner")
+    outlet.getOwnerFarmId = oldOwner
+
+    targetSpec.externalPowerConnection.object = {}
+    local settledAt = targetSpec._electricalSettledUntil
+    g_currentMission.time = g_currentMission.time + 1000
+    Charger.flushOutput(charger)
+    assert(targetSpec._electricalSettledUntil == settledAt, "a stale clamp reference cannot settle a different source")
+
+    ADS_ConsumablePack, loose.soc, lead.connectedVehicleA = pack, 0.1, part
+    plugIn()
+    before = meteredKWh()
+    lead.looseBatteryChargeMs = 500
+    assert(Cord.request(charger, "unplug", outlet))
+    assert(lead.looseBatteryChargeMs == 0 and loose.soc > 0.1)
+    near(meteredKWh() - before, (loose.soc - 0.1) * 100 * kwPerAmp, 1e-9, "unplugging settles the loose battery's pending output")
+    Charger.flushOutput(charger)
+    assert(lead.looseBatteryChargeMs == 0, "the loose battery interval is consumed once")
+    plugIn()
+    before = meteredKWh()
+    local initial = loose.soc
+    pack.setChargerSource = function(_, source) assert(source == nil and lead.looseBatteryChargeMs == 0) end
+    lead.looseBatteryChargeMs = 300
+    assert(ADS_Electrical.clearMobileChargerConnection(part, charger))
+    assert(loose.soc > initial)
+    near(meteredKWh() - before, (loose.soc - initial) * 100 * kwPerAmp, 1e-9, "removing the clamps settles pending output")
+    assert(Cord.request(charger, "unplug", outlet))
+    ADS_ConsumablePack, charger.spec_handToolHolders = nil, nil
+end
+
+-- The DG7500 can start and stop between cord checks without moving the plug.
+do
+    local generator = {isServer = true, rootNode = node(6), getNextDirtyFlag = function() return 1 end,
+        getLastSpeed = function() return 0 end, getIsSynchronized = function() return true end}
+    local socket = Outlet.mountOnGenerator(generator, 1, generator.rootNode, nil, "")
+    Outlet.onFinalizePlacement(socket)
+    local before, scale = meteredKWh(), 120
+    local oldScale = g_currentMission.missionInfo.timeScale
+    g_currentMission.missionInfo.timeScale, gameTimeMs, spec.chargeAh = scale, 0, 50
+    plugIn(socket)
+    local lead = {isMobileChargerCables = true, connectedVehicleA = part}
+    local tool = {["spec_ADS_TEST.adsHandTools"] = lead}
+    charger.spec_handToolHolders = {handToolHolders = {{getSpawnedHandTool = function() return tool end}}}
+    ADS_ConsumablePack, loose.soc = pack, 0.1
+
+    gameTimeMs, lead.looseBatteryChargeMs = 50 * scale, 50
+    Cord.update(50)
+    Outlet.setPowered(socket, true)
+    local initial = spec.chargeAh
+    assert(loose.soc > 0.1 and lead.looseBatteryChargeMs == 0)
+    near(50 - initial, (loose.soc - 0.1) * 100, 1e-9, "before startup the clamps draw from the MC-60")
+    local perMs = C.MOBILE_CHARGER_MAINS_CURRENT_A * scale / 3600000
+    gameTimeMs = 250 * scale
+    Cord.update(200)
+    near(spec.chargeAh, initial + 200 * perMs, 1e-9, "no recharge during startup")
+    local priorSoc = loose.soc
+    gameTimeMs, lead.looseBatteryChargeMs = 350 * scale, 300
+    Cord.update(100)
+    Outlet.setPowered(socket, false)
+    assert(loose.soc > priorSoc and lead.looseBatteryChargeMs == 0)
+    near(spec.chargeAh, initial + 300 * perMs, 1e-9, "the generator covers both loads through shutdown")
+    gameTimeMs = 500 * scale
+    Cord.update(150)
+    near(spec.chargeAh, initial + 300 * perMs, 1e-9, "no recharge after shutdown")
+    assert(meteredKWh() == before and Cord.getOutlet(charger) == socket)
+    Outlet.onDelete(socket)
+    ADS_ConsumablePack, charger.spec_handToolHolders = nil, nil
+    g_currentMission.missionInfo.timeScale, gameTimeMs = oldScale, nil
+end
+
+-- Sleep advances the calendar independently of the real-time tool timers.
+-- Battery energy belongs to the hours when charge was actually delivered.
+dofile("scripts/events/ADS_SettingsSyncEvent.lua")
+local applySettings = ADS_SettingsSyncEvent.applyConfigValues
+g_server = {}
+do
+    local HOUR_MS, DAY_MS = 3600000, 86400000
+    local tariff = ADS_Config.ELECTRICITY
+    local function reading()
+        return ADS_Electricity.getReadings()[OUTLET_FARM]
+    end
+    local before = reading()
+    gameTimeMs = DAY_MS + 20.5 * HOUR_MS
+    spec.chargeAh = C.MOBILE_CHARGER_BATTERY_AH - 0.25 * C.MOBILE_CHARGER_MAINS_CURRENT_A
+    plugIn()
+    gameTimeMs = 2 * DAY_MS + 8 * HOUR_MS
+    local after = reading()
+    assert(spec.chargeAh == C.MOBILE_CHARGER_BATTERY_AH)
+    near(after.dayKWh - before.dayKWh, 0.25 * C.MOBILE_CHARGER_MAINS_CURRENT_A * kwPerAmp, 1e-9,
+        "the built-in battery fills before the evening boundary")
+    near(after.nightKWh - before.nightKWh, 0, 1e-9, "a full charger has no overnight draw")
+    assert(Cord.request(charger, "unplug", outlet))
+
+    local lead = {isMobileChargerCables = true}
+    local tool = {["spec_ADS_TEST.adsHandTools"] = lead}
+    charger.spec_handToolHolders = {handToolHolders = {{getSpawnedHandTool = function() return tool end}}}
+    local connectedSource
+    pack.getChargerSource = function() return connectedSource end
+    pack.setChargerSource = function(_, source) connectedSource = source end
+    ADS_ConsumablePack, loose.soc = pack, 0.99
+    before = reading()
+    gameTimeMs = 2 * DAY_MS + 20.75 * HOUR_MS
+    plugIn()
+    assert(ADS_Electrical.establishMobileChargerConnection(part, charger))
+    lead.connectedVehicleA = part
+    local initialCurrent = ADS_Electrical.getMobileChargerOutputA(part, charger)
+    gameTimeMs = 3 * DAY_MS + 8 * HOUR_MS
+    after = reading()
+    assert(loose.soc == 1 and lead.looseBatteryChargeMs == 0)
+    local day = 0.25 * initialCurrent * kwPerAmp
+    local night = (1 - 0.25 * initialCurrent) * kwPerAmp
+    near(after.dayKWh - before.dayKWh, day, 1e-9, "loose battery receives only 15 minutes of day energy")
+    near(after.nightKWh - before.nightKWh, night, 1e-9, "loose battery fills before the next day tariff")
+    near(after.cost - before.cost, day * tariff.DAY_PRICE + night * tariff.NIGHT_PRICE, 1e-9,
+        "loose battery energy uses both prices")
+    assert(ADS_Electrical.clearMobileChargerConnection(part, charger))
+    lead.connectedVehicleA = nil
+    assert(Cord.request(charger, "unplug", outlet))
+
+    ADS_ConsumablePack = nil
+    local initialSoc = 0.999
+    local target = tractor(initialSoc)
+    local targetSpec = target.spec_AdvancedDamageSystem
+    targetSpec.externalPowerConnection = nil
+    target.updateBatteryChargingModel = ADS_Electrical.updateBatteryChargingModel
+    before = reading()
+    gameTimeMs = 3 * DAY_MS + 20.75 * HOUR_MS
+    plugIn()
+    assert(ADS_Electrical.establishMobileChargerConnection(target, charger))
+    lead.connectedVehicleA = target
+    gameTimeMs = 4 * DAY_MS + 8 * HOUR_MS
+    g_currentMission.time = g_currentMission.time + 1000
+    after = reading()
+    assert(targetSpec.batterySoc == 1)
+    local supportKWh = targetSpec.iLoads / 3600 * kwPerAmp
+    local dayFraction = 1.25 / 11.25
+    local batteryKWh = (1 - initialSoc) * targetSpec.debugData.battery.capacityEffectiveAh * kwPerAmp
+    near(after.dayKWh - before.dayKWh, batteryKWh + supportKWh * dayFraction, 1e-9,
+        "the installed battery fills at the day tariff and bus demand continues")
+    near(after.nightKWh - before.nightKWh, supportKWh * (1 - dayFraction), 1e-9,
+        "only bus demand remains after the evening boundary")
+    assert(reading().kWh == after.kWh)
+    assert(ADS_Electrical.clearMobileChargerConnection(target, charger))
+    lead.connectedVehicleA = nil
+    assert(Cord.request(charger, "unplug", outlet))
+
+    -- A capacity edit immediately after sleep must settle the battery at its
+    -- old size even when no player looked at the meter during the interval.
+    initialSoc = 0.98
+    target = tractor(initialSoc)
+    targetSpec = target.spec_AdvancedDamageSystem
+    targetSpec.externalPowerConnection = nil
+    target.updateBatteryChargingModel = ADS_Electrical.updateBatteryChargingModel
+    before = reading()
+    plugIn()
+    assert(ADS_Electrical.establishMobileChargerConnection(target, charger))
+    lead.connectedVehicleA = target
+    gameTimeMs = gameTimeMs + 4 * HOUR_MS
+    g_currentMission.time = g_currentMission.time + 1000
+    local oldFactor = C.BATTERY_USABLE_CAPACITY_FACTOR
+    assert(applySettings({batteryUsableCapacityFactor = oldFactor * 2}))
+    assert(targetSpec.batterySoc == 1, "the pending interval finishes at the settings edge")
+    local oldCapacity = targetSpec.debugData.battery.capacityEffectiveAh
+    ADS_Electrical.rescaleBatteryChargeFromSoc(target)
+    near(targetSpec.batteryChargeAh, 2 * oldCapacity, 1e-9, "resizing preserves the settled state of charge")
+    near(reading().kWh - before.kWh, ((1 - initialSoc) * oldCapacity + targetSpec.iLoads / 3600) * kwPerAmp,
+        1e-9, "only the old battery's missing charge belongs on the bill")
+    assert(ADS_Electrical.clearMobileChargerConnection(target, charger))
+    lead.connectedVehicleA = nil
+    assert(Cord.request(charger, "unplug", outlet))
+    assert(applySettings({batteryUsableCapacityFactor = oldFactor}))
+    charger.spec_handToolHolders, gameTimeMs = nil, nil
+end
+
 local doomed = newOutlet(6, "doomed")
 plugIn(doomed)
 Outlet.onDelete(doomed)
@@ -361,10 +663,11 @@ player.left = nil
 -- Switching the power setting off stows the cord, so nothing recharges meanwhile.
 plugIn()
 spec.chargeAh = 10
-C.EQUIPMENT_NEEDS_POWER = false
+assert(applySettings({equipmentNeedsPower = false}))
+assert(Cord.getOutlet(charger) == nil and outlet.adsPowerOutlet.appliance == nil, "setting stows the cord immediately")
 Cord.update(1000)
 assert(Cord.getOutlet(charger) == nil and outlet.adsPowerOutlet.appliance == nil and spec.chargeAh == 10)
-C.EQUIPMENT_NEEDS_POWER = true
+assert(applySettings({equipmentNeedsPower = true}))
 assert(Charger.getAvailableAh(charger) == 10)
 
 -- The air compressor uses the same cord and has no battery.
@@ -410,6 +713,15 @@ g_currentMission.isMissionStarted = true
 g_currentMission.missionInfo.timeScale = 1
 Cord.update(250)
 assert(Cord.getOutlet(loaded) == outlet, "the plug is still in its outlet")
+assert(applySettings({equipmentNeedsPower = false}))
+local dirtyBeforeRestore = loaded.dirty
+Cord.onPostLoad(loaded, {xmlFile = xml, key = key})
+Cord.update(250)
+assert(loaded.dirty == dirtyBeforeRestore and Cord.getOutlet(loaded) == nil,
+    "a saved plug cannot occupy the socket or send a transient connection while outlets are disabled")
+assert(applySettings({equipmentNeedsPower = true}))
+Cord.update(250)
+assert(Cord.getOutlet(loaded) == nil, "a skipped saved connection stays stowed")
 local old = newCharger(0)
 Charger.onPostLoad(old, {xmlFile = {getValue = function(_, _, default) return default end}, key = key})
 assert(old[SPEC].chargeAh == 100, "older saves start with a full charger")

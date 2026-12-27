@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EM-100 ink. UV0 U identifies a segment/point or one page of atlas labels. -->
+<CustomShader version="5">
+    <Parameters>
+        <Parameter name="upperDigitsA" target="upperDigitsA" type="float4" group="base" defaultValue="0 0 0 0" minValue="0 0 0 0" maxValue="127 127 127 127"/>
+        <Parameter name="upperDigitsB" target="upperDigitsB" type="float4" group="base" defaultValue="79 127 102 91" minValue="0 0 0 0" maxValue="127 127 127 127"/>
+        <Parameter name="lowerDigitsA" target="lowerDigitsA" type="float4" group="base" defaultValue="0 0 6 91" minValue="0 0 0 0" maxValue="127 127 127 127"/>
+        <Parameter name="lowerDigitsB" target="lowerDigitsB" type="float4" group="base" defaultValue="127 102 125 7" minValue="0 0 0 0" maxValue="127 127 127 127"/>
+        <Parameter name="lcdState" target="lcdState" type="float4" group="base" defaultValue="0 1 1 1" minValue="0 0 0 0" maxValue="2 2 7 7"/>
+        <Parameter name="showEuro" target="showEuro" type="float" group="base" defaultValue="1" minValue="0" maxValue="1"/>
+    </Parameters>
+    <UvUsages>
+        <UvUsage textureName="baseMap" uvType="uv0" uvScale="1.0"/>
+    </UvUsages>
+    <LodLevel startDistance="0">
+        <CodeInjections>
+            <CodeInjection position="OBJECT_PARAMETERS"><![CDATA[
+    float4 upperDigitsA;
+    float4 upperDigitsB;
+    float4 lowerDigitsA;
+    float4 lowerDigitsB;
+    float4 lcdState;
+    float showEuro;
+]]></CodeInjection>
+            <CodeInjection position="LIB_FUNCTION"><![CDATA[
+#include "$data/shaders/sharedFunctions.gsl"
+]]></CodeInjection>
+            <CodeInjection position="LIB_FUNCTION_VS"><![CDATA[
+#include "$data/shaders/sharedFunctions_vs.gsl"
+
+float3 getEm100LcdPosition(VS_INPUT In, ObjectParameters& object) {
+    float u = convertDefaultTexCoords(In, object, In.texCoords0.xy).x;
+    float2 position = In.position.xy;
+    bool visible = false;
+    if (u < 0.5) {
+        float column = floor(u * 512.0);
+        bool inactiveInk = column >= 128.0;
+        float slot = inactiveInk ? column - 128.0 : column;
+        bool upper = slot < 64.0;
+        slot = upper ? slot : slot - 64.0;
+        float4 leftMasks = upper ? object.upperDigitsA : object.lowerDigitsA;
+        float4 rightMasks = upper ? object.upperDigitsB : object.lowerDigitsB;
+        float decimals = floor((upper ? object.lcdState.z : object.lcdState.w) + 0.5);
+        bool compact = leftMasks.x >= 0.5 || leftMasks.y >= 0.5;
+        float basePitch = 0.01045;
+        float pitch = compact ? basePitch : 0.0139;
+        if (slot < 56.0) {
+            float digit = floor(slot / 7.0);
+            float bit = slot - digit * 7.0;
+            float4 digitMasks = digit < 4.0 ? leftMasks : rightMasks;
+            float lane = digit < 4.0 ? digit : digit - 4.0;
+            float mask = lane < 1.0 ? digitMasks.x : (lane < 2.0 ? digitMasks.y : (lane < 3.0 ? digitMasks.z : digitMasks.w));
+            float segmentBit = floor(floor(mask + 0.5) / exp2(bit));
+            segmentBit -= 2.0 * floor(segmentBit * 0.5);
+            visible = mask > 0.5 && (inactiveInk ? segmentBit < 0.5 : segmentBit > 0.5);
+
+            float fromRight = 7.0 - digit;
+            float baseCenter = 0.042 - fromRight * basePitch;
+            float digitCenter = 0.042 - fromRight * pitch;
+            if (fromRight >= decimals && decimals > 0.0) {
+                digitCenter -= 0.0046;
+            }
+            position.x = digitCenter + (position.x - baseCenter) * (compact ? 0.76 : 1.0);
+        } else {
+            float decimalPosition = slot - 55.0;
+            visible = !inactiveInk && decimalPosition == decimals;
+            position.x -= (pitch - basePitch) * (decimalPosition - 0.5);
+        }
+    } else {
+        float atlasGroup = floor((u - 0.5) * 16.0);
+        float page = floor(object.lcdState.x + 0.5);
+        float tariff = floor(object.lcdState.y + 0.5);
+        visible = atlasGroup == page || atlasGroup == 3.0 || (tariff > 0.0 && atlasGroup == tariff + 3.0);
+        // The lower right quad on the COST page is the printed euro sign.
+        if (atlasGroup == 2.0 && position.x > 0.0 && position.y < 0.079 && object.showEuro < 0.5) {
+            visible = false;
+        }
+    }
+    return float3(visible ? position : float2(0.0, 0.079), In.position.z);
+}
+]]></CodeInjection>
+            <CodeInjection position="GET_POSITION_VS"><![CDATA[
+    return getEm100LcdPosition(In, object);
+]]></CodeInjection>
+            <CodeInjection position="GET_PREV_POSITION_VS"><![CDATA[
+    return getEm100LcdPosition(In, object);
+]]></CodeInjection>
+        </CodeInjections>
+    </LodLevel>
+</CustomShader>

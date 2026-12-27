@@ -131,7 +131,7 @@ local ROW_ICONS = {
     ptoLubrication = "consumables/ptoLubrication.dds",
     implementJointLubrication = "consumables/implementJointLubrication.dds",
     implementBearingLubrication = "consumables/implementBearingLubrication.dds",
-    implementChainLubrication = "consumables/workUnitLubrication.dds",
+    implementChainLubrication = "consumables/chainOil.dds",
     implementFasteners = "components/implementFrame.dds"
 }
 
@@ -334,7 +334,7 @@ local function getFluidVolumeText(vehicle, fluidKey)
 end
 
 local function getConsumableTierBadge(consumables, consumableKey)
-    if consumables == nil or consumableKey == nil then
+    if consumables == nil or consumableKey == nil or consumableKey == "implementChainLubrication" then
         return nil
     end
     local state = consumables[consumableKey]

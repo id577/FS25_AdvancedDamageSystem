@@ -988,7 +988,7 @@ equal(#manualLogs, 3, "partial work logs before abort")
 ptState.level = 0.40
 local dealer = AdvancedDamageSystem.WORKSHOP.DEALER
 
--- Mechanical seed-meter drives retain grease servicing but no blower target.
+-- Mechanical seed-meter drives use chain oil and have no blower target.
 do
     local C, F = ADS_Consumables, ADS_Factors
     local spec = seeder.spec_AdvancedDamageSystemImplement
@@ -999,8 +999,19 @@ do
     operating.operatingMode, operating.hasWorkContact, operating.speedRatio = "WORK_CONTACT", true, 1
     operating.sowingAreaActive = true
     C.updateImplementLubricationPoints(seeder, 3600000, {weather = WeatherType.SUN})
-    near(chain.level, 0.904, "one hour at rated speed with premium grease")
-    check(ADS_ServicePoints.getLubricationPointOffset(seeder, chainKey) ~= nil, "chain grease point")
+    near(chain.level, 0.904, "one hour at rated speed with chain oil")
+    equal(C.getGreaseTier(seeder, chainKey), nil, "oil has no cartridge grade")
+    equal(C.getGreaseShares(seeder, {chainKey}), nil, "oil has no grease blend")
+    local grease = ADS_Config.CONSUMABLES.GREASE_TYPES.PREMIUM
+    local speed, water = grease.SPEED, grease.WATER
+    grease.SPEED, grease.WATER = 3, 0
+    C.updateImplementLubricationPoints(seeder, 3600000, {weather = WeatherType.RAIN})
+    near(chain.level, 0.904 - 0.096 * 1.27, "metering oil washout ignores cartridge settings")
+    grease.SPEED, grease.WATER = speed, water
+    local afterRain = chain.level
+    C.updateImplementLubricationPoints(seeder, 0, {inactive = true, parkedMonths = 1, weather = WeatherType.RAIN})
+    near(chain.level, afterRain - 0.12 * 2.8, "parked chain oil loss uses elapsed months")
+    check(ADS_ServicePoints.getLubricationPointOffset(seeder, chainKey) ~= nil, "chain oil point")
     equal(ADS_ServicePoints.getBlowOutZones(seeder), nil, "drill has no blow-out zone")
     equal(ADS_ServicePoints.getInspectionPointOffset(seeder, oldKey), nil, "retired inspection point")
     equal(ADS_Maintenance.getProcedureTypeHandler("cleanSeedMeter"), nil, "retired workshop procedure")
@@ -1077,9 +1088,14 @@ do
     local oldPath = "seed.consumables." .. oldKey .. "#level"
     equal(saved.data[oldPath], nil, "retired reading is not saved")
     saved.data[oldPath] = 0.2
+    local chainPath = "seed.consumables." .. chainKey
+    equal(saved.data[chainPath .. "#greasePremium"], nil, "oil saves no cartridge shares")
+    saved.data[chainPath .. "#greaseOriginal"] = 1
     C.loadImplementState(seeder, saved, "seed")
+    equal(chain.greaseShares, nil, "legacy grease shares are ignored")
+    equal(chain.tier, nil, "legacy oil retains no tier")
     equal(spec.consumables[oldKey], nil, "legacy reading is ignored")
-    near(chain.level, 0.7, "chain grease still loads")
+    near(chain.level, 0.7, "chain oil level still loads")
     local snapshot = "2|2||||" .. ADS_Utils.encodeDelimitedString(oldKey .. ".level|0.2;" .. chainKey .. ".level|0.7") .. "|"
     saved.data["seed#lastInspectionSnapshot"] = ADS_Utils.encodeDelimitedString(snapshot)
     saved.data["seed.maintenanceLog.entry(0)#isManualService"] = true
@@ -1112,13 +1128,14 @@ do
         "initial stream contains only grease and fasteners")
     C.readImplementStream(peer, stream)
     equal(stream.index, #stream, "seed stream symmetry")
-    near(C.getConsumableState(peer, chainKey).level, 0.7, "peer receives chain grease")
+    near(C.getConsumableState(peer, chainKey).level, 0.7, "peer receives chain oil level")
+    equal(C.getConsumableState(peer, chainKey).greaseShares, nil, "reserved stream slots do not recreate a blend")
     chain.level = 0.3
     local update = makeStream()
     seeder:onWriteUpdateStream(update, s2cConn, spec.adsDirtyFlag_consumables)
     peer:onReadUpdateStream(update, 0, c2sConn)
     equal(update.index, #update, "seed update stream symmetry")
-    near(C.getConsumableState(peer, chainKey).level, 0.3, "peer receives later chain grease changes")
+    near(C.getConsumableState(peer, chainKey).level, 0.3, "peer receives later chain oil changes")
     equal(C.getConsumableState(peer, oldKey), nil, "legacy reading is not replicated")
 end
 
@@ -1199,6 +1216,71 @@ for _, r in ipairs(refusalReasons) do
     end
 end
 check(foundFastenersRefusal, "AI worker getRefusalReasons flags critically loose implementFasteners")
+
+-- A mechanical drill needs both grease (grams) and chain oil (millilitres).
+do
+    local C, M, worker = ADS_Consumables, ADS_Maintenance, ADS_AIWorker
+    local chainKey, jointKey = "implementChainLubrication", "implementJointLubrication"
+    local spec = seeder.spec_AdvancedDamageSystemImplement
+    local chain, joint = C.getConsumableState(seeder, chainKey), C.getConsumableState(seeder, jointKey)
+    local originalAttached, originalProperty = aiTractor.getAttachedImplements, seeder.propertyState
+    aiTractor.getAttachedImplements = function() return {{object = seeder}} end
+    joint.level, C.getConsumableState(seeder, "implementBearingLubrication").level = 1, 1
+    chain.level = 0
+    local fullPrice = C.getChainOilCapacityMl(seeder) * M.getChainOilPricePerMl()
+    local dirty, entries = seeder.dirtyCount, #spec.maintenanceLog
+    local result = worker.serviceVehicle(aiTractor)
+    check(result.changed and not result.missingMoney, "worker oils the dry drill chain")
+    near(chain.level, 1, "chain filled")
+    near(result.price, fullPrice, "worker prices chain oil by volume")
+    near(moneyBeforeAI - farmMoney, fullPrice, "farm charged for one full chain")
+    equal(#worker.getRefusalReasons(aiTractor), 0, "oiled drill no longer prevents work")
+    equal(seeder.dirtyCount, dirty + 2, "one maintenance update and one consumables update")
+    equal(seeder.lastRaisedFlag, spec.adsDirtyFlag_consumables, "oil change uses the consumables flag")
+    equal(#spec.maintenanceLog, entries + 1, "worker logs chain oil")
+    local entry = spec.maintenanceLog[entries + 1]
+    equal(entry.location, M.WORKER_SERVICE_LOG_LOCATION, "chain oil recorded as worker service")
+    equal(entry.targetId, chainKey, "chain log target")
+    near(entry.price, fullPrice, "chain log price")
+
+    chain.level, farmMoney = 0.75, fullPrice * 0.25 - 0.01
+    result = worker.serviceVehicle(aiTractor)
+    check(not result.changed and result.missingMoney, "unaffordable top-up remains pending")
+    near(chain.level, 0.75, "no oil on insufficient funds")
+    near(farmMoney, fullPrice * 0.25 - 0.01, "no payment on insufficient funds")
+    equal(seeder.dirtyCount, dirty + 2, "no update for skipped service")
+    farmMoney = fullPrice * 0.25 + 0.01
+    local job = {vehicleParameter = {getVehicle = function() return aiTractor end}}
+    worker.onJobStartWork(job)
+    equal(aiTractor.spec_AdvancedDamageSystem.aiWorkerShift.refused, false, "affordable chain top-up allows job start")
+    near(chain.level, 1, "worker adds the missing quarter")
+    near(farmMoney, 0.01, "only the missing quarter is billed")
+    near(entry.price, fullPrice * 1.25, "same-day oil charges accumulate")
+
+    seeder.propertyState, chain.level, farmMoney = 4, 0, -1
+    result = worker.serviceVehicle(aiTractor)
+    check(result.changed and not result.missingMoney and result.price == 0, "contract chain is oiled free")
+    near(chain.level, 1, "contract chain filled")
+    near(farmMoney, -1, "contract oil is free even when the farm is in debt")
+    seeder.propertyState, chain.level, joint.level, farmMoney = originalProperty, 0.5, 0.5, moneyBeforeAI
+    local greasePrice = C.getLubricationPointGrams(seeder, jointKey)
+        * M.getGreasePricePerGram(C.getRecommendedGreaseType(jointKey, seeder))
+    result = worker.serviceVehicle(aiTractor)
+    near(chain.level, 1, "mixed service oils chain")
+    near(joint.level, 1, "mixed service greases joint")
+    near(moneyBeforeAI - farmMoney, (fullPrice + greasePrice) * 0.5, "mixed service uses both unit prices")
+
+    -- If the point accepts less than requested, bill only the accepted volume.
+    local addOil, previousPrice = C.addChainOil, entry.price
+    C.addChainOil = function(target, ml) return addOil(target, ml / 2) end
+    chain.level = 0
+    result = worker.serviceVehicle(aiTractor)
+    C.addChainOil = addOil
+    near(chain.level, 0.5, "limited dose reaches the point")
+    near(result.price, fullPrice * 0.5, "only the accepted volume is charged")
+    near(entry.price - previousPrice, result.price, "log uses the actual dose")
+    aiTractor.getAttachedImplements, farmMoney = originalAttached, moneyBeforeAI
+end
 
 -- Tutorial check: client-safe and fires when attached implement has loose fasteners.
 local tutNotifs = {}

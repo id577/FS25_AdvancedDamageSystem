@@ -570,7 +570,7 @@ equal(#standaloneDialog.logData, 2, "old standalone entries with repeated ids ne
 -- fields written, including pending replacement and remaining material cost.
 local tokens, cursor
 local function resetStream() tokens, cursor = {}, 1 end
-for _, kind in ipairs({"Bool", "Float32", "UInt8"}) do
+for _, kind in ipairs({"Bool", "Float32", "UInt8", "UIntN"}) do
     _G["streamWrite" .. kind] = function(_, value)
         tokens[#tokens + 1] = {kind, value}
         return value
@@ -609,6 +609,78 @@ ADS_Consumables.saveState(replacementVehicle, savedConsumables, "vehicle.ads")
 ADS_Consumables.loadState(restoredVehicle, savedConsumables, "vehicle.ads")
 equal(restoredVehicle.spec_AdvancedDamageSystem.consumables.motorOil.manualReplacementPending, true,
     "pending drain survives save/load")
+
+-- A small final top-up followed by continuous overflow still consumes and
+-- spills material. Only changed readings and actual service reach peers.
+do
+    dofile("scripts/items/ADS_DrumBung.lua")
+    dofile("scripts/items/ADS_OilGunHandTool.lua")
+    local barrels, tool = ADS_OilBarrels, ADS_OilGunHandTool
+    local target, source = vehicle(), supply(200, 100)
+    target.rootNode = 2
+    source[barrels.DISPENSER_SPEC] = {fillUnitIndex = 1, drum = {present = true}}
+    gun.spec_tethered.attachedHolder.parent = source
+    local state = target.spec_AdvancedDamageSystem
+    state.consumables.motorOil.level = 1.249
+    ADS_Consumables.initializeSyncState(target)
+    local gunFlags, vehicleFlags, warnings, spilled = 0, 0, 0, 0
+    gun.raiseDirtyFlags = function() gunFlags = gunFlags + 1 end
+    target.raiseDirtyFlags = function() vehicleFlags = vehicleFlags + 1 end
+    local drain = ADS_FieldDrain
+    ADS_FieldDrain = {addOverflowSpillServer = function(_, _, amount) spilled = spilled + amount end}
+    local function pump(steps)
+        for _ = 1, steps do barrels.updateGunPourServer(gun, 100) end
+    end
+    assert(barrels.startGunPourServer(player, gun, target))
+    gun[barrels.GUN_SPEC].sendOverflowFeedback = function() warnings = warnings + 1 end
+    equal(gunFlags, 1, "start is replicated")
+    local before = #sent
+    pump(10)
+    equal(gunFlags, 2, "reaching the ceiling changes the display once")
+    equal(vehicleFlags, 1, "a final addition smaller than the sync threshold is flushed")
+    equal(#sent, before + 1, "the last partial fill reaches the service log")
+    pump(50)
+    equal(gunFlags, 2, "five seconds of overflow do not resend the gun state")
+    equal(vehicleFlags, 1, "overflow does not resend unchanged consumables")
+    equal(#sent, before + 1, "spills do not create service entries")
+    near(state.maintenanceLog[1].liters, 0.01, "only the accepted volume is logged")
+    near(source.liters, 91, "the drum continues to empty")
+    near(material.getCost(source), 182, "spilled oil still costs material")
+    near(spilled, 8.99, "excess oil reaches the spill handler")
+    equal(warnings, 1, "overflow warning is sent once")
+
+    resetStream()
+    tool.onWriteStream(gun, 1, clientConnection)
+    equal(#tokens, 0, "joining adds no initial stream fields")
+    pump(1)
+    equal(gunFlags, 3, "a new peer gets the unchanged reading")
+    local peer = {[barrels.GUN_SPEC] = {}, raiseActive = function() end}
+    tool.onWriteUpdateStream(gun, 1, clientConnection, 1)
+    tool.onReadUpdateStream(peer, 1, 0, serverConnection)
+    equal(cursor, #tokens + 1, "gun update is symmetric")
+    equal(peer[barrels.GUN_SPEC].isPouring, true, "the joining peer sees the pour")
+    near(peer[barrels.GUN_SPEC].pourLevel, 1.25, "the joining peer sees the ceiling")
+    pump(9)
+    equal(gunFlags, 3, "join refresh is one-shot")
+    for i = 1, 3 do
+        state.consumables.coolant.level = state.consumables.coolant.level - 0.002
+        pump(10)
+        equal(vehicleFlags, i == 3 and 2 or 1, "other changes accumulate against the last replication")
+    end
+    state.consumables.motorOil.level = 1.2
+    pump(1)
+    equal(gunFlags, 4, "flow back into the engine resumes live updates")
+    barrels.stopGunPourServer(gun)
+    equal(gunFlags, 5, "stop is replicated")
+    equal(vehicleFlags, 3, "stop flushes the partial batch")
+    near(state.maintenanceLog[1].liters, 0.16, "resumed fill updates the service log")
+    resetStream()
+    tool.onWriteUpdateStream(gun, 1, clientConnection, 1)
+    tool.onReadUpdateStream(peer, 1, 0, serverConnection)
+    equal(peer[barrels.GUN_SPEC].isPouring, false, "the joining peer sees the stop")
+    equal(cursor, #tokens + 1, "stop update is symmetric")
+    ADS_FieldDrain = drain
+end
 
 -- Receiving a batched update twice must replace the same entry, not add
 -- another charge. Open history views on host and client refresh as well.

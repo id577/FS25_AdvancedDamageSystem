@@ -95,3 +95,15 @@ with tempfile.TemporaryDirectory() as directory:
     entry = ET.parse(catalog).find(".//model[@variant='motor=3']")
     assert entry.find("point[@id='air/supply/marker']").get("anchor") == "root/external"
     assert {point.get("id") for point in entry} == ids
+
+    # A numeric saveId is distinct from an old index. Some configuration
+    # types have no unique ID, so a published scope can contain both.
+    stable = "design=1;motor=@2;wheel=@semi%3B%3D%25%20%26"
+    write_export(export, [(stable, [(OUTLET, "5")])])
+    run_import(export, catalog, "--apply")
+    assert ET.parse(catalog).find(f".//model[@variant='{stable}']/point").get("x") == "5.0"
+    assert "0 new, 1 unchanged, 0 conflicting" in run_import(export, catalog)
+    for invalid in ("wheel=@", "wheel=@foo%2", "wheel=@foo%zz", "wheel=@foo=2",
+                    "wheel=@foo;wheel=1", "wheel=@foo;motor=@bar", "wheel=0"):
+        write_export(export, [(invalid, [(OUTLET, "5")])])
+        run_import(export, catalog, succeeds=False)

@@ -194,6 +194,9 @@ local GREASE_TOOLTIP_TARGETS = {
     implementJointLubrication = true, implementBearingLubrication = true, implementChainLubrication = true
 }
 local GREASE_TOOLTIP_STATUSES = {"lubricated", "lubricant_low", "lubrication_required"}
+local CHAIN_OIL_MAINTENANCE_STATES = {
+    normal = "lubricated", attention = "lubricant_low", lubricate = "lubrication_required", unknown = "unknown"
+}
 local FASTENERS_TOOLTIP_TARGETS = {
     implementFasteners = true
 }
@@ -338,14 +341,15 @@ local function getGreaseTooltipColor(tier)
     return badge ~= nil and badge.color or TEXT_COLOR
 end
 
+local function getChainLubricationInfo(vehicle)
+    local header = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) or nil
+    local textKey = header == nil and "ads_inspection_tip_implementChainLubrication_info"
+        or header.chainDrive and "ads_inspection_tip_headerDriveChain_info"
+        or "ads_inspection_tip_headerFeedChain_info"
+    return g_i18n:getText(textKey)
+end
+
 local function getHarvestLubricationInfo(vehicle, key)
-    if key == "implementChainLubrication" and ADS_Headers ~= nil then
-        local header = ADS_Headers.getProfile(vehicle)
-        if header ~= nil then
-            return g_i18n:getText(header.chainDrive and "ads_inspection_tip_headerDriveChain_info"
-                or "ads_inspection_tip_headerFeedChain_info")
-        end
-    end
     if ADS_Consumables.getHarvestLubricationComponent == nil then return nil end
     local componentId = ADS_Consumables.getHarvestLubricationComponent(vehicle, key)
     if componentId == nil then return nil end
@@ -417,6 +421,7 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
     local part = PART_TOOLTIPS[row.consumableKey]
     local external = EXTERNAL_TOOLTIP_TARGETS[row.target] == true
     local grease = GREASE_TOOLTIP_TARGETS[row.consumableKey] == true
+    local chainOil = row.consumableKey == "implementChainLubrication"
     local fasteners = FASTENERS_TOOLTIP_TARGETS[row.consumableKey] == true
     if kind == "executor" then
         table.insert(paragraphs, g_i18n:getText("ads_ws_tip_executor_intro"))
@@ -553,19 +558,25 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
             and "ads_ws_tip_fluid_action_note" or "ads_ws_tip_battery_measurement"))
     elseif kind == "maintenanceGreaseLevel" or kind == "lubricate" then
         local key = kind == "lubricate" and "ads_ws_tip_grease_action" or "ads_ws_tip_grease_level"
+        if chainOil then
+            key = kind == "lubricate" and "ads_chain_oil_service" or "ads_chain_oil_level"
+        end
         for paragraph in g_i18n:getText(key):gmatch("[^\r\n]+") do
             table.insert(paragraphs, paragraph)
         end
         if kind == "lubricate" then
-            local harvestInfo = getHarvestLubricationInfo(vehicle, row.consumableKey)
+            local harvestInfo = chainOil and getChainLubricationInfo(vehicle)
+                or getHarvestLubricationInfo(vehicle, row.consumableKey)
             if harvestInfo ~= nil then
                 table.insert(paragraphs, "")
                 for paragraph in harvestInfo:gmatch("[^\r\n]+") do
                     table.insert(paragraphs, paragraph)
                 end
             end
-            table.insert(paragraphs, "")
-            table.insert(paragraphs, g_i18n:getText("ads_ws_tip_grease_selection"))
+            if not chainOil then
+                table.insert(paragraphs, "")
+                table.insert(paragraphs, g_i18n:getText("ads_ws_tip_grease_selection"))
+            end
             table.insert(paragraphs, "")
             table.insert(paragraphs, g_i18n:getText("ads_ws_tip_fluid_action_note"))
         end
@@ -622,11 +633,13 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
         table.insert(paragraphs, "")
         table.insert(paragraphs, g_i18n:getText("ads_ws_tip_fluid_reading_note"))
     elseif kind == "maintenanceStates" and grease then
-        table.insert(paragraphs, g_i18n:getText("ads_ws_tip_grease_states_intro"))
+        table.insert(paragraphs, g_i18n:getText(chainOil and "ads_chain_oil_level" or "ads_ws_tip_grease_states_intro"))
         table.insert(paragraphs, "")
         for _, status in ipairs(MAINTENANCE_GREASE_STATUSES) do
             local color, label = getStatusColor(status)
-            table.insert(paragraphs, label .. " — " .. g_i18n:getText("ads_ws_tip_grease_state_" .. status))
+            local textKey = chainOil and ("ads_chain_oil_state_" .. CHAIN_OIL_MAINTENANCE_STATES[status])
+                or ("ads_ws_tip_grease_state_" .. status)
+            table.insert(paragraphs, label .. " — " .. g_i18n:getText(textKey))
             paragraphLabels[#paragraphs] = {text = label, color = color}
         end
         table.insert(paragraphs, "")
@@ -672,14 +685,20 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
         table.insert(paragraphs, g_i18n:getText("ads_ws_tip_fluid_states_note"))
     elseif grease then
         if kind == "states" then
-            table.insert(paragraphs, g_i18n:getText("ads_inspection_tip_intro_grease_states"))
+            table.insert(paragraphs, g_i18n:getText(chainOil and "ads_chain_oil_level"
+                or "ads_inspection_tip_intro_grease_states"))
             table.insert(paragraphs, "")
+            local prefix = chainOil and "ads_chain_oil_state_" or "ads_inspection_tip_grease_"
             for _, status in ipairs(GREASE_TOOLTIP_STATUSES) do
                 local statusKey = "ads_inspection_status_" .. status
                 local label = g_i18n:getText(statusKey)
-                table.insert(paragraphs, label .. " — " .. g_i18n:getText("ads_inspection_tip_grease_" .. status))
+                table.insert(paragraphs, label .. " — " .. g_i18n:getText(prefix .. status))
                 paragraphLabels[#paragraphs] = {text = label, color = getStatusColor(statusKey)}
             end
+        elseif chainOil then
+            table.insert(paragraphs, getChainLubricationInfo(vehicle))
+            table.insert(paragraphs, "")
+            table.insert(paragraphs, g_i18n:getText("ads_chain_oil_hand_service"))
         elseif kind == "tiers" then
             table.insert(paragraphs, g_i18n:getText("ads_inspection_tip_intro_grease_types"))
             table.insert(paragraphs, "")
@@ -1068,7 +1087,11 @@ function M.update(self, dt, lists, targets, getStatusColor, getProcedureTooltip,
     local titleGap = getNormalizedScreenValues(12, 0)
     local grease = GREASE_TOOLTIP_TARGETS[row.consumableKey] == true
     local fasteners = FASTENERS_TOOLTIP_TARGETS[row.consumableKey] == true
-    local titleKey = kind == "maintenanceStates" and row.consumableKey == "battery" and "ads_ws_tip_title_battery_states"
+    local chainOil = row.consumableKey == "implementChainLubrication"
+    local titleKey = chainOil and kind == "lubricate" and "ads_oiler_action"
+        or chainOil and (kind == "maintenanceStates" or kind == "maintenanceGreaseLevel"
+            or kind == "states" or kind == "tiers") and "ads_filltype_chain_oil"
+        or kind == "maintenanceStates" and row.consumableKey == "battery" and "ads_ws_tip_title_battery_states"
         or kind == "maintenanceStates" and grease and "ads_inspection_tip_title_grease_states"
         or kind == "maintenanceStates" and fasteners and "ads_inspection_tip_title_fasteners_states"
         or kind == "maintenanceStates" and PART_TOOLTIPS[row.consumableKey] ~= nil

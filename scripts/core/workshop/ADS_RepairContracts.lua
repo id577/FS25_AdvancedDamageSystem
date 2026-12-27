@@ -1190,7 +1190,7 @@ function M.prepareVehicle(vehicle, request)
         severity = normalized.severity,
         seed = normalized.seed,
         ref = normalized.ref,
-        createdAt = ADS_Workshop.getAbsoluteHours(),
+        createdAt = ADS_Workshop.getCalendarHours(),
         stage = M.STAGES.INSPECTION
     }
     if normalized.kind == M.KINDS.MAINTENANCE then

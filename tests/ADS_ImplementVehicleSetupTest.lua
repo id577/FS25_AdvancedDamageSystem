@@ -533,7 +533,7 @@ do
         sample(3000, false, false, false)
 
         -- A joining client may still have the factory electric drive when the
-        -- server sends the grease state for the player's mechanical drive.
+        -- server sends the chain oil level for the player's mechanical drive.
         v.speedKmh, hitch.isAttached = 0, false
         local client = hopper(path, wheel, true)
         client.isServer = false
@@ -544,20 +544,29 @@ do
         consumables.loadImplementState(v, newXml({}), "impl")
         equal(point.level, 1, label .. "legacy hopper without chain data")
         point.level, point.lastReplacementOperatingHours = 0.17, 4.5
-        point.greaseShares = {LIZARD = 0.25, ORIGINAL = 0, PREMIUM = 0.75}
         local xml = newXml({})
         consumables.saveImplementState(v, xml, "impl")
-        equal(xml.data["impl.consumables." .. chain .. "#level"], 0.17, label .. "saved chain grease")
-        point.level, point.lastReplacementOperatingHours, point.greaseShares = 1, nil, nil
+        local chainPath = "impl.consumables." .. chain
+        equal(xml.data[chainPath .. "#level"], 0.17, label .. "saved chain oil")
+        equal(xml.data[chainPath .. "#greasePremium"], nil, label .. "chain saves no blend")
+        xml.data[chainPath .. "#greaseLizard"], xml.data[chainPath .. "#greasePremium"] = 0.25, 0.75
+        point.level, point.lastReplacementOperatingHours = 1, nil
         consumables.loadImplementState(v, xml, "impl")
         approx(consumables.getLowestSupportedLubricationLevel(v), 0.17, label .. "chain included in inspection")
         local join = {index = 0}
         consumables.writeImplementStream(v, join)
+        -- Legacy hopper stream: two grease points, chain level, three shares,
+        -- service hours, then the two fastener fields.
+        equal(#join, 17, label .. "legacy hopper stream size")
+        equal(join[12], 0, label .. "reserved Lizard slot")
+        equal(join[14], 1, label .. "reserved Premium slot")
+        join[12], join[14] = 0.25, 0.75
         consumables.readImplementStream(client, join)
         equal(join.index, #join, label .. "join stream alignment")
         local remote = client.spec_AdvancedDamageSystemImplement.consumables[chain]
         approx(remote.level, 0.17, label .. "joined chain level")
-        approx(remote.greaseShares.LIZARD, 0.25, label .. "joined grease blend")
+        equal(remote.greaseShares, nil, label .. "legacy blend ignored on join")
+        equal(remote.tier, nil, label .. "chain has no grease grade")
         approx(remote.lastReplacementOperatingHours, 4.5, label .. "joined service hours")
         equal(consumables.getConsumableState(client, chain), nil, label .. "electric drive hides chain")
         spec.adsDirtyFlag_consumables = 2

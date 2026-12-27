@@ -36,7 +36,7 @@ Mission00 = {load = function() end}
 addModEventListener = function() end
 g_currentMission = {
     missionInfo = {timeScale = 1, savegameDirectory = "test"},
-    environment = {dayTime = 8 * 3600000, currentDay = 1, currentPeriod = 3, currentYear = 2027},
+    environment = {dayTime = 8 * 3600000, currentDay = 1, currentPeriod = 3, currentYear = 2027, daysPerPeriod = 3},
     getIsServer = function(self) return self.server ~= false end,
     getHasPlayerPermission = function(self) return self.permission ~= false end,
     addMoneyChange = function() end
@@ -128,8 +128,6 @@ equal(ADS_Warranty.isFactoryWarrantyActive(v), true, "whole-vehicle header has f
 do
     local record = ADS_Warranty.getRecord(v)
     local before = ADS_WorkshopState.serializeData(record)
-    local oldDays = g_currentMission.environment.daysPerPeriod
-    g_currentMission.environment.daysPerPeriod = 3
     local remaining = ADS_Warranty.getFactoryWarrantyRemaining(v)
     near(remaining.months, (record.factory.expiresAt - ADS_Workshop.getAbsoluteHours()) / 72,
         "header warranty term follows actual calendar settings and recorded deadline")
@@ -140,7 +138,6 @@ do
     v.hours = record.factory.opHoursLimit
     equal(ADS_Warranty.getFactoryWarrantyRemaining(v), nil, "warranty remainder is absent at the exact hour limit")
     v.hours = oldHours
-    g_currentMission.environment.daysPerPeriod = oldDays
 end
 ADS_Config.MAINTENANCE.WARRANTY.ENABLED = false
 equal(ADS_Warranty.isFactoryWarrantyActive(v), false, "disabled warranty hides whole-vehicle header chip")

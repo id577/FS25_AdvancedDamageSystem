@@ -62,6 +62,8 @@ local vehicle = {
 g_currentMission.vehicleSystem = {getVehicleByUniqueId = function(_, key) return key == vehicle.uniqueId and vehicle or nil end}
 AdvancedDamageSystem = {WORKSHOP = {DEALER = 1}, getStoreCategoryNames = function() return {category} end}
 ADS_PlayerWorkshop = {hasActiveWork = function() return false end}
+dofile("scripts/core/workshop/ADS_Workshop.lua")
+local workshop = ADS_Workshop
 ADS_Workshop = {
     SITE_TYPE_MODULE = "siteType", SERVICE_PARTNERS_MODULE = "servicePartners",
     invalidateContexts = function() end,
@@ -242,7 +244,8 @@ equal(request(true, ownWorkshop, workshopPrice), "inProgress", "cannot place a d
 local payload = assert(ADS_WorkshopState.serializeData(order))
 ADS_Evacuation.reset()
 equal(ADS_Evacuation.getPending(vehicle), nil, "map unload drops local lookup")
-assert(ADS_WorkshopState.applySync("evacuation", "vehicle", vehicle.uniqueId, 1, payload))
+assert(ADS_WorkshopState.applySync("evacuation", "vehicle", vehicle.uniqueId,
+    ADS_WorkshopState.getModule("evacuation").version, payload))
 equal(ADS_Evacuation.getPending(vehicle).dueHours, 24.75, "serialization restores the deadline")
 
 local xmlValues = {}
@@ -361,3 +364,57 @@ equal(request(true, ownWorkshop, workshopPrice), "scheduled", "detached loader a
 gameHour = gameHour + config.DELAY_HOURS
 ADS_Evacuation.processServer()
 equal(location, 2000, "recovery delivers the detached loader itself")
+
+-- Use the real clocks for both directions of a calendar length change.
+ADS_Workshop.getAbsoluteHours = workshop.getAbsoluteHours
+ADS_Workshop.getCalendarHours = workshop.getCalendarHours
+dofile("scripts/events/ADS_WorkshopStateSyncEvent.lua")
+local state, entry = ADS_WorkshopState, "adsWorkshops.module(0).entry(0)"
+local env = {dayTime = 0}
+g_currentMission.environment = env
+for _, days in ipairs({1, 2}) do
+    location, money = 0, 1000
+    env.daysPerPeriod, env.currentDay, env.currentMonotonicDay = days, 12 * days, 40
+    env.dayTime = 23.75 * 3600000
+    equal(request(true, ownWorkshop, workshopPrice), "scheduled", "order before calendar change")
+    local due = 41 * 24 + 0.75
+    equal(ADS_Evacuation.getPending(vehicle).dueHours, due, "order uses monotonic day")
+    assert(state.saveToXMLFile())
+    equal(xmlValues[entry .. "#version"], 2, "deadline clock version saved")
+    env.daysPerPeriod, env.currentDay, env.currentMonotonicDay = 3 - days, 12 * (3 - days) + 1, 41
+    env.dayTime = 0
+    ADS_Evacuation.reset()
+    assert(state.loadFromXMLFile())
+    ADS_Evacuation.processServer()
+    equal(location, 0, "midnight did not finish a one-hour order")
+    equal(ADS_Evacuation.getPending(vehicle).dueHours, due, "reloaded wait survives calendar change")
+    env.dayTime = 0.75 * 3600000
+    ADS_Evacuation.processServer()
+    equal(location, 2000, "delivery at the original deadline")
+    equal(money, 1000 - workshopPrice, "reloaded order charged only once")
+end
+
+-- The old XML record used calendar hours. The already booked wait can
+-- exceed today's setting. Its converted deadline must survive reload and join.
+local legacy = state.deserializeData(xmlValues[entry])
+legacy.dueHours = workshop.getCalendarHours() + 2.5
+xmlValues[entry], xmlValues[entry .. "#version"] = state.serializeData(legacy), 1
+local due = workshop.getAbsoluteHours() + 2.5
+assert(state.loadFromXMLFile())
+equal(ADS_Evacuation.getPending(vehicle).dueHours, due, "version 1 retains the booked remainder")
+assert(state.saveToXMLFile())
+equal(xmlValues[entry .. "#version"], 2, "migration persisted")
+env.currentDay = 25
+assert(state.loadFromXMLFile())
+state.synchronize(client)
+equal(client.result.version, 2, "join sends the new clock version")
+client.result:writeStream(stream, client)
+ADS_Evacuation.reset()
+ADS_WorkshopStateSyncEvent.emptyNew():readStream(stream, server)
+equal(#stream, 0, "join order stream consumed")
+equal(ADS_Evacuation.getPending(replica).dueHours, due, "join never applies the migration twice")
+legacy.dueHours = workshop.getCalendarHours() - 0.25
+assert(state.applySync("evacuation", "vehicle", vehicle.uniqueId, 1, state.serializeData(legacy)))
+equal(ADS_Evacuation.getPending(vehicle).dueHours, workshop.getAbsoluteHours(), "overdue legacy delivery is ready")
+assert(state.applySync("evacuation", "vehicle", vehicle.uniqueId, 1, state.serializeData({})))
+equal(ADS_Evacuation.getPending(vehicle), nil, "legacy cancellation stays cancelled")

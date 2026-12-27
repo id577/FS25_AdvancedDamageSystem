@@ -158,4 +158,90 @@ for _, componentId in ipairs({"injectorSet", "turbocharger"}) do
     assertEqual(client.spec_AdvancedDamageSystem.components[componentId].stress, 0.8, "client stress stays unchanged")
 end
 
+-- A dedicated server can omit wear calculations only when a parked part
+-- has nothing to consume, recover or trigger. The outer update still runs.
+do
+    g_dedicatedServer, ADS_Config.DEBUG = {}, false
+    local parked = {inactive = true, isUnderRoof = true}
+    local calls = 0
+    ADS_VehiclePerformance.resolveEffectForComponent = function()
+        calls = calls + 1
+        return 1
+    end
+    local vehicle = makeVehicle("injectorSet", 0.8, 0)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local part = spec.components.injectorSet
+    part.totalStress, part.stressHistory = 0.2, nil
+    spec.components.turbocharger = {resource = 0, stress = 0, installed = false}
+    M.update(vehicle, 2000, parked)
+    assertEqual(calls, 0, "sheltered zero-stress part skips wear resolution")
+    assertEqual(spec.componentSimulationTime, 1 + 2000 / 3600000, "simulation clock advances")
+    assertEqual(part.stressHistory.__unattributed, 0.2, "legacy stress is still normalized")
+    assertEqual(spec.components.turbocharger.installed, false, "removed component stays removed")
+    assertEqual(vehicle.additionCount, 0, "removed exhausted component does not fail")
+    assertEqual(spec.componentDebug, nil, "no diagnostics allocated on dedicated server")
+    assertEqual(part.resource, 0.8, "no sheltered wear")
+    M.initializeSyncState(vehicle)
+    local dirty = vehicle.dirtyCount
+    M.update(vehicle, 2000, parked)
+    assertEqual(vehicle.dirtyCount, dirty, "unchanged parked part stays clean")
+
+    spec.isUnderRoof = false
+    M.update(vehicle, 2000, parked)
+    assertEqual(calls, 1, "roof transition keeps the normal simulation")
+    assertEqual(part.resource, 0.8, "previous roof still covers the parked interval")
+    M.update(vehicle, 2000, {inactive = true, isUnderRoof = false})
+    assertEqual(part.resource < 0.8, true, "outdoor passive wear resumes")
+    local outdoorLoss = 0.8 - part.resource
+    spec.isUnderRoof = true
+    M.update(vehicle, 2000, {inactive = true, isUnderRoof = false})
+    assertEqual(math.abs(0.8 - part.resource - 2 * outdoorLoss) < 1e-12, true,
+        "entering shelter does not erase the preceding outdoor interval")
+    local before = part.resource
+    M.update(vehicle, 2000, {inactive = true})
+    assertEqual(part.resource, before, "without a sample the current roof still applies")
+    spec.isUnderRoof, vehicle.active = true, true
+    vehicle.isUnderService = function() return true end
+    M.update(vehicle, 2000)
+    assertEqual(part.resource, before, "service still suppresses active wear")
+    vehicle.isUnderService = function() return false end
+    M.update(vehicle, 2000)
+    assertEqual(part.resource < before, true, "active wear resumes under the roof")
+    ADS_Config.DEBUG = true
+    M.update(vehicle, 2000, parked)
+    assertEqual(spec.componentDebug.injectorSet.resourceLoss, 0, "parked debug data remains complete")
+    ADS_Config.DEBUG = false
+
+    local recovering = makeVehicle("injectorSet", 0.8, 0.1)
+    M.update(recovering, 2000, parked)
+    assertEqual(recovering.spec_AdvancedDamageSystem.components.injectorSet.stress < 0.1, true,
+        "nonzero stress still recovers")
+    local failed = makeVehicle("injectorSet", 0.8, 0)
+    local failureId = M.getComponentDefinition("injectorSet").failureModes[1]
+    failed.spec_AdvancedDamageSystem.activeBreakdowns[failureId] = {breakdownProgress = 0.4}
+    M.update(failed, 2000, parked)
+    assertEqual(failed.spec_AdvancedDamageSystem.components.injectorSet.stress, 0.8,
+        "active failures still lock zero stress to resource")
+    local exhausted = makeVehicle("injectorSet", 0, 0)
+    M.update(exhausted, 2000, parked)
+    assertEqual(exhausted.additionCount, 1, "zero resource still triggers failure")
+
+    -- A pending PTO impact belongs to the next active frame. An impact
+    -- already in the current frame must be consumed exactly once per part.
+    dofile("scripts/core/ADS_Factors.lua")
+    local pto = makeVehicle("ptoClutch", 1, 0)
+    local ptoSpec = pto.spec_AdvancedDamageSystem
+    ADS_Factors.recordEventImpact(pto, "ptoEngagementShock", 0.8)
+    ADS_Factors.update(pto, 2000, true)
+    M.update(pto, 2000, parked)
+    assertEqual(ptoSpec.components.ptoClutch.resource, 1, "queued impact not consumed while parked")
+    ptoSpec.factorFrame.eventImpacts = ptoSpec.factorRuntime.pendingEventImpacts
+    ptoSpec.factorRuntime.pendingEventImpacts = {}
+    M.update(pto, 2000, parked)
+    local afterImpact = ptoSpec.components.ptoClutch.resource
+    assertEqual(afterImpact < 1, true, "present PTO impact reaches sheltered part")
+    M.update(pto, 2000, parked)
+    assertEqual(ptoSpec.components.ptoClutch.resource, afterImpact, "impact not replayed")
+end
+
 print("ADS_ComponentStressTest: PASS")

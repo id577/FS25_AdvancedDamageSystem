@@ -546,7 +546,243 @@ DG.onDelete(nearby)
 DG.onDelete(far)
 DG.onDelete(late)
 DG.onDelete(restored)
+
+-- Resume one second before midnight. The calendar can skip ahead or go
+-- backwards on a month length change while the diesel keeps running.
+for _, days in ipairs({{3, 4}, {3, 7}, {24, 13}}) do
+    clock.currentDay, clock.currentMonotonicDay, clock.dayTime = days[1], days[1], 86399000
+    local generator = machine(true, 18, xml)
+    DG.updateServer(config.FUEL_INTERVAL_MS)
+    world.near(generator:getFillUnitFillLevel(1), 18, "loading does not consume fuel")
+    clock.currentDay, clock.currentMonotonicDay, clock.dayTime = days[2], days[1] + 1, 0
+    DG.updateServer(config.FUEL_INTERVAL_MS)
+    powered(generator, true)
+    world.near(generator:getFillUnitFillLevel(1), 18 - 0.5 / 3600, "one second of idle fuel across midnight")
+    DG.onDelete(generator)
+end
 assert(next(O.outlets) == nil)
 DG.updateServer(config.STOP_MS)
 assert(overloads == 2, "fuel exhaustion must not report overload")
+
+-- A consumer can tick before the generator, including in the last partial
+-- interval at x360. Both sockets must stop delivering at the same instant.
+do
+    g_dedicatedServer = {}
+    function addModEventListener() end
+    function entityExists(node) return node ~= nil end
+    dofile("scripts/ADS_RoomProbe.lua")
+    dofile("scripts/items/ADS_MobileCharger.lua")
+    dofile("scripts/core/ADS_Thermal.lua")
+    ADS_VehicleProfile = {hasEngineBlockHeater = function() return true end}
+    ADS_ServicePoints = {getOffsetPosition = function() return 1, 0, 0 end, getHeaterSocketOffset = function() return {} end}
+    AdvancedDamageSystem.getIsElectricVehicle = function() return false end
+    AdvancedDamageSystem.hasCVTTransmission = function() return false end
+    AdvancedDamageSystem.flushInactiveSimulation = function() end
+    ADS_Thermal.markDirty = function() end
+    local cord, battery = "spec_ADS_TEST.adsMainsCord", "spec_ADS_TEST.adsMobileCharger"
+    local function consumers()
+        local charger = {isServer = true, rootNode = {x = 1}, [battery] = {chargeAh = 0, dirtyFlag = 1},
+            [cord] = {cordOutlet = {x = 1}, plugPoint = {x = 1}}, raiseActive = function() end, raiseDirtyFlags = function() end}
+        local spec = {testLabThermalOverrides = {ambient = -10}, rawEngineTemperature = -10, engineTemperature = -10}
+        local tractor = {isServer = true, rootNode = {x = 1}, spec_AdvancedDamageSystem = spec,
+            getIsADSExcluded = function() return false end, getIsMotorStarted = function() return false end,
+            getLastSpeed = function() return 0 end}
+        return charger, tractor, spec
+    end
+    local function runDry(first, combined)
+        clock.dayTime = 0
+        local generator = machine(true, 0.2)
+        local a, b = O.getGeneratorOutlet(generator, 1), O.getGeneratorOutlet(generator, 2)
+        local charger, tractor, spec = consumers()
+        ADS_MainsCord.setEnds(charger, nil, a)
+        if combined then
+            b.adsPowerOutlet.vehicle = tractor
+            ADS_Thermal.resetParkedClock(tractor)
+        end
+        DG.requestServer(generator, player, true)
+        clock.dayTime = config.START_MS * 360
+        DG.updateServer(config.START_MS)
+        powered(generator, true)
+        world.near(generator:getFillUnitFillLevel(1), 0.035)
+        world.near(charger[battery].chargeAh, 0, "no power during startup")
+        local hours = 0.035 / DG.getFuelRateLph(true, 0.4725 + (combined and 1.5 or 0))
+        local expectedAh = hours * ADS_Config.ELECTRICAL.MOBILE_CHARGER_MAINS_CURRENT_A
+        clock.dayTime = clock.dayTime + 250000
+        if first == "heater" then ADS_Thermal.flushParked(tractor) end
+        if first ~= "generator" then
+            ADS_MainsCord.update(1000)
+            world.near(charger[battery].chargeAh, expectedAh, "early cord poll respects the same fuel limit")
+        end
+        clock.dayTime = clock.dayTime + 20000
+        DG.updateServer(config.FUEL_INTERVAL_MS)
+        powered(generator, false)
+        world.near(generator:getFillUnitFillLevel(1), 0)
+        world.near(charger[battery].chargeAh, expectedAh, "shutdown delivers only the remaining powered time")
+        if combined then
+            local heated = -10 + hours * 60 * ADS_Config.ENGINE_BLOCK_HEATER.DEGREES_PER_GAME_MINUTE
+            local cooled = ADS_Thermal.exchangeParked(heated, -10, -10, 270 - hours * 3600, ADS_Config.THERMAL.PARKED_TAU_H.ENGINE)
+            world.near(spec.rawEngineTemperature, cooled, "only the unpowered remainder cools passively")
+        end
+        assert(ADS_MainsCord.getOutlet(charger) == a)
+        DG.onDelete(generator)
+    end
+    runDry("generator", false)
+    runDry("charger", false)
+    runDry("generator", true)
+    runDry("charger", true)
+    runDry("heater", true)
+
+    -- Both sockets share a tank. An early poll must not move the instant
+    -- the second load drops or the end of the supply.
+    g_currentMission.missionInfo = {timeScale = 360}
+    local function sharedPower(scenario, earlyPoll)
+        clock.dayTime = 0
+        local retract, heater = scenario == "retract", scenario == "heater"
+        local generator = machine(true, retract and 0.179 or heater and 0.185 or 0.181)
+        local a, b = O.getGeneratorOutlet(generator, 1), O.getGeneratorOutlet(generator, 2)
+        local first, tractor, spec = consumers()
+        local second = consumers()
+        ADS_MainsCord.setEnds(first, nil, a)
+        if not heater then
+            second[battery].chargeAh = retract and 0 or 99.99
+            second[cord].cordOutlet.x = b.adsPowerOutlet.node.x + 7.99
+            ADS_MainsCord.setEnds(second, nil, b)
+        end
+        DG.requestServer(generator, player, true)
+        clock.dayTime = config.START_MS * 360
+        DG.updateServer(config.START_MS)
+        if heater then
+            spec.engineTemperature, spec.rawEngineTemperature = 39.9, 39.9
+            b.adsPowerOutlet.vehicle = tractor
+            ADS_Thermal.resetParkedClock(tractor)
+            assert(ADS_Thermal.connectEngineBlockHeater(tractor, b))
+        end
+        if earlyPoll then
+            clock.dayTime = clock.dayTime + 20 * 360
+            DG.updateServer(20)
+            if heater then ADS_Thermal.flushParked(tractor) else ADS_MainsCord.flushCharge(second) end
+        end
+        if retract then
+            clock.dayTime = clock.dayTime + 200 * 360
+            DG.updateServer(200)
+            second[cord].cordOutlet.x = b.adsPowerOutlet.node.x + 8.01
+            world.near(O.getLoadKW(b), 0, "no live load beyond the reach of the cord")
+            ADS_MainsCord.update(250)
+            assert(ADS_MainsCord.getOutlet(second) == nil and b.adsPowerOutlet.appliance == nil)
+        end
+        clock.dayTime = (config.START_MS + 260) * 360
+        DG.updateServer(retract and 60 or (earlyPoll and 240 or 260))
+        if heater then
+            clock.dayTime = clock.dayTime + 250 * 360
+            DG.updateServer(250)
+        end
+        -- At -10 C the block warms for six game seconds, then draws 375 W.
+        local before = DG.getFuelRateLph(true, 0.4725 + (heater and 1.5 or 0.4725))
+        local after = DG.getFuelRateLph(true, 0.4725 + (heater and 0.375 or 0))
+        local elapsed = heater and 6 / 3600 or 0.01 / 30
+        local hours = retract and 0.014 / before or elapsed + ((heater and 0.020 or 0.016) - elapsed * before) / after
+        world.near(first[battery].chargeAh, 30 * hours, scenario)
+        if not heater then world.near(second[battery].chargeAh, retract and 30 * hours or 100, "second battery") end
+        powered(generator, false)
+        DG.onDelete(generator)
+    end
+    sharedPower("retract", false)
+    sharedPower("full", false)
+    sharedPower("full", true)
+    sharedPower("heater", false)
+    sharedPower("heater", true)
+
+    -- Plugging in late must not charge the preceding idle time at the new
+    -- load. The first fuel reading falls 40 ms after the connection.
+    local function plugLate(fuel, heater)
+        clock.dayTime = 0
+        local generator = machine(true, fuel)
+        local outlet = O.getGeneratorOutlet(generator, 1)
+        DG.requestServer(generator, player, true)
+        clock.dayTime = config.START_MS * 360
+        DG.updateServer(config.START_MS)
+        clock.dayTime = clock.dayTime + 220 * 360
+        DG.updateServer(220)
+        local idleFuel = generator:getFillUnitFillLevel(1) - DG.getFuelUseLiters(true, 0, 0.022)
+        local rate = DG.getFuelRateLph(true, heater and 1.5 or 0.4725)
+        local hours = math.min(0.004, idleFuel / rate)
+        local charger, tractor, spec = consumers()
+        if heater then
+            ADS_Thermal.resetParkedClock(tractor)
+            outlet.adsPowerOutlet.vehicle = tractor
+            assert(ADS_Thermal.connectEngineBlockHeater(tractor, outlet))
+        else
+            ADS_MainsCord.setEnds(charger, nil, outlet)
+        end
+        clock.dayTime = clock.dayTime + 40 * 360
+        DG.updateServer(40)
+        if heater then
+            ADS_Thermal.flushParked(tractor)
+            local heated = -10 + hours * 60 * ADS_Config.ENGINE_BLOCK_HEATER.DEGREES_PER_GAME_MINUTE
+            world.near(spec.rawEngineTemperature, ADS_Thermal.exchangeParked(heated, -10, -10,
+                (0.004 - hours) * 3600, ADS_Config.THERMAL.PARKED_TAU_H.ENGINE), "late heater connection")
+        else
+            ADS_MainsCord.flushCharge(charger)
+            world.near(charger[battery].chargeAh, hours * ADS_Config.ELECTRICAL.MOBILE_CHARGER_MAINS_CURRENT_A,
+                "late charger connection")
+        end
+        world.near(generator:getFillUnitFillLevel(1), math.max(idleFuel - 0.004 * rate, 0), "idle before connection")
+        DG.onDelete(generator)
+    end
+    plugLate(0.180, false)
+    plugLate(0.177, false)
+    plugLate(0.180, true)
+    plugLate(0.177, true)
+
+    -- Native FillUnit snapshots the tank when the generator is serialized.
+    -- Saving the tractor later must not spend any of that saved diesel.
+    dofile("scripts/core/ADS_Electricity.lua")
+    ADS_Electricity.startMission()
+    local function saveHeating(liters, generatorFirst, expectedFuel)
+        clock.dayTime = 0
+        local generator = machine(true, liters)
+        local _, tractor, spec = consumers()
+        function tractor:getUniqueId() return "tractor" end
+        O.getGeneratorOutlet(generator, 2).adsPowerOutlet.vehicle = tractor
+        ADS_Thermal.resetParkedClock(tractor)
+        DG.requestServer(generator, player, true)
+        clock.dayTime = config.START_MS * 360
+        DG.updateServer(config.START_MS)
+        clock.dayTime = clock.dayTime + 200 * 360
+        DG.updateServer(200)
+        -- Saving while the initial room scan is pending defers parked heat.
+        spec.pendingRoomLoad = {}
+        local before = generator:getFillUnitFillLevel(1)
+        ADS_Electricity.prepareSave()
+        world.near(generator:getFillUnitFillLevel(1), before, "unresolved room keeps its pending interval")
+        spec.pendingRoomLoad = nil
+        ADS_Electricity.prepareSave()
+        ADS_Electricity.prepareSave()
+        local xml = world.xml()
+        if not generatorFirst then ADS_Thermal.flushParked(tractor) end
+        local savedFuel = generator:getFillUnitFillLevel(1)
+        DG.saveToXMLFile(generator, xml, "vehicle" .. key)
+        if generatorFirst then ADS_Thermal.flushParked(tractor) end
+        world.near(savedFuel, expectedFuel, "saved tank before the next fuel tick")
+        world.near(generator:getFillUnitFillLevel(1), savedFuel, "no additional debit while saving the tractor")
+        local temperature = spec.rawEngineTemperature
+        DG.onDelete(generator)
+
+        g_currentMission.vehicleSystem = {getVehicleByUniqueId = function(_, id)
+            assert(id == "tractor")
+            return tractor
+        end}
+        local copy = machine(true, savedFuel, xml)
+        local socket = O.getGeneratorOutlet(copy, 2)
+        powered(copy, expectedFuel > 0)
+        assert(socket.adsPowerOutlet.vehicle == tractor)
+        assert((ADS_Thermal.getEngineBlockHeaterSource(tractor) == socket) == (expectedFuel > 0))
+        DG.onDelete(copy)
+        return temperature
+    end
+    for _, case in ipairs({{0.180, 0}, {0.200, 0.0175}, {18, 17.835}}) do
+        local first = saveHeating(case[1], true, case[2])
+        world.near(first, saveHeating(case[1], false, case[2]), "same heat in both save orders")
+    end
+end
 print("DG7500 fuel, overload, socket power, engine sounds, save, join and cleanup passed")

@@ -101,7 +101,8 @@ g_i18n = {getText = function(_, key)
     end
     if key == "ads_ws_tip_component_starterMotor_life" then return key .. " [b]%s attempts[/b]" end
     if workshopStatuses[key] ~= nil then return workshopStatuses[key] end
-    if key:match("^ads_inspection_tip_%a+Lubrication_info$") then
+    if key ~= "ads_inspection_tip_implementChainLubrication_info"
+        and key:match("^ads_inspection_tip_%a+Lubrication_info$") then
         return key .. " [g=PREMIUM]Bearing grease[/g], [g=ORIGINAL]heavy-duty MoS2 grease[/g] and [g=LIZARD]universal grease[/g]."
     end
     if key == "ads_inspection_tip_cleanfix_install" then return key .. " %s / %s / %s" end
@@ -470,8 +471,12 @@ local function hover(name, expectedKind, allowWarning)
     local row = dialog.activeTooltipRow
     local isExternal = row.target == "radiator" or row.target == "airIntake"
     local isGrease = greaseKeys[row.consumableKey] == true
+    local isChainOil = row.consumableKey == "implementChainLubrication"
     local isPart = row.consumableKey ~= "motorOil" and row.consumableKey ~= "transmissionHydraulicOil" and row.consumableKey ~= "coolant"
-    local titleKey = kind == "drain" and "ads_inspection_action_drain"
+    local titleKey = isChainOil and kind == "lubricate" and "ads_oiler_action"
+        or isChainOil and (kind == "states" or kind == "tiers" or kind == "maintenanceGreaseLevel"
+            or kind == "maintenanceStates") and "ads_filltype_chain_oil"
+        or kind == "drain" and "ads_inspection_action_drain"
         or kind == "remove" and "ads_inspection_action_remove"
         or isGrease and kind == "states" and "ads_inspection_tip_title_grease_states"
         or kind == "maintenanceQuality" and "ads_ws_detail_quality"
@@ -773,7 +778,7 @@ dialog:updateFluidConditionTooltip(500)
 check(popupText():find("ads_inspection_tip_airIntake_info", 1, true), "rebound cooling row explains the new target")
 dialog.technicalFluidsList.absPosition[2], dialog.filtersList.absPosition[2] = 0.2, 0.2
 
-for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication", "ptoLubrication", "implementChainLubrication"}) do
+for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication", "ptoLubrication"}) do
     local row = bind(key, true, true)
     check(cell.adsFluidTooltipRow == row and cell.adsFluidTooltipType == key, "lubrication rows bind their current point")
     for _, field in ipairs({"inspectionIcon", "inspectionTitle"}) do
@@ -829,13 +834,22 @@ end
 do
     local previous = ADS_Headers
     ADS_Headers = {getProfile = function(vehicle) return vehicle.headerProfile end}
-    for _, drive in ipairs({true, false}) do
-        dialog.vehicle.headerProfile = {chainDrive = drive}
+    for _, example in ipairs({
+        {name = "implementChainLubrication"},
+        {name = "headerDriveChain", profile = {chainDrive = true}},
+        {name = "headerFeedChain", profile = {chainDrive = false}}
+    }) do
+        dialog.vehicle.headerProfile = example.profile
         bind("implementChainLubrication", true, true)
         local text = hover("inspectionTitle")
-        local name = drive and "headerDriveChain" or "headerFeedChain"
-        check(text:find("ads_inspection_tip_" .. name .. "_info", 1, true), "header chain help follows its role")
-        check(not text:find("implementChainLubrication_info", 1, true), "no meter drive help on a header")
+        check(text:find("ads_inspection_tip_" .. example.name .. "_info", 1, true), "chain help follows its role")
+        check(text:find("ads_chain_oil_hand_service", 1, true), "chain help explains the oiler and bottle")
+        check(not text:find("ads_inspection_tip_grease_wear", 1, true), "chain help omits grease recommendations")
+        if example.profile ~= nil then
+            check(not text:find("implementChainLubrication_info", 1, true), "header help omits the meter drive")
+        end
+        local condition = hover("inspectionCondition")
+        check(condition:find("ads_chain_oil_state_lubrication_required", 1, true), "chain states explain low oil")
     end
     dialog.vehicle.headerProfile, ADS_Headers = nil, previous
 end
@@ -1480,7 +1494,7 @@ end
 tooltipQuote = {allowed = false, reason = "playerPartRequired", blockedByWorkshop = true}
 check(hover("primaryAction", "replaceBattery", true):find("ads_ws_tip_block_parts", 1, true), "battery replacement retains the orange shortage explanation")
 tooltipQuote = {allowed = true}
-for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication", "ptoLubrication", "implementChainLubrication"}) do
+for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication", "ptoLubrication"}) do
     for _, page in ipairs({"maintenance", "overview"}) do
         for _, expanded in ipairs({false, true}) do
             local row = bindFluidHelp(key, true, expanded, page)
@@ -1506,6 +1520,23 @@ tooltipGreaseItem.disabled = nil
 tooltipQuote = {allowed = false, reason = "lubricationAlreadyFull"}
 check(hover("primaryAction", "lubricate", true):find("ads_ws_tip_block_grease", 1, true), "full grease supply retains the shared orange refusal")
 tooltipQuote = {allowed = true}
+
+do
+    local chainItem = registerTooltipItem({id = "tooltip_chain", procedureType = "lubricate", targetId = "implementChainLubrication"})
+    for _, page in ipairs({"maintenance", "overview"}) do
+        local row = bindFluidHelp("implementChainLubrication", true, true, page)
+        row.primaryActionKind, row.primaryId = "lubricate", chainItem.id
+        fields.secondaryAction:setVisible(false)
+        fields.secondaryActionSurface:setVisible(false)
+        local action = hover("primaryAction", "lubricate")
+        check(action:find("ads_chain_oil_service", 1, true), "chain service explains the effect of oiling")
+        check(action:find("ads_inspection_tip_implementChainLubrication_info", 1, true), "chain service explains oil consumption")
+        check(not action:find("ads_ws_tip_grease_selection", 1, true), "chain service omits grease selection")
+        check(hover("primaryActionSurface", "lubricate") == action, "chain card and button share help")
+        check(hover("metricOneLabel", "maintenanceGreaseLevel"):find("ads_chain_oil_level", 1, true),
+            "chain bar explains the remaining oil")
+    end
+end
 
 for _, definition in ipairs({{"airFilter", true}, {"oilFilter", true}, {"fuelFilter", true},
     {"transmissionHydraulicOilFilter", true}, {"transmissionHydraulicOilFilter", false}}) do

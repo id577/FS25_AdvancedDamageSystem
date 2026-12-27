@@ -428,6 +428,9 @@
         <text name="ads_ingame_menu_inv_sell_confirm" text="Prodat %s na dálku za %s?"/>
         <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Odstranit %s vzdáleně za %s?"/>
         <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Odstranit %s vzdáleně?"/>
+        <text name="ads_ingame_menu_inv_waste_confirm" text="Odevzdat použité kapaliny z „%s“? Čerstvé kapaliny zůstanou v sudech. Celkem: %s"/>
+        <text name="ads_ingame_menu_inv_waste_take_confirm" text="Odevzdat použité kapaliny z „%s“ i s nádobou? Pokud jde o paletu, odvezou ji se všemi sudy včetně prázdných. Celkem %s."/>
+        <text name="ads_ingame_menu_inv_quote_changed" text="Předmět nebo cena se změnily. Zkontroluj novou nabídku."/>
         <text name="ads_ingame_menu_inv_loc_hands" text="V rukou"/>
         <text name="ads_ingame_menu_inv_loc_hands_player" text="V rukou (%s)"/>
         <text name="ads_ingame_menu_inv_loc_toolbox" text="Panel nástrojů: %s"/>
@@ -504,9 +507,9 @@
         <text name="ads_cloggingSpeed_label" text="Znečištění chladiče a sání vzduchu"/>
         <text name="ads_cloggingSpeed_tooltip" text="Jak rychle se zanášejí prachem a slámou. Při 200% dvakrát rychleji, při 50% dvakrát pomaleji. Nemá vliv na filtry."/>
         <text name="ads_lubrication_point_seed_chain" text="Řetěz pohonu výsevního ústrojí"/>
-        <text name="ads_hint_lubricate_seed_chain" text="Promazat řetěz pohonu výsevního ústrojí"/>
-        <text name="ads_grease_activity_seed_chain" text="Mazání řetězu pohonu výsevního ústrojí"/>
-        <text name="ads_inspection_tip_implementChainLubrication_info" text="Řetěz pohonu výsevního ústrojí mažte mazací pistolí. Vyšší pracovní rychlost a déšť zvyšují spotřebu maziva.&#10;Pro tento řetěz se doporučuje [g=PREMIUM]ložiskové mazivo[/g]. Za chodu se [g=LIZARD]univerzální mazivo[/g] spotřebovává rychleji a [g=ORIGINAL]mazivo pro vysoké zatížení[/g] nejrychleji."/>
+        <text name="ads_hint_lubricate_seed_chain" text="Naolejovat hnací řetěz výsevního ústrojí"/>
+        <text name="ads_grease_activity_seed_chain" text="Mazání hnacího řetězu výsevního ústrojí"/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="Hnací řetěz výsevního ústrojí spotřebovává více oleje při vyšší pracovní rychlosti a za deště."/>
         <text name="ads_lubricationDryingSpeed_label" text="Rychlost spotřeby maziva"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Při 200% vydrží mazivo polovinu času, při 50% dvakrát déle. Platí za chodu motoru spolu s rychlostí opotřebení spotřebního materiálu."/>
         <text name="ads_fieldInspectionDuration_label" text="Doba kontroly jednoho bodu"/>
@@ -573,11 +576,11 @@
         <text name="ads_aiWorkerMinSpeed_label" text="Minimální rychlost pracovníka"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Pod tuto rychlost pracovník nezpomalí, ani když je motor přetížený."/>
         <text name="ads_aiWorkerSelfService_label" text="Pracovník sám udržuje vozidlo"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="Před prací i během ní maže mazací body, dotahuje upevnění nářadí a profukuje filtr a chladič. Platíte jen mazivo, u smluvních vozidel je zdarma."/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Před prací i během ní pracovník promazává mazací body a řetězy, dotahuje upevnění nářadí a profukuje vzduchový filtr a chladič. Platíte jen za spotřebovaný tuk a řetězový olej. U smluvních vozidel je obojí zdarma."/>
         <text name="ads_aiWorkerRefusal_label" text="Odmítnout zanedbaná vozidla"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="Pracovník nezačne nebo přeruší práci, pokud jsou kapaliny, filtry, mazivo nebo upevnění ve špatném stavu nebo chybějí peníze na mazivo. Netýká se smluvních vozidel."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Pracovník nezačne nebo přeruší práci, pokud jsou kapaliny či filtry ve špatném stavu, upevnění je uvolněné, mazání je nedostatečné nebo chybějí peníze na mazací tuk či řetězový olej. Netýká se smluvních vozidel."/>
         <text name="ads_aiWorker_refusal_message" text="%s: stroj je ve špatném stavu, pracovník za něj nepřevezme odpovědnost. Proveďte údržbu stroje."/>
-        <text name="ads_aiWorker_no_money_notification" text="%s: nedostatek peněz na namazání stroje."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: nedostatek peněz na mazací tuk nebo řetězový olej."/>
         <text name="ads_debugMode_label" text="Ladicí režim"/>
         <text name="ads_debugMode_tooltip" text="Zobrazí panel s vnitřními údaji vozidla a zapisuje podrobný protokol. Slouží k hledání chyb, při běžné hře ho nezapínejte."/>
         <text name="ads_warningMessages_label" text="Varování na obrazovce"/>
@@ -598,12 +601,25 @@
         <text name="ads_consumablesWear_tooltip" text="Jak rychle se zhoršují oleje, další kapaliny, filtry a mazivo. Při 200% dvakrát rychleji, při 50% dvakrát pomaleji. Servisní interval nových vozidel se přizpůsobí sám, pro stávající použijte tlačítko níže."/>
         <text name="ads_vehicleLifespan_tooltip" text="Kolik motohodin vydrží typický díl při šetrném provozu. Čím nižší číslo, tím rychleji se opotřebují všechna vozidla. Výchozí: 100 h."/>
         <text name="ads_passiveWear_tooltip" text="Díly pomalu stárnou, když vozidlo stojí pod širým nebem. Pod střechou k tomuto opotřebení nedochází."/>
-        <text name="ads_systemStressRate_tooltip" text="Jak silně přetížení, přehřátí a prokluz kol přibližují poruchu dílů. Při 200% je škoda dvojnásobná, při 50% poloviční. Nemá vliv na poruchy, které už nastaly."/>
+        <text name="ads_systemStressRate_tooltip" text="Jak silně přetížení, přehřátí a prokluz kol přispívají ke vzniku poruch a zhoršují stávající závady. Při 200% je jejich vliv dvojnásobný, při 50% poloviční."/>
         <text name="ads_batteryCapacity_tooltip" text="Využitelná kapacita pro středně velké vozidlo; malá a velká mají úměrně méně nebo více. Čím nižší hodnota, tím rychleji se baterie vybije. Realistických je 150 Ah, ale vybíjení pak téměř nepoznáte. Výchozí: 45 Ah."/>
         <text name="ads_alternatorMaxOutput_label" text="Výkon alternátoru"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Největší proud alternátoru pro středně velké vozidlo; u ostatních je úměrný baterii. Čím vyšší, tím rychlejší nabíjení a tím snazší napájení světel a topení. Výchozí: 100 A."/>
         <text name="ads_storageDischarge_label" text="Vybíjení baterie při stání"/>
         <text name="ads_storageDischarge_tooltip" text="Jak rychle se baterie sama vybíjí, když vozidlo stojí. Při 200% dvakrát rychleji. Při 0% ji vybíjejí jen zapnutá světla a další spotřebiče."/>
+        <text name="ads_electricityEnabled_label" text="Náklady na elektřinu"/>
+        <text name="ads_electricityEnabled_tooltip" text="Na začátku měsíce se automaticky strhnou náklady na elektřinu ze sítě spotřebovanou při zapnuté volbě. Spotřeba v kWh se měří vždy."/>
+        <text name="ads_inv_electricity_reading" text="%s kW · Tento měsíc %s kWh · %s"/>
+        <text name="ads_inv_electricity_due" text="K úhradě ≈ %s"/>
+        <text name="ads_inv_electricity_no_charge" text="Účtování vypnuto"/>
+        <text name="finance_adsElectricityCosts" text="Výdaje za elektřinu"/>
+        <text name="ads_electricityExpense" text="Výdaje za elektřinu"/>
+        <text name="ads_electricityDualRate_label" text="Denní a noční tarif"/>
+        <text name="ads_electricityDualRate_tooltip" text="Používá různé ceny ve dne a v noci. Při jednotném tarifu platí denní cena po celý den."/>
+        <text name="ads_electricityDayPrice_label" text="Denní tarif (za kWh)"/>
+        <text name="ads_electricityDayPrice_tooltip" text="Cena za kWh v herní měně od 07:00 do 21:00. Při jednotném tarifu platí tato cena po celý den."/>
+        <text name="ads_electricityNightPrice_label" text="Noční tarif (za kWh)"/>
+        <text name="ads_electricityNightPrice_tooltip" text="Cena za kWh v herní měně od 21:00 do 07:00. Při jednotném tarifu platí denní cena po celý den."/>
         <text name="ads_equipmentPower_label" text="Vybavení potřebuje zásuvku"/>
         <text name="ads_equipmentPower_tooltip" text="Kompresor, výdejník kapalin, vypouštěcí vozík a přenosné ohřívače fungují jen zapojené do zásuvky a pojízdná nabíječka se vybíjí. Pokud je vypnuto, vše funguje bez připojení."/>
         <text name="ads_mobileChargerBattery_label" text="Kapacita pojízdné nabíječky"/>
@@ -1342,7 +1358,7 @@
         <text name="ads_ws_tip_component_plowShares_no_passive" text="Při odstavení bez používání se nářadí neopotřebovává ani venku."/>
         <text name="ads_ws_tip_component_plowShares_factors" text="vlečení radlic po zpevněné vozovce, práce ve zmrzlé nebo mokré půdě, ostré zatáčky v záběru, překročení pracovní rychlosti, nárazy do kamenů, prudké spouštění pluhu za jízdy a povolené šroubové spoje zvyšují opotřebení a namáhání."/>
         <text name="ads_ws_tip_component_plowShares_wear" text="silné opotřebení zvyšuje tahový odpor a snižuje maximální pracovní rychlost."/>
-        <text name="ads_ws_tip_component_plowShares_failure" text="tahový odpor dále roste, pracovní rychlost klesá a pluh táhne do strany a vynechává místa i celé pruhy. Po demontáži radlic je práce v půdě zablokována a najatí pracovníci se zastaví."/>
+        <text name="ads_ws_tip_component_plowShares_failure" text="tahový odpor dále roste, pracovní rychlost klesá a pluh táhne do strany a vynechává místa i celé pruhy. Při úplném selhání nebo demontáži radlic pluh přestane orat a pomocník se zastaví."/>
         <text name="ads_ws_tip_component_plowShares_service" text="před jízdou po silnici pluh zvedněte, na souvrati jej spouštějte plynule a s radlicemi v půdě se vyhněte ostrým zatáčkám. Při kontrole lze odhalit vyštípané nebo opotřebené radlice. Oprava i rychlá oprava jsou možné v terénu se svařovacím vybavením. Výměna nevyžaduje těžké dílenské vybavení."/>
         <text name="ads_ws_tip_component_subsoilerShanks_purpose" text="Narušují zhutněné vrstvy podorničí, aby odváděly vodu a usnadňovaly růst kořenů."/>
         <text name="ads_ws_tip_component_subsoilerShanks_life" text="Při současném nastavení vydrží nový originální díl ve standardních podmínkách přibližně [b]%s hodin aktivního provozu[/b]. Skutečná životnost závisí na spolehlivosti nářadí, třídě dílu a provozních podmínkách."/>
@@ -1351,7 +1367,7 @@
         <text name="ads_ws_tip_component_subsoilerShanks_no_passive" text="Při odstavení bez používání se nářadí neopotřebovává ani venku."/>
         <text name="ads_ws_tip_component_subsoilerShanks_factors" text="vlečení po tvrdém povrchu, práce ve zmrzlé nebo příliš mokré půdě, ostré zatáčky při hlubokém záběru, překročení pracovní rychlosti, silné nárazy do kamenů, prudké spouštění za jízdy a povolené šroubové spoje zvyšují opotřebení a namáhání."/>
         <text name="ads_ws_tip_component_subsoilerShanks_wear" text="silné opotřebení výrazně zvyšuje tahový odpor a snižuje maximální pracovní rychlost."/>
-        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="tahový odpor prudce roste, kypřič táhne do strany, pracovní rychlost klesá a zůstávají nezpracované pruhy nebo mezery po odskocích. Po demontáži sloupků je práce v půdě zablokována a najatí pracovníci se zastaví."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="tahový odpor prudce roste, kypřič táhne do strany, pracovní rychlost klesá a zůstávají nezpracované pruhy nebo mezery po odskocích. Při úplném selhání nebo demontáži sloupků se zpracování půdy přeruší a pomocník se zastaví."/>
         <text name="ads_ws_tip_component_subsoilerShanks_service" text="vyhněte se zatáčkám v hlubokém záběru, zmrzlým polím a prudkému spouštění na souvrati. Na silnici kypřič zvedněte. Při kontrole lze odhalit ohnuté sloupky či ustřižené pojistné šrouby. Oprava i rychlá oprava jsou možné v terénu se svařovacím vybavením. Výměna nevyžaduje jeřáb."/>
         <text name="ads_ws_tip_component_cultivatorTines_purpose" text="Kypří ornici, rozbíjejí hroudy a podřezávají plevel v celém záběru."/>
         <text name="ads_ws_tip_component_cultivatorTines_life" text="Při současném nastavení vydrží nový originální díl ve standardních podmínkách přibližně [b]%s hodin aktivního provozu[/b]. Skutečná životnost závisí na spolehlivosti nářadí, třídě dílu a provozních podmínkách."/>
@@ -1360,7 +1376,7 @@
         <text name="ads_ws_tip_component_cultivatorTines_no_passive" text="Při odstavení bez používání se nářadí neopotřebovává ani venku."/>
         <text name="ads_ws_tip_component_cultivatorTines_factors" text="vlečení po tvrdém povrchu, příliš rychlá práce na poli, ostré zatáčky se slupicemi v půdě, zmrzlá či mokrá půda, nárazy do kamenů, tvrdé dopady na souvrati a povolené šroubové spoje zvyšují opotřebení a namáhání."/>
         <text name="ads_ws_tip_component_cultivatorTines_wear" text="silné opotřebení zvyšuje tahový odpor a snižuje maximální rychlost kypření."/>
-        <text name="ads_ws_tip_component_cultivatorTines_failure" text="tahový odpor roste, kultivátor táhne do strany a zpomaluje. Zůstávají nezpracované pruhy a vynechaná místa. Po demontáži slupic je práce v půdě zablokována a najatí pracovníci se zastaví."/>
+        <text name="ads_ws_tip_component_cultivatorTines_failure" text="tahový odpor roste, kultivátor táhne do strany a zpomaluje. Zůstávají nezpracované pruhy a vynechaná místa. Při úplném selhání nebo demontáži slupic se zpracování půdy přeruší a pomocník se zastaví."/>
         <text name="ads_ws_tip_component_cultivatorTines_service" text="před jízdou po silnici nářadí zvedněte, nepřekračujte pracovní rychlost a v záběru se vyhněte ostrým zatáčkám. Při kontrole lze najít vychýlené radličky nebo ohnuté pružné slupice. V terénu lze díl opravit nebo provést rychlou opravu se svařovacím vybavením. Výměna nevyžaduje dílenský jeřáb."/>
         <text name="ads_ws_tip_component_harrowDiscs_purpose" text="Šikmo uložené vyduté disky řežou posklizňové zbytky a rychle je promíchávají s ornicí."/>
         <text name="ads_ws_tip_component_harrowDiscs_life" text="Při současném nastavení vydrží nový originální díl ve standardních podmínkách přibližně [b]%s hodin aktivního provozu[/b]. Skutečná životnost závisí na spolehlivosti nářadí, třídě dílu a provozních podmínkách."/>
@@ -1369,7 +1385,7 @@
         <text name="ads_ws_tip_component_harrowDiscs_no_passive" text="Při odstavení bez používání se nářadí neopotřebovává ani venku."/>
         <text name="ads_ws_tip_component_harrowDiscs_factors" text="vlečení po silnici, ostré zatáčky s disky v půdě, práce ve zmrzlé nebo mokré půdě, příliš vysoká rychlost, nárazy do kamenů, prudké spouštění na souvrati a povolené šroubové spoje zvyšují opotřebení a namáhání."/>
         <text name="ads_ws_tip_component_harrowDiscs_wear" text="silné opotřebení zvyšuje tahový odpor a snižuje povolenou pracovní rychlost."/>
-        <text name="ads_ws_tip_component_harrowDiscs_failure" text="tahový odpor roste, brána táhne do strany, pracovní rychlost klesá a zůstávají nezpracované pruhy nebo vynechaná místa. Bez namontovaných disků je práce v půdě zablokována a najatí pracovníci se zastaví."/>
+        <text name="ads_ws_tip_component_harrowDiscs_failure" text="tahový odpor roste, brána táhne do strany, pracovní rychlost klesá a zůstávají nezpracované pruhy nebo vynechaná místa. Při úplném selhání nebo demontáži disků se zpracování půdy přeruší a pomocník se zastaví."/>
         <text name="ads_ws_tip_component_harrowDiscs_service" text="před vjezdem na tvrdý povrch bránu vždy zvedněte, vyhněte se zmrzlé nebo kamenité půdě a v záběru zatáčejte širokým obloukem. Kontrola odhalí vyštípané nebo poškozené disky. Oprava i rychlá oprava v terénu vyžadují svařování. Výměna disků vyžaduje lehký jeřáb."/>
         <text name="ads_ws_tip_component_rollerDrums_purpose" text="Zpevňují seťové lůžko, zatlačují kameny a drtí hroudy na povrchu v celém záběru."/>
         <text name="ads_ws_tip_component_rollerDrums_life" text="Při současném nastavení vydrží nový originální díl ve standardních podmínkách přibližně [b]%s hodin aktivního provozu[/b]. Skutečná životnost závisí na spolehlivosti nářadí, třídě dílu a provozních podmínkách."/>
@@ -1378,7 +1394,7 @@
         <text name="ads_ws_tip_component_rollerDrums_no_passive" text="Při odstavení bez používání se nářadí neopotřebovává ani venku."/>
         <text name="ads_ws_tip_component_rollerDrums_factors" text="vlečení po tvrdém povrchu, práce ve zmrzlé půdě, ostré zatáčky se spuštěným válcem, příliš rychlá práce na poli, nárazy do kamenů, silniční vibrace, prudké spouštění na souvrati a povolené šroubové spoje zvyšují opotřebení a namáhání."/>
         <text name="ads_ws_tip_component_rollerDrums_wear" text="silné opotřebení zvyšuje valivý odpor a snižuje maximální pracovní rychlost."/>
-        <text name="ads_ws_tip_component_rollerDrums_failure" text="tahový odpor roste, pracovní rychlost dál klesá a zůstávají nezaválené pruhy a mezery po odskocích. Bez bubnů je válcování zablokováno a najatí pracovníci se zastaví."/>
+        <text name="ads_ws_tip_component_rollerDrums_failure" text="tahový odpor roste, pracovní rychlost dál klesá a zůstávají nezaválené pruhy a mezery po odskocích. Při úplném selhání nebo demontáži bubnů se válcování přeruší a pomocník se zastaví."/>
         <text name="ads_ws_tip_component_rollerDrums_service" text="před jízdou po zpevněné silnici válec složte a zvedněte, na nerovné či kamenité půdě zpomalte a s prstenci v záběru se vyhněte ostrým zatáčkám. Při kontrole lze odhalit promáčknuté bubny a prasklé prstence. Oprava i rychlá oprava v terénu vyžadují svařování. K výměně je potřeba lehký jeřáb."/>
         <text name="ads_ws_tip_component_implementToolBearings_purpose" text="Nesou rotující náboje disků a hřídele válců při vysokém radiálním a axiálním zatížení."/>
         <text name="ads_ws_tip_component_implementToolBearings_life" text="Při současném nastavení vydrží nový originální díl ve standardních podmínkách přibližně [b]%s hodin aktivního provozu[/b]. Skutečná životnost závisí na spolehlivosti nářadí, třídě dílu a provozních podmínkách."/>
@@ -1387,7 +1403,7 @@
         <text name="ads_ws_tip_component_implementToolBearings_no_passive" text="Při odstavení bez používání se nářadí neopotřebovává ani venku."/>
         <text name="ads_ws_tip_component_implementToolBearings_factors" text="nedostatek či nevhodný typ ložiskového maziva, ostré zatáčky v záběru, vlečení po tvrdém povrchu, příliš vysoká rychlost, nárazy do kamenů, prudký vstup do půdy, silniční vibrace a povolené šroubové spoje zvyšují opotřebení a namáhání."/>
         <text name="ads_ws_tip_component_implementToolBearings_wear" text="silné opotřebení zvyšuje valivý odpor a snižuje povolenou pracovní rychlost."/>
-        <text name="ads_ws_tip_component_implementToolBearings_failure" text="odpor ložisek prudce roste, pracovní rychlost klesá až na polovinu a zůstávají vynechaná místa nebo nezpracované pruhy. Po demontáži ložisek je práce v půdě zablokována a najatí pracovníci se zastaví."/>
+        <text name="ads_ws_tip_component_implementToolBearings_failure" text="odpor ložisek prudce roste, pracovní rychlost klesá až na polovinu a zůstávají vynechaná místa nebo nezpracované pruhy. Při úplném selhání nebo demontáži ložisek se práce daného nářadí přeruší a pomocník se zastaví."/>
         <text name="ads_ws_tip_component_implementToolBearings_service" text="ložiska pravidelně mažte ložiskovým mazivem. Na silnici a při zatáčení nářadí zvedejte. Oprava i výměna vyžadují obráběcí vybavení v dílně. Rychlá oprava není možná."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_purpose" text="Zajišťují sklápění nářadí, otáčení pluhu a hydraulické nastavení pracovní hloubky."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_life" text="Při současném nastavení vydrží nový originální díl ve standardních podmínkách přibližně [b]%s hodin aktivního provozu[/b]. Skutečná životnost závisí na spolehlivosti nářadí, třídě dílu a provozních podmínkách."/>
@@ -2197,14 +2213,50 @@
         <text name="ads_service_point_unavailable" text="Toto servisní místo již není dostupné."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
-        <text name="ads_tutorial_welcome_subtitle" text="Kompletní přepracování systémů opotřebení a údržby vozidel"/>
-        <text name="ads_tutorial_welcome_disable_button" text="Zakázat tipy"/>
-        <text name="ads_tutorial_welcome_enable_button" text="Povolit tipy"/>
-        <text name="ads_tutorial_welcome_message" text="Vítejte v ADS! Tento mod kompletně přepracovává původní systém poškození ve hře a přidává vlastní systém údržby, poruchy a další zajímavé mechaniky.&#10;&#10;Mod je poměrně složitý, proto doporučujeme nevypínat vyskakující tipy. Během hry je můžete vypnout v nastavení (nebo je resetovat a prohlédnout znovu).&#10;&#10;Pokud narazíte na chyby nebo máte návrhy, napište na GitHub projektu (https://github.com/id577/FS25_AdvancedDamageSystem). Příjemnou hru!"/>
+        <text name="ads_welcome_title" text="Vítejte v ADS!"/>
+        <text name="ads_welcome_intro" text="Každý díl má vlastní životnost. Šetrný provoz zpomaluje opotřebení. Stroje můžete udržovat sami nebo je svěřit dílně."/>
+        <text name="ads_welcome_guide" text="Jak začít"/>
+        <text name="ads_welcome_wear_title" text="Tempo opotřebení"/>
+        <text name="ads_welcome_manual" text="Nastavit ručně"/>
+        <text name="ads_welcome_manual_title" text="Vlastní nastavení"/>
+        <text name="ads_welcome_presets" text="Předvolby"/>
+        <text name="ads_welcome_current_title" text="Aktuální nastavení"/>
+        <text name="ads_welcome_slow" text="Pomalé"/>
+        <text name="ads_welcome_standard" text="Standardní"/>
+        <text name="ads_welcome_fast" text="Rychlé"/>
+        <text name="ads_welcome_service" text="Údržba každých %s"/>
+        <text name="ads_welcome_lifespan" text="Životnost dílu asi %s"/>
+        <text name="ads_welcome_breakdowns" text="Četnost poruch"/>
+        <text name="ads_welcome_stress_detail" text="Rychlost hromadění namáhání součástí"/>
+        <text name="ads_welcome_frequency_minimal" text="Téměř nikdy"/>
+        <text name="ads_welcome_frequency_rare" text="Zřídka"/>
+        <text name="ads_welcome_frequency_normal" text="Normálně"/>
+        <text name="ads_welcome_frequency_frequent" text="Velmi často"/>
+        <text name="ads_welcome_frequency_custom" text="Vlastní"/>
+        <text name="ads_welcome_real_hours" text="Motohodiny běží v reálném čase bez ohledu na rychlost času ve hře."/>
+        <text name="ads_welcome_initialize" text="Při spuštění ADS zohlední dosavadní motohodiny vašich strojů. Pokud nastavení změníte později, dosavadní opotřebení zůstane."/>
+        <text name="ads_welcome_lifespan_detail" text="Pro běžný díl při šetrném provozu"/>
+        <text name="ads_welcome_consumables" text="Opotřebení spotřebního materiálu"/>
+        <text name="ads_welcome_service_detail" text="Základní interval údržby — %s"/>
+        <text name="ads_welcome_tips" text="Tipy ve hře"/>
+        <text name="ads_welcome_autostart" text="Vypnout automatické startování motoru?"/>
+        <text name="ads_welcome_autostart_detail" text="ADS simuluje činnost startéru. Doporučujeme startovat motor ručně."/>
+        <text name="ads_welcome_back" text="Zpět k nastavení"/>
+        <text name="ads_welcome_start" text="Začít hrát"/>
+        <text name="ads_welcome_guide_inspect_title" text="Před prací stroj zkontrolujte"/>
+        <text name="ads_welcome_guide_inspect_text" text="Vypněte motor a vystupte. S prázdnýma rukama se podívejte na stroj a podržte %s."/>
+        <text name="ads_welcome_guide_load_title" text="Sledujte zatížení a teplotu"/>
+        <text name="ads_welcome_guide_load_text" text="Přetěžování urychluje opotřebení. Pokud se motor přehřívá, snižte zátěž a zkontrolujte, zda není ucpaný chladič."/>
+        <text name="ads_welcome_guide_oil_title" text="Měňte olej a filtry"/>
+        <text name="ads_welcome_guide_oil_text" text="Při tomto nastavení měňte motorový olej zhruba po každých %s provozu. Počítadlo připomíná termín údržby, ale stav oleje neověřuje."/>
+        <text name="ads_welcome_guide_field_title" text="Vyzkoušejte údržbu svépomocí"/>
+        <text name="ads_welcome_guide_field_text" text="Kup si v obchodě materiál a nářadí. Pokud jsou značky míst pro doplňování kapalin a mazání skryté, stiskni u stroje %s."/>
+        <text name="ads_welcome_guide_workshop_title" text="Objednejte údržbu nebo opravu"/>
+        <text name="ads_welcome_guide_workshop_text" text="V dílně u prodejce zvolte „Opravit“ a objednejte údržbu. Při závadě zvolte „Prohlídka“ a poté díl opravte nebo vyměňte."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Znečištění chladiče a sání"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Chladič a sání vzduchu vašeho vozidla se zdají být silně zanesené.&#10;&#10;Znečištěný chladič hůře odvádí teplo a ucpané sání omezuje přívod vzduchu do motoru. To snižuje výkon a zvyšuje spotřebu paliva.&#10;&#10;Vyčistit je můžete ofukovací pistolí (z kompresoru, palubní sady stlačeného vzduchu nebo mobilní servisní stanice), případně reverzním ventilátorem, pokud je nainstalován.&#10;&#10;Stav chladiče a sání vzduchu zkontrolujete při prohlídce: podržte klávesu R při pohledu na vozidlo."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Vypadá to na zanesený chladič nebo ucpané sání. Zanesený chladič hůř odvádí teplo, ucpané sání může snížit výkon a zvýšit spotřebu. Podívejte se na stroj a podržte R pro prohlídku. Vyčistěte je ofukovací pistolí z kompresoru, palubního zdroje vzduchu či servisní stanice nebo použijte reverzní ventilátor, pokud ho stroj má."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Brzy bude nutné promazání"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Vaše %s bude brzy potřebovat promazání.&#10;&#10;V ADS úroveň promazání různých dílů postupně klesá, zejména když je daný díl silně vytížený a v deštivém počasí.&#10;&#10;Kupte si v obchodě mazací pistoli a stroj pravidelně promažte.&#10;&#10;Stav promazání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo, nebo spusťte ruční prohlídku z kruhové nabídky vozidla."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Nezbytně nutné mazání"/>
@@ -2217,18 +2269,18 @@
         <text name="ads_tutorial_idle_and_downtime_message" text="Mimochodem, každý komponent vozidla má vlastní pravidla opotřebení pro aktivní a pasivní stav. I při běžícím motoru se různé díly opotřebovávají různě rychle podle toho, které komponenty se zrovna používají.&#10;&#10;Některé díly, například kabeláž, degradují i při vypnutém motoru. Dobrá zpráva je, že když stroj zaparkujete pod střechou a s vypnutým motorem, vyhnete se i tomuto opotřebení."/>
         <text name="ads_tutorial_service_interval_title" text="Servisní interval"/>
         <text name="ads_tutorial_service_interval_message" text="Věděli jste? Vlastní servisní interval si můžete nastavit v okně „Vozidlo“ v kruhové nabídce. Jde o čítadlo provozních hodin: až vyprší, přístrojový panel vás upozorní, že vozidlo potřebuje servis.&#10;&#10;Interval se obvykle nastavuje podle výměny motorového oleje. Při vašem aktuálním nastavení je doporučený interval asi %s provozních hodin.&#10;&#10;Důležité: čítadlo nekontroluje stav oleje ani jiného spotřebního materiálu. Ten kontrolujte samostatně a v případě potřeby servis proveďte dříve."/>
-        <text name="ads_tutorial_self_service_title" text="Samooobslužná údržba"/>
-        <text name="ads_tutorial_self_service_message" text="Mimochodem, v ADS si některé části vozidla můžete udržovat sami: vyměnit vybraný spotřební materiál, dolít kapaliny a mazat komponenty. Vyjde to levněji než návštěva dílny, ale zabere to váš čas. Potřebné materiály, díly a nástroje koupíte v obchodě.&#10;&#10;S ráčnou v ruce se podívejte na servisní bod a stiskněte hlavní tlačítko nástroje, abyste povolili zátku. Při výměně vezměte akumulátor nebo vzduchový filtr do pevného úchopu, zaměřte se na příslušný bod na vozidle a stiskněte hlavní tlačítko nástroje. Dívejte se na bod, dokud se nedokončí kruh průběhu. Demontovaný díl se vám vrátí do rukou.&#10;&#10;Chcete-li díl demontovat bez výměny, vyberte s prázdnýma rukama v kruhové nabídce vozidla možnost „Demontáž vzduchového filtru a baterie“ a klikněte na příslušný bod demontáže.&#10;&#10;Při doplňování namiřte kanystr nebo pistoli dávkovače oleje na zvýrazněné plnicí hrdlo a držte hlavní tlačítko nástroje. Při ruční kontrole použijte kontrolní bod ke zjištění hladiny a kvality kapaliny.&#10;&#10;V kruhovém menu vozidla vyberte Vypouštěcí hadice a vezměte hadici pro danou kapalinu. Namiřte ji do sudu na odpad, vozíku 65 l nebo vany 18 l. Hlavní tlačítko hadici otevírá a zavírá. Pro kapaliny s vypouštěcí zátkou použijte ráčnu. Hadici vraťte klávesou R nebo kliknutím na místo, kde jste ji vzali."/>
+        <text name="ads_tutorial_self_service_title" text="Svépomocná údržba"/>
+        <text name="ads_tutorial_self_service_message" text="Mimochodem, vzduchový filtr nebo baterii můžete vyměnit sami. Zvládnete také promazat součásti a doplnit kapaliny. Nářadí a materiál koupíte v obchodě. Pro doplnění oleje vypněte motor, namiřte kanystr na zvýrazněné plnicí hrdlo a podržte tlačítko „Vylít“."/>
         <text name="ads_tutorial_grease_selection_title" text="Jaké mazivo zvolit?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Věděli jste? Každé mazivo v ADS má svůj účel.&#10;&#10;Univerzální — hodí se všude, praktické pro různorodé úkoly.&#10;Vysokotlaké (MoS2) — pro zátěž a vlhkost: čepy řízení, přední náprava, ramena nakladače, závěsy a klouby sklápění/otáčení nářadí. Méně vhodné pro provoz ve vysokých rychlostech.&#10;Ložiskové — pro rychle se otáčející díly: pracovní ústrojí kombajnů, klouby vývodového hřídele a ložiska disků či válců nářadí. Méně vhodné pro rázové zatížení.&#10;&#10;Nevhodné mazivo se spotřebovává rychleji než univerzální. Při výměně pokračujte v mazání i v plném bodě: čerstvé mazivo vytlačí to staré."/>
+        <text name="ads_tutorial_grease_selection_message" text="Věděli jste, že univerzální mazivo se hodí na všechna mazací místa? Na vysokou zátěž a vlhko (závěsy, nápravy) použijte MoS2, na rychle rotující díly (klouby vývodového hřídele, ložiska) ložiskové mazivo. S MoS2 se vyhněte vysokým otáčkám, s ložiskovým mazivem rázům. Nevhodné mazivo ubývá rychleji než univerzální. Při výměně pumpujte nové mazivo i do plného mazacího místa."/>
         <text name="ads_tutorial_part_tiers_title" text="Jak se liší náhradní díly?"/>
-        <text name="ads_tutorial_part_tiers_message" text="Mimochodem, drahé díly nejsou vždy nutné — vybírejte je podle úkolů vozidla.&#10;Použité — nejlevnější, ale nákup je trochu loterie: skryté vady jsou pravděpodobnější a hůře snášejí zatížení.&#10;Druhovýroba — levnější než OEM, opotřebovává se o něco rychleji a je výrazně citlivější na zatížení.&#10;OEM — vyvážená volba.&#10;Prémiové — dražší, ale opotřebovávají se pomaleji, lépe snášejí zatížení a méně často mají vady.&#10;&#10;Při lehké práci se příplatek za prémiové díly nemusí vyplatit; při vysokém zatížení jsou jejich výhody znatelnější."/>
+        <text name="ads_tutorial_part_tiers_message" text="Drahé díly nemusíte kupovat pokaždé. Použité díly jsou nejlevnější, ale mohou mít skryté vady a hůř snášejí vysokou zátěž. Druhovýroba je levnější než OEM, opotřebovává se o něco rychleji a je citlivější na zátěž. OEM je vyvážená volba. Prémiové díly stojí víc, vydrží déle při vysoké zátěži a mívají méně vad. Na lehkou práci se málokdy vyplatí."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Jaký spotřební materiál vybrat?"/>
         <text name="ads_tutorial_consumable_tiers_message" text="Věděli jste? Drahý spotřební materiál nemá vždy nejlepší poměr ceny a užitku. V ADS závisí nejlepší volba na intenzitě používání vozidla. Například materiály Lizard jsou pro lehkou práci zcela vhodné — není nutné připlácet za Premium. Při intenzivním používání jsou výhody dražších materiálů znatelnější. Vybírejte podle úkolů vozidla!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Opotřebení spotřebního materiálu"/>
         <text name="ads_tutorial_consumables_wear_message" text="Věděli jste? Provozní podmínky ovlivňují více než jen komponenty vozidla: dopadají i na spotřební materiál, každý jiným způsobem. Například při velkém zatížení a vysoké teplotě motoru se motorový olej rychleji vypaluje a dříve ztrácí kvalitu. Ojetý motor může spotřebu oleje ještě zvýšit.&#10;&#10;Stav spotřebního materiálu proto častěji kontrolujte v okně předprovozní prohlídky: podívejte se na vozidlo a podržte R."/>
         <text name="ads_tutorial_warranty_title" text="Záruka"/>
-        <text name="ads_tutorial_warranty_message" text="Věděli jste? Nová vozidla mají v ADS záruku na %s herních měsíců nebo %s provozních hodin, podle toho, co nastane dříve. Po tuto dobu se záruční závady opraví v dílně prodejce zdarma.&#10;&#10;Výrazné zatížení nedostatkem oleje či maziva nebo ucpanými filtry může vyloučit související poruchu ze záruky a vyžadovat preventivní opravu či výměnu za běžnou cenu prodejce při vrácení leasingu. Výrobní vady mají přednost. Správná vlastní údržba je platná. Řádná oprava či výměna zahájí nové období hodnocení; samotná údržba spotřebních dílů nesmaže historii zatížení."/>
+        <text name="ads_tutorial_warranty_message" text="Jak dlouho platí záruka na nová vozidla? %s herních měsíců nebo %s provozních hodin podle toho, co uplyne dřív. Prodejce opraví záruční vady zdarma. Správná vlastní údržba je povolená. Silné namáhání kvůli nedostatku oleje či maziva nebo ucpaným filtrům může související závadu vyloučit ze záruky a při vrácení z leasingu znamenat výdaje dle sazeb prodejce. Výrobní vady mají přednost. Nové posouzení začíná až po opravě nebo výměně dílu."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Spolehlivost a udržovatelnost"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Mimochodem, v ADS záleží na značce a stáří vozidla. Mnoho prémiových modelů je spolehlivějších: jejich komponenty se opotřebovávají pomaleji a méně často selhávají. Servis a opravy je však často stojí více a trvají déle.&#10;&#10;Jednodušší stroje, zejména starší modely, bývají levnější a rychlejší na údržbu. Vozidla s mimořádně vysokou udržovatelností lze opravit i v terénu mobilní dílnou."/>
         <text name="ads_tutorial_hot_weather_title" text="Horké počasí"/>
@@ -2295,7 +2347,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Dva oleje v jednom stroji"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s má samostatnou pracovní hydrauliku s vlastní nádrží. Převodovka pracuje s olejem UTTO, hydraulika s hydraulickým olejem (HVLP 46). Kontrolujte a servisujte je zvlášť: každý olej má vlastní hladinu, kvalitu a filtr. HVLP lijte jen do hydrauliky a UTTO jen do převodovky.&#10;&#10;Kontrolu před prací otevřete podržením R při pohledu na stroj."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Přehřátí hydraulického oleje"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Olej pracovní hydrauliky se přehřívá. Obvyklé příčiny: dlouhá práce na pojistném ventilu (držená páka, válec na dorazu, přetížené zvedání), nízká hladina oleje, zanesený chladič nebo horko.&#10;&#10;Vraťte páky do neutrálu, nedržte válce na dorazu a nechte olej vychladnout: horký olej řídne, ztrácí ochranné vlastnosti a urychluje opotřebení čerpadla a těsnění.&#10;&#10;Zkontrolujte hladinu a stav oleje. Pokud se olej přehřívá i s čistým chladičem a přiměřenou zátěží, nechte zkontrolovat čerpadlo a ventily."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Hydraulický olej se zřejmě přehřívá. Vraťte páky do neutrálu a nechte olej vychladnout. Horký olej řídne a urychluje opotřebení čerpadla a těsnění. Nedržte válce na dorazu a nepřetěžujte závěs. Přehřátí může způsobit horko, málo oleje či zanesený chladič. Zkontrolujte hladinu a stav oleje. Pokud se to opakuje při běžné zátěži a s čistým chladičem, nechte zkontrolovat čerpadlo a ventily."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Studený hydraulický olej"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Pracujete s hydraulikou na studeném oleji. Samostatná hydraulická nádrž se ohřívá sama a pomaleji než motor: studený olej je hustý, hydraulika reaguje pomalu a čerpadlo trpí kavitací.&#10;&#10;Nechte hydrauliku zahřát při mírných otáčkách, první minuty pracujte s nářadím plynule a vyhněte se těžkému zvedání, dokud olej nedosáhne asi 30 °C. Olej lepší třídy zůstává v mrazu déle tekutý."/>
         <text name="ads_tutorial_heavy_lift_message" text="Toto nářadí je pro vaše %s příliš těžké. Hydraulika pracuje na hranici možností: čerpadlo, rozvaděč a válce se opotřebovávají rychleji.&#10;&#10;Zatížení závisí na konstrukci nářadí a jeho naplnění. Má-li vlastní kola, nesou část hmotnosti. Plný zásobník naopak závěs zatěžuje víc.&#10;&#10;Plňte zásobník jen částečně nebo použijte traktor s větší nosností závěsu."/>
@@ -2314,9 +2366,9 @@
         <text name="ads_tutorial_wheel_slip_title" text="Prokluz kol"/>
         <text name="ads_tutorial_wheel_slip_message" text="Vypadá to, že vám kola silně prokluzují. Možná jste zrovna zapadli a nemáte na rady náladu, ale pamatujte na tohle: prokluz kol je jedním z nejničivějších faktorů pro převodovku a výrazně vám přiblíží příští návštěvu servisu."/>
         <text name="ads_tutorial_battery_low_title" text="Slabá baterie"/>
-        <text name="ads_tutorial_battery_low_message" text="Napětí na startéru může být pro nastartování motoru příliš nízké. Může to být způsobeno dlouhým stáním, chladným počasím, opotřebením baterie nebo závadou elektroinstalace.&#10;&#10;Pokud motor nenastartuje, nahodíte ho z jiného vozidla pomocí startovacích kabelů, použijte startovací nabíječku nebo baterii vyměňte.&#10;&#10;Při delším odstavení odpojte svorky v kruhové nabídce, aby vozidlo neodebíralo proud z baterie. Baterie se bude dál pomalu samovolně vybíjet. Před nastartováním svorky opět připojte."/>
+        <text name="ads_tutorial_battery_low_message" text="Napětí na startéru možná nestačí k nastartování. Příčinou může být chlad, dlouhé stání, opotřebená baterie nebo závada elektroinstalace. Použijte startovací kabely z jiného vozidla, startovací zdroj nebo vyměňte baterii. Před delším stáním odpojte svorky v kruhové nabídce, aby vozidlo neodebíralo proud. Baterie se dál samovolně vybíjí. Před startem svorky připojte."/>
         <text name="ads_tutorial_throttle_control_title" text="Ovládání plynu"/>
-        <text name="ads_tutorial_throttle_control_message" text="Omezením chodu plynového pedálu snížíte zatížení motoru při zrychlování.&#10;&#10;Ve výchozím nastavení podržte levý Alt a otáčejte kolečkem myši při stání nebo za jízdy.&#10;&#10;Limit platí pro pedál i tempomat. Ukládá se pro každé vozidlo zvlášť a zobrazuje se vedle zatížení motoru.&#10;&#10;Při 0 % je plyn zablokovaný. Nastavením na 100 % omezení zrušíte.&#10;&#10;Při ručním řízení podržte při přidávání plynu Ctrl pro dočasný plný plyn."/>
+        <text name="ads_tutorial_throttle_control_message" text="Chcete ulevit motoru? Ve výchozím nastavení podržte levý Alt a kolečkem myši omezte plyn i tempomat, klidně za jízdy. Limit se ukládá pro každé vozidlo a zobrazuje se vedle zatížení motoru. 0 % blokuje plyn, 100 % ruší omezení. Když přidáváte plyn ručně, podržte Ctrl pro plný plyn."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Otáčení se spuštěným nářadím"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Opatrně v zatáčkách! Ostré zatáčení se zahloubeným půdozpracujícím nářadím vytváří silné boční namáhání rámu, pracovních orgánů a ložisek — zvláště při hlubokém kypření nebo zatáčení proti brázdě.&#10;&#10;Před otáčením na souvrati nářadí vždy zvedněte a při jízdě zatáčejte plynule a mírnou rychlostí."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Prudké spuštění za jízdy"/>
@@ -2340,6 +2392,32 @@
         <text name="ads_grease_gun_name" text="Mazací pistole"/>
         <text name="ads_grease_gun_store_name" text="ADS LG-400 Mazací pistole"/>
         <text name="ads_grease_gun_function" text="Páková maznice k mazání kloubů, ložisek a dalších součástí strojů."/>
+        <text name="ads_unit_ml_short" text="ml"/>
+        <text name="ads_filltype_chain_oil" text="Řetězový olej"/>
+        <text name="ads_chain_oil_bottle_name" text="Láhev řetězového oleje, 500 ml"/>
+        <text name="ads_chain_oil_box5_name" text="Řetězový olej, balení 5 × 500 ml"/>
+        <text name="ads_chain_oil_box10_name" text="Řetězový olej, balení 10 × 500 ml"/>
+        <text name="ads_chain_oil_box_bottles" text="Láhve"/>
+        <text name="ads_lever_oiler_name" text="Páková olejnička"/>
+        <text name="ads_lever_oiler_function" text="Páková olejnička s nádržkou o objemu 300 ml. Prodává se prázdná."/>
+        <text name="ads_chain_oil_function" text="K dispozici jako samostatná láhev o objemu 500 ml nebo v balení po 5 či 10 láhvích. Láhve se vyjímají po jedné."/>
+        <text name="ads_oiler_action" text="Naolejovat řetěz"/>
+        <text name="ads_oiler_refill" text="Naplnit olejničku"/>
+        <text name="ads_oiler_refilling" text="Plnění olejničky"/>
+        <text name="ads_oiler_full" text="Olejnička je plná"/>
+        <text name="ads_oiler_empty" text="Olejnička je prázdná. K naplnění zamiřte na láhev s řetězovým olejem."/>
+        <text name="ads_oiler_reloaded" text="Olejnička naplněna na %d ml"/>
+        <text name="ads_oiler_ready" text="Přikládání olejničky"/>
+        <text name="ads_chain_oil_hand_service" text="Vezměte pákovou olejničku, zamiřte na samostatnou láhev s řetězovým olejem a naplňte ji. Pak zamiřte na servisní bod a podržte tlačítko mazání."/>
+        <text name="ads_chain_oil_service" text="Doplní olej na řetězu. Pravidelné mazání omezuje opotřebení řetězu a poháněných dílů."/>
+        <text name="ads_chain_oil_level" text="Ukazuje množství oleje na řetězu podle poslední potvrzené kontroly nebo údržby."/>
+        <text name="ads_chain_oil_state_lubricated" text="Na řetězu je dost oleje."/>
+        <text name="ads_chain_oil_state_lubricant_low" text="Množství oleje klesá. Brzy řetěz naolejujte."/>
+        <text name="ads_chain_oil_state_lubrication_required" text="Před další prací řetěz naolejujte. Nedostatek oleje urychluje opotřebení."/>
+        <text name="ads_chain_oil_state_unknown" text="Prohlédněte řetěz a ověřte množství oleje."/>
+        <text name="ads_oiler_cancelled" text="Plnění olejničky zrušeno"/>
+        <text name="ads_ws_stock_shortage_ungraded" text="%s — Potřeba: %s · K dispozici: %s · Chybí: %s"/>
+        <text name="ads_ws_tip_block_chain_oil" text="Na tomto řetězu je ještě dost oleje. Naolejujte ho znovu, až množství oleje klesne."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Tuková kartuš 400 g"/>
         <text name="ads_grease_cartridge_function" text="Kartuše do maznice. Univerzální mazivo je vhodné pro všechna mazací místa, vysokotlaké pro silně zatížené klouby a ložiskové pro rychle rotující součásti."/>
@@ -2631,6 +2709,7 @@
         <text name="ads_disposal_add_all" text="Přidat vše"/>
         <text name="ads_disposal_confirm" text="Potvrdit předání"/>
         <text name="ads_disposal_clear" text="Vyprázdnit košík"/>
+        <text name="ads_disposal_take_pallet" text="Odevzdáte celou paletu"/>
         <text name="ads_disposal_quote_changed" text="Předměty nebo ceny se změnily. Zkontrolujte košík; pokud je předmět nedostupný, otevřete okno znovu."/>
         <text name="ads_used_fluids_deliver_question" text="Vyberte díly a kapaliny k předání prodejci."/>
         <text name="ads_disposal_pickup_loss" text="Ztráta při odvozu"/>
@@ -2792,6 +2871,16 @@
         <text name="ads_thermometer_mount" text="Pověsit teploměr na stěnu"/>
         <text name="ads_thermometer_aim" text="Namiřte na blízkou stěnu"/>
         <text name="ads_thermometer_cancel" text="Zrušit instalaci"/>
+        <text name="ads_em100_name" text="ADS EM-100 Elektroměr"/>
+        <text name="ads_em100_function" text="Připevněte elektroměr na stěnu a sledujte spotřebu elektřiny ze sítě za celou farmu. MENU přepíná stránky. RESET vrací zobrazení na hlavní stránku, aniž by vynuloval údaje."/>
+        <text name="ads_em100_mount" text="Připevnit elektroměr na stěnu"/>
+        <text name="ads_em100_aim" text="Namiřte na blízkou stěnu"/>
+        <text name="ads_em100_cancel" text="Zrušit instalaci"/>
+        <text name="ads_em100_open" text="Otevřít dvířka elektroměru"/>
+        <text name="ads_em100_close" text="Zavřít dvířka elektroměru"/>
+        <text name="ads_em100_menu" text="Další stránka"/>
+        <text name="ads_em100_reset" text="Vrátit se na hlavní stránku"/>
+        <text name="ads_em100_purpose" text="Zobrazuje měsíční a celkovou spotřebu farmy, spotřebu ve dne a v noci, aktuální příkon a náklady."/>
         <text name="ads_installation_box_permission" text="K instalaci potřebuješ oprávnění ke stavbě."/>
         <text name="ads_installation_box_blocked" text="Instalace se nezdařila. Zkontroluj místo a přístup ke krabici."/>
         <text name="ads_thermometer_reset" text="Vynulovat minimum a maximum"/>
@@ -3173,6 +3262,8 @@
         <text name="ads_ws_error_ownNeedsStaffAndEquipment" text="Potřebuje %s (úroveň %d) a %s."/>
         <text name="ads_ws_error_ownPlanEmpty" text="Plán vylepšení je prázdný."/>
         <text name="ads_ws_error_ownPlanInvalid" text="Toto vylepšení není k dispozici."/>
+        <text name="ads_ws_error_ownPlanChanged" text="Plán dílny se změnil. Před dalším potvrzením zkontrolujte úrovně zaměstnanců a náklady."/>
+        <text name="ads_ws_error_ownPlanDependency" text="Nejprve zruš závislou položku plánu."/>
         <text name="ads_ws_error_ownPlanAlreadyHired" text="Toto povolání už je najato nebo se najímá."/>
         <text name="ads_ws_error_ownPlanNotHired" text="Žádný zaměstnanec tohoto povolání není najat."/>
         <text name="ads_ws_error_ownPlanMaxLevel" text="Zaměstnanec už má nejvyšší úroveň."/>
@@ -3758,9 +3849,11 @@
         <text name="ads_pointEditor_restoreConfirm" text="Obnovit výchozí polohu servisních bodů u všech strojů s touto konfigurací? Neuložené úpravy v editoru budou také zahozeny."/>
         <text name="ads_pointEditor_defaultsRestored" text="Výchozí polohy servisních bodů byly obnoveny."/>
         <text name="ads_pointEditor_savePending" text="Čeká se na server…"/>
+        <text name="ads_pointEditor_saveTimeout" text="Server neodpovídá. Změny nejsou potvrzeny."/>
         <text name="ads_pointEditor_saveUnavailable" text="Server nemohl upravit konfiguraci tohoto stroje."/>
         <text name="ads_pointEditor_saveRejected" text="Server odmítl bod nebo jeho souřadnice."/>
         <text name="ads_pointEditor_saveStale" text="Tyto polohy se změnily. Před uložením editor znovu otevřete."/>
+        <text name="ads_pointEditor_missingAnchor" text="Díl chybí. Uložená poloha se nepoužila."/>
         <text name="ads_fasteners_point_implement" text="Šroubové spoje"/>
         <text name="ads_service_point_tighten_fasteners" text="Dotáhnout spoje"/>
         <text name="ads_fasteners_already_tight" text="Šroubové spoje jsou již dotažené"/>
@@ -3803,13 +3896,13 @@
         <text name="ads_tutorial_drums_and_canisters_title" text="Sudy a kanystry"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Nakupovat kapaliny v sudech se vyplatí pro velký vozový park. Nasaďte na sud ruční čerpadlo LP-200 a plňte z něj kanystry. Do načatého kanystru lze dolít jen stejnou kapalinu stejné kvality.&#10;&#10;Plný sud převážejte na vozíku DT-200. Téměř prázdný, do 60 kg, lze vzít do rukou.&#10;&#10;Prázdné nádoby nevyhazujte: do kanystrů a sudů lze nalít jakoukoli čerstvou provozní kapalinu nebo použité kapaliny."/>
         <text name="ads_tutorial_tool_storage_title" text="Kam s nářadím"/>
-        <text name="ads_tutorial_tool_storage_message" text="Nářadí a materiál nemusíte nosit v rukou. Každý samojízdný stroj má skříňku se 4–8 místy: přistupte k její značce s předmětem v rukou a uložte ho. Vyjmete ho s prázdnýma rukama přes kruhovou nabídku stroje.&#10;&#10;Kufr FS-620 se hodí s sebou na pole.&#10;&#10;Do dílny je určen servisní vozík SC-341: 8 míst na nářadí v zásuvce a dalších 8 na materiál včetně velkých krabic s díly. Prázdný vozík lze přenášet, naložený jen tlačit. Nejprve zavřete zásuvku."/>
+        <text name="ads_tutorial_tool_storage_message" text="Nářadí můžete vozit přímo na samojízdném stroji. Skříňka má 4–8 míst. Předmět uložíte u její značky. Vyndejte ho s prázdnýma rukama přes kruhovou nabídku. Kufr FS-620 vezměte na pole. Vozík SC-341 má 8 míst na nářadí a 8 na materiál včetně velkých krabic s díly. Před přesunem zavřete zásuvku. Prázdný vozík neste, naložený tlačte."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Mobilní dílna"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="IVECO Daily, mobilní servisní stanice SU-400 a odnímatelná nástavba WB-600 pro pickupy nahradí dílnu na poli. Zastavte vedle stroje a v okruhu 20 m ho můžete opravovat a udržovat. Pro demontáž těžkých dílů rozložte jeřáb.&#10;&#10;Na palubě je nafta, oleje a chladicí kapalina s výdejními pistolemi, stlačený vzduch, startovací kabely, zásuvka a místo na nářadí a díly.&#10;&#10;Zásoby kapalin doplníte v nabídce stanice u prodejce nebo ve vlastní dílně, případně ze sudů. Nafta se tankuje na běžné čerpací stanici. Nádrže s použitými kapalinami vyprázdní prodejce."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Potřebujete opravu přímo na poli? Pro údržbu či opravu zaparkujte IVECO Daily, SU-400 nebo WB-600 do 20 m od stroje. Pro těžké díly rozložte jeřáb. Na palubě jsou kapaliny, stlačený vzduch, startovací kabely, zásuvka a úložný prostor. Oleje a chladicí kapalinu doplňte ze sudů nebo v nabídce stanice u prodejce či ve vlastní dílně. Naftu tankujte na čerpací stanici. Odpadní nádrže vyprázdní prodejce."/>
         <text name="ads_tutorial_seeder_components_title" text="Části secího stroje"/>
-        <text name="ads_tutorial_seeder_components_message" text="U secího stroje se opotřebovávají secí botky, výsevní jednotky, výsevní ústrojí, jeho pohon, ventilátor a přívod osiva. Sestava závisí na modelu.&#10;&#10;Opotřebení a poruchy zvyšují spotřebu osiva a zanechávají neoseté pruhy, vážná porucha setí zastaví. Dodržujte pracovní rychlost, vyhýbejte se kamenům a včas mažte servisní body včetně hnacího řetězu, pokud ho stroj má."/>
+        <text name="ads_tutorial_seeder_components_message" text="U secího stroje se opotřebovávají secí botky, výsevní jednotky, výsevní ústrojí, jeho pohon, ventilátor a přívod osiva. Sestava závisí na modelu.&#10;&#10;Opotřebení a poruchy zvyšují spotřebu osiva a zanechávají neoseté pruhy, vážná porucha setí zastaví. Při úplném selhání secích botek nebo výsevních jednotek se zastaví i pomocník. Dodržujte pracovní rychlost, vyhýbejte se kamenům a včas mažte servisní body a případný hnací řetěz olejujte pákovou olejničkou."/>
         <text name="ads_tutorial_header_components_title" text="Části žací lišty"/>
-        <text name="ads_tutorial_header_components_message" text="U žací lišty se opotřebovává pohon, žací ústrojí a podávání. Nejprve klesá pracovní rychlost, pak se objevují nesklizené pruhy a při úplné poruše se sklizeň zastaví.&#10;&#10;Nepřekračujte pracovní rychlost, lištu mažte a dotahujte šrouby. Vlhká plodina zvyšuje zatížení. Některé modely mají vlastní převodovku nebo hydraulickou nádrž: kontrolujte v nich hladinu a stav oleje."/>
+        <text name="ads_tutorial_header_components_message" text="U žací lišty se opotřebovává pohon, žací ústrojí a podávání. Nejprve klesá pracovní rychlost, pak se objevují nesklizené pruhy a při úplné poruše se sklizeň zastaví.&#10;&#10;Nepřekračujte pracovní rychlost, mažte servisní body a dotahujte šrouby. Řetězy olejujte pákovou olejničkou. Vlhká plodina zvyšuje zatížení. Některé modely mají vlastní převodovku nebo hydraulickou nádrž: kontrolujte v nich hladinu a stav oleje."/>
         <text name="ads_tutorial_low_fuel_diesel_can" text="Pokud je čerpací stanice daleko, pomůže 20l kanystr FC20. Vezměte ho do rukou a nalijte naftu přímo do nádrže. Natankujete s ním i dieselový generátor.&#10;&#10;Prázdný kanystr nevyhazujte: postavte ho ke stojanu na čerpací stanici a znovu ho naplňte."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Před připojením nebo odpojením čelního nakladače dokončete nebo zrušte zakázku v dílně."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Před prodejem nebo vrácením tohoto vozidla dokončete nebo zrušte probíhající servis."/>
@@ -4335,7 +4428,7 @@
         <text name="ads_test_lab_tool_deposits" text="Úsady v motoru"/>
         <text name="ads_test_lab_tool_joints" text="Mazivo kloubů nářadí"/>
         <text name="ads_test_lab_tool_bearings" text="Mazivo ložisek nářadí"/>
-        <text name="ads_test_lab_tool_chain" text="Mazivo řetězu nářadí"/>
+        <text name="ads_test_lab_tool_chain" text="Olej řetězu nářadí"/>
         <text name="ads_test_lab_tool_fasteners" text="Spojovací prvky nářadí"/>
         <text name="ads_test_lab_tool_level" text="Hladina"/>
         <text name="ads_test_lab_tool_clogging" text="Zanesení"/>
@@ -4531,8 +4624,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Pracovní části žací lišty"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Klouby žací lišty"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Řetězy žací lišty"/>
-        <text name="ads_inspection_tip_headerDriveChain_info" text="Hnací řetěz žacího adaptéru spotřebovává mazivo vždy, když běží, i naprázdno. Déšť zvyšuje spotřebu.&#10;Použijte [g=PREMIUM]ložiskové mazivo[/g]."/>
-        <text name="ads_inspection_tip_headerFeedChain_info" text="Podávací řetěz žacího adaptéru spotřebovává naprázdno méně maziva. S rostoucím průtokem sklízené hmoty spotřeba stoupá. Déšť zvyšuje spotřebu.&#10;Použijte [g=PREMIUM]ložiskové mazivo[/g]."/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="Hnací řetěz žacího adaptéru spotřebovává olej za chodu i naprázdno. Déšť zvyšuje spotřebu."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="Podávací řetěz žacího adaptéru spotřebovává naprázdno méně oleje. S rostoucím průtokem sklízené hmoty spotřeba stoupá. Déšť zvyšuje spotřebu."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Hydraulický olej žací lišty (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Doplnit olej UTTO do hydraulické nádrže stroje %s"/>
         <text name="ads_canister_gear_oil" text="Kanystr s převodovým olejem (10 L)"/>
@@ -4571,8 +4664,8 @@
         <text name="ads_hint_lubricate_header_work" text="Promazat pracovní části žací lišty"/>
         <text name="ads_grease_activity_header_work" text="Mazání pracovních částí žací lišty"/>
         <text name="ads_lubrication_point_header_chains" text="Řetězy žací lišty"/>
-        <text name="ads_hint_lubricate_header_chains" text="Promazat řetězy žací lišty"/>
-        <text name="ads_grease_activity_header_chains" text="Mazání řetězů žací lišty"/>
+        <text name="ads_hint_lubricate_header_chains" text="Naolejovat řetězy žacího adaptéru"/>
+        <text name="ads_grease_activity_header_chains" text="Mazání řetězů žacího adaptéru"/>
         <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard – cenově dostupný olej, který se rychleji znehodnocuje.&#10;Original – standardní olej pro běžnou sklizeň.&#10;Premium – při dlouhodobé práci si déle zachovává kvalitu."/>
         <text name="ads_lab_description_header_work_failure" text="Způsobuje neposečené pruhy nebo vynechané úseky při sběru. Pily a sběrače vynechávají v nepravidelných úsecích, dokud se nezaseknou."/>
         <text name="ads_lab_description_header_stop" text="Zastavuje sečení a sběr. Jízda a vyprazdňování zůstávají dostupné."/>

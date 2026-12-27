@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="pallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_lever_oiler_name</name>
+        <functions>
+            <function>$l10n_ads_lever_oiler_function</function>
+        </functions>
+        <specs>
+            <fillTypes>ADS_CHAIN_OIL</fillTypes>
+            <weight ignore="true"/>
+        </specs>
+        <image>images/pictures/store/leverOiler.dds</image>
+        <price>35</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>true</showInStore>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.25</shopHeight>
+        <storeIconRendering>
+            <settings cameraXRot="-25" cameraYRot="35"/>
+        </storeIconRendering>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_lever_oiler_name</typeDesc>
+        <filename>objects/chainService/leverOiler.i3d</filename>
+        <size width="0.25" length="0.08" height="0.218"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <!-- The reservoir keeps the center of mass close to the flat foot. -->
+            <component centerOfMass="0 0.036 0" solverIterationCount="10" mass="12"/>
+        </components>
+    </base>
+
+    <fillUnit>
+        <fillUnitConfigurations>
+            <fillUnitConfiguration>
+                <fillUnits removeVehicleIfEmpty="false">
+                    <fillUnit unitTextOverride="$l10n_ads_unit_ml_short" fillTypes="ADS_CHAIN_OIL" capacity="300" startFillLevel="0" updateMass="false">
+                        <fillRootNode node="component1"/>
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+
+    <dynamicMount triggerNode="dynamicMountTrigger" triggerForceAcceleration="4" additionalMountDistance="0.1" jointTransY="0.061"/>
+
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltHull"/>
+        </meshNodes>
+    </tensionBeltObject>
+
+    <i3dMappings>
+        <i3dMapping id="component1" node="0&gt;"/>
+        <i3dMapping id="dynamicMountTrigger" node="0&gt;0|0"/>
+        <i3dMapping id="visual" node="0&gt;1"/>
+        <i3dMapping id="beltHull" node="0&gt;2"/>
+    </i3dMappings>
+
+    <wearable wearDuration="0"/>
+</vehicle>

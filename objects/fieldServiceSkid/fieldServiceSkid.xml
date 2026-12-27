@@ -188,6 +188,10 @@
         <i3dMapping id="skidCraneTip" node="0&gt;50|0|0|0|0"/>
         <i3dMapping id="skidCraneHoist" node="0&gt;50|0|0|0|0|0"/>
         <i3dMapping id="skidCraneChains" node="0&gt;50|0|0|0|0|0|0"/>
+        <i3dMapping id="skidCraneFeed1" node="0&gt;50|0|0|0|0|0|0|0"/>
+        <i3dMapping id="skidCraneFeed2" node="0&gt;50|0|0|0|0|0|0|1"/>
+        <i3dMapping id="skidCraneFeed3" node="0&gt;50|0|0|0|0|0|0|2"/>
+        <i3dMapping id="skidCraneFeed4" node="0&gt;50|0|0|0|0|0|0|3"/>
         <i3dMapping id="skidCraneHook" node="0&gt;50|0|0|0|0|0|1"/>
     </i3dMappings>
     <!-- ADS equipment does not wear: it has no repair -->

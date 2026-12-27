@@ -145,4 +145,155 @@ for _, hasFactoryDrum in ipairs({false, true}) do
     if hasFactoryDrum then near(bought:getFillUnitFillLevel(1), 0) end
 end
 
+-- ==========================================================
+--                    INVENTORY HANDOVER
+-- ==========================================================
+
+dofile("scripts/core/ADS_Inventory.lua")
+local I = ADS_Inventory
+local function inventoryDrums(v, file)
+    v.configFileName = g_currentModDirectory .. "objects/oilBarrel/" .. file .. ".xml"
+    v.getFillUnits, v.delete = vehicle.getFillUnits, vehicle.delete
+    local basePrice = file == "looseDrum" and function() return 0 end or price
+    function v:getSellPrice() return B.getSellPrice(self, basePrice) end
+    function v:getIsInUse() return B.getIsInUse(self, function() return false end) end
+    O.pallets, balance = {[v] = true}, 0
+    return v
+end
+function g_currentMission:addMoney(amount) balance = balance + amount end
+local function offerFor(item, signature)
+    local sold, offer = I.sellItemServer(item, 1, nil, true, signature)
+    assert(not sold and offer ~= nil and offer.signature ~= signature and not item.isDeleted)
+    return offer
+end
+for _, atDealer in ipairs({false, true}) do
+    g_currentMission.placeableSystem.placeables = atDealer and {site} or {}
+    local mixed = inventoryDrums(wastePallet(true), "motorOil")
+    local other = wastePallet(true)
+    O.pallets[other] = true
+    local getLevel, reads = other.getFillUnitFillLevel, 0
+    function other:getFillUnitFillLevel(index)
+        reads = reads + 1
+        return getLevel(self, index)
+    end
+    local payout = atDealer and 4 or -4
+    assert(I.getSellQuote(mixed).payout == payout)
+    local offer = offerFor(mixed)
+    assert(reads == 0 and not I.takesWasteContainer(offer), "Only the selected pallet contributes to an inventory quote")
+    local getQuote = atDealer and F.getDeliveryQuote or F.getPickupQuote
+    local full = getQuote(mixed)
+    assert(reads > 0 and #full.pallets == 2 and full.total == 2 * payout, "The full catalog still includes both pallets")
+    local selection = {mixed, other}
+    local cart = getQuote(mixed, selection)
+    local settle = atDealer and F.deliverServer or F.pickupServer
+    local signature = F.getQuoteSignature(cart)
+    other.markedForDeletion = true
+    assert(not settle(mixed, nil, signature, selection) and balance == 0, "One unavailable item invalidates the entire cart")
+    expect(mixed, unpack(shown))
+    other.markedForDeletion = nil
+    assert(offer.wasteOnly and offer.payout == payout and offer.drumLabel == "ads_infohud_pallet_barrels")
+    near(offer.liters, 120)
+    -- Removing fresh stock or adding waste can leave the rounded payout unchanged.
+    assert(change(mixed, 3, -1) == -1)
+    assert(offerFor(mixed, offer.signature).payout == payout)
+    assert(change(mixed, 3, 1) == 1)
+    assert(change(mixed, 1, 0.1, USED_OIL) > 0)
+    assert(offerFor(mixed, offer.signature).payout == payout)
+    change(mixed, 1, -0.1, USED_OIL)
+    assert(balance == 0)
+    expect(mixed, unpack(shown))
+    assert(I.sellItemServer(mixed, 1, nil, true, offer.signature))
+    assert(not mixed.isDeleted and balance == payout, "inventory settles only the selected waste")
+    expect(mixed, "~EMPTY", "~EMPTY", OIL .. " 200", false)
+    expect(other, unpack(shown))
+    assert(not offerFor(mixed, offer.signature).wasteOnly, "a second handover cannot sell the fresh oil")
+    assert(not mixed.isDeleted and balance == payout)
+    local saved = world.savePallet(mixed)
+    expect(pallet({count = 3, savegame = saved}), "~EMPTY", "~EMPTY", OIL .. " 200", false)
+
+    local drum = inventoryDrums(pallet({places = 1, loose = true}), "looseDrum")
+    B.setDrum(drum, 1, {origin = ids[OIL], taped = true})
+    local free = offerFor(drum)
+    assert(free.payout == 0 and not free.wasteOnly and free.drumLabel == "ads_waste_drum_name")
+    change(drum, 1, 16.784239, USED_FLUIDS)
+    local fee = atDealer and -5 or -8
+    assert(I.getSellQuote(drum).payout == fee)
+    local paid = offerFor(drum, free.signature)
+    assert(paid.wasteOnly and paid.payout == fee and balance == 0)
+    assert(paid.drumLabel == "ads_barrel_pallet_used_coolant")
+    near(paid.liters, 16.784239)
+    near(drum:getFillUnitFillLevel(1), 16.784239)
+    assert(not I.sellItemServer(drum, 2, nil, true, paid.signature), "only the owning farm can hand over waste")
+    assert(I.sellItemServer(drum, 1, nil, true, paid.signature) and balance == fee and not drum.isDeleted)
+    expect(drum, "~EMPTY")
+end
+
+-- A change to simplified draining keeps the price but takes the second,
+-- empty drum as well. A second manager may still see a synchronized pallet.
+do
+    g_currentMission.placeableSystem.placeables = {}
+    local bought = inventoryDrums(pallet({places = 2, painted = true}), "wasteDrums")
+    change(bought, 1, 20, USED_FLUIDS)
+    function bought:delete() self.markedForDeletion = true end
+    ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = true
+    local retained = offerFor(bought)
+    ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
+    local taken = offerFor(bought, retained.signature)
+    assert(not I.takesWasteContainer(retained) and I.takesWasteContainer(taken) and taken.payout == retained.payout)
+    assert(retained.drumLabel == "ads_barrel_pallet_used_coolant" and taken.drumLabel == "ads_infohud_pallet_barrels")
+    assert(taken.liters == 20 and retained.liters == taken.liters)
+    local second = offerFor(bought)
+    local oldQuote = F.getPickupQuote(bought, {bought})
+    assert(I.sellItemServer(bought, 1, nil, true, taken.signature) and bought.markedForDeletion and balance < 0)
+    assert(not I.sellItemServer(bought, 1, nil, true, second.signature))
+    assert(not F.settleInventoryWasteServer(bought, oldQuote) and balance == taken.payout, "Charge only once")
+end
+
+-- One catalog entry represents a whole pallet. Only the displayed litres
+-- are grouped by stream, while each drum keeps its own settlement rounding.
+do
+    local dialog
+    ADS_DisposalDialog = {show = function(data) dialog = data end}
+    function g_i18n:formatMoney(amount) return tostring(amount) end
+    g_fillTypeManager.getFillTypeTitleByIndex = g_fillTypeManager.getFillTypeNameByIndex
+    local four = inventoryDrums(wastePallet(true), "motorOil")
+    change(four, 3, -200)
+    change(four, 3, 155, USED_OIL)
+    B.setDrum(four, 4, {origin = ids[OIL], taped = true})
+    change(four, 4, 50, USED_FLUIDS)
+    F.showActionDialog(four)
+    assert(#dialog.items == 1)
+    local row = dialog.items[1]
+    assert(row.name == "ads_filltype_used_oil: 255.0 ads_ws_liters_unit", row.name)
+    assert(row.detail == "ads_filltype_used_coolant: 70.0 ads_ws_liters_unit", row.detail)
+    local cart = dialog.quoteSelection({four})
+    assert(row.price == "-18" and cart.summary.total == row.price)
+    assert(F.pickupServer(four, nil, cart.signature, {four}) and balance == -18 and not four.isDeleted)
+    for i = 1, 4 do near(four:getFillUnitFillLevel(i), 0) end
+
+    for _, atDealer in ipairs({true, false}) do
+        g_currentMission.placeableSystem.placeables = atDealer and {site} or {}
+        local bought = inventoryDrums(pallet({places = 2, painted = true}), "wasteDrums")
+        change(bought, 1, 100, USED_OIL)
+        ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = true
+        F.showActionDialog(bought)
+        local kept = dialog.items[1]
+        local original = dialog.quoteSelection({bought})
+        ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
+        local taken = dialog.getItems()[1]
+        assert(kept.price == taken.price and kept.name == taken.name)
+        assert(not kept.detail:find("ads_disposal_take_pallet", 1, true))
+        assert(taken.detail:find("ads_disposal_take_pallet", 1, true) and taken.detail:find(kept.detail, 1, true))
+        assert(original.signature ~= dialog.quoteSelection({bought}).signature)
+    end
+end
+
+local missing = inventoryDrums(wastePallet(true), "motorOil")
+local pending = offerFor(missing)
+O.pallets = {}
+assert(I.getSellQuote(missing) == nil and not I.sellItemServer(missing, 1, nil, true, pending.signature),
+    "a failed waste quote never falls back to selling the pallet")
+assert(not missing.isDeleted and balance == 0)
+expect(missing, unpack(shown))
+
 print("ADS_FactoryDrumWasteTest: PASS")

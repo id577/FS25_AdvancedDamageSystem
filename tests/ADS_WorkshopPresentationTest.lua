@@ -279,6 +279,7 @@ dofile("scripts/core/ADS_Electrical.lua")
 ADS_Consumables = {
     getConsumableNameKey = function(_, _, defaultKey) return defaultKey end,
     getConsumableIcon = function(_, key) return "consumables/" .. key .. ".dds" end,
+    getChainOilCapacityMl = function() return ADS_Config.CONSUMABLES.IMPLEMENT_CHAIN_LUBRICATION.CAPACITY_ML end,
     OIL_TIERS = {
         LIZARD = 1, ORIGINAL = 2, PREMIUM = 3,
         [1] = "LIZARD", [2] = "ORIGINAL", [3] = "PREMIUM"
@@ -481,7 +482,7 @@ end
         return originalApplicable(vehicle, key)
     end
     local dialog = buildRows(drill)
-    assertEqual(#dialog.maintenanceData, 1, "only chain grease is offered in the maintenance menu")
+    assertEqual(#dialog.maintenanceData, 1, "only chain oil is offered in the maintenance menu")
     assertEqual(dialog.maintenanceData[1].consumableKey, "implementChainLubrication", "chain service remains listed")
     local groups = dialog.repairSections
     assertEqual(#groups, 3, "combined drill has three repair groups")

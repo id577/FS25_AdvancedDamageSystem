@@ -19,7 +19,7 @@ end,
 prependedFunction = function(original, before)
     return function(...) before(...) original(...) end
 end}
-I3DUtil = {indexToObject = function(_, name) return name end}
+I3DUtil = {indexToObject = function(_, name, mappings) return mappings and mappings[name] or name end}
 ADS_PowerOutlet = {mountOnDaily = function(body, anchor, dir, exterior)
     assert(anchor == "workshopPowerOutlet" and dir == g_currentModDirectory and exterior == true)
     body.hasOutletMount = true
@@ -123,9 +123,15 @@ do
     assert(items["/mods/plain/plain.xml"].specs == nil, "hidden service body is not advertised")
 end
 
-local function newBody(server)
-    local v = {isServer = server, typeName = bodyType, [spec] = {}, rootNode = "root",
+local bayLights = {"skidBayLightAir", "skidBayLightTools", "skidBayLightCargo", "skidBayLightRear"}
+local function newBody(server, client)
+    local v = {isServer = server, isClient = client, typeName = bodyType, [spec] = {}, rootNode = "root",
         dirty = 0, speed = 0, playing = {}, time = {}, getIsSynchronized = yes, raiseActive = noop}
+    v.i3dMappings = {}
+    if client then
+        v.i3dMappings.skidWorkLights = tostring(v) .. "/skidWorkLights"
+        for _, name in ipairs(bayLights) do v.i3dMappings[name] = tostring(v) .. "/" .. name end
+    end
     function v:getNextDirtyFlag() return 4 end
     function v:raiseDirtyFlags(flag) assert(flag == 4) self.dirty = self.dirty + 1 end
     function v:getLastSpeed(root) return root and self.speed or 0 end
@@ -135,12 +141,16 @@ local function newBody(server)
         assert(localOnly)
         self.time[name], self.playing[name] = time, direction
     end
-    function v:stopAnimation(name) self.playing[name] = nil end
+    function v:stopAnimation(name)
+        if self.playing[name] == nil then return end
+        self.playing[name] = nil
+        M.onFinishAnimation(self, name)
+    end
     function v:setAnimationTime(name,time) self.time[name] = time end
     function v:finish(name)
         assert(self.playing[name], name)
         self.time[name] = self.playing[name] == 1 and 1 or 0
-        self.playing[name] = nil
+        self:stopAnimation(name)
     end
     M.onLoad(v)
     assert(v.hasOutletMount and #v[spec].points == 8 and not v[spec].points[7])
@@ -182,17 +192,18 @@ function streamWriteUIntN(s,v,n)
 end
 streamReadUIntN = streamReadBool
 NetworkUtil = {readNodeObject=streamReadBool, writeNodeObject=streamWriteBool}
-local function request(i, open, ok)
-    local n, s = v.dirty, {}
-    ADS_DailyShutterRequestEvent.writeStream({truck=v,index=i,open=open},s)
+local function request(i, open, ok, body)
+    body = body or v
+    local n, s = body.dirty, {}
+    ADS_DailyShutterRequestEvent.writeStream({truck=body,index=i,open=open},s)
     ADS_DailyShutterRequestEvent.readStream({},s,remote)
-    assert(v.dirty == n + (ok and 1 or 0) and #s == 0, "control " .. i)
+    assert(body.dirty == n + (ok and 1 or 0) and #s == 0, "control " .. i)
 end
-local function delta()
+local function delta(body, peer)
     local s = {}
-    M.onWriteUpdateStream(v,s,remote,4)
+    M.onWriteUpdateStream(body or v,s,remote,4)
     assert(#s == 9 and s[8] == false)
-    M.onReadUpdateStream(client,s,0,server)
+    M.onReadUpdateStream(peer or client,s,0,server)
     assert(#s == 0)
 end
 
@@ -411,10 +422,11 @@ local function setUpFluids(body, oilInHolder)
     air.holderNode, jump.holderNode = "airMount", "chargerMount"
     jumpTool[handSpec] = {}
     body.spec_handToolHolders = {handToolHolders = {motorOil, diesel, air, jump, usedOil, usedCoolant}}
-    body[stationSpec], body.i3dMappings = {}, {}
+    body[stationSpec] = {}
     for _, name in ipairs({"skidHoseAirGun", "skidCablesStart", "skidCablesStartNegative", "skidParkedAirGun",
-        "skidParkedCharger", "workshopDrawerLocker", "skidLightSwitch", "skidWorkLights"}) do
-        body.i3dMappings[name] = name
+        "skidParkedCharger", "workshopDrawerLocker", "skidLightSwitch", "skidWorkLights",
+        "workshopAnimSkidcranehoist", "workshopAnimSkidcranehook"}) do
+        body.i3dMappings[name] = body.i3dMappings[name] or name
     end
     body.adsCanCloseDailyServiceBay = Skid.canCloseServiceBay
     body.xmlFile = {getValue = function(_, name) return values[name] end}
@@ -445,6 +457,27 @@ g_soundManager = {loadSampleFromXML = function(_, _, _, name)
     return {}
 end}
 local oilGun, dieselGun, air, jump, oilHose, coolantHose = setUpFluids(v, true)
+do
+    local oldManager, oldTranslation = g_animationManager, getTranslation
+    local y, writes = -0.272, {}
+    getTranslation = function(node)
+        assert(node == "workshopAnimSkidcranehook")
+        return 0, y, 0
+    end
+    g_animationManager = {setPrevShaderParameter = function(_, node, param, travel, _, _, _, _, prev)
+        assert(node == "workshopAnimSkidcranehoist" and param == "handChainTravel" and prev == "prevHandChainTravel")
+        table.insert(writes, travel)
+    end}
+    Skid.onAnimationPartChanged(v, "workshopToolShutter")
+    assert(#writes == 0)
+    for _, height in ipairs({-0.272, -0.528, -0.784, -0.528, -0.272}) do
+        y = height
+        Skid.onAnimationPartChanged(v, "workshopAnimSkidcranehook")
+    end
+    assert(#writes == 5 and writes[1] == 0 and math.abs(writes[2] - 0.320) < 1e-6)
+    assert(math.abs(writes[3] - 0.640) < 1e-6 and writes[4] == writes[2] and writes[5] == writes[1])
+    g_animationManager, getTranslation = oldManager, oldTranslation
+end
 assert(v.adsAudio.samples.fieldServiceSkidSwitchOn and v.adsAudio.samples.fieldServiceSkidSwitchOff)
 assert(v.adsAudio.samples.airCompressorMotorTool)
 ADS_Audio, g_soundManager, loadXMLFile, AudioGroup = nil, nil, nil, nil
@@ -555,6 +588,103 @@ Skid.onWriteUpdateStream(v, lights, remote, 4)
 assert(#lights == 2)
 Skid.onReadUpdateStream(client, lights, 0, server)
 assert(#lights == 0 and not client[stationSpec].workLightsOn and not shown.skidWorkLights)
+
+-- The work switch gates the parent. The four shutter poses gate its children.
+do
+    local host, peer = newBody(true, true), newBody(false, true)
+    setUpFluids(host, true)
+    setUpFluids(peer, true)
+    local function isLit(body, lamp)
+        return shown[body.i3dMappings.skidWorkLights] and shown[body.i3dMappings[lamp]] == true
+    end
+    local function readLights(body, initial)
+        local wire = {}
+        if initial then
+            Skid.onWriteStream(host, wire, remote)
+            assert(#wire == 1)
+            Skid.onReadStream(body, wire, server)
+        else
+            Skid.onWriteUpdateStream(host, wire, remote, 4)
+            Skid.onReadUpdateStream(body, wire, 0, server)
+        end
+        assert(#wire == 0)
+    end
+    local function readShutters(body)
+        local wire = {}
+        M.onWriteStream(host, wire, remote)
+        assert(#wire == 16)
+        M.onReadStream(body, wire, server)
+        assert(#wire == 0)
+    end
+
+    px, pz = 0, -1.8
+    assert(Skid.setWorkLightsServer(host, player, true))
+    readLights(peer, false)
+    local bays = {
+        {1, "workshopAirShutter", 1.6, .6}, {2, "workshopToolShutter", 1.65, -.28},
+        {3, "workshopCargoShutter", -1.6, 0}, {5, "workshopFluidShutter", 0, -1.8}
+    }
+    for i, bay in ipairs(bays) do
+        local index, animation = bay[1], bay[2]
+        px, pz = bay[3], bay[4]
+        request(index, true, true, host)
+        delta(host, peer)
+        for j, lamp in ipairs(bayLights) do
+            assert(isLit(host, lamp) == (j < i) and isLit(peer, lamp) == (j < i))
+        end
+        if index == 2 then
+            host.time[animation] = .9995
+            local moving = newBody(false, true)
+            setUpFluids(moving, true)
+            readLights(moving, true)
+            readShutters(moving)
+            assert(isLit(moving, bayLights[1]) and not isLit(moving, bayLights[2]))
+            moving:finish(animation)
+            assert(isLit(moving, bayLights[2]))
+        end
+        host:finish(animation)
+        peer:finish(animation)
+        assert(isLit(host, bayLights[i]) and isLit(peer, bayLights[i]))
+    end
+
+    local joining = newBody(false, true)
+    setUpFluids(joining, true)
+    readShutters(joining)
+    for _, lamp in ipairs(bayLights) do assert(not isLit(joining, lamp)) end
+    readLights(joining, true)
+    for _, lamp in ipairs(bayLights) do assert(isLit(joining, lamp)) end
+
+    request(5, false, true, host)
+    delta(host, peer)
+    assert(not isLit(host, bayLights[4]) and not isLit(peer, bayLights[4]))
+    assert(isLit(host, bayLights[3]) and isLit(peer, bayLights[3]))
+    host.time.workshopFluidShutter = .85
+    local closing = newBody(false, true)
+    setUpFluids(closing, true)
+    readLights(closing, true)
+    readShutters(closing)
+    assert(closing.playing.workshopFluidShutter == -1 and not isLit(closing, bayLights[4]))
+    closing:finish("workshopFluidShutter")
+    assert(not isLit(closing, bayLights[4]))
+    assert(Skid.setWorkLightsServer(host, player, false))
+    readLights(peer, false)
+    for _, lamp in ipairs(bayLights) do assert(not isLit(host, lamp) and not isLit(peer, lamp)) end
+
+    M.saveToXMLFile(host, xml, key)
+    local restored = newBody(true, true)
+    M.onPostLoad(restored, {xmlFile = xml, key = "vehicles.vehicle(0)"})
+    setUpFluids(restored, true)
+    assert(not isLit(restored, bayLights[1]))
+    assert(Skid.setWorkLightsServer(restored, player, true))
+    assert(isLit(restored, bayLights[1]) and not isLit(restored, bayLights[4]))
+
+    g_isDedicatedServer = true
+    local dedicated = newBody(true, true)
+    M.onPostLoad(dedicated, {xmlFile = xml, key = "vehicles.vehicle(0)"})
+    assert(shown[dedicated.i3dMappings[bayLights[1]]] == nil)
+    g_isDedicatedServer = nil
+end
+
 -- The shutter listener uses the small station badge for both drawing and
 -- targeting. A tool wheel must retain the primary action while it is open.
 local offset, selected, openWheel, label = .021, false, nil, nil
@@ -646,5 +776,6 @@ assert(not selected and not M.useFocus(player))
 drawListener:deleteMap()
 
 g_dedicatedServer = {}
+local previouslyCollected = collected
 setUpFluids(newBody(true), true)
-assert(collected == 4, "dedicated hosts do not load display geometry")
+assert(collected == previouslyCollected, "dedicated hosts do not load display geometry")

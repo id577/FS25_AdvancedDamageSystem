@@ -7,7 +7,13 @@
 -- visible readings or start eligibility change. Socket connections outlive power.
 -- ADS_PushCart owns engine and switch samples. The two-socket reading
 -- drives the native info box, exhaust and sound. Fuel accounts for heater
--- duty cycles over elapsed game time, even while the player sleeps.
+-- duty cycles over monotonic game time, including sleep and month length changes.
+-- Both sockets share the instant the tank runs dry, even when a charger or
+-- block heater settles its interval before the next scheduled fuel reading.
+-- Split fuel use when a charger fills up or a block heater starts holding
+-- temperature. Neither change alters the instantaneous overload reading.
+-- Before native tank serialization, apply the same fuel limit a connected
+-- block heater would request when its tractor is saved.
 -- Replicate watts once per change. Clients derive the sound and smoke steps
 -- and estimate game time remaining from the synchronized tank. The diesel loop
 -- dips briefly when a load comes on, then settles as the governor catches up.
@@ -28,15 +34,21 @@ local active = {}
 local clientEngines = {}
 
 --- Demand in kW, including any excess over the continuous rating.
-function M.getLoadKW(firstOutlet, secondOutlet, hours)
-    local load, average = ADS_PowerOutlet.getLoadKW(firstOutlet, hours)
-    average = average or load
+--- For a fuel reading, return the starting demand and up to two load
+--- changes (hours from the last reading, kW removed) in time order.
+function M.getLoadKW(firstOutlet, secondOutlet, hours, previous)
+    local load, initial, cut, drop = ADS_PowerOutlet.getLoadKW(firstOutlet, hours, previous)
+    initial = initial or load
     if secondOutlet ~= nil and secondOutlet ~= firstOutlet then
-        local other, mean = ADS_PowerOutlet.getLoadKW(secondOutlet, hours)
-        average = average + (mean or other)
+        local other, mean, cut2, drop2 = ADS_PowerOutlet.getLoadKW(secondOutlet, hours, previous)
+        initial = initial + (mean or other)
         load = load + other
+        if cut2 then
+            if not cut or cut2 < cut then return load, initial, cut2, drop2, cut, drop end
+            return load, initial, cut, drop, cut2, drop2
+        end
     end
-    if hours then return load, average end
+    if hours then return load, initial, cut, drop end
     return load
 end
 
@@ -207,7 +219,7 @@ end
 
 local function gameTimeMs()
     local env = g_currentMission.environment
-    return env.currentDay * 86400000 + env.dayTime
+    return (env.currentMonotonicDay or env.currentDay) * 86400000 + env.dayTime
 end
 
 -- Change the playing sample in place. The faster response follows electrical
@@ -241,6 +253,7 @@ local function setPhase(vehicle, spec, phase, initial, dry)
     if not powered then setLoadWatts(spec, 0) end
     for _, socket in ipairs(spec.sockets) do ADS_PowerOutlet.setPowered(socket, powered) end
     if vehicle.isServer then
+        spec.depletedAtMs = nil
         spec.overloadMs = nil
         if powered then sampleServerLoad(spec, M.getLoadKW(spec.sockets[1], spec.sockets[2])) end
         if powered or phase == STARTING then syncFuelReading(vehicle, spec) end
@@ -306,18 +319,99 @@ function M.updateClient(dt)
     end
 end
 
+-- Only when demand changes. Invert the same segments on depletion
+-- using the actual tank withdrawal, with the rated cap applied per segment.
+local function splitFuel(hours, load, cut, drop, cut2, drop2, available)
+    local start, total = 0, 0
+    while true do
+        local rate = M.getFuelRateLph(true, load)
+        local liters = rate * ((cut or hours) - start)
+        if available and rate > 0 and total + liters >= available then
+            return start + (available - total) / rate
+        end
+        total = total + liters
+        if not cut then return available and hours or total end
+        start, load = cut, load - drop
+        cut, drop, cut2, drop2 = cut2, drop2, nil, nil
+    end
+end
+
 local function consumeFuel(vehicle, spec)
+    if spec.depletedAtMs then return false end
     local now = gameTimeMs()
-    local hours = (now - spec.lastTime) / 3600000
+    local previous = spec.lastTime
+    local hours = (now - previous) / 3600000
     spec.lastTime = now
     local level = vehicle:getFillUnitFillLevel(1)
-    if level <= 0 then return false end
-    local load, average = 0, 0
-    if spec.phase == RUNNING then load, average = M.getLoadKW(spec.sockets[1], spec.sockets[2], hours) end
+    if level <= 0 then
+        spec.depletedAtMs = previous
+        return false
+    end
+    local load, initial, cut, drop, cut2, drop2 = 0, 0
+    if spec.phase == RUNNING then
+        load, initial, cut, drop, cut2, drop2 = M.getLoadKW(spec.sockets[1], spec.sockets[2], hours, previous)
+    end
     if hours <= 0 then return true, load end
-    local liters = M.getFuelUseLiters(true, average, hours)
+    local liters = cut and splitFuel(hours, initial, cut, drop, cut2, drop2) or M.getFuelUseLiters(true, initial, hours)
     local delta = vehicle:addFillUnitFillLevel(vehicle:getOwnerFarmId(), 1, -liters, FillType.DIESEL, ToolType.UNDEFINED)
-    return delta < 0 and vehicle:getFillUnitFillLevel(1) > 0, load
+    if delta >= 0 or vehicle:getFillUnitFillLevel(1) <= 0 then
+        local fraction = delta < 0 and math.min(-delta / liters, 1) or 0
+        if cut and fraction > 0 and fraction < 1 then
+            fraction = splitFuel(hours, initial, cut, drop, cut2, drop2, -delta) / hours
+        end
+        spec.depletedAtMs = previous + (now - previous) * fraction
+        return false
+    end
+    return true, load
+end
+
+-- A consumer can settle before the fuel timer. Only if the tank could run
+-- dry at rated load, settle both sockets together up to this same instant.
+-- The normal timer still owns overload protection and the shutdown sequence.
+function M.settlePowerUntil(outlet, now, loadChanging)
+    local state = outlet.adsPowerOutlet
+    local vehicle = state and state.generator
+    local spec = vehicle and active[vehicle]
+    if not spec then return now end
+    now = now or gameTimeMs()
+    if spec.phase == RUNNING and not spec.depletedAtMs and spec.lastTime and now > spec.lastTime then
+        local config = ADS_Config.DIESEL_GENERATOR
+        local interval = now - spec.lastTime
+        if loadChanging then
+            -- A new load must not use up the last fuel retroactively. Look
+            -- ahead to the next reading only to decide whether to split;
+            -- consumeFuel always bills just the elapsed mission time.
+            local info = g_currentMission.missionInfo
+            interval = interval + math.max(config.FUEL_INTERVAL_MS - spec.elapsed, 0) * (info and info.timeScale or 1)
+        end
+        if interval * config.RATED_L_PER_HOUR / 3600000 >= vehicle:getFillUnitFillLevel(1) then
+            consumeFuel(vehicle, spec)
+        end
+    end
+    return spec.depletedAtMs and math.min(now, spec.depletedAtMs) or now
+end
+
+-- FillUnit may save the generator before the tractor settles its parked heat.
+-- One heater check covers both sockets and leaves the normal fuel timer intact.
+function M.prepareSave()
+    if next(active) == nil or not ADS_Config.ENGINE_BLOCK_HEATER.ENABLED then return end
+    local now = gameTimeMs()
+    for _, spec in pairs(active) do
+        if spec.phase == RUNNING then
+            for _, socket in ipairs(spec.sockets) do
+                local tractor = socket.adsPowerOutlet.vehicle
+                local state = tractor and tractor.spec_AdvancedDamageSystem
+                -- Saving defers parked heat until the initial room scan finishes.
+                if state and not state.pendingRoomLoad and not tractor.isDeleted
+                    and state.parkedThermalMs and state.parkedThermalMs < now
+                    and ADS_Thermal.getEngineBlockHeaterSource(tractor) == socket
+                    and ADS_Thermal.isParked(tractor) and not tractor:getIsADSExcluded() then
+                    M.settlePowerUntil(socket, now)
+                    break
+                end
+            end
+        end
+    end
 end
 
 -- Real time for starting, overload protection and shutdown. Use game time for fuel,

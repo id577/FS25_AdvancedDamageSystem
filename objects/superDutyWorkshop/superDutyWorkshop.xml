@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <vehicle type="adsSuperDutyWorkshop">
-    <annotation>ADS SU-400 removable service body for RMCBed and ArFrameP pickup couplings</annotation>
+    <annotation>ADS WB-600 removable service body for RMCBed and ArFrameP pickup couplings</annotation>
     <storeData>
         <name>$l10n_ads_sd_workshop_name</name>
         <functions>
@@ -123,17 +123,17 @@
         <beaconLightConfigurations title="$l10n_configuration_beacon" isYesNoOption="true">
             <beaconLightConfiguration name="$l10n_configuration_valueNo" saveId="none" isDefault="true"/>
             <beaconLightConfiguration name="$l10n_configuration_valueYes" saveId="led" price="200">
-                <beaconLight node="beaconFrontLeft" filename="$data/shared/assets/beaconLights/lizard/beaconLight19.xml" variationName="BLINK" useRealLights="false"/>
-                <beaconLight node="beaconFrontRight" filename="$data/shared/assets/beaconLights/lizard/beaconLight19.xml" variationName="BLINK" useRealLights="false"/>
-                <beaconLight node="beaconRearLeft" filename="$data/shared/assets/beaconLights/lizard/beaconLight19.xml" variationName="BLINK" useRealLights="false"/>
-                <beaconLight node="beaconRearRight" filename="$data/shared/assets/beaconLights/lizard/beaconLight19.xml" variationName="BLINK" useRealLights="false"/>
+                <beaconLight node="beaconFrontLeft" realLight="skidWarningFrontLeft" filename="$data/shared/assets/beaconLights/lizard/beaconLight19.xml" variationName="BLINK" useRealLights="false"/>
+                <beaconLight node="beaconFrontRight" realLight="skidWarningFrontRight" filename="$data/shared/assets/beaconLights/lizard/beaconLight19.xml" variationName="BLINK" useRealLights="false"/>
+                <beaconLight node="beaconRearLeft" realLight="skidWarningRearLeft" filename="$data/shared/assets/beaconLights/lizard/beaconLight19.xml" variationName="BLINK" useRealLights="false"/>
+                <beaconLight node="beaconRearRight" realLight="skidWarningRearRight" filename="$data/shared/assets/beaconLights/lizard/beaconLight19.xml" variationName="BLINK" useRealLights="false"/>
             </beaconLightConfiguration>
         </beaconLightConfigurations>
     </lights>
     <tensionBelts>
         <tensionBeltsConfigurations>
             <tensionBeltsConfiguration>
-                <tensionBelts linkNode="cargoDeck" jointNode="cargoBeltAnchor" interactionBaseNode="cargoDeck" activationTrigger="cargoBeltTrigger" interactionRadius="0.8" defaultOffset="0" defaultOffsetSide="0.22" defaultHeight="0.51" width="0.045" ratchetPosition="0.14">
+                <tensionBelts linkNode="cargoDeck" jointNode="0&gt;" interactionBaseNode="cargoDeck" activationTrigger="cargoBeltTrigger" interactionRadius="0.8" defaultOffset="0" defaultOffsetSide="0.22" defaultHeight="0.51" width="0.045" ratchetPosition="0.14">
                     <tensionBelt startNode="cargoBelt1Start" endNode="cargoBelt1End"/>
                     <tensionBelt startNode="cargoBelt2Start" endNode="cargoBelt2End"/>
                     <tensionBelt startNode="cargoBelt3Start" endNode="cargoBelt3End"/>
@@ -3083,28 +3083,54 @@
         </animation>
 
         <animation name="workshopCraneWinch" isKeyframe="true">
-            <part node="workshopAnimSkidcranechains" time="0.0" scale="1 0.2 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.03889" scale="1 0.204473 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.07361" scale="1 0.215597 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.108333" scale="1 0.23285 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.143057" scale="1 0.255656 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.177777" scale="1 0.28344 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.2125" scale="1 0.315629 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.247223" scale="1 0.351646 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.281943" scale="1 0.390917 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.316667" scale="1 0.432867 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.38611" scale="1 0.522505 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.525" scale="1 0.708633 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.594443" scale="1 0.795925 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.629167" scale="1 0.836116 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.66389" scale="1 0.873237 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.69861" scale="1 0.906713 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.733333" scale="1 0.935969 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.768057" scale="1 0.96043 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.802777" scale="1 0.979522 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.8375" scale="1 0.992669 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.872223" scale="1 0.999297 1"/>
-            <part node="workshopAnimSkidcranechains" time="0.8875" scale="1 1 1"/>
+            <!-- Rigid six-link runs park inside the hoist. The hook carries the final run. -->
+            <part node="workshopAnimSkidcraneFeed1" time="0" translation="0 0 0"/>
+            <part node="workshopAnimSkidcraneFeed1" time="0.62898123" translation="0 0 0"/>
+            <part node="workshopAnimSkidcraneFeed1" time="0.66389" translation="0 -0.024872 0"/>
+            <part node="workshopAnimSkidcraneFeed1" time="0.69861" translation="0 -0.046296 0"/>
+            <part node="workshopAnimSkidcraneFeed1" time="0.733333" translation="0 -0.06502 0"/>
+            <part node="workshopAnimSkidcraneFeed1" time="0.768057" translation="0 -0.080676 0"/>
+            <part node="workshopAnimSkidcraneFeed1" time="0.802777" translation="0 -0.092894 0"/>
+            <part node="workshopAnimSkidcraneFeed1" time="0.8375" translation="0 -0.101308 0"/>
+            <part node="workshopAnimSkidcraneFeed1" time="0.8875" translation="0 -0.106 0"/>
+            <part node="workshopAnimSkidcraneFeed2" time="0" translation="0 0 0"/>
+            <part node="workshopAnimSkidcraneFeed2" time="0.48591161" translation="0 0 0"/>
+            <part node="workshopAnimSkidcraneFeed2" time="0.525" translation="0 -0.033525 0"/>
+            <part node="workshopAnimSkidcraneFeed2" time="0.594443" translation="0 -0.089392 0"/>
+            <part node="workshopAnimSkidcraneFeed2" time="0.66389" translation="0 -0.138872 0"/>
+            <part node="workshopAnimSkidcraneFeed2" time="0.69861" translation="0 -0.160296 0"/>
+            <part node="workshopAnimSkidcraneFeed2" time="0.733333" translation="0 -0.17902 0"/>
+            <part node="workshopAnimSkidcraneFeed2" time="0.768057" translation="0 -0.194676 0"/>
+            <part node="workshopAnimSkidcraneFeed2" time="0.802777" translation="0 -0.206894 0"/>
+            <part node="workshopAnimSkidcraneFeed2" time="0.8375" translation="0 -0.215308 0"/>
+            <part node="workshopAnimSkidcraneFeed2" time="0.8875" translation="0 -0.22 0"/>
+            <part node="workshopAnimSkidcraneFeed3" time="0" translation="0 0 0"/>
+            <part node="workshopAnimSkidcraneFeed3" time="0.35172865" translation="0 0 0"/>
+            <part node="workshopAnimSkidcraneFeed3" time="0.38611" translation="0 -0.028403 0"/>
+            <part node="workshopAnimSkidcraneFeed3" time="0.525" translation="0 -0.147525 0"/>
+            <part node="workshopAnimSkidcraneFeed3" time="0.594443" translation="0 -0.203392 0"/>
+            <part node="workshopAnimSkidcraneFeed3" time="0.66389" translation="0 -0.252872 0"/>
+            <part node="workshopAnimSkidcraneFeed3" time="0.69861" translation="0 -0.274296 0"/>
+            <part node="workshopAnimSkidcraneFeed3" time="0.733333" translation="0 -0.29302 0"/>
+            <part node="workshopAnimSkidcraneFeed3" time="0.768057" translation="0 -0.308676 0"/>
+            <part node="workshopAnimSkidcraneFeed3" time="0.802777" translation="0 -0.320894 0"/>
+            <part node="workshopAnimSkidcraneFeed3" time="0.8375" translation="0 -0.329308 0"/>
+            <part node="workshopAnimSkidcraneFeed3" time="0.8875" translation="0 -0.334 0"/>
+            <part node="workshopAnimSkidcraneFeed4" time="0" translation="0 0 0"/>
+            <part node="workshopAnimSkidcraneFeed4" time="0.19563994" translation="0 0 0"/>
+            <part node="workshopAnimSkidcraneFeed4" time="0.2125" translation="0 -0.010003 0"/>
+            <part node="workshopAnimSkidcraneFeed4" time="0.247223" translation="0 -0.033054 0"/>
+            <part node="workshopAnimSkidcraneFeed4" time="0.316667" translation="0 -0.085035 0"/>
+            <part node="workshopAnimSkidcraneFeed4" time="0.38611" translation="0 -0.142403 0"/>
+            <part node="workshopAnimSkidcraneFeed4" time="0.525" translation="0 -0.261525 0"/>
+            <part node="workshopAnimSkidcraneFeed4" time="0.594443" translation="0 -0.317392 0"/>
+            <part node="workshopAnimSkidcraneFeed4" time="0.66389" translation="0 -0.366872 0"/>
+            <part node="workshopAnimSkidcraneFeed4" time="0.69861" translation="0 -0.388296 0"/>
+            <part node="workshopAnimSkidcraneFeed4" time="0.733333" translation="0 -0.40702 0"/>
+            <part node="workshopAnimSkidcraneFeed4" time="0.768057" translation="0 -0.422676 0"/>
+            <part node="workshopAnimSkidcraneFeed4" time="0.802777" translation="0 -0.434894 0"/>
+            <part node="workshopAnimSkidcraneFeed4" time="0.8375" translation="0 -0.443308 0"/>
+            <part node="workshopAnimSkidcraneFeed4" time="0.8875" translation="0 -0.448 0"/>
             <part node="workshopAnimSkidcranehook" time="0.0" translation="0 -0.272 0"/>
             <part node="workshopAnimSkidcranehook" time="0.03889" translation="0 -0.274863 0"/>
             <part node="workshopAnimSkidcranehook" time="0.07361" translation="0 -0.281983 0"/>
@@ -3447,7 +3473,6 @@
         <i3dMapping id="f1000Coupling" node="0&gt;95"/>
         <i3dMapping id="workshopArea" node="0&gt;32"/>
         <i3dMapping id="cargoDeck" node="0&gt;2|1|3"/>
-        <i3dMapping id="cargoBeltAnchor" node="0&gt;2|1|3|11"/>
         <i3dMapping id="cargoBeltTrigger" node="0&gt;2|1|3|10"/>
         <i3dMapping id="lampTailLeft" node="0&gt;33"/>
         <i3dMapping id="lampTailRight" node="0&gt;34"/>
@@ -3591,6 +3616,10 @@
         <i3dMapping id="workshopAnimSkidcranetip" node="0&gt;7|0|0|0|0|0"/>
         <i3dMapping id="workshopAnimSkidcranehoist" node="0&gt;7|0|0|0|0|0|0"/>
         <i3dMapping id="workshopAnimSkidcranechains" node="0&gt;7|0|0|0|0|0|0|0"/>
+        <i3dMapping id="workshopAnimSkidcraneFeed1" node="0&gt;7|0|0|0|0|0|0|0|0"/>
+        <i3dMapping id="workshopAnimSkidcraneFeed2" node="0&gt;7|0|0|0|0|0|0|0|1"/>
+        <i3dMapping id="workshopAnimSkidcraneFeed3" node="0&gt;7|0|0|0|0|0|0|0|2"/>
+        <i3dMapping id="workshopAnimSkidcraneFeed4" node="0&gt;7|0|0|0|0|0|0|0|3"/>
         <i3dMapping id="workshopAnimSkidcranehook" node="0&gt;7|0|0|0|0|0|0|1"/>
         <i3dMapping id="workshopAnimSkidcranebrace" node="0&gt;7|0|0|0|1"/>
         <i3dMapping id="workshopAnimOutriggerNegative10" node="0&gt;3"/>
@@ -3617,7 +3646,7 @@
         <i3dMapping id="cargoCurtain2" node="0&gt;29"/>
         <i3dMapping id="cargoCurtain3" node="0&gt;30"/>
         <i3dMapping id="cargoCurtain4" node="0&gt;31"/>
-        <i3dMapping id="workshopCargoTrayPoint" node="0&gt;2|1|3|12"/>
+        <i3dMapping id="workshopCargoTrayPoint" node="0&gt;2|1|3|11"/>
         <i3dMapping id="workshopFluidShutterPoint" node="0&gt;11|5|0|0"/>
         <i3dMapping id="workshopCranePoint" node="0&gt;75"/>
         <i3dMapping id="workshopCraneWinchPoint" node="0&gt;76"/>
@@ -3663,5 +3692,13 @@
         <i3dMapping id="beaconFrontRight" node="0&gt;92|1"/>
         <i3dMapping id="beaconRearLeft" node="0&gt;92|2"/>
         <i3dMapping id="beaconRearRight" node="0&gt;92|3"/>
+        <i3dMapping id="skidBayLightAir" node="0&gt;77|8"/>
+        <i3dMapping id="skidBayLightTools" node="0&gt;77|9"/>
+        <i3dMapping id="skidBayLightCargo" node="0&gt;77|10"/>
+        <i3dMapping id="skidBayLightRear" node="0&gt;77|11"/>
+        <i3dMapping id="skidWarningFrontLeft" node="0&gt;92|4"/>
+        <i3dMapping id="skidWarningFrontRight" node="0&gt;92|5"/>
+        <i3dMapping id="skidWarningRearLeft" node="0&gt;92|6"/>
+        <i3dMapping id="skidWarningRearRight" node="0&gt;92|7"/>
     </i3dMappings>
 </vehicle>

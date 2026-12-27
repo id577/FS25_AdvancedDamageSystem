@@ -8,11 +8,12 @@
 -- of equipment, and replaces the work order on the right with the upgrade
 -- plan: the card
 -- actions collect hires, trainings, dismissals, purchases and sales in a
--- plan cart, and "Start plan" sends the cart to the server after a
--- confirmation. The running and waiting items of the farm plan are listed
+-- plan cart, and "Start plan" sends the confirmed quote to the server,
+-- including each training level and price. Running and waiting items are listed
 -- under the cart.
 -- Both waiting and running plan rows keep their cancellation button; running
--- rows show the activity spinner to its left.
+-- rows show the activity spinner to its left. A blocked cancellation names
+-- the dependent plan item or employee that needs attention first.
 -- Remaining upgrade times use the same monotonic clock as the server plan.
 -- On-foot management supplies the farm and building explicitly, without a vehicle.
 -- With management disabled the summary becomes a warning above the workshop
@@ -538,7 +539,9 @@ local STORAGE_SECTIONS = {
     {group = "parts", key = "ads_own_section_storage_parts", fallback = "Storage: parts"}
 }
 
-local FLUID_ORDER = {motorOil = 1, transmissionHydraulicOil = 2, hydraulicOil = 3, coolant = 4, grease = 5}
+local FLUID_ORDER = {
+    motorOil = 1, transmissionHydraulicOil = 2, hydraulicOil = 3, coolant = 4, grease = 5, chainOil = 6
+}
 local TIER_ORDER = {USED = 1, LIZARD = 2, AFTERMARKET = 2, ORIGINAL = 3, OEM = 3, PREMIUM = 4}
 local GRADE_ORDER = {S = 1, M = 2, L = 3}
 
@@ -592,6 +595,8 @@ end
 local function formatStorageAmount(kind, amount)
     if kind == "fluid" then
         return formatNumber(amount) .. " " .. text("ads_ws_liters_unit", "l")
+    elseif kind == "chainOil" then
+        return formatNumber(amount) .. " " .. text("ads_unit_ml_short", "ml")
     elseif kind == "grease" then
         if amount >= 1000 then
             return formatNumber(amount / 1000) .. " " .. text("ads_unit_kilogram_short", "kg")
@@ -606,6 +611,8 @@ local function getDetailBadges(entry, line)
         return nil, ADS_Utils.getTierBadge("consumable", line.tier)
     elseif entry.kind == "grease" then
         return nil, ADS_Utils.getTierBadge("grease", line.tier)
+    elseif entry.kind == "chainOil" then
+        return nil, nil
     elseif entry.kind == "pack" then
         local grade = string.upper(tostring(line.grade or ""))
         local presentation = ADS_Utils.CONSUMABLE_SIZE_BADGES ~= nil
@@ -660,7 +667,7 @@ function W:buildStorageSections()
         return {}
     end
     self.expandedStorage = self.expandedStorage or {}
-    local storage = O.getStorage(self.vehicle, self.managementOnly and self.workshopSitePoint or nil)
+    local storage = O.getStorage(self.vehicle, self.managementOnly and self.workshopSitePoint or nil, getFarmId(self))
     local message = nil
     if storage.site == nil then
         message = text("ads_own_storage_no_site", "The vehicle is not in the workshop area")
@@ -1440,9 +1447,20 @@ function W:onClickManageCardRemove(button)
         getRoleName(fires)), text("ads_own_sell_fires_title", "Sell equipment"))
 end
 
-local function showResult(self, ok, reason)
+local function showResult(self, ok, reason, blocker)
     if not ok and reason ~= nil then
-        InfoDialog.show(ADS_Workshop.formatReason(reason))
+        local message = ADS_Workshop.formatReason(reason)
+        if blocker ~= nil then
+            if blocker.kind == ADS_OwnWorkshop.PLAN_KINDS.FIRE then
+                message = ADS_Workshop.formatReason("ownPlanNeedsFire", {getRoleName(blocker.target)})
+            else
+                message = message .. "\n" .. getPlanItemName(blocker)
+            end
+            if not ADS_OwnWorkshop.isInternalStaffEnabled() then
+                message = message .. "\n" .. ADS_Workshop.formatReason("ownStaffManagedByContractor")
+            end
+        end
+        InfoDialog.show(message)
     end
     self:refreshManagePage(true)
 end
@@ -1456,9 +1474,23 @@ function W:onClickRemovePlanItem(button)
         table.remove(self.planCart, row.cartIndex)
         self:refreshManagePage(true)
     elseif row.planId ~= nil then
-        ADS_OwnWorkshop.requestCancelPlanItem(self.vehicle, row.planId, function(ok, reason)
-            showResult(self, ok, reason)
-        end, getFarmId(self))
+        local farmId, planId = getFarmId(self), row.planId
+        local allowed, reason, blocker = ADS_OwnWorkshop.canCancelPlanItem(
+            ADS_OwnWorkshop.getRecord(farmId), planId)
+        if not allowed then
+            showResult(self, false, reason, blocker)
+            return
+        end
+        ADS_OwnWorkshop.requestCancelPlanItem(self.vehicle, planId, function(ok, reason)
+            -- Another manager may have added a hire since the click.
+            if reason == "ownPlanDependency" then
+                local _, _, current = ADS_OwnWorkshop.canCancelPlanItem(
+                    ADS_OwnWorkshop.getRecord(farmId), planId)
+                showResult(self, ok, reason, current)
+            else
+                showResult(self, ok, reason)
+            end
+        end, farmId)
     end
 end
 
@@ -1472,8 +1504,11 @@ function W:onClickStartPlan()
     if #(self.planCart or {}) == 0 then
         return
     end
+    -- A refresh replaces planPriced while this dialog is open. Keep the
+    -- exact quote the player sees, even if another manager starts training.
+    local items = self.planPriced
     local procedures = {}
-    for _, item in ipairs(self.planPriced or {}) do
+    for _, item in ipairs(items) do
         local immediate = item.kind == ADS_OwnWorkshop.PLAN_KINDS.FIRE
             or item.kind == ADS_OwnWorkshop.PLAN_KINDS.SELL
         procedures[#procedures + 1] = {
@@ -1483,10 +1518,6 @@ function W:onClickStartPlan()
                 or formatHours(ADS_OwnWorkshop.getItemHours(item)),
             price = getCostText(item.cost)
         }
-    end
-    local items = {}
-    for _, item in ipairs(self.planCart) do
-        items[#items + 1] = {kind = item.kind, target = item.target}
     end
     local summary = self.planSummary or {}
     ADS_WorkOrderConfirmationDialog.show({

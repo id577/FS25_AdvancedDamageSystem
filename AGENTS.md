@@ -117,6 +117,11 @@ Design each mechanic for both a single vehicle and a large multiplayer fleet. Ac
 - Before creating a new dialog or screen, inspect existing screens in `gui/dialogs/` and `gui/pages/` and match their header, footer, button, list-row, and tooltip structure.
 - Always verify consistency between `.lua`/`.xml` pairs, element IDs, profile names, image paths, and registrations in `modDesc.xml` or loaders.
 
+### Store Icons for 3D Models
+
+- Render store icons in perspective using the ADS three-quarter view. Use the FS Icon Generator store profile (`FarmingSimulator2025/fsIconGenerator/config_store.ini`) with `camera_y_rot = 40`, `camera_x_rot = -20` and `overwrite_rotation = True`. In other renderers, place the camera 40° from +Z toward +X in GIANTS coordinates, looking down 20° with zero roll.
+- When rendering from XML, check `storeData.storeIconRendering.settings` for camera overrides. Before adding or replacing a DDS, compare the result side by side with similar items in `images/pictures/store/` (e.g. `motorOil10.dds` or `dieselGenerator.dds`). If the wrong side is visible, rotate the model in a temporary render scene and keep the camera angles fixed.
+
 ## FS25 Runtime, Timers, and Performance
 
 - **Lua 5.1 only:** FS25 runs Lua 5.1. Do not use Lua 5.2+ syntax or standard library features (`goto`, `//` floor division, native bitwise operators `&`/`|`, etc.). Load mod files via `source(modDirectory .. "...")`, never `require`.
@@ -183,6 +188,7 @@ For changes to recurring work, simulation, effects or replication, review the ap
 
 ### Verification Standards
 
+- AI agents, including subagents, must not launch Farming Simulator 25, its launcher or a dedicated server, even with a separate test profile. Use offline checks and report which in-game checks remain unverified.
 - Match verification effort to risk. Run focused automated tests for the changed area first; do not add redundant tests that merely mirror a trivial reversible change.
 - Static and automated checks include Lua 5.1 syntax, XML well-formedness, GUI `.lua`/`.xml` consistency, loader and `modDesc.xml` registrations, `l10n` key coverage, affected reference searches, and strict save/network read-write symmetry.
 - Automated checks do not prove in-game behavior:

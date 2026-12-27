@@ -428,6 +428,9 @@
         <text name="ads_ingame_menu_inv_sell_confirm" text="%s op afstand verkopen voor %s?"/>
         <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="%s op afstand afvoeren voor %s?"/>
         <text name="ads_ingame_menu_inv_dispose_free_confirm" text="%s op afstand afvoeren?"/>
+        <text name="ads_ingame_menu_inv_waste_confirm" text="De afgewerkte vloeistoffen uit ‘%s’ inleveren? Nieuwe vloeistoffen blijven in de vaten. Totaal: %s"/>
+        <text name="ads_ingame_menu_inv_waste_take_confirm" text="De afgewerkte vloeistoffen uit ‘%s’ samen met de verpakking inleveren? Een pallet wordt met alle vaten meegenomen, ook de lege. Totaal %s."/>
+        <text name="ads_ingame_menu_inv_quote_changed" text="Het voorwerp of de prijs is gewijzigd. Controleer het nieuwe aanbod."/>
         <text name="ads_ingame_menu_inv_loc_hands" text="In de hand"/>
         <text name="ads_ingame_menu_inv_loc_hands_player" text="In de hand (%s)"/>
         <text name="ads_ingame_menu_inv_loc_toolbox" text="Gereedschapskist: %s"/>
@@ -504,9 +507,9 @@
         <text name="ads_cloggingSpeed_label" text="Vervuiling van radiateur en luchtinlaat"/>
         <text name="ads_cloggingSpeed_tooltip" text="Hoe snel ze verstopt raken met stof en stro. Bij 200% twee keer zo snel, bij 50% half zo snel. Heeft geen invloed op filters."/>
         <text name="ads_lubrication_point_seed_chain" text="Aandrijfketting van de zaaddosering"/>
-        <text name="ads_hint_lubricate_seed_chain" text="Smeer de aandrijfketting van de zaaddosering"/>
-        <text name="ads_grease_activity_seed_chain" text="Aandrijfketting van de zaaddosering smeren"/>
-        <text name="ads_inspection_tip_implementChainLubrication_info" text="Smeer de aandrijfketting van het doseersysteem met de vetspuit. Een hogere werksnelheid en regen verhogen het vetverbruik.&#10;Voor deze ketting wordt [g=PREMIUM]lagervet[/g] aanbevolen. Terwijl de aandrijving loopt, verbruikt de ketting [g=LIZARD]universeel vet[/g] sneller en [g=ORIGINAL]vet voor hoge belasting[/g] het snelst."/>
+        <text name="ads_hint_lubricate_seed_chain" text="Aandrijfketting van het doseersysteem oliën"/>
+        <text name="ads_grease_activity_seed_chain" text="Aandrijfketting van het doseersysteem wordt geolied"/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="De aandrijfketting van het doseersysteem verbruikt meer olie bij een hogere werksnelheid en in de regen."/>
         <text name="ads_lubricationDryingSpeed_label" text="Snelheid van smeervetverbruik"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Bij 200% gaat het vet half zo lang mee, bij 50% twee keer zo lang. Geldt bij draaiende motor, samen met de slijtagesnelheid van verbruiksmiddelen."/>
         <text name="ads_fieldInspectionDuration_label" text="Controletijd per punt"/>
@@ -573,11 +576,11 @@
         <text name="ads_aiWorkerMinSpeed_label" text="Minimumsnelheid van de medewerker"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="De medewerker vertraagt niet verder dan deze snelheid, ook niet als de motor overbelast is."/>
         <text name="ads_aiWorkerSelfService_label" text="Medewerker onderhoudt het voertuig zelf"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="Voor en tijdens het werk smeert hij de smeerpunten, draait bevestigingen van werktuigen aan en blaast filter en radiateur uit. Je betaalt alleen het vet; bij contractvoertuigen is het gratis."/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Voor en tijdens het werk smeert de medewerker de smeerpunten en kettingen, draait hij de bevestigingen van werktuigen aan en blaast hij het luchtfilter en de radiateur schoon. Je betaalt alleen voor het gebruikte vet en de kettingolie. Bij contractvoertuigen is dit gratis."/>
         <text name="ads_aiWorkerRefusal_label" text="Verwaarloosde voertuigen weigeren"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="De medewerker begint niet of stopt met werken als vloeistoffen, filters, smering of bevestigingen in slechte staat zijn of als er te weinig geld is voor vet. Geldt niet voor contractvoertuigen."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="De medewerker begint niet of stopt met werken als vloeistoffen, filters of bevestigingen in slechte staat zijn, de smering onvoldoende is of er te weinig geld is voor vet of kettingolie. Geldt niet voor contractvoertuigen."/>
         <text name="ads_aiWorker_refusal_message" text="%s: het voertuig is in slechte staat, de medewerker neemt er geen verantwoordelijkheid voor. Onderhoud het voertuig."/>
-        <text name="ads_aiWorker_no_money_notification" text="%s: niet genoeg geld om het voertuig te smeren."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: niet genoeg geld voor vet of kettingolie."/>
         <text name="ads_debugMode_label" text="Debugmodus"/>
         <text name="ads_debugMode_tooltip" text="Toont een paneel met interne voertuiggegevens en schrijft een uitgebreid logboek. Bedoeld om fouten te zoeken, laat dit uit tijdens normaal spelen."/>
         <text name="ads_warningMessages_label" text="Waarschuwingen op het scherm"/>
@@ -598,12 +601,25 @@
         <text name="ads_consumablesWear_tooltip" text="Hoe snel olie, andere vloeistoffen, filters en vet achteruitgaan. Bij 200% twee keer zo snel, bij 50% half zo snel. Het onderhoudsinterval van nieuwe voertuigen past zich vanzelf aan; gebruik voor je bestaande voertuigen de knop hieronder."/>
         <text name="ads_vehicleLifespan_tooltip" text="Hoeveel draaiuren een doorsnee onderdeel meegaat bij zorgvuldig gebruik. Hoe lager het getal, hoe sneller alle voertuigen slijten. Standaard: 100 h."/>
         <text name="ads_passiveWear_tooltip" text="Onderdelen verouderen langzaam zolang een voertuig buiten staat. Onder een dak treedt deze slijtage niet op."/>
-        <text name="ads_systemStressRate_tooltip" text="Hoe sterk overbelasting, oververhitting en wielslip onderdelen dichter bij een defect brengen. Bij 200% is de schade dubbel, bij 50% de helft. Heeft geen invloed op bestaande storingen."/>
+        <text name="ads_systemStressRate_tooltip" text="Hoe sterk overbelasting, oververhitting en wielslip bijdragen aan defecten en bestaande schade verergeren. Bij 200% is het effect twee keer zo groot, bij 50% half zo groot."/>
         <text name="ads_batteryCapacity_tooltip" text="Bruikbare capaciteit voor een middelgroot voertuig; kleine en grote hebben naar verhouding minder of meer. Hoe lager de waarde, hoe sneller de accu leeg is. 150 Ah is realistisch, maar dan merk je ontlading nauwelijks. Standaard: 45 Ah."/>
         <text name="ads_alternatorMaxOutput_label" text="Vermogen van de dynamo"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Maximale dynamostroom voor een middelgroot voertuig; bij andere is die evenredig met de accu. Hoe hoger, hoe sneller het laden gaat en hoe makkelijker verlichting en verwarming worden gevoed. Standaard: 100 A."/>
         <text name="ads_storageDischarge_label" text="Accuontlading bij stilstand"/>
         <text name="ads_storageDischarge_tooltip" text="Hoe snel de accu vanzelf leegloopt terwijl het voertuig stilstaat. Bij 200% twee keer zo snel. Bij 0% ontladen alleen ingeschakelde lichten en andere verbruikers hem."/>
+        <text name="ads_electricityEnabled_label" text="Stroomkosten"/>
+        <text name="ads_electricityEnabled_tooltip" text="Aan het begin van de maand worden de kosten van netstroom die bij een ingeschakelde instelling is verbruikt automatisch afgeschreven. Het verbruik in kWh wordt altijd bijgehouden."/>
+        <text name="ads_inv_electricity_reading" text="%s kW · Deze maand %s kWh · %s"/>
+        <text name="ads_inv_electricity_due" text="Te betalen ≈ %s"/>
+        <text name="ads_inv_electricity_no_charge" text="Facturering uitgeschakeld"/>
+        <text name="finance_adsElectricityCosts" text="Stroomkosten"/>
+        <text name="ads_electricityExpense" text="Stroomkosten"/>
+        <text name="ads_electricityDualRate_label" text="Dag- en nachttarief"/>
+        <text name="ads_electricityDualRate_tooltip" text="Gebruikt verschillende prijzen overdag en ’s nachts. Bij één tarief geldt de dagprijs dag en nacht."/>
+        <text name="ads_electricityDayPrice_label" text="Dagtarief (per kWh)"/>
+        <text name="ads_electricityDayPrice_tooltip" text="Prijs in spelvaluta per kWh van 07:00 tot 21:00. Bij één tarief geldt deze prijs dag en nacht."/>
+        <text name="ads_electricityNightPrice_label" text="Nachttarief (per kWh)"/>
+        <text name="ads_electricityNightPrice_tooltip" text="Prijs in spelvaluta per kWh van 21:00 tot 07:00. Bij één tarief geldt de dagprijs dag en nacht."/>
         <text name="ads_equipmentPower_label" text="Apparatuur heeft een stopcontact nodig"/>
         <text name="ads_equipmentPower_tooltip" text="De compressor, vloeistofdispenser, aftapwagen en draagbare ventilatorkachels werken alleen op een stopcontact, en de mobiele lader raakt leeg. Indien uit, werkt alles zonder aansluiting."/>
         <text name="ads_mobileChargerBattery_label" text="Capaciteit van de mobiele lader"/>
@@ -1342,7 +1358,7 @@
         <text name="ads_ws_tip_component_plowShares_no_passive" text="Bij stilstand treedt geen slijtage op, ook niet buiten."/>
         <text name="ads_ws_tip_component_plowShares_factors" text="Slepen met neergelaten scharen over verharde wegen, bevroren of natte grond, scherpe bochten in de grond, te hoge werksnelheid, steenslagen, snel laten zakken tijdens het rijden en losse bouten versnellen slijtage en belasting."/>
         <text name="ads_ws_tip_component_plowShares_wear" text="Ernstige slijtage verhoogt de trekweerstand en verlaagt de maximale werksnelheid."/>
-        <text name="ads_ws_tip_component_plowShares_failure" text="De trekweerstand neemt verder toe, de werksnelheid daalt en de ploeg trekt zijwaarts. Er blijven ongeploegde stroken en af en toe gemiste stukken liggen. Zonder scharen is grondbewerking geblokkeerd en stoppen de helpers."/>
+        <text name="ads_ws_tip_component_plowShares_failure" text="De trekweerstand neemt verder toe, de werksnelheid daalt en de ploeg trekt zijwaarts. Er blijven ongeploegde stroken en af en toe gemiste stukken liggen. Als de ploegscharen volledig uitvallen of worden verwijderd, bewerkt de ploeg de grond niet meer en stopt de helper."/>
         <text name="ads_ws_tip_component_plowShares_service" text="Hef de ploeg vóór het oprijden van de weg. Laat hem op de kopakker rustig zakken en vermijd scherpe bochten met de scharen in de grond. Inspectie toont afgebroken of versleten scharen. Reparatie en snelle reparatie zijn op locatie met lasapparatuur mogelijk. Vervanging vereist geen zwaar werkplaatsgereedschap."/>
         <text name="ads_ws_tip_component_subsoilerShanks_purpose" text="Breken verdichte diepere bodemlagen open, zodat de afwatering en wortelgroei verbeteren."/>
         <text name="ads_ws_tip_component_subsoilerShanks_life" text="Met deze instellingen gaat een nieuw origineel onderdeel onder normale omstandigheden ongeveer [b]%s actieve bedrijfsuren[/b] mee. De werkelijke levensduur hangt af van de betrouwbaarheid van het werktuig, de kwaliteit van het onderdeel en de omstandigheden."/>
@@ -1351,7 +1367,7 @@
         <text name="ads_ws_tip_component_subsoilerShanks_no_passive" text="Bij stilstand treedt geen slijtage op, ook niet buiten."/>
         <text name="ads_ws_tip_component_subsoilerShanks_factors" text="Slepen over een harde ondergrond, bevroren of te natte grond, scherpe bochten met diep werkende tanden, te hoge werksnelheid, harde steenslagen, snel laten zakken tijdens het rijden en losse bouten versnellen slijtage en belasting."/>
         <text name="ads_ws_tip_component_subsoilerShanks_wear" text="Ernstige slijtage verhoogt de benodigde trekkracht aanzienlijk en verlaagt de maximale werksnelheid."/>
-        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="De benodigde trekkracht stijgt sterk, het werktuig trekt zijwaarts en de werksnelheid daalt. Er ontstaan onbewerkte stroken of gemiste stukken doordat het werktuig stuitert. Zonder tanden is grondbewerking geblokkeerd en stoppen de helpers."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="De benodigde trekkracht stijgt sterk, het werktuig trekt zijwaarts en de werksnelheid daalt. Er ontstaan onbewerkte stroken of gemiste stukken doordat het werktuig stuitert. Als de diepwoelertanden volledig uitvallen of worden verwijderd, stopt de grondbewerking en houdt de helper op met werken."/>
         <text name="ads_ws_tip_component_subsoilerShanks_service" text="Vermijd scherpe bochten met diep werkende tanden, bevroren velden en hard neerlaten op de kopakker. Hef het werktuig op de weg. Inspectie toont kromme tanden of afgeschoven breekbouten. Reparatie en snelle reparatie op locatie vereisen laswerk. Vervanging kan zonder kraan."/>
         <text name="ads_ws_tip_component_cultivatorTines_purpose" text="Maken de bovengrond los, breken kluiten en snijden onkruid over de hele werkbreedte af."/>
         <text name="ads_ws_tip_component_cultivatorTines_life" text="Met deze instellingen gaat een nieuw origineel onderdeel onder normale omstandigheden ongeveer [b]%s actieve bedrijfsuren[/b] mee. De werkelijke levensduur hangt af van de betrouwbaarheid van het werktuig, de kwaliteit van het onderdeel en de omstandigheden."/>
@@ -1360,7 +1376,7 @@
         <text name="ads_ws_tip_component_cultivatorTines_no_passive" text="Bij stilstand treedt geen slijtage op, ook niet buiten."/>
         <text name="ads_ws_tip_component_cultivatorTines_factors" text="Slepen over harde ondergrond, te hoge snelheid op het veld, scherpe bochten met tanden in de grond, bevroren of natte grond, steenslagen, hard neerlaten op de kopakker en losse bouten versnellen slijtage en belasting."/>
         <text name="ads_ws_tip_component_cultivatorTines_wear" text="Ernstige slijtage verhoogt de benodigde trekkracht en verlaagt de maximale werksnelheid van de cultivator."/>
-        <text name="ads_ws_tip_component_cultivatorTines_failure" text="De trekweerstand neemt toe, de cultivator trekt zijwaarts en de werksnelheid daalt. Er ontstaan onbewerkte stroken of gemiste stukken. Zonder tanden is grondbewerking met de cultivator geblokkeerd en stoppen de helpers."/>
+        <text name="ads_ws_tip_component_cultivatorTines_failure" text="De trekweerstand neemt toe, de cultivator trekt zijwaarts en de werksnelheid daalt. Er ontstaan onbewerkte stroken of gemiste stukken. Als de cultivatortanden volledig uitvallen of worden verwijderd, stopt de grondbewerking en houdt de helper op met werken."/>
         <text name="ads_ws_tip_component_cultivatorTines_service" text="Hef het werktuig op de weg, houd de werksnelheid aan en vermijd scherpe bochten als het werktuig is neergelaten. Inspectie toont scheve scharen of gebogen veertanden. Reparatie op locatie met lasapparatuur, snelle reparatie en vervanging kunnen zonder werkplaatskraan."/>
         <text name="ads_ws_tip_component_harrowDiscs_purpose" text="Schuin geplaatste holle schijven snijden gewasresten af en mengen de bovengrond snel."/>
         <text name="ads_ws_tip_component_harrowDiscs_life" text="Met deze instellingen gaat een nieuw origineel onderdeel onder normale omstandigheden ongeveer [b]%s actieve bedrijfsuren[/b] mee. De werkelijke levensduur hangt af van de betrouwbaarheid van het werktuig, de kwaliteit van het onderdeel en de omstandigheden."/>
@@ -1369,7 +1385,7 @@
         <text name="ads_ws_tip_component_harrowDiscs_no_passive" text="Bij stilstand treedt geen slijtage op, ook niet buiten."/>
         <text name="ads_ws_tip_component_harrowDiscs_factors" text="Slepen over wegen, scherpe bochten met de schijven in de grond, bevroren of natte grond, te hoge snelheid, steenslagen, snel neerlaten op de kopakker en losse bouten versnellen slijtage en belasting."/>
         <text name="ads_ws_tip_component_harrowDiscs_wear" text="Ernstige slijtage verhoogt de benodigde trekkracht en verlaagt de toegestane werksnelheid."/>
-        <text name="ads_ws_tip_component_harrowDiscs_failure" text="De benodigde trekkracht neemt toe, de eg trekt zijwaarts en de werksnelheid daalt. Er ontstaan onbewerkte stroken of gemiste stukken. Zonder schijven is grondbewerking geblokkeerd en stoppen de helpers."/>
+        <text name="ads_ws_tip_component_harrowDiscs_failure" text="De benodigde trekkracht neemt toe, de eg trekt zijwaarts en de werksnelheid daalt. Er ontstaan onbewerkte stroken of gemiste stukken. Als de schijven volledig uitvallen of worden verwijderd, stopt de grondbewerking en houdt de helper op met werken."/>
         <text name="ads_ws_tip_component_harrowDiscs_service" text="Hef het werktuig altijd voor harde ondergrond, vermijd stenige of bevroren grond en neem ruime bochten als het werktuig is neergelaten. Inspectie toont afgebroken of beschadigde schijven. Reparatie en snelle reparatie op locatie vereisen laswerk. Voor vervanging is een lichte kraan nodig."/>
         <text name="ads_ws_tip_component_rollerDrums_purpose" text="Drukken het zaaibed aan, duwen stenen in de grond en breken kluiten aan het oppervlak."/>
         <text name="ads_ws_tip_component_rollerDrums_life" text="Met deze instellingen gaat een nieuw origineel onderdeel onder normale omstandigheden ongeveer [b]%s actieve bedrijfsuren[/b] mee. De werkelijke levensduur hangt af van de betrouwbaarheid van het werktuig, de kwaliteit van het onderdeel en de omstandigheden."/>
@@ -1378,7 +1394,7 @@
         <text name="ads_ws_tip_component_rollerDrums_no_passive" text="Bij stilstand treedt geen slijtage op, ook niet buiten."/>
         <text name="ads_ws_tip_component_rollerDrums_factors" text="Slepen over harde ondergrond, werken op bevroren grond, scherpe bochten met neergelaten werktuig, te hoge veldsnelheid, steenslagen, trillingen op de weg, snel neerlaten op de kopakker en losse bouten versnellen slijtage en belasting."/>
         <text name="ads_ws_tip_component_rollerDrums_wear" text="Ernstige slijtage verhoogt de rolweerstand en verlaagt de maximale werksnelheid."/>
-        <text name="ads_ws_tip_component_rollerDrums_failure" text="De trekweerstand stijgt, de werksnelheid daalt verder en er blijven ongerolde stroken of gemiste stukken door stuiteren. Zonder rollen is het rollen geblokkeerd en stoppen de helpers."/>
+        <text name="ads_ws_tip_component_rollerDrums_failure" text="De trekweerstand stijgt, de werksnelheid daalt verder en er blijven ongerolde stroken of gemiste stukken door stuiteren. Als de rollen volledig uitvallen of worden verwijderd, stopt het rollen en houdt de helper op met werken."/>
         <text name="ads_ws_tip_component_rollerDrums_service" text="Klap het werktuig in en hef het vóór verharde wegen. Rijd langzamer op ongelijke of stenige grond en vermijd scherpe bochten als de ringen de grond raken. Inspectie toont gedeukte rollen of gescheurde ringen. Reparatie en snelle reparatie op locatie vereisen laswerk. Vervanging vereist een lichte kraan."/>
         <text name="ads_ws_tip_component_implementToolBearings_purpose" text="Ondersteunen draaiende schijfnaven en rolassen onder zware radiale en axiale belasting."/>
         <text name="ads_ws_tip_component_implementToolBearings_life" text="Met deze instellingen gaat een nieuw origineel onderdeel onder normale omstandigheden ongeveer [b]%s actieve bedrijfsuren[/b] mee. De werkelijke levensduur hangt af van de betrouwbaarheid van het werktuig, de kwaliteit van het onderdeel en de omstandigheden."/>
@@ -1387,7 +1403,7 @@
         <text name="ads_ws_tip_component_implementToolBearings_no_passive" text="Bij stilstand treedt geen slijtage op, ook niet buiten."/>
         <text name="ads_ws_tip_component_implementToolBearings_factors" text="Te weinig of ongeschikt lagervet, scherpe bochten in de grond, slepen over harde ondergrond, te hoge snelheid, steenslagen, harde schokken bij het inzetten, trillingen op de weg en losse bouten versnellen slijtage en belasting."/>
         <text name="ads_ws_tip_component_implementToolBearings_wear" text="Ernstige slijtage verhoogt de rolweerstand en verlaagt de toegestane werksnelheid."/>
-        <text name="ads_ws_tip_component_implementToolBearings_failure" text="De lagerweerstand stijgt sterk, de werksnelheid daalt met maximaal de helft en er ontstaan gemiste stukken of onbewerkte stroken. Zonder lagers is grondbewerking geblokkeerd en stoppen de helpers."/>
+        <text name="ads_ws_tip_component_implementToolBearings_failure" text="De lagerweerstand stijgt sterk, de werksnelheid daalt met maximaal de helft en er ontstaan gemiste stukken of onbewerkte stroken. Als de lagers volledig uitvallen of worden verwijderd, stopt de betreffende bewerking en houdt de helper op met werken."/>
         <text name="ads_ws_tip_component_implementToolBearings_service" text="Smeer de lagers regelmatig met lagervet en hef het werktuig op de weg en in bochten. Reparatie en vervanging vereisen verspaningsapparatuur in een werkplaats. Een snelle reparatie is niet mogelijk."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_purpose" text="Bedienen het in- en uitklappen, het keren van de ploeg en de hydraulische verstelling van de werkdiepte."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_life" text="Met deze instellingen gaat een nieuw origineel onderdeel onder normale omstandigheden ongeveer [b]%s actieve bedrijfsuren[/b] mee. De werkelijke levensduur hangt af van de betrouwbaarheid van het werktuig, de kwaliteit van het onderdeel en de omstandigheden."/>
@@ -2197,14 +2213,50 @@
         <text name="ads_service_point_unavailable" text="Dit onderhoudspunt is niet meer beschikbaar."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
-        <text name="ads_tutorial_welcome_subtitle" text="Een volledige herziening van de slijtage- en onderhoudssystemen van voertuigen"/>
-        <text name="ads_tutorial_welcome_disable_button" text="Tips uitschakelen"/>
-        <text name="ads_tutorial_welcome_enable_button" text="Tips inschakelen"/>
-        <text name="ads_tutorial_welcome_message" text="Welkom bij ADS! Deze mod herziet het standaard schadesysteem van het spel volledig en voegt een eigen onderhoudssysteem, diverse storingen en andere interessante mechanismen toe.&#10;&#10;De mod is behoorlijk complex, dus we raden aan de pop-uptips ingeschakeld te laten. Tijdens het spelen kun je ze uitschakelen in de instellingen (of ze resetten en opnieuw bekijken).&#10;&#10;Kom je bugs tegen of heb je suggesties, schrijf dan naar de GitHub van het project (https://github.com/id577/FS25_AdvancedDamageSystem). Veel speelplezier!"/>
+        <text name="ads_welcome_title" text="Welkom bij ADS!"/>
+        <text name="ads_welcome_intro" text="Elk onderdeel heeft een eigen levensduur. Voorzichtig werken vertraagt slijtage. Onderhoud je machines zelf of laat het aan een werkplaats over."/>
+        <text name="ads_welcome_guide" text="Aan de slag"/>
+        <text name="ads_welcome_wear_title" text="Slijtagetempo"/>
+        <text name="ads_welcome_manual" text="Handmatig instellen"/>
+        <text name="ads_welcome_manual_title" text="Eigen instellingen"/>
+        <text name="ads_welcome_presets" text="Voorinstellingen"/>
+        <text name="ads_welcome_current_title" text="Huidige instellingen"/>
+        <text name="ads_welcome_slow" text="Langzaam"/>
+        <text name="ads_welcome_standard" text="Standaard"/>
+        <text name="ads_welcome_fast" text="Snel"/>
+        <text name="ads_welcome_service" text="Onderhoud elke %s"/>
+        <text name="ads_welcome_lifespan" text="Levensduur ca. %s"/>
+        <text name="ads_welcome_breakdowns" text="Storingsfrequentie"/>
+        <text name="ads_welcome_stress_detail" text="Hoe snel de belasting in onderdelen oploopt"/>
+        <text name="ads_welcome_frequency_minimal" text="Bijna nooit"/>
+        <text name="ads_welcome_frequency_rare" text="Zelden"/>
+        <text name="ads_welcome_frequency_normal" text="Normaal"/>
+        <text name="ads_welcome_frequency_frequent" text="Zeer vaak"/>
+        <text name="ads_welcome_frequency_custom" text="Aangepast"/>
+        <text name="ads_welcome_real_hours" text="Echte draaiuren, ongeacht de tijdschaal in het spel."/>
+        <text name="ads_welcome_initialize" text="Bij de start houdt ADS rekening met de bestaande draaiuren van je machines. De opgebouwde slijtage blijft behouden als je de instellingen later wijzigt."/>
+        <text name="ads_welcome_lifespan_detail" text="Voor een gangbaar onderdeel bij zorgvuldig gebruik"/>
+        <text name="ads_welcome_consumables" text="Slijtage van verbruiksartikelen"/>
+        <text name="ads_welcome_service_detail" text="Basisonderhoudsinterval — %s"/>
+        <text name="ads_welcome_tips" text="Tips in het spel"/>
+        <text name="ads_welcome_autostart" text="Automatisch starten van de motor uitschakelen?"/>
+        <text name="ads_welcome_autostart_detail" text="ADS simuleert de werking van de startmotor. We raden aan de motor handmatig te starten."/>
+        <text name="ads_welcome_back" text="Naar instellingen"/>
+        <text name="ads_welcome_start" text="Spel starten"/>
+        <text name="ads_welcome_guide_inspect_title" text="Controleer de machine voor het werk"/>
+        <text name="ads_welcome_guide_inspect_text" text="Zet de motor uit en stap uit. Kijk met lege handen naar de machine en houd %s ingedrukt."/>
+        <text name="ads_welcome_guide_load_title" text="Houd belasting en temperatuur in de gaten"/>
+        <text name="ads_welcome_guide_load_text" text="Overbelasting versnelt slijtage. Als de motor oververhit raakt, verlaag dan de belasting en controleer of de radiator verstopt is."/>
+        <text name="ads_welcome_guide_oil_title" text="Ververs de olie en vervang de filters"/>
+        <text name="ads_welcome_guide_oil_text" text="Ververs met deze instellingen de motorolie ongeveer elke %s. De onderhoudsteller geeft aan wanneer onderhoud nodig is, maar controleert de olie niet."/>
+        <text name="ads_welcome_guide_field_title" text="Probeer je machines zelf te onderhouden"/>
+        <text name="ads_welcome_guide_field_text" text="Koop benodigdheden en gereedschap in de winkel. Zijn de vul- en smeerpunten verborgen, druk dan bij de machine op %s."/>
+        <text name="ads_welcome_guide_workshop_title" text="Plan onderhoud of reparaties"/>
+        <text name="ads_welcome_guide_workshop_text" text="Kies 'Repareren' in de werkplaats van de dealer om onderhoud in te plannen. Kies bij een storing 'Inspectie' en repareer of vervang dan het onderdeel."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Vervuiling radiateur en luchtinlaat"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="De radiateur en luchtinlaten van je voertuig lijken sterk verstopt te zijn.&#10;&#10;Een vuile radiateur voert warmte minder goed af en verstopte luchtinlaten beperken de luchttoevoer naar de motor. Dit vermindert het vermogen en verhoogt het brandstofverbruik.&#10;&#10;Je kunt ze reinigen met een blaaspistool (van een luchtcompressor, boordluchtset of het mobiele servicestation), of met een omkeerbare ventilator indien geïnstalleerd.&#10;&#10;Je kunt de staat van de radiateur en luchtinlaten controleren via inspectie: houd de R-toets ingedrukt terwijl je naar het voertuig kijkt."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="De radiateur of luchtinlaten lijken verstopt. Een verstopte radiateur houdt warmte vast, verstopte luchtinlaten kunnen vermogen kosten en het verbruik verhogen. Kijk naar het voertuig en houd R ingedrukt voor inspectie. Reinig met een blaaspistool op een compressor, boordluchtset of servicestation, of met een aanwezige omkeerbare ventilator."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Binnenkort smering nodig"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Je %s moet binnenkort gesmeerd worden.&#10;&#10;In ADS neemt het smeerniveau van diverse onderdelen gestaag af, vooral wanneer het betreffende onderdeel zwaar wordt gebruikt en bij nat weer.&#10;&#10;Koop een Vetspuit in de winkel en smeer je machines regelmatig.&#10;&#10;Je kunt het smeerniveau controleren via een inspectie: houd R ingedrukt terwijl je naar het voertuig kijkt, of start een handmatige inspectie via het radiale voertuigmenu."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Dringend smering nodig"/>
@@ -2218,17 +2270,17 @@
         <text name="ads_tutorial_service_interval_title" text="Onderhoudsinterval"/>
         <text name="ads_tutorial_service_interval_message" text="Wist je dat? Je kunt een eigen onderhoudsinterval instellen via ‘Voertuig’ in het radiale menu. Het is een teller van bedrijfsuren: wanneer die afloopt, herinnert het dashboard je eraan dat het voertuig onderhoud nodig heeft.&#10;&#10;Het interval wordt meestal afgestemd op het olieverversingsschema van de motor. Met je huidige instellingen is het aanbevolen interval ongeveer %s bedrijfsuren.&#10;&#10;Belangrijk: de teller controleert de staat van de olie of andere verbruiksmiddelen niet. Inspecteer ze apart en onderhoud het voertuig eerder als dat nodig is."/>
         <text name="ads_tutorial_self_service_title" text="Zelf onderhoud doen"/>
-        <text name="ads_tutorial_self_service_message" text="Trouwens, in ADS kun je sommige delen van je voertuig zelf onderhouden: geschikte verbruiksmiddelen vervangen, vloeistoffen bijvullen en onderdelen smeren. Dat is goedkoper dan naar een werkplaats gaan, maar kost je tijd. De benodigde materialen, onderdelen en gereedschappen kun je in de winkel kopen.&#10;&#10;Kijk met de ratelsleutel in je hand naar een onderhoudspunt en druk op de primaire knop van het gereedschap om de plug los te draaien. Pak de accu of het luchtfilter stevig vast, richt op het bijbehorende punt op het voertuig en druk op de primaire knop om het onderdeel te vervangen. Blijf naar het punt kijken tot de voortgangsring vol is. Je krijgt het verwijderde onderdeel in je handen terug.&#10;&#10;Kies voor verwijderen zonder vervanging met lege handen ‘Luchtfilter en accu demonteren’ in het radiale voertuigmenu en klik op het juiste demontagepunt.&#10;&#10;Richt voor het bijvullen de jerrycan of het oliedoseerpistool op de gemarkeerde vulopening en houd de primaire gereedschapsknop ingedrukt. Gebruik bij de handmatige inspectie het inspectiepunt om het peil en de kwaliteit van de vloeistof te controleren.&#10;&#10;Kies Aftapslangen in het radiale voertuigmenu en pak de slang voor de vloeistof. Richt deze in een afvalvat, de aftapwagen van 65 l of de bak van 18 l. De primaire knop opent en sluit de slang. Gebruik de ratel voor vloeistoffen met een aftapplug. Leg de slang terug met R of door op het opnamepunt te klikken."/>
+        <text name="ads_tutorial_self_service_message" text="Trouwens, je kunt zelf het luchtfilter of de accu vervangen, onderdelen smeren en vloeistoffen bijvullen. Gereedschap en benodigdheden koop je in de winkel. Om olie bij te vullen, zet je de motor uit, richt je de jerrycan op de gemarkeerde vulopening en houd je de knop ‘Gieten’ ingedrukt."/>
         <text name="ads_tutorial_grease_selection_title" text="Welk vet moet je kiezen?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Wist u dat elk vet in ADS zijn eigen doel heeft?&#10;&#10;Universeel — overal geschikt, handig voor uiteenlopende taken.&#10;Zwaar belast (MoS2) — voor belasting en natte omstandigheden: fuseepennen, de vooras, laderarmen, hefinrichtingen en klap-/keerscharnieren van werktuigen. Minder geschikt voor hoge snelheden.&#10;Lagervet — voor snel draaiende delen: werkeenheden van maaidorsers, aftakasgewrichten en schijf- of rollagers van werktuigen. Minder geschikt voor schokbelasting.&#10;&#10;Ongeschikt vet wordt sneller verbruikt dan universeel vet. Om het te vervangen, blijf je pompen in het volle smeerpunt: het nieuwe vet duwt het oude eruit."/>
+        <text name="ads_tutorial_grease_selection_message" text="Wist je dat universeel vet geschikt is voor elk smeerpunt? Gebruik MoS2 bij zware belasting en vocht (hefinrichtingen, assen) en lagervet voor snel draaiende delen (aftakasgewrichten, lagers). Vermijd hoge toerentallen met MoS2 en schokken met lagervet. Verkeerd vet raakt sneller op dan universeel vet. Pomp voor vervanging door in het volle smeerpunt."/>
         <text name="ads_tutorial_part_tiers_title" text="Wat is het verschil tussen reserveonderdelen?"/>
-        <text name="ads_tutorial_part_tiers_message" text="Trouwens, dure onderdelen zijn niet altijd nodig — kies ze op basis van de taken van je voertuig.&#10;Gebruikt — het goedkoopst, maar kopen is een beetje een loterij: verborgen gebreken komen vaker voor en ze kunnen minder goed tegen belasting.&#10;Aftermarket — goedkoper dan OEM, slijt iets sneller en is een stuk gevoeliger voor belasting.&#10;OEM — een evenwichtige keuze.&#10;Premium — duurder, maar slijt langzamer, kan beter tegen belasting en is minder vaak defect.&#10;&#10;Voor licht werk loont het misschien niet om extra te betalen voor Premium; bij zware belasting worden de voordelen duidelijker."/>
+        <text name="ads_tutorial_part_tiers_message" text="Dure onderdelen zijn echt niet altijd nodig. Gebruikte onderdelen zijn het goedkoopst, maar kunnen verborgen gebreken hebben en verdragen zware belasting minder goed. Aftermarket is goedkoper dan OEM, slijt iets sneller en is gevoeliger voor belasting. OEM is een middenweg. Premium kost meer, gaat langer mee bij zware belasting en heeft minder gebreken. Voor licht werk loont het zelden."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Welke verbruiksmiddelen moet je kiezen?"/>
         <text name="ads_tutorial_consumable_tiers_message" text="Wist je dat? Dure verbruiksmiddelen zijn niet altijd voordeliger. In ADS hangt de beste keuze af van hoe intensief je je voertuig gebruikt. Lizard-verbruiksmiddelen zijn bijvoorbeeld prima geschikt voor licht werk — extra betalen voor Premium is dan niet nodig. Bij zwaar gebruik worden de voordelen van duurdere verbruiksmiddelen duidelijker. Kies ze op basis van de taken van je voertuig!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Slijtage van verbruiksmiddelen"/>
         <text name="ads_tutorial_consumables_wear_message" text="Wist je dat? Werkomstandigheden hebben niet alleen invloed op de onderdelen van je voertuig, maar ook op de verbruiksmiddelen, elk op zijn eigen manier. Bij zware motorbelasting en hoge motortemperaturen verbrandt motorolie bijvoorbeeld sneller en verliest ze sneller haar kwaliteit. Een versleten motor kan het olieverbruik nog verder verhogen.&#10;&#10;Controleer de staat van je verbruiksmiddelen vaker in het inspectievenster vóór gebruik: kijk naar het voertuig en houd R ingedrukt."/>
         <text name="ads_tutorial_warranty_title" text="Garantie"/>
-        <text name="ads_tutorial_warranty_message" text="Wist je dat? Nieuwe voertuigen in ADS hebben een garantie van %s spelmaanden of %s bedrijfsuren, afhankelijk van wat het eerst bereikt wordt. In die periode worden storingen die onder de garantie vallen gratis gerepareerd bij de dealerwerkplaats.&#10;&#10;Aanzienlijke belasting door onvoldoende olie of vet of verstopte filters kan de betreffende storing van garantie uitsluiten en preventieve reparatie of vervanging tegen de normale dealerprijs bij lease-inlevering vereisen. Fabrieksfouten hebben voorrang. Correct eigen onderhoud is toegestaan. Een volledige reparatie of vervanging begint een nieuwe beoordelingsperiode; onderhoud aan verbruiksartikelen alleen wist eerdere belasting niet."/>
+        <text name="ads_tutorial_warranty_message" text="Hoe lang heb je garantie op een nieuw voertuig? %s spelmaanden of %s bedrijfsuren, wat het eerst komt. De dealer repareert gedekte storingen gratis. Correct eigen onderhoud mag. Zware belasting door olie- of vetgebrek of verstopte filters kan de storing uitsluiten en bij lease-inlevering kosten tegen dealertarief opleveren. Fabrieksfouten gaan voor. De beoordeling begint pas opnieuw na reparatie of vervanging van het onderdeel."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Betrouwbaarheid en onderhoudbaarheid"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Trouwens, in ADS doen merk en leeftijd van een voertuig ertoe. Veel premiummodellen zijn betrouwbaarder: hun onderdelen slijten langzamer en gaan minder vaak kapot. Onderhoud en reparatie zijn echter vaak duurder en duren langer.&#10;&#10;Eenvoudigere machines, vooral oudere modellen, zijn meestal goedkoper en sneller te onderhouden. Voertuigen met een bijzonder hoge onderhoudbaarheid kunnen zelfs op het veld worden gerepareerd door een mobiele werkplaats."/>
         <text name="ads_tutorial_hot_weather_title" text="Warm weer"/>
@@ -2295,7 +2347,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Twee oliesoorten in één machine"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s heeft een aparte werkhydrauliek met eigen tank. De transmissie loopt op UTTO-olie, de hydrauliek op hydraulische olie (HVLP 46). Controleer en onderhoud ze apart: elke olie heeft een eigen peil, kwaliteit en filter. Giet HVLP alleen in de hydrauliek en UTTO alleen in de transmissie.&#10;&#10;Houd R ingedrukt terwijl je naar het voertuig kijkt om de inspectie vóór gebruik te openen."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Hydraulische olie oververhit"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="De olie van de werkhydrauliek wordt te heet. Gebruikelijke oorzaken: lang werken tegen het overdrukventiel (vastgehouden hendel, cilinder op de aanslag, overbelaste hefinrichting), laag oliepeil, vuile radiateur of hitte.&#10;&#10;Zet de hendels in neutraal, houd cilinders niet op de aanslag en laat de olie afkoelen: hete olie wordt dun, verliest zijn bescherming en versnelt slijtage van pomp en afdichtingen.&#10;&#10;Controleer het oliepeil en de staat van de olie. Laat de pomp en kleppen nakijken als de olie bij een schone radiateur en passende belasting opnieuw oververhit raakt."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="De hydrauliekolie lijkt te heet te worden. Zet de hendels in neutraal en laat de olie afkoelen. Hete olie wordt dun en versnelt slijtage van pomp en afdichtingen. Vermijd cilinders op de aanslag en overbelasting van de hefinrichting. Hitte, oliegebrek of een vuile radiateur kan de olie oververhitten. Controleer oliepeil en oliekwaliteit. Bij herhaling met normale belasting en een schone radiateur laat je pomp en kleppen nakijken."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Koude hydraulische olie"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Je werkt met de hydrauliek op koude olie. De aparte hydrauliektank warmt zelfstandig en trager op dan de motor: koude olie is dik, de hydrauliek reageert traag en de pomp lijdt onder cavitatie.&#10;&#10;Laat de hydrauliek opwarmen op gematigd toerental, beweeg de werktuigen de eerste minuten rustig en vermijd zwaar heffen tot de olie ongeveer 30 °C bereikt. Een betere oliesoort blijft bij vorst langer vloeibaar."/>
         <text name="ads_tutorial_heavy_lift_message" text="Dit werktuig is te zwaar voor je %s. De hydrauliek werkt op haar limiet: pomp, ventielen en cilinders slijten sneller.&#10;&#10;De belasting hangt af van de bouw van het werktuig en hoe vol het is. Heeft het eigen wielen, dan dragen die een deel van het gewicht. Een volle bak belast de hefinrichting juist zwaarder.&#10;&#10;Vul de bak maar gedeeltelijk of neem een trekker met meer hefvermogen."/>
@@ -2314,9 +2366,9 @@
         <text name="ads_tutorial_wheel_slip_title" text="Wielslip"/>
         <text name="ads_tutorial_wheel_slip_message" text="Het lijkt erop dat je wielen flink slippen. Misschien zit je nu zelfs vast en heb je geen zin in advies, maar onthoud dit: wielslip is een van de meest schadelijke factoren voor de hele aandrijflijn en brengt je volgende onderhoudsbeurt een stuk dichterbij."/>
         <text name="ads_tutorial_battery_low_title" text="Zwakke accu"/>
-        <text name="ads_tutorial_battery_low_message" text="De spanning op de startmotor is mogelijk te laag om de motor te starten. Dit kan komen door lang stilstaan, koud weer, accuslijtage of een elektrische storing.&#10;&#10;Als de motor niet start, start hem dan met Startkabels vanaf een ander voertuig, gebruik een Mobiele starthulp of vervang de accu.&#10;&#10;Koppel bij langdurige stilstand de accuklemmen los via het radiale menu, zodat het voertuig geen stroom meer uit de accu trekt. De accu blijft zichzelf langzaam ontladen. Sluit de klemmen vóór het starten weer aan."/>
+        <text name="ads_tutorial_battery_low_message" text="De startmotor krijgt mogelijk te weinig spanning. Dat kan komen door kou, lang stilstaan, een versleten accu of een elektrische storing. Gebruik startkabels vanaf een ander voertuig, een mobiele starthulp of een nieuwe accu. Koppel bij lange stilstand de accuklemmen los via het radiale menu om stroomverbruik te stoppen. De accu ontlaadt zichzelf nog wel. Sluit de klemmen voor het starten weer aan."/>
         <text name="ads_tutorial_throttle_control_title" text="Gascontrole"/>
-        <text name="ads_tutorial_throttle_control_message" text="Beperk de slag van het gaspedaal om de motor tijdens het optrekken minder te belasten.&#10;&#10;Houd standaard linker Alt ingedrukt en draai aan het muiswiel om de limiet stilstaand of tijdens het rijden aan te passen.&#10;&#10;De limiet geldt voor het gaspedaal en de cruisecontrol. Hij wordt per voertuig opgeslagen en naast de motorbelasting weergegeven.&#10;&#10;Bij 0% is het gas geblokkeerd. Stel 100% in om de beperking op te heffen.&#10;&#10;Houd bij handmatig rijden Ctrl ingedrukt terwijl je gas geeft om tijdelijk vol gas te geven."/>
+        <text name="ads_tutorial_throttle_control_message" text="Wil je de motor minder belasten? Houd standaard linker Alt ingedrukt en scroll om het gas en de cruisecontrol te begrenzen, ook tijdens het rijden. De limiet wordt per voertuig opgeslagen en staat naast de motorbelasting. 0% blokkeert het gas, 100% heft de limiet op. Houd Ctrl ingedrukt terwijl je zelf gas geeft voor vol gas."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Draaien met neergelaten werktuig"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Voorzichtig bij het keren! Scherp sturen met een grondbewerkingswerktuig in de grond geeft zware zijdelingse belasting op het frame, de werkorganen en de lagers — vooral bij diepe bewerking of draaien tegen de voor in.&#10;&#10;Hef het werktuig altijd vóór het keren op de kopakker en stuur rustig bij matige snelheid tijdens het werk."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Hard laten zakken op snelheid"/>
@@ -2340,6 +2392,32 @@
         <text name="ads_grease_gun_name" text="Vetspuit"/>
         <text name="ads_grease_gun_store_name" text="ADS LG-400 Vetspuit"/>
         <text name="ads_grease_gun_function" text="Hendelvetspuit voor het smeren van scharnieren, lagers en andere machineonderdelen."/>
+        <text name="ads_unit_ml_short" text="ml"/>
+        <text name="ads_filltype_chain_oil" text="Kettingolie"/>
+        <text name="ads_chain_oil_bottle_name" text="Fles kettingolie, 500 ml"/>
+        <text name="ads_chain_oil_box5_name" text="Kettingolie, doos met 5 × 500 ml"/>
+        <text name="ads_chain_oil_box10_name" text="Kettingolie, doos met 10 × 500 ml"/>
+        <text name="ads_chain_oil_box_bottles" text="Flessen"/>
+        <text name="ads_lever_oiler_name" text="Oliekan met hendel"/>
+        <text name="ads_lever_oiler_function" text="Oliekan met hendel en een reservoir van 300 ml. Wordt leeg verkocht."/>
+        <text name="ads_chain_oil_function" text="Verkrijgbaar als losse fles van 500 ml of in dozen met 5 of 10 flessen. Je kunt de flessen één voor één uit de doos halen."/>
+        <text name="ads_oiler_action" text="Ketting oliën"/>
+        <text name="ads_oiler_refill" text="Oliekan vullen"/>
+        <text name="ads_oiler_refilling" text="Oliekan vullen…"/>
+        <text name="ads_oiler_full" text="De oliekan is vol"/>
+        <text name="ads_oiler_empty" text="De oliekan is leeg. Richt op een fles kettingolie om hem te vullen."/>
+        <text name="ads_oiler_reloaded" text="Oliekan gevuld tot %d ml"/>
+        <text name="ads_oiler_ready" text="Oliekan plaatsen"/>
+        <text name="ads_chain_oil_hand_service" text="Neem de oliekan met hendel in de hand, richt op een losse fles kettingolie en vul de oliekan. Richt dan op het servicepunt en houd de bediening voor het oliën ingedrukt."/>
+        <text name="ads_chain_oil_service" text="Vult de olie op de ketting aan. Regelmatig oliën beperkt de slijtage van de ketting en de aangedreven onderdelen."/>
+        <text name="ads_chain_oil_level" text="Toont de resterende hoeveelheid olie op de ketting volgens de laatste bevestigde inspectie of onderhoudsbeurt."/>
+        <text name="ads_chain_oil_state_lubricated" text="Er zit genoeg olie op de ketting."/>
+        <text name="ads_chain_oil_state_lubricant_low" text="De hoeveelheid olie daalt. Olie de ketting binnenkort."/>
+        <text name="ads_chain_oil_state_lubrication_required" text="Olie de ketting voordat je verder werkt. Te weinig olie versnelt de slijtage."/>
+        <text name="ads_chain_oil_state_unknown" text="Inspecteer de ketting om de hoeveelheid olie te controleren."/>
+        <text name="ads_oiler_cancelled" text="Vullen van de oliekan geannuleerd"/>
+        <text name="ads_ws_stock_shortage_ungraded" text="%s — Nodig: %s · Beschikbaar: %s · Tekort: %s"/>
+        <text name="ads_ws_tip_block_chain_oil" text="Er zit nog genoeg olie op deze ketting. Olie hem opnieuw als de hoeveelheid olie is gedaald."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Vetpatroon 400 g"/>
         <text name="ads_grease_cartridge_function" text="Patronen voor de vetspuit. Universeel vet is geschikt voor alle smeerpunten, vet voor zware belasting voor zwaarbelaste scharnieren en lagervet voor snel draaiende onderdelen."/>
@@ -2631,6 +2709,7 @@
         <text name="ads_disposal_add_all" text="Alles toevoegen"/>
         <text name="ads_disposal_confirm" text="Overdracht bevestigen"/>
         <text name="ads_disposal_clear" text="Mand leegmaken"/>
+        <text name="ads_disposal_take_pallet" text="Hele pallet wordt ingeleverd"/>
         <text name="ads_disposal_quote_changed" text="Voorwerpen of prijzen zijn gewijzigd. Controleer de mand; open dit venster opnieuw als een voorwerp niet beschikbaar is."/>
         <text name="ads_used_fluids_deliver_question" text="Selecteer onderdelen en vloeistoffen voor overdracht aan de dealer."/>
         <text name="ads_disposal_pickup_loss" text="Verlies door ophalen"/>
@@ -2792,6 +2871,16 @@
         <text name="ads_thermometer_mount" text="Thermometer aan de muur hangen"/>
         <text name="ads_thermometer_aim" text="Richt op een nabije muur"/>
         <text name="ads_thermometer_cancel" text="Montage annuleren"/>
+        <text name="ads_em100_name" text="ADS EM-100 Elektriciteitsmeter"/>
+        <text name="ads_em100_function" text="Monteer de meter aan de muur om het netstroomverbruik van de hele boerderij te bekijken. MENU wisselt van pagina. RESET keert terug naar de hoofdpagina zonder de meterstanden te wissen."/>
+        <text name="ads_em100_mount" text="Elektriciteitsmeter aan de muur monteren"/>
+        <text name="ads_em100_aim" text="Richt op een nabije muur"/>
+        <text name="ads_em100_cancel" text="Montage annuleren"/>
+        <text name="ads_em100_open" text="Deurtje van de meter openen"/>
+        <text name="ads_em100_close" text="Deurtje van de meter sluiten"/>
+        <text name="ads_em100_menu" text="Volgende pagina"/>
+        <text name="ads_em100_reset" text="Terug naar de hoofdpagina"/>
+        <text name="ads_em100_purpose" text="Toont het maandelijkse en totale verbruik van de boerderij, het dag- en nachtverbruik, het actuele vermogen en de kosten."/>
         <text name="ads_installation_box_permission" text="Je hebt bouwrechten nodig om dit te installeren."/>
         <text name="ads_installation_box_blocked" text="Installatie mislukt. Controleer de plek en de toegang tot de doos."/>
         <text name="ads_thermometer_reset" text="Minimum en maximum wissen"/>
@@ -3173,6 +3262,8 @@
         <text name="ads_ws_error_ownNeedsStaffAndEquipment" text="Vereist een %s (niveau %d) en een %s."/>
         <text name="ads_ws_error_ownPlanEmpty" text="Het uitbreidingsplan is leeg."/>
         <text name="ads_ws_error_ownPlanInvalid" text="Deze uitbreiding is niet beschikbaar."/>
+        <text name="ads_ws_error_ownPlanChanged" text="Het werkplaatsplan is gewijzigd. Controleer de niveaus van de medewerkers en de kosten voordat je opnieuw bevestigt."/>
+        <text name="ads_ws_error_ownPlanDependency" text="Annuleer eerst de taak die hiervan afhangt."/>
         <text name="ads_ws_error_ownPlanAlreadyHired" text="Dit beroep is al aangenomen of wordt aangenomen."/>
         <text name="ads_ws_error_ownPlanNotHired" text="Er is niemand met dit beroep aangenomen."/>
         <text name="ads_ws_error_ownPlanMaxLevel" text="De medewerker heeft al het hoogste niveau."/>
@@ -3758,9 +3849,11 @@
         <text name="ads_pointEditor_restoreConfirm" text="De standaardposities van de servicepunten voor elk voertuig met deze configuratie herstellen? Niet-opgeslagen wijzigingen in de editor gaan ook verloren."/>
         <text name="ads_pointEditor_defaultsRestored" text="Standaardposities van de servicepunten hersteld."/>
         <text name="ads_pointEditor_savePending" text="Wachten op de server…"/>
+        <text name="ads_pointEditor_saveTimeout" text="Geen serverreactie. Wijzigingen niet bevestigd."/>
         <text name="ads_pointEditor_saveUnavailable" text="De server kon deze voertuigconfiguratie niet wijzigen."/>
         <text name="ads_pointEditor_saveRejected" text="De server heeft een punt of de bijbehorende coördinaten geweigerd."/>
         <text name="ads_pointEditor_saveStale" text="Deze posities zijn gewijzigd. Open de editor opnieuw voordat je opslaat."/>
+        <text name="ads_pointEditor_missingAnchor" text="Onderdeel ontbreekt. Positie niet toegepast."/>
         <text name="ads_fasteners_point_implement" text="Boutverbindingen"/>
         <text name="ads_service_point_tighten_fasteners" text="Bouten aandraaien"/>
         <text name="ads_fasteners_already_tight" text="Boutverbindingen zijn al aangehaald"/>
@@ -3803,13 +3896,13 @@
         <text name="ads_tutorial_drums_and_canisters_title" text="Vaten en jerrycans"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Vloeistoffen in vaten kopen is handig voor een groot machinepark. Zet de handpomp LP-200 op een vat en vul er jerrycans mee. Een aangebroken jerrycan neemt alleen dezelfde vloeistof van dezelfde kwaliteit aan.&#10;&#10;Verplaats een vol vat met de vatenkar DT-200. Een bijna leeg vat, tot 60 kg, kun je in de handen dragen.&#10;&#10;Gooi lege vaten en jerrycans niet weg: er kan elke verse servicevloeistof of afgewerkte vloeistof in."/>
         <text name="ads_tutorial_tool_storage_title" text="Gereedschap opbergen"/>
-        <text name="ads_tutorial_tool_storage_message" text="Je hoeft gereedschap en materiaal niet in je handen te dragen. Elke zelfrijdende machine heeft een gereedschapskist met 4–8 plaatsen: loop met een voorwerp in je handen naar de markering om het op te bergen. Pak het met lege handen weer via het radiale menu van het voertuig.&#10;&#10;De koffer FS-620 is handig om mee te nemen naar het veld.&#10;&#10;Voor de werkplaats is er de servicewagen SC-341: 8 plaatsen voor gereedschap in de lade en nog 8 voor materiaal, ook voor grote dozen met onderdelen. Leeg kun je hem dragen, geladen alleen duwen. Sluit eerst de lade."/>
+        <text name="ads_tutorial_tool_storage_message" text="Waar laat je je spullen? Een zelfrijdende machine heeft een gereedschapskist met 4–8 plaatsen. Breng je voorwerp naar de markering om het op te bergen. Pak het met lege handen via het radiale menu. Neem de FS-620-koffer mee naar het veld. De SC-341 biedt plek voor 8 gereedschappen en 8 materialen, ook grote onderdelendozen. Sluit de lade voor verplaatsing. Draag hem leeg of duw hem geladen."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Mobiele werkplaats"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="De IVECO Daily, het mobiele servicestation SU-400 en de afneembare opbouw WB-600 voor pick-ups vervangen een werkplaats op het veld. Stop naast een machine en je kunt die binnen 20 m repareren en onderhouden. Klap de kraan uit om zware onderdelen te demonteren.&#10;&#10;Aan boord zijn diesel, olie en koelvloeistof met vulpistolen, perslucht, startkabels, een stopcontact en ruimte voor gereedschap en onderdelen.&#10;&#10;Vul vloeistoffen aan via het stationsmenu bij de dealer of in je eigen werkplaats, of uit vaten. Diesel tank je bij een gewoon tankstation. De dealer leegt de afvaltanks."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Reparatie nodig op het veld? Parkeer de IVECO Daily, SU-400 of WB-600 binnen 20 m van de machine voor onderhoud of reparatie. Klap de kraan uit voor zware onderdelen. Aan boord zijn vloeistoffen, perslucht, startkabels, stroom en opslagruimte. Vul olie en koelvloeistof bij uit vaten of via het stationsmenu bij de dealer of je werkplaats. Tank diesel bij een tankstation. De dealer leegt de afvaltanks."/>
         <text name="ads_tutorial_seeder_components_title" text="Onderdelen van de zaaimachine"/>
-        <text name="ads_tutorial_seeder_components_message" text="Bij een zaaimachine slijten de zaaikouters, zaai-elementen, het doseersysteem, de aandrijving daarvan, de ventilator en de zaadtoevoer. Welke onderdelen er zijn, hangt af van het model.&#10;&#10;Slijtage en storingen verhogen het zaadverbruik en laten ongezaaide stroken achter; een ernstige storing stopt het zaaien. Houd je aan de werksnelheid, vermijd stenen en smeer de servicepunten op tijd, ook de aandrijfketting als die er is."/>
+        <text name="ads_tutorial_seeder_components_message" text="Bij een zaaimachine slijten de zaaikouters, zaai-elementen, het doseersysteem, de aandrijving daarvan, de ventilator en de zaadtoevoer. Welke onderdelen er zijn, hangt af van het model.&#10;&#10;Slijtage en storingen verhogen het zaadverbruik en laten ongezaaide stroken achter; een ernstige storing stopt het zaaien. Als de zaaikouters of zaai-elementen volledig uitvallen, stopt ook de helper. Houd je aan de werksnelheid, vermijd stenen en smeer de servicepunten op tijd, en olie de aandrijfketting, als die er is, met de oliekan."/>
         <text name="ads_tutorial_header_components_title" text="Onderdelen van het maaibord"/>
-        <text name="ads_tutorial_header_components_message" text="Bij een maaibord slijten de aandrijving, het snijmechanisme en de toevoer. Eerst daalt de werksnelheid, dan blijven er ongemaaide stroken staan en bij volledige uitval stopt de oogst.&#10;&#10;Overschrijd de werksnelheid niet, smeer het maaibord en draai de bouten aan. Een nat gewas verhoogt de belasting. Sommige modellen hebben een eigen tandwielkast of hydrauliektank: controleer daar het oliepeil en de staat van de olie."/>
+        <text name="ads_tutorial_header_components_message" text="Bij een maaibord slijten de aandrijving, het snijmechanisme en de toevoer. Eerst daalt de werksnelheid, dan blijven er ongemaaide stroken staan en bij volledige uitval stopt de oogst.&#10;&#10;Overschrijd de werksnelheid niet, smeer de servicepunten en draai de bouten aan. Gebruik de oliekan met hendel voor de kettingen. Een nat gewas verhoogt de belasting. Sommige modellen hebben een eigen tandwielkast of hydrauliektank: controleer daar het oliepeil en de staat van de olie."/>
         <text name="ads_tutorial_low_fuel_diesel_can" text="Is het tankstation ver weg, dan helpt de jerrycan FC20 van 20 l. Pak hem op en giet de diesel rechtstreeks in de tank. Je kunt er ook de dieselgenerator mee bijvullen.&#10;&#10;Gooi de lege jerrycan niet weg: zet hem bij een pomp op het tankstation en vul hem opnieuw."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Rond de werkplaatsopdracht af of annuleer deze voordat je de voorlader aan- of afkoppelt."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Rond het huidige onderhoud af of annuleer het voordat je dit voertuig verkoopt of terugbrengt."/>
@@ -4335,7 +4428,7 @@
         <text name="ads_test_lab_tool_deposits" text="Afzettingen in de motor"/>
         <text name="ads_test_lab_tool_joints" text="Scharnierpunten van het werktuig smeren"/>
         <text name="ads_test_lab_tool_bearings" text="Lagers van het werktuig smeren"/>
-        <text name="ads_test_lab_tool_chain" text="Kettingvet van het werktuig"/>
+        <text name="ads_test_lab_tool_chain" text="Kettingolie van het werktuig"/>
         <text name="ads_test_lab_tool_fasteners" text="Bevestigingen van het werktuig"/>
         <text name="ads_test_lab_tool_level" text="Niveau"/>
         <text name="ads_test_lab_tool_clogging" text="Verstopping"/>
@@ -4531,8 +4624,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Werkende delen van het maaibord"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Scharnierpunten van het maaibord"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Kettingen van het maaibord"/>
-        <text name="ads_inspection_tip_headerDriveChain_info" text="De aandrijfketting van het maaibord verbruikt vet zolang hij draait, ook zonder gewas. Regen verhoogt het verbruik.&#10;Gebruik [g=PREMIUM]lagervet[/g]."/>
-        <text name="ads_inspection_tip_headerFeedChain_info" text="De invoerketting van het maaibord verbruikt minder vet als hij leeg draait en meer naarmate hij meer gewas verwerkt. Regen verhoogt het verbruik.&#10;Gebruik [g=PREMIUM]lagervet[/g]."/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="De aandrijfketting van het maaibord verbruikt olie zolang hij draait, ook zonder gewas. Regen verhoogt het verbruik."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="De invoerketting van het maaibord verbruikt minder olie als hij leeg draait en meer naarmate hij meer gewas verwerkt. Regen verhoogt het verbruik."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Hydraulische olie van het maaibord (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Vul de hydrauliektank van %s bij met UTTO"/>
         <text name="ads_canister_gear_oil" text="Jerrycan tandwielkastolie (10 L)"/>
@@ -4571,8 +4664,8 @@
         <text name="ads_hint_lubricate_header_work" text="Smeer de werkende delen van het maaibord"/>
         <text name="ads_grease_activity_header_work" text="Werkende delen van het maaibord smeren"/>
         <text name="ads_lubrication_point_header_chains" text="Kettingen van het maaibord"/>
-        <text name="ads_hint_lubricate_header_chains" text="Smeer de kettingen van het maaibord"/>
-        <text name="ads_grease_activity_header_chains" text="Kettingen van het maaibord smeren"/>
+        <text name="ads_hint_lubricate_header_chains" text="Maaibordkettingen oliën"/>
+        <text name="ads_grease_activity_header_chains" text="Maaibordkettingen worden geolied"/>
         <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard — voordelige olie die sneller aan kwaliteit verliest.&#10;Origineel — standaardolie voor regulier oogstwerk.&#10;Premium — behoudt bij langdurig gebruik langer zijn kwaliteit."/>
         <text name="ads_lab_description_header_work_failure" text="Laat ongesneden stroken of gemiste zwaddelen achter. Zagen en oprapers slaan af en toe delen over totdat ze vastlopen."/>
         <text name="ads_lab_description_header_stop" text="Stopt het snijden en oprapen. Rijden en lossen blijven mogelijk."/>

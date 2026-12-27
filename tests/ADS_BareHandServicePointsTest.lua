@@ -127,7 +127,7 @@ setTextBold = function() end
 drawFilledRect = function() end -- pill buttons (Back, Stow in Vehicle Toolbox)
 dofile("gui/hud/ADS_ServicePointHud.lua")
 assert(ADS_ServicePointHud.getPointIconPath("implementChainLubrication") ==
-    "images/icons/service/consumables/workUnitLubrication.dds", "chain service uses the work unit grease icon")
+    "images/icons/service/consumables/chainOil.dds", "chain service uses the oil bottle icon")
 dofile("scripts/input/ADS_PlayerInput.lua")
 local input = {player = player}
 PlayerInputComponent.registerActionEvents(input)
@@ -1192,6 +1192,100 @@ do
         assert(not focusedZone(), "an automatic panel marker is still hidden by the body")
         raycastAll, ADS_ServicePoints.getInspectionZoneOffset = oldRaycast, oldOffset
         g_currentMission.getNodeObject, getParent = oldLookup, oldParent
+    end
+    -- Place the vehicle's normal Cancel work button over the bottom bolt.
+    -- The case action updates before the wrench, just as in ADS_PlayerInput.
+    do
+        local hud, workshop = ADS_ServicePointHud, ADS_PlayerWorkshop
+        local oldBox, oldCase = ADS_VehicleToolBox, ADS_ToolCase
+        local oldFarm, oldManager = g_currentMission.getFarmId, FarmManager
+        local oldStatus = ADS_WorkshopDialog.getComponentStatusView
+        local order = {id = 32, status = "running", procedures = {{type = "dismantle", targetId = "starterMotor"}}}
+        local view = {vehicle = vehicle, componentId = "starterMotor", mode = "dismantle", bolts = {}}
+        for i = 1, 8 do view.bolts[i] = {status = "pending", greenMin = 0.4, greenMax = 0.7} end
+        local active, owner, cancelled, automatic = false, 1
+        ADS_Maintenance.WORK_ORDER_STATUS = {RUNNING = "running"}
+        ADS_Maintenance.PROCEDURE_TYPES = {DISMANTLE_COMPONENT = "dismantle", INSTALL_COMPONENT = "install",
+            REPAIR_COMPONENT = "repair"}
+        ADS_Maintenance.getInspectionZoneId = function(id) if id == "starterMotor" then return "engine" end end
+        ADS_WorkshopDialog.getComponentStatusView = function() return {statusId = "normal", color = {1, 1, 1}} end
+        ADS_WorkshopDialog.cancelWorkOrderNow = function(target, _, id)
+            assert(target == vehicle and cancelled == nil)
+            cancelled = id
+            return true
+        end
+        ADS_Workshop.getServiceFarmId = function() return owner end
+        FarmManager, g_currentMission.getFarmId = {SPECTATOR_FARM_ID = 0}, function() return 1 end
+        ADS_ToolCase = {getAimedCase = function() end, getMarker = function() end}
+        ADS_VehicleToolBox = {isLocker = function() return false end, getHeldItem = function() end}
+        vehicle.getWorkOrder = function() return order end
+        workshop.getRunningSelfServiceOrder = vehicle.getWorkOrder
+        workshop.isMiniGameActive = function() return active end
+        workshop.getMiniGameView = function() if active then return view end end
+        workshop.setMiniGameAimedBolt = function(i) view.aimedIndex = i end
+        workshop.setMiniGameSeatAimed = function(aim) view.seatAimed = aim end
+        workshop.requestAutoDismantle = function(target, enabled) assert(enabled); automatic = target end
+        local zoneY = 0.606
+        project = function(x, _, z)
+            if x == 0.75 then return 0.5, z > 0 and zoneY or 0.5 end
+            return 0.5, 0.586
+        end
+        local function frame()
+            hud.updateCase(player)
+            updateWrench()
+            rendered, texts = {}, {}
+            hud.draw()
+        end
+        frame()
+        frame()
+        assert(hud.getCaseChoice(player) == "ads_ws_cancel_work" and findRendered("gearbox.dds")
+            and findRendered("workshop_collapse.dds"))
+        active = true
+        assert(hud.getCaseChoice(player) == nil, "the previous case action is disabled as soon as manual work starts")
+        hud.selectCaseChoice(player)
+        frame()
+        assert(view.aimedIndex == 5 and not cancelled and not hud.clickMiniGameAction())
+        assert(hud.getFocus() == nil and not findRendered("gearbox.dds") and findRendered("repairHexNut.dds"))
+        assert(not texts.ads_parts_button and not findRendered("workshop_collapse.dds"))
+        for _, mode in ipairs({"dismantle", "install", "repair"}) do
+            view.mode, order.procedures[1].type = mode, mode
+            view.phase = mode == "install" and "seat" or "bolts"
+            zoneY = 0.5
+            frame()
+            if mode == "install" then assert(view.seatAimed, "seating keeps the central target") end
+            local key = "ads_minigame_auto_" .. mode
+            local auto, cancel = assert(texts[key]), assert(texts.ads_ws_cancel_work)
+            assert(cancel.y < auto.y - 0.03 and auto.y < zoneY - 0.106, "separate rows below the bolt ring")
+            zoneY = 1 - auto.y
+            frame()
+            assert(hud.getMiniGameAction() == key and hud.clickMiniGameAction() and automatic == vehicle)
+            automatic = nil
+            zoneY = 1 - cancel.y
+            frame()
+            assert(hud.getMiniGameAction() == "ads_ws_cancel_work" and not view.aimedIndex and not view.seatAimed)
+            order.id = order.id + 1
+            assert(hud.clickMiniGameAction() and cancelled == order.id - 1, "cancel only the displayed order")
+            cancelled = nil
+        end
+        zoneY = 0.606
+        frame()
+        assert(view.aimedIndex == 5 and not hud.clickMiniGameAction(), "moving back to the ring leaves no stale button")
+        owner = 2
+        frame()
+        frame()
+        assert(not texts.ads_ws_cancel_work and not hud.clickMiniGameAction() and texts.ads_minigame_auto_repair)
+        active, owner = false, 1
+        frame()
+        frame()
+        assert(hud.getCaseChoice(player) == "ads_ws_cancel_work" and findRendered("gearbox.dds"),
+            "ordinary markers and cancellation return after leaving manual work")
+        ADS_VehicleToolBox, ADS_ToolCase = oldBox, oldCase
+        g_currentMission.getFarmId, FarmManager = oldFarm, oldManager
+        ADS_WorkshopDialog.getComponentStatusView, ADS_WorkshopDialog.cancelWorkOrderNow = oldStatus, nil
+        ADS_Workshop.getServiceFarmId, vehicle.getWorkOrder = nil, nil
+        workshop.getRunningSelfServiceOrder = function() end
+        workshop.isMiniGameActive, workshop.getMiniGameView, workshop.requestAutoDismantle = nil, nil, nil
+        workshop.setMiniGameSeatAimed, workshop.setMiniGameAimedBolt = nil, nil
     end
     ADS_ServicePointHud.clear()
     aimX, aimY = 0.5, 0.5

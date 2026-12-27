@@ -20,6 +20,10 @@ local M = ADS_UsedVehicles
 -- The listed vehicle belongs to the yard (farm 0), so the farm that orders
 -- the inspection is its customer: it pays, the workshop serves it and it gets
 -- the notifications (M.getCustomerFarmId, ADS_Workshop.getServiceFarmId).
+-- On first setup a local host can change wear after the fleet has loaded.
+-- Only ordinary, newly generated handovers retain transient replay inputs.
+-- Restored histories, specialist sellers and contracts never enter this pass.
+-- The host may also opt into manual engine starts for this save.
 
 -- ==========================================================
 --                        CONSTANTS
@@ -155,6 +159,10 @@ function M.loadState(vehicle, xmlFile, key)
             or xmlFile:getValue(key .. "#redTapeInitialized") ~= nil
         ))
     )) == true
+    -- An imported fleet can outlive a missing save-specific settings file.
+    if spec._hasLoadedADSState and vehicle.isServer and g_currentMission ~= nil then
+        g_currentMission.adsInitialSetup = nil
+    end
     spec.UEYItem = ADS_Utils.normalizeBoolValue(xmlFile:getValue(key .. "#UEYItem", false), false)
     spec.ueyReferenceOperatingTime = math.max(
         tonumber(xmlFile:getValue(key .. "#ueyReferenceOperatingTime", 0)) or 0,
@@ -543,7 +551,7 @@ function M.createOwnershipHistory(vehicle, options)
     local damage = options.damageAmount
     if damage == nil then damage = vehicle.getDamageAmount ~= nil and vehicle:getDamageAmount() or 0 end
     damage = math.clamp(tonumber(damage) or 0, 0, 1)
-    local history = {pattern = pattern, seed = initialSeed, random = random, range = range, pick = pick,
+    local history = {pattern = pattern, seed = initialSeed, damageAmount = damage, random = random, range = range, pick = pick,
         operatingHours = hours, lifespan = lifespan, maturity = maturity, systemWear = {},
         allowFailures = options.allowFailures ~= false,
         wear = 1 + (range(pattern.WEAR) - 1) * maturity,
@@ -569,6 +577,7 @@ function M.initializeVehicleFromHistory(vehicle, options)
     end
     local history, reason = M.createOwnershipHistory(vehicle, options)
     if history == nil then return false, nil, reason end
+    local firstHandover = not spec._hasLoadedADSState and options == nil
     if isImplement then
         if AdvancedDamageSystemImplement ~= nil and AdvancedDamageSystemImplement.flushInactiveSimulation ~= nil then
             AdvancedDamageSystemImplement.flushInactiveSimulation(vehicle, true)
@@ -588,7 +597,8 @@ function M.initializeVehicleFromHistory(vehicle, options)
     end
     if ADS_Warranty ~= nil and ADS_Warranty.resetForInitialization ~= nil then ADS_Warranty.resetForInitialization(vehicle) end
     if not isImplement then
-        ADS_Maintenance.initializeServiceIntervalFromHistory(vehicle, history.serviceElapsedHours)
+        ADS_Maintenance.initializeServiceIntervalFromHistory(vehicle, history.serviceElapsedHours,
+            firstHandover or (type(options) == "table" and options.initialSetup == true))
         if ADS_Electrical ~= nil then
             ADS_Electrical.rechargeBattery(vehicle, spec.batterySoc, spec.batteryTempC)
             ADS_Electrical.markDirty(vehicle)
@@ -600,6 +610,20 @@ function M.initializeVehicleFromHistory(vehicle, options)
     end
     reconcileInitializedEffects(vehicle)
     spec._hasLoadedADSState = true
+    local setup = g_currentMission ~= nil and g_currentMission.adsInitialSetup or nil
+    if setup ~= nil then
+        -- Repeated explicit initialization supersedes the pending handover.
+        setup.vehicles[vehicle] = nil
+        if firstHandover and vehicle.propertyState ~= nil and (vehicle.propertyState == VehiclePropertyState.OWNED
+                or vehicle.propertyState == VehiclePropertyState.LEASED)
+                and not M.isVehicleForSale(vehicle) then
+            setup.vehicles[vehicle] = {
+                seed = history.seed, damageAmount = history.damageAmount, initialSetup = true,
+                operatingHours = history.operatingHours, serviceInterval = spec.serviceIntervalHours,
+                serviceOrigin = spec.serviceIntervalResetOperatingHours
+            }
+        end
+    end
     if ADS_Maintenance ~= nil and ADS_Maintenance.raiseLifecycleDirtyFlags ~= nil then
         ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
     end
@@ -1529,6 +1553,105 @@ function M.reinitializeVehicle(vehicle, options)
     local _, spec = isSupportedUsedVehicle(vehicle)
     return true, spec ~= nil and spec.conditionLevel or targetCondition, nil, history
 end
+
+-- ==========================================================
+--                     FIRST SAVEGAME SETUP
+-- ==========================================================
+
+function M.beginInitialSetup()
+    local mission = g_currentMission
+    if mission == nil or not mission:getIsServer() or ADS_Utils.isHeadlessServer()
+            or not mission:getIsClient() or ADS_Config.isFirstSetup() == false then return end
+    -- Vehicles can be deleted before the host dismisses the welcome screen.
+    mission.adsInitialSetup = {vehicles = setmetatable({}, {__mode = "k"})}
+end
+
+function M.canOfferManualStart()
+    local mission = g_currentMission
+    if mission == nil or not mission:getIsServer() or mission.missionInfo == nil
+            or mission.missionInfo.automaticMotorStartEnabled ~= true then return false end
+    -- Never make a host-only edit to a multiplayer game setting.
+    return type(mission.setAutomaticMotorStartEnabled) == "function"
+        or (SavegameSettingsEvent ~= nil and type(SavegameSettingsEvent.sendEvent) == "function")
+        or (mission.missionDynamicInfo ~= nil and mission.missionDynamicInfo.isMultiplayer == false)
+end
+
+local function replayFirstHandover(vehicle, inputs)
+    if getVehicleReinitializationBlockReason(vehicle) ~= nil
+            or ADS_Main.vehicles[vehicle.uniqueId] ~= vehicle or M.isVehicleForSale(vehicle) then return end
+    local spec = getUsedVehicleSpec(vehicle)
+    -- Other players can keep working on a listen server while the menu is up.
+    if spec.serviceIntervalHours ~= inputs.serviceInterval
+            or spec.serviceIntervalResetOperatingHours ~= inputs.serviceOrigin then return end
+    local log = spec.maintenanceLog
+    if (log ~= nil and (#log > 1 or (log[1] ~= nil and log[1].isVisible ~= false)))
+            or spec.workOrder ~= nil or (spec.workshopSettlements ~= nil and next(spec.workshopSettlements) ~= nil) then
+        return
+    end
+    local operatingTime = vehicle.getOperatingTime ~= nil and vehicle:getOperatingTime() or vehicle.operatingTime
+    if (tonumber(operatingTime) or 0) / 3600000 ~= inputs.operatingHours then return end
+    M.reinitializeVehicle(vehicle, inputs)
+end
+
+function M.finishInitialSetup(setup, selection, initial)
+    local mission = g_currentMission
+    if setup == nil or mission == nil or mission.adsInitialSetup ~= setup or not mission:getIsServer() then return end
+    mission.adsInitialSetup = nil
+    if selection == nil then return end
+    local life, rate = selection.vehicleLifespan, selection.consumablesWearMultiplier
+    if not AdvancedDamageSystem.isFiniteNumber(life) or life < 40 or life > 50000
+            or not AdvancedDamageSystem.isFiniteNumber(rate) or rate < 0.005 or rate > 5 then return end
+    -- A second admin might have changed either value since the dialog opened.
+    -- Preserve untouched fields just like the normal settings page does.
+    local changes = {}
+    if life ~= initial.vehicleLifespan and life ~= ADS_Config.COMPONENTS.VEHICLE_LIFESPAN then
+        changes.vehicleLifespan = life
+    end
+    if math.abs(rate - initial.consumablesWearMultiplier) >= 0.000001
+            and math.abs(rate - ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER) >= 0.000001 then
+        changes.consumablesWearMultiplier = rate
+    end
+    local replayNeeded = next(changes) ~= nil
+    local stress = selection.systemStressGlobalMultiplier
+    if stress ~= nil and stress ~= initial.systemStressGlobalMultiplier
+            and stress ~= ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER then
+        -- Only named frequencies can be selected here. An untouched custom
+        -- value from the full settings page is preserved by the checks above.
+        for _, multiplier in ipairs(ADS_Config.WELCOME.STRESS_MULTIPLIERS) do
+            if stress == multiplier then changes.systemStressGlobalMultiplier = multiplier end
+        end
+        if changes.systemStressGlobalMultiplier == nil then return end
+    end
+    -- Automatic starting is a native savegame option. It should never enter
+    -- ADS shared defaults or cause a second generation of ownership history.
+    if selection.disableAutostart == true and initial.offerManualStart and M.canOfferManualStart() then
+        if mission.setAutomaticMotorStartEnabled ~= nil then
+            mission:setAutomaticMotorStartEnabled(false)
+        else
+            mission.missionInfo.automaticMotorStartEnabled = false
+            if SavegameSettingsEvent ~= nil and SavegameSettingsEvent.sendEvent ~= nil then
+                SavegameSettingsEvent.sendEvent()
+            end
+        end
+    end
+    if next(changes) == nil then return end
+
+    -- Use the ordinary server commit and replication paths. Do not send an
+    -- all-vehicles reset request or modify a previously saved service log.
+    ADS_SettingsChangeEvent.commit(changes)
+    -- Stress affects future operation, not the initial ownership history.
+    if not replayNeeded then return end
+    for vehicle, inputs in pairs(setup.vehicles) do
+        local ok, detail = pcall(replayFirstHandover, vehicle, inputs)
+        if not ok then
+            Logging.warning("[ADS] Failed to apply first setup to %s: %s", tostring(vehicle.uniqueId), tostring(detail))
+        end
+    end
+end
+
+-- ==========================================================
+--                  EXPLICIT FLEET REINITIALIZATION
+-- ==========================================================
 
 function M.reinitializeAllVehicles()
     if g_currentMission == nil or not g_currentMission:getIsServer()

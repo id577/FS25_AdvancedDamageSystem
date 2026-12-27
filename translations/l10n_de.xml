@@ -428,6 +428,9 @@
         <text name="ads_ingame_menu_inv_sell_confirm" text="%s aus der Ferne für %s verkaufen?"/>
         <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="%s aus der Ferne für %s entsorgen?"/>
         <text name="ads_ingame_menu_inv_dispose_free_confirm" text="%s aus der Ferne entsorgen?"/>
+        <text name="ads_ingame_menu_inv_waste_confirm" text="Altflüssigkeiten aus „%s“ abgeben? Frische Flüssigkeiten bleiben in den Fässern. Gesamtbetrag: %s"/>
+        <text name="ads_ingame_menu_inv_waste_take_confirm" text="Altflüssigkeiten aus „%s“ samt Behälter abgeben? Bei einer Palette werden alle Fässer mitgenommen, auch die leeren. Insgesamt %s."/>
+        <text name="ads_ingame_menu_inv_quote_changed" text="Der Artikel oder der Preis hat sich geändert. Prüfe das neue Angebot."/>
         <text name="ads_ingame_menu_inv_loc_hands" text="In der Hand"/>
         <text name="ads_ingame_menu_inv_loc_hands_player" text="In der Hand (%s)"/>
         <text name="ads_ingame_menu_inv_loc_toolbox" text="Werkzeugkasten: %s"/>
@@ -504,9 +507,9 @@
         <text name="ads_cloggingSpeed_label" text="Verschmutzung von Kühler und Lufteinlass"/>
         <text name="ads_cloggingSpeed_tooltip" text="Wie schnell sie sich mit Staub und Stroh zusetzen. Bei 200% doppelt so schnell, bei 50% halb so schnell. Filter sind nicht betroffen."/>
         <text name="ads_lubrication_point_seed_chain" text="Antriebskette der Saatgutdosierung"/>
-        <text name="ads_hint_lubricate_seed_chain" text="Antriebskette der Saatgutdosierung schmieren"/>
-        <text name="ads_grease_activity_seed_chain" text="Antriebskette der Saatgutdosierung wird geschmiert"/>
-        <text name="ads_inspection_tip_implementChainLubrication_info" text="Schmiere die Antriebskette des Dosierers mit der Fettpresse. Hohe Arbeitsgeschwindigkeit und Regen erhöhen den Fettverbrauch.&#10;Für diese Kette wird [g=PREMIUM]Lagerfett[/g] empfohlen. Bei laufendem Antrieb wird [g=LIZARD]Universalfett[/g] schneller verbraucht, [g=ORIGINAL]Hochlastfett[/g] am schnellsten."/>
+        <text name="ads_hint_lubricate_seed_chain" text="Antriebskette des Dosierers ölen"/>
+        <text name="ads_grease_activity_seed_chain" text="Antriebskette des Dosierers wird geölt"/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="Die Antriebskette des Dosierers verbraucht bei hohem Arbeitstempo und Regen mehr Öl."/>
         <text name="ads_lubricationDryingSpeed_label" text="Schmierfettverbrauch"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Bei 200% hält das Fett halb so lange, bei 50% doppelt so lange. Gilt bei laufendem Motor und zusätzlich zum Verschleißtempo des Verbrauchsmaterials."/>
         <text name="ads_fieldInspectionDuration_label" text="Prüfzeit pro Punkt"/>
@@ -573,11 +576,11 @@
         <text name="ads_aiWorkerMinSpeed_label" text="Mindestgeschwindigkeit des Helfers"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Langsamer als das fährt der Helfer nicht, auch wenn der Motor überlastet ist."/>
         <text name="ads_aiWorkerSelfService_label" text="Helfer wartet das Fahrzeug selbst"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="Vor und während der Arbeit schmiert er die Schmierstellen, zieht Befestigungen an Geräten nach und bläst Filter und Kühler aus. Bezahlt wird nur das Fett, bei Auftragsfahrzeugen ist es kostenlos."/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Vor und während der Arbeit schmiert der Helfer die Schmierstellen, ölt Ketten, zieht Gerätebefestigungen nach und bläst Luftfilter und Kühler aus. Du zahlst nur für das verbrauchte Fett und Kettenöl. Bei Auftragsfahrzeugen ist beides kostenlos."/>
         <text name="ads_aiWorkerRefusal_label" text="Vernachlässigte Fahrzeuge ablehnen"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="Der Helfer beginnt nicht oder bricht die Arbeit ab, wenn Flüssigkeiten, Filter, Schmierung oder Befestigungen in schlechtem Zustand sind oder das Geld für Fett nicht reicht. Gilt nicht für Auftragsfahrzeuge."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Der Helfer beginnt nicht oder bricht die Arbeit ab, wenn Flüssigkeiten oder Filter in schlechtem Zustand sind, die Schmierung mangelhaft ist, Befestigungen locker sind oder das Geld für Fett oder Kettenöl fehlt. Gilt nicht für Auftragsfahrzeuge."/>
         <text name="ads_aiWorker_refusal_message" text="%s: Das Fahrzeug ist in schlechtem Zustand, der Helfer übernimmt keine Verantwortung dafür. Warte das Fahrzeug."/>
-        <text name="ads_aiWorker_no_money_notification" text="%s: Nicht genug Geld zum Abschmieren des Fahrzeugs."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: Nicht genug Geld für Fett oder Kettenöl."/>
         <text name="ads_debugMode_label" text="Debug-Modus"/>
         <text name="ads_debugMode_tooltip" text="Zeigt ein Feld mit internen Fahrzeugdaten und schreibt ein ausführliches Protokoll. Dient der Fehlersuche und sollte im normalen Spiel aus bleiben."/>
         <text name="ads_warningMessages_label" text="Warnungen auf dem Bildschirm"/>
@@ -598,12 +601,25 @@
         <text name="ads_consumablesWear_tooltip" text="Wie schnell Öle, andere Flüssigkeiten, Filter und Fett altern. Bei 200% doppelt so schnell, bei 50% halb so schnell. Das Wartungsintervall neuer Fahrzeuge passt sich selbst an, für vorhandene gibt es die Schaltfläche darunter."/>
         <text name="ads_vehicleLifespan_tooltip" text="Wie viele Betriebsstunden ein typisches Teil bei schonender Nutzung hält. Je kleiner die Zahl, desto schneller verschleißen alle Fahrzeuge. Standard: 100 h."/>
         <text name="ads_passiveWear_tooltip" text="Teile altern langsam, solange ein Fahrzeug im Freien steht. Unter einem Dach gibt es diesen Verschleiß nicht."/>
-        <text name="ads_systemStressRate_tooltip" text="Wie stark Überlastung, Überhitzung und Radschlupf Teile dem Ausfall näher bringen. Bei 200% doppelter, bei 50% halber Schaden. Bereits aufgetretene Pannen sind nicht betroffen."/>
+        <text name="ads_systemStressRate_tooltip" text="Wie stark Überlastung, Überhitzung und Radschlupf zu Defekten beitragen und bestehende Schäden verschlimmern. Bei 200% ist ihr Einfluss doppelt so groß, bei 50% halb so groß."/>
         <text name="ads_batteryCapacity_tooltip" text="Nutzbare Kapazität für ein mittelgroßes Fahrzeug; kleine und große haben entsprechend weniger oder mehr. Je kleiner der Wert, desto schneller ist die Batterie leer. 150 Ah sind realistisch, dann fällt die Entladung aber kaum auf. Standard: 45 Ah."/>
         <text name="ads_alternatorMaxOutput_label" text="Leistung der Lichtmaschine"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Höchster Strom der Lichtmaschine für ein mittelgroßes Fahrzeug; bei anderen richtet er sich nach der Batterie. Je höher, desto schneller lädt die Batterie und desto leichter werden Licht und Heizung versorgt. Standard: 100 A."/>
         <text name="ads_storageDischarge_label" text="Batterieentladung im Stand"/>
         <text name="ads_storageDischarge_tooltip" text="Wie schnell sich die Batterie von selbst entlädt, solange das Fahrzeug steht. Bei 200% doppelt so schnell. Bei 0% entladen sie nur eingeschaltetes Licht und andere Verbraucher."/>
+        <text name="ads_electricityEnabled_label" text="Stromkosten"/>
+        <text name="ads_electricityEnabled_tooltip" text="Zu Monatsbeginn werden die Kosten für den bei aktiver Einstellung verbrauchten Netzstrom automatisch abgebucht. Der Verbrauch in kWh wird immer erfasst."/>
+        <text name="ads_inv_electricity_reading" text="%s kW · Diesen Monat %s kWh · %s"/>
+        <text name="ads_inv_electricity_due" text="Fällig ≈ %s"/>
+        <text name="ads_inv_electricity_no_charge" text="Abrechnung deaktiviert"/>
+        <text name="finance_adsElectricityCosts" text="Stromkosten"/>
+        <text name="ads_electricityExpense" text="Stromkosten"/>
+        <text name="ads_electricityDualRate_label" text="Tag- und Nachttarif"/>
+        <text name="ads_electricityDualRate_tooltip" text="Verwendet unterschiedliche Preise am Tag und in der Nacht. Bei einem Einheitstarif gilt der Tagestarif rund um die Uhr."/>
+        <text name="ads_electricityDayPrice_label" text="Tagestarif (pro kWh)"/>
+        <text name="ads_electricityDayPrice_tooltip" text="Preis in Spielwährung pro kWh von 07:00 bis 21:00. Bei einem Einheitstarif gilt dieser Preis rund um die Uhr."/>
+        <text name="ads_electricityNightPrice_label" text="Nachttarif (pro kWh)"/>
+        <text name="ads_electricityNightPrice_tooltip" text="Preis in Spielwährung pro kWh von 21:00 bis 07:00. Bei einem Einheitstarif gilt der Tagestarif rund um die Uhr."/>
         <text name="ads_equipmentPower_label" text="Geräte brauchen eine Steckdose"/>
         <text name="ads_equipmentPower_tooltip" text="Kompressor, Flüssigkeitsspender, Ablasswagen und tragbare Heizlüfter laufen nur an einer Steckdose, und das Ladegerät entlädt sich. Wenn aus, funktioniert alles ohne Anschluss."/>
         <text name="ads_mobileChargerBattery_label" text="Kapazität des mobilen Ladegeräts"/>
@@ -1342,7 +1358,7 @@
         <text name="ads_ws_tip_component_plowShares_no_passive" text="Bei abgestellten, ungenutzten Geräten tritt auch im Freien kein Verschleiß auf."/>
         <text name="ads_ws_tip_component_plowShares_factors" text="Tief abgesenkte Schare auf Asphalt, gefrorener oder nasser Boden, enge Wendemanöver im Boden, zu hohes Arbeitstempo, Steinschläge, schnelles Absenken bei Fahrt und lose Schrauben steigern Verschleiß und Belastung."/>
         <text name="ads_ws_tip_component_plowShares_wear" text="Starker Verschleiß erhöht den Zugwiderstand und senkt die maximale Arbeitsgeschwindigkeit."/>
-        <text name="ads_ws_tip_component_plowShares_failure" text="Der Zugwiderstand nimmt weiter zu, die Arbeitsgeschwindigkeit sinkt und der Pflug zieht seitlich. Dabei bleiben ungepflügte Streifen und einzelne Aussetzer. Ohne Schare ist jede Bodenarbeit gesperrt und Helfer stoppen."/>
+        <text name="ads_ws_tip_component_plowShares_failure" text="Der Zugwiderstand nimmt weiter zu, die Arbeitsgeschwindigkeit sinkt und der Pflug zieht seitlich. Dabei bleiben ungepflügte Streifen und einzelne Aussetzer. Wenn die Pflugschare ganz ausfallen oder ausgebaut werden, bearbeitet der Pflug den Boden nicht mehr und der Helfer hält an."/>
         <text name="ads_ws_tip_component_plowShares_service" text="Hebe den Pflug vor Straßenfahrten an. Senke ihn am Vorgewende sanft ab und vermeide enge Kurven mit Scharen im Boden. Die Inspektion zeigt ausgebrochene oder verschlissene Schare. Reparatur und Schnellreparatur sind vor Ort mit Schweißgerät möglich. Für den Austausch sind keine schweren Werkstattgeräte nötig."/>
         <text name="ads_ws_tip_component_subsoilerShanks_purpose" text="Brechen tiefe verdichtete Bodenschichten auf und verbessern so Wasserabfluss und Wurzelwachstum."/>
         <text name="ads_ws_tip_component_subsoilerShanks_life" text="Bei den aktuellen Einstellungen hält ein neues Originalteil unter normalen Bedingungen etwa [b]%s Stunden im aktiven Einsatz[/b]. Die tatsächliche Lebensdauer hängt von der Zuverlässigkeit des Geräts, der Teilequalität und den Einsatzbedingungen ab."/>
@@ -1351,7 +1367,7 @@
         <text name="ads_ws_tip_component_subsoilerShanks_no_passive" text="Bei abgestellten, ungenutzten Geräten tritt auch im Freien kein Verschleiß auf."/>
         <text name="ads_ws_tip_component_subsoilerShanks_factors" text="Schleifen auf hartem Untergrund, gefrorener oder zu nasser Boden, enge Kurven mit tiefen Zinken, zu hohes Arbeitstempo, heftige Steinschläge, schnelles Absenken bei Fahrt und lose Schrauben steigern Verschleiß und Belastung."/>
         <text name="ads_ws_tip_component_subsoilerShanks_wear" text="Starker Verschleiß erhöht den Zugkraftbedarf erheblich und senkt die maximale Arbeitsgeschwindigkeit."/>
-        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="Der Zugkraftbedarf steigt stark, das Gerät zieht seitlich und die Arbeitsgeschwindigkeit sinkt. Es bleiben unbearbeitete Streifen oder ausgelassene Stellen durch Aufspringen. Ohne Zinken ist jede Bodenarbeit gesperrt und Helfer stoppen."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="Der Zugkraftbedarf steigt stark, das Gerät zieht seitlich und die Arbeitsgeschwindigkeit sinkt. Es bleiben unbearbeitete Streifen oder ausgelassene Stellen durch Aufspringen. Wenn die Tiefenlockerer-Zinken ganz ausfallen oder ausgebaut werden, endet die Bodenbearbeitung und der Helfer hält an."/>
         <text name="ads_ws_tip_component_subsoilerShanks_service" text="Vermeide enge Kurven mit tiefen Zinken, gefrorene Felder und hartes Absenken am Vorgewende. Hebe das Gerät auf Straßen an. Die Inspektion zeigt verbogene Zinken oder abgescherte Sicherungsbolzen. Feld- und Schnellreparaturen erfordern Schweißarbeiten. Der Austausch kommt ohne Kran aus."/>
         <text name="ads_ws_tip_component_cultivatorTines_purpose" text="Lockern den Oberboden, zerkleinern Kluten und schneiden Unkraut über die Arbeitsbreite ab."/>
         <text name="ads_ws_tip_component_cultivatorTines_life" text="Bei den aktuellen Einstellungen hält ein neues Originalteil unter normalen Bedingungen etwa [b]%s Stunden im aktiven Einsatz[/b]. Die tatsächliche Lebensdauer hängt von der Zuverlässigkeit des Geräts, der Teilequalität und den Einsatzbedingungen ab."/>
@@ -1360,7 +1376,7 @@
         <text name="ads_ws_tip_component_cultivatorTines_no_passive" text="Bei abgestellten, ungenutzten Geräten tritt auch im Freien kein Verschleiß auf."/>
         <text name="ads_ws_tip_component_cultivatorTines_factors" text="Schleifen auf hartem Untergrund, zu hohes Arbeitstempo, enge Kurven mit Zinken im Boden, Frost oder Nässe, Steinschläge, hartes Absenken am Vorgewende und lose Schrauben steigern Verschleiß und Belastung."/>
         <text name="ads_ws_tip_component_cultivatorTines_wear" text="Starker Verschleiß erhöht den Zugkraftbedarf und senkt die maximale Grubbergeschwindigkeit."/>
-        <text name="ads_ws_tip_component_cultivatorTines_failure" text="Der Zugwiderstand steigt, der Grubber zieht seitlich und das Arbeitstempo sinkt. Es bleiben unbearbeitete Streifen oder ausgelassene Stellen. Ohne Zinken sind Grubberarbeiten gesperrt und Helfer stoppen."/>
+        <text name="ads_ws_tip_component_cultivatorTines_failure" text="Der Zugwiderstand steigt, der Grubber zieht seitlich und das Arbeitstempo sinkt. Es bleiben unbearbeitete Streifen oder ausgelassene Stellen. Wenn die Grubberzinken ganz ausfallen oder ausgebaut werden, endet die Bodenbearbeitung und der Helfer hält an."/>
         <text name="ads_ws_tip_component_cultivatorTines_service" text="Vor Straßenfahrten anheben, das Arbeitstempo einhalten und enge Kurven bei abgesenktem Gerät vermeiden. Die Inspektion zeigt schiefe Schare oder verbogene Federzinken. Reparatur vor Ort mit Schweißgerät, Schnellreparatur und Austausch sind ohne Werkstattkran möglich."/>
         <text name="ads_ws_tip_component_harrowDiscs_purpose" text="Schräg gestellte Hohlscheiben zerschneiden Ernterückstände und mischen den Oberboden zügig durch."/>
         <text name="ads_ws_tip_component_harrowDiscs_life" text="Bei den aktuellen Einstellungen hält ein neues Originalteil unter normalen Bedingungen etwa [b]%s Stunden im aktiven Einsatz[/b]. Die tatsächliche Lebensdauer hängt von der Zuverlässigkeit des Geräts, der Teilequalität und den Einsatzbedingungen ab."/>
@@ -1369,7 +1385,7 @@
         <text name="ads_ws_tip_component_harrowDiscs_no_passive" text="Bei abgestellten, ungenutzten Geräten tritt auch im Freien kein Verschleiß auf."/>
         <text name="ads_ws_tip_component_harrowDiscs_factors" text="Schleifen auf Straßen, enge Kurven mit Scheiben im Boden, gefrorener oder nasser Boden, zu hohes Arbeitstempo, Steinschläge, schnelles Absenken am Vorgewende und lose Schrauben steigern Verschleiß und Belastung."/>
         <text name="ads_ws_tip_component_harrowDiscs_wear" text="Starker Verschleiß erhöht den Zugkraftbedarf und senkt die zulässige Arbeitsgeschwindigkeit."/>
-        <text name="ads_ws_tip_component_harrowDiscs_failure" text="Der Zugkraftbedarf steigt, die Egge zieht seitlich und das Arbeitstempo sinkt. Es bleiben unbearbeitete Streifen oder ausgelassene Stellen. Ohne Scheiben ist die Bodenarbeit gesperrt und Helfer stoppen."/>
+        <text name="ads_ws_tip_component_harrowDiscs_failure" text="Der Zugkraftbedarf steigt, die Egge zieht seitlich und das Arbeitstempo sinkt. Es bleiben unbearbeitete Streifen oder ausgelassene Stellen. Wenn die Scheiben ganz ausfallen oder ausgebaut werden, endet die Bodenbearbeitung und der Helfer hält an."/>
         <text name="ads_ws_tip_component_harrowDiscs_service" text="Vor hartem Untergrund immer anheben, steinigen und gefrorenen Boden meiden und bei abgesenktem Gerät weite Kurven fahren. Die Inspektion zeigt ausgebrochene oder beschädigte Scheiben. Feld- und Schnellreparaturen erfordern Schweißarbeiten. Für den Austausch der Scheiben ist ein leichter Kran nötig."/>
         <text name="ads_ws_tip_component_rollerDrums_purpose" text="Drücken das Saatbett an, pressen Steine in den Boden und zerkleinern oberflächliche Kluten."/>
         <text name="ads_ws_tip_component_rollerDrums_life" text="Bei den aktuellen Einstellungen hält ein neues Originalteil unter normalen Bedingungen etwa [b]%s Stunden im aktiven Einsatz[/b]. Die tatsächliche Lebensdauer hängt von der Zuverlässigkeit des Geräts, der Teilequalität und den Einsatzbedingungen ab."/>
@@ -1378,7 +1394,7 @@
         <text name="ads_ws_tip_component_rollerDrums_no_passive" text="Bei abgestellten, ungenutzten Geräten tritt auch im Freien kein Verschleiß auf."/>
         <text name="ads_ws_tip_component_rollerDrums_factors" text="Schleifen auf hartem Untergrund, gefrorener Boden, enge Kurven bei abgesenktem Gerät, zu hohes Arbeitstempo, Steinschläge, Straßenvibrationen, hartes Absenken am Vorgewende und lose Schrauben steigern Verschleiß und Belastung."/>
         <text name="ads_ws_tip_component_rollerDrums_wear" text="Starker Verschleiß erhöht den Rollwiderstand und senkt die maximale Arbeitsgeschwindigkeit."/>
-        <text name="ads_ws_tip_component_rollerDrums_failure" text="Der Zugwiderstand steigt, die Arbeitsgeschwindigkeit sinkt weiter und es bleiben ungewalzte Streifen oder durch Aufspringen ausgelassene Stellen. Ohne Walzen ist das Walzen gesperrt und Helfer stoppen."/>
+        <text name="ads_ws_tip_component_rollerDrums_failure" text="Der Zugwiderstand steigt, die Arbeitsgeschwindigkeit sinkt weiter und es bleiben ungewalzte Streifen oder durch Aufspringen ausgelassene Stellen. Wenn die Walzentrommeln ganz ausfallen oder ausgebaut werden, endet das Walzen und der Helfer hält an."/>
         <text name="ads_ws_tip_component_rollerDrums_service" text="Vor befestigten Straßen einklappen und anheben. Auf unebenem oder steinigem Untergrund langsamer fahren und enge Kurven mit Bodenkontakt meiden. Die Inspektion zeigt eingedrückte Walzen oder gerissene Ringe. Feld- und Schnellreparaturen erfordern Schweißarbeiten. Für den Austausch ist ein leichter Kran nötig."/>
         <text name="ads_ws_tip_component_implementToolBearings_purpose" text="Lagern rotierende Scheibennaben und Walzenwellen bei hohen Radial- und Axiallasten."/>
         <text name="ads_ws_tip_component_implementToolBearings_life" text="Bei den aktuellen Einstellungen hält ein neues Originalteil unter normalen Bedingungen etwa [b]%s Stunden im aktiven Einsatz[/b]. Die tatsächliche Lebensdauer hängt von der Zuverlässigkeit des Geräts, der Teilequalität und den Einsatzbedingungen ab."/>
@@ -1387,7 +1403,7 @@
         <text name="ads_ws_tip_component_implementToolBearings_no_passive" text="Bei abgestellten, ungenutzten Geräten tritt auch im Freien kein Verschleiß auf."/>
         <text name="ads_ws_tip_component_implementToolBearings_factors" text="Zu wenig oder ungeeignetes Lagerfett, enge Kurven im Boden, Schleifen auf hartem Untergrund, zu hohes Arbeitstempo, Steinschläge, hartes Einsetzen, Straßenvibrationen und lose Schrauben steigern Verschleiß und Belastung."/>
         <text name="ads_ws_tip_component_implementToolBearings_wear" text="Starker Verschleiß erhöht den Rollwiderstand und senkt die zulässige Arbeitsgeschwindigkeit."/>
-        <text name="ads_ws_tip_component_implementToolBearings_failure" text="Der Lagerwiderstand steigt stark, die Arbeitsgeschwindigkeit sinkt um bis zur Hälfte und es bleiben ausgelassene Stellen oder unbearbeitete Streifen. Bei ausgebauten Lagern ist die Bodenarbeit gesperrt und Helfer stoppen."/>
+        <text name="ads_ws_tip_component_implementToolBearings_failure" text="Der Lagerwiderstand steigt stark, die Arbeitsgeschwindigkeit sinkt um bis zur Hälfte und es bleiben ausgelassene Stellen oder unbearbeitete Streifen. Wenn die Lager ganz ausfallen oder ausgebaut werden, endet der betroffene Arbeitsgang und der Helfer hält an."/>
         <text name="ads_ws_tip_component_implementToolBearings_service" text="Schmiere die Lager regelmäßig mit Lagerfett und hebe das Gerät auf Straßen und in Kurven an. Reparatur und Austausch erfordern Bearbeitungsmaschinen in einer Werkstatt. Eine Schnellreparatur ist nicht möglich."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_purpose" text="Betätigen die Klappmechanik, das Wenden des Pflugs und die hydraulische Arbeitstiefenverstellung."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_life" text="Bei den aktuellen Einstellungen hält ein neues Originalteil unter normalen Bedingungen etwa [b]%s Stunden im aktiven Einsatz[/b]. Die tatsächliche Lebensdauer hängt von der Zuverlässigkeit des Geräts, der Teilequalität und den Einsatzbedingungen ab."/>
@@ -2197,14 +2213,50 @@
         <text name="ads_service_point_unavailable" text="Dieser Wartungspunkt ist nicht mehr verfügbar."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
-        <text name="ads_tutorial_welcome_subtitle" text="Komplette Überarbeitung von Verschleiß- und Wartungssystemen"/>
-        <text name="ads_tutorial_welcome_disable_button" text="Hinweise aus"/>
-        <text name="ads_tutorial_welcome_enable_button" text="Hinweise an"/>
-        <text name="ads_tutorial_welcome_message" text="Willkommen bei ADS! Dieses Mod überarbeitet das Standard-Schadenssystem im Spiel komplett und bringt ein eigenes Wartungssystem, verschiedene Ausfälle und andere Mechaniken mit.&#10;&#10;Das Mod ist recht komplex, daher empfehlen wir, die Hinweise nicht zu deaktivieren. Im Spiel lassen sie sich in den Einstellungen abschalten (oder zurücksetzen und erneut ansehen).&#10;&#10;Falls Sie auf Fehler stoßen oder Anregungen haben, schreiben Sie uns auf GitHub (https://github.com/id577/FS25_AdvancedDamageSystem). Viel Spaß!"/>
+        <text name="ads_welcome_title" text="Willkommen bei ADS!"/>
+        <text name="ads_welcome_intro" text="Jedes Bauteil hat eine eigene Lebensdauer. Schonender Einsatz bremst den Verschleiß. Warte deine Maschinen selbst oder lass sie in der Werkstatt warten."/>
+        <text name="ads_welcome_guide" text="Erste Schritte"/>
+        <text name="ads_welcome_wear_title" text="Verschleißtempo"/>
+        <text name="ads_welcome_manual" text="Manuell einstellen"/>
+        <text name="ads_welcome_manual_title" text="Eigene Einstellungen"/>
+        <text name="ads_welcome_presets" text="Voreinstellungen"/>
+        <text name="ads_welcome_current_title" text="Aktuelle Einstellungen"/>
+        <text name="ads_welcome_slow" text="Langsam"/>
+        <text name="ads_welcome_standard" text="Standard"/>
+        <text name="ads_welcome_fast" text="Schnell"/>
+        <text name="ads_welcome_service" text="Wartung alle %s"/>
+        <text name="ads_welcome_lifespan" text="Lebensdauer ca. %s"/>
+        <text name="ads_welcome_breakdowns" text="Pannenhäufigkeit"/>
+        <text name="ads_welcome_stress_detail" text="Wie schnell die Bauteilbelastung steigt"/>
+        <text name="ads_welcome_frequency_minimal" text="Fast nie"/>
+        <text name="ads_welcome_frequency_rare" text="Selten"/>
+        <text name="ads_welcome_frequency_normal" text="Normal"/>
+        <text name="ads_welcome_frequency_frequent" text="Sehr oft"/>
+        <text name="ads_welcome_frequency_custom" text="Individuell"/>
+        <text name="ads_welcome_real_hours" text="Echte Betriebsstunden, unabhängig vom Zeitfaktor im Spiel."/>
+        <text name="ads_welcome_initialize" text="ADS berücksichtigt beim Start die bisherigen Betriebsstunden deiner Maschinen. Änderungen an den Einstellungen lassen vorhandenen Verschleiß bestehen."/>
+        <text name="ads_welcome_lifespan_detail" text="Für ein typisches Bauteil bei schonendem Einsatz"/>
+        <text name="ads_welcome_consumables" text="Verschleiß von Betriebsstoffen"/>
+        <text name="ads_welcome_service_detail" text="Wartungsgrundintervall — %s"/>
+        <text name="ads_welcome_tips" text="Tipps im Spiel"/>
+        <text name="ads_welcome_autostart" text="Automatischen Motorstart deaktivieren?"/>
+        <text name="ads_welcome_autostart_detail" text="ADS simuliert den Anlasser. Wir empfehlen, den Motor manuell zu starten."/>
+        <text name="ads_welcome_back" text="Zu den Einstellungen"/>
+        <text name="ads_welcome_start" text="Spiel starten"/>
+        <text name="ads_welcome_guide_inspect_title" text="Prüfe die Maschine vor dem Einsatz"/>
+        <text name="ads_welcome_guide_inspect_text" text="Stell den Motor ab und steig aus. Schau mit leeren Händen auf die Maschine und halte %s gedrückt."/>
+        <text name="ads_welcome_guide_load_title" text="Achte auf Last und Temperatur"/>
+        <text name="ads_welcome_guide_load_text" text="Überlast beschleunigt den Verschleiß. Wenn der Motor überhitzt, senke die Last und prüfe, ob der Kühler zugesetzt ist."/>
+        <text name="ads_welcome_guide_oil_title" text="Wechsle Öl und Filter"/>
+        <text name="ads_welcome_guide_oil_text" text="Wechsle bei diesen Einstellungen das Motoröl etwa alle %s. Der Wartungszähler erinnert an den Termin, prüft aber das Öl nicht."/>
+        <text name="ads_welcome_guide_field_title" text="Warte deine Maschinen selbst"/>
+        <text name="ads_welcome_guide_field_text" text="Kaufe Material und Werkzeug im Shop. Sind die Markierungen der Einfüll- und Schmierstellen ausgeblendet, drücke an der Maschine %s."/>
+        <text name="ads_welcome_guide_workshop_title" text="Gib Wartung oder Reparaturen in Auftrag"/>
+        <text name="ads_welcome_guide_workshop_text" text="Wähle in der Händlerwerkstatt „Reparieren“. Dort kannst du eine Wartung beauftragen. Wähle bei einem Defekt „Inspektion“ und dann Reparatur oder Austausch des Teils."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Kühler und Lufteinlässe verschmutzt"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Kühler und Lufteinlässe Ihres Fahrzeugs scheinen stark verschmutzt zu sein.&#10;&#10;Ein verschmutzter Kühler kann Wärme nicht effizient abführen, und verstopfte Lufteinlässe schränken die Luftzufuhr zum Motor ein. Das verringert die Leistung und erhöht den Kraftstoffverbrauch.&#10;&#10;Sie können sie mit einer Ausblaspistole (vom Kompressor, dem Bord-Druckluft-Kit oder der mobilen Servicestation) oder mit einem Umkehrlüfter reinigen, falls installiert.&#10;&#10;Den Zustand von Kühler und Lufteinlässen können Sie über die Inspektion prüfen: Halten Sie die Taste R gedrückt, während Sie das Fahrzeug ansehen."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Kühler oder Lufteinlässe scheinen verstopft zu sein. Ein zugesetzter Kühler staut Wärme, verstopfte Einlässe können Leistung kosten und den Verbrauch erhöhen. Schauen Sie das Fahrzeug an und halten Sie R zur Inspektion. Reinigen Sie mit Ausblaspistole an Kompressor, Borddruckluft oder Servicestation oder nutzen Sie einen vorhandenen Umkehrlüfter."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Schmierung bald erforderlich"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Ihr %s benötigt bald eine Schmierung.&#10;&#10;In ADS sinkt der Schmierzustand verschiedener Bauteile mit der Zeit, besonders wenn das betreffende Bauteil stark beansprucht wird und bei nassem Wetter.&#10;&#10;Kaufen Sie im Shop eine Fettpresse und schmieren Sie Ihre Maschine regelmäßig.&#10;&#10;Den Schmierzustand können Sie über die Inspektion prüfen: Halten Sie die Taste R gedrückt, während Sie das Fahrzeug ansehen, oder starten Sie die manuelle Prüfung über das Fahrzeug-Radialmenü."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Dringendes Schmieren erforderlich"/>
@@ -2218,17 +2270,17 @@
         <text name="ads_tutorial_service_interval_title" text="Wartungsintervall"/>
         <text name="ads_tutorial_service_interval_message" text="Schon gewusst? Sie können ein eigenes Wartungsintervall unter „Fahrzeug“ im Radialmenü festlegen. Es ist ein Betriebsstundenzähler: Läuft er ab, erinnert Sie die Instrumententafel daran, dass das Fahrzeug fällig ist.&#10;&#10;Das Intervall orientiert sich meist am Motorölwechsel. Mit Ihren aktuellen Einstellungen liegt das empfohlene Intervall bei etwa %s Betriebsstunden.&#10;&#10;Wichtig: Der Zähler prüft nicht den Zustand von Öl oder anderem Verbrauchsmaterial. Prüfen Sie dieses separat und warten Sie das Fahrzeug bei Bedarf früher."/>
         <text name="ads_tutorial_self_service_title" text="Selbstwartung"/>
-        <text name="ads_tutorial_self_service_message" text="Nebenbei: Im ADS können Sie einige Teile Ihres Fahrzeugs selbst warten – Verbrauchsmaterial wechseln, Flüssigkeiten auffüllen und Komponenten schmieren. Das kostet weniger als ein Werkstattbesuch, nimmt aber Ihre Zeit in Anspruch. Materialien, Teile und Werkzeuge gibt es im Shop.&#10;&#10;Schauen Sie mit der Ratsche in der Hand auf einen Wartungspunkt und drücken Sie die Haupttaste des Werkzeugs, um den Stopfen zu lösen. Halten Sie die Batterie oder den Luftfilter im festen Griff, richten Sie den Blick auf den zugehörigen Punkt am Fahrzeug und drücken Sie zum Austauschen die Haupttaste. Blicken Sie weiter auf den Punkt, bis der Fortschrittsring voll ist. Das ausgebaute Teil landet in Ihren Händen.&#10;&#10;Zum Ausbauen ohne Ersatz wählen Sie mit leeren Händen im Fahrzeug-Radialmenü „Luftfilter und Batterie ausbauen“ und klicken auf den passenden Ausbaupunkt.&#10;&#10;Zum Nachfüllen mit dem Kanister oder der Ölspenderpistole auf den markierten Einfüllstutzen zielen und die Haupttaste des Werkzeugs gedrückt halten. Prüfe Füllstand und Qualität der Flüssigkeit bei der manuellen Inspektion am jeweiligen Prüfpunkt.&#10;&#10;Wähle Ablassschläuche im Fahrzeug-Radialmenü und nimm den passenden Schlauch. Richte ihn in ein Altflüssigkeitsfass, den 65-l-Ablasswagen oder die 18-l-Wanne. Die primäre Werkzeugtaste öffnet und schließt den Schlauch. Für Flüssigkeiten mit Ablassschraube verwende die Ratsche. Lege den Schlauch mit R oder durch Anklicken seines Aufnahmepunkts zurück."/>
+        <text name="ads_tutorial_self_service_message" text="Übrigens kannst du Luftfilter und Batterie selbst wechseln, Bauteile abschmieren und Flüssigkeiten nachfüllen. Werkzeug und Material gibt es im Shop. Zum Ölnachfüllen stell den Motor ab, richte den Kanister auf den markierten Einfüllstutzen und halte die Taste „Einfüllen“ gedrückt."/>
         <text name="ads_tutorial_grease_selection_title" text="Welches Fett sollen Sie wählen?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Wussten Sie? Jedes Fett in ADS hat seinen eigenen Zweck.&#10;&#10;Universal — überall einsetzbar, praktisch für unterschiedliche Aufgaben.&#10;Hochdruck (MoS2) — für Lasten und Nässe: Königszapfen, Vorderachse, Laderarme, Anbaupunkte sowie Klapp- und Drehgelenke von Geräten. Weniger geeignet für schnellen Betrieb.&#10;Lagerfett — für schnell rotierende Teile: Mähdrescher-Aggregate, Gelenke der Zapfwelle sowie Scheiben- und Walzenlager von Geräten. Weniger geeignet für Stoßlasten.&#10;&#10;Ungeeignetes Fett wird schneller verbraucht als Universal. Zum Austausch weiter in den bereits fetten Schmierpunkt pumpen: frisches Fett verdrängt das alte."/>
+        <text name="ads_tutorial_grease_selection_message" text="Wussten Sie, dass Universalfett überall passt? Hochlastfett (MoS2) eignet sich für hohe Lasten und Nässe (Anbaupunkte, Achsen) und Lagerfett für schnell drehende Teile (Zapfwellengelenke, Lager). Hohe Drehzahlen meiden bei MoS2, Stoßlasten bei Lagerfett. Falsches Fett verbraucht sich schneller als Universalfett. Zum Wechsel weiter in den vollen Schmierpunkt pumpen."/>
         <text name="ads_tutorial_part_tiers_title" text="Wie unterscheiden sich Ersatzteile?"/>
-        <text name="ads_tutorial_part_tiers_message" text="Übrigens sind teure Teile nicht immer nötig — wählen Sie passend zu den Aufgaben Ihres Fahrzeugs.&#10;Gebraucht — am günstigsten, aber der Kauf ist eine kleine Lotterie: Versteckte Defekte sind wahrscheinlicher, und Belastungen werden schlechter vertragen.&#10;Nachbau — günstiger als Original, verschleißt etwas schneller und reagiert deutlich empfindlicher auf Belastungen.&#10;Original — eine ausgewogene Wahl.&#10;Premium — teurer, verschleißt aber langsamer, verträgt Belastungen besser und hat seltener Defekte.&#10;&#10;Für leichte Arbeiten lohnt sich der Aufpreis für Premium möglicherweise nicht; bei hoher Belastung werden die Vorteile deutlicher."/>
+        <text name="ads_tutorial_part_tiers_message" text="Teure Ersatzteile müssen nicht immer sein. Gebrauchtteile sind am günstigsten, können verdeckte Defekte haben und vertragen hohe Lasten schlechter. Nachbau ist günstiger als Original, verschleißt etwas schneller und ist lastempfindlicher. Original ist ausgewogen. Premium kostet mehr, hält bei hoher Last länger und ist seltener defekt. Bei leichter Arbeit lohnt es sich selten."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Welches Verbrauchsmaterial wählen?"/>
         <text name="ads_tutorial_consumable_tiers_message" text="Schon gewusst? Teures Verbrauchsmaterial bietet nicht immer das beste Preis-Leistungs-Verhältnis. In ADS hängt die beste Wahl davon ab, wie intensiv Sie Ihr Fahrzeug nutzen. Lizard-Verbrauchsmaterial eignet sich beispielsweise sehr gut für leichte Arbeiten — ein Aufpreis für Premium ist nicht nötig. Bei intensivem Einsatz werden die Vorteile teurerer Materialien deutlicher. Wählen Sie passend zu den Aufgaben Ihres Fahrzeugs!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Verschleiß des Verbrauchsmaterials"/>
         <text name="ads_tutorial_consumables_wear_message" text="Schon gewusst? Die Einsatzbedingungen wirken sich auf mehr aus als nur auf die Komponenten: Sie beeinflussen auch das Verbrauchsmaterial, jedes auf seine Weise. Bei hoher Motorlast und hohen Motortemperaturen verbrennt Motoröl schneller und verliert schneller an Qualität. Ein verschlissener Motor kann den Ölverbrauch weiter erhöhen.&#10;&#10;Prüfen Sie den Zustand Ihres Verbrauchsmaterials öfter im Fenster der Inspektion vor Schichtbeginn: Schauen Sie das Fahrzeug an und halten Sie R."/>
         <text name="ads_tutorial_warranty_title" text="Garantie"/>
-        <text name="ads_tutorial_warranty_message" text="Schon gewusst? Neue Fahrzeuge haben im ADS eine Garantie über %s Spielmonate oder %s Betriebsstunden, je nachdem, was zuerst erreicht wird. In dieser Zeit werden garantierte Schäden in der Händlerwerkstatt kostenlos repariert.&#10;&#10;Erhebliche Belastung durch Öl- oder Fettmangel oder verstopfte Filter kann die Garantie für den betroffenen Defekt ausschließen und bei Leasingrückgabe vorbeugende Reparatur oder Austausch zum normalen Händlerpreis erfordern. Herstellungsfehler haben Vorrang. Fachgerechte Eigenwartung ist zulässig. Ordnungsgemäße Reparatur oder Austausch beginnt einen neuen Bewertungszeitraum; Betriebsstoffwartung allein löscht keine frühere Belastung."/>
+        <text name="ads_tutorial_warranty_message" text="Wie lange gilt die Garantie für Neufahrzeuge? %s Spielmonate oder %s Betriebsstunden, je nachdem, was zuerst eintritt. Der Händler behebt Garantiedefekte gratis. Fachgerechte Eigenwartung ist erlaubt. Hohe Belastung durch Öl- oder Fettmangel oder verstopfte Filter kann den Defekt ausschließen und bei Leasingrückgabe Kosten zum Händlerpreis auslösen. Herstellungsfehler haben Vorrang. Die Bewertung beginnt erst nach Reparatur oder Austausch des Teils von vorn."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Zuverlässigkeit und Wartungsfreundlichkeit"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Nebenbei: Im ADS zählen Marke und Alter des Fahrzeugs. Viele Premiummodelle sind zuverlässiger: Ihre Komponenten verschleißen langsamer und fallen seltener aus. Dafür kosten Wartung und Reparatur oft mehr und dauern länger.&#10;&#10;Einfachere Maschinen, besonders ältere Modelle, sind meist günstiger und schneller zu warten. Fahrzeuge mit besonders hoher Wartungsfreundlichkeit lassen sich sogar im Feld mit einer mobilen Werkstatt reparieren."/>
         <text name="ads_tutorial_hot_weather_title" text="Heißes Wetter"/>
@@ -2295,7 +2347,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Zwei Öle in einer Maschine"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s hat eine separate Arbeitshydraulik mit eigenem Tank. Das Getriebe läuft mit UTTO-Öl, die Hydraulik mit Hydrauliköl (HVLP 46). Prüfe und warte beide getrennt: Jedes Öl hat eigenen Stand, eigene Qualität und eigenen Filter. HVLP nur in die Hydraulik, UTTO nur ins Getriebe füllen.&#10;&#10;Die Kontrolle vor Arbeitsbeginn öffnet sich, wenn du R gedrückt hältst und auf das Fahrzeug schaust."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Hydrauliköl überhitzt"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Das Öl der Arbeitshydraulik wird zu heiß. Übliche Ursachen: langes Arbeiten gegen das Druckbegrenzungsventil (gehaltener Hebel, Zylinder am Anschlag, überladener Hub), niedriger Ölstand, verschmutzter Kühler oder Hitze.&#10;&#10;Stelle die Hebel auf neutral, halte Zylinder nicht am Anschlag und lass das Öl abkühlen: Heißes Öl wird dünn, verliert seine Schutzwirkung und beschleunigt den Verschleiß von Pumpe und Dichtungen.&#10;&#10;Ölstand und Ölzustand prüfen. Tritt die Überhitzung bei sauberem Kühler und passender Last erneut auf, Pumpe und Ventile prüfen lassen."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Das Hydrauliköl wird offenbar zu heiß. Bringen Sie die Hebel in Neutralstellung und lassen Sie das Öl abkühlen. Heißes Öl wird dünn, Pumpe und Dichtungen verschleißen schneller. Zylinder nicht am Anschlag halten, Hubwerk nicht überlasten. Hitze, Ölmangel oder ein schmutziger Kühler können zur Überhitzung führen. Ölstand und -zustand prüfen. Bei Wiederholung mit normaler Last und sauberem Kühler Pumpe und Ventile prüfen lassen."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Kaltes Hydrauliköl"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Du arbeitest mit kaltem Hydrauliköl. Der separate Hydrauliktank erwärmt sich eigenständig und langsamer als der Motor: Kaltes Öl ist zäh, die Hydraulik reagiert träge und die Pumpe leidet unter Kavitation.&#10;&#10;Lass die Hydraulik bei mäßiger Drehzahl warmlaufen, bewege die Geräte in den ersten Minuten sanft und vermeide schwere Hübe, bis das Öl etwa 30 °C erreicht. Eine bessere Ölsorte bleibt bei Frost länger flüssig."/>
         <text name="ads_tutorial_heavy_lift_message" text="Dieses Anbaugerät ist zu schwer für Ihren %s. Die Hydraulik arbeitet am Limit: Pumpe, Ventile und Zylinder verschleißen schneller.&#10;&#10;Die Last hängt von Bauart und Füllstand des Geräts ab. Hat es eigene Räder, tragen sie einen Teil des Gewichts. Ein voller Behälter belastet das Hubwerk dagegen stärker.&#10;&#10;Füllen Sie den Behälter nur teilweise oder nehmen Sie einen Traktor mit höherer Hubkraft."/>
@@ -2314,9 +2366,9 @@
         <text name="ads_tutorial_wheel_slip_title" text="Radschlupf"/>
         <text name="ads_tutorial_wheel_slip_message" text="Ihre Räder scheinen stark durchzudrehen. Vielleicht stecken Sie gerade sogar fest und haben wenig Lust auf Hinweise, aber behalten Sie das im Kopf: Radschlupf gehört zu den zerstörerischsten Belastungen für das Getriebe und bringt Ihren nächsten Werkstattbesuch deutlich näher."/>
         <text name="ads_tutorial_battery_low_title" text="Schwache Batterie"/>
-        <text name="ads_tutorial_battery_low_message" text="Die Spannung am Anlasser reicht möglicherweise nicht aus, um den Motor zu starten. Ursachen können eine lange Standzeit, kaltes Wetter, Batterieverschleiß oder ein elektrischer Defekt sein.&#10;&#10;Wenn der Motor nicht anspringt, überbrücken Sie die Maschine mit Starthilfekabeln von einem anderen Fahrzeug, verwenden Sie ein Mobiles Starthilfegerät oder tauschen Sie die Batterie aus.&#10;&#10;Trennen Sie bei längerer Standzeit die Batterieklemmen im Radialmenü, damit das Fahrzeug keinen Strom mehr aus der Batterie zieht. Die Batterie entlädt sich weiterhin langsam selbst. Schließen Sie die Klemmen vor dem Start wieder an."/>
+        <text name="ads_tutorial_battery_low_message" text="Der Anlasser bekommt womöglich zu wenig Spannung. Das kann an Kälte, langer Standzeit, einer verschlissenen Batterie oder einem Elektrikfehler liegen. Nutzen Sie Starthilfekabel von einem anderen Fahrzeug, ein Starthilfegerät oder eine Ersatzbatterie. Vor langer Standzeit die Klemmen im Radialmenü trennen, um Stromverbrauch zu stoppen. Die Batterie entlädt sich weiter selbst. Vor dem Start wieder anklemmen."/>
         <text name="ads_tutorial_throttle_control_title" text="Gasbegrenzung"/>
-        <text name="ads_tutorial_throttle_control_message" text="Begrenze den Gaspedalweg, um den Motor beim Beschleunigen zu entlasten.&#10;&#10;Halte standardmäßig die linke Alt-Taste gedrückt und drehe das Mausrad, um den Grenzwert im Stand oder während der Fahrt einzustellen.&#10;&#10;Die Begrenzung gilt für Gaspedal und Tempomat. Sie wird pro Fahrzeug gespeichert und neben der Motorlast angezeigt.&#10;&#10;Bei 0 % ist das Gas gesperrt. Mit 100 % hebst du die Begrenzung auf.&#10;&#10;Halte bei manueller Fahrt beim Gasgeben Strg gedrückt, um vorübergehend Vollgas zu geben."/>
+        <text name="ads_tutorial_throttle_control_message" text="Willst du den Motor entlasten? Halte standardmäßig die linke Alt-Taste und drehe das Mausrad, um Gaspedal und Tempomat auch während der Fahrt zu begrenzen. Das Limit wird pro Fahrzeug gespeichert und steht neben der Motorlast. 0 % sperrt das Gas, 100 % hebt das Limit auf. Halte beim manuellen Gasgeben Strg für Vollgas."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Wenden mit abgesenktem Gerät"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Vorsicht beim Wenden! Scharfe Kurven mit abgesenktem Bodenbearbeitungsgerät belasten Rahmen, Arbeitswerkzeuge und Lager stark seitlich — besonders bei tiefer Bearbeitung oder beim Wenden gegen die Furche.&#10;&#10;Heben Sie das Anbaugerät vor jedem Vorgewendemanöver an und lenken Sie bei Korrekturen während der Arbeit ruhig und mit mäßiger Geschwindigkeit."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Hartes Absenken bei voller Fahrt"/>
@@ -2340,6 +2392,32 @@
         <text name="ads_grease_gun_name" text="Fettpresse"/>
         <text name="ads_grease_gun_store_name" text="ADS LG-400 Fettpresse"/>
         <text name="ads_grease_gun_function" text="Hebelfettpresse zum Schmieren von Gelenken, Lagern und anderen Maschinenteilen."/>
+        <text name="ads_unit_ml_short" text="ml"/>
+        <text name="ads_filltype_chain_oil" text="Kettenöl"/>
+        <text name="ads_chain_oil_bottle_name" text="Kettenölflasche, 500 ml"/>
+        <text name="ads_chain_oil_box5_name" text="Kettenöl, 5er-Pack à 500 ml"/>
+        <text name="ads_chain_oil_box10_name" text="Kettenöl, 10er-Pack à 500 ml"/>
+        <text name="ads_chain_oil_box_bottles" text="Flaschen"/>
+        <text name="ads_lever_oiler_name" text="Hebelöler"/>
+        <text name="ads_lever_oiler_function" text="Hebelöler mit 300 ml Fassungsvermögen. Wird leer verkauft."/>
+        <text name="ads_chain_oil_function" text="Einzeln als 500-ml-Flasche oder in 5er- und 10er-Packungen erhältlich. Die Flaschen lassen sich einzeln entnehmen."/>
+        <text name="ads_oiler_action" text="Kette ölen"/>
+        <text name="ads_oiler_refill" text="Öler füllen"/>
+        <text name="ads_oiler_refilling" text="Öler wird gefüllt"/>
+        <text name="ads_oiler_full" text="Öler ist voll"/>
+        <text name="ads_oiler_empty" text="Der Öler ist leer. Ziele zum Nachfüllen auf eine Flasche Kettenöl."/>
+        <text name="ads_oiler_reloaded" text="Öler auf %d ml gefüllt"/>
+        <text name="ads_oiler_ready" text="Öler wird angesetzt"/>
+        <text name="ads_chain_oil_hand_service" text="Nimm den Hebelöler in die Hand, ziele auf eine einzelne Flasche Kettenöl und fülle den Öler. Ziele dann auf die Wartungsstelle und halte die Taste zum Ölen gedrückt."/>
+        <text name="ads_chain_oil_service" text="Füllt den Ölvorrat an der Kette auf. Regelmäßiges Ölen verringert den Verschleiß der Kette und der angetriebenen Teile."/>
+        <text name="ads_chain_oil_level" text="Zeigt den verbleibenden Ölvorrat an der Kette laut letzter bestätigter Inspektion oder Wartung."/>
+        <text name="ads_chain_oil_state_lubricated" text="Die Kette hat genug Öl."/>
+        <text name="ads_chain_oil_state_lubricant_low" text="Der Ölvorrat sinkt. Öle die Kette bald nach."/>
+        <text name="ads_chain_oil_state_lubrication_required" text="Öle die Kette vor dem nächsten Einsatz. Zu wenig Öl erhöht den Verschleiß."/>
+        <text name="ads_chain_oil_state_unknown" text="Prüfe die Kette, um ihren Ölvorrat festzustellen."/>
+        <text name="ads_oiler_cancelled" text="Befüllen des Ölers abgebrochen"/>
+        <text name="ads_ws_stock_shortage_ungraded" text="%s — Benötigt: %s · Verfügbar: %s · Fehlt: %s"/>
+        <text name="ads_ws_tip_block_chain_oil" text="An dieser Kette ist noch genug Öl. Öle sie nach, wenn der Ölvorrat gesunken ist."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Fettkartusche 400 g"/>
         <text name="ads_grease_cartridge_function" text="Kartuschen für die Fettpresse. Universalfett eignet sich für alle Schmierstellen, Hochdruckfett für stark belastete Gelenke und Lagerfett für schnell drehende Bauteile."/>
@@ -2631,6 +2709,7 @@
         <text name="ads_disposal_add_all" text="Alles hinzufügen"/>
         <text name="ads_disposal_confirm" text="Übergabe bestätigen"/>
         <text name="ads_disposal_clear" text="Auswahl leeren"/>
+        <text name="ads_disposal_take_pallet" text="Ganze Palette wird abgegeben"/>
         <text name="ads_disposal_quote_changed" text="Gegenstände oder Preise haben sich geändert. Auswahl prüfen; bei nicht verfügbaren Gegenständen das Fenster erneut öffnen."/>
         <text name="ads_used_fluids_deliver_question" text="Teile und Flüssigkeiten zur Übergabe an den Händler auswählen."/>
         <text name="ads_disposal_pickup_loss" text="Verlust durch Abholung"/>
@@ -2792,6 +2871,16 @@
         <text name="ads_thermometer_mount" text="Thermometer an der Wand befestigen"/>
         <text name="ads_thermometer_aim" text="Auf eine nahe Wand zielen"/>
         <text name="ads_thermometer_cancel" text="Montage abbrechen"/>
+        <text name="ads_em100_name" text="ADS EM-100 Stromzähler"/>
+        <text name="ads_em100_function" text="Befestige den Zähler an der Wand, um den Netzstromverbrauch des gesamten Hofs abzulesen. MENU wechselt die Seite. RESET kehrt zur Hauptseite zurück, ohne die Zählerstände zu löschen."/>
+        <text name="ads_em100_mount" text="Stromzähler an der Wand befestigen"/>
+        <text name="ads_em100_aim" text="Auf eine nahe Wand zielen"/>
+        <text name="ads_em100_cancel" text="Montage abbrechen"/>
+        <text name="ads_em100_open" text="Zählertür öffnen"/>
+        <text name="ads_em100_close" text="Zählertür schließen"/>
+        <text name="ads_em100_menu" text="Nächste Seite"/>
+        <text name="ads_em100_reset" text="Zur Hauptseite zurückkehren"/>
+        <text name="ads_em100_purpose" text="Zeigt den Monats- und Gesamtverbrauch des Hofs, den Verbrauch am Tag und in der Nacht, die aktuelle Leistung und die Kosten."/>
         <text name="ads_installation_box_permission" text="Für die Montage brauchst du Baurechte."/>
         <text name="ads_installation_box_blocked" text="Montage nicht möglich. Prüfe den Montageort und den Zugang zum Karton."/>
         <text name="ads_thermometer_reset" text="Tiefst- und Höchstwert zurücksetzen"/>
@@ -3173,6 +3262,8 @@
         <text name="ads_ws_error_ownNeedsStaffAndEquipment" text="Braucht einen %s (Stufe %d) und eine %s."/>
         <text name="ads_ws_error_ownPlanEmpty" text="Der Ausbauplan ist leer."/>
         <text name="ads_ws_error_ownPlanInvalid" text="Dieses Upgrade ist nicht verfügbar."/>
+        <text name="ads_ws_error_ownPlanChanged" text="Der Werkstattplan hat sich geändert. Prüfe vor dem erneuten Bestätigen die Stufen der Mitarbeiter und die Kosten."/>
+        <text name="ads_ws_error_ownPlanDependency" text="Storniere zuerst den davon abhängigen Planeintrag."/>
         <text name="ads_ws_error_ownPlanAlreadyHired" text="Dieser Beruf ist bereits eingestellt oder wird eingestellt."/>
         <text name="ads_ws_error_ownPlanNotHired" text="Von diesem Beruf ist niemand eingestellt."/>
         <text name="ads_ws_error_ownPlanMaxLevel" text="Der Mitarbeiter hat bereits die höchste Stufe."/>
@@ -3758,9 +3849,11 @@
         <text name="ads_pointEditor_restoreConfirm" text="Die Standardpositionen der Servicepunkte für alle Fahrzeuge mit dieser Konfiguration wiederherstellen? Ungespeicherte Änderungen im Editor gehen ebenfalls verloren."/>
         <text name="ads_pointEditor_defaultsRestored" text="Standardpositionen der Servicepunkte wiederhergestellt."/>
         <text name="ads_pointEditor_savePending" text="Warte auf den Server…"/>
+        <text name="ads_pointEditor_saveTimeout" text="Keine Serverantwort. Änderungen unbestätigt."/>
         <text name="ads_pointEditor_saveUnavailable" text="Der Server konnte diese Fahrzeugkonfiguration nicht bearbeiten."/>
         <text name="ads_pointEditor_saveRejected" text="Der Server hat einen Punkt oder dessen Koordinaten abgelehnt."/>
         <text name="ads_pointEditor_saveStale" text="Die Positionen wurden geändert. Öffnen Sie den Editor vor dem Speichern erneut."/>
+        <text name="ads_pointEditor_missingAnchor" text="Bauteil fehlt. Position nicht übernommen."/>
         <text name="ads_fasteners_point_implement" text="Schraubverbindungen"/>
         <text name="ads_service_point_tighten_fasteners" text="Schraubverbindungen nachziehen"/>
         <text name="ads_fasteners_already_tight" text="Schraubverbindungen sind bereits nachgezogen"/>
@@ -3803,13 +3896,13 @@
         <text name="ads_tutorial_drums_and_canisters_title" text="Fässer und Kanister"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Flüssigkeiten in Fässern lohnen sich für einen großen Fuhrpark. Setzen Sie die Handpumpe LP-200 auf ein Fass und füllen Sie daraus Kanister. Ein angebrochener Kanister nimmt nur dieselbe Flüssigkeit derselben Qualität auf.&#10;&#10;Ein volles Fass transportieren Sie mit dem Wagen DT-200. Ein fast leeres bis 60 kg lässt sich von Hand tragen.&#10;&#10;Behalten Sie leere Behälter: Kanister und Fässer nehmen jede frische Betriebsflüssigkeit oder Altflüssigkeiten auf."/>
         <text name="ads_tutorial_tool_storage_title" text="Werkzeug aufbewahren"/>
-        <text name="ads_tutorial_tool_storage_message" text="Werkzeug und Material müssen Sie nicht in den Händen tragen. Jede selbstfahrende Maschine hat einen Werkzeugkasten mit 4–8 Plätzen: Gehen Sie mit einem Gegenstand in den Händen zu seiner Markierung, um ihn zu verstauen. Entnehmen können Sie ihn mit leeren Händen über das Radialmenü des Fahrzeugs.&#10;&#10;Der Werkzeugkoffer FS-620 ist praktisch für das Feld.&#10;&#10;Für die Werkstatt eignet sich der Servicewagen SC-341: 8 Plätze für Werkzeug in der Schublade und 8 weitere für Material, auch für große Ersatzteilkartons. Leer lässt er sich tragen, beladen nur schieben. Schließen Sie vorher die Schublade."/>
+        <text name="ads_tutorial_tool_storage_message" text="Schon gewusst? Selbstfahrende Maschinen haben einen Werkzeugkasten mit 4–8 Plätzen. Zum Verstauen bringen Sie den Gegenstand zur Markierung. Entnahme mit leeren Händen über das Radialmenü. Der FS-620-Koffer eignet sich fürs Feld. Der SC-341 fasst 8 Werkzeuge und 8 Materialien, auch große Ersatzteilkartons. Vor dem Bewegen Schublade schließen. Leer tragen, beladen schieben."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Mobile Werkstatt"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="Der IVECO Daily, die Feldservicestation SU-400 und der abnehmbare Werkstattaufbau WB-600 für Pick-ups ersetzen auf dem Feld eine Werkstatt. Halten Sie neben einer Maschine, dann können Sie sie im Umkreis von 20 m reparieren und warten. Zum Ausbau schwerer Teile klappen Sie den Kran aus.&#10;&#10;An Bord sind Diesel, Öle und Kühlmittel mit Zapfpistolen, Druckluft, Starthilfekabel, eine Steckdose und Platz für Werkzeug und Ersatzteile.&#10;&#10;Flüssigkeiten füllen Sie über das Stationsmenü beim Händler oder in der eigenen Werkstatt sowie aus Fässern nach. Diesel gibt es an der normalen Tankstelle. Die Abfalltanks leert der Händler."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Eine Reparatur direkt auf dem Feld? Stellen Sie IVECO Daily, SU-400 oder WB-600 zur Wartung oder Reparatur höchstens 20 m von der Maschine entfernt ab. Für schwere Teile den Kran ausklappen. An Bord sind Betriebsstoffe, Druckluft, Starthilfekabel, Strom und Stauraum. Öle und Kühlmittel aus Fässern oder per Stationsmenü beim Händler oder in der eigenen Werkstatt auffüllen. Diesel gibt es an der Tankstelle. Der Händler leert die Abfalltanks."/>
         <text name="ads_tutorial_seeder_components_title" text="Baugruppen der Sämaschine"/>
-        <text name="ads_tutorial_seeder_components_message" text="An der Sämaschine verschleißen Säschare, Säaggregate, Dosiergerät, dessen Antrieb, Gebläse und Saatgutförderung. Welche Baugruppen vorhanden sind, hängt vom Modell ab.&#10;&#10;Verschleiß und Defekte erhöhen den Saatgutverbrauch und hinterlassen unbesäte Streifen, ein schwerer Ausfall stoppt die Aussaat. Halten Sie die Arbeitsgeschwindigkeit ein, meiden Sie Steine und schmieren Sie die Wartungspunkte rechtzeitig, auch die Antriebskette, falls vorhanden."/>
+        <text name="ads_tutorial_seeder_components_message" text="An der Sämaschine verschleißen Säschare, Säaggregate, Dosiergerät, dessen Antrieb, Gebläse und Saatgutförderung. Welche Baugruppen vorhanden sind, hängt vom Modell ab.&#10;&#10;Verschleiß und Defekte erhöhen den Saatgutverbrauch und hinterlassen unbesäte Streifen, ein schwerer Ausfall stoppt die Aussaat. Fallen die Säschare oder Säaggregate ganz aus, hält auch der Helfer an. Halten Sie die Arbeitsgeschwindigkeit ein, meiden Sie Steine und schmieren Sie die Wartungspunkte rechtzeitig, und ölen Sie eine vorhandene Antriebskette mit dem Hebelöler."/>
         <text name="ads_tutorial_header_components_title" text="Baugruppen des Schneidwerks"/>
-        <text name="ads_tutorial_header_components_message" text="Am Schneidwerk verschleißen Antrieb, Schneideinheit und Zuführung. Zuerst sinkt die Arbeitsgeschwindigkeit, dann bleiben ungemähte Streifen stehen, und bei einem Totalausfall endet die Ernte.&#10;&#10;Überschreiten Sie die Arbeitsgeschwindigkeit nicht, schmieren Sie das Schneidwerk und ziehen Sie die Verschraubungen nach. Feuchtes Erntegut erhöht die Last. Manche Modelle haben ein eigenes Getriebe oder einen Hydrauliktank: Prüfen Sie dort Ölstand und Ölzustand."/>
+        <text name="ads_tutorial_header_components_message" text="Am Schneidwerk verschleißen Antrieb, Schneideinheit und Zuführung. Zuerst sinkt die Arbeitsgeschwindigkeit, dann bleiben ungemähte Streifen stehen, und bei einem Totalausfall endet die Ernte.&#10;&#10;Überschreiten Sie die Arbeitsgeschwindigkeit nicht, schmieren Sie die Wartungspunkte und ziehen Sie die Verschraubungen nach. Verwenden Sie für die Ketten den Hebelöler. Feuchtes Erntegut erhöht die Last. Manche Modelle haben ein eigenes Getriebe oder einen Hydrauliktank: Prüfen Sie dort Ölstand und Ölzustand."/>
         <text name="ads_tutorial_low_fuel_diesel_can" text="Ist die Tankstelle weit weg, hilft der 20-l-Kanister FC20. Nehmen Sie ihn in die Hände und füllen Sie den Diesel direkt in den Tank. Auch der Dieselgenerator lässt sich damit betanken.&#10;&#10;Behalten Sie den leeren Kanister: Stellen Sie ihn an der Tankstelle neben die Zapfsäule und füllen Sie ihn wieder auf."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Schließe den Werkstattauftrag ab oder brich ihn ab, bevor du den Frontlader an- oder abbaust."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Schließe die laufende Wartung ab oder brich sie ab, bevor du dieses Fahrzeug verkaufst oder zurückgibst."/>
@@ -4335,7 +4428,7 @@
         <text name="ads_test_lab_tool_deposits" text="Motorablagerungen"/>
         <text name="ads_test_lab_tool_joints" text="Gelenkfett des Geräts"/>
         <text name="ads_test_lab_tool_bearings" text="Lagerfett des Geräts"/>
-        <text name="ads_test_lab_tool_chain" text="Kettenfett des Geräts"/>
+        <text name="ads_test_lab_tool_chain" text="Kettenöl des Geräts"/>
         <text name="ads_test_lab_tool_fasteners" text="Gerätebefestigungen"/>
         <text name="ads_test_lab_tool_level" text="Füllstand"/>
         <text name="ads_test_lab_tool_clogging" text="Verstopfung"/>
@@ -4531,8 +4624,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Arbeitsorgane des Schneidwerks"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Schneidwerksgelenke"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Schneidwerksketten"/>
-        <text name="ads_inspection_tip_headerDriveChain_info" text="Die Antriebskette des Schneidwerks verbraucht Schmierfett, solange sie läuft, auch ohne Erntegut. Regen erhöht den Verbrauch.&#10;Verwende [g=PREMIUM]Lagerfett[/g]."/>
-        <text name="ads_inspection_tip_headerFeedChain_info" text="Die Einzugskette des Schneidwerks verbraucht im Leerlauf weniger Schmierfett. Mit dem Erntegutdurchsatz steigt der Verbrauch. Regen erhöht den Verbrauch.&#10;Verwende [g=PREMIUM]Lagerfett[/g]."/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="Die Antriebskette des Schneidwerks verbraucht Öl, solange sie läuft, auch ohne Erntegut. Regen erhöht den Verbrauch."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="Die Einzugskette des Schneidwerks verbraucht im Leerlauf weniger Öl. Mit dem Erntegutdurchsatz steigt der Verbrauch. Regen erhöht den Verbrauch."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Hydrauliköl des Schneidwerks (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Hydrauliktank in %s mit UTTO auffüllen"/>
         <text name="ads_canister_gear_oil" text="Getriebeöl-Kanister (10 L)"/>
@@ -4571,8 +4664,8 @@
         <text name="ads_hint_lubricate_header_work" text="Arbeitsorgane des Schneidwerks schmieren"/>
         <text name="ads_grease_activity_header_work" text="Arbeitsorgane des Schneidwerks werden geschmiert"/>
         <text name="ads_lubrication_point_header_chains" text="Schneidwerksketten"/>
-        <text name="ads_hint_lubricate_header_chains" text="Schneidwerksketten schmieren"/>
-        <text name="ads_grease_activity_header_chains" text="Schneidwerksketten werden geschmiert"/>
+        <text name="ads_hint_lubricate_header_chains" text="Schneidwerksketten ölen"/>
+        <text name="ads_grease_activity_header_chains" text="Schneidwerksketten werden geölt"/>
         <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard — preiswertes Öl, das schneller an Qualität verliert.&#10;Original — Standardöl für gewöhnliche Erntearbeiten.&#10;Premium — bleibt bei längerem Einsatz länger wirksam."/>
         <text name="ads_lab_description_header_work_failure" text="Lässt ungeschnittene Streifen oder ausgelassene Schwadabschnitte zurück. Sägen und Pickups setzen wiederholt aus, bis sie blockieren."/>
         <text name="ads_lab_description_header_stop" text="Stoppt Schneiden und Aufnahme. Fahren und Entladen bleiben möglich."/>

@@ -1,20 +1,23 @@
 -- Shared W/M heater controls, thermostat, presentation and room persistence.
 -- Fixed units use building power. ADS_PortableHeater tracks cords and motion.
 -- Only the server registers heat sources. One appliance per site carries the
--- room snapshot for saving and replication, even when several share a bay.
--- Network readings use a published copy. Compact updates identify their
--- layout and can be consumed even if the client missed that layout.
+-- room snapshot for saving and on-demand diagnostics. Only controls,
+-- room warnings and blower state replicate with the appliance.
+-- ADS_RoomDiagnosticEvent reads a consistent published snapshot. Compact
+-- readings are self-describing even if a previous reply was lost.
 -- Expose saved room anchors while their appliance still awaits installation.
 -- The switch clicks on confirmed input. The server thermostat drives the
 -- impellers, blower loop and heat output even with an open gate.
 -- Unresolved rooms use outdoor air and report the reason at the switch.
+-- Fan and outdoor loads are constant between state changes. The room
+-- solver meters appliances assigned to thermostat stages.
 -- Retry on a nearby building change or reactivation, never on a timer.
 ADS_WallHeater = ADS_WallHeater or {}
 local M = ADS_WallHeater
 M.instances = {}
 M.restoring = {}
 local pending, running, outdoors = {}, {}, {}
-local missingLayouts = {}
+local layoutRevision = 0
 local outdoorMs = 0
 local NO_ROOM, ROOM_LIMIT = "ads_roomHeater_noRoom", "ads_roomHeater_roomLimit"
 
@@ -49,7 +52,7 @@ function M.registerSavegameXMLPaths(schema, basePath)
 end
 
 function M.registerEventListeners(placeableType)
-    for _, name in ipairs({"onLoad", "onFinalizePlacement", "onDelete", "onWriteStream", "onReadStream",
+    for _, name in ipairs({"onLoad", "onFinalizePlacement", "onOwnerChanged", "onDelete", "onWriteStream", "onReadStream",
             "onWriteUpdateStream", "onReadUpdateStream"}) do
         SpecializationUtil.registerEventListener(placeableType, name, M)
     end
@@ -70,7 +73,7 @@ function M.init(self, path, portable)
         mode = 3, target = ADS_Config.ROOM_PROBE.HEAT.TARGET_C, satisfied = false,
         soundId = self.xmlFile:getValue(path .. "#soundId"),
         switch = node("control") or self.rootNode, fan = node("fan"), secondFan = node("secondFan"),
-        working = false, output = 0, flag = self:getNextDirtyFlag(), layoutFlag = self:getNextDirtyFlag()
+        working = false, output = 0, flag = self:getNextDirtyFlag()
     }
 end
 
@@ -102,6 +105,19 @@ function M.getLoadKW(self, hours)
     return stage.on and power or 0
 end
 
+function M.flushElectricity(self)
+    local state = self.adsWallHeater
+    local source = state and state.source
+    -- Settle the live solver before changing which supply receives the energy.
+    if self.isServer and source and source.stage then ADS_RoomProbe.flushHeat(source.site) end
+end
+
+function M.syncElectricLoad(self)
+    if not self.isServer or not ADS_Electricity then return end
+    local source = self.adsWallHeater.source
+    if not source or not source.stage then ADS_Electricity.setLoad(self, M.getLoadKW(self)) end
+end
+
 local function queue(self)
     if M.instances[self] and self.isServer and not self.adsWallHeater.source and not self.adsWallHeater.waitingFor then
         pending[self] = true
@@ -127,11 +143,19 @@ function M:onFinalizePlacement()
     M.activate(self)
 end
 
+function M:onOwnerChanged()
+    if not self.isServer or not M.instances[self] or not ADS_Electricity then return end
+    M.flushElectricity(self)
+    ADS_Electricity.ownerChanged(self)
+end
+
 function M.activate(self)
-    M.instances[self] = true
     local state = self.adsWallHeater
+    if self.isServer and not state.portable and not M.instances[self] and ADS_Electricity then
+        ADS_Electricity.connect(self, nil)
+    end
+    M.instances[self] = true
     if self.isServer and state.savedBays then M.restoring[self] = state.savedBays end
-    if not self.isServer and state.snapshot then ADS_RoomProbe.refreshRemote() end
     if self.isServer and not state.portable and (state.enabled or state.savedBays) then
         -- All building collisions and animations must be ready before fitting.
         if g_currentMission.isMissionStarted then queue(self)
@@ -236,6 +260,7 @@ local function updateFan(self, air, stage)
         state.satisfied = not on
         setWorking(self, on)
     end
+    M.syncElectricLoad(self)
 end
 
 local function setRoomIssue(self, issue)
@@ -319,16 +344,13 @@ function M.setSupply(self, supplied, moved)
         cancelPending(self)
         if state.source then ADS_RoomHeating.remove(state.source.id, self) end
         state.temperature, state.satisfied, state.output = nil, false, 0
-        if state.snapshot then
-            state.snapshot = nil
-            markDirty(self, state.layoutFlag)
-        end
+        state.snapshot = nil
         setWorking(self, false)
     end
     if state.supplied == supplied and not moved and not state.savedBays then return end
     state.supplied = supplied
     if not supplied then cancelPending(self) end
-    if not moved then refreshPower(self, supplied) end
+    if moved then M.syncElectricLoad(self) else refreshPower(self, supplied) end
 end
 
 local function change(self, key, value)
@@ -374,16 +396,13 @@ function M.releaseSource(self)
     else
         setRoomIssue(self, nil)
         setWorking(self, connected(state) and state.mode == 1)
+        M.syncElectricLoad(self)
     end
-    if state.snapshot then
-        state.snapshot = nil
-        markDirty(self, state.layoutFlag)
-    end
+    state.snapshot = nil
 end
 
 function M:onDelete()
     M.restoring[self] = nil
-    missingLayouts[self] = nil
     if not M.instances[self] then return end
     M.instances[self], pending[self], running[self] = nil, nil, nil
     if self.isServer and g_messageCenter then g_messageCenter:unsubscribe(MessageType.CURRENT_MISSION_START, self) end
@@ -394,24 +413,13 @@ function M:onDelete()
     end
     cancelPending(self)
     if state.source then ADS_RoomHeating.remove(state.source.id, self) end
-    if state.snapshot and not self.isServer then
-        state.snapshot = nil
-        ADS_RoomProbe.refreshRemote()
+    if self.isServer and ADS_Electricity then
+        if state.portable then ADS_Electricity.setLoad(self, 0) else ADS_Electricity.disconnect(self) end
     end
 end
 
 function M.update(dt)
     if ADS_PortableHeater then ADS_PortableHeater.update(dt) end
-    -- If the response also went missing, a stable room might never send
-    -- another temperature update. Retry only for the affected replicas.
-    if g_client and next(missingLayouts) then
-        for unit, due in pairs(missingLayouts) do
-            if g_time >= due and M.instances[unit] then
-                missingLayouts[unit] = g_time + ADS_Config.ROOM_PROBE.HEAT.SYNC_MS
-                ADS_WallHeaterEvent.requestLayout(unit)
-            end
-        end
-    end
     if next(outdoors) then
         outdoorMs = outdoorMs + dt
         local interval = ADS_Config.ROOM_PROBE.HEAT.SYNC_MS
@@ -517,8 +525,8 @@ end
 --                   SERVER AND REPLICATION
 -- ==========================================================
 
--- One copy of the layout per building. Ordinary updates only carry the
--- controls, fan, outdoor temperature and each bay's temperature and calls for heat.
+-- One published copy per building. Only a change visible on the wire
+-- advances the reading number. The displayed clock advances locally.
 local function quantize(value)
     return math.floor((value + 80) * 10 + 0.5)
 end
@@ -527,9 +535,10 @@ end
 -- even when the event belongs to another appliance. Copy only wire fields
 -- on layout changes and reuse the copy for subsequent temperature samples.
 local function publishLayout(state, heat)
-    -- The sequence belongs to the carrier, including when a portable moves.
-    state.layoutRevision = ((state.layoutRevision or 0) + 1) % 65536
-    local snapshot = {revision = state.layoutRevision, live = true, speed = 1, forecastDirty = true,
+    -- Requests identify a position, not a particular heater. Never reuse
+    -- the previous layout when a different unit takes over the same site.
+    layoutRevision = layoutRevision % 16777215 + 1
+    local snapshot = {revision = layoutRevision, reading = 0, live = true, speed = 1, forecastDirty = true,
         power = heat.power, output = 0, zones = {}, links = {}}
     for i, zone in ipairs(heat.zones) do
         local copy = {id = i, x = zone.x, y = zone.y, z = zone.z, area = zone.area,
@@ -576,11 +585,9 @@ function M.publish(site, dt)
             if not state.roomIssue then updateFan(owner, state.temperature or heat.outside, stage) end
         end
     end
-    local self = heat.carrier
-    local state = self.adsWallHeater
+    local state = heat.carrier.adsWallHeater
     if not ready then
         state.snapshot = nil
-        if changed then markDirty(self, state.layoutFlag) end
         return
     end
     if changed or not state.snapshot then
@@ -605,17 +612,7 @@ function M.publish(site, dt)
             end
         end
     end
-    if changed or dirty then markDirty(self, changed and state.layoutFlag or state.flag) end
-end
-
--- Coalesce requests from clients missing the same layout. Use the existing
--- dirty flag so a retry always sends the latest snapshot and switch state.
-function M.resendLayout(self)
-    if not self or not self.isServer or not M.instances[self] then return end
-    local state = self.adsWallHeater
-    if state.nextResend and g_time < state.nextResend then return end
-    state.nextResend = g_time + ADS_Config.ROOM_PROBE.HEAT.SYNC_MS
-    markDirty(self, state.layoutFlag)
+    if changed or dirty then snapshot.reading = (snapshot.reading + 1) % 65536 end
 end
 
 local function writeLayout(streamId, heat)
@@ -666,18 +663,7 @@ local function readLayout(streamId, count)
     return heat
 end
 
-local function writeState(self, streamId, layout)
-    local state = self.adsWallHeater
-    streamWriteBool(streamId, state.enabled)
-    streamWriteUIntN(streamId, state.mode or 3, 2)
-    -- Targets are 5, 10, ... 30 C. The two unused codes immediately
-    -- below each target carry its room issue without shifting the stream.
-    local offset = state.roomIssue == NO_ROOM and 1 or state.roomIssue == ROOM_LIMIT and 2 or 0
-    streamWriteUIntN(streamId, (state.target or ADS_Config.ROOM_PROBE.HEAT.TARGET_C) - offset, 5)
-    streamWriteBool(streamId, state.working)
-    local heat = state.snapshot
-    if not streamWriteBool(streamId, heat ~= nil) then return end
-    streamWriteUIntN(streamId, heat.revision, 16)
+function M.writeSnapshot(streamId, heat, layout)
     streamWriteUIntN(streamId, #heat.zones, 4)
     if layout then writeLayout(streamId, heat) end
     streamWriteFloat32(streamId, heat.seconds)
@@ -693,10 +679,8 @@ end
 
 -- Always drain the exact payload described by this packet. A stale layout
 -- can have the same counts but different thermostat targets or bay order.
-local function readSnapshot(state, streamId, layout)
-    local revision = streamReadUIntN(streamId, 16)
+function M.readSnapshot(streamId, heat, layout, revision)
     local count = streamReadUIntN(streamId, 4)
-    local heat = state.snapshot
     if layout then
         heat = readLayout(streamId, count)
         heat.revision = revision
@@ -729,6 +713,18 @@ local function readSnapshot(state, streamId, layout)
     return heat
 end
 
+local function writeState(self, streamId)
+    local state = self.adsWallHeater
+    streamWriteBool(streamId, state.enabled)
+    streamWriteUIntN(streamId, state.mode or 3, 2)
+    -- Targets are 5, 10, ... 30 C. The two unused codes immediately
+    -- below each target carry its room issue without shifting the stream.
+    local offset = state.roomIssue == NO_ROOM and 1 or state.roomIssue == ROOM_LIMIT and 2 or 0
+    streamWriteUIntN(streamId, (state.target or ADS_Config.ROOM_PROBE.HEAT.TARGET_C) - offset, 5)
+    streamWriteBool(streamId, state.working)
+    streamWriteBool(streamId, false) -- preserve the original snapshot presence bit
+end
+
 local function readState(self, streamId, layout, initial)
     local state = self.adsWallHeater
     local old, mode, target = state.enabled, state.mode, state.target
@@ -741,19 +737,14 @@ local function readState(self, streamId, layout, initial)
     state.roomIssue = offset == 1 and NO_ROOM or offset == 2 and ROOM_LIMIT or nil
     setWorking(self, streamReadBool(streamId))
     if not initial and (old ~= state.enabled or mode ~= state.mode or target ~= state.target) then click(self) end
-    local previous = state.snapshot
-    local present = streamReadBool(streamId)
-    state.snapshot = present and readSnapshot(state, streamId, layout) or nil
-    if not present or state.snapshot then
-        missingLayouts[self] = nil
-    elseif not missingLayouts[self] then
-        missingLayouts[self] = 0
+    if streamReadBool(streamId) then
+        -- Drain an older sender's inline snapshot without retaining it.
+        M.readSnapshot(streamId, nil, layout, streamReadUIntN(streamId, 16))
     end
-    if previous ~= state.snapshot and M.instances[self] then ADS_RoomProbe.refreshRemote() end
 end
 
 function M:onWriteStream(streamId)
-    writeState(self, streamId, true)
+    writeState(self, streamId)
 end
 
 function M:onReadStream(streamId)
@@ -763,10 +754,9 @@ end
 function M:onWriteUpdateStream(streamId, connection, dirtyMask)
     if connection:getIsServer() then return end
     local state = self.adsWallHeater
-    local layout = bit32.btest(dirtyMask, state.layoutFlag)
-    if streamWriteBool(streamId, layout or bit32.btest(dirtyMask, state.flag)) then
-        streamWriteBool(streamId, layout)
-        writeState(self, streamId, layout)
+    if streamWriteBool(streamId, bit32.btest(dirtyMask, state.flag)) then
+        streamWriteBool(streamId, false) -- original layout flag
+        writeState(self, streamId)
     end
 end
 

@@ -4,8 +4,13 @@
 -- Client-only screen. Edits a preview draft and waits for the authoritative
 -- response before accepting a save or reset. Every row carries all its persisted
 -- roles. A draft is submitted as a whole. Exports confirmed positions.
+-- Back waits for a save or reset reply. A refusal or timeout keeps the draft
+-- editable. Expired request IDs cannot complete a later attempt.
+-- Flag missing saved parts and keep their fallback rows separate so editing
+-- another role at the same location cannot overwrite a recoverable position.
 -- A typed coordinate counts without Enter, and unsaved edits are never dropped silently.
 -- The electrical filter exposes the cable socket on vehicles with a block heater.
+-- Headers list only their own gear and hydraulic oil circuits, including drains.
 -- Header grease points use the same mechanism names as the inspection report.
 -- Harvester grease icons follow the selected vehicle's processing and unloading equipment.
 ADS_PointEditor = ADS_PointEditor or {}
@@ -28,7 +33,7 @@ local AXIS_COLORS = {{1, 0.28, 0.30}, {0.48, 0.95, 0.36}, {0.34, 0.66, 1}}
 local FLUID_NAMES = {
     motorOil = "ads_ws_consumable_motor_oil", coolant = "ads_ws_consumable_coolant",
     transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
-    hydraulicOil = "ads_ws_consumable_hydraulic_oil"
+    hydraulicOil = "ads_ws_consumable_hydraulic_oil", gearOil = "ads_ws_consumable_gear_oil"
 }
 local POINT_NAMES = {
     airFilter = "ads_inspection_air_filter", battery = "ads_inspection_section_battery",
@@ -63,7 +68,7 @@ function M.isUsable(vehicle)
     return ADS_ImplementState ~= nil and ADS_ImplementState.isStandaloneServiceImplement(vehicle)
 end
 
-local function collectPoints(vehicle, defaultsOnly, defaults)
+local function collectPoints(vehicle, defaultsOnly, defaults, missing)
     local service = ADS_ServicePoints
     local hud = ADS_ServicePointHud
     local overrides = ADS_ServicePointOverrides
@@ -96,9 +101,11 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
                 local id = overrides.pointId(family, key, candidate[1])
                 offsetsById[id] = offset
                 local default = defaults ~= nil and defaults[id] or offset
+                local missingAnchor = missing and missing[id]
                 local shared
                 for _, other in ipairs(rows) do
-                    if samePosition(offset, other.offset) and samePosition(default, other.defaultOffset) then
+                    if missingAnchor == other.missingAnchor and samePosition(offset, other.offset)
+                        and samePosition(default, other.defaultOffset) then
                         shared = other
                         break
                     end
@@ -110,6 +117,7 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
                     local point = add(group, label, offset, icon, candidate[3], radius)
                     if point ~= nil then
                         point.offset, point.defaultOffset, point.ids = offset, default, {id}
+                        point.missingAnchor = missingAnchor
                         rows[#rows + 1] = point
                     end
                 end
@@ -120,9 +128,10 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
     local inspectionMarker = service.getInspectionOffset(vehicle, defaultsOnly)
     addRoles("inspection", text("ads_inspection_manual"), hud.getPointIconPath("inspection", vehicle),
         "manual", "inspection", {{"marker", inspectionMarker}})
-    for _, key in ipairs(service.DRAIN_KEYS) do
+    local isHeader = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil
+    local function addFluid(key)
         local name = text(ADS_Consumables.getConsumableNameKey(vehicle, key, FLUID_NAMES[key]))
-        local icon = hud.getPointIconPath(key)
+        local icon = hud.getPointIconPath(key, vehicle)
         local check = service.getInspectionFluidOffset(vehicle, key, true, defaultsOnly)
         local fill = service.getInspectionFluidOffset(vehicle, key, false, defaultsOnly)
         local opening = service.getFluidAccessOffset(vehicle, key, defaultsOnly)
@@ -134,6 +143,9 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
         local plug = service.getDrainOffset(vehicle, key, defaultsOnly)
         addRoles("drains", name, icon, "drain", key, {{"outlet", outlet, "outlet"},
             {"marker", marker, "marker", "markerOutlet"}, {"reach", reach, "reach"}, {"plug", plug, "plug"}})
+    end
+    for _, key in ipairs(isHeader and service.HEADER_FLUID_KEYS or service.DRAIN_KEYS) do
+        if not isHeader or ADS_Consumables.isConsumableApplicable(vehicle, key) then addFluid(key) end
     end
     local _, fuelNode = ADS_FieldServiceSkid.getDieselTank(vehicle)
     if fuelNode ~= nil then
@@ -179,7 +191,7 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
             local loader = key == "implementJointLubrication" and ADS_ImplementState ~= nil
                 and ADS_ImplementState.isDetachedFrontLoader(vehicle)
             local label = loader and "ads_inspection_lubrication_loader" or POINT_NAMES[key] or key
-            if grease ~= nil and ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil then
+            if grease ~= nil and isHeader then
                 label = ADS_Consumables.getConsumableNameKey(vehicle, key, label)
             end
             local icon = loader and "images/icons/service/consumables/loaderLubrication.dds" or hud.getPointIconPath(key, vehicle)
@@ -318,8 +330,11 @@ local function collectEditablePoints(self)
         local _, offsets = collectPoints(self.vehicle, true)
         defaults = offsets
     end
-    local points = collectPoints(self.vehicle, false, defaults)
+    local _, missing = overrides.getSavedPositions(self.vehicle)
+    self.hasMissingAnchor = missing ~= nil
+    local points = collectPoints(self.vehicle, false, defaults, missing)
     for _, point in ipairs(points) do
+        if point.missingAnchor then point.label = "! " .. point.label end
         if self.canSavePoints then
             point.saveAnchor = point.offset.saveAnchor or overrides.getAnchor(self.vehicle, point.sourceNode)
             if point.saveAnchor == overrides.EXTERNAL_ANCHOR then
@@ -363,7 +378,7 @@ function M:onClose()
     self.typing = nil
     self.points, self.visiblePoints, self.groups = {}, {}, {}
     self.markers, self.handles, self.mouseX, self.mouseY = nil, nil, nil, nil
-    self.previewLoading = nil
+    self.previewLoading, self.hasMissingAnchor = nil, nil
     self.canSavePoints, self.profileKey, self.revision, self.pendingChange = nil, nil, nil, nil
     self.layoutWidth, self.layoutHeight, self.layoutX = nil, nil, nil
     M:superClass().onClose(self)
@@ -472,6 +487,7 @@ function M:refreshPointActions()
         end
     end
     local canExport = ADS_ServicePointOverrides.canExport(self.vehicle)
+    self.backButton:setDisabled(self.pendingChange ~= nil)
     self.savePoints:setDisabled(not canSave)
     self.restoreDefault:setDisabled(not ready or not self.canSavePoints or not (canExport or hasDraft))
     self.exportPoints:setDisabled(not canExport or self.drag ~= nil or self.pendingChange ~= nil)
@@ -487,6 +503,7 @@ function M:refreshSelection()
     self.statusText:setText((self.pendingChange ~= nil and editorText("savePending"))
         or (self.previewLoading and editorText("loading"))
         or ((self.scene == nil or self.scene.camera == nil) and editorText("previewError"))
+        or (self.hasMissingAnchor and (point == nil or point.missingAnchor) and editorText("missingAnchor"))
         or (point ~= nil and point.saveAnchor == nil and editorText("previewOnly"))
         or (#self.visiblePoints == 0 and editorText("empty") or ""))
     for axis, input in ipairs(self.coords) do
@@ -590,6 +607,7 @@ local CHANGE_FAILURES = {
     invalid = "ads_pointEditor_saveRejected",
     stale = "ads_pointEditor_saveStale",
     busy = "ads_pointEditor_saveBusy",
+    timeout = "ads_pointEditor_saveTimeout",
     failed = "ads_pointEditor_saveFailed"
 }
 
@@ -634,7 +652,7 @@ end
 local function requestChange(self, changes)
     nextRequestId = nextRequestId + 1
     local id = nextRequestId
-    self.pendingChange = {id = id, reset = changes == nil}
+    self.pendingChange = {id = id, reset = changes == nil, remainingMs = ADS_Config.SERVICE_POINTS.EDITOR_REQUEST_TIMEOUT_MS}
     self:refreshSelection()
     local result, revision = ADS_ServicePointOverrides.requestChange(self.vehicle, self.profileKey, self.revision, changes, id)
     if result ~= nil then M.onChangeResult(id, result, revision) end
@@ -700,6 +718,7 @@ function M:onResetView()
 end
 
 function M:onClickBack()
+    if self.pendingChange ~= nil then return end
     for axis, input in ipairs(self.coords or {}) do
         if input.forcePressed then
             self.typing = nil
@@ -715,10 +734,10 @@ function M:onClickBack()
         self:refreshSelection()
         return
     end
-    if self.pendingChange == nil and hasUnsavedEdits(self) then
+    if hasUnsavedEdits(self) then
         local scene = self.scene
         YesNoDialog.show(function(confirmed)
-            if confirmed and self.scene == scene then M.close() end
+            if confirmed and self.scene == scene and self.pendingChange == nil then M.close() end
         end, nil, editorText("discardConfirm"), editorText("discardTitle"))
         return
     end
@@ -823,6 +842,13 @@ end
 function M:update(dt)
     M:superClass().update(self, dt)
     if not M.isUsable(self.vehicle) or not ADS_ServicePointOverrides.isLocalAdmin() then M.close() return end
+    local pending = self.pendingChange
+    if pending ~= nil then
+        pending.remainingMs = pending.remainingMs - dt
+        -- The server may still apply the request. Keep the revision and draft
+        -- until a confirmed change, and never retry automatically.
+        if pending.remainingMs <= 0 then M.onChangeResult(pending.id, "timeout") end
+    end
     layout(self)
     self:trackTyping()
     if self.drag ~= nil and not Input.isMouseButtonPressed(Input.MOUSE_BUTTON_LEFT) then

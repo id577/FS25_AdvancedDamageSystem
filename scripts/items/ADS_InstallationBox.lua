@@ -1,6 +1,6 @@
--- Thermometers and outlets are native carryable purchases. The design
+-- Instruments and outlets are native carryable purchases. The selected
 -- configuration travels with the box through saves and replication.
--- A thermometer also keeps the color chosen in the shop when mounted.
+-- Instruments keep their shop color when mounted.
 -- Installation exchanges it for the original placeable without a second
 -- purchase. Clients submit a target, never a variant, price or farm.
 -- Recheck access, carton visibility and placement at commit time too.
@@ -10,9 +10,16 @@ local M = ADS_InstallationBox
 local DIRECTORY = g_currentModDirectory .. "objects/"
 local METERS = {
     t10 = {halfWidth = 0.036, halfHeight = 0.155, depth = 0.035},
-    t20m = {halfWidth = 0.0925, halfHeight = 0.0875, depth = 0.034}
+    t20m = {halfWidth = 0.0925, halfHeight = 0.0875, depth = 0.034},
+    em100 = {
+        halfWidth = 0.155, halfHeight = 0.225, depth = 0.161,
+        folder = "electricityMeter", specialization = "adsElectricityMeter", l10nPrefix = "ads_em100",
+        icon = "images/icons/service/portableEquipment/em100Mount.dds",
+        -- The door swings 120 degrees about its left edge. Keep its swept
+        -- volume clear, including the space to the left of the cabinet.
+        door = {halfWidth = 0.2375, halfHeight = 0.20, halfDepth = 0.158, centerX = -0.0775, centerZ = 0.305}
+    }
 }
-local EYE_HEIGHT_M = 1.55
 local WALL_GAP_M = 0.003
 M.ICON = "images/icons/service/radial/installComponent.dds"
 local SOCKET_COUNTS = {1, 3, 5}
@@ -49,8 +56,11 @@ function M:onLoad()
     if node == nil or node == 0 then return end
     local state = {node = node, meter = METERS[model]}
     if state.meter then
-        state.path = DIRECTORY .. "thermometers/" .. model
-        state.action, state.aim, state.cancel = "ads_thermometer_mount", "ads_thermometer_aim", "ads_thermometer_cancel"
+        local meter = state.meter
+        local key = meter.l10nPrefix or "ads_thermometer"
+        state.path = DIRECTORY .. (meter.folder or "thermometers") .. "/" .. model
+        state.action, state.aim, state.cancel = key .. "_mount", key .. "_aim", key .. "_cancel"
+        state.icon = meter.icon
     elseif model == "wallOutlet" or model == "powerPost" then
         state.design = self.configurations.design or 1
         state.count = SOCKET_COUNTS[state.design]
@@ -118,6 +128,9 @@ local function aim(hit, box, player, x, y, z, dx, dy, dz)
         local halfDepth = (meter.depth - WALL_GAP_M) * 0.5
         if not ADS_WallMount.isSpaceFree(hit, meter.halfWidth, meter.halfHeight, halfDepth, 0,
             WALL_GAP_M + halfDepth) then return false end
+        local door = meter.door
+        if door ~= nil and not ADS_WallMount.isSpaceFree(hit, door.halfWidth, door.halfHeight, door.halfDepth, 0,
+            door.centerZ, door.centerX) then return false end
     elseif not ADS_PowerOutlet.aimInstallation(hit, state, player, x, y, z, dx, dy, dz, reach) then
         return false
     end
@@ -152,15 +165,15 @@ local function updateAim(force)
     -- A door can close behind the player after the initial HUD interaction.
     if force or g_time >= active.nextSight then
         local allowed = canBuild(player)
-        if not allowed or not ADS_WallMount.canSeePackage(box, player, EYE_HEIGHT_M) then
+        if not allowed or not ADS_WallMount.canSeePackage(box, player, ADS_WallMount.getInstallationEyeHeight(player)) then
             M.cancel()
             M.showDenied(not allowed)
             return false
         end
         active.nextSight = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
     end
-    -- Floor support and clearance use several physics queries. Keep outlet
-    -- previews on a short cadence, but always use a fresh ray on click.
+    -- Floor support and door clearance use several physics queries. Keep
+    -- those previews on a short cadence and always recheck on click.
     if active.nextProbe ~= nil then
         if not force and g_time < active.nextProbe then return true end
         active.nextProbe = g_time + ADS_Config.INSTALLATION_BOX.PREVIEW_INTERVAL_MS
@@ -190,7 +203,7 @@ function M.start(box)
     link(getRootNode(), root)
     M.ACTION, M.CANCEL = state.action, state.cancel
     active = {box = box, ghost = root, request = request, hit = {}, hint = state.aim, nextSight = g_time}
-    if state.count then active.nextProbe = g_time end
+    if state.count or (state.meter and state.meter.door) then active.nextProbe = g_time end
     return updateAim(true)
 end
 
@@ -198,7 +211,8 @@ function M.updatePlacement()
     -- Only an active preview tracks the player's crosshair each frame.
     if active == nil or not updateAim() then return end
     local text = active.allowed and active.box:getFullName() or g_i18n:getText(active.hint)
-    ADS_Hud.showHandActionContext(text, M.ICON, InputAction.ACTIVATE_HANDTOOL, g_i18n:getText(M.ACTION))
+    ADS_Hud.showHandActionContext(text, active.box.adsInstallationBox.icon or M.ICON,
+        InputAction.ACTIVATE_HANDTOOL, g_i18n:getText(M.ACTION))
 end
 
 function M.confirm()
@@ -228,8 +242,9 @@ local function validate(order)
         return false
     end
     if not canBuild(player, order.connection) then return false, true end
-    if not ADS_WallMount.canSeePackage(box, player, EYE_HEIGHT_M) then return false end
-    local x, y, z = localToWorld(player.rootNode, 0, EYE_HEIGHT_M, 0)
+    local eyeHeight = ADS_WallMount.getInstallationEyeHeight(player)
+    if not ADS_WallMount.canSeePackage(box, player, eyeHeight) then return false end
+    local x, y, z = localToWorld(player.rootNode, 0, eyeHeight, 0)
     local dx, dy, dz = order.x - x, order.y - y, order.z - z
     local length = math.sqrt(dx * dx + dy * dy + dz * dz)
     if not (length > 0.01 and length <= ADS_Config.INSTALLATION_BOX.REACH_M) then return false end
@@ -238,7 +253,7 @@ local function validate(order)
 end
 
 local function matchesProduct(state, item)
-    if state.meter then return item.adsThermometer ~= nil end
+    if state.meter then return item[state.meter.specialization or "adsThermometer"] ~= nil end
     local outlet = item.adsPowerOutlet
     return outlet ~= nil and (item.adsWallMount == nil) == state.post
         and (outlet.sockets and #outlet.sockets or 1) == state.count

@@ -293,9 +293,25 @@ print("ADS_OwnWorkshopSite: storage parts for the staff passed")
         box(3, "turbocharger", "PREMIUM", "deutz", true),
         box(3, "oilFilter", "AFTERMARKET", "fendt")
     }
+    for _, item in ipairs(g_currentMission.vehicleSystem.vehicles) do
+        item.getOwnerFarmId = tractor.getOwnerFarmId
+    end
+    table.insert(g_currentMission.vehicleSystem.vehicles, fluidItem(5, 11, 99, {getOwnerFarmId = foreign.getOwnerFarmId}))
     point.vehicleShapesInRange = {shapeTractor = true}
     g_time = g_time + 5000
+    local sphere, position, radii, centers = getShapeBoundingSphere, getWorldTranslation, 0, 0
+    getShapeBoundingSphere = function(node)
+        if node == trigger then radii = radii + 1 end
+        return sphere(node)
+    end
+    getWorldTranslation = function(node)
+        if node == trigger then centers = centers + 1 end
+        return position(node)
+    end
     local storage = O.getStorage(tractor)
+    equal(radii, 1, "one storage radius per scan")
+    equal(centers, 1, "one storage center per scan")
+    equal(O.getStorage(nil, point, 2).entries.motorOil.total, 99, "on-foot inventory only counts the specified farm")
     equal(storage.site, point, "storage of the workshop")
     local oil = storage.entries.motorOil
     equal(oil.total, 217.5, "oil in range, held and far canisters skipped")
@@ -310,6 +326,22 @@ print("ADS_OwnWorkshopSite: storage parts for the staff passed")
     equal(turbo.reserved, 1, "reserved box apart")
     equal(#turbo.details, 2, "per vehicle model and quality")
     equal(storage.entries.oilFilter.group, O.STORAGE_GROUPS.CONSUMABLES, "filter box with consumables")
+    local edge = box(40, "turbocharger", "OEM", "fendt")
+    local outside = box(40.01, "turbocharger", "OEM", "fendt")
+    edge.getOwnerFarmId, outside.getOwnerFarmId = tractor.getOwnerFarmId, tractor.getOwnerFarmId
+    g_currentMission.vehicleSystem.vehicles = {edge, outside}
+    radii, centers = 0, 0
+    local scan = P.scanParts(tractor)
+    equal(radii, 1, "parts scan reads the radius once")
+    equal(centers, 1, "parts scan reads the center once")
+    equal(#scan.boxes, 1, "the exact workshop boundary is inclusive")
+    equal(scan.boxes[1], edge, "the more distant box is unavailable")
+    trigger.x = 1
+    equal(#P.scanParts(tractor).boxes, 2, "a moved site is measured in the next scan")
+    trigger.radius = 8
+    equal(#P.scanParts(tractor).boxes, 0, "a resized trigger is measured in the next scan")
+    trigger.x, trigger.radius = 0, 10
+    getShapeBoundingSphere, getWorldTranslation = sphere, position
     point.vehicleShapesInRange = {}
     g_time = g_time + 5000
     equal(#O.getStorage(tractor).list, 0, "no storage outside the workshop")
@@ -363,6 +395,7 @@ end)()
         point.vehicleShapesInRange[id] = true
         g_currentMission.nodeToObject[id] = vehicle
         local box = {rootNode = {x = 5, y = 0, z = 0}, uniqueId = id .. "Box", isServer = true,
+            getOwnerFarmId = vehicle.getOwnerFarmId,
             [SPEC] = {state = {componentId = "radiator", tier = tier or "OEM", vehicleModel = model},
                 reservation = {vehicleId = "", workOrderId = 0}}}
         table.insert(g_currentMission.vehicleSystem.vehicles, vehicle)
@@ -431,6 +464,10 @@ end)()
     -- Running orders still replace a box moved outside the workshop.
     firstBox.rootNode.x = 100
     local _, substitute = newJob("staffSpare", "modelA.xml")
+    substitute.getOwnerFarmId = function() return 2 end
+    equal(W.canProgressWorkOrder(W.getContext(OWN, first), first, draft), false, "cannot use foreign spare")
+    equal(ADS_SparePartsBox.isReserved(substitute), false, "other farm keeps its spare")
+    substitute.getOwnerFarmId = first.getOwnerFarmId
     equal(W.canProgressWorkOrder(W.getContext(OWN, first), first, draft), true, "running order substitutes box")
     equal(ADS_SparePartsBox.isReserved(firstBox), false, "distant box released")
     equal(ADS_SparePartsBox.getReservation(substitute), first.uniqueId, "substitute belongs to running order")

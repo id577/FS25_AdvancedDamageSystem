@@ -1,5 +1,6 @@
 -- Dynamic load uses vanilla motorLoad, optional released-throttle damping
 -- compensation for turned-on equipment, and the existing field fluctuations.
+-- Load samples age by the time between observations, independently of FPS.
 -- Compensation amounts are transient server diagnostics; the resulting load
 -- keeps its existing save/network contract. Nominal PTO demand is shared
 -- with wear factors and debug, excluding virtual scaling and drivetrain losses.
@@ -36,7 +37,9 @@
 -- loads. Their own moving mechanisms still signal hydraulic activity.
 -- Hydraulic motion combines commanded hitch height, named folding/plow/tool
 -- animations and confirmed Cylindered actuator events. Every channel needs a
--- native command signal: observed motion alone is never pump work. Arbitrary
+-- command signal, including a changed JMZ target when Manual Machine Hydraulics
+-- Control is installed. Its hitch and a moving tool can draw oil together.
+-- Observed motion alone is never pump work. Arbitrary
 -- node transforms, sound/dirty flags, passive hold drift, ground following of
 -- lowered implements and automatic header damping do not establish activity.
 -- Events bridge short control strokes between the 500 ms attachment snapshots;
@@ -59,7 +62,8 @@
 -- Cached belt speed separates fine wear motion from the main wake-up deadzone.
 -- Crawler slip compares belt speed with rigid-body velocity at each support wheel,
 -- projected along its rolling direction. Yaw and lateral skid during turns are
--- not wheelspin. Its smoothing caches are server-only, never saved/networked.
+-- not wheelspin. Missing velocity resets that wheel's server-only smoothing
+-- history so the first valid sample after release starts from zero.
 -- Harvest drive, crop input and unloading are separate server-side caches in
 -- the 200 ms group. Native Combine input includes vine and pickup harvesters;
 -- successful discharge events bridge frames without sampling tank deltas.
@@ -95,7 +99,10 @@ function M.getIsSimulationInactive(vehicle)
     local root = vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle() or vehicle.rootVehicle or vehicle
     if root == nil then return false end
     local speedLimit = math.max(tonumber(ADS_Config.MAIN.INACTIVE_SPEED_THRESHOLD) or 0.5, 0)
-    for _, object in ipairs(root == vehicle and {vehicle} or {vehicle, root}) do
+    -- This check runs even for parked vehicles. Visit both live objects
+    -- without allocating a temporary list on every scheduler pass.
+    for index = 1, (root == vehicle and 1 or 2) do
+        local object = index == 1 and vehicle or root
         if object.getMotorState == nil then return false end
         if object:getMotorState() ~= MotorState.OFF then return false end
         if object.getLastSpeed == nil then return false end
@@ -129,8 +136,8 @@ function M.getIsSimulationInactive(vehicle)
     if spec.harvestState ~= nil and (spec.harvestState.isUnloading or spec.harvestState.isUnloadingActive) then return false end
     if spec.externalPowerConnection ~= nil then return false end
     if vehicle.isUnderService ~= nil and vehicle:isUnderService() then return false end
-    if runtime ~= nil and next(runtime.pendingEvents or {}) ~= nil then return false end
-    if runtime ~= nil and next(runtime.pendingEventImpacts or {}) ~= nil then return false end
+    if runtime ~= nil and runtime.pendingEvents ~= nil and next(runtime.pendingEvents) ~= nil then return false end
+    if runtime ~= nil and runtime.pendingEventImpacts ~= nil and next(runtime.pendingEventImpacts) ~= nil then return false end
     return true
 end
 
@@ -619,6 +626,7 @@ function M.initializeState(vehicle)
     spec._avgAbsDiffAccSamples = nil
 
     spec.updateVehicleStateTimerOne = ADS_Config.VEHICLE_STATE.UPDATE_DELAY_ONE
+    spec.motorLoadRemainder = nil
     spec.updateVehicleStateTimerTwo = ADS_Config.VEHICLE_STATE.UPDATE_DELAY_TWO
     spec.updateVehicleStateTimerThree = ADS_Config.VEHICLE_STATE.UPDATE_DELAY_THREE
 end
@@ -1174,7 +1182,13 @@ local function getCrawlerWheelSlip(wheel, previous, now)
 
     local vx, vy, vz = getVelocityAtLocalPos(node,
         physics.positionX, physics.positionY, physics.positionZ)
+    -- An anchored yarder can retain ground contact while its kinematic chassis
+    -- supplies no velocity. Passing nil to the engine also logs a script error.
+    if vx == nil or vy == nil or vz == nil then return 0, nil end
+
     local lx, _, lz = worldDirectionToLocal(node, vx, vy, vz)
+    if lx == nil or lz == nil then return 0, nil end
+
     local angle = tonumber(physics.steeringAngle) or 0
     local groundSpeed = lx * math.sin(angle) + lz * math.cos(angle)
     local beltSpeed = angularSpeed * radius
@@ -1829,10 +1843,13 @@ local function hasJointAlphaProgress(spec, key, value, nextMoveAlphaCache)
 end
 
 -- Returns the command source of a confirmed joint stroke, or nil.
-local function getMoveState(vehicle, moveKey, jointDesc, nextMoveAlphaCache, implement)
+local function getMoveState(vehicle, moveKey, jointDesc, nextMoveAlphaCache, implement, manualDt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or jointDesc == nil then return nil end
     local moved = hasJointAlphaProgress(spec, moveKey, jointDesc.moveAlpha, nextMoveAlphaCache)
+    local manual = ADS_Compat ~= nil and ADS_Compat.sampleManualLinkage ~= nil
+        and ADS_Compat.sampleManualLinkage(vehicle, implement, jointDesc, spec.hydraulicsMoveAlphaCache,
+            nextMoveAlphaCache, manualDt or ADS_Config.VEHICLE_STATE.UPDATE_DELAY_THREE)
     -- Header tilt changes rotation offsets, not moveAlpha.
     local control = implement ~= nil and implement.spec_attacherJointControl or nil
     local tilt = control ~= nil and control.jointDesc == jointDesc and control.tiltController or nil
@@ -1842,7 +1859,7 @@ local function getMoveState(vehicle, moveKey, jointDesc, nextMoveAlphaCache, imp
     -- A command alone (including a blocked lowering request) is not a stroke.
     -- Hold drift is gravity/leakage rather than powered hitch movement.
     if not moved or jointDesc.ads_holdDriftForced == true then return nil end
-    return getJointCommandSource(spec, jointDesc, implement)
+    return getJointCommandSource(spec, jointDesc, implement) or (manual and "hitch" or nil), manual
 end
 
 -- ----------------------------------------------------------
@@ -1962,7 +1979,7 @@ local function getToolMotionFlags(vehicle, previousToolSamples, nextToolSamples,
     return isFoldMoving, isPlowRotationMoving, isCylinderedMoving, isWorkEquipmentMoving
 end
 
-local function updateImplementChainState(vehicle)
+local function updateImplementChainState(vehicle, manualDt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
         return 0
@@ -2058,7 +2075,7 @@ local function updateImplementChainState(vehicle)
         visited[vehicleObj] = true
         local isPtoActive = isMotorStarted and getIsPtoConsumerActive(vehicleObj, vehicle) or false
 
-        local moveSource = nil
+        local moveSource, manualHitch
         if isHead then
             if vehicleObj.spec_attacherJoints ~= nil and vehicleObj.spec_attacherJoints.attacherJoints ~= nil then
                 -- Same command rules as the attached rows (e.g. header damping).
@@ -2068,12 +2085,12 @@ local function updateImplementChainState(vehicle)
                 end
                 for index, headJointDesc in pairs(vehicleObj.spec_attacherJoints.attacherJoints) do
                     moveSource = getMoveState(vehicleObj, "__head:" .. tostring(index), headJointDesc,
-                        nextMoveAlphaCache, attachedByJoint[index]) or moveSource
+                        nextMoveAlphaCache, attachedByJoint[index], manualDt) or moveSource
                 end
             end
         else
             local moveKey = string.format("%s:%s", tostring(vehicleObj), tostring(jointDescIndex or -1))
-            moveSource = getMoveState(vehicle, moveKey, jointDesc, nextMoveAlphaCache, vehicleObj)
+            moveSource, manualHitch = getMoveState(vehicle, moveKey, jointDesc, nextMoveAlphaCache, vehicleObj, manualDt)
         end
         local isMoving = moveSource ~= nil
         local recentCommand = previousJointCommands[vehicleObj]
@@ -2113,6 +2130,7 @@ local function updateImplementChainState(vehicle)
             hitchLoadSource = hitchLoadSource,
             isMoving = isMoving,
             moveSource = moveSource,
+            manualHitch = manualHitch or nil,
             isFoldMoving = isFoldMoving,
             isPlowRotationMoving = isPlowRotationMoving,
             isCylinderedMoving = isCylinderedMoving,
@@ -2158,7 +2176,9 @@ local function updateImplementChainState(vehicle)
         end
         local isJointStroke = impl.isMoving and not impl.isHead and not isTrailer
         local isCylinderStroke = impl.isCylinderedMoving and not impl.isHead
-        impl.workSource = (isJointStroke and impl.moveSource)
+        -- The pump samples the JMZ hitch independently of this tool command.
+        impl.workSource = (impl.manualHitch and isCylinderStroke and "cylinders")
+            or (isJointStroke and impl.moveSource)
             or (impl.isFoldMoving and "fold")
             or (impl.isPlowRotationMoving and "plowRotation")
             or (isCylinderStroke and "cylinders")
@@ -3298,13 +3318,25 @@ function M.updateVehicleStateSnapshot(vehicle, dt)
     spec.updateVehicleStateTimerThree = spec.updateVehicleStateTimerThree + dt
 
     if spec.updateVehicleStateTimerOne >= delayOne then
+        -- The first sample is primed. Later samples exclude the remainder
+        -- that was already included in the previous observation.
+        local elapsed = spec.motorLoadRemainder ~= nil and spec.updateVehicleStateTimerOne - spec.motorLoadRemainder or dt
         spec.updateVehicleStateTimerOne = spec.updateVehicleStateTimerOne % delayOne
-        updateAvgAbsDiffAccWindow(spec, vehicle:getMotor(), delayOne)
-        updateDynamicMotorLoad(vehicle, delayOne)
+        spec.motorLoadRemainder = spec.updateVehicleStateTimerOne
+        updateAvgAbsDiffAccWindow(spec, vehicle:getMotor(), elapsed)
+        updateDynamicMotorLoad(vehicle, elapsed)
     end
 
     if spec.updateVehicleStateTimerTwo >= delayTwo then
-        spec.updateVehicleStateTimerTwo = spec.updateVehicleStateTimerTwo % delayTwo
+        -- Fractional timer remainders belong to the previous observation.
+        -- Keep the native simulation step unchanged for all other consumers.
+        local remainder = spec.updateVehicleStateTimerTwo % delayTwo
+        local manualDt
+        if ADS_Compat ~= nil and (ADS_Compat.sampleManualLinkage ~= nil or ADS_Compat.sampleManualTip ~= nil) then
+            manualDt = spec.updateVehicleStateTimerTwo - (spec.manualPumpRemainder or 0)
+            spec.manualPumpRemainder = remainder
+        end
+        spec.updateVehicleStateTimerTwo = remainder
         updateCrawlerMotion(vehicle)
         updateHarvestState(vehicle)
         updateStarterState(vehicle)
@@ -3313,16 +3345,22 @@ function M.updateVehicleStateSnapshot(vehicle, dt)
         updateChassisSteeringState(vehicle, delayTwo)
         updateChassisBrakingState(vehicle)
         if ADS_Hydraulic ~= nil then
-            ADS_Hydraulic.update(vehicle, delayTwo)
+            ADS_Hydraulic.update(vehicle, delayTwo, manualDt)
         end
     end
 
     if spec.updateVehicleStateTimerThree >= delayThree then
-        local elapsed = spec.updateVehicleStateTimerThree - spec.updateVehicleStateTimerThree % delayThree
-        spec.updateVehicleStateTimerThree = spec.updateVehicleStateTimerThree % delayThree
+        local remainder = spec.updateVehicleStateTimerThree % delayThree
+        local manualDt
+        if ADS_Compat ~= nil and ADS_Compat.sampleManualLinkage ~= nil then
+            manualDt = spec.updateVehicleStateTimerThree - (spec.manualChainRemainder or 0)
+            spec.manualChainRemainder = remainder
+        end
+        local elapsed = spec.updateVehicleStateTimerThree - remainder
+        spec.updateVehicleStateTimerThree = remainder
         updateActiveDraftStats(vehicle)
         updateAverageTireGroundFrictionCoeff(vehicle)
-        updateImplementChainState(vehicle)
+        updateImplementChainState(vehicle, manualDt)
         updateCloggingSources(vehicle, delayThree)
         updateFuelState(vehicle, delayThree)
         local sampleDt = spec.fuelReadings ~= nil and spec.fuelReadings.hasSample and elapsed or dt

@@ -19,7 +19,8 @@ local M = ADS_MobileWorkshop
 -- mechanic is still on site (a mobile work finished on the vehicle the same
 -- game day and the vehicle ran at most ON_SITE_OPERATING_HOURS since) the
 -- next order starts right away without a fee. A vehicle scoped state module
--- remembers the last finished mobile work.
+-- remembers the monotonic day of the last finished mobile work, so a change
+-- in month length cannot bring an earlier visit back.
 -- A workshop type with the "quickFix" feature or own mobile staff at a stopped
 -- Field Service Skid offers the quick fix of a component fault. Each visible active
 -- fault of the component loses part of its breakdown progress, once per fault, for a
@@ -139,11 +140,26 @@ end
 --                        SITE VISIT
 -- ==========================================================
 
+local function getCurrentDay()
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    return environment ~= nil and (tonumber(environment.currentMonotonicDay)
+        or tonumber(environment.currentDay)) or nil
+end
+
 ADS_WorkshopState.registerModule(M.VISIT_STATE_MODULE, {
     scope = ADS_WorkshopState.SCOPES.VEHICLE,
-    version = 1,
+    version = 2,
     createDefault = function()
         return {}
+    end,
+    migrate = function(data, fromVersion)
+        if fromVersion < 2 and data.day ~= nil then
+            -- Only a visit from the loaded calendar day can still be active.
+            local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+            data.day = environment ~= nil and tonumber(data.day) == tonumber(environment.currentDay)
+                and getCurrentDay() or nil
+        end
+        return data
     end
 })
 
@@ -152,11 +168,6 @@ local function getOperatingHours(vehicle)
         return math.max((tonumber(vehicle:getOperatingTime()) or 0) / 3600000, 0)
     end
     return 0
-end
-
-local function getCurrentDay()
-    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
-    return environment ~= nil and tonumber(environment.currentDay) or nil
 end
 
 --- Whether the mobile mechanic is still at the vehicle: a mobile work

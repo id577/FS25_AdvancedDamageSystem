@@ -3,7 +3,13 @@
 -- ==========================================================
 -- Model/configuration-scoped positions. The server owns multiplayer edits
 -- and synchronizes revisions. Personal, server and bundled positions use
--- the same versioned XML. Positions apply only to matching anchors. Nodes
+-- the same versioned XML. Configuration choices use the shop's unique saveIds.
+-- Old index-based profiles are upgraded on the next save after a matching
+-- vehicle is seen. Only the current shop order is known for these old profiles.
+-- Personal/server positions bind to their own saved frames before automatic
+-- layout. Moving an automatic candidate to a different part cannot change
+-- an edit. Missing frames retain their records for recovery.
+-- Catalog entries still require a matching vehicle-supplied anchor. Nodes
 -- outside the component hierarchy have no repeatable path, so edits to those
 -- points use the vehicle root and a distinct anchor from native root points.
 -- A resolved position carries edited = true: the machine's own body never hides
@@ -20,6 +26,7 @@ local ROOT = "servicePoints"
 local VERSION = 1
 local MAX_COORDINATE = 1000
 local mission, profiles, loadError, catalog, revisions, synchronized
+local numericProfiles, pendingMigrations, numericCatalog, catalogAliases
 local contexts = setmetatable({}, {__mode = "k"})
 M.MAX_POINTS = 255
 M.EXTERNAL_ANCHOR = "root/external"
@@ -167,10 +174,21 @@ local function matchesDocument(path, expected)
     return true
 end
 
+-- Group only scopes with remaining indices. One vehicle supplies the shop
+-- options for every saved configuration of that model, including unowned ones.
+local function indexNumeric(index, key, entry)
+    if entry ~= nil and entry.variant:find("=%d") then
+        local variants = index[entry.model] or {}
+        variants[key] = entry.variant
+        index[entry.model] = variants
+    end
+end
+
 local function getProfiles()
     if mission ~= g_currentMission then
         mission, profiles, loadError = g_currentMission, nil, nil
         revisions, synchronized = {}, false
+        numericProfiles, pendingMigrations = {}, {}
         contexts = setmetatable({}, {__mode = "k"})
     end
     if g_currentMission == nil or g_currentMission.getIsServer == nil then return nil end
@@ -192,6 +210,7 @@ local function getProfiles()
             profiles = {}
             if Logging ~= nil then Logging.warning("[ADS ServicePoints] Cannot read %s (%s)", path, tostring(loadError)) end
         end
+        for key, entry in pairs(profiles) do indexNumeric(numericProfiles, key, entry) end
     end
     return profiles
 end
@@ -206,32 +225,98 @@ local function getCatalog()
                 Logging.warning("[ADS ServicePoints] Cannot read %s (%s)", CATALOG_PATH, tostring(err))
             end
         end
+        numericCatalog, catalogAliases = {}, {}
+        for key, entry in pairs(catalog) do indexNumeric(numericCatalog, key, entry) end
     end
     return catalog
 end
 
-local function getContext(vehicle, refresh)
+-- FS25 stores configurations as indices at runtime. Prefix the saveId even
+-- when it is numeric so it cannot collide with an old index. Without an ID,
+-- or if the author reused one, keep the choices separate by index.
+local function getSelector(options, index)
+    local selected = options and options[index]
+    local id = selected and selected.saveId
+    if type(id) ~= "string" or id == "" then return index end
+    for i, option in ipairs(options) do
+        if i ~= index and option.saveId == id then return index end
+    end
+    return "@" .. ADS_Utils.encodeDelimitedString(id)
+end
+
+-- Tagged selectors are already stable. Replace only plain indices, including
+-- those in mixed scopes where another configuration already has a saveId.
+local function stableVariant(variant, options)
+    if options == nil then return variant end
+    return (variant:gsub("([^;]+)", function(selector)
+        local name, index = selector:match("^([^=]+)=(%d+)$")
+        if name then return name .. "=" .. getSelector(options[name], tonumber(index)) end
+    end))
+end
+
+local function bindVariants(index, aliases, model, options)
+    local variants = index[model]
+    for key, variant in pairs(variants) do
+        local stable = stableVariant(variant, options)
+        if stable ~= variant then
+            aliases[profileKey(model, stable)] = {legacyKey = key, variant = stable}
+        end
+    end
+    index[model] = nil
+end
+
+local function buildContext(vehicle, refresh, requiredModel)
     local context = contexts[vehicle]
     if not refresh and context ~= nil and context.configurations == vehicle.configurations then return context end
     local model = ADS_VehicleProfile.getCatalogKey(vehicle)
-    if model == nil then return nil end
+    if model == nil or (requiredModel ~= nil and model ~= requiredModel) then return nil end
     local configs = vehicle.configurations or {}
-    local variants = {}
+    local item = vehicle.configFileName and g_storeManager and g_storeManager.getItemByXMLFilename
+        and g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+    local options = item and item.configurations
+    local indices = {}
     for _, name in ipairs(sortedKeys(configs)) do
         local index = configs[name]
         if type(index) == "number" and name ~= "baseColor" and name ~= "rimColor"
             and not name:match("^designColor%d*$") then
-            variants[#variants + 1] = name .. "=" .. index
+            indices[#indices + 1] = name .. "=" .. index
         end
     end
-    local variant = table.concat(variants, ";")
+    local variant = stableVariant(table.concat(indices, ";"), options)
     local key = profileKey(model, variant)
-    if context ~= nil and context.key == key and context.configurations == vehicle.configurations then return context end
+    if context ~= nil and context.key == key and context.configurations == vehicle.configurations then
+        context.options = options
+        return context
+    end
     context = {model = model, variant = variant, key = key,
-        modelKey = profileKey(model, "*"),
+        modelKey = profileKey(model, "*"), options = options,
         configurations = vehicle.configurations, anchors = {}, warned = {}, resolved = {}}
     contexts[vehicle] = context
     return context
+end
+
+local function getContext(vehicle, refresh, requiredModel)
+    local context = buildContext(vehicle, refresh, requiredModel)
+    -- A catalog or an initial network snapshot may arrive after the vehicle.
+    if context ~= nil and context.options ~= nil then
+        local model = context.model
+        if numericProfiles and numericProfiles[model] then
+            bindVariants(numericProfiles, pendingMigrations, model, context.options)
+        end
+        if numericCatalog and numericCatalog[model] then
+            bindVariants(numericCatalog, catalogAliases, model, context.options)
+        end
+    end
+    return context
+end
+
+-- A client may have received a numeric snapshot before the server upgraded
+-- it. A later authoritative revision (even an empty reset) supersedes it.
+local function getProfile(context)
+    local entry = profiles[context.key]
+    if entry ~= nil or revisions[context.key] ~= nil then return entry end
+    local alias = pendingMigrations[context.key]
+    return alias and profiles[alias.legacyKey]
 end
 
 function M.canSave(vehicle)
@@ -281,11 +366,85 @@ local function getRecord(data, key, id)
     return entry ~= nil and entry.points[id] or nil
 end
 
-local function resolveRecord(context, vehicle, id, offset, saved, source)
+-- Inverse of getAnchor. Verify the whole indexed path, including the byte
+-- lengths: node names may contain separators and need not be unique.
+local function findSavedNode(vehicle, anchor)
+    if anchor == "root" or anchor == M.EXTERNAL_ANCHOR then return vehicle.rootNode, vehicle.rootNode end
+    local index, pos = anchor:match("^component/(%d+)/()")
+    local component = index and vehicle.components and vehicle.components[tonumber(index)]
+    local node = component and component.node
+    if node == nil or node == 0 or (entityExists ~= nil and not entityExists(node)) then return end
+    local name = getName(node)
+    if anchor:sub(pos, pos + #name - 1) ~= name then return end
+    pos = pos + #name
+    while pos <= #anchor do
+        local start, last, child, length = anchor:find("/(%d+):(%d+):", pos)
+        if start ~= pos then return end
+        child, length = tonumber(child), tonumber(length)
+        if child >= getNumOfChildren(node) or length > #anchor - last then return end
+        node = getChildAt(node, child)
+        if node == nil or node == 0 or getName(node) ~= anchor:sub(last + 1, last + length) then return end
+        pos = last + length + 1
+    end
+    return node, component.node
+end
+
+-- One immutable set per vehicle and profile revision. Never call a service
+-- point getter here: those getters use the set while constructing geometry.
+local function bindPosition(context, vehicle, entry, id)
+    if context.boundEntry ~= entry then
+        context.boundEntry, context.positions, context.missing, context.complete = entry, {}, nil, false
+    end
+    if context.positions[id] or (context.missing and context.missing[id]) then return context.positions[id] end
+    local record = entry.points[id]
+    local node, component = findSavedNode(vehicle, record.anchor)
+    if node == nil then
+        context.missing = context.missing or {}
+        context.missing[id] = true
+        if not context.warned[record] and Logging ~= nil then
+            context.warned[record] = true
+            Logging.warning("[ADS ServicePoints] %s: missing saved anchor for %s (%s)", context.model, id, record.anchor)
+        end
+        return nil
+    end
+    local family, key = id:match("^([^/]+)/([^/]+)/[^/]+$")
+    local position = {record[1], record[2], record[3], node = node, component = component,
+        family = family, key = key}
+    context.positions[id] = position
+    return position
+end
+
+function M.getSavedPositions(vehicle)
+    local data = getProfiles()
+    if data == nil or next(data) == nil then return end
+    local context = getContext(vehicle)
+    local entry = context and getProfile(context)
+    if entry == nil or next(entry.points) == nil then return end
+    if context.boundEntry ~= entry or not context.complete then
+        for id in pairs(entry.points) do bindPosition(context, vehicle, entry, id) end
+        context.complete = true
+    end
+    return context.positions, context.missing
+end
+
+-- A geometry reset can follow a scene or vehicle setup change without a
+-- profile revision. Do not retain frame IDs or resolved copies across it.
+function M.resetAnchors(vehicle)
+    if vehicle == nil then
+        contexts = setmetatable({}, {__mode = "k"})
+        return
+    end
+    local context = contexts[vehicle]
+    if context == nil then return end
+    context.anchors, context.resolved = {}, {}
+    context.boundEntry, context.positions, context.missing = nil, nil, nil
+end
+
+local function resolveRecord(context, vehicle, id, offset, saved, source, position)
     if saved == nil then return nil end
     local cached = context.resolved[id]
     if cached ~= nil and cached.saved == saved and cached.base == offset then return cached.offset end
-    if saved.anchor ~= M.getAnchor(vehicle, offset.node or vehicle.rootNode) then
+    if position == nil and saved.anchor ~= M.getAnchor(vehicle, offset.node or vehicle.rootNode) then
         if not context.warned[saved] then
             context.warned[saved] = true
             if Logging ~= nil then
@@ -297,6 +456,9 @@ local function resolveRecord(context, vehicle, id, offset, saved, source)
     local resolved = {}
     for key, value in pairs(offset) do resolved[key] = value end
     resolved[1], resolved[2], resolved[3] = saved[1], saved[2], saved[3]
+    if position ~= nil and position.node ~= (offset.node or vehicle.rootNode) then
+        resolved.node = position.node
+    end
     -- Tells placed points from automatic ones, whose own panel can hide them.
     resolved.edited = true
     if saved.anchor == M.EXTERNAL_ANCHOR then
@@ -324,34 +486,33 @@ function M.resolve(vehicle, id, offset, defaultsOnly)
     if (data == nil or next(data) == nil) and next(bundled) == nil then return offset end
     local context = getContext(vehicle)
     if context == nil then return offset end
-    return resolveRecord(context, vehicle, id, offset, getRecord(data, context.key, id), "profile")
-        or resolveRecord(context, vehicle, id, offset, getRecord(bundled, context.key, id), "catalog variant")
+    local entry = data and getProfile(context)
+    if entry ~= nil and entry.points[id] ~= nil then
+        local position = bindPosition(context, vehicle, entry, id)
+        if position ~= nil then
+            return resolveRecord(context, vehicle, id, offset, entry.points[id], "profile", position)
+        end
+    end
+    local alias = catalogAliases[context.key]
+    local published = getRecord(bundled, context.key, id) or (alias and getRecord(bundled, alias.legacyKey, id))
+    return resolveRecord(context, vehicle, id, offset, published, "catalog variant")
         or resolveRecord(context, vehicle, id, offset, getRecord(bundled, context.modelKey, id), "catalog model")
         or offset
 end
 
--- A false value removes a single override. Nil changes clear the whole
--- configuration. Publish only after verifying the file.
-function M.save(vehicle, changes)
-    if not isServer() or not M.canSave(vehicle) then return false end
-    local context = getContext(vehicle)
+-- Stage upgrades with the edit so the backup retains the original keys.
+local function updatedProfiles()
     local updated = {}
     for key, entry in pairs(profiles) do updated[key] = entry end
-    local points = {}
-    if changes ~= nil then
-        local previous = profiles[context.key]
-        for id, point in pairs(previous ~= nil and previous.points or {}) do points[id] = point end
-        for id, value in pairs(changes) do
-            if value == false then
-                points[id] = nil
-            elseif validRecord(value.anchor, value[1], value[2], value[3]) then
-                points[id] = value
-            else
-                return false
-            end
-        end
+    for key, alias in pairs(pendingMigrations) do
+        local entry = profiles[alias.legacyKey]
+        updated[alias.legacyKey] = nil
+        updated[key] = profiles[key] or {model = entry.model, variant = alias.variant, points = entry.points}
     end
-    updated[context.key] = next(points) ~= nil and {model = context.model, variant = context.variant, points = points} or nil
+    return updated
+end
+
+local function persist(updated)
     local directory = getDirectory()
     createFolder(directory)
     local path = profilePath()
@@ -364,8 +525,42 @@ function M.save(vehicle, changes)
         if fileExists(path) then writeDocument(path, profiles) end
         return false
     end
-    profiles = updated
+    profiles, pendingMigrations = updated, {}
     return true
+end
+
+function M.savePendingMigrations()
+    if mission ~= g_currentMission or not isServer() or loadError ~= nil
+        or pendingMigrations == nil or next(pendingMigrations) == nil then return end
+    local saved = persist(updatedProfiles())
+    if not saved and Logging ~= nil then
+        Logging.warning("[ADS ServicePoints] Could not upgrade configuration IDs in %s. Will retry on next save.", profilePath())
+    end
+    return saved
+end
+
+-- A false value removes a single override. Nil changes clear the whole
+-- configuration. Publish only after verifying the file.
+function M.save(vehicle, changes)
+    if not isServer() or not M.canSave(vehicle) then return false end
+    local context = getContext(vehicle)
+    local previous = getProfile(context)
+    local points = {}
+    if changes ~= nil then
+        for id, point in pairs(previous ~= nil and previous.points or {}) do points[id] = point end
+        for id, value in pairs(changes) do
+            if value == false then
+                points[id] = nil
+            elseif validRecord(value.anchor, value[1], value[2], value[3]) then
+                points[id] = value
+            else
+                return false
+            end
+        end
+    end
+    local updated = updatedProfiles()
+    updated[context.key] = next(points) ~= nil and {model = context.model, variant = context.variant, points = points} or nil
+    return persist(updated)
 end
 
 function M.canExport(vehicle)
@@ -373,14 +568,14 @@ function M.canExport(vehicle)
     local data = getProfiles()
     if (not isServer() and not synchronized) or data == nil or loadError ~= nil then return false end
     local context = getContext(vehicle)
-    return context ~= nil and data[context.key] ~= nil
+    return context ~= nil and getProfile(context) ~= nil
 end
 
 -- Export the saved positions for this vehicle's exact configuration.
 function M.export(vehicle)
     if not M.canExport(vehicle) then return nil end
-    local key = getContext(vehicle).key
-    local data = {[key] = profiles[key]}
+    local context = getContext(vehicle)
+    local data = {[context.key] = {model = context.model, variant = context.variant, points = getProfile(context).points}}
     local directory = getDirectory() .. EXPORT_DIRECTORY
     createFolder(getDirectory())
     createFolder(directory)
@@ -396,10 +591,12 @@ end
 
 local function getAffectedVehicles(key, target)
     local affected = {}
+    local model = key:match("^(.-)\n")
     local function add(vehicle)
         if type(vehicle) ~= "table" or vehicle.isDeleted or vehicle.isDeleting or vehicle.adsPointEditorPreview then return end
-        local context = getContext(vehicle, true)
-        if context ~= nil and context.key == key then affected[vehicle] = true end
+        local context = getContext(vehicle, true, model)
+        local alias = context and pendingMigrations[context.key]
+        if context ~= nil and (context.key == key or (alias and alias.legacyKey == key)) then affected[vehicle] = true end
     end
     if target ~= nil then add(target) end
     local system = g_currentMission.vehicleSystem
@@ -438,7 +635,9 @@ local function validateChanges(vehicle, changes, previous)
             or not validRecord(point.anchor, point[1], point[2], point[3])
             or math.abs(point[1]) > MAX_COORDINATE or math.abs(point[2]) > MAX_COORDINATE
             or math.abs(point[3]) > MAX_COORDINATE then return false end
-        local offset = ADS_ServicePoints.getEditableOffset(vehicle, id)
+        -- Check applicability and the current frame on the server. An unsaved
+        -- role (e.g. reach) can inherit the frame of a saved marker.
+        local offset = ADS_ServicePoints.getEditableOffset(vehicle, id, false)
         local anchor = offset ~= nil and (offset.saveAnchor or M.getAnchor(vehicle, offset.node or vehicle.rootNode)) or nil
         if anchor ~= point.anchor then return false end
     end
@@ -452,7 +651,7 @@ function M.handleRequest(vehicle, key, revision, changes, isAdmin)
     if context == nil then return RESULT.UNAVAILABLE end
     local current = revisions[context.key] or 0
     if key ~= context.key or revision ~= current then return RESULT.STALE end
-    local previous = profiles[context.key]
+    local previous = getProfile(context)
     if changes ~= nil and not validateChanges(vehicle, changes, previous ~= nil and previous.points or nil) then
         return RESULT.INVALID
     end
@@ -486,6 +685,7 @@ function M.applyProfile(model, variant, revision, points)
     if revisions[key] ~= nil and revisions[key] >= revision then return end
     revisions[key] = revision
     profiles[key] = next(points) ~= nil and {model = model, variant = variant, points = points} or nil
+    indexNumeric(numericProfiles, key, profiles[key])
     invalidate(getAffectedVehicles(key))
 end
 

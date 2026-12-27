@@ -61,9 +61,11 @@
 --  Native pallet storage restores this specialization's saved state through
 --  ADS_ObjectStorage before counts, condition and visuals are initialized.
 --  A loose battery self-discharges in calendar time, including in storage
---  and in the player's hands. The server settles its charge before use or
+--  and in the player's hands. Use measured air at its actual position or
+--  its carrier's position. The server settles its charge before use or
 --  save and periodically synchronizes meaningful changes on the same stream.
 --  Workshop issue snapshots ownership and storage exposure before deletion.
+--  A loose part awaiting deletion cannot be issued to another bay.
 --  Cancelled orders return the original condition and unallocated cost.
 --  ADS_ServiceMaterial carries unallocated purchase cost from a pallet to
 --  each new part; a part taken out of a vehicle has no new purchase cost.
@@ -353,16 +355,34 @@ local function getBatteryStorageExposure()
     end
 end
 
-local function settleBatteryStorage(vehicle, spec, exposure)
+local function batteryStorageAir(vehicle)
+    if not ADS_RoomHeating or not ADS_RoomHeating.active then return end
+    -- A parked proxy's physics root stays at its last drop point.
+    if ADS_Canisters.isParked(vehicle) then
+        vehicle = (ADS_VehicleToolBox and ADS_VehicleToolBox.getStoredContainer(vehicle))
+            or ADS_Canisters.getHeldByPlayer(vehicle)
+    end
+    local node = vehicle and vehicle.rootNode
+    if node and node ~= 0 and entityExists(node) then
+        return ADS_RoomHeating.getStorageTemperature(getWorldTranslation(node))
+    end
+end
+
+local function settleBatteryStorage(vehicle, spec, exposure, months)
     if exposure == nil then return end
-    local lastExposure = spec.batteryStorageExposure
-    spec.batteryStorageExposure = exposure
+    -- Charger reads are frequent. The charging interval never counts as
+    -- storage, and the disconnect handler samples the new air explicitly.
+    if spec.chargerSource ~= nil then
+        spec.batteryStorageExposure, spec.batteryStorageMonths = exposure, months
+        return
+    end
+    local delta = ADS_Electrical.sampleBatteryStorage(spec, exposure, months, batteryStorageAir(vehicle))
     local state = spec.state
-    if lastExposure == nil or exposure <= lastExposure or state.soc <= 0 or spec.chargerSource ~= nil then
+    if delta <= 0 or state.soc <= 0 then
         return
     end
 
-    local soc = ADS_Electrical.getExposedBatterySoc(state.soc, state.health, exposure - lastExposure)
+    local soc = ADS_Electrical.getExposedBatterySoc(state.soc, state.health, delta)
     if soc == state.soc then return end
     local syncedSoc = spec.batteryStorageSyncedSoc or state.soc
     state.soc = soc
@@ -385,11 +405,14 @@ function ADS_ConsumablePack.updateStoredBatteries(dt)
     batteryStorageUpdateMs = batteryStorageUpdateMs + dt
     if batteryStorageUpdateMs < intervalMs then return end
     batteryStorageUpdateMs = batteryStorageUpdateMs % intervalMs
-    local exposure = getBatteryStorageExposure()
+    local exposure, months = getBatteryStorageExposure()
     if exposure == nil or exposure == lastBatteryStorageExposure then return end
     lastBatteryStorageExposure = exposure
     for vehicle, spec in pairs(storedBatteries) do
-        settleBatteryStorage(vehicle, spec, exposure)
+        settleBatteryStorage(vehicle, spec, exposure, months)
+    end
+    if ADS_ObjectStorage and ADS_ObjectStorage.updateBatteryShelves then
+        ADS_ObjectStorage.updateBatteryShelves(exposure, months)
     end
 end
 
@@ -636,8 +659,14 @@ function ADS_ConsumablePack:onLoadFinished(savegame)
     end
     local spec = self[SPEC]
     if isStoredBattery(self, spec) then
-        spec.batteryStorageExposure = spec.batteryStorageExposure or getBatteryStorageExposure()
         spec.batteryStorageSyncedSoc = spec.state.soc
+        -- Mission settings may restore the shared clock after the vehicle.
+        -- Preserve an existing stamp until the first normal settlement.
+        local exposure, months = getBatteryStorageExposure()
+        spec.batteryStorageExposure = spec.batteryStorageExposure or exposure
+        if exposure and spec.batteryStorageExposure == exposure then
+            spec.batteryStorageMonths, spec.batteryStorageAir = months, batteryStorageAir(self)
+        end
         storedBatteries[self] = spec
     end
 end
@@ -1017,6 +1046,7 @@ end
 function ADS_ConsumablePack.takePartServer(vehicle)
     local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
     if spec == nil or spec.looseItemFilename ~= nil or not vehicle.isServer
+        or (not spec.isPallet and (vehicle.markedForDeletion or vehicle.isDeleting))
         or spec.remainingCount <= 0 or spec.extractionPending then
         return nil
     end
@@ -1502,7 +1532,10 @@ end
 function ADS_ConsumablePack.setChargerSource(vehicle, source)
     local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
     if spec == nil or spec.targetId ~= "battery" then return end
-    if spec.chargerSource ~= source then settleLooseBattery(vehicle, spec) end
+    if spec.chargerSource ~= source then
+        settleLooseBattery(vehicle, spec)
+        if source == nil and isStoredBattery(vehicle, spec) then spec.batteryStorageAir = batteryStorageAir(vehicle) end
+    end
     spec.chargerSource = source
     local gradeIndex = ADS_ConsumablePack.getSelection(vehicle)
     for i, grade in ipairs(spec.grades) do

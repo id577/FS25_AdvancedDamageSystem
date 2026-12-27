@@ -428,6 +428,9 @@
         <text name="ads_ingame_menu_inv_sell_confirm" text="%s uzaktan %s karşılığında satılsın mı?"/>
         <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="%s uzaktan %s ücretle atılsın mı?"/>
         <text name="ads_ingame_menu_inv_dispose_free_confirm" text="%s uzaktan atılsın mı?"/>
+        <text name="ads_ingame_menu_inv_waste_confirm" text="%s içindeki atık sıvılar teslim edilsin mi? Yeni sıvılar varillerde kalır. Toplam: %s"/>
+        <text name="ads_ingame_menu_inv_waste_take_confirm" text="%s içindeki atık sıvılar kapla birlikte teslim edilsin mi? Palet teslim edilirse boş olanlar da dâhil tüm variller paletle birlikte alınır. Toplam %s."/>
+        <text name="ads_ingame_menu_inv_quote_changed" text="Ürün veya fiyat değişti. Yeni teklifi kontrol et."/>
         <text name="ads_ingame_menu_inv_loc_hands" text="Elde"/>
         <text name="ads_ingame_menu_inv_loc_hands_player" text="Elde (%s)"/>
         <text name="ads_ingame_menu_inv_loc_toolbox" text="Alet kutusu: %s"/>
@@ -504,9 +507,9 @@
         <text name="ads_cloggingSpeed_label" text="Radyatör ve hava girişinin kirlenmesi"/>
         <text name="ads_cloggingSpeed_tooltip" text="Toz ve samanla ne kadar hızlı tıkandıkları. %200 iki kat hızlı, %50 yarı hızdadır. Filtreleri etkilemez."/>
         <text name="ads_lubrication_point_seed_chain" text="Dozaj tahrik zinciri"/>
-        <text name="ads_hint_lubricate_seed_chain" text="Dozaj tahrik zincirini gresle"/>
-        <text name="ads_grease_activity_seed_chain" text="Dozaj tahrik zinciri gresleniyor"/>
-        <text name="ads_inspection_tip_implementChainLubrication_info" text="Dozaj tahrik zincirini gres tabancasıyla yağlayın. Yüksek çalışma hızı ve yağmur gres tüketimini artırır.&#10;Bu zincir için [g=PREMIUM]rulman gresi[/g] önerilir. Tahrik çalışırken [g=LIZARD]evrensel gres[/g] daha hızlı, [g=ORIGINAL]ağır hizmet gresi[/g] ise en hızlı tüketilir."/>
+        <text name="ads_hint_lubricate_seed_chain" text="Dozaj ünitesinin tahrik zincirini yağla"/>
+        <text name="ads_grease_activity_seed_chain" text="Dozaj ünitesinin tahrik zinciri yağlanıyor"/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="Dozaj ünitesinin tahrik zinciri yüksek çalışma hızında ve yağmurda daha fazla yağ tüketir."/>
         <text name="ads_lubricationDryingSpeed_label" text="Gres tüketim hızı"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="%200 değerinde gres yarı süre, %50 değerinde iki kat uzun dayanır. Motor çalışırken, sarf malzemelerinin aşınma hızıyla birlikte geçerlidir."/>
         <text name="ads_fieldInspectionDuration_label" text="Bir noktanın kontrol süresi"/>
@@ -573,11 +576,11 @@
         <text name="ads_aiWorkerMinSpeed_label" text="İşçinin en düşük hızı"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Motor aşırı yüklü olsa bile işçi bu hızın altına inmez."/>
         <text name="ads_aiWorkerSelfService_label" text="İşçi aracın bakımını kendisi yapar"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="İşten önce ve iş sırasında noktaları gresler, ekipman bağlantılarını sıkar, filtreyi ve radyatörü hava ile temizler. Yalnızca gresin parasını ödersin, sözleşmeli araçlarda o da ücretsizdir."/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="İşçi, işten önce ve iş sırasında yağlama noktalarını gresler, zincirleri yağlar, ekipman bağlantılarını sıkar ve hava filtresiyle radyatörü basınçlı havayla temizler. Yalnızca kullanılan gres ve zincir yağı için ödeme yaparsın. Sözleşmeli araçlarda ikisi de ücretsizdir."/>
         <text name="ads_aiWorkerRefusal_label" text="Bakımsız araçları reddet"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="Sıvılar, filtreler, gres veya bağlantılar kötü durumdaysa ya da gres için para yetmediyse işçi işe başlamaz veya işi bırakır. Sözleşmeli araçlar için geçerli değildir."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Sıvılar veya filtreler kötü durumdaysa, yağlama yetersizse, bağlantılar gevşekse ya da gres veya zincir yağı alacak para yoksa işçi işe başlamaz veya işi durdurur. Sözleşmeli araçlar için geçerli değildir."/>
         <text name="ads_aiWorker_refusal_message" text="%s: araç kötü durumda, işçi bunun sorumluluğunu almayacak. Aracın bakımını yapın."/>
-        <text name="ads_aiWorker_no_money_notification" text="%s: aracı yağlamak için yeterli para yok."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: gres veya zincir yağı almak için yeterli para yok."/>
         <text name="ads_debugMode_label" text="Hata ayıklama modu"/>
         <text name="ads_debugMode_tooltip" text="Aracın iç verilerini gösteren bir panel açar ve ayrıntılı günlük yazar. Hata aramak içindir, normal oyunda açma."/>
         <text name="ads_warningMessages_label" text="Ekrandaki uyarılar"/>
@@ -598,12 +601,25 @@
         <text name="ads_consumablesWear_tooltip" text="Yağların, diğer sıvıların, filtrelerin ve gresin ne kadar hızlı bozulduğu. %200 iki kat hızlı, %50 yarı hızdadır. Yeni araçların bakım aralığı kendiliğinden uyarlanır, mevcut araçlar için aşağıdaki düğmeyi kullan."/>
         <text name="ads_vehicleLifespan_tooltip" text="Tipik bir parçanın özenli kullanımda kaç çalışma saati dayandığı. Sayı ne kadar küçükse tüm araçlar o kadar hızlı aşınır. Varsayılan: 100 h."/>
         <text name="ads_passiveWear_tooltip" text="Araç açık havada dururken parçalar yavaşça yaşlanır. Çatı altında bu aşınma olmaz."/>
-        <text name="ads_systemStressRate_tooltip" text="Aşırı yük, aşırı ısınma ve patinajın parçaları arızaya ne kadar yaklaştırdığı. %200 değerinde zarar iki katı, %50 değerinde yarısıdır. Oluşmuş arızaları etkilemez."/>
+        <text name="ads_systemStressRate_tooltip" text="Aşırı yük, aşırı ısınma ve patinajın arızaların oluşmasını ve ilerlemesini ne kadar hızlandırdığını belirler. Bu etki %200 değerinde iki katına çıkar, %50 değerinde yarıya iner."/>
         <text name="ads_batteryCapacity_tooltip" text="Orta boy araç için kullanılabilir kapasite; küçük araçlarda orantılı olarak az, büyüklerde fazladır. Değer ne kadar küçükse akü o kadar hızlı biter. 150 Ah gerçekçidir, ancak o zaman boşalma neredeyse fark edilmez. Varsayılan: 45 Ah."/>
         <text name="ads_alternatorMaxOutput_label" text="Alternatör gücü"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Orta boy araç için en yüksek alternatör akımı; diğerlerinde aküyle orantılıdır. Ne kadar yüksekse şarj o kadar hızlı, farları ve ısıtmayı beslemek o kadar kolaydır. Varsayılan: 100 A."/>
         <text name="ads_storageDischarge_label" text="Park halinde akü boşalması"/>
         <text name="ads_storageDischarge_tooltip" text="Araç dururken akünün kendiliğinden ne kadar hızlı boşaldığı. %200 iki kat hızlıdır. %0 değerinde aküyü yalnızca açık kalan farlar ve diğer tüketiciler boşaltır."/>
+        <text name="ads_electricityEnabled_label" text="Elektrik maliyeti"/>
+        <text name="ads_electricityEnabled_tooltip" text="Ay başında, bu ayar açıkken şebekeden tüketilen elektriğin ücreti otomatik olarak kesilir. Tüketim her zaman kWh cinsinden kaydedilir."/>
+        <text name="ads_inv_electricity_reading" text="%s kW · Bu ay %s kWh · %s"/>
+        <text name="ads_inv_electricity_due" text="Ödenecek ≈ %s"/>
+        <text name="ads_inv_electricity_no_charge" text="Faturalandırma kapalı"/>
+        <text name="finance_adsElectricityCosts" text="Elektrik giderleri"/>
+        <text name="ads_electricityExpense" text="Elektrik giderleri"/>
+        <text name="ads_electricityDualRate_label" text="Gündüz ve gece tarifeleri"/>
+        <text name="ads_electricityDualRate_tooltip" text="Gündüz ve gece farklı fiyatlar uygular. Tek tarifede gündüz fiyatı günün her saati geçerlidir."/>
+        <text name="ads_electricityDayPrice_label" text="Gündüz tarifesi (kWh başına)"/>
+        <text name="ads_electricityDayPrice_tooltip" text="07:00 ile 21:00 arasında oyun para birimiyle kWh başına fiyat. Tek tarifede bu fiyat günün her saati geçerlidir."/>
+        <text name="ads_electricityNightPrice_label" text="Gece tarifesi (kWh başına)"/>
+        <text name="ads_electricityNightPrice_tooltip" text="21:00 ile 07:00 arasında oyun para birimiyle kWh başına fiyat. Tek tarifede gündüz fiyatı günün her saati geçerlidir."/>
         <text name="ads_equipmentPower_label" text="Ekipman priz gerektirir"/>
         <text name="ads_equipmentPower_tooltip" text="Kompresör, sıvı dağıtıcı, boşaltma arabası ve taşınabilir ısıtıcılar yalnızca prize takılıyken çalışır, mobil şarj cihazı ise tükenir. Kapalıysa her şey bağlantısız çalışır."/>
         <text name="ads_mobileChargerBattery_label" text="Mobil şarj cihazının kapasitesi"/>
@@ -1342,7 +1358,7 @@
         <text name="ads_ws_tip_component_plowShares_no_passive" text="Ekipman kullanılmadan park hâlindeyken açıkta da aşınmaz."/>
         <text name="ads_ws_tip_component_plowShares_factors" text="uç demirlerini asfalt yolda sürüklemek, donmuş veya ıslak toprağı işlemek, toprakta keskin dönmek, çalışma hızını aşmak, taşlara çarpmak, hareket hâlindeyken pulluğu hızla indirmek ve gevşek cıvatalar ömrü kısaltır ve zorlanmayı artırır."/>
         <text name="ads_ws_tip_component_plowShares_wear" text="ileri aşınma çeki direncini artırır ve azami çalışma hızını düşürür."/>
-        <text name="ads_ws_tip_component_plowShares_failure" text="çeki direnci daha da artar, çalışma hızı düşer ve pulluk hattından saparak sürülmemiş şeritler ve aralıklar bırakır. Uç demirleri sökülürse toprak işlenemez ve çalışanlar durur."/>
+        <text name="ads_ws_tip_component_plowShares_failure" text="çeki direnci daha da artar, çalışma hızı düşer ve pulluk hattından saparak sürülmemiş şeritler ve aralıklar bırakır. Uç demirleri tamamen kırılırsa veya sökülürse pulluk artık toprağı işleyemez ve yardımcı durur."/>
         <text name="ads_ws_tip_component_plowShares_service" text="yola çıkmadan pulluğu kaldırın, tarla başında yavaşça indirin ve uç demirleri topraktayken keskin dönüşten kaçının. İnceleme kırık veya aşınmış demirleri gösterir. Tarlada kaynakla onarım ve hızlı onarım yapılabilir. Değişim ağır atölye ekipmanı gerektirmez."/>
         <text name="ads_ws_tip_component_subsoilerShanks_purpose" text="Drenajı ve kök gelişimini iyileştirmek için derindeki sıkışmış toprak katmanlarını kırar."/>
         <text name="ads_ws_tip_component_subsoilerShanks_life" text="Mevcut ayarlarla, referans koşullarında yeni orijinal parça için yaklaşık [b]%s saat etkin çalışma[/b] süresi. Gerçek ömür ekipmanın güvenilirliğine, parça kalitesine ve çalışma koşullarına bağlıdır."/>
@@ -1351,7 +1367,7 @@
         <text name="ads_ws_tip_component_subsoilerShanks_no_passive" text="Ekipman kullanılmadan park hâlindeyken açıkta da aşınmaz."/>
         <text name="ads_ws_tip_component_subsoilerShanks_factors" text="sert yüzeyde sürüklenme, donmuş veya çok ıslak toprakta çalışma, derindeyken keskin dönüş, çalışma hızını aşma, taşlara sert çarpma, hareket hâlindeyken hızla indirme ve gevşek cıvatalar ömrü kısaltır ve zorlanmayı artırır."/>
         <text name="ads_ws_tip_component_subsoilerShanks_wear" text="ileri aşınma traktörün çeki ihtiyacını önemli ölçüde artırır ve azami çalışma hızını düşürür."/>
-        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="çeki ihtiyacı hızla artar, ekipman yana çeker, çalışma hızı düşer ve işlenmemiş şeritler veya sıçramaya bağlı atlamalar oluşur. Ayaklar sökülürse toprak işlenemez ve çalışanlar durur."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="çeki ihtiyacı hızla artar, ekipman yana çeker, çalışma hızı düşer ve işlenmemiş şeritler veya sıçramaya bağlı atlamalar oluşur. Dipkazan ayakları tamamen arızalanırsa veya sökülürse toprak işleme durur ve yardımcı çalışmayı bırakır."/>
         <text name="ads_ws_tip_component_subsoilerShanks_service" text="ekipman derindeyken dönmekten, donmuş tarlalardan ve tarla başında sert indirmeden kaçının. Yolda ekipmanı kaldırın. İnceleme eğilmiş ayakları veya kesilmiş emniyet cıvatalarını gösterir. Tarlada kaynakla onarım ve hızlı onarım yapılabilir, değişim vinç gerektirmez."/>
         <text name="ads_ws_tip_component_cultivatorTines_purpose" text="Çalışma genişliği boyunca üst toprağı gevşetir, kesekleri kırar ve yabani otları keser."/>
         <text name="ads_ws_tip_component_cultivatorTines_life" text="Mevcut ayarlarla, referans koşullarında yeni orijinal parça için yaklaşık [b]%s saat etkin çalışma[/b] süresi. Gerçek ömür ekipmanın güvenilirliğine, parça kalitesine ve çalışma koşullarına bağlıdır."/>
@@ -1360,7 +1376,7 @@
         <text name="ads_ws_tip_component_cultivatorTines_no_passive" text="Ekipman kullanılmadan park hâlindeyken açıkta da aşınmaz."/>
         <text name="ads_ws_tip_component_cultivatorTines_factors" text="sert yüzeyde sürüklenme, tarlada aşırı hız, ayaklar topraktayken keskin dönüş, donmuş veya ıslak toprak, taş darbeleri, tarla başında sert indirme ve gevşek cıvatalar ömrü kısaltır ve zorlanmayı artırır."/>
         <text name="ads_ws_tip_component_cultivatorTines_wear" text="ileri aşınma çeki kuvveti ihtiyacını artırır ve azami işleme hızını düşürür."/>
-        <text name="ads_ws_tip_component_cultivatorTines_failure" text="çeki direnci artar, kültivatör yana çeker, çalışma hızı düşer ve işlenmemiş şeritler veya atlamalar oluşur. Ayaklar sökülürse toprak işlenemez ve çalışanlar durur."/>
+        <text name="ads_ws_tip_component_cultivatorTines_failure" text="çeki direnci artar, kültivatör yana çeker, çalışma hızı düşer ve işlenmemiş şeritler veya atlamalar oluşur. Kültivatör ayakları tamamen arızalanırsa veya sökülürse toprak işleme durur ve yardımcı çalışmayı bırakır."/>
         <text name="ads_ws_tip_component_cultivatorTines_service" text="yola çıkmadan önce kaldırın, çalışma hızına uyun ve ekipman alçaktayken keskin dönmeyin. İnceleme hizası bozuk kazayağı uçlarını veya eğilmiş yaylı ayakları gösterebilir. Tarlada kaynakla onarım, hızlı onarım ve atölye vinci olmadan değişim yapılabilir."/>
         <text name="ads_ws_tip_component_harrowDiscs_purpose" text="Açılı içbükey disklerle hasat artıklarını keser ve üst toprağı hızla karıştırır."/>
         <text name="ads_ws_tip_component_harrowDiscs_life" text="Mevcut ayarlarla, referans koşullarında yeni orijinal parça için yaklaşık [b]%s saat etkin çalışma[/b] süresi. Gerçek ömür ekipmanın güvenilirliğine, parça kalitesine ve çalışma koşullarına bağlıdır."/>
@@ -1369,7 +1385,7 @@
         <text name="ads_ws_tip_component_harrowDiscs_no_passive" text="Ekipman kullanılmadan park hâlindeyken açıkta da aşınmaz."/>
         <text name="ads_ws_tip_component_harrowDiscs_factors" text="yolda sürüklenme, diskler topraktayken keskin dönüş, donmuş veya ıslak toprağı işleme, aşırı hız, taş darbeleri, tarla başında sert indirme ve gevşek cıvatalar ömrü kısaltır ve zorlanmayı artırır."/>
         <text name="ads_ws_tip_component_harrowDiscs_wear" text="ileri aşınma çeki kuvveti ihtiyacını artırır ve izin verilen çalışma hızını düşürür."/>
-        <text name="ads_ws_tip_component_harrowDiscs_failure" text="çeki ihtiyacı artar, tırmık yana çeker, çalışma hızı düşer ve işlenmemiş şeritler veya atlamalar oluşur. Diskler takılı değilse toprak işlenemez ve çalışanlar durur."/>
+        <text name="ads_ws_tip_component_harrowDiscs_failure" text="çeki ihtiyacı artar, tırmık yana çeker, çalışma hızı düşer ve işlenmemiş şeritler veya atlamalar oluşur. Diskler tamamen arızalanırsa veya sökülürse toprak işleme durur ve yardımcı çalışmayı bırakır."/>
         <text name="ads_ws_tip_component_harrowDiscs_service" text="sert yüzeylerden önce tırmığı kaldırın, taşlı veya donmuş zeminden kaçının ve tırmık alçaktayken geniş dönün. İnceleme kırık veya hasarlı diskleri gösterir. Tarla onarımı ve hızlı onarım için kaynak, disk değişimi için hafif vinç gerekir."/>
         <text name="ads_ws_tip_component_rollerDrums_purpose" text="Geçiş boyunca tohum yatağını sıkıştırır, taşları bastırır ve yüzeydeki kesekleri kırar."/>
         <text name="ads_ws_tip_component_rollerDrums_life" text="Mevcut ayarlarla, referans koşullarında yeni orijinal parça için yaklaşık [b]%s saat etkin çalışma[/b] süresi. Gerçek ömür ekipmanın güvenilirliğine, parça kalitesine ve çalışma koşullarına bağlıdır."/>
@@ -1378,7 +1394,7 @@
         <text name="ads_ws_tip_component_rollerDrums_no_passive" text="Ekipman kullanılmadan park hâlindeyken açıkta da aşınmaz."/>
         <text name="ads_ws_tip_component_rollerDrums_factors" text="sert yüzeyde sürüklenme, donmuş toprakta çalışma, merdane alçaktayken keskin dönüş, tarlada aşırı hız, taş darbeleri, yol titreşimi, tarla başında sert indirme ve gevşek cıvatalar ömrü kısaltır ve zorlanmayı artırır."/>
         <text name="ads_ws_tip_component_rollerDrums_wear" text="ileri aşınma yuvarlanma direncini artırır ve azami çalışma hızını düşürür."/>
-        <text name="ads_ws_tip_component_rollerDrums_failure" text="çeki direnci artar, çalışma hızı daha da düşer ve geçiş boyunca merdanelenmemiş şeritler veya sıçramaya bağlı atlamalar oluşur. Tamburlar takılı değilse merdaneleme yapılamaz ve çalışanlar durur."/>
+        <text name="ads_ws_tip_component_rollerDrums_failure" text="çeki direnci artar, çalışma hızı daha da düşer ve geçiş boyunca merdanelenmemiş şeritler veya sıçramaya bağlı atlamalar oluşur. Tamburlar tamamen arızalanırsa veya sökülürse merdaneleme durur ve yardımcı çalışmayı bırakır."/>
         <text name="ads_ws_tip_component_rollerDrums_service" text="asfalt yola çıkmadan katlayıp kaldırın, engebeli veya taşlı zeminde yavaşlayın ve halkalar topraktayken keskin dönmeyin. İnceleme ezilmiş tamburları veya çatlamış halkaları gösterir. Tarla onarımı ve hızlı onarım için kaynak, değişim için hafif vinç gerekir."/>
         <text name="ads_ws_tip_component_implementToolBearings_purpose" text="Yüksek radyal ve eksenel yükler altında dönen disk göbeklerini ve merdane millerini destekler."/>
         <text name="ads_ws_tip_component_implementToolBearings_life" text="Mevcut ayarlarla, referans koşullarında yeni orijinal parça için yaklaşık [b]%s saat etkin çalışma[/b] süresi. Gerçek ömür ekipmanın güvenilirliğine, parça kalitesine ve çalışma koşullarına bağlıdır."/>
@@ -1387,7 +1403,7 @@
         <text name="ads_ws_tip_component_implementToolBearings_no_passive" text="Ekipman kullanılmadan park hâlindeyken açıkta da aşınmaz."/>
         <text name="ads_ws_tip_component_implementToolBearings_factors" text="yetersiz veya yanlış rulman gresi, toprakta keskin dönüş, sert yüzeyde sürüklenme, aşırı hız, taş darbeleri, toprağa sert giriş, yol titreşimi ve gevşek cıvatalar ömrü kısaltır ve zorlanmayı artırır."/>
         <text name="ads_ws_tip_component_implementToolBearings_wear" text="ileri aşınma yuvarlanma direncini artırır ve izin verilen çalışma hızını düşürür."/>
-        <text name="ads_ws_tip_component_implementToolBearings_failure" text="rulman direnci hızla artar, çalışma hızı yarıya kadar düşer ve aralıklı atlamalar veya işlenmemiş şeritler oluşur. Rulmanlar sökülürse toprak işlenemez ve çalışanlar durur."/>
+        <text name="ads_ws_tip_component_implementToolBearings_failure" text="rulman direnci hızla artar, çalışma hızı yarıya kadar düşer ve aralıklı atlamalar veya işlenmemiş şeritler oluşur. Rulmanlar tamamen arızalanırsa veya sökülürse ilgili tarla işlemi durur ve yardımcı çalışmayı bırakır."/>
         <text name="ads_ws_tip_component_implementToolBearings_service" text="rulman noktalarını düzenli olarak rulman gresiyle yağlayın ve yolda veya dönüşte ekipmanı kaldırın. Onarım ve değişim atölyede talaşlı imalat ekipmanı gerektirir. Hızlı onarım yapılamaz."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_purpose" text="Ekipmanı katlar, pulluğu çevirir ve çalışma derinliğini hidrolik olarak ayarlar."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_life" text="Mevcut ayarlarla, referans koşullarında yeni orijinal parça için yaklaşık [b]%s saat etkin çalışma[/b] süresi. Gerçek ömür ekipmanın güvenilirliğine, parça kalitesine ve çalışma koşullarına bağlıdır."/>
@@ -2197,14 +2213,50 @@
         <text name="ads_service_point_unavailable" text="Bu bakım noktası artık kullanılamıyor."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
-        <text name="ads_tutorial_welcome_subtitle" text="Araç aşınma ve bakım sistemlerinin baştan sona yenilenmesi"/>
-        <text name="ads_tutorial_welcome_disable_button" text="İpuçlarını Devre Dışı Bırak"/>
-        <text name="ads_tutorial_welcome_enable_button" text="İpuçlarını Etkinleştir"/>
-        <text name="ads_tutorial_welcome_message" text="ADS'ye hoş geldiniz! Bu mod, oyundaki hasar sistemini baştan sona değiştirir; kendi bakım sistemini, çeşitli arızaları ve diğer mekanikleri ekler.&#10;&#10;Mod oldukça karmaşıktır, bu yüzden ipuçlarını kapatmamanızı öneririz. Ayarlardan kapatabilir (veya sıfırlayıp yeniden görebilirsiniz).&#10;&#10;Karşılaştığınız hatalar ve önerileriniz için projenin GitHub'ına yazın (https://github.com/id577/FS25_AdvancedDamageSystem). İyi oyunlar!"/>
+        <text name="ads_welcome_title" text="ADS’ye hoş geldiniz!"/>
+        <text name="ads_welcome_intro" text="Her parçanın bir ömrü vardır. Dikkatli kullanım aşınmayı yavaşlatır. Makinelerin bakımını kendiniz yapın veya servise bırakın."/>
+        <text name="ads_welcome_guide" text="İlk adımlar"/>
+        <text name="ads_welcome_wear_title" text="Aşınma hızı"/>
+        <text name="ads_welcome_manual" text="Elle ayarla"/>
+        <text name="ads_welcome_manual_title" text="Özel ayarlar"/>
+        <text name="ads_welcome_presets" text="Hazır ayarlar"/>
+        <text name="ads_welcome_current_title" text="Mevcut ayarlar"/>
+        <text name="ads_welcome_slow" text="Yavaş"/>
+        <text name="ads_welcome_standard" text="Standart"/>
+        <text name="ads_welcome_fast" text="Hızlı"/>
+        <text name="ads_welcome_service" text="Bakım aralığı: %s"/>
+        <text name="ads_welcome_lifespan" text="Parça ömrü yaklaşık %s"/>
+        <text name="ads_welcome_breakdowns" text="Arıza sıklığı"/>
+        <text name="ads_welcome_stress_detail" text="Parçalarda gerilim birikme hızı"/>
+        <text name="ads_welcome_frequency_minimal" text="Neredeyse hiç"/>
+        <text name="ads_welcome_frequency_rare" text="Nadiren"/>
+        <text name="ads_welcome_frequency_normal" text="Normal"/>
+        <text name="ads_welcome_frequency_frequent" text="Çok sık"/>
+        <text name="ads_welcome_frequency_custom" text="Özel"/>
+        <text name="ads_welcome_real_hours" text="Gerçek çalışma saatleri oyundaki zaman hızından bağımsızdır."/>
+        <text name="ads_welcome_initialize" text="ADS başlarken makinelerin mevcut çalışma saatlerini hesaba katar. Ayarları sonradan değiştirirseniz birikmiş aşınma korunur."/>
+        <text name="ads_welcome_lifespan_detail" text="Dikkatli kullanımda tipik bir parça için"/>
+        <text name="ads_welcome_consumables" text="Sarf malzemelerinin aşınması"/>
+        <text name="ads_welcome_service_detail" text="Temel bakım aralığı — %s"/>
+        <text name="ads_welcome_tips" text="Oyun içi ipuçları"/>
+        <text name="ads_welcome_autostart" text="Otomatik motor çalıştırma kapatılsın mı?"/>
+        <text name="ads_welcome_autostart_detail" text="ADS, marş motorunun çalışmasını simüle eder. Motoru elle çalıştırmanızı öneririz."/>
+        <text name="ads_welcome_back" text="Ayarlara dön"/>
+        <text name="ads_welcome_start" text="Oyuna başla"/>
+        <text name="ads_welcome_guide_inspect_title" text="İşe başlamadan önce makineyi kontrol edin"/>
+        <text name="ads_welcome_guide_inspect_text" text="Motoru durdurup kabinden inin. Elleriniz boşken makineye bakın ve %s tuşunu basılı tutun."/>
+        <text name="ads_welcome_guide_load_title" text="Yükü ve sıcaklığı takip edin"/>
+        <text name="ads_welcome_guide_load_text" text="Aşırı yük aşınmayı hızlandırır. Motor aşırı ısınırsa yükü azaltın ve radyatörün tıkalı olup olmadığını kontrol edin."/>
+        <text name="ads_welcome_guide_oil_title" text="Yağı ve filtreleri değiştirin"/>
+        <text name="ads_welcome_guide_oil_text" text="Bu ayarlarla motor yağını yaklaşık her %s çalışmada bir değiştirin. Sayaç bakım zamanını hatırlatır, ancak yağı kontrol etmez."/>
+        <text name="ads_welcome_guide_field_title" text="Bakımı kendiniz yapmayı deneyin"/>
+        <text name="ads_welcome_guide_field_text" text="Mağazadan malzeme ve alet satın al. Dolum ve yağlama noktaları gizliyse makinenin yanında %s tuşuna bas."/>
+        <text name="ads_welcome_guide_workshop_title" text="Bakım veya onarım talep edin"/>
+        <text name="ads_welcome_guide_workshop_text" text="Bakım talep etmek için bayi atölyesinde “Onar” seçeneğini kullanın. Arıza varsa “Denetim”i seçin, ardından parçayı onarın veya değiştirin."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radyatör ve Hava Girişinde Kirlenme"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Aracınızın radyatörü ve hava girişleri ciddi şekilde tıkanmış görünüyor.&#10;&#10;Kirli bir radyatör ısıyı verimli şekilde atamaz ve tıkalı hava girişleri motora giden hava akışını kısıtlar. Bu durum gücü düşürür ve yakıt tüketimini artırır.&#10;&#10;Bunları bir hava tabancasıyla (kompresör, araç üstü basınçlı hava kiti veya mobil servis istasyonundan) ya da takılıysa tersine dönebilen soğutma fanıyla temizleyebilirsiniz.&#10;&#10;Radyatör ve hava girişlerinin durumunu inceleme ile kontrol edebilirsiniz: araca bakarken R tuşunu basılı tutun."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Radyatör veya hava girişleri tıkanmış gibi görünüyor. Tıkalı radyatör ısıyı zor atar. Tıkalı hava girişleri gücü düşürüp yakıt tüketimini artırabilir. İncelemek için makineye bakıp R’yi basılı tutun. Kompresöre, araç üstü hava sistemine veya servis istasyonuna bağlı hava tabancasıyla ya da varsa tersine dönebilen fanla temizleyin."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Yakında Yağlama Gerekli"/>
         <text name="ads_tutorial_needs_lubrication_message" text="%s yakında yağlama gerektirecek.&#10;&#10;GHS'de çeşitli parçaların yağlama seviyesi zamanla azalır; özellikle ilgili parça yoğun kullanıldığında ve yağmurlu havalarda daha hızlı düşer.&#10;&#10;Mağazadan bir Gres Tabancası alın ve makinenizi düzenli olarak yağlayın.&#10;&#10;Yağlama seviyesini inceleme yoluyla kontrol edebilirsiniz: araca bakarken R tuşunu basılı tutun veya aracın dairesel menüsünden manuel incelemeyi başlatın."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Acil Yağlama Gerekli"/>
@@ -2218,17 +2270,17 @@
         <text name="ads_tutorial_service_interval_title" text="Bakım aralığı"/>
         <text name="ads_tutorial_service_interval_message" text="Biliyor muydunuz? Dairesel menüdeki “Araç” penceresinde özel bir bakım aralığı belirleyebilirsiniz. Bu bir çalışma saati sayacıdır; süresi dolduğunda gösterge paneli aracın bakım zamanının geldiğini hatırlatır.&#10;&#10;Aralık genellikle motor yağı değişimine göre ayarlanır. Mevcut ayarlarınızla önerilen aralık yaklaşık %s çalışma saati.&#10;&#10;Önemli: sayaç yağın veya diğer sarf malzemelerinin durumunu kontrol etmez. Bunları ayrı ayrı denetleyin ve gerektiğinde daha erken bakım yapın."/>
         <text name="ads_tutorial_self_service_title" text="Self Servis Bakım"/>
-        <text name="ads_tutorial_self_service_message" text="Bu arada ADS&apos;de aracınızın bazı bölümlerine kendiniz bakabilirsiniz: uygun sarf malzemelerini değiştirebilir, sıvıları tamamlayabilir ve bileşenleri yağlayabilirsiniz. Servise gitmekten daha ucuzdur ama zamanınızı alır. İhtiyacınız olan malzeme, parça ve aletleri mağazadan alabilirsiniz.&#10;&#10;Cırcır kolu elindeyken bir bakım noktasına bak ve tapayı gevşetmek için aletin ana düğmesine bas. Aküyü veya hava filtresini sıkıca kavra, araçtaki ilgili noktaya bak ve değiştirmek için birincil düğmeye bas. İlerleme halkası tamamlanana kadar noktaya bakmayı sürdür. Sökülen parça eline geri gelir.&#10;&#10;Parçayı yenisini takmadan sökmek için ellerin boşken aracın dairesel menüsünden «Hava filtresini ve aküyü sök» seçeneğini seç, ardından ilgili sökme noktasına tıkla.&#10;&#10;Sıvı eklemek için bidonu veya yağ dağıtım tabancasını vurgulanan dolum ağzına doğrultup aletin ana düğmesini basılı tutun. Elle incelemede sıvının seviyesini ve kalitesini inceleme noktasından kontrol edin.&#10;&#10;Araç dairesel menüsünde Tahliye hortumları seçeneğini seçip sıvının hortumunu alın. Atık variline, 65 l tahliye arabasına veya 18 l kaba yöneltin. Ana düğme hortumu açıp kapatır. Tahliye tapası olan sıvılar için cırcır kullanın. Hortumu R ile veya aldığınız noktaya tıklayarak yerine koyun."/>
+        <text name="ads_tutorial_self_service_message" text="Bu arada hava filtresini veya aküyü kendin değiştirebilir, parçaları gresleyebilir ve eksilen sıvıları tamamlayabilirsin. Alet ve malzemeleri mağazadan alabilirsin. Yağ eklemek için motoru durdur, bidonu vurgulanan dolum ağzına doğrult ve “Dök” düğmesini basılı tut."/>
         <text name="ads_tutorial_grease_selection_title" text="Hangi Gresi Seçmelisiniz?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Biliyor muydunuz? ADS&apos;deki her gresin kendine özgü bir amacı vardır.&#10;&#10;Evrensel — her yerde uygundur, çeşitli işler için pratiktir.&#10;Ağır hizmet (MoS2) — yükler ve ıslak koşullar için: mafsal pimleri, ön aks, yükleyici kolları, askılar ve ekipman katlama/döndürme mafsalları. Yüksek hızlı çalışmaya daha az uygundur.&#10;Rulman — hızlı dönen parçalar için: biçerdöver iş üniteleri, PTO mafsalları ve ekipman disk ya da merdane rulmanları. Darbe yüklerine daha az uygundur.&#10;&#10;Uygun olmayan gres evrensel grese göre daha hızlı tüketilir. Değiştirmek için dolu noktaya basmaya devam edin: yeni gres eskisini dışarı iter."/>
+        <text name="ads_tutorial_grease_selection_message" text="Evrensel gresi her yağlama noktasında kullanabileceğinizi biliyor muydunuz? MoS2 ağır yük ve neme (askılar, akslar) uygundur, yüksek devre uygun değildir. Rulman gresi hızlı dönen parçalar (PTO mafsalları, rulmanlar) içindir, darbeye uygun değildir. Yanlış gres evrenselden daha çabuk tükenir. Değiştirmek için dolu noktaya yeni gres basmaya devam edin."/>
         <text name="ads_tutorial_part_tiers_title" text="Yedek parçalar nasıl farklılık gösterir?"/>
-        <text name="ads_tutorial_part_tiers_message" text="Pahalı parçalar her zaman gerekli değildir — aracınızın işlerine uygun olanları seçin.&#10;Kullanılmış — en ucuz seçenektir, ancak satın almak biraz şansa bağlıdır: gizli kusur olasılığı daha yüksektir ve yükleri daha kötü karşılar.&#10;Yedek parça pazarı — OEÜ parçalarından daha ucuzdur, biraz daha hızlı aşınır ve yüklere çok daha hassastır.&#10;OEÜ — dengeli bir seçimdir.&#10;Premium — daha pahalıdır, ancak daha yavaş aşınır, yükleri daha iyi karşılar ve kusurlu olma olasılığı daha düşüktür.&#10;&#10;Hafif işlerde Premium için fazladan ödeme yapmak değmeyebilir; ağır yükler altında avantajları daha belirgin olur."/>
+        <text name="ads_tutorial_part_tiers_message" text="Her iş için pahalı parça gerekmez. Kullanılmış parçalar en ucuzudur ama gizli kusurları olabilir ve ağır yükleri iyi taşımazlar. Yan sanayi parçaları (Yedek parça pazarı) OEÜ’den ucuzdur, biraz daha hızlı aşınır ve yüke daha hassastır. OEÜ dengeli bir seçimdir. Premium daha pahalıdır ama ağır yükte daha uzun dayanır ve daha az kusurludur. Hafif işte fiyat farkına pek değmez."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Hangi sarf malzemelerini seçmelisiniz?"/>
         <text name="ads_tutorial_consumable_tiers_message" text="Biliyor muydunuz? Pahalı sarf malzemeleri her zaman daha iyi fiyat-performans sunmaz. ADS&apos;de en iyi seçim, aracınızı ne kadar yoğun kullandığınıza bağlıdır. Örneğin Lizard sarf malzemeleri hafif işler için tamamen uygundur — Premium için fazladan ödeme yapmanız gerekmez. Yoğun kullanımda daha pahalı sarf malzemelerinin avantajları daha belirgin olur. Aracınızın işlerine uygun olanları seçin!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Sarf Malzemelerinin Aşınması"/>
         <text name="ads_tutorial_consumables_wear_message" text="Biliyor muydunuz? Çalışma koşulları yalnızca araç bileşenlerini değil, sarf malzemelerini de etkiler; her birini farklı şekilde. Örneğin ağır motor yükü ve yüksek motor sıcaklıklarında motor yağı daha hızlı yanar ve kalitesini daha çabuk kaybeder. Yıpranmış bir motor yağ tüketimini daha da artırabilir.&#10;&#10;Sarf malzemelerinizin durumunu vardiya öncesi denetim penceresinde daha sık kontrol edin: araca bakın ve R tuşuna basılı tutun."/>
         <text name="ads_tutorial_warranty_title" text="Garanti"/>
-        <text name="ads_tutorial_warranty_message" text="Biliyor muydunuz? ADS&apos;deki yeni araçlar, hangisi önce dolarsa ona göre %s oyun ayı veya %s çalışma saati garantilidir. Bu süre içinde garanti kapsamındaki arızalar bayi servisinde ücretsiz onarılır.&#10;&#10;Yetersiz yağ veya gres ya da tıkalı filtrelerin neden olduğu önemli stres, ilgili arızayı garanti dışında bırakabilir ve kiralık araç iadesinde normal bayi fiyatıyla önleyici onarım veya değişim gerektirebilir. Fabrika kusurları önceliklidir. Doğru şekilde kendi bakımınızı yapmanız geçerlidir. Tam onarım veya değişim yeni değerlendirme dönemini başlatır; yalnızca sarf malzemesi bakımı geçmiş stresi silmez."/>
+        <text name="ads_tutorial_warranty_message" text="Unutmayın, yeni araç garantisi %s oyun ayı veya %s çalışma saatinden hangisi önce dolarsa o zaman biter. Bayi kapsamdaki arızaları ücretsiz onarır. Doğru yapıldığında kendi bakımınız geçerlidir. Az yağ, gres eksikliği veya tıkalı filtrelerden doğan ağır stres, ilgili arızayı kapsam dışı bırakabilir ve araç kiradan dönünce bayi tarifesiyle masraf çıkarabilir. Fabrika kusurları önceliklidir. Değerlendirme ancak parça onarılınca veya değiştirilince yeniden başlar."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Güvenilirlik ve Bakım Kolaylığı"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Bu arada ADS&apos;de aracın markası ve yaşı önemlidir. Birçok premium model daha güvenilirdir: bileşenleri daha yavaş aşınır ve daha az arızalanır. Ancak bakımları ve onarımları genellikle daha pahalıdır ve daha uzun sürer.&#10;&#10;Daha basit makineler, özellikle eski modeller, genellikle daha ucuz ve daha hızlı bakılır. Bakım kolaylığı özellikle yüksek olan araçlar mobil servisle sahada bile onarılabilir."/>
         <text name="ads_tutorial_hot_weather_title" text="Sıcak Hava"/>
@@ -2295,7 +2347,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Bir makinede iki yağ"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s, kendi deposuna sahip ayrı bir iş hidroliğine sahip. Şanzıman UTTO yağıyla, hidrolik ise hidrolik yağıyla (HVLP 46) çalışır. Bunları ayrı ayrı kontrol edin ve bakımını yapın: her yağın kendi seviyesi, kalitesi ve filtresi vardır. HVLP&apos;yi yalnızca hidroliğe, UTTO&apos;yu yalnızca şanzımana koyun.&#10;&#10;Çalışma öncesi muayeneyi açmak için araca bakarken R tuşunu basılı tutun."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Hidrolik yağı aşırı ısınıyor"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="İş hidroliğinin yağı fazla ısınıyor. Olağan nedenler: emniyet valfine karşı uzun süre çalışma (tutulan kol, sonuna dayanmış silindir, aşırı yüklü kaldırma), düşük yağ seviyesi, kirli radyatör ya da sıcak hava.&#10;&#10;Kolları nötre alın, silindirleri sonuna dayalı tutmayın ve yağın soğumasını bekleyin: sıcak yağ incelir, koruma özelliğini kaybeder ve pompa ile contaların aşınmasını hızlandırır.&#10;&#10;Yağ seviyesini ve durumunu kontrol edin. Radyatör temiz ve yük uygunken aşırı ısınma tekrarlanırsa pompayı ve valfleri kontrol ettirin."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Hidrolik yağı fazla ısınıyor gibi görünüyor. Kolları nötre alın ve yağı soğumaya bırakın. Sıcak yağ incelir, pompa ve contalar daha hızlı aşınır. Silindirleri sona dayalı tutmayın, kaldırıcıya aşırı yük bindirmeyin. Sıcak hava, az yağ veya kirli radyatör aşırı ısınmaya yol açabilir. Yağ seviyesini ve durumunu kontrol edin. Yük normal ve radyatör temizken sorun tekrarlanırsa pompa ve valfleri kontrol ettirin."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Soğuk hidrolik yağı"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Hidroliği soğuk yağla kullanıyorsunuz. Ayrı hidrolik depo kendi kendine ve motordan daha yavaş ısınır: soğuk yağ koyudur, hidrolik yavaş tepki verir ve pompa kavitasyondan zarar görür.&#10;&#10;Hidroliğin orta devirde ısınmasına izin verin, ilk dakikalarda ekipmanları yumuşak hareket ettirin ve yağ yaklaşık 30 °C olana kadar ağır kaldırmalardan kaçının. Daha iyi sınıf yağ donda daha uzun süre akışkan kalır."/>
         <text name="ads_tutorial_heavy_lift_message" text="Bu ekipman %s için fazla ağır. Hidrolik sistem sınırında çalışıyor: pompa, valfler ve silindirler daha hızlı aşınır.&#10;&#10;Yük, ekipmanın yapısına ve doluluğuna bağlıdır. Kendi tekerlekleri varsa ağırlığın bir kısmını onlar taşır. Dolu depo ise askı sistemini daha çok yükler.&#10;&#10;Depoyu kısmen doldurun veya kaldırma kapasitesi daha yüksek bir traktör kullanın."/>
@@ -2314,9 +2366,9 @@
         <text name="ads_tutorial_wheel_slip_title" text="Tekerlek Kayması"/>
         <text name="ads_tutorial_wheel_slip_message" text="Görünüşe göre tekerlekleriniz ciddi şekilde kayıyor. Şu anda sıkışmış durumda olabilirsiniz ve tavsiye dinleyecek havada olmayabilirsiniz, ancak şunu unutmayın: Tekerlek kayması, şanzıman için en yıkıcı faktörlerden biridir ve bir sonraki servis ziyaretinizi çok daha yakına çekecektir."/>
         <text name="ads_tutorial_battery_low_title" text="Pil Zayıf"/>
-        <text name="ads_tutorial_battery_low_message" text="Marş motorundaki voltaj motoru çalıştırmak için yetersiz olabilir. Bunun nedeni uzun süre bekletme, soğuk hava, akü aşınması veya elektriksel bir arıza olabilir.&#10;&#10;Motor çalışmazsa, Akü Kablosu ile başka bir araçtan takviye yapın, Marş Yardımı kullanın veya aküyü değiştirin.&#10;&#10;Makine uzun süre park halinde kalacaksa aracın aküden akım çekmesini durdurmak için dairesel menüden kutup başlarını ayır. Akü kendiliğinden yavaşça boşalmaya devam eder. Motoru çalıştırmadan önce kutup başlarını tekrar bağla."/>
+        <text name="ads_tutorial_battery_low_message" text="Marş motoruna yeterli akım gitmiyor olabilir. Soğuk, uzun süre park, akü aşınması veya elektrik arızası buna yol açabilir. Akü Kablosu ile başka araçtan takviye yapın, Marş Yardımı kullanın ya da aküyü değiştirin. Uzun süre park etmeden önce akım çekilmesini önlemek için kutup başlarını dairesel menüden ayırın. Akü kendi kendine boşalmaya devam eder. Marştan önce kutup başlarını bağlayın."/>
         <text name="ads_tutorial_throttle_control_title" text="Gaz kontrolü"/>
-        <text name="ads_tutorial_throttle_control_message" text="Hızlanırken motor yükünü azaltmak için gaz pedalının hareketini sınırlayabilirsiniz.&#10;&#10;Varsayılan olarak dururken veya sürüş sırasında sol Alt tuşunu basılı tutup fare tekerleğini çevirerek sınırı ayarlayın.&#10;&#10;Sınır gaz pedalı ve hız sabitleyici için geçerlidir. Her araç için ayrı kaydedilir ve motor yükünün yanında gösterilir.&#10;&#10;%0 değerinde gaz tamamen engellenir. Sınırı kaldırmak için %100 olarak ayarlayın.&#10;&#10;Manuel sürüşte geçici olarak tam gaz vermek için gaz verirken Ctrl tuşunu basılı tutun."/>
+        <text name="ads_tutorial_throttle_control_message" text="Motor yükünü azaltmak ister misiniz? Varsayılan ayarda sol Alt’ı basılı tutup fare tekerleğini döndürerek dururken veya sürüşte gazı ve hız sabitleyiciyi sınırlayın. Sınır araca özel kaydedilir ve motor yükünün yanında görünür. %0 gazı keser, %100 sınırı kaldırır. Manuel hızlanmada tam gaz için Ctrl tuşunu basılı tutun."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Ekipman İnikken Dönüş"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Dönüşlerde dikkatli olun! Toprak işleme ekipmanı toprağa batmışken sert dönmek şasiye, işleyici organlara ve rulmanlara ağır yanal yük bindirir — özellikle derin işlemede veya karığa karşı dönerken.&#10;&#10;Tarla başı dönüşlerinden önce ekipmanı mutlaka kaldırın, çalışma sırasında yön düzeltirken ise orta hızda yumuşakça dönün."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Yüksek Hızda Sert Daldırma"/>
@@ -2340,6 +2392,32 @@
         <text name="ads_grease_gun_name" text="Gres Tabancası"/>
         <text name="ads_grease_gun_store_name" text="ADS LG-400 Gres Tabancası"/>
         <text name="ads_grease_gun_function" text="Makinelerin mafsallarını, rulmanlarını ve diğer parçalarını yağlamak için kollu gres tabancası."/>
+        <text name="ads_unit_ml_short" text="ml"/>
+        <text name="ads_filltype_chain_oil" text="Zincir yağı"/>
+        <text name="ads_chain_oil_bottle_name" text="Zincir yağı şişesi, 500 ml"/>
+        <text name="ads_chain_oil_box5_name" text="Zincir yağı, 5 × 500 ml kutu"/>
+        <text name="ads_chain_oil_box10_name" text="Zincir yağı, 10 × 500 ml kutu"/>
+        <text name="ads_chain_oil_box_bottles" text="Şişeler"/>
+        <text name="ads_lever_oiler_name" text="Kollu yağdanlık"/>
+        <text name="ads_lever_oiler_function" text="300 ml hazneli kollu yağdanlık. Boş satılır."/>
+        <text name="ads_chain_oil_function" text="Tekli 500 ml şişe veya 5 ya da 10 şişelik kutu olarak satılır. Şişeler kutudan tek tek çıkarılır."/>
+        <text name="ads_oiler_action" text="Zinciri yağla"/>
+        <text name="ads_oiler_refill" text="Yağdanlığı doldur"/>
+        <text name="ads_oiler_refilling" text="Yağdanlık dolduruluyor"/>
+        <text name="ads_oiler_full" text="Yağdanlık dolu"/>
+        <text name="ads_oiler_empty" text="Yağdanlık boş. Doldurmak için bir zincir yağı şişesine nişan alın."/>
+        <text name="ads_oiler_reloaded" text="Yağdanlık %d ml seviyesine kadar dolduruldu"/>
+        <text name="ads_oiler_ready" text="Yağdanlık konumlandırılıyor"/>
+        <text name="ads_chain_oil_hand_service" text="Kollu yağdanlığı elinize alın, kutu dışındaki bir zincir yağı şişesine nişan alıp doldurun. Ardından servis noktasına nişan alın ve yağlama düğmesini basılı tutun."/>
+        <text name="ads_chain_oil_service" text="Zincirin yağını tamamlar. Düzenli yağlama, zincirin ve tahrik ettiği parçaların aşınmasını azaltır."/>
+        <text name="ads_chain_oil_level" text="Son doğrulanmış kontrol veya bakıma göre zincirde kalan yağı gösterir."/>
+        <text name="ads_chain_oil_state_lubricated" text="Zincirde yeterli yağ var."/>
+        <text name="ads_chain_oil_state_lubricant_low" text="Yağ miktarı azalıyor. Zinciri yakında yağlayın."/>
+        <text name="ads_chain_oil_state_lubrication_required" text="İşe devam etmeden önce zinciri yağlayın. Yetersiz yağ aşınmayı hızlandırır."/>
+        <text name="ads_chain_oil_state_unknown" text="Kalan yağı kontrol etmek için zinciri inceleyin."/>
+        <text name="ads_oiler_cancelled" text="Yağdanlığı doldurma iptal edildi"/>
+        <text name="ads_ws_stock_shortage_ungraded" text="%s — Gerekli: %s · Mevcut: %s · Eksik: %s"/>
+        <text name="ads_ws_tip_block_chain_oil" text="Bu zincirde hâlâ yeterli yağ var. Yağ miktarı azaldığında tekrar yağlayın."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Gres Kartuşu 400 g"/>
         <text name="ads_grease_cartridge_function" text="Gres tabancası kartuşları. Evrensel gres tüm yağlama noktalarına, ağır hizmet gresi yüksek yük altındaki mafsallara, rulman gresi ise hızlı dönen parçalara uygundur."/>
@@ -2631,6 +2709,7 @@
         <text name="ads_disposal_add_all" text="Hepsini ekle"/>
         <text name="ads_disposal_confirm" text="Teslimi onayla"/>
         <text name="ads_disposal_clear" text="Sepeti boşalt"/>
+        <text name="ads_disposal_take_pallet" text="Paletin tamamı teslim edilir"/>
         <text name="ads_disposal_quote_changed" text="Eşyalar veya fiyatlar değişti. Sepeti kontrol edin; eşya kullanılamıyorsa bu pencereyi yeniden açın."/>
         <text name="ads_used_fluids_deliver_question" text="Bayiye teslim edilecek parçaları ve sıvıları seçin."/>
         <text name="ads_disposal_pickup_loss" text="Teslim alma kaybı"/>
@@ -2792,6 +2871,16 @@
         <text name="ads_thermometer_mount" text="Termometreyi duvara as"/>
         <text name="ads_thermometer_aim" text="Yakındaki bir duvara nişan al"/>
         <text name="ads_thermometer_cancel" text="Montajı iptal et"/>
+        <text name="ads_em100_name" text="ADS EM-100 Elektrik Sayacı"/>
+        <text name="ads_em100_function" text="Çiftliğin şebekeden çektiği elektriği takip etmek için sayacı duvara monte et. MENU sayfalar arasında geçiş yapar. RESET, sayaç değerlerini sıfırlamadan ana sayfaya döner."/>
+        <text name="ads_em100_mount" text="Sayacı duvara monte et"/>
+        <text name="ads_em100_aim" text="Yakındaki bir duvara nişan al"/>
+        <text name="ads_em100_cancel" text="Montajı iptal et"/>
+        <text name="ads_em100_open" text="Sayaç kapağını aç"/>
+        <text name="ads_em100_close" text="Sayaç kapağını kapat"/>
+        <text name="ads_em100_menu" text="Sonraki sayfa"/>
+        <text name="ads_em100_reset" text="Ana sayfaya dön"/>
+        <text name="ads_em100_purpose" text="Çiftliğin aylık ve toplam elektrik tüketimini, gündüz ve gece tüketimini, anlık gücü ve maliyeti gösterir."/>
         <text name="ads_installation_box_permission" text="Montaj için inşaat iznin olmalı."/>
         <text name="ads_installation_box_blocked" text="Montaj yapılamadı. Konumu ve kutuya erişimi kontrol et."/>
         <text name="ads_thermometer_reset" text="En düşük ve en yüksek değerleri sıfırla"/>
@@ -3173,6 +3262,8 @@
         <text name="ads_ws_error_ownNeedsStaffAndEquipment" text="Bir %s (seviye %d) ve bir %s gerekli."/>
         <text name="ads_ws_error_ownPlanEmpty" text="Yükseltme planı boş."/>
         <text name="ads_ws_error_ownPlanInvalid" text="Bu yükseltme kullanılamıyor."/>
+        <text name="ads_ws_error_ownPlanChanged" text="Atölye planı değişti. Tekrar onaylamadan önce çalışanların seviyelerini ve maliyetleri kontrol et."/>
+        <text name="ads_ws_error_ownPlanDependency" text="Önce buna bağlı plan öğesini iptal et."/>
         <text name="ads_ws_error_ownPlanAlreadyHired" text="Bu meslek zaten işe alınmış veya alınıyor."/>
         <text name="ads_ws_error_ownPlanNotHired" text="Bu meslekten kimse işe alınmamış."/>
         <text name="ads_ws_error_ownPlanMaxLevel" text="Çalışan zaten en yüksek seviyede."/>
@@ -3758,9 +3849,11 @@
         <text name="ads_pointEditor_restoreConfirm" text="Bu konfigürasyondaki tüm araçların servis noktaları varsayılan konumlarına döndürülsün mü? Düzenleyicide kaydedilmemiş değişiklikler silinecek."/>
         <text name="ads_pointEditor_defaultsRestored" text="Servis noktalarının varsayılan konumları geri yüklendi."/>
         <text name="ads_pointEditor_savePending" text="Sunucu bekleniyor…"/>
+        <text name="ads_pointEditor_saveTimeout" text="Sunucu yanıt vermedi. Değişiklikler onaylanmadı."/>
         <text name="ads_pointEditor_saveUnavailable" text="Sunucu bu araç konfigürasyonunu düzenleyemedi."/>
         <text name="ads_pointEditor_saveRejected" text="Sunucu bir noktayı veya koordinatlarını reddetti."/>
         <text name="ads_pointEditor_saveStale" text="Bu konumlar değişti. Kaydetmeden önce düzenleyiciyi yeniden açın."/>
+        <text name="ads_pointEditor_missingAnchor" text="Parça eksik. Kayıtlı konum uygulanmadı."/>
         <text name="ads_fasteners_point_implement" text="Cıvata bağlantıları"/>
         <text name="ads_service_point_tighten_fasteners" text="Cıvataları sık"/>
         <text name="ads_fasteners_already_tight" text="Cıvata bağlantıları zaten sıkı"/>
@@ -3803,13 +3896,13 @@
         <text name="ads_tutorial_drums_and_canisters_title" text="Variller ve bidonlar"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Büyük bir filo için sıvıları varille almak kullanışlıdır. Varile LP-200 el pompasını takın ve bidonları ondan doldurun. Yarım bidona yalnızca aynı kalitede aynı sıvı eklenebilir.&#10;&#10;Dolu varili DT-200 arabasıyla taşıyın. Neredeyse boş olanı, 60 kg’a kadar, elinizde taşıyabilirsiniz.&#10;&#10;Boş kapları atmayın: bidonlara ve varillere her türlü yeni servis sıvısı veya atık sıvı konabilir."/>
         <text name="ads_tutorial_tool_storage_title" text="Aletler nerede saklanır"/>
-        <text name="ads_tutorial_tool_storage_message" text="Alet ve malzemeleri elinizde taşımanız gerekmez. Kendi yürür her makinede 4–8 gözlü bir alet kutusu vardır: elinizde bir eşyayla işaretine yaklaşıp içine koyun. Geri almak için elleriniz boşken aracın dairesel menüsünü kullanın.&#10;&#10;FS-620 alet çantasını tarlaya götürmek kolaydır.&#10;&#10;Atölye için SC-341 servis arabası uygundur: çekmecede aletler için 8 göz, büyük yedek parça kutuları dahil malzemeler için 8 göz daha. Boşken taşınabilir, yüklüyken yalnızca itilir. Önce çekmeceyi kapatın."/>
+        <text name="ads_tutorial_tool_storage_message" text="Kendi yürür makinelerde 4–8 gözlü alet kutusu olduğunu biliyor muydunuz? Eşyayı kutunun işaretine götürüp içine koyun. Geri almak için elleriniz boşken dairesel menüyü kullanın. FS-620 çantasını tarlaya götürün. SC-341’in aletler için 8, büyük parça kutuları dahil malzeme için 8 gözü var. Hareket ettirmeden önce çekmeceyi kapatın. Arabayı boşken taşıyın, yüklüyken itin."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Mobil atölye"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="IVECO Daily, SU-400 mobil servis istasyonu ve pikaplar için sökülebilir WB-600 kasası tarlada atölyenin yerini tutar. Bir makinenin yanında durun; 20 m içinde onu onarabilir ve bakımını yapabilirsiniz. Ağır parçaları sökmek için vinci açın.&#10;&#10;İçinde tabancalarıyla dizel, yağlar ve soğutma sıvısı, basınçlı hava, takviye kabloları, priz ve alet ile yedek parça yeri vardır.&#10;&#10;Sıvıları bayide veya kendi atölyenizde istasyon menüsünden ya da varillerden tamamlayın. Dizel normal akaryakıt istasyonunda doldurulur. Atık depolarını bayi boşaltır."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Tarlada bakım veya onarım mı lazım? IVECO Daily, SU-400 ya da WB-600’ü makineye en çok 20 m uzaklıkta park edin. Ağır parçalar için vinci açın. Araçta sıvılar, basınçlı hava, akü kablosu, priz ve depolama alanı var. Yağ ve soğutma sıvısını varilden ya da bayide veya kendi atölyenizde istasyon menüsünden doldurun. Dizeli akaryakıt istasyonundan alın. Atık depolarını bayi boşaltır."/>
         <text name="ads_tutorial_seeder_components_title" text="Mibzer parçaları"/>
-        <text name="ads_tutorial_seeder_components_message" text="Mibzerde ekim ayakları, ekim üniteleri, tohum dozaj ünitesi, onun tahriki, fan ve tohum iletimi aşınır. Parçalar modele göre değişir.&#10;&#10;Aşınma ve arızalar tohum tüketimini artırır ve ekilmemiş şeritler bırakır; ciddi arıza ekimi durdurur. Çalışma hızına uyun, taşlardan kaçının ve varsa tahrik zinciri dahil servis noktalarını zamanında yağlayın."/>
+        <text name="ads_tutorial_seeder_components_message" text="Mibzerde ekim ayakları, ekim üniteleri, tohum dozaj ünitesi, onun tahriki, fan ve tohum iletimi aşınır. Parçalar modele göre değişir.&#10;&#10;Aşınma ve arızalar tohum tüketimini artırır ve ekilmemiş şeritler bırakır; ciddi arıza ekimi durdurur. Ekim ayakları veya ekim üniteleri tamamen arızalanırsa yardımcı da durur. Çalışma hızına uyun, taşlardan kaçının ve servis noktalarını zamanında yağlayın. Tahrik zinciri varsa kollu yağdanlık kullanın."/>
         <text name="ads_tutorial_header_components_title" text="Tabla parçaları"/>
-        <text name="ads_tutorial_header_components_message" text="Tablada tahrik, kesme ünitesi ve besleme sistemi aşınır. Önce çalışma hızı düşer, sonra biçilmemiş şeritler kalır, tam arızada hasat durur.&#10;&#10;Çalışma hızını aşmayın, tablayı yağlayın ve cıvataları sıkın. Nemli ürün yükü artırır. Bazı modellerin kendi dişli kutusu veya hidrolik deposu vardır: oradaki yağ seviyesini ve durumunu kontrol edin."/>
+        <text name="ads_tutorial_header_components_message" text="Tablada tahrik, kesme ünitesi ve besleme sistemi aşınır. Önce çalışma hızı düşer, sonra biçilmemiş şeritler kalır, tam arızada hasat durur.&#10;&#10;Çalışma hızını aşmayın, servis noktalarını yağlayın ve cıvataları sıkın. Zincirler için kollu yağdanlık kullanın. Nemli ürün yükü artırır. Bazı modellerin kendi dişli kutusu veya hidrolik deposu vardır: oradaki yağ seviyesini ve durumunu kontrol edin."/>
         <text name="ads_tutorial_low_fuel_diesel_can" text="İstasyon uzaktaysa 20 litrelik FC20 bidonu işe yarar. Elinize alın ve dizeli doğrudan depoya dökün. Dizel jeneratörü de onunla doldurabilirsiniz.&#10;&#10;Boş bidonu atmayın: istasyonda pompanın yanına koyup yeniden doldurun."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Ön yükleyiciyi takmadan veya çıkarmadan önce atölye siparişini tamamlayın ya da iptal edin."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Bu aracı satmadan veya iade etmeden önce devam eden bakımı tamamlayın ya da iptal edin."/>
@@ -4335,7 +4428,7 @@
         <text name="ads_test_lab_tool_deposits" text="Motor birikintileri"/>
         <text name="ads_test_lab_tool_joints" text="Ekipman mafsalı gresi"/>
         <text name="ads_test_lab_tool_bearings" text="Ekipman rulman gresi"/>
-        <text name="ads_test_lab_tool_chain" text="Ekipman zincir gresi"/>
+        <text name="ads_test_lab_tool_chain" text="Ekipman zincir yağı"/>
         <text name="ads_test_lab_tool_fasteners" text="Ekipman bağlantı elemanları"/>
         <text name="ads_test_lab_tool_level" text="Seviye"/>
         <text name="ads_test_lab_tool_clogging" text="Tıkanıklık"/>
@@ -4531,8 +4624,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Tabla çalışma parçaları"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Tabla mafsalları"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Tabla zincirleri"/>
-        <text name="ads_inspection_tip_headerDriveChain_info" text="Hasat tablasının tahrik zinciri çalıştığı sürece, ürün olmasa bile gres tüketir. Yağmur tüketimi artırır.&#10;[g=PREMIUM]Rulman gresi[/g] kullanın."/>
-        <text name="ads_inspection_tip_headerFeedChain_info" text="Hasat tablasının besleme zinciri boşta daha az gres tüketir. Ürün akışı arttıkça tüketim artar. Yağmur tüketimi artırır.&#10;[g=PREMIUM]Rulman gresi[/g] kullanın."/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="Hasat tablasının tahrik zinciri, ürün olmasa bile çalıştığı sürece yağ tüketir. Yağmur tüketimi artırır."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="Hasat tablasının besleme zinciri boşta daha az yağ tüketir. Ürün akışı arttıkça tüketim artar. Yağmur tüketimi artırır."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Tabla hidrolik yağı (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Hidrolik depoyu UTTO ile tamamla (%s)"/>
         <text name="ads_canister_gear_oil" text="Dişli yağı bidonu (10 L)"/>
@@ -4571,8 +4664,8 @@
         <text name="ads_hint_lubricate_header_work" text="Tabla çalışma parçalarını gresle"/>
         <text name="ads_grease_activity_header_work" text="Tabla çalışma parçaları gresleniyor"/>
         <text name="ads_lubrication_point_header_chains" text="Tabla zincirleri"/>
-        <text name="ads_hint_lubricate_header_chains" text="Tabla zincirlerini gresle"/>
-        <text name="ads_grease_activity_header_chains" text="Tabla zincirleri gresleniyor"/>
+        <text name="ads_hint_lubricate_header_chains" text="Hasat tablası zincirlerini yağla"/>
+        <text name="ads_grease_activity_header_chains" text="Hasat tablası zincirleri yağlanıyor"/>
         <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard: kalitesi daha çabuk düşen ekonomik yağ.&#10;Orijinal: olağan hasat için standart yağ.&#10;Premium: uzun süreli çalışmada kalitesini daha uzun süre korur."/>
         <text name="ads_lab_description_header_work_failure" text="Kesilmemiş şeritler veya toplanmamış bölümler bırakır. Testereler ve toplayıcılar sıkışana kadar aralıklı olarak atlamaya devam eder."/>
         <text name="ads_lab_description_header_stop" text="Kesme ve toplama durur. Sürüş ve boşaltma kullanılabilir kalır."/>

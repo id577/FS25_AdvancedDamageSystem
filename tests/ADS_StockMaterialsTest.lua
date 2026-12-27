@@ -83,6 +83,8 @@ ToolType = ToolType or {UNDEFINED = 0}
 FillType = FillType or {UNKNOWN = 0}
 
 -- Stubs of the physical items.
+function getWorldTranslation(node) return node.x, 0, 0 end
+function worldToLocal(_, x, y, z) return x, y, z end
 ADS_Canisters = ADS_Canisters or {}
 local fluids = {[1] = {consumableKey = "motorOil", tier = "ORIGINAL"}, [2] = {consumableKey = "motorOil", tier = "PREMIUM"}}
 ADS_Canisters.getFluidInfo = function(fillType) return fluids[fillType] end
@@ -98,12 +100,16 @@ ADS_ServiceMaterial = {consumeCost = function(object, amount, total)
 end}
 local function container(name, level, capacity, canister, fillType)
     local object = {name = name, level = level, canister = canister, isServer = true,
-        spec_fillUnit = {fillUnits = {{}}}}
+        rootNode = {x = 2}, owner = 1, spec_fillUnit = {fillUnits = {{}}}}
     function object:getFillUnitFillLevel() return self.level end
     function object:getFillUnitFillType() return fillType or 1 end
     function object:getFillUnitCapacity() return capacity end
-    function object:getOwnerFarmId() return 1 end
-    function object:addFillUnitFillLevel(_, _, delta) self.level = self.level + delta end
+    function object:getOwnerFarmId() return self.owner end
+    function object:addFillUnitFillLevel(farmId, _, delta)
+        self.chargedFarm = farmId
+        self.level = self.level + delta
+        return delta
+    end
     function object:delete() self.isDeleted = true end
     costs[object] = level  -- 1 per litre
     return object
@@ -115,10 +121,9 @@ local fullDrums = container("fullDrums", 400, 800, false)
 local openDrum = container("openDrum", 330, 800, false)
 local premium = container("premium", 10, 10, true, 2)
 local held = container("held", 10, 10, true); held.parked = true
-local inventory = {stock = {}}
-for _, object in ipairs({fullCan, openCan, fullDrums, openDrum, premium, held}) do
-    P.collectStockSources(object, inventory.stock)
-end
+local vehicle = {isServer = true, rootNode = {x = 0}, getOwnerFarmId = function() return 1 end}
+g_currentMission.vehicleSystem = {vehicles = {fullCan, openCan, fullDrums, openDrum, premium, held}}
+local inventory = P.scanParts(vehicle)
 equal(#inventory.stock, 6, "held canister skipped, opened drum apart")
 local need = {kind = P.STOCK_KINDS.FLUID, key = "motorOil", tier = "ORIGINAL", amount = 150}
 local order = {}
@@ -129,7 +134,6 @@ print("ADS_StockMaterials: sources and order passed")
 
 -- Taking 140 l: the opened drum gives 130, the opened canister 4 and the
 -- next full drum of that pallet the rest.
-local vehicle = {isServer = true}
 local ok, cost = P.takeStock(vehicle, {kind = P.STOCK_KINDS.FLUID, key = "motorOil", tier = "ORIGINAL",
     amount = 140}, inventory)
 equal(ok, true, "taken")
@@ -146,19 +150,71 @@ equal(tooMuch, false, "not enough premium")
 equal(premium.level, 10, "nothing taken when short")
 print("ADS_StockMaterials: taking passed")
 
+-- Quotes are snapshots. A second farm can move or acquire the only
+-- compatible box while an order is waiting for its turn in the workshop.
+do
+    local savedTier = ADS_Consumables.getGreaseTierByFillType
+    ADS_Consumables.getGreaseTierByFillType = function(index) return index == 99 and "PREMIUM" or nil end
+    local function greaseBox(owner)
+        local box = container("grease", 40, 4000, false, 99)
+        box.configFileName, box.owner = "objects/greaseCartridge/greaseCartridgeBox.xml", owner
+        return box
+    end
+    local own, other = greaseBox(1), greaseBox(2)
+    local job = {status = M.WORK_ORDER_STATUS.DRAFT, mechanicFarmId = 0}
+    vehicle.spec_AdvancedDamageSystem = {workOrder = job}
+    local grease = {kind = P.STOCK_KINDS.GREASE, key = "grease", tier = "PREMIUM", amount = 40}
+    g_currentMission.vehicleSystem.vehicles = {other, own}
+    g_currentMission.accessHandler = {canFarmAccess = function(_, farmId, item)
+        return farmId == item.owner and not item.blocked
+    end}
+    local quote = P.scanParts(vehicle)
+    equal(P.getStockAmount(grease, quote), 40, "only this farm's grease is in the quote")
+    equal(quote.stock[1].object, own, "foreign box excluded")
+    job.status = M.WORK_ORDER_STATUS.RUNNING
+    own.owner = 2
+    local function unexpectedApply() error("must check access before applying lubrication") end
+    equal(P.takeStock(vehicle, grease, quote, nil, unexpectedApply), false, "owner changed after quote")
+    own.owner, own.rootNode.x = 1, 100
+    equal(P.takeStock(vehicle, grease, quote, nil, unexpectedApply), false, "box moved away after quote")
+    own.rootNode.x, own.blocked = 2, true
+    equal(P.takeStock(vehicle, grease, quote, nil, unexpectedApply), false, "game denies access")
+    equal(costs[own], 40, "failed withdrawals preserve cost")
+    equal(own.level, 40, "failed withdrawals preserve stock")
+    own.blocked = nil
+    equal(P.takeStock(vehicle, grease, quote), true, "owner can use the returned box")
+    equal(own.chargedFarm, 1, "owner issued the withdrawal")
+    equal(own.isDeleted, true, "owner's empty box removed")
+    equal(other.level, 40, "other farm's box remains full")
+    equal(other.isDeleted, nil, "other farm's box not removed")
+    local savedGuest, savedDistance = ADS_OwnWorkshop.getGuestSite, ADS_OwnWorkshop.getSiteDistance
+    ADS_OwnWorkshop.getGuestSite = function(_, order) return order == job and {} or nil end
+    ADS_OwnWorkshop.getSiteDistance = function() return 1 end
+    job.guestProviderFarmId = 2
+    local customer = greaseBox(1)
+    g_currentMission.vehicleSystem.vehicles = {customer, other}
+    equal(P.getStockAmount(grease, P.scanParts(vehicle)), 40, "guest only sees provider materials")
+    equal(P.takeStock(vehicle, grease, quote), true, "guest order uses the assigned provider")
+    equal(other.chargedFarm, 2, "provider issued the withdrawal")
+    equal(customer.level, 40, "guest's own material stays untouched")
+    ADS_OwnWorkshop.getGuestSite, ADS_OwnWorkshop.getSiteDistance = savedGuest, savedDistance
+    vehicle.spec_AdvancedDamageSystem, g_currentMission.accessHandler = nil, nil
+    ADS_Consumables.getGreaseTierByFillType = savedTier
+end
+
 do
     local nearlyEmpty = container("nearlyEmpty", 4.005, 10, true)
     local lastDrop = container("lastDrop", 4.0005, 10, true)
     local fluidNeed = {kind = "fluid", key = "motorOil", tier = "ORIGINAL", amount = 4}
-    local stock = {stock = {}}
-    P.collectStockSources(nearlyEmpty, stock.stock)
+    g_currentMission.vehicleSystem.vehicles = {nearlyEmpty}
+    local stock = P.scanParts(vehicle)
     equal(P.takeStock(vehicle, fluidNeed, stock), true, "canister supplied the requested four litres")
     equal(math.floor(nearlyEmpty.level * 1000 + 0.5), 5, "usable residue remains in the canister")
     stock.stock = {}
     P.collectStockSources(nearlyEmpty, stock.stock)
     equal(#stock.stock, 1, "usable residue remains available to the workshop")
-    stock.stock = {}
-    P.collectStockSources(lastDrop, stock.stock)
+    g_currentMission.vehicleSystem.vehicles = {lastDrop}
+    stock = P.scanParts(vehicle)
     equal(P.takeStock(vehicle, fluidNeed, stock), true, "last-drop canister supplied the requested four litres")
     equal(lastDrop.level, 0, "residue below the canister threshold is cleared")
     equal(lastDrop.isDeleted, nil, "drained canister kept for refilling")
@@ -186,8 +242,8 @@ do
     end
 
     local opened = container("opened", 4, 10, true)
-    local stock = {stock = {}}
-    for _, object in ipairs({fullCan, pallet, opened}) do P.collectStockSources(object, stock.stock) end
+    g_currentMission.vehicleSystem.vehicles = {fullCan, pallet, opened}
+    local stock = P.scanParts(vehicle)
     local fluidNeed = {kind = "fluid", key = "motorOil", tier = "ORIGINAL", amount = 75}
     local sources = P.getStockSources(fluidNeed, stock)
     equal(#sources, 5, "each occupied physical drum is listed")
@@ -217,7 +273,8 @@ do
     P.collectStockSources(stored, list, true)
     equal(#list, 1, "a pallet-supplied canister is listed")
     local pulled = {}
-    ADS_TriWallPallet = {pullToVehicleServer = function(item, target)
+    g_currentMission.vehicleSystem.vehicles = {stored}
+    ADS_TriWallPallet = {getSupplyPallet = function() return {} end, pullToVehicleServer = function(item, target)
         pulled[#pulled + 1] = item
         item.parked = false
         return true

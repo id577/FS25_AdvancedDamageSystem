@@ -192,6 +192,35 @@ greaseVehicle, greaseKey = H.getGreaseTarget(gun)
 assert(greaseVehicle == vehicle and greaseKey == "implementBearingLubrication")
 assert(select(3, H.getFocus()) == "ads_hint_lubricate_implement_bearings")
 
+-- On the same implement the two tools must never pick each other's target.
+local oiler = {typeName = "ADS_TEST.adsGreaseGunHand"}
+geometry.implementChainLubrication = {-0.6, 0.8, 1}
+names.implementChainLubrication = "seed_chain"
+adsHandTools.isGreaseGun = function(tool) return tool == gun or tool == oiler end
+adsHandTools.isLeverOiler = function(tool) return tool == oiler end
+aimX = -0.6 * 0.2
+RaycastUtil.raycastClosest = function() return 1 end
+H.clear()
+tick()
+assert(H.getGreaseTarget(gun) == nil, "the cartridge gun has no chain target")
+player.getHeldHandTool = function() return oiler end
+g_time = g_time + 100
+H.update(player, oiler, true)
+greaseVehicle, greaseKey = H.getGreaseTarget(oiler)
+assert(greaseVehicle == vehicle and greaseKey == "implementChainLubrication")
+assert(select(3, H.getFocus()) == "ads_hint_lubricate_seed_chain")
+aimX = 0.6 * 0.2
+g_time = g_time + 100
+H.update(player, oiler, true)
+assert(H.getGreaseTarget(oiler) == nil, "the oiler has no bearing target")
+renderedIcons = {}
+H.draw()
+assert(renderedIcons["images/icons/service/consumables/chainOil.dds"], tostring(next(renderedIcons)))
+assert(not renderedIcons["images/icons/service/consumables/implementBearingLubrication.dds"])
+player.getHeldHandTool = function() return gun end
+geometry.implementChainLubrication = nil
+H.clear()
+
 -- Look at one end of a long implement. The opposite point stays visible
 -- beyond the previous per-point cutoff, but it does not become actionable.
 local jointIcon = "images/icons/service/consumables/implementJointLubrication.dds"

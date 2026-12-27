@@ -219,7 +219,8 @@ end
 fresh("WELCOME")
 equal(ADS_Tutorial:showWelcome(true, 5000), true, "direct MP welcome accepted")
 equal(#pauses, 0, "even requested MP pause is suppressed")
-ADS_WelcomeDialog.INSTANCE.disableTutorial = true
+ADS_WelcomeDialog.INSTANCE.tipsEnabled = false
+ADS_WelcomeDialog.INSTANCE.confirmedSettings = {}
 ADS_WelcomeDialog.INSTANCE:onClose()
 equal(ADS_Config.TUTORIAL.MODE, false, "current welcome callback changes personal preference")
 fresh("WELCOME")
@@ -237,11 +238,100 @@ fresh("WELCOME")
 g_currentMission.missionDynamicInfo.isMultiplayer = false
 ADS_Tutorial:showWelcome(true, 5000)
 ADS_Config.saveTutorialSettings = fail
-ADS_WelcomeDialog.INSTANCE.disableTutorial = true
+ADS_WelcomeDialog.INSTANCE.tipsEnabled = false
+ADS_WelcomeDialog.INSTANCE.confirmedSettings = {}
 local callbackOk = pcall(ADS_WelcomeDialog.INSTANCE.onClose, ADS_WelcomeDialog.INSTANCE)
 equal(callbackOk, true, "welcome close callback contains preference save exception")
 equal(pauses[#pauses], false, "SP pause ends before failing preference save")
 equal(ADS_Tutorial.isSuspended, true, "callback failure suspends tutorial safely")
+
+-- Preview may exercise the entire dialog, but never changes the map or profile.
+fresh("WELCOME")
+local savedLifespan, savedWear = ADS_Config.COMPONENTS.VEHICLE_LIFESPAN, ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER
+ADS_Config.COMPONENTS.VEHICLE_LIFESPAN, ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER = 200, 0.5
+equal(ADS_Tutorial:previewWelcome(), true, "local preview is available on an existing save")
+local preview = ADS_WelcomeDialog.INSTANCE
+equal(preview.canConfigure, true, "preview includes the three presets")
+equal(preview.vehicleLifespan, 100, "preview starts on Standard even with Slow loaded")
+equal(preview.consumablesWearMultiplier, 1, "preview starts with normal consumable wear")
+equal(preview.offerManualStart, true, "preview includes optional manual start")
+preview:onClickAutostart(2)
+preview.close = preview.onClose
+preview.tipsEnabled, preview.vehicleLifespan = false, 50
+preview.systemStressGlobalMultiplier = 0.1
+equal(preview:onClickBack(), false, "preview consumes Back without applying the draft")
+equal(ADS_Config.TUTORIAL.MESSAGES.WELCOME, false, "preview does not consume personal welcome")
+equal(ADS_Config.TUTORIAL.MODE, true, "preview leaves the tutorial preference alone")
+equal(ADS_Config.COMPONENTS.VEHICLE_LIFESPAN, 200, "preview discards the draft")
+equal(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, 0.5, "preview leaves the loaded wear rate alone")
+ADS_Config.COMPONENTS.VEHICLE_LIFESPAN, ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER = savedLifespan, savedWear
+equal(ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER, 1, "preview leaves stress unchanged")
+equal(saves, 0, "preview never writes to the profile")
+
+-- Setup belongs to a save, not the player's previous map or tutorial toggle.
+do
+    local oldUsed, oldExists = ADS_UsedVehicles, fileExists
+    local submitted
+    ADS_UsedVehicles = {canOfferManualStart = function() return true end, finishInitialSetup = function(setup, selection, initial)
+        equal(setup, g_currentMission.adsInitialSetup, "only this map's setup can be confirmed")
+        submitted = {selection = selection, initial = initial}
+        g_currentMission.adsInitialSetup = nil
+    end}
+    fileExists = function() return false end
+    for _, stress in ipairs({0.1, 0.5, 1, 2}) do
+        fresh("NEEDS_REPAIR")
+        submitted = nil
+        ADS_Config.TUTORIAL.MODE = false
+        g_currentMission.getIsServer = function() return true end
+        g_currentMission.adsInitialSetup = {vehicles = {}}
+        g_currentMission.missionInfo = {savegameDirectory = "new"}
+        g_currentMission.missionDynamicInfo.isMultiplayer = false
+        equal(ADS_Tutorial:previewWelcome(), false, "preview cannot bypass first setup")
+        menuOpen = true
+        tick()
+        equal(shows, 0, "wait for the initial loading menu to close")
+        menuOpen = false
+        tick()
+        local dialog = ADS_WelcomeDialog.INSTANCE
+        equal(dialog.canConfigure, true, "host gets setup even with tutorial disabled")
+        equal(dialog.offerManualStart, true, "enabled auto-start can be disabled")
+        equal(dialog.vehicleLifespan, ADS_Config.COMPONENTS.VEHICLE_LIFESPAN, "current lifespan retained")
+        equal(dialog.systemStressGlobalMultiplier, ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER, "current stress retained")
+        equal(dialog.tipsEnabled, false, "local preference retained")
+        equal(pauses[1], true, "single player pauses for setup")
+        tick()
+        equal(shows, 1, "setup stays single while the guide is open")
+        dialog.vehicleLifespan, dialog.consumablesWearMultiplier = 200, 0.5
+        dialog.systemStressGlobalMultiplier = stress
+        dialog:onClickAutostart(2)
+        equal(submitted, nil, "preview never commits")
+        dialog.tipsEnabled = true
+        dialog.close = dialog.onClose
+        if stress == 0.5 then
+            equal(dialog:onClickBack(), false, "main screen Back confirms setup")
+        else
+            dialog:onClickStart()
+        end
+        equal(submitted.selection.vehicleLifespan, 200, "confirmed lifespan forwarded")
+        equal(submitted.selection.consumablesWearMultiplier, 0.5, "confirmed consumables forwarded")
+        equal(submitted.selection.systemStressGlobalMultiplier, stress, "confirmed frequency forwarded")
+        equal(submitted.selection.disableAutostart, true, "manual start request forwarded")
+        equal(submitted.initial.systemStressGlobalMultiplier, 1, "initial stress preserved")
+        equal(submitted.initial.vehicleLifespan, 100, "initial draft preserved for concurrent changes")
+        equal(ADS_Config.TUTORIAL.MODE, true, "welcome can re-enable personal tips")
+        equal(pauses[2], false, "setup releases single player pause")
+    end
+    fresh("WELCOME")
+    g_currentMission.adsInitialSetup = {vehicles = {}}
+    g_currentMission.missionInfo = {savegameDirectory = "existing"}
+    fileExists = function() return true end
+    tick()
+    equal(g_currentMission.adsInitialSetup, nil, "late save path suppresses configuration for an existing world")
+    tick()
+    equal(ADS_WelcomeDialog.INSTANCE.canConfigure, false, "personal welcome has no fleet controls")
+    equal(ADS_WelcomeDialog.INSTANCE.offerManualStart, false, "personal welcome cannot change game options")
+    ADS_UsedVehicles, fileExists = oldUsed, oldExists
+end
 
 -- Old dialog closures cannot disable a new mission, including reused mission objects.
 for _, transition in ipairs({"unload", "newMission", "sameMission"}) do

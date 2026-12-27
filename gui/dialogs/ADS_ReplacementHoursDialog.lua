@@ -69,55 +69,32 @@ local function getValueStep(currentHours)
     return step
 end
 
---- Selectable readings, from the first operating hour up to the reading the
---- vehicle has reached. The recorded replacement keeps its exact value, so
---- opening the dialog never silently moves a record that sits between two
---- grid points.
-local function buildHourValues(currentHours, recordedHours)
-    local values = {}
+-- Merge the recorded and current readings into the grid by displayed
+-- label. If both round to the same tenth, keep one final option and retain
+-- the exact record until the player explicitly changes it or clicks Now.
+local function buildHourValues(currentHours, selectedHours)
+    local values, texts = {}, {}
     local step = getValueStep(currentHours)
-    local count = math.floor(currentHours / step + 0.5)
-
-    for index = 0, count do
-        table.insert(values, snapToTenths(index * step))
-    end
-    if values[#values] ~= currentHours then
-        table.insert(values, currentHours)
-    end
-
-    if recordedHours ~= nil and recordedHours >= 0 and recordedHours <= currentHours then
-        local nearestIndex = nil
-        local nearestDistance = math.huge
-        for index, value in ipairs(values) do
-            local distance = math.abs(value - recordedHours)
-            if distance < nearestDistance then
-                nearestIndex = index
-                nearestDistance = distance
+    local currentText, selectedText = formatHours(currentHours), formatHours(selectedHours)
+    local selectedIndex
+    for index = 0, math.floor(currentHours / step) do
+        local value = snapToTenths(index * step)
+        if value >= currentHours then break end
+        local text = formatHours(value)
+        if text ~= selectedText and text ~= currentText then
+            if selectedIndex == nil and value > selectedHours then
+                selectedIndex = #values + 1
+                values[selectedIndex], texts[selectedIndex] = selectedHours, selectedText
             end
-        end
-
-        if nearestDistance < step * 0.5 then
-            values[nearestIndex] = recordedHours
-        else
-            table.insert(values, recordedHours)
-            table.sort(values)
+            values[#values + 1], texts[#texts + 1] = value, text
         end
     end
-
-    return values
-end
-
-local function getValueIndex(values, target)
-    local nearestIndex = 1
-    local nearestDistance = math.huge
-    for index, value in ipairs(values) do
-        local distance = math.abs(value - target)
-        if distance < nearestDistance then
-            nearestIndex = index
-            nearestDistance = distance
-        end
+    if selectedIndex == nil and selectedText ~= currentText then
+        selectedIndex = #values + 1
+        values[selectedIndex], texts[selectedIndex] = selectedHours, selectedText
     end
-    return nearestIndex
+    values[#values + 1], texts[#texts + 1] = currentHours, currentText
+    return values, texts, selectedIndex or #values
 end
 
 -- ==========================================================
@@ -184,7 +161,7 @@ function ADS_ReplacementHoursDialog:updateContent()
     self.recordedHours = tonumber(state.lastReplacementOperatingHours)
     -- Without a record the replacement counts as done now, which is what a
     -- player correcting the counter of a fresh consumable expects.
-    self.selectedHours = self.recordedHours or self.currentHours
+    self.selectedHours = math.max(0, math.min(self.recordedHours or self.currentHours, self.currentHours))
 
     self.vehicleNameText:setText(getVehicleName(self.vehicle))
     self.consumableTitleText:setText(self.consumableTitle or "-")
@@ -203,19 +180,10 @@ function ADS_ReplacementHoursDialog:updateContent()
         and formatHours(self.recordedHours)
         or g_i18n:getText("ads_replacement_hours_no_record"))
 
-    self.hourValues = buildHourValues(self.currentHours, self.recordedHours)
-    local texts = {}
-    for index, value in ipairs(self.hourValues) do
-        texts[index] = formatHours(value)
-    end
+    local values, texts, index = buildHourValues(self.currentHours, self.selectedHours)
+    self.hourValues = values
     self.hourOption:setTexts(texts)
-
-    -- A record outside the reachable range (a stale savegame) opens on the
-    -- closest reading the switcher offers, so the shown and applied values
-    -- never disagree.
-    local index = getValueIndex(self.hourValues, self.selectedHours)
     self.hourOption:setState(index)
-    self.selectedHours = self.hourValues[index]
     self:updateElapsedText()
 end
 
@@ -245,7 +213,7 @@ end
 
 --- Records the replacement as done right now: the reading the vehicle reached.
 function ADS_ReplacementHoursDialog:onClickNow()
-    self.hourOption:setState(getValueIndex(self.hourValues, self.currentHours))
+    self.hourOption:setState(#self.hourValues)
     self:setSelectedHours(self.currentHours)
 end
 

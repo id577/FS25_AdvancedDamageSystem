@@ -6,6 +6,8 @@
 -- The server validates new purchases against the wall and farm access.
 -- On-foot delivery also checks the installer's sight line to the package
 -- and the free volume in front of the supporting surface.
+-- Server-side controls can reuse the same sight check at their own node.
+-- Installation and cabinet controls use the player's replicated crouch pose.
 -- Saves and multiplayer replicas use the native placeable pose.
 -- The housing color is a native color configuration as well. Unpacking
 -- carries it over from the carton by its save ID.
@@ -34,25 +36,42 @@ local function hasAncestor(node, ancestor)
     return false
 end
 
-local function onPackageSightHit(check, node)
+local function onSightHit(check, node)
     if node == nil or node == 0 or getHasTrigger(node) or hasAncestor(node, check.root) then return true end
     check.blocked = true
     return false
 end
 
--- A ray to the carton centre also hits its own compound collision shapes.
+-- A ray to the carton or control may hit its own selection hull.
 -- Only other solid bodies obstruct access. This query is synchronous.
-local packageSight = {callback = onPackageSightHit}
-function M.canSeePackage(package, player, eyeHeight)
+local sight = {callback = onSightHit}
+local function canSeePoint(root, player, eyeHeight, px, py, pz)
     local x, y, z = localToWorld(player.rootNode, 0, eyeHeight, 0)
-    local px, py, pz = localToWorld(package.rootNode, 0, package.size.height * 0.5, 0)
     local dx, dy, dz = px - x, py - y, pz - z
     local distance = math.sqrt(dx * dx + dy * dy + dz * dz)
     if distance <= 0.08 then return true end
-    packageSight.root, packageSight.blocked = package.rootNode, false
+    sight.root, sight.blocked = root, false
     raycastAll(x, y, z, dx / distance, dy / distance, dz / distance, distance,
-        "callback", packageSight, getSpaceMask())
-    return not packageSight.blocked
+        "callback", sight, getSpaceMask())
+    return not sight.blocked
+end
+
+function M.canSeePackage(package, player, eyeHeight)
+    return canSeePoint(package.rootNode, player, eyeHeight, localToWorld(package.rootNode, 0, package.size.height * 0.5, 0))
+end
+
+function M.getInstallationEyeHeight(player)
+    local height = ADS_Config.INSTALLATION_BOX.PLAYER_EYE_HEIGHT_M
+    -- FS25 replicates the mover's crouch flag, including to a dedicated host.
+    -- The camera's transition progress is only available to its owner.
+    if player.mover and player.mover.isCrouching and PlayerStateCrouch and PlayerStateCrouch.CROUCHED_CAMERA_OFFSET then
+        return height - math.abs(PlayerStateCrouch.CROUCHED_CAMERA_OFFSET)
+    end
+    return height
+end
+
+function M.canSeeControl(item, player, node)
+    return canSeePoint(item.rootNode, player, M.getInstallationEyeHeight(player), getWorldTranslation(node))
 end
 
 local function onWallRayHit(hit, node, x, y, z, distance, nx, ny, nz)
@@ -331,11 +350,13 @@ local function onObstacle(probe, node)
 end
 
 -- Dimensions are half extents. Offsets are relative to the installation pivot.
-function M.isSpaceFree(hit, width, height, depth, centerY, centerZ)
+function M.isSpaceFree(hit, width, height, depth, centerY, centerZ, centerX)
     hit.space = hit.space or {callback = onObstacle}
     hit.space.blocked = false
-    overlapBox(hit.px + math.sin(hit.yaw) * centerZ, hit.py + centerY,
-        hit.pz + math.cos(hit.yaw) * centerZ, 0, hit.yaw, 0, width, height, depth,
+    local sinYaw, cosYaw = math.sin(hit.yaw), math.cos(hit.yaw)
+    centerX = centerX or 0
+    overlapBox(hit.px + sinYaw * centerZ + cosYaw * centerX, hit.py + centerY,
+        hit.pz + cosYaw * centerZ - sinYaw * centerX, 0, hit.yaw, 0, width, height, depth,
         "callback", hit.space, getSpaceMask(), true, true, true, true)
     return not hit.space.blocked
 end

@@ -76,6 +76,10 @@ local SETTINGS_SCHEMA = {
     { "mobileChargerBattery", "float", { "ELECTRICAL", "MOBILE_CHARGER_BATTERY_AH" } },
     { "equipmentNeedsPower", "bool", { "ELECTRICAL", "EQUIPMENT_NEEDS_POWER" } },
     { "roomHeatLoss", "float", { "ROOM_PROBE", "HEAT", "LOSS_PERCENT" } },
+    { "electricityEnabled", "bool", { "ELECTRICITY", "ENABLED" } },
+    { "electricityDualRate", "bool", { "ELECTRICITY", "DUAL_RATE" } },
+    { "electricityDayPrice", "float", { "ELECTRICITY", "DAY_PRICE" } },
+    { "electricityNightPrice", "float", { "ELECTRICITY", "NIGHT_PRICE" } },
 }
 
 local STREAM_WRITERS = {
@@ -139,6 +143,8 @@ local function normalizeSetting(definition, value)
         return ADS_Config.normalizeParkedSpeed(value)
     elseif key == "roomHeatLoss" then
         return ADS_Config.normalizeRoomHeatLoss(value)
+    elseif path[1] == "ELECTRICITY" and kind == "float" then
+        return ADS_Config.normalizeElectricityPrice(path[2], value)
     elseif key == "puddleFadeSpeed" then
         return math.clamp(tonumber(value) or 1, 0, 10)
     end
@@ -146,37 +152,47 @@ local function normalizeSetting(definition, value)
 end
 
 -- Only supplied settings are normalized and written. Both false and zero
--- are intentional edits. Settle parked discharge before changing any values.
+-- are intentional edits. Settle parked discharge and electricity consumption
+-- with the previous settings before changing their respective rates.
 function ADS_SettingsSyncEvent.applyConfigValues(values)
     if values == nil then return false end
-    local storageFactor = values.storageDischargeFactor
-    if storageFactor ~= nil and storageFactor ~= ADS_Config.normalizeStorageDischargeFactor(storageFactor) then
-        storageFactor = nil
-    end
-    if storageFactor ~= nil and storageFactor ~= ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR
-        and g_server ~= nil and ADS_Electrical ~= nil and ADS_Electrical.flushStorageDischarge ~= nil then
-        ADS_Electrical.flushStorageDischarge()
-    end
-
-    local changed = false
+    local changes = {}
+    local affectsElectricity = false
     for _, definition in ipairs(SETTINGS_SCHEMA) do
-        local value = values[definition[1]]
-        if definition[1] == "storageDischargeFactor" then value = storageFactor end
+        local key, path = definition[1], definition[3]
+        local value = values[key]
+        if key == "storageDischargeFactor" and value ~= nil and value ~= ADS_Config.normalizeStorageDischargeFactor(value) then
+            value = nil
+        end
         if value ~= nil then
             value = normalizeSetting(definition, value)
-            if value ~= getConfigValue(definition[3]) then
-                if definition[1] == "parkedThermalSpeed" and g_server and ADS_Thermal then
-                    ADS_Thermal.flushParkedFleet()
-                end
-                setConfigValue(definition[3], value)
-                changed = true
+            if value ~= getConfigValue(path) then
+                changes[key] = value
+                affectsElectricity = affectsElectricity or path[1] == "ELECTRICITY" or key == "mobileChargerBattery"
+                    or key == "equipmentNeedsPower" or key == "batteryUsableCapacityFactor" or key == "alternatorMaxOutput"
             end
         end
     end
-    if changed and ADS_Config.notifyConfigValuesChanged ~= nil then
-        ADS_Config.notifyConfigValuesChanged()
+    if next(changes) == nil then return false end
+
+    -- A single admin edit can change the battery's acceptance and the price
+    -- of the same charge. Complete all pending intervals under the old values.
+    if g_server ~= nil then
+        if changes.storageDischargeFactor ~= nil and ADS_Electrical ~= nil and ADS_Electrical.flushStorageDischarge ~= nil then
+            ADS_Electrical.flushStorageDischarge()
+        end
+        if changes.parkedThermalSpeed ~= nil and ADS_Thermal ~= nil then ADS_Thermal.flushParkedFleet() end
+        if affectsElectricity and ADS_Electricity ~= nil and ADS_Electricity.flushAll ~= nil then ADS_Electricity.flushAll() end
     end
-    return changed
+    for _, definition in ipairs(SETTINGS_SCHEMA) do
+        local value = changes[definition[1]]
+        if value ~= nil then setConfigValue(definition[3], value) end
+    end
+    if changes.equipmentNeedsPower == false and g_server ~= nil and ADS_MainsCord ~= nil then
+        ADS_MainsCord.stowAllServer()
+    end
+    if ADS_Config.notifyConfigValuesChanged ~= nil then ADS_Config.notifyConfigValuesChanged() end
+    return true
 end
 
 local function applySharedConfig(values)

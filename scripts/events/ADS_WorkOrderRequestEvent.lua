@@ -1,5 +1,7 @@
 -- Orders keep the carrier as the network object. Shared procedures qualify
 -- their target with the implement's synchronized server ID in the same string.
+-- A wrench order requests its own session in the same transaction. An
+-- ordinary PLAYER order from the workshop window still waits for the worker.
 ADS_WorkOrderRequestEvent = {}
 local ADS_WorkOrderRequestEvent_mt = Class(ADS_WorkOrderRequestEvent, Event)
 
@@ -9,6 +11,10 @@ InitEventClass(ADS_WorkOrderRequestEvent, "ADS_WorkOrderRequestEvent")
 -- picked by a client travels as a network object ID, since Vehicle.uniqueId
 -- is local. The server resolves it to its persistent box ID before quoting.
 local PART_BOX_OBJECT_PREFIX = "object:"
+
+-- Use the existing workshop string for this specific PLAYER request. Keep
+-- the price, order options and part selection on their normal wire paths.
+local HAND_WORK_REQUEST = "@ADS:handWork"
 
 ADS_WorkOrderResultEvent = {}
 local ADS_WorkOrderResultEvent_mt = Class(ADS_WorkOrderResultEvent, Event)
@@ -97,7 +103,7 @@ end
 
 function ADS_WorkOrderRequestEvent:writeStream(streamId, connection)
     NetworkUtil.writeNodeObject(streamId, self.vehicle)
-    streamWriteString(streamId, self.workshopType or "")
+    streamWriteString(streamId, self.startHandWork and HAND_WORK_REQUEST or self.workshopType or "")
     streamWriteBool(streamId, self.resetServiceInterval)
     streamWriteUInt16(streamId, math.min(#self.descriptors, 128))
     for index = 1, math.min(#self.descriptors, 128) do
@@ -139,6 +145,10 @@ end
 function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
     self.vehicle = NetworkUtil.readNodeObject(streamId)
     self.workshopType = streamReadString(streamId)
+    if self.workshopType == HAND_WORK_REQUEST then
+        self.workshopType = AdvancedDamageSystem.WORKSHOP.PLAYER
+        self.startHandWork = true
+    end
     self.resetServiceInterval = streamReadBool(streamId)
     self.descriptors = {}
     self.hasMissingPartBox = false
@@ -239,6 +249,10 @@ function ADS_WorkOrderRequestEvent:submit(connection, farmId)
     if self.hasInvalidAttachment then
         return false, "actionNotFound"
     end
+    if self.startHandWork and (workshopType ~= AdvancedDamageSystem.WORKSHOP.PLAYER
+        or #self.descriptors ~= 1 or not ADS_PlayerWorkshop.isHandWorkProcedure(self.descriptors[1])) then
+        return false, "actionNotFound"
+    end
     return self.vehicle:submitWorkOrder(
         workshopType,
         self.descriptors,
@@ -264,8 +278,19 @@ function ADS_WorkOrderRequestEvent:run(connection)
             success,
             success and "" or tostring(result or "workOrderFailed")
         ))
+        if success and self.startHandWork then
+            ADS_PlayerWorkshop.onSessionRequest(self.vehicle, true, "", connection, result.id)
+        end
     elseif not connection:getIsServer() then
         connection:sendEvent(ADS_WorkOrderResultEvent.new(false, "permissionDenied"))
+    end
+end
+
+function ADS_WorkOrderRequestEvent.sendHandWork(vehicle, descriptor)
+    if g_client ~= nil then
+        local request = ADS_WorkOrderRequestEvent.new(vehicle, AdvancedDamageSystem.WORKSHOP.PLAYER, {descriptor}, false)
+        request.startHandWork = true
+        g_client:getServerConnection():sendEvent(request)
     end
 end
 

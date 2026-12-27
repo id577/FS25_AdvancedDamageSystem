@@ -367,6 +367,198 @@ local function yardVehicle(price)
 end
 compare(physical(yardVehicle(10000)), physical(yardVehicle(90000)), "UEY offer price does not fit condition")
 
+-- A welcome selection can arrive before or after a machine's first update.
+-- Replaying the same handover must match a single pass with the chosen settings.
+do
+    local originalRate, originalLife = ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, ADS_Config.COMPONENTS.VEHICLE_LIFESPAN
+    local originalStress = ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER
+    local originalMain, originalChanges = ADS_Main, ADS_SettingsChangeEvent
+    local previousFileExists, originalSave = fileExists, ADS_Config.saveToXMLFile
+    VehiclePropertyState.OWNED, VehiclePropertyState.LEASED = 1, 2
+    local mission = g_currentMission
+    mission.getIsClient = function() return true end
+    mission.missionInfo = {savegameDirectory = "testSave"}
+    local hasSaveSettings, commits, broadcasts = false, 0, 0
+    fileExists = function(path) return path ~= "testSave/advancedDamageSystem.xml" or hasSaveSettings end
+    ADS_Main = {vehicles = {}}
+    -- Run the ordinary host commit and settings side effects. Intercept only
+    -- the engine's event registration, XML write and network broadcast.
+    Class, InitEventClass = function() return {} end, function() end
+    dofile("gui/pages/ADS_SettingsPage.lua")
+    dofile("scripts/events/ADS_SettingsSyncEvent.lua")
+    ADS_Config.saveToXMLFile = function() commits = commits + 1 end
+    ADS_SettingsSyncEvent.synchronize = function() broadcasts = broadcasts + 1 end
+    local function handover(id, property)
+        local machine = makeSpecialVehicle()
+        machine.uniqueId, machine.propertyState = id, property or VehiclePropertyState.OWNED
+        machine.operatingTime = 27 * 3600000
+        ADS_Main.vehicles[id] = machine
+        local success, _, _, initial = ADS_UsedVehicles.initializeVehicleFromHistory(machine)
+        check(success, "provisional generation " .. id)
+        ADS_Maintenance.ensureBaselineLogEntry(machine)
+        return machine, initial, machine.spec_AdvancedDamageSystem.components
+    end
+    local initial = {vehicleLifespan = originalLife, consumablesWearMultiplier = originalRate,
+        systemStressGlobalMultiplier = originalStress}
+    local begin = ADS_UsedVehicles.beginInitialSetup
+    local function finish(setup, selection)
+        ADS_UsedVehicles.finishInitialSetup(setup, selection, initial)
+    end
+    hasSaveSettings = true
+    begin()
+    check(mission.adsInitialSetup == nil, "settings in this save suppress setup")
+    hasSaveSettings, g_isDedicatedServer = false, true
+    begin()
+    check(mission.adsInitialSetup == nil, "dedicated host keeps loaded defaults")
+    g_isDedicatedServer = nil
+    begin()
+    check(mission.adsInitialSetup ~= nil, "shared settings do not suppress a new save")
+    local restored = makeSpecialVehicle()
+    ADS_UsedVehicles.loadState(restored, xml, "vehicle.ads")
+    check(mission.adsInitialSetup == nil, "saved ADS vehicle suppresses setup even without its settings file")
+
+    begin()
+    finish(mission.adsInitialSetup, nil)
+    check(mission.adsInitialSetup == nil and commits == 0, "unconfirmed dismissal keeps current settings")
+    begin()
+    finish(mission.adsInitialSetup, {vehicleLifespan = 200, consumablesWearMultiplier = 0/0})
+    check(mission.adsInitialSetup == nil and commits == 0, "invalid draft cannot partially apply")
+    begin()
+    local unchanged, _, oldParts = handover("unchanged")
+    finish(mission.adsInitialSetup, {vehicleLifespan = originalLife, consumablesWearMultiplier = originalRate})
+    check(unchanged.spec_AdvancedDamageSystem.components == oldParts and commits == 0, "no reroll on default confirmation")
+    begin()
+    local setup = mission.adsInitialSetup
+    local owned, first = handover("owned")
+    local leased, _, leasedParts = handover("leased", VehiclePropertyState.LEASED)
+    local job, _, jobParts = handover("mission", VehiclePropertyState.MISSION)
+    local busy, _, busyParts = handover("busy")
+    busy.spec_AdvancedDamageSystem.fieldInspection.isActive = true
+    local worked, _, workedParts = handover("worked")
+    worked.operatingTime = worked.operatingTime + 250
+    local serviced, _, servicedParts = handover("serviced")
+    serviced.spec_AdvancedDamageSystem.maintenanceLog[2] = {isVisible = true}
+    local adjusted, _, adjustedParts = handover("custom-interval")
+    ADS_Maintenance.updateServiceInterval(adjusted, 36, true, false)
+    local drained, _, drainedParts = handover("drained")
+    ADS_Consumables.drainFluid(drained, "motorOil", 1)
+    local oilLevel = drained.spec_AdvancedDamageSystem.consumables.motorOil.level
+    check(setup.vehicles[drained] == nil, "manual drain revokes welcome replay")
+    local deleted, _, deletedParts = handover("deleted")
+    ADS_Main.vehicles.deleted = nil
+    local late = makeSpecialVehicle()
+    local chosen = {vehicleLifespan = 200, consumablesWearMultiplier = 0.5, systemStressGlobalMultiplier = 2}
+    finish(setup, chosen)
+    check(mission.adsInitialSetup == nil and commits == 1 and broadcasts == 1, "setup committed and broadcast once")
+    near(ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER, 2, "stress and wear apply together")
+    finish(setup, ADS_Config.WELCOME.PRESETS[3])
+    check(commits == 1, "obsolete setup cannot commit again")
+    check(leased.spec_AdvancedDamageSystem.components ~= leasedParts, "fresh lease included")
+    check(job.spec_AdvancedDamageSystem.components == jobParts and busy.spec_AdvancedDamageSystem.components == busyParts,
+        "missions and busy machines protected")
+    check(worked.spec_AdvancedDamageSystem.components == workedParts and serviced.spec_AdvancedDamageSystem.components == servicedParts
+        and deleted.spec_AdvancedDamageSystem.components == deletedParts, "changed or removed machines protected")
+    check(adjusted.spec_AdvancedDamageSystem.components == adjustedParts and adjusted:getServiceInterval() == 36,
+        "concurrent manual interval remains intact")
+    check(drained.spec_AdvancedDamageSystem.components == drainedParts
+        and drained.spec_AdvancedDamageSystem.consumables.motorOil.level == oilLevel, "no duplicate fluid after manual drain")
+    local expected = makeSpecialVehicle()
+    expected.operatingTime = owned.operatingTime
+    check(ADS_UsedVehicles.initializeVehicleFromHistory(expected, {seed = first.seed}), "comparison handover")
+    compare(physical(owned), physical(expected), "same seed and original damage")
+    near(owned:getServiceIntervalElapsedHours(), expected:getServiceIntervalElapsedHours(), "original damage drives service phase")
+    near(owned:getServiceInterval(), 10, "new service interval")
+    near(owned.spec_AdvancedDamageSystem.serviceIntervalWearMultiplier, 0.5, "new service rate baseline")
+    check(#owned.spec_AdvancedDamageSystem.maintenanceLog == 1, "one hidden baseline after welcome")
+    check(ADS_UsedVehicles.initializeVehicleFromHistory(late), "late registration succeeds")
+    near(late:getServiceInterval(), 10, "late registration uses chosen service interval")
+    begin()
+    finish(mission.adsInitialSetup, initial)
+    check(commits == 1, "an untouched selection does not undo a concurrent admin change")
+    begin()
+    finish(mission.adsInitialSetup, {vehicleLifespan = 220, consumablesWearMultiplier = originalRate,
+        systemStressGlobalMultiplier = originalStress})
+    check(commits == 2 and ADS_Config.COMPONENTS.VEHICLE_LIFESPAN == 220
+        and ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER == 0.5, "only edited settings committed")
+    near(ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER, 2, "concurrent frequency change is preserved")
+    local current = {vehicleLifespan = 220, consumablesWearMultiplier = 0.5, systemStressGlobalMultiplier = 2}
+    begin()
+    ADS_UsedVehicles.finishInitialSetup(mission.adsInitialSetup,
+        {vehicleLifespan = 50, consumablesWearMultiplier = 1, systemStressGlobalMultiplier = 0.3}, current)
+    check(commits == 2 and ADS_Config.COMPONENTS.VEHICLE_LIFESPAN == 220, "reject edits outside named frequencies")
+    begin()
+    local machine, _, parts = handover("stress-only")
+    local baseline = machine.spec_AdvancedDamageSystem.maintenanceLog[1]
+    ADS_UsedVehicles.finishInitialSetup(mission.adsInitialSetup,
+        {vehicleLifespan = 220, consumablesWearMultiplier = 0.5, systemStressGlobalMultiplier = 0.1}, current)
+    check(commits == 3 and ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER == 0.1, "frequency alone is saved")
+    check(machine.spec_AdvancedDamageSystem.components == parts
+        and machine.spec_AdvancedDamageSystem.maintenanceLog[1] == baseline, "frequency alone never rebuilds the machine")
+
+    -- Opting into manual starting changes the native save setting only.
+    -- A previous offer cannot override another admin or bypass server sync.
+    local oldDynamic, oldEvent = mission.missionDynamicInfo, SavegameSettingsEvent
+    local calls = 0
+    mission.missionDynamicInfo = {isMultiplayer = true}
+    mission.missionInfo.automaticMotorStartEnabled = true
+    current.systemStressGlobalMultiplier, current.offerManualStart = 0.1, true
+    local function confirmStartChoice(disable)
+        begin()
+        ADS_UsedVehicles.finishInitialSetup(mission.adsInitialSetup, {
+            vehicleLifespan = 220, consumablesWearMultiplier = 0.5,
+            systemStressGlobalMultiplier = 0.1, disableAutostart = disable
+        }, current)
+    end
+    check(not ADS_UsedVehicles.canOfferManualStart(), "no multiplayer offer without a replication path")
+    confirmStartChoice(true)
+    check(mission.missionInfo.automaticMotorStartEnabled, "no local-only change in multiplayer")
+    function mission:setAutomaticMotorStartEnabled(enabled, noEventSend)
+        check(enabled == false and not noEventSend, "use native manual start and permit its broadcast")
+        self.missionInfo.automaticMotorStartEnabled = enabled
+        calls = calls + 1
+    end
+    check(ADS_UsedVehicles.canOfferManualStart(), "offer appears while auto-start is enabled")
+    confirmStartChoice(false)
+    check(calls == 0 and mission.missionInfo.automaticMotorStartEnabled, "No keeps auto-start")
+    confirmStartChoice(true)
+    check(calls == 1 and not ADS_UsedVehicles.canOfferManualStart(), "Yes disables auto-start exactly once")
+    confirmStartChoice(true)
+    check(calls == 1, "do not reapply a stale offer")
+    mission.setAutomaticMotorStartEnabled = nil
+    mission.missionInfo.automaticMotorStartEnabled = true
+    SavegameSettingsEvent = {sendEvent = function()
+        check(not mission.missionInfo.automaticMotorStartEnabled, "setting applied before native event")
+        calls = calls + 1
+    end}
+    confirmStartChoice(true)
+    check(calls == 2, "one native event if the mission has no setter")
+    SavegameSettingsEvent = oldEvent
+    mission.missionDynamicInfo.isMultiplayer = false
+    mission.missionInfo.automaticMotorStartEnabled = true
+    confirmStartChoice(true)
+    check(not mission.missionInfo.automaticMotorStartEnabled, "offline save uses its mission setting")
+    check(commits == 3, "manual start alone does not write ADS defaults")
+    -- The saved defaults from a different map can still be Slow. Confirming
+    -- the initially selected Standard card must change the actual handover.
+    ADS_Config.COMPONENTS.VEHICLE_LIFESPAN = 200
+    ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER = 0.5
+    begin()
+    local inheritedSlow = handover("inherited-slow")
+    near(inheritedSlow:getServiceInterval(), 10, "shared profile supplied a provisional slow interval")
+    ADS_UsedVehicles.finishInitialSetup(mission.adsInitialSetup,
+        ADS_Config.WELCOME.PRESETS[ADS_Config.WELCOME.DEFAULT_PRESET_INDEX], ADS_Config.WELCOME.PRESETS[1])
+    near(inheritedSlow:getServiceInterval(), 5, "confirmed Standard replaces provisional slow interval")
+    near(ADS_Config.COMPONENTS.VEHICLE_LIFESPAN, 100, "confirmed Standard lifespan")
+    check(commits == 4, "one commit for both Standard values")
+    mission.missionDynamicInfo = oldDynamic
+    mission.missionInfo.automaticMotorStartEnabled = nil
+    ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER = originalStress
+    ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, ADS_Config.COMPONENTS.VEHICLE_LIFESPAN = originalRate, originalLife
+    check(broadcasts == commits, "only new choices trigger a settings broadcast")
+    ADS_Config.saveToXMLFile = originalSave
+    ADS_Main, ADS_SettingsChangeEvent, fileExists = originalMain, originalChanges, previousFileExists
+end
+
 addConsoleCommand = function() end
 ADS_UsedVehicles.installCompatibilityAliases()
 dofile("scripts/ADS_ConsoleCommands.lua")

@@ -27,24 +27,22 @@ local M = ADS_DailyShutters
 M.initSpecialization()
 assert(saveTypes["vehicles.vehicle(?)." .. g_currentModName .. ".adsDailyShutters#dailyCargoSlideTime"] == XMLValueType.FLOAT)
 
--- A strapped load reacts against the chassis but its joint frame moves
--- with the tray. Cover fastening both before and after extending it.
-do
+-- Each tray carries the joint frame while the load reacts against the
+-- vehicle's own dynamic root. The two trays extend in opposite directions.
+local function checkCargoJoints(typeName, tray, stroke)
     local registered = {}
     SpecializationUtil = {registerOverwrittenFunction = function(_, name, fn) registered[name] = fn end}
-    M.registerOverwrittenFunctions({name = g_currentModName .. ".adsSuperDutyWorkshop"})
-    assert(not registered.lockTensionBeltObject)
-    M.registerOverwrittenFunctions({name = g_currentModName .. ".adsDailyService"})
+    M.registerOverwrittenFunctions({name = g_currentModName .. "." .. typeName})
     SpecializationUtil = nil
-    local lock = assert(registered.lockTensionBeltObject)
-    local root, tray = {}, {x=0.425, y=1.34, z=-3.55}
-    local daily = {isServer=true, spec_tensionBelts={linkNode=tray}}
+    local lock = assert(registered.lockTensionBeltObject, typeName)
+    local root, closed, extended = {}, tray.x, tray.x + stroke
+    local vehicle = {isServer=true, spec_tensionBelts={linkNode=tray}}
     local calls, links = 0, 0
     local function native(self, id, joints, dynamic, node, obj)
         assert(dynamic and node == root and obj.id == id)
         calls = calls + 1
         if self.isServer and not joints[id] then
-            joints[id] = {jointTransform={parent=node, x=tray.x+obj.offset, y=1.55, z=-3.7}}
+            joints[id] = {jointTransform={parent=node, x=tray.x+obj.offset, y=tray.y+0.21, z=tray.z-0.15}}
         end
     end
     getParent = function(f) return f.parent end
@@ -53,22 +51,24 @@ do
     link = function(t, f) f.parent = t; links = links + 1 end
     setTranslation = function(f, x, y, z) f.x, f.y, f.z = x, y, z end
     setRotation = function(_, x, y, z) assert(x == 0 and y == 0 and z == 0) end
-    for i, initial in ipairs({0.425, 1.525}) do
+    for i, initial in ipairs({closed, extended}) do
         local joints, box = {}, {id=i, offset=-0.16}
         tray.x = initial
-        lock(daily, native, i, joints, true, root, box)
+        lock(vehicle, native, i, joints, true, root, box)
         local frame = joints[i].jointTransform
         assert(frame.parent == tray and math.abs(frame.x-box.offset) < 1e-6)
-        assert(math.abs(frame.y+tray.y-1.55) < 1e-6 and math.abs(frame.z+tray.z+3.7) < 1e-6)
-        tray.x = 1.95-initial
-        lock(daily, native, i, joints, true, root, box)
+        assert(math.abs(frame.y-0.21) < 1e-6 and math.abs(frame.z+0.15) < 1e-6)
+        tray.x = i == 1 and extended or closed
+        lock(vehicle, native, i, joints, true, root, box)
         assert(links == i and joints[i].jointTransform == frame)
     end
-    daily.isServer = false
-    lock(daily, native, 3, {}, true, root, {id=3})
+    vehicle.isServer = false
+    lock(vehicle, native, 3, {}, true, root, {id=3})
     assert(calls == 5 and links == 2)
     getParent, localToLocal, localRotationToLocal, link, setTranslation, setRotation = nil,nil,nil,nil,nil,nil
 end
+checkCargoJoints("adsDailyService", {x=0.425, y=1.34, z=-3.55}, 1.10)
+checkCargoJoints("adsSuperDutyWorkshop", {x=-0.518, y=1.38, z=0.338}, -0.98)
 
 do
     ADS_VehicleCatalog = {vehicles = {}}

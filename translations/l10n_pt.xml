@@ -428,6 +428,9 @@
         <text name="ads_ingame_menu_inv_sell_confirm" text="Vender %s à distância por %s?"/>
         <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Eliminar %s à distância por %s?"/>
         <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Eliminar %s à distância?"/>
+        <text name="ads_ingame_menu_inv_waste_confirm" text="Entregar os fluidos usados de «%s»? Os fluidos novos ficam nos bidões. Total: %s"/>
+        <text name="ads_ingame_menu_inv_waste_take_confirm" text="Entregar os fluidos usados de «%s» com o recipiente? Se for uma palete, será recolhida com todos os bidões, mesmo os vazios. Total de %s."/>
+        <text name="ads_ingame_menu_inv_quote_changed" text="O artigo ou o preço mudou. Verifica a nova oferta."/>
         <text name="ads_ingame_menu_inv_loc_hands" text="Nas mãos"/>
         <text name="ads_ingame_menu_inv_loc_hands_player" text="Nas mãos (%s)"/>
         <text name="ads_ingame_menu_inv_loc_toolbox" text="Caixa de ferramentas: %s"/>
@@ -504,9 +507,9 @@
         <text name="ads_cloggingSpeed_label" text="Sujidade do radiador e da entrada de ar"/>
         <text name="ads_cloggingSpeed_tooltip" text="Rapidez com que entopem com pó e palha. A 200%, duas vezes mais rápido; a 50%, metade. Não afeta os filtros."/>
         <text name="ads_lubrication_point_seed_chain" text="Corrente de acionamento do doseador"/>
-        <text name="ads_hint_lubricate_seed_chain" text="Lubrificar corrente de acionamento do doseador"/>
-        <text name="ads_grease_activity_seed_chain" text="A lubrificar corrente de acionamento do doseador"/>
-        <text name="ads_inspection_tip_implementChainLubrication_info" text="Usa a pistola de lubrificação para lubrificar a corrente de acionamento do doseador. A velocidade de trabalho e a chuva aumentam o consumo de massa.&#10;Para esta corrente, recomenda-se [g=PREMIUM]massa para rolamentos[/g]. Com o acionamento em funcionamento, a [g=LIZARD]massa universal[/g] consome-se mais depressa e a [g=ORIGINAL]massa para cargas elevadas[/g] consome-se ainda mais depressa."/>
+        <text name="ads_hint_lubricate_seed_chain" text="Lubrificar a corrente do doseador"/>
+        <text name="ads_grease_activity_seed_chain" text="A lubrificar a corrente do doseador"/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="A corrente de acionamento do doseador consome mais óleo a maior velocidade de trabalho e à chuva."/>
         <text name="ads_lubricationDryingSpeed_label" text="Velocidade de consumo da massa lubrificante"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="A 200% a massa dura metade do tempo, a 50% o dobro. Aplica-se com o motor a trabalhar, em conjunto com a velocidade de desgaste dos consumíveis."/>
         <text name="ads_fieldInspectionDuration_label" text="Tempo de verificação de um ponto"/>
@@ -573,11 +576,11 @@
         <text name="ads_aiWorkerMinSpeed_label" text="Velocidade mínima do trabalhador"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="O trabalhador não abranda abaixo desta velocidade, mesmo com o motor em sobrecarga."/>
         <text name="ads_aiWorkerSelfService_label" text="O trabalhador cuida do veículo"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="Antes e durante o trabalho lubrifica os pontos, aperta as fixações das alfaias e sopra o filtro e o radiador. Só pagas a massa lubrificante; nos veículos de contrato é grátis."/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Antes e durante o trabalho, o trabalhador lubrifica as articulações e as correntes, aperta as fixações das alfaias e sopra o filtro de ar e o radiador. Só pagas pela massa lubrificante e pelo óleo para correntes usados. Nos veículos de contrato é grátis."/>
         <text name="ads_aiWorkerRefusal_label" text="Recusar veículos descuidados"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="O trabalhador não começa ou interrompe o trabalho se os fluidos, os filtros, a lubrificação ou as fixações estiverem em mau estado ou se faltar dinheiro para a massa. Não se aplica a veículos de contrato."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="O trabalhador não inicia ou interrompe o trabalho se os fluidos, os filtros ou as fixações estiverem em mau estado, se a lubrificação for insuficiente ou se faltar dinheiro para massa lubrificante ou óleo para correntes. Não se aplica a veículos de contrato."/>
         <text name="ads_aiWorker_refusal_message" text="%s: o veículo está em mau estado, o trabalhador não assume a responsabilidade. Faça a manutenção do veículo."/>
-        <text name="ads_aiWorker_no_money_notification" text="%s: dinheiro insuficiente para lubrificar o veículo."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: dinheiro insuficiente para massa lubrificante ou óleo para correntes."/>
         <text name="ads_debugMode_label" text="Modo de depuração"/>
         <text name="ads_debugMode_tooltip" text="Mostra um painel com dados internos do veículo e escreve um registo detalhado. Serve para procurar erros, não o ligues no jogo normal."/>
         <text name="ads_warningMessages_label" text="Avisos no ecrã"/>
@@ -598,12 +601,25 @@
         <text name="ads_consumablesWear_tooltip" text="Rapidez com que se degradam óleos, outros fluidos, filtros e massa lubrificante. A 200%, duas vezes mais rápido; a 50%, metade. O intervalo de manutenção dos veículos novos ajusta-se sozinho; para os que já tens, usa o botão abaixo."/>
         <text name="ads_vehicleLifespan_tooltip" text="Quantas horas de motor dura uma peça típica com uso cuidadoso. Quanto menor o número, mais depressa se desgastam todos os veículos. Predefinição: 100 h."/>
         <text name="ads_passiveWear_tooltip" text="As peças envelhecem lentamente enquanto o veículo está ao ar livre. Debaixo de telhado este desgaste não existe."/>
-        <text name="ads_systemStressRate_tooltip" text="Quanto a sobrecarga, o sobreaquecimento e a patinagem aproximam as peças da avaria. A 200% o dano duplica, a 50% cai para metade. Não afeta avarias já ocorridas."/>
+        <text name="ads_systemStressRate_tooltip" text="Até que ponto a sobrecarga, o sobreaquecimento e a patinagem das rodas provocam avarias e agravam as existentes. A 200% o efeito duplica e a 50% reduz-se para metade."/>
         <text name="ads_batteryCapacity_tooltip" text="Capacidade útil para um veículo médio; os pequenos e os grandes têm proporcionalmente menos ou mais. Quanto menor o valor, mais depressa a bateria se esgota. 150 Ah é realista, mas então quase não se nota a descarga. Predefinição: 45 Ah."/>
         <text name="ads_alternatorMaxOutput_label" text="Potência do alternador"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Corrente máxima do alternador para um veículo médio; nos outros é proporcional à bateria. Quanto maior, mais rápido carrega e mais fácil é alimentar as luzes e o aquecimento. Predefinição: 100 A."/>
         <text name="ads_storageDischarge_label" text="Descarga da bateria com o veículo parado"/>
         <text name="ads_storageDischarge_tooltip" text="Rapidez com que a bateria se esgota sozinha enquanto o veículo está parado. A 200%, duas vezes mais rápido. A 0%, só as luzes e outros consumidores ligados a descarregam."/>
+        <text name="ads_electricityEnabled_label" text="Custo da eletricidade"/>
+        <text name="ads_electricityEnabled_tooltip" text="No início do mês, é cobrada automaticamente a eletricidade da rede consumida enquanto esta opção estava ativa. O consumo em kWh é sempre registado."/>
+        <text name="ads_inv_electricity_reading" text="%s kW · Este mês %s kWh · %s"/>
+        <text name="ads_inv_electricity_due" text="A pagar ≈ %s"/>
+        <text name="ads_inv_electricity_no_charge" text="Cobrança desativada"/>
+        <text name="finance_adsElectricityCosts" text="Despesas com eletricidade"/>
+        <text name="ads_electricityExpense" text="Despesas com eletricidade"/>
+        <text name="ads_electricityDualRate_label" text="Tarifas diurna e noturna"/>
+        <text name="ads_electricityDualRate_tooltip" text="Aplica preços diferentes de dia e de noite. Com a tarifa única, o preço diurno aplica-se a qualquer hora."/>
+        <text name="ads_electricityDayPrice_label" text="Tarifa diurna (por kWh)"/>
+        <text name="ads_electricityDayPrice_tooltip" text="Preço na moeda do jogo por kWh das 07:00 às 21:00. Com a tarifa única, este preço aplica-se a qualquer hora."/>
+        <text name="ads_electricityNightPrice_label" text="Tarifa noturna (por kWh)"/>
+        <text name="ads_electricityNightPrice_tooltip" text="Preço na moeda do jogo por kWh das 21:00 às 07:00. Com a tarifa única, o preço diurno aplica-se a qualquer hora."/>
         <text name="ads_equipmentPower_label" text="Os equipamentos precisam de tomada"/>
         <text name="ads_equipmentPower_tooltip" text="O compressor, o dispensador de fluidos, o carro de drenagem e os termoventiladores portáteis só funcionam ligados a uma tomada, e o carregador móvel descarrega-se. Se desativado, tudo funciona sem ligação."/>
         <text name="ads_mobileChargerBattery_label" text="Capacidade do carregador móvel"/>
@@ -1342,7 +1358,7 @@
         <text name="ads_ws_tip_component_plowShares_no_passive" text="A alfaia estacionada não se desgasta sem utilização, mesmo ao ar livre."/>
         <text name="ads_ws_tip_component_plowShares_factors" text="arrastar as relhas baixas no asfalto, trabalhar solo gelado ou húmido, virar bruscamente com a charrua enterrada, ultrapassar a velocidade de trabalho, bater em pedras, baixar a charrua de repente em andamento e deixar parafusos soltos aceleram o desgaste e aumentam o esforço."/>
         <text name="ads_ws_tip_component_plowShares_wear" text="o desgaste acentuado aumenta a resistência à tração e reduz a velocidade máxima de trabalho."/>
-        <text name="ads_ws_tip_component_plowShares_failure" text="a resistência à tração continua a subir, a velocidade de trabalho baixa e a charrua desvia-se, deixando faixas e troços por lavrar. Retirar as relhas impede o trabalho do solo e faz parar os trabalhadores contratados."/>
+        <text name="ads_ws_tip_component_plowShares_failure" text="a resistência à tração continua a subir, a velocidade de trabalho baixa e a charrua desvia-se, deixando faixas e troços por lavrar. Se as relhas avariarem por completo ou forem retiradas, a charrua deixa de trabalhar o solo e o ajudante para."/>
         <text name="ads_ws_tip_component_plowShares_service" text="levanta a charrua antes de sair para a estrada, baixa-a suavemente nas cabeceiras e evita curvas apertadas com as relhas enterradas. A inspeção revela relhas gastas ou com falhas. Admite reparação e reparação rápida no campo com soldadura, bem como substituição sem equipamento pesado de oficina."/>
         <text name="ads_ws_tip_component_subsoilerShanks_purpose" text="Rompem camadas profundas de subsolo compactado para melhorar a drenagem e o crescimento das raízes."/>
         <text name="ads_ws_tip_component_subsoilerShanks_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência. A vida útil efetiva depende da fiabilidade da alfaia, da qualidade da peça e das condições de trabalho."/>
@@ -1351,7 +1367,7 @@
         <text name="ads_ws_tip_component_subsoilerShanks_no_passive" text="A alfaia estacionada não se desgasta sem utilização, mesmo ao ar livre."/>
         <text name="ads_ws_tip_component_subsoilerShanks_factors" text="o arrasto sobre superfícies duras, o solo gelado ou demasiado húmido, as curvas fechadas em profundidade, o excesso de velocidade de trabalho, os impactos fortes com pedras, a descida brusca em andamento e os parafusos soltos aceleram o desgaste e aumentam o esforço."/>
         <text name="ads_ws_tip_component_subsoilerShanks_wear" text="o desgaste acentuado exige muito mais tração do trator e reduz a velocidade máxima de trabalho."/>
-        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="o esforço de tração aumenta bruscamente, a alfaia puxa para um lado, a velocidade de trabalho baixa e ficam faixas por tratar ou falhas causadas pelos ressaltos. Retirar os dentes impede o trabalho do solo e faz parar os trabalhadores contratados."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="o esforço de tração aumenta bruscamente, a alfaia puxa para um lado, a velocidade de trabalho baixa e ficam faixas por tratar ou falhas causadas pelos ressaltos. Se os dentes avariarem por completo ou forem retirados, o trabalho do solo é interrompido e o ajudante para."/>
         <text name="ads_ws_tip_component_subsoilerShanks_service" text="evita curvas com a alfaia enterrada, o solo gelado e as descidas bruscas nas cabeceiras. Levanta a alfaia na estrada. A inspeção revela dentes dobrados ou parafusos de segurança partidos. Admite reparação no campo e reparação rápida com soldadura, bem como substituição sem grua."/>
         <text name="ads_ws_tip_component_cultivatorTines_purpose" text="Soltam a camada superficial, quebram torrões e cortam infestantes em toda a largura de trabalho."/>
         <text name="ads_ws_tip_component_cultivatorTines_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência. A vida útil efetiva depende da fiabilidade da alfaia, da qualidade da peça e das condições de trabalho."/>
@@ -1360,7 +1376,7 @@
         <text name="ads_ws_tip_component_cultivatorTines_no_passive" text="A alfaia estacionada não se desgasta sem utilização, mesmo ao ar livre."/>
         <text name="ads_ws_tip_component_cultivatorTines_factors" text="o arrasto em superfícies duras, o excesso de velocidade no campo, os giros bruscos com os dentes enterrados, o solo gelado ou húmido, os impactos com pedras, a descida brusca nas cabeceiras e os parafusos soltos aceleram o desgaste e aumentam o esforço."/>
         <text name="ads_ws_tip_component_cultivatorTines_wear" text="o desgaste acentuado aumenta a força de tração necessária e reduz a velocidade máxima de cultivo."/>
-        <text name="ads_ws_tip_component_cultivatorTines_failure" text="a resistência à tração sobe, o cultivador puxa para um lado, a velocidade de trabalho baixa e ficam faixas ou troços por tratar. Retirar os dentes impede o cultivo e faz parar os trabalhadores contratados."/>
+        <text name="ads_ws_tip_component_cultivatorTines_failure" text="a resistência à tração sobe, o cultivador puxa para um lado, a velocidade de trabalho baixa e ficam faixas ou troços por tratar. Se os dentes avariarem por completo ou forem retirados, o trabalho do solo é interrompido e o ajudante para."/>
         <text name="ads_ws_tip_component_cultivatorTines_service" text="levanta a alfaia antes de sair para a estrada, respeita a velocidade de trabalho e evita curvas apertadas com a alfaia baixa. A inspeção pode mostrar bicos desalinhados ou dentes flexíveis dobrados. Admite reparação no campo com soldadura, reparação rápida e substituição sem grua de oficina."/>
         <text name="ads_ws_tip_component_harrowDiscs_purpose" text="Cortam os resíduos da cultura e misturam rapidamente a camada superficial do solo com discos côncavos inclinados."/>
         <text name="ads_ws_tip_component_harrowDiscs_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência. A vida útil efetiva depende da fiabilidade da alfaia, da qualidade da peça e das condições de trabalho."/>
@@ -1369,7 +1385,7 @@
         <text name="ads_ws_tip_component_harrowDiscs_no_passive" text="A alfaia estacionada não se desgasta sem utilização, mesmo ao ar livre."/>
         <text name="ads_ws_tip_component_harrowDiscs_factors" text="o arrasto na estrada, as curvas fechadas com os discos enterrados, o trabalho em solo gelado ou húmido, o excesso de velocidade, os impactos com pedras, a descida brusca nas cabeceiras e os parafusos soltos aceleram o desgaste e aumentam o esforço."/>
         <text name="ads_ws_tip_component_harrowDiscs_wear" text="o desgaste acentuado aumenta a força de tração necessária e reduz a velocidade de trabalho admissível."/>
-        <text name="ads_ws_tip_component_harrowDiscs_failure" text="a força de tração necessária aumenta, a grade puxa para um lado, baixa a velocidade de trabalho e aparecem faixas ou troços por trabalhar. Sem os discos montados, não se pode trabalhar o solo e os trabalhadores contratados param."/>
+        <text name="ads_ws_tip_component_harrowDiscs_failure" text="a força de tração necessária aumenta, a grade puxa para um lado, baixa a velocidade de trabalho e aparecem faixas ou troços por trabalhar. Se os discos avariarem por completo ou forem retirados, o trabalho do solo é interrompido e o ajudante para."/>
         <text name="ads_ws_tip_component_harrowDiscs_service" text="levanta sempre a grade em superfícies duras, evita terreno pedregoso ou gelado e descreve curvas largas com a grade baixa. A inspeção deteta discos com falhas ou danificados. A reparação no campo e a rápida requerem soldadura. Substituir os discos exige uma grua ligeira."/>
         <text name="ads_ws_tip_component_rollerDrums_purpose" text="Firmam a cama de sementeira, pressionam as pedras contra o solo e desfazem torrões superficiais em cada passagem."/>
         <text name="ads_ws_tip_component_rollerDrums_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência. A vida útil efetiva depende da fiabilidade da alfaia, da qualidade da peça e das condições de trabalho."/>
@@ -1378,7 +1394,7 @@
         <text name="ads_ws_tip_component_rollerDrums_no_passive" text="A alfaia estacionada não se desgasta sem utilização, mesmo ao ar livre."/>
         <text name="ads_ws_tip_component_rollerDrums_factors" text="o arrasto sobre superfícies duras, o trabalho em solo gelado, as curvas fechadas com o rolo baixo, o excesso de velocidade no campo, os impactos com pedras, a vibração na estrada, a descida brusca nas cabeceiras e os parafusos soltos aceleram o desgaste e aumentam o esforço."/>
         <text name="ads_ws_tip_component_rollerDrums_wear" text="o desgaste acentuado aumenta a resistência ao rolamento e reduz a velocidade máxima de trabalho."/>
-        <text name="ads_ws_tip_component_rollerDrums_failure" text="a resistência à tração aumenta, a velocidade de trabalho baixa ainda mais e aparecem faixas por rolar ou falhas causadas por ressaltos. Sem os tambores montados, não é possível rolar o terreno e os trabalhadores contratados param."/>
+        <text name="ads_ws_tip_component_rollerDrums_failure" text="a resistência à tração aumenta, a velocidade de trabalho baixa ainda mais e aparecem faixas por rolar ou falhas causadas por ressaltos. Se os tambores avariarem por completo ou forem retirados, o trabalho do rolo é interrompido e o ajudante para."/>
         <text name="ads_ws_tip_component_rollerDrums_service" text="dobra e levanta antes de circular em estradas pavimentadas, abranda em terreno irregular ou pedregoso e evita curvas apertadas com os anéis no solo. A inspeção revela tambores amolgados ou anéis fissurados. A reparação no campo e a rápida requerem soldadura. A substituição exige uma grua ligeira."/>
         <text name="ads_ws_tip_component_implementToolBearings_purpose" text="Suportam os cubos rotativos dos discos e os eixos dos rolos sob cargas radiais e axiais elevadas."/>
         <text name="ads_ws_tip_component_implementToolBearings_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência. A vida útil efetiva depende da fiabilidade da alfaia, da qualidade da peça e das condições de trabalho."/>
@@ -1387,7 +1403,7 @@
         <text name="ads_ws_tip_component_implementToolBearings_no_passive" text="A alfaia estacionada não se desgasta sem utilização, mesmo ao ar livre."/>
         <text name="ads_ws_tip_component_implementToolBearings_factors" text="a falta de massa para rolamentos ou o uso de massa inadequada, as curvas fechadas no solo, o arrasto em superfícies duras, o excesso de velocidade, os impactos com pedras, os impactos na entrada no solo, a vibração na estrada e os parafusos soltos aceleram o desgaste e aumentam o esforço."/>
         <text name="ads_ws_tip_component_implementToolBearings_wear" text="o desgaste acentuado aumenta a resistência ao rolamento e reduz a velocidade de trabalho admissível."/>
-        <text name="ads_ws_tip_component_implementToolBearings_failure" text="a resistência dos rolamentos sobe bruscamente, a velocidade de trabalho pode cair para metade e aparecem falhas ou faixas por tratar. Desmontar os rolamentos impede o trabalho do solo e faz parar os trabalhadores contratados."/>
+        <text name="ads_ws_tip_component_implementToolBearings_failure" text="a resistência dos rolamentos sobe bruscamente, a velocidade de trabalho pode cair para metade e aparecem falhas ou faixas por tratar. Se os rolamentos avariarem por completo ou forem retirados, o trabalho afetado é interrompido e o ajudante para."/>
         <text name="ads_ws_tip_component_implementToolBearings_service" text="lubrifica regularmente os pontos dos rolamentos com massa para rolamentos e levanta a alfaia na estrada e nas curvas. A reparação e a substituição exigem equipamento de maquinação numa oficina. A reparação rápida não está disponível."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_purpose" text="Acionam a dobragem da alfaia, a reversão da charrua e o ajuste hidráulico da profundidade de trabalho."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência. A vida útil efetiva depende da fiabilidade da alfaia, da qualidade da peça e das condições de trabalho."/>
@@ -2196,14 +2212,50 @@
         <text name="ads_service_point_unavailable" text="Este ponto de manutenção já não está disponível."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
-        <text name="ads_tutorial_welcome_subtitle" text="Reforma completa dos sistemas de desgaste e manutenção de veículos"/>
-        <text name="ads_tutorial_welcome_disable_button" text="Desativar dicas"/>
-        <text name="ads_tutorial_welcome_enable_button" text="Ativar dicas"/>
-        <text name="ads_tutorial_welcome_message" text="Bem-vindo ao ADS! Este mod muda por completo o sistema de avarias do jogo e traz o seu próprio sistema de manutenção, falhas e outras mecânicas interessantes.&#10;&#10;O mod é bastante complexo, por isso recomendamos não desativar as dicas. Pode fazê-lo nas definições (ou repô-las e voltar a vê-las).&#10;&#10;Se encontrar erros ou tiver sugestões, escreva no GitHub do projeto (https://github.com/id577/FS25_AdvancedDamageSystem). Boas jogadas!"/>
+        <text name="ads_welcome_title" text="Boas-vindas ao ADS!"/>
+        <text name="ads_welcome_intro" text="Cada peça tem uma vida útil. Trabalhar com cuidado abranda o desgaste. Cuide das suas máquinas ou entregue a manutenção a uma oficina."/>
+        <text name="ads_welcome_guide" text="Primeiros passos"/>
+        <text name="ads_welcome_wear_title" text="Ritmo de desgaste"/>
+        <text name="ads_welcome_manual" text="Ajustar manualmente"/>
+        <text name="ads_welcome_manual_title" text="Definições personalizadas"/>
+        <text name="ads_welcome_presets" text="Predefinições"/>
+        <text name="ads_welcome_current_title" text="Definições atuais"/>
+        <text name="ads_welcome_slow" text="Lento"/>
+        <text name="ads_welcome_standard" text="Normal"/>
+        <text name="ads_welcome_fast" text="Rápido"/>
+        <text name="ads_welcome_service" text="Revisão a cada %s"/>
+        <text name="ads_welcome_lifespan" text="Vida útil aprox. %s"/>
+        <text name="ads_welcome_breakdowns" text="Frequência de avarias"/>
+        <text name="ads_welcome_stress_detail" text="Ritmo de acumulação de esforço nas peças"/>
+        <text name="ads_welcome_frequency_minimal" text="Quase nunca"/>
+        <text name="ads_welcome_frequency_rare" text="Raramente"/>
+        <text name="ads_welcome_frequency_normal" text="Normal"/>
+        <text name="ads_welcome_frequency_frequent" text="Muito frequente"/>
+        <text name="ads_welcome_frequency_custom" text="Personalizada"/>
+        <text name="ads_welcome_real_hours" text="Horas reais de trabalho, seja qual for a escala de tempo do jogo."/>
+        <text name="ads_welcome_initialize" text="Ao arrancar, o ADS tem em conta as horas de funcionamento das máquinas. O desgaste acumulado mantém-se se mudar as definições mais tarde."/>
+        <text name="ads_welcome_lifespan_detail" text="Para uma peça típica utilizada com cuidado"/>
+        <text name="ads_welcome_consumables" text="Desgaste dos consumíveis"/>
+        <text name="ads_welcome_service_detail" text="Intervalo base de revisão — %s"/>
+        <text name="ads_welcome_tips" text="Dicas durante o jogo"/>
+        <text name="ads_welcome_autostart" text="Desativar o arranque automático do motor?"/>
+        <text name="ads_welcome_autostart_detail" text="O ADS simula o motor de arranque. Recomendamos que ligues o motor manualmente."/>
+        <text name="ads_welcome_back" text="Voltar às definições"/>
+        <text name="ads_welcome_start" text="Começar a jogar"/>
+        <text name="ads_welcome_guide_inspect_title" text="Inspecione a máquina antes de trabalhar"/>
+        <text name="ads_welcome_guide_inspect_text" text="Desligue o motor e saia da cabina. De mãos vazias, olhe para a máquina e mantenha %s premido."/>
+        <text name="ads_welcome_guide_load_title" text="Vigie a carga e a temperatura"/>
+        <text name="ads_welcome_guide_load_text" text="A sobrecarga acelera o desgaste. Se o motor sobreaquecer, reduza a carga e verifique se o radiador está obstruído."/>
+        <text name="ads_welcome_guide_oil_title" text="Mude o óleo e os filtros"/>
+        <text name="ads_welcome_guide_oil_text" text="Com estas definições, mude o óleo do motor aproximadamente a cada %s de funcionamento. O contador avisa da revisão, mas não verifica o óleo."/>
+        <text name="ads_welcome_guide_field_title" text="Experimente fazer a manutenção"/>
+        <text name="ads_welcome_guide_field_text" text="Compra consumíveis e ferramentas na loja. Se os marcadores de enchimento e lubrificação estiverem ocultos, prime %s junto à máquina."/>
+        <text name="ads_welcome_guide_workshop_title" text="Peça manutenção ou reparação"/>
+        <text name="ads_welcome_guide_workshop_text" text="Na oficina do concessionário, escolha «Reparar» para pedir manutenção. Em caso de avaria, escolha «Inspeção» e depois repare ou substitua a peça."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiador e entradas de ar obstruídos"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="O radiador e as admissões de ar do seu veículo parecem estar muito obstruídos.&#10;&#10;Um radiador sujo não dissipa o calor eficientemente e admissões obstruídas restringem o fluxo de ar para o motor. Isso reduz a potência e aumenta o consumo de combustível.&#10;&#10;Pode limpá-los com uma pistola de sopro (de um compressor, kit de ar a bordo ou estação de serviço móvel) ou com uma ventoinha reversível, se instalada.&#10;&#10;Pode verificar o estado do radiador e das admissões através da inspeção: mantenha a tecla R premida enquanto olha para o veículo."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="O radiador ou as entradas de ar parecem estar obstruídos. Um radiador obstruído retém calor. Entradas de ar tapadas podem reduzir a potência e aumentar o consumo. Olhe para a máquina e mantenha R premido para inspecionar. Limpe com uma pistola de sopro (compressor, ar a bordo ou estação de serviço) ou com a ventoinha reversível, se instalada."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrificação necessária em breve"/>
         <text name="ads_tutorial_needs_lubrication_message" text="O seu %s vai precisar de lubrificação em breve.&#10;&#10;No ADS, o nível de lubrificação de vários componentes diminui ao longo do tempo, sobretudo quando o componente em questão é muito usado e com tempo chuvoso.&#10;&#10;Compre uma Pistola de graxa na loja e lubrifique a sua máquina regularmente.&#10;&#10;Pode verificar o nível de lubrificação através da inspeção: mantenha premida a tecla R enquanto olha para o veículo, ou inicie a inspeção manual no menu radial do veículo."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubrificação urgente necessária"/>
@@ -2217,17 +2269,17 @@
         <text name="ads_tutorial_service_interval_title" text="Intervalo de manutenção"/>
         <text name="ads_tutorial_service_interval_message" text="Sabia que pode definir um intervalo de manutenção personalizado em «Veículo» no menu radial? É um contador de horas de funcionamento: quando expira, o painel lembra que o veículo precisa de serviço.&#10;&#10;O intervalo costuma ser ajustado à mudança do óleo do motor. Com as suas definições atuais, o intervalo recomendado é de cerca de %s horas de funcionamento.&#10;&#10;Importante: o contador não verifica o estado do óleo nem dos outros consumíveis. Inspecione-os em separado e antecipe o serviço quando necessário."/>
         <text name="ads_tutorial_self_service_title" text="Automanutenção"/>
-        <text name="ads_tutorial_self_service_message" text="A propósito: no ADS pode manter algumas partes do veículo por conta própria: substituir os consumíveis elegíveis, completar fluidos e lubrificar componentes. Fica mais barato do que ir à oficina, mas ocupa o seu tempo. Os materiais, peças e ferramentas necessários encontram-se na loja.&#10;&#10;Com a chave de roquete na mão, olhe para um ponto de manutenção e prima o botão principal da ferramenta para desapertar o bujão. Com uma bateria ou um filtro de ar bem seguro nas mãos, aponte para o respetivo ponto no veículo e prima o botão principal para o substituir. Continue a olhar para o ponto até o anel de progresso terminar; a peça retirada volta para as suas mãos.&#10;&#10;Para retirar uma peça sem a substituir, escolha Remover filtro de ar e bateria no menu radial do veículo com as mãos vazias e clique no ponto de remoção correspondente.&#10;&#10;Para atestar, aponte o bidão ou a pistola do distribuidor de óleo para o bocal destacado e mantenha premido o botão principal da ferramenta. Na inspeção manual, use o ponto de inspeção para verificar o nível e a qualidade do fluido.&#10;&#10;Escolha Mangueiras de drenagem no menu radial do veículo e pegue na mangueira do fluido. Aponte-a para um tambor de resíduos, o carrinho de 65 l ou o recipiente de 18 l. O botão principal abre e fecha a mangueira. Use o roquete nos fluidos com bujão de drenagem. Guarde a mangueira com R ou clicando no ponto onde a pegou."/>
+        <text name="ads_tutorial_self_service_message" text="Com as ferramentas certas, pode trocar o filtro de ar ou a bateria, lubrificar peças e repor fluidos por conta própria. Compre ferramentas e materiais na loja. Para acrescentar óleo, desligue o motor, aponte o bidão para o bocal assinalado e mantenha o botão «Verter» premido."/>
         <text name="ads_tutorial_grease_selection_title" text="Qual graxa escolher?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Sabia que cada graxa do ADS tem a sua finalidade?&#10;&#10;Universal — serve para tudo, prática para trabalhos variados.&#10;Alta carga (MoS2) — para cargas e ambientes húmidos: fusos de direção, eixo dianteiro, braços do carregador, engates e articulações de dobragem/reversão de alfaias. Menos indicada para uso a alta velocidade.&#10;Rolamentos — para peças em rotação rápida: conjuntos de trabalho das ceifeiras, juntas do cardan da TDF e rolamentos de discos ou rolos de alfaias. Menos indicada para cargas de impacto.&#10;&#10;Uma graxa inadequada consome-se mais depressa que a universal. Para a substituir, continue a bombear no ponto já cheio: a graxa nova empurrará a velha."/>
+        <text name="ads_tutorial_grease_selection_message" text="Sabia que a graxa universal serve para todos os pontos? Use MoS2 para cargas altas e humidade (engates, eixos), a baixa velocidade. Use graxa para rolamentos em peças rápidas (juntas da TDF, rolamentos) com poucos impactos. A graxa inadequada esgota-se antes da universal. Para a substituir, continue a bombear graxa nova no ponto cheio."/>
         <text name="ads_tutorial_part_tiers_title" text="Em que diferem as peças sobresselentes?"/>
-        <text name="ads_tutorial_part_tiers_message" text="A propósito, nem sempre são necessárias peças caras — escolha-as de acordo com as tarefas do veículo.&#10;Usado — a opção mais barata, mas a compra é uma lotaria: os defeitos ocultos são mais prováveis e a resistência às cargas é menor.&#10;Adaptável — mais barato do que o Original, desgasta-se um pouco mais depressa e é bastante mais sensível às cargas.&#10;Original — uma escolha equilibrada.&#10;Superior — mais caro, mas desgasta-se mais devagar, suporta melhor as cargas e tem menor probabilidade de defeitos.&#10;&#10;Em trabalhos leves, pode não compensar pagar mais por peças Superiores; sob cargas elevadas, as suas vantagens tornam-se mais evidentes."/>
+        <text name="ads_tutorial_part_tiers_message" text="Para certos trabalhos, chegam as peças mais baratas. Usado custa menos, pode esconder defeitos e tolera mal cargas altas. Adaptável custa menos que Original, desgasta-se um pouco mais depressa e é mais sensível à carga. Original é equilibrado. Superior custa mais, dura mais sob carga elevada e tem menos defeitos. Raramente compensa em trabalhos leves."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Que consumíveis escolher?"/>
         <text name="ads_tutorial_consumable_tiers_message" text="Sabia que os consumíveis caros nem sempre oferecem a melhor relação qualidade-preço? No ADS, a melhor escolha depende da intensidade de utilização do veículo. Por exemplo, os consumíveis Lizard são perfeitamente adequados para trabalhos leves — não é necessário pagar mais por Premium. Em utilização intensa, as vantagens dos consumíveis mais caros tornam-se mais evidentes. Escolha-os de acordo com as tarefas do veículo!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Desgaste dos consumíveis"/>
         <text name="ads_tutorial_consumables_wear_message" text="Sabia que as condições de trabalho afetam mais do que os componentes do veículo? Também afetam os consumíveis, cada um à sua maneira. Por exemplo, com carga elevada do motor e temperaturas altas, o óleo do motor queima mais depressa e perde qualidade mais depressa. Um motor gasto pode ainda aumentar o consumo de óleo.&#10;&#10;Verifique mais vezes o estado dos seus consumíveis na janela da inspeção antes do turno: olhe para o veículo e mantenha R premido."/>
         <text name="ads_tutorial_warranty_title" text="Garantia"/>
-        <text name="ads_tutorial_warranty_message" text="Sabia que os veículos novos do ADS têm uma garantia de %s meses de jogo ou %s horas de funcionamento, consoante o que ocorrer primeiro? Durante este período, as avarias cobertas pela garantia são reparadas gratuitamente na oficina do concessionário.&#10;&#10;Esforço significativo por falta de óleo ou massa lubrificante ou filtros obstruídos pode excluir a avaria relacionada da garantia e exigir reparação preventiva ou substituição ao preço normal do concessionário na devolução do leasing. Defeitos de fabrico têm prioridade. A manutenção correta pelo proprietário é válida. Uma reparação completa ou substituição inicia um novo período de avaliação; só a manutenção dos consumíveis não apaga o esforço anterior."/>
+        <text name="ads_tutorial_warranty_message" text="Conte com a garantia nos veículos novos. Dura %s meses de jogo ou %s h de serviço, consoante o que ocorrer primeiro. Avarias cobertas reparadas grátis no concessionário. Manutenção própria correta é válida. Esforço elevado (pouco óleo ou graxa, filtros obstruídos) pode excluir a avaria associada e custar a tarifa do concessionário na devolução do leasing. Defeitos de fabrico prioritários. A avaliação só recomeça após a reparação ou substituição da peça."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Fiabilidade e facilidade de manutenção"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="A propósito: no ADS contam a marca e a idade do veículo. Muitos modelos premium são mais fiáveis: os seus componentes desgastam-se mais devagar e avariam com menos frequência. Porém, a manutenção e a reparação custam frequentemente mais e demoram mais tempo.&#10;&#10;Máquinas mais simples, sobretudo os modelos antigos, costumam ser mais baratas e rápidas de manter. Os veículos com facilidade de manutenção especialmente elevada podem mesmo ser reparados em campo com uma oficina móvel."/>
         <text name="ads_tutorial_hot_weather_title" text="Tempo quente"/>
@@ -2294,7 +2346,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Dois óleos numa máquina"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s tem hidráulica de trabalho separada com depósito próprio. A transmissão usa óleo UTTO e a hidráulica, óleo hidráulico (HVLP 46). Verifique e faça a manutenção separadamente: cada óleo tem o seu nível, qualidade e filtro. Coloque HVLP só na hidráulica e UTTO só na transmissão.&#10;&#10;Mantenha R premido a olhar para o veículo para abrir a inspeção pré-operação."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Sobreaquecimento do óleo hidráulico"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="O óleo da hidráulica de trabalho está a aquecer demasiado. Causas habituais: trabalho prolongado contra a válvula de alívio (alavanca mantida, cilindro em fim de curso, elevação sobrecarregada), nível de óleo baixo, radiador sujo ou muito calor.&#10;&#10;Coloque as alavancas em neutro, não mantenha cilindros em fim de curso e deixe o óleo arrefecer: óleo quente fica mais fluido, perde proteção e acelera o desgaste da bomba e dos vedantes.&#10;&#10;Verifique o nível e o estado do óleo. Se o sobreaquecimento voltar com o radiador limpo e uma carga adequada, mande inspecionar a bomba e as válvulas."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="O óleo hidráulico parece estar a aquecer demais. Ponha as alavancas em neutro e deixe arrefecer o óleo. A quente perde viscosidade e desgasta mais depressa a bomba e os vedantes. Evite manter cilindros em fim de curso e sobrecarregar a elevação. Calor, pouco óleo ou radiador sujo podem causar sobreaquecimento. Verifique o nível e o estado do óleo. Se voltar com carga normal e radiador limpo, mande verificar a bomba e as válvulas."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Óleo hidráulico frio"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Está a usar a hidráulica com o óleo frio. O depósito hidráulico separado aquece sozinho e mais devagar do que o motor: óleo frio é espesso, a hidráulica responde devagar e a bomba sofre com cavitação.&#10;&#10;Deixe a hidráulica aquecer a rotação moderada, mova os implementos com suavidade nos primeiros minutos e evite elevações pesadas até o óleo atingir cerca de 30 °C. Um óleo de melhor classe mantém-se fluido mais tempo com geada."/>
         <text name="ads_tutorial_heavy_lift_message" text="Esta alfaia é demasiado pesada para o seu %s. A hidráulica trabalha no limite: a bomba, as válvulas e os cilindros desgastam-se mais depressa.&#10;&#10;A carga depende da construção da alfaia e do seu enchimento. Se tiver rodas próprias, elas suportam parte do peso. Uma tremonha cheia, pelo contrário, carrega mais o engate.&#10;&#10;Encha a tremonha só em parte ou use um trator com maior capacidade de elevação."/>
@@ -2313,9 +2365,9 @@
         <text name="ads_tutorial_wheel_slip_title" text="Patinagem das rodas"/>
         <text name="ads_tutorial_wheel_slip_message" text="Parece que as suas rodas estão a patinar bastante. Talvez até esteja atolado agora e sem muita paciência para conselhos, mas lembre-se disto: a patinagem das rodas é um dos fatores mais destrutivos para a transmissão e vai aproximar bastante a sua próxima visita à oficina."/>
         <text name="ads_tutorial_battery_low_title" text="Bateria fraca"/>
-        <text name="ads_tutorial_battery_low_message" text="A tensão no motor de arranque pode ser insuficiente para ligar o motor. Isto pode ser causado por um longo período parada, tempo frio, desgaste da bateria ou uma falha elétrica.&#10;&#10;Se o motor não pegar, faça uma chupeta a partir de outro veículo com os Cabos de ligação, use um Arrancador auxiliar ou substitua a bateria.&#10;&#10;Se a máquina ficar parada por muito tempo, desligue os terminais no menu radial para interromper o consumo de corrente do veículo. A bateria continuará a descarregar-se lentamente por si própria. Volte a ligar os terminais antes de arrancar."/>
+        <text name="ads_tutorial_battery_low_message" text="Pode faltar tensão ao motor de arranque. Frio, paragem prolongada, desgaste ou falha elétrica podem impedir o arranque. Use cabos de ligação a outro veículo, um arrancador auxiliar ou outra bateria. Antes de uma paragem longa, desligue os terminais no menu radial para cortar o consumo. A bateria continua a descarregar-se por si. Volte a ligá-los antes de arrancar."/>
         <text name="ads_tutorial_throttle_control_title" text="Controlo do acelerador"/>
-        <text name="ads_tutorial_throttle_control_message" text="Limite o curso do acelerador para reduzir a carga do motor ao acelerar.&#10;&#10;Por predefinição, mantenha Alt esquerdo premido e rode a roda do rato para ajustar o limite com o veículo parado ou em andamento.&#10;&#10;O limite aplica-se ao pedal e ao controlo de velocidade. É guardado por veículo e aparece junto à carga do motor.&#10;&#10;A 0% o acelerador fica bloqueado. Defina 100% para remover o limite.&#10;&#10;Na condução manual, mantenha Ctrl premido ao acelerar para obter temporariamente a aceleração máxima."/>
+        <text name="ads_tutorial_throttle_control_message" text="Quer reduzir a carga do motor? Por predefinição, mantenha Alt esquerdo premido e rode a roda do rato, mesmo em marcha, para limitar o pedal e o controlo de velocidade. O limite fica guardado por veículo e aparece junto à carga. A 0% o pedal bloqueia. A 100% fica livre. Em condução manual, mantenha Ctrl premido ao acelerar para usar todo o curso."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Curvas com alfaia descida"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Cuidado nas manobras! Virar bruscamente com uma alfaia enterrada provoca fortes cargas laterais no quadro, nos órgãos de trabalho e nos rolamentos — especialmente em lavoura funda ou ao virar contra o rego.&#10;&#10;Levante sempre a alfaia antes de virar na cabeceira e faça correções suaves a velocidade moderada durante o trabalho."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Descida brusca em velocidade"/>
@@ -2339,6 +2391,32 @@
         <text name="ads_grease_gun_name" text="Pistola de graxa"/>
         <text name="ads_grease_gun_store_name" text="ADS LG-400 Pistola de graxa"/>
         <text name="ads_grease_gun_function" text="Pistola de lubrificação de alavanca para lubrificar articulações, rolamentos e outros componentes das máquinas."/>
+        <text name="ads_unit_ml_short" text="ml"/>
+        <text name="ads_filltype_chain_oil" text="Óleo para correntes"/>
+        <text name="ads_chain_oil_bottle_name" text="Frasco de óleo para correntes, 500 ml"/>
+        <text name="ads_chain_oil_box5_name" text="Óleo para correntes, caixa de 5 × 500 ml"/>
+        <text name="ads_chain_oil_box10_name" text="Óleo para correntes, caixa de 10 × 500 ml"/>
+        <text name="ads_chain_oil_box_bottles" text="Frascos"/>
+        <text name="ads_lever_oiler_name" text="Almotolia de alavanca"/>
+        <text name="ads_lever_oiler_function" text="Almotolia de alavanca com depósito de 300 ml. Vendida vazia."/>
+        <text name="ads_chain_oil_function" text="Disponível em frascos de 500 ml à unidade ou em caixas de 5 ou 10 frascos. Os frascos são retirados um de cada vez."/>
+        <text name="ads_oiler_action" text="Lubrificar a corrente"/>
+        <text name="ads_oiler_refill" text="Encher a almotolia"/>
+        <text name="ads_oiler_refilling" text="A encher a almotolia"/>
+        <text name="ads_oiler_full" text="A almotolia está cheia"/>
+        <text name="ads_oiler_empty" text="A almotolia está vazia. Aponte para um frasco de óleo para correntes para a encher."/>
+        <text name="ads_oiler_reloaded" text="Almotolia cheia até %d ml"/>
+        <text name="ads_oiler_ready" text="A posicionar a almotolia"/>
+        <text name="ads_chain_oil_hand_service" text="Pegue na almotolia de alavanca, aponte para um frasco de óleo para correntes fora da caixa e encha a almotolia. Depois aponte para o ponto de serviço e mantenha premido o comando de lubrificação."/>
+        <text name="ads_chain_oil_service" text="Repõe o óleo da corrente. A lubrificação regular limita o desgaste da corrente e das peças que aciona."/>
+        <text name="ads_chain_oil_level" text="Mostra o óleo restante na corrente, segundo a última inspeção ou manutenção confirmada."/>
+        <text name="ads_chain_oil_state_lubricated" text="A corrente tem óleo suficiente."/>
+        <text name="ads_chain_oil_state_lubricant_low" text="A quantidade de óleo está a baixar. Lubrifique a corrente em breve."/>
+        <text name="ads_chain_oil_state_lubrication_required" text="Lubrifique a corrente antes de continuar a trabalhar. A falta de óleo acelera o desgaste."/>
+        <text name="ads_chain_oil_state_unknown" text="Inspecione a corrente para verificar quanto óleo resta."/>
+        <text name="ads_oiler_cancelled" text="Enchimento da almotolia cancelado"/>
+        <text name="ads_ws_stock_shortage_ungraded" text="%s — Necessário: %s · Disponível: %s · Em falta: %s"/>
+        <text name="ads_ws_tip_block_chain_oil" text="Esta corrente ainda tem óleo suficiente. Volte a lubrificá-la quando a quantidade de óleo baixar."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Cartucho de graxa 400 g"/>
         <text name="ads_grease_cartridge_function" text="Cartuchos para a pistola de lubrificação. A massa universal serve para todos os pontos de lubrificação, a de alta carga para articulações muito solicitadas e a de rolamentos para componentes de alta rotação."/>
@@ -2630,6 +2708,7 @@
         <text name="ads_disposal_add_all" text="Adicionar tudo"/>
         <text name="ads_disposal_confirm" text="Confirmar entrega"/>
         <text name="ads_disposal_clear" text="Esvaziar carrinho"/>
+        <text name="ads_disposal_take_pallet" text="Entrega da palete inteira"/>
         <text name="ads_disposal_quote_changed" text="Os itens ou preços mudaram. Reveja o carrinho; se um item estiver indisponível, reabra esta janela."/>
         <text name="ads_used_fluids_deliver_question" text="Selecione peças e fluidos para entregar ao concessionário."/>
         <text name="ads_disposal_pickup_loss" text="Perda com a recolha"/>
@@ -2791,6 +2870,16 @@
         <text name="ads_thermometer_mount" text="Montar o termómetro na parede"/>
         <text name="ads_thermometer_aim" text="Aponte para uma parede próxima"/>
         <text name="ads_thermometer_cancel" text="Cancelar a montagem"/>
+        <text name="ads_em100_name" text="ADS EM-100 Contador de eletricidade"/>
+        <text name="ads_em100_function" text="Monte o contador na parede para consultar o consumo de eletricidade da rede em toda a exploração. MENU muda de página. RESET volta à página principal sem apagar as leituras."/>
+        <text name="ads_em100_mount" text="Montar o contador na parede"/>
+        <text name="ads_em100_aim" text="Aponte para uma parede próxima"/>
+        <text name="ads_em100_cancel" text="Cancelar a montagem"/>
+        <text name="ads_em100_open" text="Abrir a porta do contador"/>
+        <text name="ads_em100_close" text="Fechar a porta do contador"/>
+        <text name="ads_em100_menu" text="Página seguinte"/>
+        <text name="ads_em100_reset" text="Voltar à página principal"/>
+        <text name="ads_em100_purpose" text="Mostra o consumo mensal e acumulado da exploração, o consumo diurno e noturno, a potência atual e o custo."/>
         <text name="ads_installation_box_permission" text="Precisas de permissão de construção para instalar este artigo."/>
         <text name="ads_installation_box_blocked" text="Não foi possível instalar. Verifica o local e o acesso à caixa."/>
         <text name="ads_thermometer_reset" text="Repor mínimo e máximo"/>
@@ -3172,6 +3261,8 @@
         <text name="ads_ws_error_ownNeedsStaffAndEquipment" text="É preciso um %s (nível %d) e um %s."/>
         <text name="ads_ws_error_ownPlanEmpty" text="O plano de melhoramentos está vazio."/>
         <text name="ads_ws_error_ownPlanInvalid" text="Este melhoramento não está disponível."/>
+        <text name="ads_ws_error_ownPlanChanged" text="O plano da oficina mudou. Verifica os níveis dos funcionários e os custos antes de voltares a confirmar."/>
+        <text name="ads_ws_error_ownPlanDependency" text="Cancela primeiro a tarefa que depende desta."/>
         <text name="ads_ws_error_ownPlanAlreadyHired" text="Esta profissão já está contratada ou em contratação."/>
         <text name="ads_ws_error_ownPlanNotHired" text="Ninguém desta profissão está contratado."/>
         <text name="ads_ws_error_ownPlanMaxLevel" text="O colaborador já tem o nível máximo."/>
@@ -3757,9 +3848,11 @@
         <text name="ads_pointEditor_restoreConfirm" text="Repor as posições predefinidas dos pontos de serviço de todos os veículos com esta configuração? As alterações por guardar no editor serão descartadas."/>
         <text name="ads_pointEditor_defaultsRestored" text="Posições predefinidas dos pontos de serviço repostas."/>
         <text name="ads_pointEditor_savePending" text="A aguardar pelo servidor…"/>
+        <text name="ads_pointEditor_saveTimeout" text="Servidor sem resposta. Alterações por confirmar."/>
         <text name="ads_pointEditor_saveUnavailable" text="O servidor não conseguiu editar a configuração deste veículo."/>
         <text name="ads_pointEditor_saveRejected" text="O servidor rejeitou um ponto ou as suas coordenadas."/>
         <text name="ads_pointEditor_saveStale" text="Estas posições mudaram. Volta a abrir o editor antes de guardar."/>
+        <text name="ads_pointEditor_missingAnchor" text="Falta a peça. Posição não aplicada."/>
         <text name="ads_fasteners_point_implement" text="Ligações aparafusadas"/>
         <text name="ads_service_point_tighten_fasteners" text="Apertar fixações"/>
         <text name="ads_fasteners_already_tight" text="As ligações aparafusadas já estão apertadas"/>
@@ -3802,13 +3895,13 @@
         <text name="ads_tutorial_drums_and_canisters_title" text="Tambores e bidões"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Comprar fluidos em tambores é prático para uma frota grande. Coloque a bomba manual LP-200 num tambor e encha bidões a partir dele. Um bidão já começado só aceita o mesmo fluido da mesma qualidade.&#10;&#10;Transporte um tambor cheio no carrinho DT-200. Um quase vazio, até 60 kg, pode ser levado nas mãos.&#10;&#10;Não deite fora os recipientes vazios: bidões e tambores aceitam qualquer fluido de serviço novo ou fluidos usados."/>
         <text name="ads_tutorial_tool_storage_title" text="Onde guardar as ferramentas"/>
-        <text name="ads_tutorial_tool_storage_message" text="Não é preciso levar ferramentas e materiais nas mãos. Cada máquina automotriz tem uma caixa com 4 a 8 lugares: aproxime-se do marcador com um objeto nas mãos para o guardar. Para o retirar, use o menu radial do veículo com as mãos vazias.&#10;&#10;A mala FS-620 é prática para levar para o campo.&#10;&#10;Para a oficina há o carrinho de serviço SC-341: 8 lugares para ferramentas na gaveta e mais 8 para materiais, incluindo caixas grandes de peças. Vazio pode ser levado nas mãos, carregado só pode ser empurrado. Feche primeiro a gaveta."/>
+        <text name="ads_tutorial_tool_storage_message" text="Já reparou na caixa de ferramentas das máquinas automotrizes? Tem 4 a 8 lugares. Leve o objeto ao marcador para o guardar. Retire-o no menu radial, com as mãos vazias. Leve a mala FS-620 para o campo. O carrinho SC-341 guarda 8 ferramentas e 8 materiais, incluindo caixas grandes de peças. Feche a gaveta antes de o mover. Transporte-o à mão vazio ou empurre-o carregado."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Oficina móvel"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="A IVECO Daily, a estação móvel SU-400 e o módulo amovível WB-600 para pick-ups substituem a oficina no campo. Pare junto a uma máquina e poderá repará-la e fazer a manutenção num raio de 20 m. Para retirar componentes pesados, abra a grua.&#10;&#10;A bordo há gasóleo, óleos e líquido de refrigeração com pistolas, ar comprimido, cabos de arranque, uma tomada e espaço para ferramentas e peças.&#10;&#10;Reponha os fluidos no menu da estação, no concessionário ou na sua oficina, ou a partir de tambores. O gasóleo abastece-se num posto normal. O concessionário esvazia os depósitos de fluidos usados."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Precisa de fazer uma reparação no campo? Estacione a IVECO Daily, a SU-400 ou o WB-600 até 20 m da máquina para reparação ou manutenção. Abra a grua para peças pesadas. A bordo há fluidos, ar comprimido, cabos de arranque, tomada e arrumação. Reponha óleos e líquido de refrigeração de tambores ou pelo menu da estação no concessionário ou na sua oficina. Abasteça gasóleo num posto. O concessionário esvazia os depósitos de resíduos."/>
         <text name="ads_tutorial_seeder_components_title" text="Componentes do semeador"/>
-        <text name="ads_tutorial_seeder_components_message" text="Num semeador desgastam-se os abre-sulcos, os elementos de sementeira, o doseador, o seu acionamento, o ventilador e a condução da semente. Os componentes dependem do modelo.&#10;&#10;O desgaste e as avarias aumentam o consumo de semente e deixam faixas por semear; uma avaria grave para a sementeira. Respeite a velocidade de trabalho, evite pedras e lubrifique a tempo os pontos de serviço, incluindo a corrente de acionamento, se existir."/>
+        <text name="ads_tutorial_seeder_components_message" text="Num semeador desgastam-se os abre-sulcos, os elementos de sementeira, o doseador, o seu acionamento, o ventilador e a condução da semente. Os componentes dependem do modelo.&#10;&#10;O desgaste e as avarias aumentam o consumo de semente e deixam faixas por semear; uma avaria grave para a sementeira. Se os abre-sulcos ou os elementos de sementeira avariarem por completo, o ajudante também para. Respeite a velocidade de trabalho, evite pedras e lubrifique a tempo os pontos de serviço, e use a almotolia de alavanca na corrente de acionamento, se existir."/>
         <text name="ads_tutorial_header_components_title" text="Componentes da plataforma"/>
-        <text name="ads_tutorial_header_components_message" text="Numa plataforma desgastam-se o acionamento, o sistema de corte e a alimentação. Primeiro baixa a velocidade de trabalho, depois surgem faixas por cortar e uma avaria total para a colheita.&#10;&#10;Não exceda a velocidade de trabalho, lubrifique a plataforma e aperte os parafusos. A cultura húmida aumenta a carga. Alguns modelos têm caixa de engrenagens ou depósito hidráulico próprios: verifique aí o nível e o estado do óleo."/>
+        <text name="ads_tutorial_header_components_message" text="Numa plataforma desgastam-se o acionamento, o sistema de corte e a alimentação. Primeiro baixa a velocidade de trabalho, depois surgem faixas por cortar e uma avaria total para a colheita.&#10;&#10;Não exceda a velocidade de trabalho, lubrifique os pontos de serviço e aperte os parafusos. Use a almotolia de alavanca nas correntes. A cultura húmida aumenta a carga. Alguns modelos têm caixa de engrenagens ou depósito hidráulico próprios: verifique aí o nível e o estado do óleo."/>
         <text name="ads_tutorial_low_fuel_diesel_can" text="Se o posto estiver longe, o bidão FC20 de 20 l ajuda. Pegue nele e deite o gasóleo diretamente no depósito. Também serve para abastecer o gerador a diesel.&#10;&#10;Não o deite fora quando ficar vazio: pouse-o junto a uma bomba no posto e volte a enchê-lo."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Conclua ou cancele a ordem da oficina antes de acoplar ou desacoplar o carregador frontal."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Conclua ou cancele a manutenção em curso antes de vender ou devolver este veículo."/>
@@ -4334,7 +4427,7 @@
         <text name="ads_test_lab_tool_deposits" text="Depósitos no motor"/>
         <text name="ads_test_lab_tool_joints" text="Massa das articulações da alfaia"/>
         <text name="ads_test_lab_tool_bearings" text="Massa dos rolamentos da alfaia"/>
-        <text name="ads_test_lab_tool_chain" text="Massa da corrente da alfaia"/>
+        <text name="ads_test_lab_tool_chain" text="Óleo da corrente da alfaia"/>
         <text name="ads_test_lab_tool_fasteners" text="Fixações da alfaia"/>
         <text name="ads_test_lab_tool_level" text="Nível"/>
         <text name="ads_test_lab_tool_clogging" text="Obstrução"/>
@@ -4530,8 +4623,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Órgãos de trabalho da plataforma"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Articulações da plataforma"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Correntes da plataforma"/>
-        <text name="ads_inspection_tip_headerDriveChain_info" text="A corrente de acionamento da plataforma consome graxa sempre que está em movimento, mesmo a trabalhar em vazio. A chuva aumenta o consumo.&#10;Use [g=PREMIUM]graxa para rolamentos[/g]."/>
-        <text name="ads_inspection_tip_headerFeedChain_info" text="A corrente de alimentação da plataforma consome menos graxa em vazio e mais à medida que aumenta o fluxo de material colhido. A chuva aumenta o consumo.&#10;Use [g=PREMIUM]graxa para rolamentos[/g]."/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="A corrente de acionamento da plataforma consome óleo sempre que está em movimento, mesmo em vazio. A chuva aumenta o consumo."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="A corrente de alimentação da plataforma consome menos óleo em vazio e mais à medida que aumenta o fluxo de material colhido. A chuva aumenta o consumo."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Óleo hidráulico da plataforma (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Atestar com UTTO o depósito hidráulico de %s"/>
         <text name="ads_canister_gear_oil" text="Bidão de óleo para engrenagens (10 L)"/>
@@ -4570,8 +4663,8 @@
         <text name="ads_hint_lubricate_header_work" text="Lubrificar órgãos de trabalho da plataforma"/>
         <text name="ads_grease_activity_header_work" text="A lubrificar órgãos de trabalho da plataforma"/>
         <text name="ads_lubrication_point_header_chains" text="Correntes da plataforma"/>
-        <text name="ads_hint_lubricate_header_chains" text="Lubrificar correntes da plataforma"/>
-        <text name="ads_grease_activity_header_chains" text="A lubrificar correntes da plataforma"/>
+        <text name="ads_hint_lubricate_header_chains" text="Lubrificar as correntes da plataforma"/>
+        <text name="ads_grease_activity_header_chains" text="A lubrificar as correntes da plataforma"/>
         <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard: óleo económico que perde qualidade mais cedo.&#10;Original: óleo padrão para a colheita habitual.&#10;Premium: mantém a qualidade durante mais tempo no trabalho prolongado."/>
         <text name="ads_lab_description_header_work_failure" text="Deixa faixas por cortar ou troços por recolher. As serras e os apanhadores continuam a falhar intermitentemente até encravarem."/>
         <text name="ads_lab_description_header_stop" text="Para o corte e a recolha. Pode-se continuar a circular e a descarregar."/>

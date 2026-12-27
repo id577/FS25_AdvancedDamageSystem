@@ -15,7 +15,7 @@ function worldToLocal(node, x, y, z) return x - node.x, y - node.y, z - node.z e
 local procedure = {type = M.PROCEDURE_TYPES.REPLACE_COMPONENT, targetId = "radiator",
     partType = AdvancedDamageSystem.PART_TYPES.OEM, duration = 1000, remainingTime = 1000}
 local function box(id, resource, stress, isUsed, tier)
-    return {uniqueId = id, isServer = true, rootNode = {x = 4, y = 0, z = 0},
+    return {uniqueId = id, isServer = true, rootNode = {x = 4, y = 0, z = 0}, getOwnerFarmId = vehicle.getOwnerFarmId,
         [SPEC] = {state = {componentId = "radiator", tier = tier or "OEM", vehicleModel = "tractor.xml",
             resource = resource, stress = stress, isUsed = isUsed},
             reservation = {vehicleId = "", workOrderId = 0}}}
@@ -45,11 +45,17 @@ equal(select(2, P.checkOrderParts(vehicle, {procedure}, {boxes = {premium}})),
 
 -- Missing boxes are substituted using the same ranking on the server.
 local order = {id = 5, status = M.WORK_ORDER_STATUS.RUNNING, procedures = {procedure}}
-g_currentMission.vehicleSystem = {vehicles = {low, high, lessStress}}
+new.getOwnerFarmId = function() return 2 end
+equal(P.reserveOrderParts(vehicle, order, {allocations[1]}), false, "owner changed after allocation")
+g_currentMission.vehicleSystem = {vehicles = {new, low, high, lessStress}}
 procedure.partBoxId = "lost"
 equal(P.canBeginProcedure(W.getContext(AdvancedDamageSystem.WORKSHOP.OWN, vehicle), vehicle, order, procedure),
     true, "missing box substituted")
 equal(procedure.partBoxId, lessStress.uniqueId, "substitution chooses the best remaining box")
+equal(B.isReserved(new), false, "substitution cannot take the other farm's better part")
+lessStress.getOwnerFarmId = new.getOwnerFarmId
+equal(P.getProcedurePartState(vehicle, order, procedure), nil, "a transferred box cannot be installed")
+lessStress.getOwnerFarmId, new.getOwnerFarmId = vehicle.getOwnerFarmId, vehicle.getOwnerFarmId
 B.release(lessStress)
 B.reserve(high, vehicle.uniqueId, order.id)
 B.reserve(lessStress, vehicle.uniqueId, order.id)

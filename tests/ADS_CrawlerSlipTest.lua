@@ -19,11 +19,15 @@ g_currentMission = {time = 0}
 
 -- World velocity at the wheel includes yaw about the component origin.
 getVelocityAtLocalPos = function(node, x, y, z)
+    if node.anchored then return nil end
+    if node.partialVelocity and x > 0 then return 0, nil, 0 end
     local vx, vz = node.lateral + node.yaw * z, node.forward - node.yaw * x
     local c, s = math.cos(node.heading), math.sin(node.heading)
     return c * vx + s * vz, 0, -s * vx + c * vz
 end
 worldDirectionToLocal = function(node, x, y, z)
+    assert(x ~= nil and y ~= nil and z ~= nil, "incomplete velocity passed to worldDirectionToLocal")
+    if node.missingProjection then return nil end
     local c, s = math.cos(node.heading), math.sin(node.heading)
     return c * x - s * z, y, s * x + c * z
 end
@@ -130,6 +134,24 @@ assert(next(v.spec_AdvancedDamageSystem.crawlerSlipStates) == nil, "airborne cac
 checks = checks + 1
 left.physics.hasGroundContact, right.physics.hasGroundContact = true, true
 near(tick(v), 0, "landing starts a fresh baseline")
+-- A working yarder can lock its chassis while all track wheels still report contact.
+near(settle(v), 1, "slip present before anchoring")
+body.anchored = true
+near(tick(v), 0, "anchoring immediately clears slip")
+near(tick(v), 0, "anchored tracks stay neutral despite native slip")
+assert(next(v.spec_AdvancedDamageSystem.crawlerSlipStates) == nil, "anchoring prunes smoothing history")
+checks = checks + 1
+body.anchored = false
+near(tick(v), 0, "unanchoring starts a fresh baseline")
+near(tick(v), first, "slip resumes with normal smoothing")
+body.partialVelocity = true
+near(settle(v), 0.5, "only the track with incomplete velocity loses its sample")
+body.partialVelocity = false
+body.missingProjection = true
+near(tick(v), 0, "unavailable local direction resets slip")
+body.missingProjection = false
+near(tick(v), 0, "valid directions establish a new baseline")
+
 left.node, right.node = nil, nil
 near(settle(v), 0, "missing physical data does not restore false vanilla slip")
 

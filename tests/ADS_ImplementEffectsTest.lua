@@ -1178,7 +1178,23 @@ storeItemsByXml["xml/cultivator.xml"] = { categoryName = "CULTIVATORS" }
 storeItemsByXml["xml/disc_harrow.xml"] = { categoryName = "DISCHARROWS" }
 storeItemsByXml["xml/roller.xml"] = { categoryName = "ROLLERS" }
 
-local toolSpecs = {
+local function checkWorkerAtFullFailure(tool, failureId)
+    local originalCarrier, stops = tool.attacherVehicle, 0
+    tool.attacherVehicle = {
+        getIsAIActive = function() return stops == 0 end,
+        stopCurrentAIJob = function() stops = stops + 1 end
+    }
+    tool:setBreakdownProgress(failureId, 0.99999)
+    ADS_VehiclePerformance.syncDisableAiWorkersForImplement(tool)
+    equal(stops, 0, failureId .. " allows partial work up to the last stage")
+    tool:setBreakdownProgress(failureId, 1)
+    ADS_VehiclePerformance.syncDisableAiWorkersForImplement(tool)
+    ADS_VehiclePerformance.syncDisableAiWorkersForImplement(tool)
+    equal(stops, 1, failureId .. " stops the job once at full failure")
+    tool.attacherVehicle = originalCarrier
+end
+
+for _, ts in ipairs({
     {
         id = "subsoilerShanks",
         finding = "ads_inspection_finding_subsoiler_shanks_bent",
@@ -1243,9 +1259,7 @@ local toolSpecs = {
         failDraft0 = 0.15, failSide0 = nil, stripProgress = 0.25, stripVal = 0.25, stripPos = 0.70,
         combProgress = 0.65, combVal = 0.60
     }
-}
-
-for _, ts in ipairs(toolSpecs) do
+}) do
     local fDef = ADS_VehiclePerformance.getConditionDefinition(ts.failureId)
     check(fDef ~= nil, ts.failureId .. " registered")
     equal(fDef.registryId, plowDef.registryId + ts.offset, ts.failureId .. " registryId appended in order")
@@ -1352,7 +1366,7 @@ for _, ts in ipairs(toolSpecs) do
     near(combFx.value, ts.combVal, ts.failureId .. " combined skip min value")
     equal(combFx.metadata.mode, 2, ts.failureId .. " combined skip mode=2")
 
-    tool:setBreakdownProgress(ts.failureId, 1.00, true)
+    checkWorkerAtFullFailure(tool, ts.failureId)
     near(ADS_VehiclePerformance.resolveEffect(tool, "IMPLEMENT_WORK_AREA_SKIP").value, 1.0,
         ts.failureId .. " terminal full skip=1.0")
     tool:removeBreakdown(ts.failureId)
@@ -2673,6 +2687,42 @@ do
     equal(ADS_VehiclePerformance.getImplementWarningMessage(carrierTractor), nil,
         "unsupported trailer exposes no implement warning message")
 
+    -- Partial skips still leave workable ground. Only a complete loss of
+    -- plowing should end the job, including after loading an existing fault.
+    carrierTractor.getAttachedImplements = function() return { { object = hydImplement } } end
+    aiStopCalls, autoDriveStopCalls = 0, 0
+    check(hydImplement:addBreakdown("PLOW_SHARES_FAILURE", {breakdownProgress = 0.99999}),
+        "plowshare failure just below total failure")
+    ADS_VehiclePerformance.syncDisableAiWorkers(carrierTractor)
+    equal(aiStopCalls, 0, "partial plowshare failure lets the worker continue")
+    equal(autoDriveStopCalls, 0, "partial plowshare failure lets AutoDrive continue")
+
+    hydImplement:setBreakdownProgress("PLOW_SHARES_FAILURE", 1, true)
+    ADS_VehiclePerformance.syncDisableAiWorkers(carrierTractor)
+    equal(aiStopCalls, 1, "failed plowshares stop the tractor worker")
+    equal(autoDriveStopCalls, 1, "failed plowshares stop AutoDrive")
+
+    local plowSave = makeXml()
+    hydImplement:saveToXMLFile(plowSave, "vehicles.vehicle(0).AdvancedDamageSystemImplement")
+    local restored = makePlow({uniqueId = "plow_ai_restored", xmlFile = plowSave, workshopMethods = methods})
+    restored.attacherVehicle = carrierTractor
+    carrierTractor.getAttachedImplements = function() return { { object = restored } } end
+    ADS_VehiclePerformance.syncDisableAiWorkersForImplement(restored)
+    equal(aiStopCalls, 2, "reloaded plow stops a new job through the implement update")
+    check(ADS_Components.repairComponent(restored, "plowShares"), "repair failed plowshares")
+    ADS_VehiclePerformance.syncDisableAiWorkers(carrierTractor)
+    equal(aiStopCalls, 2, "repaired plow allows work again")
+
+    -- A packer bearing can already be skipping the full width when the shares fail.
+    restored.rootNode = createTransformGroup("plowWithPacker")
+    restored.i3dMappings = {adsGreaseToolBearings = {nodeId = createTransformGroup("packerBearing")}}
+    restored:onPostLoad(nil)
+    check(restored:addBreakdown("IMPLEMENT_FRAME_FAILURE", {breakdownProgress = 0.25}), "cracked plow frame")
+    check(restored:addBreakdown("IMPLEMENT_TOOL_BEARINGS_FAILURE", {breakdownProgress = 1}), "failed packer bearing")
+    check(restored:addBreakdown("PLOW_SHARES_FAILURE", {breakdownProgress = 1}), "failed shares with packer")
+    ADS_VehiclePerformance.syncDisableAiWorkersForImplement(restored)
+    equal(aiStopCalls, 3, "another full-width skip cannot mask failed shares")
+
     AIMessageErrorVehicleBroken = savedAiMessage
     g_i18n = savedI18n
     g_currentMission.hud = savedHud
@@ -3056,7 +3106,7 @@ do
         "tine seeder reports tine opener finding")
 
     -- Progress 1.00 stops sowing completely
-    seeder:setBreakdownProgress("SEED_OPENERS_FAILURE", 1.00)
+    checkWorkerAtFullFailure(seeder, "SEED_OPENERS_FAILURE")
     local fullC, fullA = seeder:processSowingMachineArea(workArea, 16)
     equal(fullC, 0, "SEED_OPENERS_FAILURE at 1.00 produces 0 sown area")
     equal(fullA, 0, "SEED_OPENERS_FAILURE at 1.00 produces 0 total area")
@@ -3141,7 +3191,7 @@ do
     equal(rowSkip2.metadata.mode, 2, "SEED_ROW_UNITS_FAILURE stage 2 switches to combined mode=2 at 0.70")
     near(rowSkip2.metadata.pos, 0.70, "SEED_ROW_UNITS_FAILURE stage 2 pos=0.70")
 
-    seeder:setBreakdownProgress("SEED_ROW_UNITS_FAILURE", 1.00)
+    checkWorkerAtFullFailure(seeder, "SEED_ROW_UNITS_FAILURE")
     local rowFullC, rowFullA = seeder:processSowingMachineArea(workArea, 16)
     equal(rowFullC, 0, "SEED_ROW_UNITS_FAILURE at 1.00 produces 0 sown area")
     equal(rowFullA, 0, "SEED_ROW_UNITS_FAILURE at 1.00 produces 0 total area")
@@ -3939,6 +3989,17 @@ local function runHopperSupplyTest()
     near(fertilizer, 10, "repaired fertilizer supply")
     M.onStateChange(planter, VehicleStateChange.DETACH)
     equal(planter.spec_AdvancedDamageSystemImplement.frontHopperSupply, nil, "detach releases cached supply")
+
+    -- A TF 1512 packer works independently of the selected seed source.
+    local before = stops
+    ai = true
+    seed.seedsVehicle = drill
+    check(tank:addBreakdown("SEED_METER_FAILURE", {breakdownProgress = 1}), "failed unused hopper meter")
+    perf.syncDisableAiWorkersForImplement(tank)
+    equal(stops, before, "unused delivery alone cannot stop the worker")
+    check(tank:addBreakdown("ROLLER_DRUMS_FAILURE", {breakdownProgress = 1}), "failed front packer")
+    perf.syncDisableAiWorkersForImplement(tank)
+    equal(stops, before + 1, "failed packer stops the worker even with a failed unused meter")
     VehicleStateChange, FillType = oldState, oldFillType
 end
 runHopperSupplyTest()
@@ -4037,9 +4098,18 @@ local function runCombinedWorkAreaTest()
     g_currentMission.time = g_currentMission.time + rollerTimer + 1
     near(work(rollerArea, rollerTimer + 1), 0, "roller interruption advances through an intervening seed area")
     near(work(seedArea), 4, "sowing works during the timed roller interruption")
+    local before = aiStops
+    performance.syncDisableAiWorkersForImplement(roller)
+    equal(aiStops, before, "temporary skips do not end a combined job")
     roller:setBreakdownProgress("ROLLER_DRUMS_FAILURE", 1)
     near(work(rollerArea), 0, "failed roller drums stop rolling")
     near(work(seedArea), 4, "failed roller drums leave sowing intact")
+    performance.syncDisableAiWorkersForImplement(roller)
+    equal(aiStops, before + 1, "failed roller stops the job even when sowing still works")
+    turnedOn = false
+    performance.syncDisableAiWorkersForImplement(roller)
+    equal(aiStops, before + 2, "failed roller also stops rolling with the seed kit off")
+    turnedOn = true
     roller:removeBreakdown("ROLLER_DRUMS_FAILURE")
 
     local meter = ADS_Components.getComponentState(roller, "seedMeter")

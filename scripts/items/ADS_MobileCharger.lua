@@ -40,7 +40,10 @@
 --    battery, but the stored charge stays as it was for switching back on.
 --  * Mains (ADS_MainsCord): a plugged-in charger takes its output directly from
 --    the outlet and recharges the built-in battery (rechargeServer).
---    getMainsLoadKW sums both currents before accounting for conversion losses.
+--    getMainsLoadKW keeps output demand separate when the internal battery
+--    fills during a generator fuel interval.
+--    ADS_Electricity meters the Ah delivered through both paths with conversion losses.
+--    flushOutput settles the connected battery before the supply or its owner changes.
 --  * Display and ropes: clients resolve a parked connection from the tool's
 --    initial stream on join and follow jumper events thereafter. The charge
 --    of the built-in battery is saved and sent.
@@ -291,6 +294,7 @@ function ADS_MobileCharger.onCableStateChanged(tool, isRemoved)
     if previous ~= nil and connectedTools[previous] == tool then connectedTools[previous] = nil end
     local spec = getToolSpec(tool)
     local target = not isRemoved and not tool.isDeleted and spec ~= nil and spec.isMobileChargerCables and spec.connectedVehicleA or nil
+    if spec ~= nil and tool.isServer and previous ~= target then spec.looseBatteryChargeMs = 0 end
     toolTargets[tool] = target
     if target ~= nil then connectedTools[target] = tool end
     -- clamps on a loose battery's posts follow the connection on every peer
@@ -513,44 +517,116 @@ end
 --                    SUPPLY AND RECHARGING
 -- ----------------------------------------------------------
 
+local function getMainsKWPerAmp()
+    local C = ADS_Config.ELECTRICAL
+    return C.MOBILE_CHARGER_SOURCE_VOLTAGE_V / (1000 * C.MOBILE_CHARGER_MAINS_EFFICIENCY)
+end
+
+local function meterMainsCharge(vehicle, amountAh, startMs, endMs)
+    if ADS_Electricity ~= nil and amountAh > 0 then
+        ADS_Electricity.addEnergy(vehicle, amountAh * getMainsKWPerAmp(), startMs, endMs)
+    end
+end
+
+--- Server: settle the current target while the old supply is still available.
+function ADS_MobileCharger.flushOutput(vehicle, expectedTarget)
+    if not vehicle.isServer or vehicle[SPEC] == nil or ADS_Electrical == nil then return end
+    local holder = getHolder(vehicle)
+    local toolSpec = getToolSpec(holder ~= nil and holder:getSpawnedHandTool() or nil)
+    local target = toolSpec ~= nil and toolSpec.isMobileChargerCables and toolSpec.connectedVehicleA or nil
+    if expectedTarget ~= nil and target ~= expectedTarget then return end
+    if target == nil or not target.isServer or target.isDeleted or target.isDeleting then return end
+
+    if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(target) then
+        local elapsedMs = toolSpec.looseBatteryChargeMs or 0
+        if ADS_ConsumablePack.getChargerSource(target) == vehicle then
+            toolSpec.looseBatteryChargeMs = 0
+            ADS_Electrical.chargeLooseBatteryServer(target, elapsedMs / 1000)
+        end
+        return
+    end
+
+    local spec = target.spec_AdvancedDamageSystem
+    if spec ~= nil and ADS_Electrical.isMobileChargerConnection(spec.externalPowerConnection, vehicle)
+        and ADS_Electrical.isValidMobileChargerTarget(target) then
+        ADS_Electrical.flushElectricalInterval(target)
+    end
+end
+
 --- Called by the live cord. The two DC loads are independent: with full
 --- batteries the charger can still support a vehicle's electrical loads.
-function ADS_MobileCharger.getMainsLoadKW(vehicle)
+function ADS_MobileCharger.getMainsLoadKW(vehicle, hours, previous, chargeSince, fullAtMs)
     local spec = vehicle[SPEC]
     if spec == nil or not isBatteryUsed() or ADS_MainsCord.getPoweredOutlet(vehicle) == nil then return 0 end
     local C = ADS_Config.ELECTRICAL
-    local amps = getChargeAh(spec) < C.MOBILE_CHARGER_BATTERY_AH and C.MOBILE_CHARGER_MAINS_CURRENT_A or 0
+    local remaining = C.MOBILE_CHARGER_BATTERY_AH - getChargeAh(spec)
+    local current = C.MOBILE_CHARGER_MAINS_CURRENT_A
+    local amps = remaining > 0 and current or 0
     local holder = getHolder(vehicle)
     local toolSpec = getToolSpec(holder ~= nil and holder:getSpawnedHandTool() or nil)
     if toolSpec ~= nil and toolSpec.connectedVehicleA ~= nil then
         amps = amps + ADS_Electrical.getMobileChargerOutputA(toolSpec.connectedVehicleA, vehicle)
     end
-    return amps * C.MOBILE_CHARGER_SOURCE_VOLTAGE_V / (1000 * C.MOBILE_CHARGER_MAINS_EFFICIENCY)
+    local kwPerAmp = getMainsKWPerAmp()
+    local load = amps * kwPerAmp
+    if previous and hours and hours > 0 and current > 0 then
+        -- The cord can be ahead of or behind the last fuel reading. Reuse
+        -- the accepted charge's end time if the cord already settled it.
+        local duration
+        if remaining > 0 and chargeSince then
+            duration = (chargeSince - previous) / 3600000 + remaining / current
+        elseif remaining == 0 and fullAtMs and fullAtMs > previous then
+            duration = (fullAtMs - previous) / 3600000
+        end
+        if duration and (duration < hours or remaining == 0) then
+            local drop = current * kwPerAmp
+            if duration <= 0 then return load, load - drop end
+            if duration >= hours then return load, load + drop end
+            return load, remaining > 0 and load or load + drop, duration, drop
+        end
+    end
+    return load
 end
 
 --- Charge the source can still deliver (Ah). Unlimited on mains, while equipment
 --- needs no power, and for the chargers of the service vehicles.
 function ADS_MobileCharger.getAvailableAh(source)
     local spec = source ~= nil and source[SPEC] or nil
-    if spec == nil or not isBatteryUsed() or ADS_MainsCord.getPoweredOutlet(source) ~= nil then return math.huge end
+    if spec == nil or not isBatteryUsed() then return math.huge end
+    local outlet = ADS_MainsCord.getPoweredOutlet(source)
+    if outlet ~= nil then
+        local state = outlet.adsPowerOutlet
+        return math.huge, state ~= nil and state.mobile == nil and state.generator == nil
+    end
     return getChargeAh(spec)
 end
 
 --- Server: charge (Ah) the charger has delivered.
-function ADS_MobileCharger.consumeServer(source, amountAh)
-    local availableAh = ADS_MobileCharger.getAvailableAh(source)
-    if availableAh == math.huge or amountAh <= 0 then return end
-    setChargeAh(source, math.max(availableAh - amountAh, 0))
+function ADS_MobileCharger.consumeServer(source, amountAh, startMs, endMs)
+    local spec = source ~= nil and source[SPEC] or nil
+    if spec == nil or not source.isServer or not isBatteryUsed() or amountAh <= 0 then return end
+    if ADS_MainsCord.getPoweredOutlet(source) ~= nil then
+        meterMainsCharge(source, amountAh, startMs, endMs)
+        return
+    end
+    setChargeAh(source, math.max(getChargeAh(spec) - amountAh, 0))
 end
 
---- Server: the mains has fed a plugged-in appliance for this mission time.
-function ADS_MobileCharger.rechargeServer(vehicle, hours)
+--- Server: the cord has confirmed power for this mission-time interval.
+function ADS_MobileCharger.rechargeServer(vehicle, hours, startMs, endMs)
     local spec = vehicle[SPEC]
-    if spec == nil then return end
+    if spec == nil or not vehicle.isServer or not isBatteryUsed() or hours <= 0 then return end
     local C = ADS_Config.ELECTRICAL
     local chargeAh = getChargeAh(spec)
     if chargeAh < C.MOBILE_CHARGER_BATTERY_AH then
         setChargeAh(vehicle, math.min(chargeAh + C.MOBILE_CHARGER_MAINS_CURRENT_A * hours, C.MOBILE_CHARGER_BATTERY_AH))
+        local acceptedAh = spec.chargeAh - chargeAh
+        -- The input is constant only until the built-in battery fills up.
+        if acceptedAh > 0 and startMs ~= nil and endMs ~= nil then
+            endMs = math.min(endMs, startMs + acceptedAh / C.MOBILE_CHARGER_MAINS_CURRENT_A * 3600000)
+        end
+        meterMainsCharge(vehicle, acceptedAh, startMs, endMs)
+        if spec.chargeAh == C.MOBILE_CHARGER_BATTERY_AH then return endMs end
     end
 end
 

@@ -20,6 +20,7 @@ function getWorldTranslation(node) return unpack(node) end
 function localToWorld(node, x, y, z) return node[1] + x, node[2] + y, node[3] + z end
 local wallZ, aimX, wallHalf, rays = 0, 0, 1, 0
 local sightBlocked, meterX, sightChecks = false, nil, 0
+local obstacle
 g_time = 100
 local function packageRay(target, callback)
     if not target.root then return false end
@@ -31,6 +32,8 @@ end
 function overlapBox(x, y, z, rx, ry, rz, w, h, depth, callback, target, mask)
     assert(mask == 63 and depth > 0 and z - depth > 0.001 and z + depth >= 0.034)
     if meterX and math.abs(meterX - x) < w + 0.036 then target[callback](target, 37) end
+    if obstacle and math.abs(obstacle.x - x) < w and math.abs(obstacle.y - y) < h
+        and math.abs(obstacle.z - z) < depth then target[callback](target, 38) end
 end
 function raycastAll(x, y, z, dx, dy, dz, length, callback, target, mask)
     assert(mask == 63)
@@ -76,8 +79,8 @@ ADS_Utils = {isHeadlessServer = function() return false end}
 ADS_ServicePointHud = {playDenied = function() denied = denied + 1 end}
 g_gui = {getIsGuiVisible = function() return false end}
 g_i18n, InputAction = {getText = function(_, k) return k end}, {ACTIVATE_HANDTOOL = 1}
-local ghost, released, text
-ADS_Hud = {showHandActionContext = function(t) text = t end}
+local ghost, released, text, contextIcon
+ADS_Hud = {showHandActionContext = function(t, icon) text, contextIcon = t, icon end}
 g_i3DManager = {loadSharedI3DFile = function(_, path)
     ghost = {{}, {}, path = path}
     return ghost, 5
@@ -111,7 +114,8 @@ end
 
 local job, loads = nil, 0
 g_storeManager = {getItemByXMLFilename = function(_, path)
-    local prices = {["objects/thermometers/t10.xml"] = 10, ["objects/thermometers/t20m.xml"] = 35}
+    local prices = {["objects/thermometers/t10.xml"] = 10, ["objects/thermometers/t20m.xml"] = 35,
+        ["objects/electricityMeter/em100.xml"] = 150}
     return {price = assert(prices[path]), xmlFilename = path,
         configurations = {color = {{saveId = "GRAPHITE", index = 1}, {saveId = "OXBLOOD", index = 2}}}}
 end}
@@ -125,12 +129,14 @@ PlaceableLoadingData = {new = function()
         setRotation = function(_, _, yaw) assert(yaw == 0) end,
         load = function(self, callback, target, order)
             job, loads = self, loads + 1
-            self.finish = function(state)
-                local meter = {adsThermometer = {}, getOwnerFarmId = function() return 4 end,
+            self.finish = function(state, specialization)
+                local meter = {getOwnerFarmId = function() return 4 end,
                     setPose = function(p, x, y, z) p.z = z end,
                     finalizePlacement = function(p) assert(p.z == 0.001 and p.price == self.item.price); p.placed = true end,
                     register = function(p) assert(p.placed and not order.box.isDeleted); p.registered = true end,
                     delete = function(p) p.isDeleted = true end}
+                local default = self.item.xmlFilename == "objects/electricityMeter/em100.xml" and "adsElectricityMeter" or "adsThermometer"
+                meter[specialization or default] = {}
                 callback(target, meter, state, order)
                 return meter
             end
@@ -309,6 +315,77 @@ deliver()
 assert(loads == beforeLoads + 1, "a consumed carton cannot create another instrument")
 assert(#warnings == warningCount and #otherReplies == 1)
 g_localPlayer = player
+checkDenial("ads_installation_box_blocked")
+
+-- EM-100 uses the carton exchange with separate room for its door swing.
+local electricity = carton("em100")
+electricity.configurations.baseColor = 2
+local function mountElectricity() return M.mountServer(electricity, player, connection, 0, 1.55, 0) end
+assert(M.getControlKey(electricity, player) == "ads_em100_mount")
+assert(M.start(electricity) and ghost.path == "objects/electricityMeter/em100Ghost.i3d" and ghost[1].visible)
+local beforeElectricityRays = rays
+M.updatePlacement()
+assert(rays == beforeElectricityRays and M.CANCEL == "ads_em100_cancel")
+local mountIcon = "images/icons/service/portableEquipment/em100Mount.dds"
+assert(electricity.adsInstallationBox.icon == mountIcon and contextIcon == mountIcon)
+obstacle = {x = -0.28, y = 1.55, z = 0.4}
+assert(not M.confirm() and ghost[2].visible and M.isActive(), "the cabinet fits, but its door hits an obstacle")
+M.updatePlacement()
+assert(text == "ads_em100_aim")
+M.cancel()
+assert(not mountElectricity())
+obstacle.x = 0.28
+permission = false
+assert(not mountElectricity())
+permission = true
+assert(mountElectricity(), "the same obstruction on the right is out of the door's path")
+assert(job.finish(1, "adsThermometer").isDeleted and not electricity.isDeleted)
+checkDenial("ads_installation_box_blocked")
+assert(mountElectricity() and job.item.price == 150)
+assert(job.configurations.color == 2 and job.boughtConfigurations.color[2])
+obstacle.x = -0.28
+assert(job.finish(1).isDeleted and electricity.isVehicleSaved and not electricity.isDeleted)
+checkDenial("ads_installation_box_blocked")
+obstacle = nil
+assert(mountElectricity() and not mountElectricity())
+assert(job.finish(1).registered and electricity.isDeleted and not mountElectricity())
+
+-- A remote player can see under a shelf when crouched. The server has the
+-- mover's pose, but no camera. Recheck that pose when the carton load finishes.
+do
+    local originalRay = raycastAll
+    local shelfY = 1.25
+    function raycastAll(x, y, z, dx, dy, dz, length, callback, target, mask)
+        if dz < 0 then
+            local d = (1.85 - z) / dz
+            local hitY = y + dy * d
+            if d >= 0 and d <= length and hitY >= shelfY and hitY <= shelfY + 0.35 then
+                target[callback](target, 36, x + dx * d, hitY, 1.85, d, 0, 1, 0)
+                return
+            end
+        end
+        return originalRay(x, y, z, dx, dy, dz, length, callback, target, mask)
+    end
+    g_localPlayer = nil
+    PlayerStateCrouch = {CROUCHED_CAMERA_OFFSET = -0.65}
+    player.mover = {isCrouching = false}
+    local box = carton("em100")
+    local control = {0, 0.8, 0.13}
+    assert(not ADS_WallMount.canSeeControl(box, player, control))
+    assert(not M.mountServer(box, player, connection, 0, 1.55, 0))
+    player.mover.isCrouching = true
+    assert(ADS_WallMount.canSeeControl(box, player, control))
+    assert(M.mountServer(box, player, connection, 0, 1.55, 0))
+    player.mover.isCrouching = false
+    assert(job.finish(1).isDeleted and not box.isDeleted)
+    assert(#replies == 1 and not table.remove(replies).noPermission)
+    -- A raised sight line would see over this low obstruction. A crouched
+    -- request must use its own ray for both the cabinet and wall target.
+    player.mover.isCrouching, shelfY = true, 0.86
+    assert(not ADS_WallMount.canSeeControl(box, player, control))
+    assert(not M.mountServer(box, player, connection, 0, 1.55, 0))
+    player.mover, g_localPlayer, raycastAll = nil, player, originalRay
+end
 
 -- Each native outlet design must select the matching ghost, installation
 -- price and original placeable. No socket count is accepted from a client.

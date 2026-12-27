@@ -428,6 +428,9 @@
         <text name="ads_ingame_menu_inv_sell_confirm" text="Távoli eladás: %s (%s)?"/>
         <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Távoli ártalmatlanítás: %s (%s)?"/>
         <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Távoli ártalmatlanítás: %s?"/>
+        <text name="ads_ingame_menu_inv_waste_confirm" text="Leadod a használt folyadékokat ebből: %s? A friss folyadékok a hordókban maradnak. Összesen: %s"/>
+        <text name="ads_ingame_menu_inv_waste_take_confirm" text="Leadod a használt folyadékokat a tárolóval együtt (%s)? Ha ez raklap, az összes hordóval együtt elviszik, az üreseket is beleértve. Összesen %s."/>
+        <text name="ads_ingame_menu_inv_quote_changed" text="A tárgy vagy az ár megváltozott. Ellenőrizd az új ajánlatot."/>
         <text name="ads_ingame_menu_inv_loc_hands" text="Kézben"/>
         <text name="ads_ingame_menu_inv_loc_hands_player" text="Kézben (%s)"/>
         <text name="ads_ingame_menu_inv_loc_toolbox" text="Szerszámosláda: %s"/>
@@ -504,9 +507,9 @@
         <text name="ads_cloggingSpeed_label" text="A hűtő és a légbeömlő szennyeződése"/>
         <text name="ads_cloggingSpeed_tooltip" text="Milyen gyorsan tömődnek el portól és szalmától. 200%-on kétszer gyorsabban, 50%-on feleolyan gyorsan. A szűrőkre nincs hatással."/>
         <text name="ads_lubrication_point_seed_chain" text="Vetőszerkezet hajtólánca"/>
-        <text name="ads_hint_lubricate_seed_chain" text="Vetőszerkezet hajtóláncának kenése"/>
-        <text name="ads_grease_activity_seed_chain" text="A vetőszerkezet hajtóláncának kenése folyamatban"/>
-        <text name="ads_inspection_tip_implementChainLubrication_info" text="A vetőszerkezet hajtóláncát zsírzópisztollyal kend meg. A nagyobb munkasebesség és az eső növeli a zsírfogyást.&#10;Ehhez a lánchoz [g=PREMIUM]csapágyzsír[/g] ajánlott. Működés közben az [g=LIZARD]univerzális zsír[/g] gyorsabban, a [g=ORIGINAL]nagy terhelésre való zsír[/g] pedig a leggyorsabban fogy."/>
+        <text name="ads_hint_lubricate_seed_chain" text="Vetőszerkezet hajtóláncának olajozása"/>
+        <text name="ads_grease_activity_seed_chain" text="A vetőszerkezet hajtóláncának olajozása folyamatban"/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="A vetőszerkezet hajtólánca nagy munkasebességnél és esőben több olajat fogyaszt."/>
         <text name="ads_lubricationDryingSpeed_label" text="A kenőzsír fogyási sebessége"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="200%-on a zsír feleannyi ideig, 50%-on kétszer annyi ideig tart ki. Járó motornál érvényes, a fogyóanyagok kopási sebességével együtt."/>
         <text name="ads_fieldInspectionDuration_label" text="Egy pont ellenőrzésének ideje"/>
@@ -573,11 +576,11 @@
         <text name="ads_aiWorkerMinSpeed_label" text="A munkás legkisebb sebessége"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="A munkás ennél lassabbra nem lassít, még túlterhelt motorral sem."/>
         <text name="ads_aiWorkerSelfService_label" text="A munkás maga tartja karban a járművet"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="Munka előtt és közben megkeni a kenési pontokat, meghúzza a munkagépek rögzítéseit, és kifújja a szűrőt és a hűtőt. Csak a zsírért fizetsz, bérmunkás járműveken az is ingyenes."/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Munka előtt és közben a munkás megzsírozza a kenési pontokat, megolajozza a láncokat, meghúzza a munkagépek rögzítéseit, és kifújja a légszűrőt és a hűtőt. Csak a felhasznált zsírért és láncolajért fizetsz. Bérmunkás járműveken mindkettő ingyenes."/>
         <text name="ads_aiWorkerRefusal_label" text="Elhanyagolt járművek elutasítása"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="A munkás nem kezdi el vagy megszakítja a munkát, ha a folyadékok, a szűrők, a kenés vagy a rögzítések rossz állapotban vannak, vagy nincs elég pénz zsírra. Bérmunkás járművekre nem vonatkozik."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="A munkás nem kezdi el vagy megszakítja a munkát, ha a folyadékok vagy a szűrők rossz állapotban vannak, a kenés elégtelen, a rögzítések lazák, vagy nincs elég pénz zsírra vagy láncolajra. Bérmunkás járművekre ez nem vonatkozik."/>
         <text name="ads_aiWorker_refusal_message" text="%s: a jármű rossz állapotban van, a munkás nem vállal érte felelősséget. Tartsd karban a járművet."/>
-        <text name="ads_aiWorker_no_money_notification" text="%s: nincs elég pénz a jármű megkenésére."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: nincs elég pénz zsírra vagy láncolajra."/>
         <text name="ads_debugMode_label" text="Hibakeresési mód"/>
         <text name="ads_debugMode_tooltip" text="Panelt jelenít meg a jármű belső adataival, és részletes naplót ír. Hibakeresésre való, normál játékban ne kapcsold be."/>
         <text name="ads_warningMessages_label" text="Figyelmeztetések a képernyőn"/>
@@ -598,12 +601,25 @@
         <text name="ads_consumablesWear_tooltip" text="Milyen gyorsan romlanak az olajok, más folyadékok, a szűrők és a kenőzsír. 200%-on kétszer gyorsabban, 50%-on feleolyan gyorsan. Az új járművek szervizintervalluma magától igazodik, a meglévőkhöz használd az alábbi gombot."/>
         <text name="ads_vehicleLifespan_tooltip" text="Hány üzemórát bír ki egy átlagos alkatrész kíméletes használat mellett. Minél kisebb a szám, annál gyorsabban kopik minden jármű. Alapérték: 100 h."/>
         <text name="ads_passiveWear_tooltip" text="Az alkatrészek lassan öregszenek, amíg a jármű a szabad ég alatt áll. Tető alatt ez a kopás nem jelentkezik."/>
-        <text name="ads_systemStressRate_tooltip" text="Mennyire viszi közelebb az alkatrészeket a meghibásodáshoz a túlterhelés, a túlmelegedés és a kerékkipörgés. 200%-on kétszeres, 50%-on feleakkora a kár. A már bekövetkezett hibákra nincs hatással."/>
+        <text name="ads_systemStressRate_tooltip" text="Meghatározza, hogy a túlterhelés, a túlmelegedés és a kerékcsúszás mennyire járul hozzá a hibák kialakulásához és súlyosbodásához. 200%-on a hatásuk kétszeres, 50%-on feleakkora."/>
         <text name="ads_batteryCapacity_tooltip" text="Hasznos kapacitás közepes méretű járműnél; a kicsiknél arányosan kevesebb, a nagyoknál több. Minél kisebb az érték, annál gyorsabban merül le az akkumulátor. A 150 Ah valósághű, de akkor a merülés alig észrevehető. Alapérték: 45 Ah."/>
         <text name="ads_alternatorMaxOutput_label" text="A generátor teljesítménye"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="A generátor legnagyobb árama közepes méretű járműnél; a többinél az akkumulátorral arányos. Minél nagyobb, annál gyorsabb a töltés, és annál könnyebb ellátni a világítást és a fűtést. Alapérték: 100 A."/>
         <text name="ads_storageDischarge_label" text="Az akkumulátor merülése álló helyzetben"/>
         <text name="ads_storageDischarge_tooltip" text="Milyen gyorsan merül le magától az akkumulátor, amíg a jármű áll. 200%-on kétszer gyorsabban. 0%-on csak a bekapcsolva hagyott lámpák és más fogyasztók merítik."/>
+        <text name="ads_electricityEnabled_label" text="Villamosenergia-költség"/>
+        <text name="ads_electricityEnabled_tooltip" text="A hónap elején automatikusan levonja az aktív beállítás mellett felhasznált hálózati áram díját. A fogyasztást kWh-ban mindig méri."/>
+        <text name="ads_inv_electricity_reading" text="%s kW · Ebben a hónapban %s kWh · %s"/>
+        <text name="ads_inv_electricity_due" text="Fizetendő ≈ %s"/>
+        <text name="ads_inv_electricity_no_charge" text="Számlázás kikapcsolva"/>
+        <text name="finance_adsElectricityCosts" text="Villamosenergia-kiadások"/>
+        <text name="ads_electricityExpense" text="Villamosenergia-kiadások"/>
+        <text name="ads_electricityDualRate_label" text="Nappali és éjszakai tarifa"/>
+        <text name="ads_electricityDualRate_tooltip" text="Eltérő árat alkalmaz nappal és éjszaka. Egységes tarifánál egész nap a nappali ár érvényes."/>
+        <text name="ads_electricityDayPrice_label" text="Nappali tarifa (kWh-nként)"/>
+        <text name="ads_electricityDayPrice_tooltip" text="A játék pénznemében megadott ár kWh-nként 07:00 és 21:00 között. Egységes tarifánál ez az ár egész nap érvényes."/>
+        <text name="ads_electricityNightPrice_label" text="Éjszakai tarifa (kWh-nként)"/>
+        <text name="ads_electricityNightPrice_tooltip" text="A játék pénznemében megadott ár kWh-nként 21:00 és 07:00 között. Egységes tarifánál egész nap a nappali ár érvényes."/>
         <text name="ads_equipmentPower_label" text="Az eszközökhöz aljzat kell"/>
         <text name="ads_equipmentPower_tooltip" text="A kompresszor, a folyadékadagoló, a leeresztőkocsi és a hordozható fűtőtestek csak aljzatra csatlakoztatva működnek, a mobil töltő pedig lemerül. Kikapcsolva minden csatlakoztatás nélkül működik."/>
         <text name="ads_mobileChargerBattery_label" text="A mobil töltő kapacitása"/>
@@ -1342,7 +1358,7 @@
         <text name="ads_ws_tip_component_plowShares_no_passive" text="A használaton kívüli eszköz a szabadban tárolva sem kopik."/>
         <text name="ads_ws_tip_component_plowShares_factors" text="a leengedett ekevasak húzása burkolt úton, a fagyott vagy nedves talaj, az éles kanyar talajban, a túl nagy munkasebesség, a kőütések, az eke gyors leengedése menet közben és a laza csavarkötések fokozzák a kopást és az igénybevételt."/>
         <text name="ads_ws_tip_component_plowShares_wear" text="az erős kopás növeli a vonóerőigényt és csökkenti a maximális munkasebességet."/>
-        <text name="ads_ws_tip_component_plowShares_failure" text="a vonóerőigény tovább nő, a munkasebesség csökken, az eke pedig oldalra húz, kihagyásokat és szántatlan sávokat hagyva. Az ekevasak kiszerelése letiltja a talajmunkát és megállítja a bérelt munkásokat."/>
+        <text name="ads_ws_tip_component_plowShares_failure" text="a vonóerőigény tovább nő, a munkasebesség csökken, az eke pedig oldalra húz, kihagyásokat és szántatlan sávokat hagyva. Ha az ekevasak teljesen tönkremennek vagy kiszerelik őket, az eke nem forgatja tovább a talajt, és a segítő megáll."/>
         <text name="ads_ws_tip_component_plowShares_service" text="közútra hajtás előtt emeld ki az ekét, a fordulóban finoman engedd le, és a talajba süllyesztett ekevasakkal kerüld az éles kanyarokat. Átvizsgáláskor a kicsorbult és elkopott ekevasak felismerhetők. A helyszíni javításhoz és gyorsjavításhoz hegesztés kell. A csere nehéz műhelyfelszerelés nélkül is elvégezhető."/>
         <text name="ads_ws_tip_component_subsoilerShanks_purpose" text="Fellazítják a mélyebben fekvő tömör talajrétegeket, javítva a vízelvezetést és elősegítve a gyökérnövekedést."/>
         <text name="ads_ws_tip_component_subsoilerShanks_life" text="A jelenlegi beállítások mellett egy új eredeti alkatrész normál körülmények között körülbelül [b]%s üzemórát[/b] bír aktív használatban. A tényleges élettartam a munkagép megbízhatóságától, az alkatrész minőségi osztályától és az üzemi körülményektől függ."/>
@@ -1351,7 +1367,7 @@
         <text name="ads_ws_tip_component_subsoilerShanks_no_passive" text="A használaton kívüli eszköz a szabadban tárolva sem kopik."/>
         <text name="ads_ws_tip_component_subsoilerShanks_factors" text="a kemény felületen húzás, a fagyott vagy túl nedves talaj, a mély művelés közbeni szűk kanyarok, a túl nagy munkasebesség, az erős kőütések, a gyors leengedés menet közben és a laza csavarkötések fokozzák a kopást és az igénybevételt."/>
         <text name="ads_ws_tip_component_subsoilerShanks_wear" text="az erős kopás jelentősen növeli a traktor vonóerőigényét és csökkenti a maximális munkasebességet."/>
-        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="a vonóerőigény megugrik, a gép oldalra húz, a munkasebesség csökken, műveletlen sávok és felpattanás miatti kihagyások keletkeznek. A szárak kiszerelése letiltja a talajmunkát és megállítja a bérelt munkásokat."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="a vonóerőigény megugrik, a gép oldalra húz, a munkasebesség csökken, műveletlen sávok és felpattanás miatti kihagyások keletkeznek. Ha a mélylazító szárak teljesen tönkremennek vagy kiszerelik őket, a talajmunka leáll, és a segítő megáll."/>
         <text name="ads_ws_tip_component_subsoilerShanks_service" text="kerüld a kanyarodást mély művelés közben, a fagyott földet és a durva leengedést a fordulóban, közúton pedig emeld ki a gépet. Átvizsgáláskor a görbe szárak vagy a nyírt biztosítócsavarok felismerhetők. A helyszíni javításhoz és gyorsjavításhoz hegesztés kell. A csere daru nélkül is elvégezhető."/>
         <text name="ads_ws_tip_component_cultivatorTines_purpose" text="Lazítják a felső talajréteget, aprítják a rögöket és átvágják a gyomokat a teljes munkaszélességben."/>
         <text name="ads_ws_tip_component_cultivatorTines_life" text="A jelenlegi beállítások mellett egy új eredeti alkatrész normál körülmények között körülbelül [b]%s üzemórát[/b] bír aktív használatban. A tényleges élettartam a munkagép megbízhatóságától, az alkatrész minőségi osztályától és az üzemi körülményektől függ."/>
@@ -1360,7 +1376,7 @@
         <text name="ads_ws_tip_component_cultivatorTines_no_passive" text="A használaton kívüli eszköz a szabadban tárolva sem kopik."/>
         <text name="ads_ws_tip_component_cultivatorTines_factors" text="a kemény felületen húzás, a túl nagy szántóföldi sebesség, az éles kanyar talajba süllyesztett fogakkal, a fagyott vagy nedves talaj, a kőütések, a durva leengedés a fordulóban és a laza csavarkötések fokozzák a kopást és az igénybevételt."/>
         <text name="ads_ws_tip_component_cultivatorTines_wear" text="az erős kopás növeli a vonóerőigényt és csökkenti a művelés legnagyobb sebességét."/>
-        <text name="ads_ws_tip_component_cultivatorTines_failure" text="a vonóerőigény nő, a kultivátor oldalra húz, a munkasebesség csökken, és műveletlen sávok vagy kihagyások keletkeznek. A fogak kiszerelése letiltja a talajmunkát és megállítja a bérelt munkásokat."/>
+        <text name="ads_ws_tip_component_cultivatorTines_failure" text="a vonóerőigény nő, a kultivátor oldalra húz, a munkasebesség csökken, és műveletlen sávok vagy kihagyások keletkeznek. Ha a kultivátorfogak teljesen tönkremennek vagy kiszerelik őket, a talajmunka leáll, és a segítő megáll."/>
         <text name="ads_ws_tip_component_cultivatorTines_service" text="közút előtt emeld ki az eszközt, tartsd be a munkasebességet, és leengedve kerüld az éles kanyarokat. Átvizsgáláskor a ferde kapák és görbe rugós fogak észrevehetők. A helyszíni javításhoz hegesztés kell. Gyorsjavítás lehetséges, a cseréhez nem kell műhelydaru."/>
         <text name="ads_ws_tip_component_harrowDiscs_purpose" text="A ferdén álló homorú tárcsák elvágják a tarlómaradványokat és gyorsan bekeverik őket a felső talajrétegbe."/>
         <text name="ads_ws_tip_component_harrowDiscs_life" text="A jelenlegi beállítások mellett egy új eredeti alkatrész normál körülmények között körülbelül [b]%s üzemórát[/b] bír aktív használatban. A tényleges élettartam a munkagép megbízhatóságától, az alkatrész minőségi osztályától és az üzemi körülményektől függ."/>
@@ -1369,7 +1385,7 @@
         <text name="ads_ws_tip_component_harrowDiscs_no_passive" text="A használaton kívüli eszköz a szabadban tárolva sem kopik."/>
         <text name="ads_ws_tip_component_harrowDiscs_factors" text="a közúton húzás, az éles kanyar talajban járó tárcsákkal, a fagyott vagy nedves talaj, a túl nagy sebesség, a kőütések, a gyors leengedés a fordulóban és a laza csavarkötések fokozzák a kopást és az igénybevételt."/>
         <text name="ads_ws_tip_component_harrowDiscs_wear" text="az erős kopás növeli a vonóerőigényt és csökkenti a megengedett munkasebességet."/>
-        <text name="ads_ws_tip_component_harrowDiscs_failure" text="a vonóerőigény nő, a borona oldalra húz, a munkasebesség csökken, és műveletlen sávok vagy kihagyások keletkeznek. Tárcsák nélkül a talajmunka le van tiltva, és a bérelt munkások leállnak."/>
+        <text name="ads_ws_tip_component_harrowDiscs_failure" text="a vonóerőigény nő, a borona oldalra húz, a munkasebesség csökken, és műveletlen sávok vagy kihagyások keletkeznek. Ha a tárcsák teljesen tönkremennek vagy kiszerelik őket, a talajmunka leáll, és a segítő megáll."/>
         <text name="ads_ws_tip_component_harrowDiscs_service" text="kemény felület előtt mindig emeld ki az eszközt, kerüld a köves vagy fagyott talajt, leengedett állapotban pedig nagy ívben fordulj. Átvizsgáláskor a csorbult vagy sérült tárcsák felismerhetők. A helyszíni javításhoz és a gyorsjavításhoz hegesztés kell. A tárcsák cseréjéhez könnyű daru szükséges."/>
         <text name="ads_ws_tip_component_rollerDrums_purpose" text="Tömörítik a magágyat, lenyomják a köveket, és a teljes munkaszélességben összetörik a felszíni rögöket."/>
         <text name="ads_ws_tip_component_rollerDrums_life" text="A jelenlegi beállítások mellett egy új eredeti alkatrész normál körülmények között körülbelül [b]%s üzemórát[/b] bír aktív használatban. A tényleges élettartam a munkagép megbízhatóságától, az alkatrész minőségi osztályától és az üzemi körülményektől függ."/>
@@ -1378,7 +1394,7 @@
         <text name="ads_ws_tip_component_rollerDrums_no_passive" text="A használaton kívüli eszköz a szabadban tárolva sem kopik."/>
         <text name="ads_ws_tip_component_rollerDrums_factors" text="a kemény felületen húzás, a fagyott talaj, a leengedett helyzetben vett éles kanyar, a túl nagy munkasebesség, a kőütések, a közúti rezgések, a gyors leengedés a fordulóban és a laza csavarkötések fokozzák a kopást és az igénybevételt."/>
         <text name="ads_ws_tip_component_rollerDrums_wear" text="az erős kopás növeli a gördülési ellenállást és csökkenti a maximális munkasebességet."/>
-        <text name="ads_ws_tip_component_rollerDrums_failure" text="a vonóerőigény nő, a munkasebesség tovább csökken, és hengerelés nélküli sávok vagy felpattanás miatti kihagyások keletkeznek. Dobok nélkül a hengerelés le van tiltva, és a bérelt munkások leállnak."/>
+        <text name="ads_ws_tip_component_rollerDrums_failure" text="a vonóerőigény nő, a munkasebesség tovább csökken, és hengerelés nélküli sávok vagy felpattanás miatti kihagyások keletkeznek. Ha a hengerdobok teljesen tönkremennek vagy kiszerelik őket, a hengerelés leáll, és a segítő megáll."/>
         <text name="ads_ws_tip_component_rollerDrums_service" text="burkolt út előtt csukd össze és emeld ki a hengert, egyenetlen vagy köves talajon lassíts, és talajon dolgozó gyűrűkkel kerüld az éles kanyarokat. Átvizsgáláskor a horpadt dobok és repedt gyűrűk felismerhetők. A helyszíni javításhoz és gyorsjavításhoz hegesztés kell. A cseréhez könnyű daru szükséges."/>
         <text name="ads_ws_tip_component_implementToolBearings_purpose" text="Nagy sugárirányú és tengelyirányú terhelés mellett támasztják alá a forgó tárcsaagyakat és hengertengelyeket."/>
         <text name="ads_ws_tip_component_implementToolBearings_life" text="A jelenlegi beállítások mellett egy új eredeti alkatrész normál körülmények között körülbelül [b]%s üzemórát[/b] bír aktív használatban. A tényleges élettartam a munkagép megbízhatóságától, az alkatrész minőségi osztályától és az üzemi körülményektől függ."/>
@@ -1387,7 +1403,7 @@
         <text name="ads_ws_tip_component_implementToolBearings_no_passive" text="A használaton kívüli eszköz a szabadban tárolva sem kopik."/>
         <text name="ads_ws_tip_component_implementToolBearings_factors" text="a kevés vagy nem megfelelő csapágyzsír, az éles kanyar talajban, a kemény felületen húzás, a túl nagy sebesség, a kőütések, a hirtelen talajba hatolás, a közúti rezgések és a laza csavarkötések fokozzák a kopást és az igénybevételt."/>
         <text name="ads_ws_tip_component_implementToolBearings_wear" text="az erős kopás növeli a gördülési ellenállást és csökkenti a megengedett munkasebességet."/>
-        <text name="ads_ws_tip_component_implementToolBearings_failure" text="a csapágyak ellenállása megugrik, a munkasebesség akár a felére esik, és kihagyások vagy műveletlen sávok keletkeznek. A csapágyak kiszerelése letiltja a talajmunkát és megállítja a bérelt munkásokat."/>
+        <text name="ads_ws_tip_component_implementToolBearings_failure" text="a csapágyak ellenállása megugrik, a munkasebesség akár a felére esik, és kihagyások vagy műveletlen sávok keletkeznek. Ha a csapágyak teljesen tönkremennek vagy kiszerelik őket, az érintett művelet leáll, és a segítő megáll."/>
         <text name="ads_ws_tip_component_implementToolBearings_service" text="rendszeresen kend a csapágyakat csapágyzsírral, és emeld ki a gépet közúton és forduláskor. A javítás és csere műhelyben, megmunkálóberendezéssel végezhető. Gyorsjavítás nem lehetséges."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_purpose" text="Összecsukják a munkagépet, átfordítják az ekét és hidraulikusan állítják a munkamélységet."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_life" text="A jelenlegi beállítások mellett egy új eredeti alkatrész normál körülmények között körülbelül [b]%s üzemórát[/b] bír aktív használatban. A tényleges élettartam a munkagép megbízhatóságától, az alkatrész minőségi osztályától és az üzemi körülményektől függ."/>
@@ -2197,14 +2213,50 @@
         <text name="ads_service_point_unavailable" text="Ez a szervizpont már nem érhető el."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
-        <text name="ads_tutorial_welcome_subtitle" text="A járművek kopás- és karbantartási rendszerének teljes átdolgozása"/>
-        <text name="ads_tutorial_welcome_disable_button" text="Tippek kikapcsolása"/>
-        <text name="ads_tutorial_welcome_enable_button" text="Tippek bekapcsolása"/>
-        <text name="ads_tutorial_welcome_message" text="Üdvözöl az ADS! Ez a mod teljesen átdolgozza a játék sérülésrendszerét, és saját karbantartási rendszert, meghibásodásokat és más mechanikákat ad hozzá.&#10;&#10;A mod meglehetősen összetett, ezért javasoljuk, hogy ne kapcsold ki a tippeket. Játék közben kikapcsolhatod őket a beállításokban (vagy visszaállíthatod és megnézheted újra).&#10;&#10;Ha hibába ütközöl vagy ötleted van, írj a projekt GitHub-oldalára (https://github.com/id577/FS25_AdvancedDamageSystem). Jó játékot!"/>
+        <text name="ads_welcome_title" text="Üdvözlünk az ADS-ben!"/>
+        <text name="ads_welcome_intro" text="Minden alkatrésznek saját élettartama van. A kíméletes használat lassítja a kopást. Tartsd karban a gépeidet, vagy bízd őket műhelyre."/>
+        <text name="ads_welcome_guide" text="Első lépések"/>
+        <text name="ads_welcome_wear_title" text="A kopás üteme"/>
+        <text name="ads_welcome_manual" text="Kézi beállítás"/>
+        <text name="ads_welcome_manual_title" text="Egyéni beállítások"/>
+        <text name="ads_welcome_presets" text="Sablonok"/>
+        <text name="ads_welcome_current_title" text="Jelenlegi beállítások"/>
+        <text name="ads_welcome_slow" text="Lassú"/>
+        <text name="ads_welcome_standard" text="Normál"/>
+        <text name="ads_welcome_fast" text="Gyors"/>
+        <text name="ads_welcome_service" text="Szervizköz: %s"/>
+        <text name="ads_welcome_lifespan" text="Élettartam kb. %s"/>
+        <text name="ads_welcome_breakdowns" text="Meghibásodások gyakorisága"/>
+        <text name="ads_welcome_stress_detail" text="Az igénybevétel felhalmozódásának üteme"/>
+        <text name="ads_welcome_frequency_minimal" text="Szinte soha"/>
+        <text name="ads_welcome_frequency_rare" text="Ritkán"/>
+        <text name="ads_welcome_frequency_normal" text="Normál"/>
+        <text name="ads_welcome_frequency_frequent" text="Nagyon gyakran"/>
+        <text name="ads_welcome_frequency_custom" text="Egyéni"/>
+        <text name="ads_welcome_real_hours" text="Az üzemórák valós időben telnek, a játék időskálájától függetlenül."/>
+        <text name="ads_welcome_initialize" text="Induláskor az ADS figyelembe veszi a gépeid eddigi üzemóráit. A felhalmozódott kopás megmarad, ha később módosítod a beállításokat."/>
+        <text name="ads_welcome_lifespan_detail" text="Átlagos alkatrész kíméletes használatakor"/>
+        <text name="ads_welcome_consumables" text="Fogyóanyagok elhasználódása"/>
+        <text name="ads_welcome_service_detail" text="Alap szervizköz — %s"/>
+        <text name="ads_welcome_tips" text="Tippek játék közben"/>
+        <text name="ads_welcome_autostart" text="Kikapcsolod az automatikus motorindítást?"/>
+        <text name="ads_welcome_autostart_detail" text="Az ADS szimulálja az önindító működését. Javasoljuk, hogy kézzel indítsd a motort."/>
+        <text name="ads_welcome_back" text="Vissza a beállításokhoz"/>
+        <text name="ads_welcome_start" text="Játék indítása"/>
+        <text name="ads_welcome_guide_inspect_title" text="Ellenőrizd a gépet munka előtt"/>
+        <text name="ads_welcome_guide_inspect_text" text="Állítsd le a motort és szállj ki. Üres kézzel nézz a gépre, és tartsd lenyomva: %s."/>
+        <text name="ads_welcome_guide_load_title" text="Figyeld a terhelést és a hőmérsékletet"/>
+        <text name="ads_welcome_guide_load_text" text="A túlterhelés gyorsítja a kopást. Ha túlmelegszik a motor, csökkentsd a terhelést, és nézd meg, nem tömődött-e el a hűtő."/>
+        <text name="ads_welcome_guide_oil_title" text="Cseréld az olajat és a szűrőket"/>
+        <text name="ads_welcome_guide_oil_text" text="Ezekkel a beállításokkal nagyjából %s használat után cserélj motorolajat. A számláló emlékeztet a szervizre, de az olajat nem ellenőrzi."/>
+        <text name="ads_welcome_guide_field_title" text="Próbáld ki a saját kezű karbantartást"/>
+        <text name="ads_welcome_guide_field_text" text="Vásárolj anyagokat és szerszámokat a boltban. Ha nem látszanak a feltöltési és kenési pontok, a gép mellett a %s gombbal jelenítheted meg őket."/>
+        <text name="ads_welcome_guide_workshop_title" text="Rendelj karbantartást vagy javítást"/>
+        <text name="ads_welcome_guide_workshop_text" text="A kereskedő műhelyében válaszd a „Javítás” gombot a karbantartás megrendeléséhez. Hiba esetén válaszd a „Vizsgálat” lehetőséget, majd javítsd vagy cseréld az alkatrészt."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Hűtő és levegőbeömlő szennyeződése"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Úgy tűnik, járműved hűtője és légbeömlői erősen eltömődtek.&#10;&#10;A szennyezett hűtő nem tudja hatékonyan elvezetni a hőt, az eltömődött légbeömlők pedig korlátozzák a motor levegőellátását. Ez csökkenti a teljesítményt és növeli az üzemanyag-fogyasztást.&#10;&#10;Megtisztíthatod őket fúvópisztollyal (kompresszorról, fedélzeti sűrített levegős készletről vagy a mobil szervizállomásról), illetve irányváltós hűtőventilátorral, ha fel van szerelve.&#10;&#10;A hűtő és a légbeömlők állapotát átvizsgálással ellenőrizheted: tartsd lenyomva az R billentyűt a járműre nézve."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Úgy tűnik, eltömődött a hűtő vagy valamelyik légbeömlő. Az eltömődött hűtő bent tartja a hőt, a légbeömlők eltömődése pedig csökkentheti a teljesítményt és növelheti a fogyasztást. A gépre nézve tartsd lenyomva az R-t az ellenőrzéshez. Tisztíts fúvópisztollyal kompresszorról, fedélzeti levegőről vagy szervizállomásról, vagy használd az irányváltós ventilátort, ha van."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Hamarosan kenés szükséges"/>
         <text name="ads_tutorial_needs_lubrication_message" text="%s hamarosan kenést igényel.&#10;&#10;Az ADS-ben a különböző alkatrészek kenési szintje idővel folyamatosan csökken, különösen ha az adott alkatrészt erősen használod, és nedves időben.&#10;&#10;Vásárolj zsírzópisztolyt a boltban, és rendszeresen kend meg a gépet.&#10;&#10;A kenési szintet átvizsgálással ellenőrizheted: nézz a járműre, és tartsd nyomva az R billentyűt, vagy indítsd el a kézi átvizsgálást a jármű körmenüjéből."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Sürgős kenés szükséges"/>
@@ -2218,17 +2270,17 @@
         <text name="ads_tutorial_service_interval_title" text="Szervizintervallum"/>
         <text name="ads_tutorial_service_interval_message" text="Tudtad? Egyéni szervizintervallumot állíthatsz be a körmenü „Jármű” ablakában. Ez egy üzemóra-számláló: ha lejár, a műszerfal emlékeztet, hogy a jármű szervizre szorul.&#10;&#10;Az intervallumot általában a motorolajcsere üteméhez igazítják. A jelenlegi beállításaidnál a javasolt intervallum körülbelül %s üzemóra.&#10;&#10;Fontos: a számláló nem ellenőrzi az olaj vagy más fogyóeszközök állapotát. Ezeket külön vizsgáld át, és szükség esetén korábban szervizeld a járművet."/>
         <text name="ads_tutorial_self_service_title" text="Önálló karbantartás"/>
-        <text name="ads_tutorial_self_service_message" text="Egyébként az ADS-ben a jármű egyes részeit magad is karbantarthatod: kicserélheted a megfelelő fogyóeszközöket, utántöltheted a folyadékokat és kenheted az alkatrészeket. Ez olcsóbb, mint a műhely, de a te idődet veszi igénybe. A szükséges anyagokat, alkatrészeket és szerszámokat megveheted a boltban.&#10;&#10;Racsnis kulccsal a kezedben nézz egy szervizpontra, és nyomd meg a szerszám elsődleges gombját a dugó meglazításához. Fogd meg erős fogással az akkumulátort vagy a légszűrőt, célozd meg a jármű megfelelő pontját, és a cseréhez nyomd meg az elsődleges gombot. Nézz a pontra, amíg az állapotjelző kör be nem telik. A kiszerelt alkatrész a kezedbe kerül.&#10;&#10;Ha csere nélkül szerelnéd ki az alkatrészt, üres kézzel válaszd a jármű körmenüjében ezt: „Légszűrő és akkumulátor kiszerelése”, majd kattints a megfelelő kiszerelési pontra.&#10;&#10;Utántöltéshez célozz a kannával vagy az olajadagoló pisztollyal a kiemelt betöltőnyílásra, és tartsd nyomva az eszköz elsődleges gombját. Kézi ellenőrzéskor az ellenőrzési pontnál nézheted meg a folyadék szintjét és minőségét.&#10;&#10;Válaszd a Leeresztőtömlők pontot a jármű körmenüjében, és vedd fel a folyadék tömlőjét. Irányítsd hulladékhordóba, a 65 l-es kocsiba vagy a 18 l-es tálcába. Az elsődleges gomb nyitja és zárja a tömlőt. Leeresztőcsavaros folyadékokhoz használd a racsnit. Tedd vissza a tömlőt az R gombbal vagy a felvételi pontjára kattintva."/>
+        <text name="ads_tutorial_self_service_message" text="Egyébként a légszűrőt és az akkumulátort magad is kicserélheted, az alkatrészeket megzsírozhatod, a folyadékokat pedig utántöltheted. A szerszámokat és az anyagokat a boltban veheted meg. Olaj utántöltéséhez állítsd le a motort, célozz a kannával a kiemelt betöltőnyílásra, és tartsd lenyomva a „Kiöntés” gombot."/>
         <text name="ads_tutorial_grease_selection_title" text="Melyik zsírt válassza?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Tudta? Az ADS minden zsírjának megvan a maga célja.&#10;&#10;Univerzális — mindenhol jó, változatos munkákhoz kényelmes.&#10;Nagynyomású (MoS2) — terheléshez és nedvességhez: kormánycsapszegek, első tengely, rakodógémek, vonószerkezetek és munkagépek összecsukó/fordító csuklói. Kevésbé alkalmas gyors üzemeltetéshez.&#10;Csapágyzsír — gyorsan forgó alkatrészekhez: kombájn munkagépek, a TLT csuklói és munkagépek tárcsa- vagy hengercsapágyai. Kevésbé alkalmas ütésszerű terhelésre.&#10;&#10;A nem megfelelő zsír gyorsabban fogy, mint az univerzális. A cseréhez pumpáljon tovább a teljes pontra: a friss zsír kinyomja a régit."/>
+        <text name="ads_tutorial_grease_selection_message" text="Tudtad, hogy az univerzális zsír minden kenési pontra jó? Nagy terheléshez és nedvességhez (vonószerkezet, tengely) MoS2 zsírt, gyorsan forgó részekhez (TLT-csukló, csapágy) csapágyzsírt használj. MoS2 zsírral kerüld a nagy fordulatot, csapágyzsírral a lökésszerű terhelést. A rossz zsír az univerzálisnál gyorsabban fogy. Cseréhez pumpálj friss zsírt a teli kenési pontba."/>
         <text name="ads_tutorial_part_tiers_title" text="Miben különböznek a pótalkatrészek?"/>
-        <text name="ads_tutorial_part_tiers_message" text="A drága alkatrészek nem mindig szükségesek — válassz a jármű feladataihoz illően.&#10;Használt — a legolcsóbb, de a vásárlása kissé lutri: gyakoribbak a rejtett hibák, és rosszabbul viseli a terhelést.&#10;Utángyártott — olcsóbb az OEM-nél, kissé gyorsabban kopik, és jóval érzékenyebb a terhelésre.&#10;OEM — kiegyensúlyozott választás.&#10;Prémium — drágább, de lassabban kopik, jobban bírja a terhelést, és kisebb a hibák valószínűsége.&#10;&#10;Könnyű munkához nem feltétlenül éri meg a Prémium felára; nagy terhelésnél jobban megmutatkoznak az előnyei."/>
+        <text name="ads_tutorial_part_tiers_message" text="Nem mindig éri meg drága alkatrészt venni. A használt alkatrész a legolcsóbb, de lehet rejtett hibája, és rosszabbul bírja a nagy terhelést. Az utángyártott olcsóbb az OEM-nél, kissé gyorsabban kopik és érzékenyebb a terhelésre. Az OEM kiegyensúlyozott választás. A prémium drágább, nagy terhelésnél tovább bírja és ritkábban hibás. Könnyű munkához ritkán éri meg."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Milyen fogyóanyagokat válassz?"/>
         <text name="ads_tutorial_consumable_tiers_message" text="Tudtad? A drága fogyóanyagok nem mindig adják a legjobb ár-érték arányt. Az ADS-ben az ideális választás a jármű használatának intenzitásától függ. Például a Lizard fogyóanyagok teljesen megfelelnek könnyű munkához — nem szükséges többet fizetni a Prémiumért. Intenzív használatnál jobban megmutatkoznak a drágább fogyóanyagok előnyei. Válassz a jármű feladataihoz illően!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Fogyóeszközök kopása"/>
         <text name="ads_tutorial_consumables_wear_message" text="Tudtad? Az üzemi körülmények többre is hatnak, mint a jármű alkatrészei: a fogyóeszközöket is érintik, minden másképp. Például nagy motorterhelésnél és magas motorhőmérsékletnél a motorolaj gyorsabban elég, és hamarabb romlik a minősége. A kopott motor tovább növelheti az olajfogyasztást.&#10;&#10;Gyakrabban ellenőrizd a fogyóeszközök állapotát a műszak előtti átvizsgálás ablakában: nézd a járművet, és tartsd lenyomva az R billentyűt."/>
         <text name="ads_tutorial_warranty_title" text="Garancia"/>
-        <text name="ads_tutorial_warranty_message" text="Tudtad? Az ADS új járművei %s játékhónapig vagy %s üzemóráig tartó garanciával rendelkeznek, attól függően, melyik telik el előbb. Ez idő alatt a garancia által fedett hibákat a kereskedő műhelyében ingyenesen javítják.&#10;&#10;Az olaj- vagy zsírhiány vagy eltömődött szűrők okozta jelentős terhelés kizárhatja a kapcsolódó hibát a garanciából, és megelőző javítást vagy cserét igényelhet a szokásos kereskedői áron lízingvisszaadáskor. A gyártási hibák elsőbbséget élveznek. A megfelelő saját karbantartás megengedett. A teljes javítás vagy csere új értékelési időszakot indít; a fogyóanyagok szervizelése önmagában nem törli a korábbi terhelést."/>
+        <text name="ads_tutorial_warranty_message" text="Meddig garanciális az új jármű? %s játékhónapig vagy %s üzemóráig, amelyik előbb letelik. A garanciális hibát a kereskedő ingyen javítja. Szakszerű saját karbantartás megengedett. Olaj- vagy zsírhiány, illetve eltömődött szűrő miatti nagy terhelés kizárhatja a hibát a garanciából. Lízingvisszaadáskor kereskedői díjat fizethetsz. A gyártási hiba elsőbbséget élvez. Új értékelési időszak csak az alkatrész javítása vagy cseréje után kezdődik."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Megbízhatóság és javíthatóság"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Egyébként az ADS-ben számít a jármű márkája és kora. Sok prémium modell megbízhatóbb: az alkatrészei lassabban kopnak és ritkábban hibásodnak meg. Ugyanakkor a szervizelésük és javításuk gyakran többe kerül és tovább tart.&#10;&#10;Az egyszerűbb gépek, különösen a régebbi modellek, általában olcsóbban és gyorsabban karbantarthatók. A különösen jó javíthatóságú járművek akár terepen is javíthatók mobil műhellyel."/>
         <text name="ads_tutorial_hot_weather_title" text="Forró időjárás"/>
@@ -2295,7 +2347,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Két olaj egy gépben"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="A(z) %s különálló munkahidraulikával és saját tartállyal rendelkezik. A sebességváltó UTTO-olajjal, a hidraulika hidraulikaolajjal (HVLP 46) működik. Ellenőrizd és szervizeld őket külön: mindkét olajnak saját szintje, minősége és szűrője van. A HVLP csak a hidraulikába, az UTTO csak a sebességváltóba kerüljön.&#10;&#10;A munka előtti ellenőrzéshez tartsd lenyomva az R-t, miközben a gépre nézel."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Túlmelegszik a hidraulikaolaj"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="A munkahidraulika olaja túlmelegszik. Gyakori okok: hosszas munka a nyomáshatároló szelepen (tartott kar, véghelyzetben álló henger, túlterhelt emelő), alacsony olajszint, eltömődött hűtő vagy hőség.&#10;&#10;Állítsd a karokat semlegesbe, ne tartsd a hengereket véghelyzetben, és hagyd lehűlni az olajat: a forró olaj hígul, elveszti védőhatását, és gyorsítja a szivattyú és a tömítések kopását.&#10;&#10;Ellenőrizd az olaj szintjét és állapotát. Ha tiszta hűtővel és megfelelő terhelésnél is visszatér a túlmelegedés, vizsgáltasd meg a szivattyút és a szelepeket."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Úgy tűnik, túlmelegszik a hidraulikaolaj. Tedd a karokat semlegesbe, és hagyd lehűlni az olajat. A forró olaj hígul, a szivattyú és a tömítések gyorsabban kopnak. Ne tartsd a hengereket végállásban, és ne terheld túl az emelőt. Hőség, kevés olaj vagy koszos hűtő okozhat túlmelegedést. Nézd meg az olajszintet és az olaj állapotát. Ha normál terhelésnél és tiszta hűtővel is megismétlődik, vizsgáltasd meg a szivattyút és a szelepeket."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Hideg hidraulikaolaj"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Hideg olajjal dolgozol a hidraulikával. A különálló hidraulikatartály magától, a motornál lassabban melegszik: a hideg olaj sűrű, a hidraulika lassan reagál, a szivattyút pedig kavitáció terheli.&#10;&#10;Hagyd bemelegedni a hidraulikát mérsékelt fordulaton, az első percekben kíméletesen mozgasd a munkagépeket, és kerüld a nehéz emelést, amíg az olaj el nem éri a kb. 30 °C-ot. A jobb minőségű olaj fagyban tovább marad folyós."/>
         <text name="ads_tutorial_heavy_lift_message" text="Ez a munkagép túl nehéz ehhez: %s. A hidraulika a határán dolgozik: a szivattyú, a szelepek és a hengerek gyorsabban kopnak.&#10;&#10;A terhelés a munkagép felépítésétől és töltöttségétől függ. Ha saját kerekei vannak, azok átveszik a súly egy részét. A teli tartály viszont jobban terheli a függesztőművet.&#10;&#10;Csak részben töltsd meg a tartályt, vagy használj nagyobb emelőképességű traktort."/>
@@ -2314,9 +2366,9 @@
         <text name="ads_tutorial_wheel_slip_title" text="Kerékcsúszás"/>
         <text name="ads_tutorial_wheel_slip_message" text="Úgy tűnik, a kerekek erősen csúsznak. Lehet, hogy épp el is akadtál, és most nincs kedved tanácsokat hallgatni, de ezt tartsd észben: a kerékcsúszás az egyik legpusztítóbb tényező a váltó számára, és sokkal közelebb hozza a következő szervizlátogatást."/>
         <text name="ads_tutorial_battery_low_title" text="Gyenge akkumulátor"/>
-        <text name="ads_tutorial_battery_low_message" text="Lehet, hogy az önindító feszültsége túl alacsony a motor beindításához. Ezt okozhatja hosszú állásidő, hideg idő, az akkumulátor kopása vagy elektromos hiba.&#10;&#10;Ha a motor nem indul be, indítsd be egy másik járműről indítókábellel, használj indító-segédberendezést, vagy cseréld ki az akkumulátort.&#10;&#10;Hosszabb leállás előtt válaszd le a sarukat a körmenüben, hogy a jármű ne vegyen fel áramot az akkumulátorból. Az akkumulátor továbbra is lassan magától merül. Indítás előtt csatlakoztasd a sarukat."/>
+        <text name="ads_tutorial_battery_low_message" text="Lehet, hogy kevés a feszültség az indításhoz. Okozhatja hideg, hosszú állás, kopott akkumulátor vagy elektromos hiba. Indíts másik járműről indítókábellel vagy indítósegéddel, vagy cserélj akkumulátort. Hosszabb állás előtt válaszd le a sarukat a körmenüben, hogy a gép ne fogyasszon áramot. Az akkumulátor magától tovább merül. Indítás előtt kösd vissza a sarukat."/>
         <text name="ads_tutorial_throttle_control_title" text="Gázpedál szabályozása"/>
-        <text name="ads_tutorial_throttle_control_message" text="Korlátozd a gázpedál útját, hogy gyorsításkor csökkentsd a motor terhelését.&#10;&#10;Alapértelmezés szerint a bal Alt nyomva tartásával és az egérgörgővel állíthatod a korlátot álló helyzetben vagy menet közben.&#10;&#10;A korlát a gázpedálra és a tempomatra is érvényes. Járművenként menti a játék, és a motorterhelés mellett látható.&#10;&#10;0%-nál nem lehet gázt adni. A korlátozás feloldásához állítsd 100%-ra.&#10;&#10;Kézi vezetéskor gázadás közben tartsd lenyomva a Ctrl billentyűt az ideiglenes teljes gázhoz."/>
+        <text name="ads_tutorial_throttle_control_message" text="Kímélnéd a motort? Alapból a bal Alt nyomva tartásával és görgetéssel korlátozhatod a gázt és a tempomatot, menet közben is. A határ járművenként mentődik, és a motorterhelés mellett látszik. 0%-nál nincs gáz, 100%-nál nincs korlát. Kézi gázadáskor tartsd lenyomva a Ctrl-t a teljes gázhoz."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Fordulás leengedett munkagéppel"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Óvatosan a fordulóknál! A talajba süllyesztett munkagéppel való éles kanyarodás erős oldalirányú terhelést ró a vázra, a munkaelemekre és a csapágyakra — különösen mélyműveléskor vagy a barázda ellenében fordulva.&#10;&#10;A táblavégi fordulók előtt mindig emelje ki a munkagépet, munka közben pedig finoman, mérsékelt sebességgel korrigáljon."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Hirtelen leengedés nagy tempónál"/>
@@ -2340,6 +2392,32 @@
         <text name="ads_grease_gun_name" text="Zsírzópisztoly"/>
         <text name="ads_grease_gun_store_name" text="ADS LG-400 Zsírzópisztoly"/>
         <text name="ads_grease_gun_function" text="Karos zsírzópisztoly a gépek csuklóinak, csapágyainak és más alkatrészeinek kenéséhez."/>
+        <text name="ads_unit_ml_short" text="ml"/>
+        <text name="ads_filltype_chain_oil" text="Láncolaj"/>
+        <text name="ads_chain_oil_bottle_name" text="Láncolaj, 500 ml-es flakon"/>
+        <text name="ads_chain_oil_box5_name" text="Láncolaj, 5 × 500 ml-es doboz"/>
+        <text name="ads_chain_oil_box10_name" text="Láncolaj, 10 × 500 ml-es doboz"/>
+        <text name="ads_chain_oil_box_bottles" text="Flakonok"/>
+        <text name="ads_lever_oiler_name" text="Karos olajozó"/>
+        <text name="ads_lever_oiler_function" text="Karos olajozó 300 ml-es tartállyal. Üresen kapható."/>
+        <text name="ads_chain_oil_function" text="Darabonként, 500 ml-es flakonban, illetve 5 vagy 10 darabos dobozban kapható. A flakonok egyenként vehetők ki."/>
+        <text name="ads_oiler_action" text="Lánc olajozása"/>
+        <text name="ads_oiler_refill" text="Olajozó feltöltése"/>
+        <text name="ads_oiler_refilling" text="Olajozó feltöltése folyamatban"/>
+        <text name="ads_oiler_full" text="Az olajozó tele van"/>
+        <text name="ads_oiler_empty" text="Az olajozó üres. A feltöltéshez célozz egy láncolajos flakonra."/>
+        <text name="ads_oiler_reloaded" text="Az olajozóban %d ml olaj van"/>
+        <text name="ads_oiler_ready" text="Olajozó pozicionálása"/>
+        <text name="ads_chain_oil_hand_service" text="Vedd kézbe a karos olajozót, célozz egy különálló láncolajos flakonra, és töltsd fel az olajozót. Ezután célozz a szervizpontra, és tartsd lenyomva az olajozás gombját."/>
+        <text name="ads_chain_oil_service" text="Pótolja az olajat a láncon. A rendszeres olajozás csökkenti a lánc és az általa hajtott alkatrészek kopását."/>
+        <text name="ads_chain_oil_level" text="A láncon maradt olajat mutatja az utolsó megerősített ellenőrzés vagy szerviz alapján."/>
+        <text name="ads_chain_oil_state_lubricated" text="A láncon elegendő olaj van."/>
+        <text name="ads_chain_oil_state_lubricant_low" text="Az olaj mennyisége csökken. Hamarosan olajozd meg a láncot."/>
+        <text name="ads_chain_oil_state_lubrication_required" text="A munka folytatása előtt olajozd meg a láncot. A kevés olaj gyorsítja a kopást."/>
+        <text name="ads_chain_oil_state_unknown" text="Ellenőrizd a láncot az olaj mennyiségének megállapításához."/>
+        <text name="ads_oiler_cancelled" text="Az olajozó feltöltése megszakadt"/>
+        <text name="ads_ws_stock_shortage_ungraded" text="%s — Szükséges: %s · Elérhető: %s · Hiányzik: %s"/>
+        <text name="ads_ws_tip_block_chain_oil" text="Ezen a láncon még elegendő olaj van. Olajozd meg újra, ha az olaj mennyisége csökkent."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Zsírpatron 400 g"/>
         <text name="ads_grease_cartridge_function" text="Patronok a zsírzópisztolyhoz. Az univerzális zsír minden kenési pontra alkalmas, a nagynyomású zsír a nagy terhelésű csuklókhoz, a csapágyzsír pedig a gyorsan forgó egységekhez való."/>
@@ -2631,6 +2709,7 @@
         <text name="ads_disposal_add_all" text="Minden hozzáadása"/>
         <text name="ads_disposal_confirm" text="Átadás megerősítése"/>
         <text name="ads_disposal_clear" text="Kosár ürítése"/>
+        <text name="ads_disposal_take_pallet" text="A teljes raklapot elviszik"/>
         <text name="ads_disposal_quote_changed" text="A tárgyak vagy árak megváltoztak. Ellenőrizd a kosarat; ha egy tárgy nem elérhető, nyisd meg újra az ablakot."/>
         <text name="ads_used_fluids_deliver_question" text="Válaszd ki a kereskedőnek átadandó alkatrészeket és folyadékokat."/>
         <text name="ads_disposal_pickup_loss" text="Elszállítási veszteség"/>
@@ -2792,6 +2871,16 @@
         <text name="ads_thermometer_mount" text="Hőmérő falra szerelése"/>
         <text name="ads_thermometer_aim" text="Célozzon egy közeli falra"/>
         <text name="ads_thermometer_cancel" text="Szerelés megszakítása"/>
+        <text name="ads_em100_name" text="ADS EM-100 Villanyóra"/>
+        <text name="ads_em100_function" text="Szerelje a villanyórát a falra, hogy lássa a teljes gazdaság hálózati áramfogyasztását. A MENU lapoz. A RESET visszatér a főoldalra, és megőrzi a mérési adatokat."/>
+        <text name="ads_em100_mount" text="Villanyóra falra szerelése"/>
+        <text name="ads_em100_aim" text="Célozzon egy közeli falra"/>
+        <text name="ads_em100_cancel" text="Szerelés megszakítása"/>
+        <text name="ads_em100_open" text="Villanyóra ajtajának kinyitása"/>
+        <text name="ads_em100_close" text="Villanyóra ajtajának bezárása"/>
+        <text name="ads_em100_menu" text="Következő oldal"/>
+        <text name="ads_em100_reset" text="Vissza a főoldalra"/>
+        <text name="ads_em100_purpose" text="Mutatja a gazdaság havi és összes fogyasztását, a nappali és éjszakai fogyasztást, a pillanatnyi teljesítményt és a költséget."/>
         <text name="ads_installation_box_permission" text="A felszereléshez építési jogosultság szükséges."/>
         <text name="ads_installation_box_blocked" text="Sikertelen felszerelés. Ellenőrizd a helyet és a doboz elérhetőségét."/>
         <text name="ads_thermometer_reset" text="Minimum és maximum törlése"/>
@@ -3173,6 +3262,8 @@
         <text name="ads_ws_error_ownNeedsStaffAndEquipment" text="Szükség van erre: %s (%d. szint) és %s."/>
         <text name="ads_ws_error_ownPlanEmpty" text="A fejlesztési terv üres."/>
         <text name="ads_ws_error_ownPlanInvalid" text="Ez a fejlesztés nem érhető el."/>
+        <text name="ads_ws_error_ownPlanChanged" text="Megváltozott a műhely terve. Újbóli jóváhagyás előtt ellenőrizd az alkalmazottak szintjét és a költségeket."/>
+        <text name="ads_ws_error_ownPlanDependency" text="Először a terv ettől függő tételét vond vissza."/>
         <text name="ads_ws_error_ownPlanAlreadyHired" text="Ez a szakma már fel van véve, vagy éppen felveszik."/>
         <text name="ads_ws_error_ownPlanNotHired" text="Ebből a szakmából senki nincs alkalmazva."/>
         <text name="ads_ws_error_ownPlanMaxLevel" text="Az alkalmazott már a legmagasabb szinten van."/>
@@ -3758,9 +3849,11 @@
         <text name="ads_pointEditor_restoreConfirm" text="Visszaállítod a szervizpontok alapértelmezett helyét minden ilyen konfigurációjú járműnél? A szerkesztőben lévő mentetlen módosítások is elvesznek."/>
         <text name="ads_pointEditor_defaultsRestored" text="A szervizpontok alapértelmezett helye visszaállt."/>
         <text name="ads_pointEditor_savePending" text="Várakozás a szerverre…"/>
+        <text name="ads_pointEditor_saveTimeout" text="A szerver nem válaszolt. A módosítások függőben."/>
         <text name="ads_pointEditor_saveUnavailable" text="A szerver nem tudta módosítani a jármű konfigurációját."/>
         <text name="ads_pointEditor_saveRejected" text="A szerver elutasította a pontot vagy annak koordinátáit."/>
         <text name="ads_pointEditor_saveStale" text="A helyek módosultak. Mentés előtt nyisd meg újra a szerkesztőt."/>
+        <text name="ads_pointEditor_missingAnchor" text="Hiányzó alkatrész. A mentett hely inaktív."/>
         <text name="ads_fasteners_point_implement" text="Csavarkötések"/>
         <text name="ads_service_point_tighten_fasteners" text="Csavarok utánhúzása"/>
         <text name="ads_fasteners_already_tight" text="A csavarkötések már meg vannak húzva"/>
@@ -3803,13 +3896,13 @@
         <text name="ads_tutorial_drums_and_canisters_title" text="Hordók és kannák"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Nagy géppark esetén érdemes hordóban venni a folyadékokat. Tedd a hordóra az LP-200 kézi szivattyút, és töltsd belőle a kannákat. A megkezdett kannába csak ugyanaz a folyadék tölthető, ugyanabból a minőségből.&#10;&#10;A teli hordót a DT-200 kocsival mozgasd. A majdnem üreset, 60 kg-ig, kézben is viheted.&#10;&#10;Ne dobd el az üres edényeket: a kannákba és hordókba bármilyen friss üzemi folyadék vagy fáradt folyadék tölthető."/>
         <text name="ads_tutorial_tool_storage_title" text="Hol tartsd a szerszámokat"/>
-        <text name="ads_tutorial_tool_storage_message" text="A szerszámokat és anyagokat nem kell kézben hordani. Minden önjáró gépen van egy 4–8 férőhelyes szerszámosláda: menj a jelöléséhez a tárggyal a kezedben, hogy elrakd. Kivenni üres kézzel, a jármű körmenüjéből tudod.&#10;&#10;Az FS-620 szerszámoskoffert kényelmes kivinni a földre.&#10;&#10;A műhelybe az SC-341 szervizkocsi való: 8 hely a szerszámoknak a fiókban és még 8 az anyagoknak, a nagy alkatrészdobozoknak is. Üresen kézben vihető, megrakva csak tolható. Előbb csukd be a fiókot."/>
+        <text name="ads_tutorial_tool_storage_message" text="Jó tudni, hogy az önjáró gép szerszámosládájában 4–8 hely van. Vidd a tárgyat a láda jelöléséhez, ha el szeretnéd tenni. Üres kézzel a körmenüből veheted ki. Az FS-620 koffert vidd a földre. Az SC-341 kocsin 8 hely van szerszámoknak és 8 anyagoknak, nagy alkatrészdobozoknak is. Mozgatás előtt csukd be a fiókot. Üresen viheted, megrakva told."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Mobil műhely"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="Az IVECO Daily, az SU-400 mobil szervizállomás és a pickupokra való levehető WB-600 felépítmény a földön műhelyt helyettesít. Állj meg egy gép mellett, és 20 m-es körben javíthatod és karbantarthatod. A nehéz részegységek kiszereléséhez nyisd ki a darut.&#10;&#10;A fedélzeten van gázolaj, olaj és hűtőfolyadék töltőpisztolyokkal, sűrített levegő, indítókábel, konnektor, valamint hely a szerszámoknak és alkatrészeknek.&#10;&#10;A folyadékokat az állomás menüjében töltheted fel a kereskedőnél vagy a saját műhelyedben, illetve hordókból. Gázolajat rendes benzinkúton tankolhatsz. A hulladéktartályokat a kereskedő üríti ki."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="A földeken kell javítani? Karbantartáshoz vagy javításhoz állj meg az IVECO Dailyvel, az SU-400-zal vagy a WB-600-zal a géptől 20 m-en belül. Nehéz alkatrészhez nyisd ki a darut. Van folyadék, sűrített levegő, indítókábel, áram és tárolóhely. Tölts utána olajat és hűtőfolyadékot hordóból vagy az állomás menüjében a kereskedőnél vagy saját műhelyben. Gázolajat kúton tankolj. A hulladéktartályokat a kereskedő üríti."/>
         <text name="ads_tutorial_seeder_components_title" text="A vetőgép részegységei"/>
-        <text name="ads_tutorial_seeder_components_message" text="A vetőgépen kopnak a csoroszlyák, a vetőegységek, a vetőszerkezet, annak hajtása, a ventilátor és a vetőmag-továbbítás. A részegységek a típustól függnek.&#10;&#10;A kopás és a hibák növelik a vetőmag-fogyasztást, és bevetetlen sávokat hagynak; a súlyos hiba leállítja a vetést. Tartsd a munkasebességet, kerüld a köveket, és időben zsírozd a szervizpontokat, a hajtóláncot is, ha van."/>
+        <text name="ads_tutorial_seeder_components_message" text="A vetőgépen kopnak a csoroszlyák, a vetőegységek, a vetőszerkezet, annak hajtása, a ventilátor és a vetőmag-továbbítás. A részegységek a típustól függnek.&#10;&#10;A kopás és a hibák növelik a vetőmag-fogyasztást, és bevetetlen sávokat hagynak; a súlyos hiba leállítja a vetést. Ha a csoroszlyák vagy a vetőegységek teljesen tönkremennek, a segítő is megáll. Tartsd a munkasebességet, kerüld a köveket, és időben zsírozd a szervizpontokat, a hajtóláncot pedig olajozd meg a karos olajozóval, ha van."/>
         <text name="ads_tutorial_header_components_title" text="A vágóasztal részegységei"/>
-        <text name="ads_tutorial_header_components_message" text="A vágóasztalon kopik a hajtás, a vágószerkezet és az adagolás. Először a munkasebesség csökken, aztán levágatlan sávok maradnak, teljes meghibásodáskor pedig leáll a betakarítás.&#10;&#10;Ne lépd túl a munkasebességet, zsírozd a vágóasztalt, és húzd meg a csavarokat. A nedves termény növeli a terhelést. Egyes típusoknak saját hajtóművük vagy hidraulikatartályuk van: ellenőrizd bennük az olaj szintjét és állapotát."/>
+        <text name="ads_tutorial_header_components_message" text="A vágóasztalon kopik a hajtás, a vágószerkezet és az adagolás. Először a munkasebesség csökken, aztán levágatlan sávok maradnak, teljes meghibásodáskor pedig leáll a betakarítás.&#10;&#10;Ne lépd túl a munkasebességet, zsírozd meg a szervizpontokat, és húzd meg a csavarokat. A láncokhoz használj karos olajozót. A nedves termény növeli a terhelést. Egyes típusoknak saját hajtóművük vagy hidraulikatartályuk van: ellenőrizd bennük az olaj szintjét és állapotát."/>
         <text name="ads_tutorial_low_fuel_diesel_can" text="Ha messze a benzinkút, segít a 20 literes FC20 kanna. Vedd a kezedbe, és töltsd a gázolajat közvetlenül a tartályba. A dízelgenerátort is tankolhatod vele.&#10;&#10;Az üres kannát ne dobd el: tedd le a benzinkúton a kútoszlop mellé, és töltsd meg újra."/>
         <text name="ads_work_order_loader_hitch_blocked" text="A homlokrakodó fel- vagy lekapcsolása előtt fejezd be vagy mondd le a műhelymegrendelést."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="A jármű eladása vagy visszaadása előtt fejezd be vagy mondd le a folyamatban lévő szervizelést."/>
@@ -4335,7 +4428,7 @@
         <text name="ads_test_lab_tool_deposits" text="Motorlerakódások"/>
         <text name="ads_test_lab_tool_joints" text="Munkagép csuklóinak kenőzsírja"/>
         <text name="ads_test_lab_tool_bearings" text="Munkagép csapágyzsírja"/>
-        <text name="ads_test_lab_tool_chain" text="Munkagép lánczsírja"/>
+        <text name="ads_test_lab_tool_chain" text="Munkaeszköz láncolaja"/>
         <text name="ads_test_lab_tool_fasteners" text="Munkagép rögzítőelemei"/>
         <text name="ads_test_lab_tool_level" text="Szint"/>
         <text name="ads_test_lab_tool_clogging" text="Eltömődés"/>
@@ -4531,8 +4624,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="A vágóasztal munkaszervei"/>
         <text name="ads_ws_consumable_header_joint_grease" text="A vágóasztal csuklói"/>
         <text name="ads_ws_consumable_header_chain_grease" text="A vágóasztal láncai"/>
-        <text name="ads_inspection_tip_headerDriveChain_info" text="A vágóasztal hajtólánca működés közben mindig fogyaszt kenőzsírt, üresjáratban is. Az eső növeli a fogyasztást.&#10;Használjon [g=PREMIUM]csapágyzsírt[/g]."/>
-        <text name="ads_inspection_tip_headerFeedChain_info" text="A vágóasztal behordólánca üresjáratban kevesebb kenőzsírt fogyaszt. A fogyasztás nő, ha több termény halad át rajta. Az eső növeli a fogyasztást.&#10;Használjon [g=PREMIUM]csapágyzsírt[/g]."/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="A vágóasztal hajtólánca működés közben, üresjáratban is fogyaszt olajat. Az eső növeli a fogyasztást."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="A vágóasztal behordólánca üresjáratban kevesebb olajat fogyaszt. A fogyasztás nő, ha több termény halad át rajta. Az eső növeli a fogyasztást."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="A vágóasztal hidraulikaolaja (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="UTTO utántöltése a hidraulikatartályba: %s"/>
         <text name="ads_canister_gear_oil" text="Hajtóműolaj-kanna (10 L)"/>
@@ -4571,8 +4664,8 @@
         <text name="ads_hint_lubricate_header_work" text="A vágóasztal munkaszerveinek kenése"/>
         <text name="ads_grease_activity_header_work" text="A vágóasztal munkaszerveinek kenése folyamatban"/>
         <text name="ads_lubrication_point_header_chains" text="A vágóasztal láncai"/>
-        <text name="ads_hint_lubricate_header_chains" text="A vágóasztal láncainak kenése"/>
-        <text name="ads_grease_activity_header_chains" text="A vágóasztal láncainak kenése folyamatban"/>
+        <text name="ads_hint_lubricate_header_chains" text="Vágóasztal láncainak olajozása"/>
+        <text name="ads_grease_activity_header_chains" text="A vágóasztal láncainak olajozása folyamatban"/>
         <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard – kedvező árú olaj, amely hamarabb veszít a minőségéből.&#10;Original – normál olaj a szokásos betakarításhoz.&#10;Premium – tartós munka közben tovább megőrzi a minőségét."/>
         <text name="ads_lab_description_header_work_failure" text="Vágatlan sávokat vagy fel nem szedett szakaszokat hagy. A fűrészek és a felszedők a megszorulásig időszakosan kihagynak."/>
         <text name="ads_lab_description_header_stop" text="Leállítja a vágást és a felszedést. Haladni és üríteni továbbra is lehet."/>

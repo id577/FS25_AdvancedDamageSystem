@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!-- Wall preview reuses the visible cabinet meshes without selection physics. -->
+<i3D name="em100Ghost" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Files/>
+  <Materials>
+    <Material name="ads_em100_ghost_free" materialId="1" diffuseColor="0.35 0.85 0.15 0.4" alphaBlending="true" emissiveColor="0.12 0.3 0.04 1" specularColor="0.3 1 0"/>
+    <Material name="ads_em100_ghost_blocked" materialId="2" diffuseColor="0.9 0.1 0.05 0.4" alphaBlending="true" emissiveColor="0.35 0.03 0.02 1" specularColor="0.3 1 0"/>
+  </Materials>
+  <Shapes externalShapesFile="em100.i3d.shapes"/>
+  <Scene>
+    <TransformGroup name="free" nodeId="1">
+      <Shape name="cabinet" shapeId="1" nodeId="2" clipDistance="60" castsShadows="false" receiveShadows="false" materialIds="1"/>
+      <Shape name="door" translation="-0.155 0 0.152" shapeId="2" nodeId="3" clipDistance="60" castsShadows="false" receiveShadows="false" materialIds="1">
+        <Shape name="latch" translation="0.278 -0.012 -0.002" shapeId="3" nodeId="4" clipDistance="60" castsShadows="false" receiveShadows="false" materialIds="1"/>
+      </Shape>
+    </TransformGroup>
+    <TransformGroup name="blocked" visibility="false" nodeId="5">
+      <Shape name="cabinet" shapeId="1" nodeId="6" clipDistance="60" castsShadows="false" receiveShadows="false" materialIds="2"/>
+      <Shape name="door" translation="-0.155 0 0.152" shapeId="2" nodeId="7" clipDistance="60" castsShadows="false" receiveShadows="false" materialIds="2">
+        <Shape name="latch" translation="0.278 -0.012 -0.002" shapeId="3" nodeId="8" clipDistance="60" castsShadows="false" receiveShadows="false" materialIds="2"/>
+      </Shape>
+    </TransformGroup>
+  </Scene>
+</i3D>

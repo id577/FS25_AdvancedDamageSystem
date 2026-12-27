@@ -830,6 +830,7 @@ function M:updateSubCategoryPages(subCategoryIndex)
         ADS_SettingsPage:activateEmbeddedSettingsPage(self)
     elseif state == M.SUB_CATEGORY.INVENTORY and ADS_InventoryPage ~= nil then
         ADS_InventoryPage.reload(self)
+        if self.isPageOpen then ADS_InventoryPage.updateElectricity(self) end
     end
 
     self:updateEmptyStates()
@@ -966,7 +967,8 @@ function M:update(dt)
     M:superClass().update(self, dt)
     self:updateScreenEdgeSliders()
 
-    if self:getCurrentSubCategory() == M.SUB_CATEGORY.SETTINGS then
+    local state = self:getCurrentSubCategory()
+    if state == M.SUB_CATEGORY.SETTINGS then
         return
     end
 
@@ -974,8 +976,11 @@ function M:update(dt)
     if self.refreshTimerMs <= 0 then
         self.refreshTimerMs = M.REFRESH_INTERVAL_MS
         self:reloadRows()
+        if self.isPageOpen and state == M.SUB_CATEGORY.INVENTORY and ADS_InventoryPage ~= nil then
+            ADS_InventoryPage.updateElectricity(self)
+        end
     end
-    if self:getCurrentSubCategory() ~= M.SUB_CATEGORY.INVENTORY and not ADS_Config.HUD.HIDE_FLEET_DETAILS then
+    if state ~= M.SUB_CATEGORY.INVENTORY and not ADS_Config.HUD.HIDE_FLEET_DETAILS then
         self:updateServicePlans(dt)
     end
 end

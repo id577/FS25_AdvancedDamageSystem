@@ -214,6 +214,10 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_alternatorMaxOutput"},
     {"ads_storageDischarge"},
     {"ads_mobileChargerBattery"},
+    {"ads_electricityEnabled"},
+    {"ads_electricityDualRate"},
+    {"ads_electricityDayPrice", "electricityPricing"},
+    {"ads_electricityNightPrice", "electricityNightPricing"},
     {"ads_instantInspection"},
     {"ads_parkVehicle"},
     {"ads_maintenancePrice"},
@@ -266,7 +270,9 @@ local function updateSettingsAccess(page, pending)
                 and pending.ownWorkshopContractorStaff ~= false),
         aiControl = pending.aiOverloadControl == true,
         dealerSchedule = pending.dealerAlwaysAvailable ~= true,
-        exhaustSmoke = pending.exhaustSmokeEnabled ~= false
+        exhaustSmoke = pending.exhaustSmokeEnabled ~= false,
+        electricityPricing = pending.electricityEnabled,
+        electricityNightPricing = pending.electricityEnabled and pending.electricityDualRate
     }
     for _, rule in ipairs(SETTINGS_ACCESS_RULES) do
         local element = page[rule[1]]
@@ -833,6 +839,26 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_mobileChargerBattery_label"),
         g_i18n:getText("ads_mobileChargerBattery_tooltip")
     )
+    page.ads_electricityEnabled = M:addBinaryOption(
+        page, "onElectricityEnabledChanged",
+        g_i18n:getText("ads_electricityEnabled_label"),
+        g_i18n:getText("ads_electricityEnabled_tooltip")
+    )
+    page.ads_electricityDualRate = M:addBinaryOption(
+        page, "onElectricityDualRateChanged",
+        g_i18n:getText("ads_electricityDualRate_label"),
+        g_i18n:getText("ads_electricityDualRate_tooltip")
+    )
+    page.ads_electricityDayPrice = M:addMultiTextOption(
+        page, "onElectricityDayPriceChanged", M.steps.electricityPrice.texts,
+        g_i18n:getText("ads_electricityDayPrice_label"),
+        g_i18n:getText("ads_electricityDayPrice_tooltip")
+    )
+    page.ads_electricityNightPrice = M:addMultiTextOption(
+        page, "onElectricityNightPriceChanged", M.steps.electricityPrice.texts,
+        g_i18n:getText("ads_electricityNightPrice_label"),
+        g_i18n:getText("ads_electricityNightPrice_tooltip")
+    )
 
     -- ----------------------------------------------------------
     --                         AI AND OTHER
@@ -1032,6 +1058,10 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_alternatorMaxOutput, steps.alternatorMaxOutput.values, pending.alternatorMaxOutput)
     setIndex(currentPage.ads_storageDischarge, steps.storageDischarge.values, pending.storageDischargeFactor)
     setIndex(currentPage.ads_mobileChargerBattery, steps.mobileChargerBattery.values, pending.mobileChargerBattery)
+    currentPage.ads_electricityEnabled:setIsChecked(pending.electricityEnabled, false, false)
+    currentPage.ads_electricityDualRate:setIsChecked(pending.electricityDualRate, false, false)
+    setIndex(currentPage.ads_electricityDayPrice, steps.electricityPrice.values, pending.electricityDayPrice)
+    setIndex(currentPage.ads_electricityNightPrice, steps.electricityPrice.values, pending.electricityNightPrice)
     setIndex(currentPage.ads_consumablesWear, steps.consumablesWear.values, pending.consumablesWearMultiplier)
     setIndex(currentPage.ads_vehicleLifespan, steps.vehicleLifespan.values, pending.vehicleLifespan)
     setIndex(currentPage.ads_maintenancePrice, steps.maintPrice.values, pending.globalPriceMultiplier * 100)
@@ -1343,6 +1373,24 @@ end
 
 function M:onStorageDischargeChanged(state)
     setPendingValue("storageDischargeFactor", M.steps.storageDischarge.values[state])
+end
+
+function M:onElectricityEnabledChanged(state)
+    setPendingValue("electricityEnabled", state == BinaryOptionElement.STATE_RIGHT)
+end
+
+function M:onElectricityDualRateChanged(state)
+    setPendingValue("electricityDualRate", state == BinaryOptionElement.STATE_RIGHT)
+end
+
+function M:onElectricityDayPriceChanged(state)
+    setPendingValue("electricityDayPrice",
+        ADS_Config.normalizeElectricityPrice("DAY_PRICE", M.steps.electricityPrice.values[state]))
+end
+
+function M:onElectricityNightPriceChanged(state)
+    setPendingValue("electricityNightPrice",
+        ADS_Config.normalizeElectricityPrice("NIGHT_PRICE", M.steps.electricityPrice.values[state]))
 end
 
 function M:onThermalSensitivityChanged(state)
@@ -1780,6 +1828,12 @@ function M:generateAllSteps()
     self.steps.storageDischarge = createSteps(0, 5, 0.5, function(v)
         return string.format("%.0f%%", v * 100)
     end)
+
+    local price = ADS_Config.ELECTRICITY.PRICE_TUNING
+    self.steps.electricityPrice = createSteps(price.min, (price.max - price.min) / price.step + 1,
+        price.step, function(value)
+            return (string.format("%.2f", value):gsub("%.", g_i18n.decimalSeparator or "."))
+        end)
 
     self.steps.ownWorkshopSalary = createSteps(0, 31, 10, function(v)
         return v == 0 and g_i18n:getText("ads_ownWorkshopSalary_zero") or string.format("%.0f%%", v)

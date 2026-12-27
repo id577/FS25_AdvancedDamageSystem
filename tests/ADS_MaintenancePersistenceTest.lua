@@ -196,6 +196,72 @@ do
     bitAND, streamWriteBool = oldBitAND, oldWriteBool
 end
 
+-- Older saves expressed deadlines in calendar hours. Start with a nonzero
+-- offset, then cross a season boundary in either direction during the wait.
+do
+    local oldMission, oldBitAND, oldWriteBool = g_currentMission, bitAND, streamWriteBool
+    local ctx = {values = {}, features = {roundTheClock = true}, modifiers = {}}
+    bitAND = function(mask, flag) return mask == flag and flag or 0 end
+    streamWriteBool = function(stream, value) oldWriteBool(stream, value) return value end
+    local function legacyOrder(version, hold)
+        local order = M.deserializeWorkOrder(values["vehicle#workOrder"])
+        order.version = version
+        local fields = {}
+        for field in (M.serializeWorkOrder(order) .. "|"):gmatch("(.-)|") do
+            fields[#fields + 1] = field
+        end
+        fields[17] = ADS_Utils.encodeDelimitedString(hold)
+        return table.concat(fields, "|")
+    end
+    for _, case in ipairs({
+        {version = 5, months = 18, days = 1, nextDays = 3, elapsedDay = 24},
+        {version = 7, months = 12, days = 3, nextDays = 1, elapsedDay = 24, shortage = "oil,unused|2%"}
+    }) do
+        local env = {currentDay = case.months * case.days, currentMonotonicDay = case.elapsedDay,
+            daysPerPeriod = case.days, dayTime = 23.5 * 3600000}
+        g_currentMission = {environment = env}
+        local deadline = (case.elapsedDay + 1) * 24 + 0.5
+        local suffix = case.shortage and "," .. ADS_Utils.encodeDelimitedString(case.shortage) or ""
+        values["legacy#workOrder"] = legacyOrder(case.version,
+            "arrival," .. (env.currentDay * 24 + 24.5) .. ",1" .. suffix)
+        local server, client, loaded = vehicle(), vehicle(), vehicle()
+        M.loadState(server, xml, "legacy")
+        local state = server.spec_AdvancedDamageSystem
+        equal(state.workOrder.hold.untilHours, deadline, "one hour remains on the original hold")
+        equal(ADS_Workshop.canProgressWorkOrder(ctx, server, state.workOrder), false, "still waiting")
+        M.saveState(server, xml, "converted")
+        env.currentDay, env.currentMonotonicDay = case.months * case.nextDays + 1, case.elapsedDay + 1
+        env.daysPerPeriod, env.dayTime = case.nextDays, 0
+        M.loadState(loaded, xml, "converted")
+        local order = loaded.spec_AdvancedDamageSystem.workOrder
+        equal(order.hold.untilHours - ADS_Workshop.getAbsoluteHours(), 0.5, "midnight keeps half an hour")
+        equal(order.hold.shortage, case.shortage, "optional shortage survives the clock marker")
+        M.saveState(loaded, xml, "repeated")
+        equal(values["repeated#workOrder"], values["converted#workOrder"], "deadline converted only once")
+        tokens, cursor = {}, 1
+        M.writeStream(loaded, 1)
+        M.readStream(client, 1)
+        equal(client.spec_AdvancedDamageSystem.workOrder.hold.untilHours, deadline, "join keeps deadline")
+        state.adsDirtyFlag_maintenance = 4
+        tokens, cursor = {}, 1
+        M.writeUpdateStream(server, 1, 4)
+        M.readUpdateStream(client, 1)
+        local synced = client.spec_AdvancedDamageSystem.workOrder
+        equal(synced.hold.untilHours, deadline, "dirty stream keeps deadline")
+        equal(synced.hold.shortage, case.shortage, "dirty stream keeps shortage")
+        equal(ADS_Workshop.canProgressWorkOrder(ctx, client, synced), false, "no early release")
+        env.dayTime = 0.5 * 3600000
+        equal(ADS_Workshop.canProgressWorkOrder(ctx, client, synced), true, "released at the deadline")
+        local rule = M.deserializeWorkOrder(legacyOrder(5, "waiting," .. (env.currentDay * 24))).hold
+        equal(rule.explicit, false, "two-field legacy hold remains a rule hold")
+        equal(rule.untilHours, env.currentMonotonicDay * 24, "expired rule deadline remains expired")
+    end
+    local indefinite = M.deserializeWorkOrder(legacyOrder(6, "waiting,,1,stock")).hold
+    equal(indefinite.untilHours, nil, "indefinite hold has no deadline")
+    equal(indefinite.shortage, "stock", "untimed shortage retains its field")
+    g_currentMission, bitAND, streamWriteBool = oldMission, oldBitAND, oldWriteBool
+end
+
 spec.maintenanceLog = {
     { id = 1, type = "inspection", price = 0, date = { day = 1, month = 2, year = 2026 },
         optionThree = false, conditionData = { year = 2020, operatingHours = 10 } },

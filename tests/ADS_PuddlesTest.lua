@@ -153,6 +153,25 @@ near(loaded[2].washedMs, 0, "older saves default to an unwashed stain")
 assert(loaded[1].surface == "HARD" and loaded[1].key == "motorOil", "surface and fluid survive the save")
 ADS_Puddles.reset()
 
+-- A month length change can move the calendar in either direction.
+-- Age the restored server stain and its client snapshot by one second.
+local env = g_currentMission.environment
+for _, days in ipairs({{3, 4}, {3, 7}, {24, 13}}) do
+    env.currentDay, env.currentMonotonicDay, env.dayTime = days[1], days[1], 86399000
+    ADS_Puddles.loadFromXMLFile()
+    local stain = ADS_Puddles.getServerPuddles()[1]
+    ADS_Puddles.receiveSync({stain})
+    ADS_Puddles.updateServer(1000)
+    ADS_Puddles.updateClient(16)
+    env.currentDay, env.currentMonotonicDay, env.dayTime = days[2], days[1] + 1, 0
+    ADS_Puddles.updateServer(1000)
+    ADS_Puddles.updateClient(16)
+    near((stain.progress - 0.3) * life * 3600, 1, "server stain age after midnight")
+    near((ADS_Puddles.getClientPuddle(stain.id).progress - 0.3) * life * 3600, 1, "client stain age after midnight")
+    ADS_Puddles.reset()
+end
+env.currentMonotonicDay = nil
+
 -- Client hand-over: the stain grown under a live stream is adopted, not doubled.
 created, deleted = 0, 0
 g_server, g_client = nil, {}

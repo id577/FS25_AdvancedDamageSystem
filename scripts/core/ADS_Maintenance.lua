@@ -1,7 +1,10 @@
 -- Automatic service uses the recommended grease separately for the rear links and PTO shaft.
+-- Chain lubrication uses a single chain oil priced by volume.
 -- Service state, work orders, history and fleet interval scaling. Interval scaling
 -- preserves elapsed progress using a virtual counter origin and a saved server
 -- wear-rate baseline; the existing streams synchronize the resulting state.
+-- A first handover uses the chosen interval even when settings were changed
+-- after onLoad. Explicit reinitialization retains a player's custom interval.
 -- Player cancellations identify the displayed order before any settlement.
 -- Join and re-enable snapshots replace the entire client history and its
 -- last-entry reference. Ordinary updates still send individual receipts.
@@ -30,8 +33,12 @@
 -- Successful physical replacements return the removed part through the
 -- player workshop API. Stock part condition, source position and the server's
 -- current material shortage survive saves and use the same work order stream.
+-- Timed holds use elapsed game hours. Older orders keep the time remaining
+-- on their calendar clock at load, even if the month length has changed.
 -- Loader lubrication uses the loader's labor norm and grease volume even when
 -- the order belongs to its tractor. It draws storage grease at completion.
+-- In STORAGE_FIRST the order-wide allocation determines both the upfront
+-- material charge and which procedures draw from storage at completion.
 -- Automatic harvester lubrication uses the recommendation of each assembly.
 -- History timestamps include completed legacy inspections without measured data.
 -- Pure work progress reaches clients at a real-time interval, independent of
@@ -1038,10 +1045,14 @@ local function serializeWorkOrderHold(hold)
         hold.untilHours ~= nil and string.format("%.6f", tonumber(hold.untilHours) or 0) or "",
         hold.explicit == true and "1" or "0"
     }
-    -- Optional suffix inside the existing hold field. Older orders and
-    -- unrelated holds keep their original representation.
+    -- Keep the shortage in slot four. The monotonic clock marker belongs
+    -- only to timed holds and does not change the outer order layout.
     if hold.shortage ~= nil then
         fields[4] = ADS_Utils.encodeDelimitedString(hold.shortage)
+    end
+    if hold.untilHours ~= nil then
+        fields[4] = fields[4] or ""
+        fields[5] = "m"
     end
     return table.concat(fields, ",")
 end
@@ -1060,12 +1071,17 @@ local function deserializeWorkOrderHold(serialized)
     if labelKey == "" then
         return nil
     end
-    local untilHours = fields[2]
+    local untilHours = tonumber(fields[2])
+    if untilHours ~= nil and fields[5] ~= "m" then
+        -- The old deadline used currentDay. Rebase once, including elapsed
+        -- deadlines, so a save or join cannot start the wait over again.
+        untilHours = untilHours + (ADS_Workshop.getAbsoluteHours() - ADS_Workshop.getCalendarHours())
+    end
     return {
         labelKey = labelKey,
-        untilHours = untilHours ~= nil and untilHours ~= "" and tonumber(untilHours) or nil,
+        untilHours = untilHours,
         explicit = fields[3] == "1",
-        shortage = fields[4] ~= nil and ADS_Utils.decodeDelimitedString(fields[4]) or nil
+        shortage = fields[4] ~= nil and fields[4] ~= "" and ADS_Utils.decodeDelimitedString(fields[4]) or nil
     }
 end
 
@@ -2495,6 +2511,14 @@ function M.getGreasePricePerGram(quality)
     return cartridgePrice / cartridgeGrams
 end
 
+--- List price per millilitre of chain oil in a single bottle.
+function M.getChainOilPricePerMl()
+    local config = getConsumablePricingConfig()
+    local price = config.CHAIN_OIL_BOTTLES ~= nil and tonumber(config.CHAIN_OIL_BOTTLES[1]) or 0
+    local capacity = tonumber(config.CHAIN_OIL_BOTTLE_ML) or 0
+    return capacity > 0 and price / capacity or 0
+end
+
 -- The workshop pushes out the old grease and fills the whole point with the
 -- chosen quality: the material is the grease the point takes (grams by vehicle
 -- size, ADS_Consumables.getLubricationPointGrams) at the cartridge price per
@@ -2503,6 +2527,14 @@ end
 local function getLubricationQuote(vehicle, procedureType, targetId, quality, definition)
     if procedureType ~= M.PROCEDURE_TYPES.LUBRICATE then
         return nil
+    end
+    if targetId == "implementChainLubrication" then
+        local volume = vehicle ~= nil and ADS_Consumables.getChainOilCapacityMl(vehicle) or 0
+        local unitPrice = M.getChainOilPricePerMl()
+        local materialPrice = volume > 0 and volume * unitPrice
+            or AdvancedDamageSystem.sanitizeNumber(definition.MATERIAL_PRICE, 0, 0)
+        return materialPrice, AdvancedDamageSystem.sanitizeNumber(definition.LABOR_HOURS, 0, 0),
+            volume, unitPrice
     end
     local pricePerGram = M.getGreasePricePerGram(quality)
     local grams = vehicle ~= nil and ADS_Consumables ~= nil
@@ -2644,7 +2676,11 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
     local config = getConsumablePricingConfig()
     local ctx = ADS_Workshop.resolveContext(workshopType, vehicle)
     local categories = ADS_Workshop.WORK_CATEGORIES
-    quality = M.normalizeConsumableQuality(quality)
+    if procedureType == M.PROCEDURE_TYPES.LUBRICATE and targetId == "implementChainLubrication" then
+        quality = "PREMIUM"
+    else
+        quality = M.normalizeConsumableQuality(quality)
+    end
     if quality == nil then
         return nil, "invalidConsumableQuality"
     end
@@ -2808,6 +2844,9 @@ function M.getConsumableMaterialPrice(vehicle, targetId, quality)
     elseif getGradedConsumableDefinition(targetId) ~= nil then
         return M.getGradedConsumablePrice(targetId, getVehicleConsumableGrade(vehicle, targetId), quality) or 0
     elseif config.LUBRICATION[targetId] ~= nil then
+        if targetId == "implementChainLubrication" then
+            return ADS_Consumables.getChainOilCapacityMl(vehicle) * M.getChainOilPricePerMl()
+        end
         return ADS_Consumables.getLubricationPointGrams(vehicle, targetId)
             * (M.getGreasePricePerGram(quality) or 0)
     end
@@ -5799,6 +5838,10 @@ M.registerProcedureType(M.PROCEDURE_TYPES.LUBRICATE, {
         return ADS_Workshop.WORK_CATEGORIES.LUBRICATION
     end,
     normalize = function(procedure, vehicle)
+        if procedure.targetId == "implementChainLubrication" then
+            procedure.consumableQuality = "PREMIUM"
+            return
+        end
         local quality = procedure.consumableQuality
         if quality == nil and (procedure.targetId == "ptoLubrication" or procedure.targetId == "hitchLubrication"
             or (ADS_Consumables.getHarvestLubricationComponent ~= nil
@@ -6152,7 +6195,7 @@ local function quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options, r
                 quote.price = math.max(quote.price - boxed, 0)
             end
         end
-        -- Fluids, grease, battery and air filter come from the workshop storage
+        -- Fluids, grease, chain oil, battery and air filter come from workshop storage
         -- when available (D1); in STORAGE_FIRST missing materials are bought.
         if quote.requirements.parts == nil and ADS_PlayerWorkshop ~= nil
             and ADS_PlayerWorkshop.usesStockMaterials ~= nil
@@ -8727,13 +8770,15 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     -- Re-quote every procedure against the fresh context: the stored prices
     -- are only valid for the state they were quoted at.
     for index, procedure in ipairs(workOrder.procedures) do
+        -- False means buy. A nil decision would recheck the full inventory
+        -- for this line, including material allocated to previous lines.
+        local stockFromStorage = stockPlan and stockPlan[index]
         local quote = M.quoteProcedure(vehicle, procedure, ctx, {
             orderOptions = workOrder.options,
             partsInventory = partsInventory,
             procedureFromStorage = partsAllocation ~= nil and partsAllocation[index] ~= nil
                 and partsAllocation[index].fromStorage or nil,
-            stockFromStorage = stockPlan ~= nil and stockPlan[index] ~= nil
-                and stockPlan[index] or nil
+            stockFromStorage = stockFromStorage
         })
         if not quote.allowed then
             return false, quote.reason
@@ -8746,7 +8791,7 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
         procedure.priceLines = copyPriceLines(quote.lines)
         -- Bought stock materials are paid upfront in procedure.price; mark
         -- stockCost = 0 so takeProcedureStock does not draw from the shelves.
-        if canBuyMissing and stockPlan ~= nil and stockPlan[index] == false then
+        if canBuyMissing and stockFromStorage == false then
             procedure.stockCost = 0
         end
     end
@@ -10308,9 +10353,13 @@ end
 
 -- The interval follows the generated engine service visit, rather than the
 -- whole odometer. Special handovers can explicitly request fresh service.
-function M.initializeServiceIntervalFromHistory(vehicle, elapsedHours)
+function M.initializeServiceIntervalFromHistory(vehicle, elapsedHours, useDefaultInterval)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or not vehicle.isServer then return false end
+    if useDefaultInterval then
+        spec.serviceIntervalHours = getDefaultServiceInterval()
+        spec.serviceIntervalWearMultiplier = getServiceIntervalWearMultiplier()
+    end
     spec.serviceIntervalResetOperatingHours = math.max(ADS_Utils.getOperatingHours(vehicle)
         - AdvancedDamageSystem.sanitizeNumber(elapsedHours, 0, 0), 0)
     M.raiseDirty(vehicle)

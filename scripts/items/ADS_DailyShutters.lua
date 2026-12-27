@@ -1,11 +1,12 @@
--- The Daily and removable SU-400 share their on-foot controls and request event.
+-- The Daily and removable WB-600 share their on-foot controls and request event.
 -- Both use compact station markers and yield to an open storage wheel.
 -- Each vehicle owns its points and interlocks. Native AnimatedVehicle handles
 -- interpolation and positional sounds, including when the truck is parked.
 -- The cargo tray and winch require their shutter or crane to be deployed.
--- Daily cargo joints act on the chassis and follow the sliding tray.
+-- Cargo joints act on the Daily chassis or WB-600 body and follow the sliding tray.
 -- The Daily restores the tray at its saved pose while native belts reload.
--- The SU-400 tool shutter and drawer share one reversible animation.
+-- The WB-600 tool shutter and drawer share one reversible animation.
+-- Its bay lights follow the fully open shutters under the work light group.
 -- Its number plate lamps receive a local dirt mask once the shared lights load.
 -- The detachable body uses native Attachable supports and a shared workshop
 -- area. The service crane is credited only at full deployment while parked.
@@ -17,7 +18,7 @@
 -- Real items and their original slot numbers stay with ADS_VehicleToolBox.
 -- Native Wipers drives the blades. The client clears rain from the swept
 -- glass in travel order without changing replicated Washable state.
--- The Daily carries its outlet inside the electrical bay. The SU-400 has
+-- The Daily carries its outlet inside the electrical bay. The WB-600 has
 -- an exterior outlet with the same replicated lead.
 -- The shop and Vehicle Years share the Daily's ADS catalog year. The shop
 -- groups paint selectors with the front guard and livery they customize.
@@ -44,11 +45,11 @@ local TOOL_SHUTTER, CRANE, DRAWER_BAY, WINCH = 2, 4, 7, 8
 -- layout within the existing three-bit on-foot request. Prerequisites
 -- precede their dependents so a saved pose can be restored in one pass.
 local BED_POINTS = {
-    {name = "workshopAirShutter", side = 1},
-    {name = "workshopToolShutter", side = 1},
-    {name = "workshopCargoShutter", side = -1},
+    {name = "workshopAirShutter", side = 1, light = "skidBayLightAir"},
+    {name = "workshopToolShutter", side = 1, light = "skidBayLightTools"},
+    {name = "workshopCargoShutter", side = -1, light = "skidBayLightCargo"},
     {name = "workshopCrane", side = 0, open = "ads_skid_crane_deploy", close = "ads_skid_crane_fold"},
-    {name = "workshopFluidShutter", side = 0},
+    {name = "workshopFluidShutter", side = 0, light = "skidBayLightRear"},
     {name = "workshopCargoTray", side = -1, requires = TOOLS_BAY, stow = "ads_daily_cargo_stow_first"},
     false, -- Keep the retired drawer control's slot in both streams.
     {name = "workshopCraneWinch", side = 0, requires = CRANE, stow = "ads_sd_hook_raise",
@@ -272,14 +273,15 @@ function M.registerOverwrittenFunctions(vehicleType)
     if vehicleType.name == BED_TYPE then
         SpecializationUtil.registerOverwrittenFunction(vehicleType, "isAttachAllowed", M.checkBedClearance)
         SpecializationUtil.registerOverwrittenFunction(vehicleType, "isDetachAllowed", M.checkBedClearance)
-    elseif vehicleType.name == MOD .. ".adsDailyService" then
+    end
+    if vehicleType.name == BED_TYPE or vehicleType.name == MOD .. ".adsDailyService" then
         SpecializationUtil.registerOverwrittenFunction(vehicleType, "lockTensionBeltObject", M.lockCargoBeltObject)
     end
 end
 
 -- Belted boxes still collide with the tray. Both the contact and the joint
--- must react against the same dynamic chassis, not a kinematic follower.
--- FS25 creates the joint frame on that chassis and refreshes it when the
+-- must react against the same dynamic body, including on a detached WB-600.
+-- FS25 creates the joint frame on that body and refreshes it when the
 -- link node moves. Parent just the frame to the tray, preserving its pose.
 function M:lockCargoBeltObject(superFunc, objectId, joints, isDynamic, jointNode, object)
     if not self.isServer or not isDynamic or joints[objectId] ~= nil then
@@ -577,6 +579,9 @@ function M.registerEventListeners(vehicleType)
         "onUpdateTick", "onLeaveVehicle", "onWriteStream", "onReadStream", "onWriteUpdateStream", "onReadUpdateStream"}) do
         SpecializationUtil.registerEventListener(vehicleType, event, M)
     end
+    if vehicleType.name == BED_TYPE then
+        SpecializationUtil.registerEventListener(vehicleType, "onFinishAnimation", M)
+    end
 end
 
 function M:onLoad()
@@ -588,11 +593,20 @@ function M:onLoad()
     local anchor = I3DUtil.indexToObject(self.components, outlet, self.i3dMappings)
     if anchor ~= nil and anchor ~= 0 then ADS_PowerOutlet.mountOnDaily(self, anchor, DIR, spec.isBed) end
     if spec.isBed then
+        local bayLights = self.isClient and not ADS_Utils.isHeadlessServer() and {} or nil
+        spec.bayLights = bayLights
         for i, definition in ipairs(BED_POINTS) do
             if definition then
                 local node = I3DUtil.indexToObject(self.components, definition.name .. "Point", self.i3dMappings)
                 local p = {node = node, name = definition.name, truck = self, index = i, open = false,
                     layout = definition, stow = definition.stow}
+                if bayLights ~= nil and definition.light ~= nil then
+                    local light = I3DUtil.indexToObject(self.components, definition.light, self.i3dMappings)
+                    if light ~= nil and light ~= 0 then
+                        p.lightNode, p.lightVisible = light, false
+                        bayLights[p.name] = p
+                    end
+                end
                 if definition.requires then
                     p.requires = spec.points[definition.requires]
                     p.requires.dependent = p
@@ -863,9 +877,25 @@ function M:onLeaveVehicle()
     if glass and glass.active then restoreGlass(glass) end
 end
 
+local function updateBayLight(p)
+    if p.lightNode == nil then return end
+    local visible = p.open and not p.truck:getIsAnimationPlaying(p.name) and p.truck:getAnimationTime(p.name) >= 1
+    if visible ~= p.lightVisible then
+        p.lightVisible = visible
+        setVisibility(p.lightNode, visible)
+    end
+end
+
+function M:onFinishAnimation(name)
+    local lights = self[SPEC].bayLights
+    local p = lights and lights[name]
+    if p ~= nil then updateBayLight(p) end
+end
+
 local function move(p, open, start)
     p.open = open
     p.truck:playAnimation(p.name, open and 1 or -1, start, true)
+    updateBayLight(p)
 end
 
 function M:onUpdateTick(dt)
@@ -967,6 +997,7 @@ function M:onPostLoad(savegame)
                 if position > 0 then self:setAnimationTime(p.name, position, true, false) end
             elseif p.open then
                 self:setAnimationTime(p.name, 1, true, false)
+                updateBayLight(p)
             end
         end
     end
@@ -991,6 +1022,7 @@ local function finishMove(p, open)
     p.open = open
     if truck:getIsAnimationPlaying(p.name) then truck:stopAnimation(p.name, true) end
     if truck:getAnimationTime(p.name) ~= pos then truck:setAnimationTime(p.name, pos, true, false) end
+    updateBayLight(p)
 end
 
 function M:onWriteStream(streamId, connection)
@@ -1014,7 +1046,11 @@ function M:onReadStream(streamId, connection)
         if p then
             p.open = open
             self:setAnimationTime(p.name, pos, true, false)
-            if pos ~= (open and 1 or 0) then move(p, open, pos) end
+            if pos ~= (open and 1 or 0) then
+                move(p, open, pos)
+            else
+                updateBayLight(p)
+            end
         end
     end
     if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.onReadStream(self, streamId) end

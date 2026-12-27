@@ -54,8 +54,8 @@ assert(M.getFluidMaterialKey(vehicle, "hydraulicOil") == "transmissionHydraulicO
 assert(M.getConsumableIcon(vehicle, "hydraulicOil") == "consumables/transmissionHydraulicOil.dds",
     "a UTTO header tank shows the UTTO icon")
 assert(M.getConsumableIcon(nil, "hydraulicOil") == "consumables/hydraulicOil.dds")
-assert(M.getConsumableIcon(vehicle, "implementChainLubrication") == "consumables/workUnitLubrication.dds",
-    "header chain grease shares the work unit grease icon")
+assert(M.getConsumableIcon(vehicle, "implementChainLubrication") == "consumables/chainOil.dds",
+    "header chains use the dedicated chain oil icon")
 assert(M.getFluidServiceKey(plain, "transmissionHydraulicOil") == nil, "a shared circuit has no header filler")
 near(select(2, M.getFluidRoomLiters(vehicle, "gearOil")), 8)
 
@@ -321,21 +321,29 @@ for _, load in ipairs({0.50, 0.70, 0.85, 1}) do
 end
 assert(minutesUntilService(0) > 180, "idle drive lasts longer than active harvesting")
 
--- Identical headers apart from the chain's job. Compare the chain point
+-- Identical headers apart from the chain's job. Measure the chain point
 -- directly so the bearing service interval cannot hide a change.
 do
     local oldWeather = WeatherType
     WeatherType = {SUN = 1, RAIN = 2, SNOW = 3}
-    local function loss(driveChain, load, shares, options, stopped, moving)
-        local tool, data = header({hasChains = true, chainDrive = driveChain})
-        local state, chain = data.operatingState, data.consumables.implementChainLubrication
+    local chainKey = "implementChainLubrication"
+    local bearingKey = "implementBearingLubrication"
+    local driveProfile = {hasChains = true, chainDrive = true}
+    local function measureLoss(tool, load, options, stopped, moving)
+        local data = tool.spec_AdvancedDamageSystemImplement
+        local state = data.operatingState
+        local chain, bearing = data.consumables[chainKey], data.consumables[bearingKey]
+        local chainLevel, bearingLevel = chain.level, bearing.level
         state.headerDriveActive, state.isMoving, state.headerHarvestLoad = not stopped, moving ~= false, load
-        if shares then chain.greaseShares = shares end
         M.updateImplementLubricationPoints(tool, 3600000, options)
-        return 1 - chain.level, 1 - data.consumables.implementBearingLubrication.level
+        return chainLevel - chain.level, bearingLevel - bearing.level
+    end
+    local function loss(driveChain, load, options, stopped, moving)
+        local tool = header({hasChains = true, chainDrive = driveChain})
+        return measureLoss(tool, load, options, stopped, moving)
     end
     local rain = {weather = WeatherType.RAIN}
-    local reference = ADS_Config.CONSUMABLES.HARVEST_GREASE.REFERENCE_LOAD
+    local reference, dryLoss = 0.8, 0.1958
     for _, load in ipairs({0, 0.25, 0.5, reference, 1}) do
         local drive, bearing = loss(true, load)
         local feed, otherBearing = loss(false, load)
@@ -345,19 +353,91 @@ do
         if load < reference then assert(feed > 0 and feed < drive)
         elseif load > reference then assert(feed > drive)
         else near(feed, drive) end
-        near(loss(false, load, nil, rain), feed * 2.8)
-    end
-    for _, mixture in ipairs({
-        {LIZARD = 1, ORIGINAL = 0, PREMIUM = 0}, {LIZARD = 0, ORIGINAL = 1, PREMIUM = 0},
-        {LIZARD = 0.2, ORIGINAL = 0.3, PREMIUM = 0.5}
-    }) do
-        near(loss(false, reference, mixture), loss(true, reference, mixture))
-        near(loss(false, reference, mixture, rain), loss(true, reference, mixture, rain))
+        near(loss(false, load, rain), feed * 2.8)
     end
     for _, driveChain in ipairs({true, false}) do
-        near(loss(driveChain, 1, nil, nil, true, false), 0)
-        near(loss(driveChain, 1, nil, nil, true, true), 0.005)
-        near(loss(driveChain, 0, nil, {inactive = true, parkedMonths = 1, isUnderRoof = true}), 0.04)
+        near(loss(driveChain, 1, nil, true, false), 0)
+        near(loss(driveChain, 1, nil, true, true), 0.005)
+        near(loss(driveChain, 0, {inactive = true, parkedMonths = 1, isUnderRoof = true}), 0.04)
     end
+
+    -- Old grades must have no effect before the first refill, including in rain.
+    local prefix = "legacy.consumables." .. chainKey
+    values[prefix .. "#level"], values[prefix .. "#replacementHours"] = 0.75, 12.5
+    for _, shares in ipairs({{1, 0, 0}, {0, 1, 0}, {0.2, 0.3, 0.5}}) do
+        values[prefix .. "#greaseLizard"] = shares[1]
+        values[prefix .. "#greaseOriginal"] = shares[2]
+        values[prefix .. "#greasePremium"] = shares[3]
+        for _, options in ipairs({{}, rain}) do
+            local tool = header(driveProfile)
+            M.loadImplementState(tool, xml, "legacy")
+            local chain = M.getConsumableState(tool, chainKey)
+            near(chain.level, 0.75)
+            near(chain.lastReplacementOperatingHours, 12.5)
+            near(measureLoss(tool, reference, options), options == rain and dryLoss * 2.8 or dryLoss)
+        end
+    end
+
+    local refilled = header(driveProfile)
+    local oldProfile = ADS_VehicleProfile
+    ADS_VehicleProfile = {getGreaseMassTons = function(tool) return tool.massTons end}
+    for _, sample in ipairs({{1, 24}, {8, 40}, {18, 60}, {50, 80}}) do
+        refilled.massTons = sample[1]
+        near(M.getChainOilCapacityMl(refilled), sample[2])
+    end
+    ADS_VehicleProfile = oldProfile
+    refilled.operatingTime = 20 * 3600000
+    M.loadImplementState(refilled, xml, "legacy")
+    local chain = M.getConsumableState(refilled, chainKey)
+    local expectedLevel = chain.level + 1 / M.getChainOilCapacityMl(refilled)
+    assert(M.addGrease(refilled, {chainKey}, 1, "LIZARD") == 0)
+    near(M.addChainOil(refilled, 1), 1)
+    near(chain.level, expectedLevel)
+    near(chain.lastReplacementOperatingHours, 12.5)
+    near(measureLoss(refilled, reference, {}), dryLoss)
+    expectedLevel = expectedLevel - dryLoss
+    M.saveImplementState(refilled, xml, "refilled")
+    local reloaded = header(driveProfile)
+    M.loadImplementState(reloaded, xml, "refilled")
+    local joined = header(driveProfile)
+    joined.isServer = false
+    local writeFloat = streamWriteFloat32
+    streamWriteFloat32 = function(id, value) return writeFloat(id, ADS_Utils.toFloat32(value)) end
+    M.writeImplementStream(reloaded, 1)
+    streamWriteFloat32 = writeFloat
+    M.readImplementStream(joined, 1)
+    assert(pos == #entries)
+    for _, tool in ipairs({reloaded, joined}) do
+        local state = M.getConsumableState(tool, chainKey)
+        assert(math.abs(state.level - expectedLevel) < 1e-7)
+        near(state.lastReplacementOperatingHours, 12.5)
+    end
+
+    -- An old workshop choice and a used machine's poor grease cannot change
+    -- the chain rate. The same choice still affects a grease point.
+    local used = header(driveProfile)
+    assert(M.initializeFromHistory(used, {
+        operatingHours = 40, servicePhase = 0.5, maturity = 1,
+        pattern = {RECOMMENDED_GREASE_CHANCE = 0},
+        random = function() return 1 end
+    }))
+    assert(M.getGreaseTier(used, bearingKey) == "LIZARD")
+    local usedChain = M.getConsumableState(used, chainKey)
+    near(usedChain.level, 0.675)
+    near(usedChain.lastReplacementOperatingHours, 37.5)
+    assert(usedChain.tier == nil and usedChain.greaseShares == nil)
+    near(measureLoss(used, reference, {}), dryLoss)
+    for _, grade in ipairs({"LIZARD", "ORIGINAL", "PREMIUM"}) do
+        assert(M.lubricatePoint(used, chainKey, grade))
+        near(measureLoss(used, reference, {}), dryLoss)
+    end
+
+    local greaseTypes = ADS_Config.CONSUMABLES.GREASE_TYPES
+    local premium = greaseTypes.PREMIUM
+    greaseTypes.PREMIUM = {LOAD = 3, SPEED = 2, WATER = 0.1}
+    local modifiedChain, modifiedBearing = loss(true, reference, rain)
+    greaseTypes.PREMIUM = premium
+    near(modifiedChain, dryLoss * 2.8)
+    assert(modifiedBearing > dryLoss, "bearing lubrication still responds to grease factors")
     WeatherType = oldWeather
 end

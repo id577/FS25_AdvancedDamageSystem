@@ -11,9 +11,8 @@
 -- owns its sockets and ADS_VehicleToolBox retains the mounted item. Refills
 -- move the selected drum's fluid and proportional purchase cost by FillUnit.
 -- Other mods fill canisters from their own stock through fillCanister.
--- Spare parts boxes of any size and single grease cartridges are carried in
--- the same firm grip; their proxies only have a carry node, and the client
--- copies the held item's own visuals there (applyCarryVisuals).
+-- Spare parts boxes, single grease cartridges, chain-oil bottles and lever
+-- oilers use the same firm grip. Their carry proxies copy the held visual.
 -- Loose canisters join the shared dealer handover registry through their
 -- service-material lifecycle; retail/resale volume and quality share one price rule.
 -- The mod's store category inherits the native pallets category type once it
@@ -48,6 +47,12 @@ M.STORE_CATEGORY_NAME = "adsVehicleMaintenance"
 -- The fill type titles of the grease, oil and coolant types are read by the engine as well.
 M.GLOBAL_TEXT_KEYS = {
     "ads_unit_gram_short",
+    "ads_unit_ml_short",
+    "ads_filltype_chain_oil",
+    "ads_lever_oiler_name",
+    "ads_chain_oil_bottle_name",
+    "ads_chain_oil_box5_name",
+    "ads_chain_oil_box10_name",
     "ads_grease_type_lizard",
     "ads_grease_type_original",
     "ads_grease_type_premium",
@@ -65,7 +70,10 @@ M.GLOBAL_TEXT_KEYS = {
     "ads_fillType_hydraulic_oil_premium",
     "ads_fillType_gear_oil_lizard",
     "ads_fillType_gear_oil_original",
-    "ads_fillType_gear_oil_premium"
+    "ads_fillType_gear_oil_premium",
+    -- Native finance screens and money notifications also read the global table.
+    "finance_adsElectricityCosts",
+    "ads_electricityExpense"
 }
 
 --- Every i18n object reachable from the mod's g_i18n: the mod table itself,
@@ -324,10 +332,19 @@ local SHOP_ITEMS = {
     -- cartridge count; boxes (more than one cartridge) get the GREASE_BOX_PRICE_MULTIPLIER
     -- discount. The shop entry is buy_greaseCartridge.xml (amount 1 / 5 / 10 = name of the
     -- amount configuration); the item files price the spawned items.
-    ["objects/greaseCartridge/greaseCartridge.xml"] = { greaseCartridge = true, cartridgeCount = 1 },
+    ["objects/greaseCartridge/greaseCartridge.xml"] = {
+        greaseCartridge = true, cartridgeCount = 1, carryPose = "GREASE_CARTRIDGE_HAND"
+    },
     ["objects/greaseCartridge/greaseCartridgeBox5.xml"] = { greaseCartridge = true, cartridgeCount = 5 },
     ["objects/greaseCartridge/greaseCartridgeBox.xml"] = { greaseCartridge = true, cartridgeCount = 10 },
-    ["objects/greaseCartridge/buy_greaseCartridge.xml"] = { greaseCartridge = true, isMultiPurchase = true }
+    ["objects/greaseCartridge/buy_greaseCartridge.xml"] = { greaseCartridge = true, isMultiPurchase = true },
+    ["objects/chainService/chainOil.xml"] = {
+        bottleCount = 1, handTool = "objects/chainService/chainOilHand.xml", carryPose = "CHAIN_OIL_BOTTLE_HAND",
+        mlTitle = "ads_filltype_chain_oil"
+    },
+    ["objects/chainService/chainOilBox5.xml"] = { bottleCount = 5 },
+    ["objects/chainService/chainOilBox10.xml"] = { bottleCount = 10 },
+    ["objects/chainService/buy_chainOil.xml"] = { chainOilPurchase = true }
 }
 
 -- Tools that exist as physical objects (a plain pallet vehicle) and work
@@ -339,6 +356,11 @@ local SHOP_ITEMS = {
 -- materialIndex: painted subset (defaults to 0); caseSlot: place in the case.
 -- groundRescue: return this loose tool to the surface if it sinks through terrain.
 local TOOL_ITEMS = {
+    ["objects/chainService/leverOiler.xml"] = {
+        handTool = "objects/chainService/leverOilerHand.xml",
+        icon = "images/icons/service/leverOiler.dds",
+        carryPose = "LEVER_OILER_HAND", mlTitle = "ads_lever_oiler_name"
+    },
     ["objects/drumPump/drumPumpItem.xml"] = {
         handTool = "objects/drumPump/drumPumpHand.xml",
         icon = "images/icons/service/jack/pump.dds",
@@ -416,6 +438,16 @@ local function getShopItemDefinition(filename)
     end
 
     return shopItemsByFilename[string.lower(string.gsub(filename, "\\", "/"))]
+end
+
+local function getShopVehicleDefinition(vehicle)
+    if vehicle == nil or vehicle.isDeleted or vehicle.customEnvironment ~= MOD_NAME then return nil end
+    return getShopItemDefinition(vehicle.configFileName)
+end
+
+local function getShopCarryPose(vehicle)
+    local definition = getShopVehicleDefinition(vehicle)
+    return definition ~= nil and definition.carryPose or nil
 end
 
 -- ==========================================================
@@ -613,9 +645,13 @@ end
 
 --- A single grease cartridge of this mod (greaseCartridge.xml); boxes of cartridges are not.
 function M.isGreaseCartridgeItem(vehicle)
-    if vehicle == nil or vehicle.isDeleted or vehicle.customEnvironment ~= MOD_NAME then return false end
-    local definition = getShopItemDefinition(vehicle.configFileName)
+    local definition = getShopVehicleDefinition(vehicle)
     return definition ~= nil and definition.greaseCartridge == true and definition.cartridgeCount == 1
+end
+
+function M.isChainOilBottle(vehicle)
+    local definition = getShopVehicleDefinition(vehicle)
+    return definition ~= nil and definition.bottleCount == 1
 end
 
 M.CARTRIDGE_HAND_FILENAME = MOD_DIRECTORY .. "objects/greaseCartridge/greaseCartridgeHand.xml"
@@ -683,13 +719,13 @@ function M.isCaseToolHandTool(handTool)
 end
 
 --- Objects that can be taken into a firm grip: ADS canisters, single
---- consumable parts, filters and parts boxes, single grease cartridges, tool
+--- consumable parts, filters and parts boxes, cartridges and bottles, tool
 --- items, the portable drain pan and an empty loose drum.
 function M.isGrippable(vehicle)
     return M.isCanister(vehicle)
         or M.isToolItem(vehicle)
         or (ADS_DrainPan ~= nil and ADS_DrainPan.isPan(vehicle))
-        or M.isGreaseCartridgeItem(vehicle)
+        or getShopCarryPose(vehicle) ~= nil
         or (ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isGrippable(vehicle))
         or (ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isGrippable(vehicle))
         or (ADS_BarrelPallet ~= nil and ADS_BarrelPallet.isCarryable(vehicle))
@@ -722,18 +758,18 @@ function M.getHandToolFilenameFor(vehicle)
     if toolItem ~= nil then
         return MOD_DIRECTORY .. toolItem.handTool
     end
-    local canisterItem = vehicle ~= nil and vehicle.customEnvironment == MOD_NAME
-        and getShopItemDefinition(vehicle.configFileName) or nil
+    local canisterItem = getShopVehicleDefinition(vehicle)
     if canisterItem ~= nil and canisterItem.handTool ~= nil then
         return MOD_DIRECTORY .. canisterItem.handTool
     end
     return M.HAND_TOOL_FILENAME
 end
 
---- Client: show the held item under a carry proxy's grip node (parts box, drum or cartridge).
+--- Client: show the held item under a carry proxy's grip node.
 --- The proxy has no model of its own; the copy follows the item's current look.
 function M.applyCarryVisuals(item, handTool, gripNode)
-    if handTool == nil or not handTool.isClient or item == nil or item.isDeleted then return end
+    if handTool == nil or not handTool.isClient or item == nil or item.isDeleted
+        or (ADS_Utils ~= nil and ADS_Utils.isHeadlessServer ~= nil and ADS_Utils.isHeadlessServer()) then return end
     if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(item) then
         ADS_SparePartsBox.applyCarryVisuals(item, handTool, gripNode)
         return
@@ -742,22 +778,28 @@ function M.applyCarryVisuals(item, handTool, gripNode)
         ADS_BarrelPallet.applyCarryVisuals(item, handTool, gripNode)
         return
     end
-    if not M.isGreaseCartridgeItem(item) or handTool.adsCarryVisual ~= nil
+    if handTool.adsCarryVisual ~= nil
         or item.i3dMappings == nil or item.i3dMappings.visual == nil then return end
+    local definition = getToolItemDefinition(item) or getShopVehicleDefinition(item)
+    if definition == nil or definition.carryPose == nil then return end
     local visual = I3DUtil.indexToObject(item.components, "visual", item.i3dMappings)
     if visual == nil or visual == 0 then return end
-    local pose = ADS_Config.HAND_TOOLS.GREASE_CARTRIDGE_HAND or {}
+    local pose = ADS_Config.HAND_TOOLS[definition.carryPose] or {}
+    handTool.adsCarryMlTitle = definition.mlTitle
     local offset, rotation = pose.OFFSET or {0, 0, 0}, pose.ROTATION or {0, 0, 0}
-    local root = createTransformGroup("heldCartridge")
+    local root = createTransformGroup("heldItem")
     link(gripNode, root)
     setTranslation(root, offset[1], offset[2], offset[3])
     setRotation(root, math.rad(rotation[1]), math.rad(rotation[2]), math.rad(rotation[3]))
-    -- The visual group keeps the tube of the cartridge's grease type visible, the others hidden.
+    -- Cloning the current visual keeps a cartridge's configured label visible.
     local copy = clone(visual, false, false, false)
     if copy ~= nil and copy ~= 0 then
         link(root, copy)
         setTranslation(copy, 0, 0, 0)
         setVisibility(copy, true)
+        if definition.carryPose == "LEVER_OILER_HAND" and adsHandTools ~= nil then
+            adsHandTools.bindOilerVisual(handTool, gripNode, copy)
+        end
     end
     handTool.adsCarryVisual = root
 end
@@ -767,8 +809,10 @@ function M.clearCarryVisuals(item, handTool)
         ADS_SparePartsBox.clearCarryVisuals(item, handTool)
     end
     if handTool ~= nil and handTool.adsCarryVisual ~= nil then
+        if adsHandTools ~= nil and adsHandTools.unbindOilerVisual ~= nil then adsHandTools.unbindOilerVisual(handTool) end
         if entityExists(handTool.adsCarryVisual) then delete(handTool.adsCarryVisual) end
         handTool.adsCarryVisual = nil
+        handTool.adsCarryMlTitle = nil
     end
 end
 
@@ -776,6 +820,9 @@ end
 function M.getTakeInHandText(vehicle)
     if ADS_GreaseBox ~= nil and ADS_GreaseBox.hasCartridge(vehicle) then
         return string.format(g_i18n:getText("ads_vehicle_toolbox_take"), g_i18n:getText("ads_grease_cartridge_name"))
+    end
+    if ADS_GreaseBox ~= nil and ADS_GreaseBox.hasBottle(vehicle) then
+        return string.format(g_i18n:getText("ads_vehicle_toolbox_take"), g_i18n:getText("ads_chain_oil_bottle_name"))
     end
     local canister = M.isCanister(vehicle)
         or (ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isCanisterPallet(vehicle))
@@ -837,10 +884,9 @@ local function getHandsHeldNode(player)
     return handsSpec ~= nil and handsSpec.heldItemNode or nil
 end
 
---- A cartridge can be extracted only on foot and with both kinds of grip free.
-function M.canTakeCartridgeFromBox(player, box)
-    if ADS_GreaseBox == nil or not ADS_GreaseBox.hasCartridge(box)
-        or player == nil or player.isDeleted or M.isParked(box)
+--- A boxed item can be extracted only on foot and with both kinds of grip free.
+local function canTakeFromBox(player, box)
+    if player == nil or player.isDeleted or M.isParked(box)
         or box.dynamicMountObject ~= nil or box.tensionMountObject ~= nil
         or getHandsHeldNode(player) ~= nil
         or (player.getIsHoldingHandTool ~= nil and player:getIsHoldingHandTool())
@@ -853,6 +899,14 @@ function M.canTakeCartridgeFromBox(player, box)
     end
     local accessHandler = g_currentMission ~= nil and g_currentMission.accessHandler or nil
     return accessHandler == nil or accessHandler:canPlayerAccess(box, player)
+end
+
+function M.canTakeCartridgeFromBox(player, box)
+    return ADS_GreaseBox ~= nil and ADS_GreaseBox.hasCartridge(box) and canTakeFromBox(player, box)
+end
+
+function M.canTakeBottleFromBox(player, box)
+    return ADS_GreaseBox ~= nil and ADS_GreaseBox.hasBottle(box) and canTakeFromBox(player, box)
 end
 
 --- Client: the canister the local player can take into a firm grip, either
@@ -881,7 +935,7 @@ function M.getTargetCanister(player)
     end
 
     local object = g_currentMission:getNodeObject(targetNode)
-    if M.canTakeCartridgeFromBox(player, object) then
+    if M.canTakeCartridgeFromBox(player, object) or M.canTakeBottleFromBox(player, object) then
         return object
     end
     if not isGripTarget(object) or M.isParked(object) then
@@ -981,6 +1035,14 @@ function M.getShopPrice(storeItem, configurations)
     local definition = getShopItemDefinition(storeItem ~= nil and storeItem.xmlFilename or nil)
     if definition == nil or definition.nativeDiesel then
         return nil
+    end
+
+    if definition.bottleCount ~= nil or definition.chainOilPurchase then
+        local count = definition.bottleCount or getPurchaseAmount(storeItem, configurations)
+        local consumablePricing = ADS_Config ~= nil and ADS_Config.MAINTENANCE ~= nil
+            and ADS_Config.MAINTENANCE.CONSUMABLE_PRICING or nil
+        local prices = consumablePricing ~= nil and consumablePricing.CHAIN_OIL_BOTTLES or nil
+        return prices ~= nil and prices[count] or nil
     end
 
     local pricing = getContainerPricing()
@@ -1461,10 +1523,11 @@ local function playHandlingSound(vehicle, isTaken)
         return
     end
     local kind
-    if M.isCanister(vehicle) or (ADS_DrainPan ~= nil and ADS_DrainPan.isPan(vehicle))
+    if M.isCanister(vehicle) or M.isChainOilBottle(vehicle) or (ADS_DrainPan ~= nil and ADS_DrainPan.isPan(vehicle))
         or (ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isBattery(vehicle)) then
         kind = "canister"
-    elseif M.isGreaseCartridgeItem(vehicle) or (ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(vehicle))
+    elseif M.isGreaseCartridgeItem(vehicle)
+        or (ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(vehicle))
         or (ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(vehicle)) then
         kind = "box"
     end
@@ -1837,7 +1900,7 @@ local function validateGrip(player, vehicle)
     return true
 end
 
---- Pickup points extract one item from a pallet or cartridge box using the firm-grip rules.
+--- Pickup points extract one item from a stocked pallet or box using the firm-grip rules.
 function M.canUsePickupPoint(player, vehicle)
     if player == nil or player.isDeleted or getHandsHeldNode(player) ~= nil
         or (player.getIsHoldingHandTool ~= nil and player:getIsHoldingHandTool())
@@ -1848,6 +1911,9 @@ function M.canUsePickupPoint(player, vehicle)
     end
     if ADS_GreaseBox ~= nil and ADS_GreaseBox.getGramsPerCartridge(vehicle) ~= nil then
         return M.canTakeCartridgeFromBox(player, vehicle) and M.canTakeIntoHands(player)
+    end
+    if ADS_GreaseBox ~= nil and ADS_GreaseBox.isBottleBox(vehicle) then
+        return M.canTakeBottleFromBox(player, vehicle) and M.canTakeIntoHands(player)
     end
     return ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isExtractablePallet(vehicle)
         and validateGrip(player, vehicle)
@@ -1929,6 +1995,9 @@ function M.gripServer(player, vehicle, connection, options)
 
     if ADS_GreaseBox ~= nil and ADS_GreaseBox.getGramsPerCartridge(vehicle) ~= nil then
         return ADS_GreaseBox.takeCartridgeServer(vehicle, player, connection)
+    end
+    if ADS_GreaseBox ~= nil and ADS_GreaseBox.isBottleBox(vehicle) then
+        return ADS_GreaseBox.takeBottleServer(vehicle, player, connection)
     end
 
     if not validateGrip(player, vehicle) then

@@ -428,6 +428,9 @@
         <text name="ads_ingame_menu_inv_sell_confirm" text="%s을(를) %s에 원격으로 판매할까요?"/>
         <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="%s을(를) %s에 원격으로 폐기할까요?"/>
         <text name="ads_ingame_menu_inv_dispose_free_confirm" text="%s을(를) 원격으로 폐기할까요?"/>
+        <text name="ads_ingame_menu_inv_waste_confirm" text="‘%s’의 폐유와 폐액을 인계할까요? 새 오일과 냉각수는 드럼통에 남습니다. 합계 %s"/>
+        <text name="ads_ingame_menu_inv_waste_take_confirm" text="‘%s’의 폐유와 폐액을 용기째 인계할까요? 팔레트라면 빈 드럼통을 포함한 모든 드럼통과 팔레트를 함께 수거합니다. 합계 %s"/>
+        <text name="ads_ingame_menu_inv_quote_changed" text="물품이나 가격이 변경되었습니다. 새 제안을 확인하세요."/>
         <text name="ads_ingame_menu_inv_loc_hands" text="손에 들고 있음"/>
         <text name="ads_ingame_menu_inv_loc_hands_player" text="손에 들고 있음 (%s)"/>
         <text name="ads_ingame_menu_inv_loc_toolbox" text="공구함: %s"/>
@@ -504,9 +507,9 @@
         <text name="ads_cloggingSpeed_label" text="라디에이터 및 공기 흡입구 오염"/>
         <text name="ads_cloggingSpeed_tooltip" text="먼지와 짚으로 얼마나 빨리 막히는지 정합니다. 200%는 두 배 빠르고 50%는 절반 속도입니다. 필터에는 영향이 없습니다."/>
         <text name="ads_lubrication_point_seed_chain" text="파종 장치 구동 체인"/>
-        <text name="ads_hint_lubricate_seed_chain" text="파종 장치 구동 체인 윤활"/>
-        <text name="ads_grease_activity_seed_chain" text="파종 장치 구동 체인 윤활 중"/>
-        <text name="ads_inspection_tip_implementChainLubrication_info" text="그리스 건으로 파종 장치 구동 체인을 윤활하세요. 작업 속도가 높거나 비가 오면 그리스 소비가 늘어납니다.&#10;이 체인에는 [g=PREMIUM]베어링 그리스[/g]를 권장합니다. 구동 중에는 [g=LIZARD]범용 그리스[/g]가 더 빨리, [g=ORIGINAL]고하중용 그리스[/g]가 가장 빨리 소모됩니다."/>
+        <text name="ads_hint_lubricate_seed_chain" text="계량 장치 구동 체인에 오일 주입"/>
+        <text name="ads_grease_activity_seed_chain" text="계량 장치 구동 체인에 오일 주입 중"/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="파종 계량 장치의 구동 체인은 작업 속도가 높거나 비가 올 때 오일을 더 많이 소모합니다."/>
         <text name="ads_lubricationDryingSpeed_label" text="그리스 소모 속도"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="200%에서는 그리스가 절반의 시간만, 50%에서는 두 배 오래 갑니다. 엔진이 작동 중일 때 소모품 마모 속도와 함께 적용됩니다."/>
         <text name="ads_fieldInspectionDuration_label" text="지점 하나의 점검 시간"/>
@@ -573,11 +576,11 @@
         <text name="ads_aiWorkerMinSpeed_label" text="작업자 최저 속도"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="엔진이 과부하여도 작업자는 이 속도보다 느리게 감속하지 않습니다."/>
         <text name="ads_aiWorkerSelfService_label" text="작업자가 직접 차량 정비"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="작업 전과 작업 중에 윤활 지점에 그리스를 바르고 작업기 체결부를 조이며 필터와 라디에이터를 불어 청소합니다. 그리스 값만 내면 되고 계약 차량에서는 무료입니다."/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="작업 전과 작업 중에 작업자가 윤활 지점에 그리스를 바르고 체인에 오일을 보충하며 작업기 체결부를 조이고 에어 필터와 라디에이터를 압축 공기로 청소합니다. 사용한 그리스와 체인 오일 비용만 내면 됩니다. 계약 차량은 무료입니다."/>
         <text name="ads_aiWorkerRefusal_label" text="방치된 차량 거부"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="유체, 필터, 그리스, 체결부의 상태가 나쁘거나 그리스를 살 돈이 부족하면 작업자가 작업을 시작하지 않거나 중단합니다. 계약 차량에는 적용되지 않습니다."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="유체나 필터 상태가 나쁘거나 윤활이 부족하거나 체결부가 느슨하면 작업자가 작업을 시작하지 않거나 중단합니다. 그리스나 체인 오일을 살 돈이 부족할 때도 마찬가지입니다. 계약 차량에는 적용되지 않습니다."/>
         <text name="ads_aiWorker_refusal_message" text="%s: 차량 상태가 나빠 작업자가 책임질 수 없습니다. 차량을 정비하세요."/>
-        <text name="ads_aiWorker_no_money_notification" text="%s: 차량 윤활 비용이 부족합니다."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: 그리스나 체인 오일을 살 돈이 부족합니다."/>
         <text name="ads_debugMode_label" text="디버그 모드"/>
         <text name="ads_debugMode_tooltip" text="차량 내부 데이터 패널을 표시하고 자세한 로그를 기록합니다. 오류를 찾을 때 사용하며 일반 플레이에서는 켜지 마세요."/>
         <text name="ads_warningMessages_label" text="화면 경고"/>
@@ -598,12 +601,25 @@
         <text name="ads_consumablesWear_tooltip" text="오일, 기타 유체, 필터, 그리스가 얼마나 빨리 나빠지는지 정합니다. 200%는 두 배 빠르고 50%는 절반 속도입니다. 새 차량의 정비 주기는 자동으로 맞춰지며, 보유 차량은 아래 버튼을 사용하세요."/>
         <text name="ads_vehicleLifespan_tooltip" text="조심해서 사용할 때 일반적인 부품이 버티는 운행 시간입니다. 숫자가 작을수록 모든 차량이 빨리 마모됩니다. 기본값: 100 h."/>
         <text name="ads_passiveWear_tooltip" text="차량이 야외에 서 있는 동안 부품이 천천히 노후됩니다. 지붕 아래에서는 이런 마모가 없습니다."/>
-        <text name="ads_systemStressRate_tooltip" text="과부하, 과열, 바퀴 헛돌림이 부품을 고장에 얼마나 가깝게 만드는지 정합니다. 200%는 손상이 두 배, 50%는 절반입니다. 이미 발생한 고장에는 영향이 없습니다."/>
+        <text name="ads_systemStressRate_tooltip" text="과부하, 과열 및 바퀴 미끄러짐이 고장을 일으키고 기존 고장을 악화시키는 정도입니다. 200%에서는 영향이 두 배가 되고 50%에서는 절반이 됩니다."/>
         <text name="ads_batteryCapacity_tooltip" text="중형 차량 기준 사용 가능 용량이며 소형과 대형은 비례해서 적거나 많습니다. 값이 작을수록 배터리가 빨리 방전됩니다. 150 Ah가 현실적이지만 방전을 거의 느낄 수 없습니다. 기본값: 45 Ah."/>
         <text name="ads_alternatorMaxOutput_label" text="발전기 출력"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="중형 차량 기준 발전기의 최대 전류이며 다른 차량은 배터리에 비례합니다. 클수록 충전이 빠르고 조명과 히터에 전력을 공급하기 쉽습니다. 기본값: 100 A."/>
         <text name="ads_storageDischarge_label" text="주차 중 배터리 방전"/>
         <text name="ads_storageDischarge_tooltip" text="차량이 서 있는 동안 배터리가 저절로 방전되는 속도입니다. 200%는 두 배 빠릅니다. 0%에서는 켜 둔 조명과 다른 전기 장치만 배터리를 소모합니다."/>
+        <text name="ads_electricityEnabled_label" text="전기 비용"/>
+        <text name="ads_electricityEnabled_tooltip" text="매월 초에 이 설정이 켜져 있을 때 전력망에서 사용한 전기 요금이 자동으로 차감됩니다. 전기 사용량은 항상 kWh로 기록됩니다."/>
+        <text name="ads_inv_electricity_reading" text="%s kW · 이번 달 %s kWh · %s"/>
+        <text name="ads_inv_electricity_due" text="납부 예정 ≈ %s"/>
+        <text name="ads_inv_electricity_no_charge" text="요금 청구 꺼짐"/>
+        <text name="finance_adsElectricityCosts" text="전기 요금 지출"/>
+        <text name="ads_electricityExpense" text="전기 요금 지출"/>
+        <text name="ads_electricityDualRate_label" text="주간 및 야간 요금제"/>
+        <text name="ads_electricityDualRate_tooltip" text="낮과 밤에 다른 단가를 적용합니다. 단일 요금제에서는 하루 종일 주간 단가가 적용됩니다."/>
+        <text name="ads_electricityDayPrice_label" text="주간 요금(kWh당)"/>
+        <text name="ads_electricityDayPrice_tooltip" text="07:00부터 21:00까지 게임 화폐로 표시되는 kWh당 단가입니다. 단일 요금제에서는 하루 종일 이 단가가 적용됩니다."/>
+        <text name="ads_electricityNightPrice_label" text="야간 요금(kWh당)"/>
+        <text name="ads_electricityNightPrice_tooltip" text="21:00부터 07:00까지 게임 화폐로 표시되는 kWh당 단가입니다. 단일 요금제에서는 하루 종일 주간 단가가 적용됩니다."/>
         <text name="ads_equipmentPower_label" text="장비에 콘센트 필요"/>
         <text name="ads_equipmentPower_tooltip" text="압축기, 유체 디스펜서, 배출 카트, 이동식 온풍기는 콘센트에 연결해야만 작동하고 이동식 충전기는 방전됩니다. 끄면 모두 연결 없이 작동합니다."/>
         <text name="ads_mobileChargerBattery_label" text="이동식 충전기 용량"/>
@@ -1342,7 +1358,7 @@
         <text name="ads_ws_tip_component_plowShares_no_passive" text="세워 두고 사용하지 않으면 실외에서도 마모되지 않습니다."/>
         <text name="ads_ws_tip_component_plowShares_factors" text="보습을 내린 채 포장도로에 끌거나 얼었거나 젖은 흙을 갈기, 흙에 보습을 넣은 채 급회전, 작업 속도 초과, 돌 충돌, 주행 중 쟁기를 급히 내리기, 볼트 풀림은 마모와 스트레스 누적을 앞당깁니다."/>
         <text name="ads_ws_tip_component_plowShares_wear" text="심하게 마모되면 견인 저항이 커지고 최대 작업 속도가 줄어듭니다."/>
-        <text name="ads_ws_tip_component_plowShares_failure" text="견인 저항이 더 커지고 작업 속도가 떨어지며, 쟁기가 옆으로 쏠려 갈리지 않은 줄과 간헐적인 공백을 남깁니다. 보습을 떼면 토양 작업이 불가능하고 고용 작업자가 멈춥니다."/>
+        <text name="ads_ws_tip_component_plowShares_failure" text="견인 저항이 더 커지고 작업 속도가 떨어지며, 쟁기가 옆으로 쏠려 갈리지 않은 줄과 간헐적인 공백을 남깁니다. 보습이 완전히 파손되거나 분리되면 쟁기가 더 이상 땅을 갈지 못하고 고용한 작업자가 멈춥니다."/>
         <text name="ads_ws_tip_component_plowShares_service" text="도로에 들어가기 전에 쟁기를 들어 올리고, 두렁에서 부드럽게 내리며, 보습이 땅에 들어간 상태에서 급회전하지 마세요. 점검으로 깨지거나 마모된 보습을 찾을 수 있습니다. 현장 일반 수리와 응급 수리에는 용접이 필요하며 교체에는 대형 정비 장비가 필요 없습니다."/>
         <text name="ads_ws_tip_component_subsoilerShanks_purpose" text="깊은 곳의 다져진 흙층을 깨서 배수와 뿌리 성장을 돕습니다."/>
         <text name="ads_ws_tip_component_subsoilerShanks_life" text="현재 설정과 기본 조건에서 새 순정 부품은 약 [b]%s시간 작동[/b]합니다. 실제 수명은 작업기의 신뢰성, 부품 등급, 작업 조건에 따라 달라집니다."/>
@@ -1351,7 +1367,7 @@
         <text name="ads_ws_tip_component_subsoilerShanks_no_passive" text="세워 두고 사용하지 않으면 실외에서도 마모되지 않습니다."/>
         <text name="ads_ws_tip_component_subsoilerShanks_factors" text="단단한 지면에 끌기, 얼었거나 지나치게 젖은 흙에서 작업, 깊이 넣은 채 급회전, 작업 속도 초과, 강한 돌 충돌, 주행 중 급히 내리기, 볼트 풀림은 마모와 스트레스 누적을 앞당깁니다."/>
         <text name="ads_ws_tip_component_subsoilerShanks_wear" text="심하게 마모되면 트랙터에 필요한 견인력이 크게 늘고 최대 작업 속도가 줄어듭니다."/>
-        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="필요한 견인력이 급증하고 작업기가 옆으로 쏠리며 속도가 떨어집니다. 작업하지 못한 줄이나 튀어서 건너뛴 구간이 남습니다. 섕크를 떼면 토양 작업이 불가능하고 고용 작업자가 멈춥니다."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="필요한 견인력이 급증하고 작업기가 옆으로 쏠리며 속도가 떨어집니다. 작업하지 못한 줄이나 튀어서 건너뛴 구간이 남습니다. 섕크가 완전히 고장 나거나 분리되면 토양 작업이 중단되고 고용 작업자가 멈춥니다."/>
         <text name="ads_ws_tip_component_subsoilerShanks_service" text="작업기를 깊이 넣은 채 돌거나 얼어붙은 밭에서 작업하거나 두렁에서 거칠게 내리지 마세요. 도로에서는 작업기를 들어 올리세요. 점검으로 휜 섕크나 전단된 안전 볼트를 확인할 수 있습니다. 현장 일반 수리와 응급 수리에는 용접이 필요하며 교체에는 크레인이 필요 없습니다."/>
         <text name="ads_ws_tip_component_cultivatorTines_purpose" text="작업 폭 전체에서 표토를 풀고 흙덩이를 부수며 잡초를 잘라냅니다."/>
         <text name="ads_ws_tip_component_cultivatorTines_life" text="현재 설정과 기본 조건에서 새 순정 부품은 약 [b]%s시간 작동[/b]합니다. 실제 수명은 작업기의 신뢰성, 부품 등급, 작업 조건에 따라 달라집니다."/>
@@ -1360,7 +1376,7 @@
         <text name="ads_ws_tip_component_cultivatorTines_no_passive" text="세워 두고 사용하지 않으면 실외에서도 마모되지 않습니다."/>
         <text name="ads_ws_tip_component_cultivatorTines_factors" text="단단한 지면에 끌기, 포장 내 작업 속도 초과, 땅에 타인을 넣은 채 급회전, 얼었거나 젖은 흙, 돌 충돌, 두렁에서 거칠게 내리기, 볼트 풀림은 마모와 스트레스 누적을 앞당깁니다."/>
         <text name="ads_ws_tip_component_cultivatorTines_wear" text="심하게 마모되면 견인 저항이 커지고 최대 경운 속도가 줄어듭니다."/>
-        <text name="ads_ws_tip_component_cultivatorTines_failure" text="견인 저항이 커지고 경운기가 옆으로 쏠리며 작업 속도가 떨어져 미작업 줄이나 공백이 남습니다. 타인을 떼면 경운 작업이 불가능하고 고용 작업자가 멈춥니다."/>
+        <text name="ads_ws_tip_component_cultivatorTines_failure" text="견인 저항이 커지고 경운기가 옆으로 쏠리며 작업 속도가 떨어져 미작업 줄이나 공백이 남습니다. 타인이 완전히 고장 나거나 분리되면 토양 작업이 중단되고 고용 작업자가 멈춥니다."/>
         <text name="ads_ws_tip_component_cultivatorTines_service" text="도로에 들어가기 전에 들어 올리고 작업 속도를 지키며 작업부를 내린 상태에서 급회전하지 마세요. 점검으로 어긋난 스윕이나 휜 스프링 타인을 찾을 수 있습니다. 용접을 이용한 현장 수리와 응급 수리가 가능하며 교체에는 정비소 크레인이 필요 없습니다."/>
         <text name="ads_ws_tip_component_harrowDiscs_purpose" text="오목한 디스크를 비스듬히 배치해 작물 잔재를 자르고 표토를 빠르게 섞습니다."/>
         <text name="ads_ws_tip_component_harrowDiscs_life" text="현재 설정과 기본 조건에서 새 순정 부품은 약 [b]%s시간 작동[/b]합니다. 실제 수명은 작업기의 신뢰성, 부품 등급, 작업 조건에 따라 달라집니다."/>
@@ -1369,7 +1385,7 @@
         <text name="ads_ws_tip_component_harrowDiscs_no_passive" text="세워 두고 사용하지 않으면 실외에서도 마모되지 않습니다."/>
         <text name="ads_ws_tip_component_harrowDiscs_factors" text="도로에 끌기, 흙에 디스크를 넣은 채 급회전, 얼었거나 젖은 흙에서 작업, 속도 초과, 돌 충돌, 두렁에서 급히 내리기, 볼트 풀림은 마모와 스트레스 누적을 앞당깁니다."/>
         <text name="ads_ws_tip_component_harrowDiscs_wear" text="심하게 마모되면 견인력이 더 필요하고 허용 작업 속도가 줄어듭니다."/>
-        <text name="ads_ws_tip_component_harrowDiscs_failure" text="필요한 견인력이 늘고 쇄토기가 옆으로 쏠리며 작업 속도가 떨어져 미작업 줄이나 공백이 남습니다. 디스크를 떼면 토양 작업이 불가능하고 고용 작업자가 멈춥니다."/>
+        <text name="ads_ws_tip_component_harrowDiscs_failure" text="필요한 견인력이 늘고 쇄토기가 옆으로 쏠리며 작업 속도가 떨어져 미작업 줄이나 공백이 남습니다. 디스크가 완전히 고장 나거나 분리되면 토양 작업이 중단되고 고용 작업자가 멈춥니다."/>
         <text name="ads_ws_tip_component_harrowDiscs_service" text="단단한 지면에 들어가기 전에 항상 들어 올리고, 돌이 많거나 얼어붙은 흙을 피하며, 작업부를 내렸을 때는 크게 도세요. 점검으로 깨지거나 손상된 디스크를 찾을 수 있습니다. 현장 수리와 응급 수리에는 용접이, 교체에는 소형 크레인이 필요합니다."/>
         <text name="ads_ws_tip_component_rollerDrums_purpose" text="파종상을 다지고 돌을 눌러 넣으며 작업 폭 전체에서 표면의 흙덩이를 부숩니다."/>
         <text name="ads_ws_tip_component_rollerDrums_life" text="현재 설정과 기본 조건에서 새 순정 부품은 약 [b]%s시간 작동[/b]합니다. 실제 수명은 작업기의 신뢰성, 부품 등급, 작업 조건에 따라 달라집니다."/>
@@ -1378,7 +1394,7 @@
         <text name="ads_ws_tip_component_rollerDrums_no_passive" text="세워 두고 사용하지 않으면 실외에서도 마모되지 않습니다."/>
         <text name="ads_ws_tip_component_rollerDrums_factors" text="단단한 지면에 끌기, 얼어붙은 토양에서 작업, 내린 상태로 급회전, 포장 내 속도 초과, 돌 충돌, 도로 진동, 두렁에서 급히 내리기, 볼트 풀림은 마모와 스트레스 누적을 앞당깁니다."/>
         <text name="ads_ws_tip_component_rollerDrums_wear" text="심하게 마모되면 구름 저항이 커지고 최대 작업 속도가 줄어듭니다."/>
-        <text name="ads_ws_tip_component_rollerDrums_failure" text="견인 저항이 커지고 작업 속도가 더 줄며 다져지지 않은 줄과 튀어서 건너뛴 구간이 남습니다. 드럼을 떼면 다짐 작업이 불가능하고 고용 작업자가 멈춥니다."/>
+        <text name="ads_ws_tip_component_rollerDrums_failure" text="견인 저항이 커지고 작업 속도가 더 줄며 다져지지 않은 줄과 튀어서 건너뛴 구간이 남습니다. 드럼이 완전히 고장 나거나 분리되면 다짐 작업이 중단되고 고용 작업자가 멈춥니다."/>
         <text name="ads_ws_tip_component_rollerDrums_service" text="포장도로에 들어가기 전에 롤러를 접어 올리고, 울퉁불퉁하거나 돌이 많은 땅에서는 감속하며, 링이 땅에 닿은 상태로 급회전하지 마세요. 점검으로 드럼의 찌그러짐과 링 균열을 찾을 수 있습니다. 현장 수리와 응급 수리에는 용접이, 교체에는 소형 크레인이 필요합니다."/>
         <text name="ads_ws_tip_component_implementToolBearings_purpose" text="큰 반경 방향 및 축 방향 하중을 받는 회전 디스크 허브와 롤러 축을 지지합니다."/>
         <text name="ads_ws_tip_component_implementToolBearings_life" text="현재 설정과 기본 조건에서 새 순정 부품은 약 [b]%s시간 작동[/b]합니다. 실제 수명은 작업기의 신뢰성, 부품 등급, 작업 조건에 따라 달라집니다."/>
@@ -1387,7 +1403,7 @@
         <text name="ads_ws_tip_component_implementToolBearings_no_passive" text="세워 두고 사용하지 않으면 실외에서도 마모되지 않습니다."/>
         <text name="ads_ws_tip_component_implementToolBearings_factors" text="베어링 그리스 부족이나 잘못된 그리스 사용, 흙에 넣은 채 급회전, 단단한 지면에 끌기, 속도 초과, 돌 충돌, 작업부 진입 시 충격, 도로 진동, 볼트 풀림은 마모와 스트레스 누적을 앞당깁니다."/>
         <text name="ads_ws_tip_component_implementToolBearings_wear" text="심하게 마모되면 구름 저항이 커지고 허용 작업 속도가 줄어듭니다."/>
-        <text name="ads_ws_tip_component_implementToolBearings_failure" text="베어링 저항이 급증해 작업 속도가 최대 절반으로 떨어지고 간헐적인 공백이나 미작업 줄이 남습니다. 베어링을 빼면 토양 작업이 불가능하고 고용 작업자가 멈춥니다."/>
+        <text name="ads_ws_tip_component_implementToolBearings_failure" text="베어링 저항이 급증해 작업 속도가 최대 절반으로 떨어지고 간헐적인 공백이나 미작업 줄이 남습니다. 베어링이 완전히 고장 나거나 분리되면 해당 작업이 중단되고 고용 작업자가 멈춥니다."/>
         <text name="ads_ws_tip_component_implementToolBearings_service" text="베어링 지점에 전용 그리스를 정기적으로 주입하고 도로나 회전 구간에서는 작업기를 올리세요. 수리와 교체 모두 정비소의 가공 장비가 필요합니다. 응급 수리는 지원하지 않습니다."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_purpose" text="작업기 접기, 쟁기 뒤집기, 유압 작업 깊이 조절에 사용됩니다."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_life" text="현재 설정과 기본 조건에서 새 순정 부품은 약 [b]%s시간 작동[/b]합니다. 실제 수명은 작업기의 신뢰성, 부품 등급, 작업 조건에 따라 달라집니다."/>
@@ -2197,14 +2213,50 @@
         <text name="ads_service_point_unavailable" text="이 정비 지점은 더 이상 사용할 수 없습니다."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
-        <text name="ads_tutorial_welcome_subtitle" text="차량 마모 및 정비 시스템의 완전한 개편"/>
-        <text name="ads_tutorial_welcome_disable_button" text="팁 끄기"/>
-        <text name="ads_tutorial_welcome_enable_button" text="팁 켜기"/>
-        <text name="ads_tutorial_welcome_message" text="ADS에 오신 것을 환영합니다! 이 모드는 게임의 기본 손상 시스템을 새로 만들고, 자체 정비 시스템과 다양한 고장, 흥미로운 요소를 추가합니다.&#10;&#10;모드가 꽤 복잡하므로 팁 알림은 끄지 않는 것을 권장합니다. 설정에서 끌 수 있으며, 초기화해서 다시 볼 수 있습니다.&#10;&#10;버그나 제안 사항은 프로젝트 GitHub에 남겨 주세요 (https://github.com/id577/FS25_AdvancedDamageSystem). 즐거운 게임 되세요!"/>
+        <text name="ads_welcome_title" text="ADS에 오신 것을 환영합니다!"/>
+        <text name="ads_welcome_intro" text="부품마다 수명이 있습니다. 장비를 조심스럽게 다루면 마모가 줄어듭니다. 직접 정비하거나 정비소에 맡기세요."/>
+        <text name="ads_welcome_guide" text="시작하기"/>
+        <text name="ads_welcome_wear_title" text="마모 속도"/>
+        <text name="ads_welcome_manual" text="직접 설정"/>
+        <text name="ads_welcome_manual_title" text="사용자 설정"/>
+        <text name="ads_welcome_presets" text="사전 설정"/>
+        <text name="ads_welcome_current_title" text="현재 설정"/>
+        <text name="ads_welcome_slow" text="느림"/>
+        <text name="ads_welcome_standard" text="표준"/>
+        <text name="ads_welcome_fast" text="빠름"/>
+        <text name="ads_welcome_service" text="정비 주기 %s"/>
+        <text name="ads_welcome_lifespan" text="부품 수명 약 %s"/>
+        <text name="ads_welcome_breakdowns" text="고장 빈도"/>
+        <text name="ads_welcome_stress_detail" text="부품의 스트레스 축적 속도"/>
+        <text name="ads_welcome_frequency_minimal" text="거의 없음"/>
+        <text name="ads_welcome_frequency_rare" text="드물게"/>
+        <text name="ads_welcome_frequency_normal" text="보통"/>
+        <text name="ads_welcome_frequency_frequent" text="매우 자주"/>
+        <text name="ads_welcome_frequency_custom" text="사용자 설정"/>
+        <text name="ads_welcome_real_hours" text="장비 가동 시간은 게임 내 시간 배속과 관계없이 실제 시간으로 계산됩니다."/>
+        <text name="ads_welcome_initialize" text="ADS는 시작 시 장비의 기존 가동 시간을 반영합니다. 나중에 설정을 바꿔도 누적 마모는 유지됩니다."/>
+        <text name="ads_welcome_lifespan_detail" text="일반 부품을 조심스럽게 사용할 때의 기준"/>
+        <text name="ads_welcome_consumables" text="소모품 마모"/>
+        <text name="ads_welcome_service_detail" text="기본 정비 주기 — %s"/>
+        <text name="ads_welcome_tips" text="게임 내 도움말"/>
+        <text name="ads_welcome_autostart" text="엔진 자동 시동을 끄시겠습니까?"/>
+        <text name="ads_welcome_autostart_detail" text="ADS는 시동 모터의 작동을 시뮬레이션합니다. 수동으로 시동을 거는 것을 권장합니다."/>
+        <text name="ads_welcome_back" text="설정으로 돌아가기"/>
+        <text name="ads_welcome_start" text="게임 시작"/>
+        <text name="ads_welcome_guide_inspect_title" text="작업 전에 장비를 점검하세요"/>
+        <text name="ads_welcome_guide_inspect_text" text="시동을 끄고 운전석에서 내리세요. 빈손으로 장비를 바라보고 %s을(를) 길게 누르세요."/>
+        <text name="ads_welcome_guide_load_title" text="부하와 온도를 살피세요"/>
+        <text name="ads_welcome_guide_load_text" text="과부하는 마모를 앞당깁니다. 엔진이 과열되면 부하를 줄이고 라디에이터가 막혔는지 확인하세요."/>
+        <text name="ads_welcome_guide_oil_title" text="오일과 필터를 교체하세요"/>
+        <text name="ads_welcome_guide_oil_text" text="이 설정에서는 약 %s 가동할 때마다 엔진 오일을 교체하세요. 정비 카운터는 정비 시기를 알려주지만 오일 상태를 확인하지는 않습니다."/>
+        <text name="ads_welcome_guide_field_title" text="직접 정비해 보세요"/>
+        <text name="ads_welcome_guide_field_text" text="상점에서 소모품과 공구를 구매하세요. 보충 및 윤활 지점 표시가 숨겨져 있으면 기계 옆에서 %s 키를 누르세요."/>
+        <text name="ads_welcome_guide_workshop_title" text="정비나 수리를 맡기세요"/>
+        <text name="ads_welcome_guide_workshop_text" text="판매점 정비소에서 ‘수리’를 선택해 정비를 맡기세요. 고장이 나면 ‘점검’을 선택한 다음 부품을 수리하거나 교체하세요."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="라디에이터 및 흡기구 오염"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="차량의 라디에이터와 공기 흡입구가 심하게 막힌 것으로 보입니다.&#10;&#10;더러운 라디에이터는 열을 효율적으로 방출하지 못하며, 막힌 공기 흡입구는 엔진으로 들어가는 공기 흐름을 제한합니다. 이로 인해 출력이 저하되고 연료 소비가 늘어납니다.&#10;&#10;에어건(에어 컴프레서, 차량 내장 압축공기 키트 또는 이동식 정비 스테이션)이나 장착된 경우 역회전 냉각 팬으로 청소할 수 있습니다.&#10;&#10;차량을 바라보며 R 키를 길게 눌러 점검하면 라디에이터와 공기 흡입구 상태를 확인할 수 있습니다."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="라디에이터나 공기 흡입구가 막힌 것 같습니다. 라디에이터가 막히면 열이 잘 빠지지 않고, 공기 흡입구가 막히면 출력이 떨어지고 연료 소비가 늘 수 있습니다. 장비를 보며 R을 길게 눌러 점검하세요. 컴프레서, 차량 내장 압축 공기 또는 정비 스테이션에 연결한 에어건이나 장착된 역회전 팬으로 청소하세요."/>
         <text name="ads_tutorial_needs_lubrication_title" text="곧 윤활 필요"/>
         <text name="ads_tutorial_needs_lubrication_message" text="%s 차량은 곧 윤활이 필요합니다.&#10;&#10;ADS에서는 여러 부품의 윤활 수준이 시간이 지나면서 꾸준히 낮아지며, 특히 해당 부품을 혹독하게 사용하거나 비 오는 날씨에 더 빠르게 떨어집니다.&#10;&#10;상점에서 그리스 건을 구입해 기계를 정기적으로 윤활하세요.&#10;&#10;윤활 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요. 또는 차량의 원형 메뉴에서 수동 점검을 시작하세요."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="긴급 윤활 필요"/>
@@ -2218,17 +2270,17 @@
         <text name="ads_tutorial_service_interval_title" text="정비 주기"/>
         <text name="ads_tutorial_service_interval_message" text="알고 계셨나요? 원형 메뉴의 ‘차량’에서 나만의 정비 주기를 설정할 수 있습니다. 운행 시간 카운터이며, 만료되면 계기판이 차량 정비 알림을 표시합니다.&#10;&#10;주기는 보통 엔진오일 교체 주기에 맞춰 설정합니다. 현재 설정에서는 권장 주기가 약 %s 운행 시간입니다.&#10;&#10;중요: 이 카운터는 오일이나 다른 소모품의 상태를 확인하지 않습니다. 별도로 점검하고, 필요하다면 더 일찍 정비하세요."/>
         <text name="ads_tutorial_self_service_title" text="자가 정비"/>
-        <text name="ads_tutorial_self_service_message" text="참고로 ADS에서는 차량의 일부를 직접 정비할 수 있습니다. 해당되는 소모품을 교체하고, 유체를 보충하고, 구성품에 윤활을 합니다. 작업장을 방문하는 것보다 저렴하지만 시간이 듭니다. 필요한 자재, 부품, 공구는 상점에서 구입할 수 있습니다.&#10;&#10;라쳇 렌치를 들고 정비 지점을 바라본 뒤 도구의 기본 버튼을 눌러 플러그를 푸세요. 배터리나 공기 필터를 단단히 잡고 차량의 해당 지점을 향한 상태에서 기본 버튼을 눌러 교체하세요. 진행 표시 원이 채워질 때까지 해당 지점을 계속 바라보세요. 분리한 부품은 손으로 돌아옵니다.&#10;&#10;교체하지 않고 부품을 빼려면 빈손으로 차량 원형 메뉴의 「에어 필터 및 배터리 분리」 항목을 선택한 후 알맞은 분리 지점을 클릭하세요.&#10;&#10;보충하려면 용기나 오일 주입기 건으로 강조 표시된 주입구를 조준하고 도구의 주 버튼을 누르세요. 수동 점검 시 점검 지점에서 액체의 수위와 품질을 확인할 수 있습니다.&#10;&#10;차량 원형 메뉴에서 배출 호스를 선택하고 해당 액체의 호스를 잡으세요. 폐액 드럼통, 65 l 배출 카트 또는 18 l 받침통으로 향하게 하세요. 기본 도구 버튼으로 호스를 열고 닫습니다. 배출 플러그가 있는 액체에는 래칫을 사용하세요. R 키를 누르거나 호스를 잡았던 지점을 클릭하여 돌려놓으세요."/>
+        <text name="ads_tutorial_self_service_message" text="참고로 에어 필터나 배터리를 직접 교체하고 부품에 그리스를 바르거나 각종 오일과 냉각수를 보충할 수 있습니다. 공구와 소모품은 상점에서 구입하세요. 오일을 보충하려면 엔진을 끄고 오일통을 강조 표시된 주입구에 조준한 뒤 ‘붓기’ 버튼을 길게 누르세요."/>
         <text name="ads_tutorial_grease_selection_title" text="어떤 그리스를 선택해야 할까요?"/>
-        <text name="ads_tutorial_grease_selection_message" text="알고 계셨나요? ADS의 각 그리스에는 고유한 용도가 있습니다.&#10;&#10;범용 — 어디에나 적합하며 다양한 작업에 편리합니다.&#10;고하중 (MoS2) — 하중과 습기 환경용: 킹핀, 전방 액슬, 로더 암, 연결 장치 및 작업기 접이식·반전 경첩. 고속 운행에는 적합하지 않습니다.&#10;베어링 — 고속 회전 부품용: 콤바인 작업부, PTO 조인트 및 작업기 디스크·롤러 베어링. 충격 하중에는 적합하지 않습니다.&#10;&#10;부적합한 그리스는 범용 그리스보다 더 빨리 소모됩니다. 교체하려면 포화 지점까지 계속 주입하세요: 새 그리스가 오래된 그리스를 밀어냅니다."/>
+        <text name="ads_tutorial_grease_selection_message" text="범용 그리스는 모든 주입구에 쓸 수 있다는 걸 아셨나요? MoS2는 연결 장치나 액슬처럼 하중과 습기가 많은 곳에 적합하지만 고속 회전에는 부적합합니다. 베어링용은 PTO 조인트나 베어링처럼 빠르게 도는 곳에 적합하지만 충격에 약합니다. 맞지 않는 그리스는 범용보다 빨리 소모됩니다. 교체하려면 가득 찬 주입구에 새 그리스를 계속 넣으세요."/>
         <text name="ads_tutorial_part_tiers_title" text="예비 부품은 어떻게 다를까요?"/>
-        <text name="ads_tutorial_part_tiers_message" text="비싼 부품이 항상 필요한 것은 아닙니다. 차량의 작업에 맞게 선택하세요.&#10;중고 — 가장 저렴하지만 구매는 다소 운에 달려 있습니다. 숨은 결함이 있을 가능성이 높고 부하를 견디는 능력이 떨어집니다.&#10;애프터마켓 — OEM보다 저렴하지만 조금 더 빨리 마모되며 부하에 훨씬 민감합니다.&#10;OEM (순정) — 균형 잡힌 선택입니다.&#10;프리미엄 — 더 비싸지만 마모가 느리고 부하를 더 잘 견디며 결함 가능성이 낮습니다.&#10;&#10;가벼운 작업에서는 프리미엄에 추가 비용을 지불할 필요가 없을 수 있습니다. 높은 부하에서는 장점이 더 두드러집니다."/>
+        <text name="ads_tutorial_part_tiers_message" text="작업에 따라 비싼 부품이 필요 없을 때도 있습니다. 중고품은 가장 싸지만 숨은 결함이 있을 수 있고 큰 하중에 약합니다. 애프터마켓 부품은 OEM보다 싸지만 조금 더 빨리 닳고 하중에 민감합니다. OEM(순정)은 균형 잡힌 선택입니다. 프리미엄은 더 비싸지만 큰 하중에서도 오래가고 결함이 적습니다. 가벼운 작업에는 추가 비용이 아까울 수 있습니다."/>
         <text name="ads_tutorial_consumable_tiers_title" text="어떤 소모품을 선택해야 할까요?"/>
         <text name="ads_tutorial_consumable_tiers_message" text="알고 계셨나요? 비싼 소모품이 항상 가성비가 더 좋은 것은 아닙니다. ADS에서는 차량을 얼마나 집중적으로 사용하는지에 따라 최선의 선택이 달라집니다. 예를 들어, Lizard 소모품은 가벼운 작업에 충분히 적합하므로 프리미엄에 추가 비용을 지불할 필요가 없습니다. 집중적으로 사용할 때는 더 비싼 소모품의 장점이 더 두드러집니다. 차량의 작업에 맞게 선택하세요!"/>
         <text name="ads_tutorial_consumables_wear_title" text="소모품 마모"/>
         <text name="ads_tutorial_consumables_wear_message" text="알고 계셨나요? 작업 환경은 차량 구성품에만 영향을 주는 것이 아닙니다. 소모품에도 각각 다른 방식으로 영향을 줍니다. 예를 들어 높은 엔진 부하와 높은 엔진 온도에서는 엔진오일이 더 빨리 연소되어 품질이 빨리 떨어집니다. 마모된 엔진은 오일 소비를 더욱 늘릴 수 있습니다.&#10;&#10;작업 전 점검 창에서 소모품 상태를 더 자주 확인하세요. 차량을 바라보며 R 키를 누르세요."/>
         <text name="ads_tutorial_warranty_title" text="보증"/>
-        <text name="ads_tutorial_warranty_message" text="알고 계셨나요? ADS의 새 차량에는 게임 내 %s개월 또는 %s 운행 시간 중 먼저 도래하는 조건의 보증이 있습니다. 이 기간 동안 보증이 적용되는 고장은 딜러 작업장에서 무료로 수리됩니다.&#10;&#10;오일이나 그리스 부족 또는 막힌 필터로 인한 상당한 스트레스는 관련 고장의 보증을 제외하고 리스 반납 시 일반 딜러 가격의 예방 수리 또는 교체를 요구할 수 있습니다. 제조 결함이 우선 적용됩니다. 올바른 자가 정비는 허용됩니다. 완전한 수리 또는 교체는 새 평가 기간을 시작하며 소모품 정비만으로 과거 스트레스가 지워지지 않습니다."/>
+        <text name="ads_tutorial_warranty_message" text="새 차량의 보증 기간은 게임 내 %s개월과 운행 %s시간 중 먼저 도달하는 시점까지라는 점을 기억하세요. 보증 대상 고장은 딜러가 무료로 수리합니다. 올바른 자가 정비는 허용됩니다. 오일이나 그리스 부족 또는 필터 막힘으로 부품에 무리가 많이 가면 관련 고장이 보증에서 제외되고 리스 반납 때 딜러 요금이 청구될 수 있습니다. 제조 결함이 우선이며 부품을 수리하거나 교체해야 새 평가 기간이 시작됩니다."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="신뢰성과 정비 용이성"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="참고로 ADS에서는 차량의 브랜드와 연식이 중요합니다. 많은 프리미엄 모델이 더 신뢰할 수 있습니다. 구성품의 마모가 느리고 고장이 적습니다. 다만 정비와 수리는 종종 더 비싸고 오래 걸립니다.&#10;&#10;단순한 기계, 특히 구형 모델은 대개 더 저렴하고 빠르게 정비할 수 있습니다. 정비 용이성이 특히 높은 차량은 이동식 작업장으로 현장 수리도 가능합니다."/>
         <text name="ads_tutorial_hot_weather_title" text="더운 날씨"/>
@@ -2295,7 +2347,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="한 장비에 두 가지 오일"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s에는 자체 탱크가 있는 별도 작업 유압이 있습니다. 변속기는 UTTO 오일, 유압은 유압유(HVLP 46)를 사용합니다. 두 오일은 레벨, 품질, 필터가 각각 따로 있으니 따로 점검하고 정비하세요. HVLP는 유압에만, UTTO는 변속기에만 넣습니다.&#10;&#10;차량을 바라보며 R 키를 누르고 있으면 작업 전 점검 창이 열립니다."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="유압유 과열"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="작업 유압 오일이 너무 뜨거워지고 있습니다. 흔한 원인: 릴리프 밸브에 걸린 채 장시간 작업(레버 유지, 실린더 끝단 정지, 과부하 리프트), 낮은 오일 레벨, 막힌 라디에이터, 더운 날씨.&#10;&#10;레버를 중립으로 돌리고 실린더를 끝단에 붙잡아 두지 말고 오일을 식히세요. 뜨거운 오일은 묽어져 보호 성능을 잃고 펌프와 씰의 마모를 가속합니다.&#10;&#10;오일량과 상태를 확인하세요. 라디에이터가 깨끗하고 하중이 적절한데도 과열이 반복되면 펌프와 밸브 점검을 받으세요."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="유압 오일이 너무 뜨거운 것 같습니다. 레버를 중립에 놓고 오일을 식히세요. 뜨거운 오일은 묽어져 펌프와 씰이 빨리 닳습니다. 실린더를 끝까지 밀어 둔 채 작동하거나 리프트에 과부하를 주지 마세요. 더위, 오일 부족, 더러운 라디에이터도 과열의 원인입니다. 오일량과 상태를 확인하세요. 적정 하중에 라디에이터가 깨끗해도 과열이 반복되면 펌프와 밸브를 점검받으세요."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="차가운 유압유"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="차가운 오일로 유압을 사용하고 있습니다. 별도 유압 탱크는 엔진과 따로, 더 천천히 데워집니다. 차가운 오일은 끈적해 유압 반응이 느리고 펌프가 캐비테이션으로 손상됩니다.&#10;&#10;적당한 회전수로 유압을 예열하고 처음 몇 분은 작업기를 부드럽게 움직이며 오일이 약 30 °C가 될 때까지 무거운 작업을 피하세요. 등급이 높은 오일은 영하에서 더 오래 유동성을 유지합니다."/>
         <text name="ads_tutorial_heavy_lift_message" text="이 작업기는 %s에 너무 무겁습니다. 유압이 한계에서 작동하여 펌프, 밸브, 실린더가 더 빨리 마모됩니다.&#10;&#10;하중은 작업기의 구조와 적재량에 따라 달라집니다. 자체 바퀴가 있으면 무게 일부를 바퀴가 받칩니다. 반대로 가득 찬 호퍼는 히치에 더 큰 부담을 줍니다.&#10;&#10;호퍼를 일부만 채우거나 히치 인양 능력이 더 큰 트랙터를 사용하세요."/>
@@ -2314,9 +2366,9 @@
         <text name="ads_tutorial_wheel_slip_title" text="휠 슬립"/>
         <text name="ads_tutorial_wheel_slip_message" text="바퀴가 심하게 헛돌고 있는 것 같습니다. 지금 이미 빠져서 조언을 들을 기분이 아닐 수도 있지만, 이것만은 기억하세요. 휠 슬립은 변속기에 가장 치명적인 요인 중 하나이며, 다음 정비소 방문 시점을 훨씬 앞당기게 됩니다."/>
         <text name="ads_tutorial_battery_low_title" text="배터리 약함"/>
-        <text name="ads_tutorial_battery_low_message" text="시동 모터에 공급되는 전압이 낮아 엔진 시동이 어려울 수 있습니다. 장기간 방치, 추운 날씨, 배터리 마모 또는 전기 계통 이상이 원인일 수 있습니다.&#10;&#10;엔진이 걸리지 않으면 점프 케이블로 다른 차량에서 시동을 걸거나, 휴대용 시동 보조기를 사용하거나, 배터리를 교체하세요.&#10;&#10;차량을 오래 세워 둘 때는 원형 메뉴에서 배터리 단자를 분리하면 차량이 배터리 전력을 사용하지 않습니다. 배터리의 자연 방전은 계속됩니다. 시동을 걸기 전에 단자를 다시 연결하세요."/>
+        <text name="ads_tutorial_battery_low_message" text="시동 모터에 전력이 부족한 것 같습니다. 추위, 장기 주차, 배터리 노후 또는 전기 계통 고장이 원인일 수 있습니다. 점프 케이블로 다른 차량의 전원을 쓰거나 시동 보조기를 사용하거나 배터리를 교체하세요. 장기 주차 전에는 원형 메뉴에서 단자를 분리해 차량의 전력 소모를 막으세요. 자연 방전은 계속됩니다. 시동 전에 단자를 다시 연결하세요."/>
         <text name="ads_tutorial_throttle_control_title" text="스로틀 제어"/>
-        <text name="ads_tutorial_throttle_control_message" text="가속 페달의 작동 범위를 제한하면 가속 시 엔진 부하를 줄일 수 있습니다.&#10;&#10;기본 설정에서는 정차 중이나 주행 중에 왼쪽 Alt를 누른 채 마우스 휠을 돌려 한도를 조절합니다.&#10;&#10;한도는 가속 페달과 크루즈 컨트롤에 적용되며 차량별로 저장됩니다. 설정값은 엔진 부하 옆에 표시됩니다.&#10;&#10;0%에서는 가속이 차단됩니다. 제한을 해제하려면 100%로 설정하세요.&#10;&#10;수동 운전 중 가속할 때 Ctrl을 누르고 있으면 일시적으로 최대 가속이 가능합니다."/>
+        <text name="ads_tutorial_throttle_control_message" text="엔진 부하를 줄이고 싶으신가요? 기본 설정에서는 왼쪽 Alt를 누른 채 마우스 휠을 돌려 가속 페달과 크루즈 컨트롤을 제한할 수 있습니다. 주행 중에도 조절할 수 있습니다. 한도는 차량별로 저장되며 엔진 부하 옆에 표시됩니다. 0%는 가속 차단, 100%는 제한 해제입니다. 수동으로 가속할 때 Ctrl을 누르면 최대로 가속할 수 있습니다."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="작업기를 내린 상태에서의 회전"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="회전 시 주의하세요! 토양 작업기를 땅에 내린 채 급회전하면 프레임, 작업 날 및 베어링에 강한 측면 하중이 걸립니다 — 특히 깊은 경운 중이거나 고랑 반대 방향으로 돌 때 더욱 심합니다.&#10;&#10;밭머리에서 회차하기 전에는 항상 작업기를 들어 올리고, 작업 중 방향을 수정할 때는 적당한 속도로 부드럽게 조향하세요."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="고속 주행 중 급강하"/>
@@ -2340,6 +2392,32 @@
         <text name="ads_grease_gun_name" text="그리스 건"/>
         <text name="ads_grease_gun_store_name" text="ADS LG-400 그리스 건"/>
         <text name="ads_grease_gun_function" text="장비의 관절부, 베어링 등 각종 부품에 그리스를 주입하는 레버식 그리스건입니다."/>
+        <text name="ads_unit_ml_short" text="ml"/>
+        <text name="ads_filltype_chain_oil" text="체인 오일"/>
+        <text name="ads_chain_oil_bottle_name" text="체인 오일 병, 500 ml"/>
+        <text name="ads_chain_oil_box5_name" text="체인 오일, 5병 상자(500 ml × 5)"/>
+        <text name="ads_chain_oil_box10_name" text="체인 오일, 10병 상자(500 ml × 10)"/>
+        <text name="ads_chain_oil_box_bottles" text="병"/>
+        <text name="ads_lever_oiler_name" text="레버식 오일 주입기"/>
+        <text name="ads_lever_oiler_function" text="300 ml 저장통이 있는 레버식 오일 주입기입니다. 오일이 들어 있지 않은 상태로 판매됩니다."/>
+        <text name="ads_chain_oil_function" text="500 ml 한 병 또는 5병이나 10병이 든 상자로 구매할 수 있습니다. 상자에서 한 병씩 꺼낼 수 있습니다."/>
+        <text name="ads_oiler_action" text="체인에 오일 주입"/>
+        <text name="ads_oiler_refill" text="오일 주입기 채우기"/>
+        <text name="ads_oiler_refilling" text="오일 주입기 채우는 중"/>
+        <text name="ads_oiler_full" text="오일 주입기가 가득 찼습니다"/>
+        <text name="ads_oiler_empty" text="오일 주입기가 비었습니다. 체인 오일 병을 조준하여 채우세요."/>
+        <text name="ads_oiler_reloaded" text="오일 주입기에 %d ml 저장됨"/>
+        <text name="ads_oiler_ready" text="오일 주입기 위치 조정 중"/>
+        <text name="ads_chain_oil_hand_service" text="레버식 오일 주입기를 들고 상자에서 꺼낸 체인 오일 병을 조준해 채우세요. 그런 다음 정비 지점을 조준하고 오일 주입 버튼을 누르고 계세요."/>
+        <text name="ads_chain_oil_service" text="체인 오일을 보충합니다. 정기적으로 오일을 주입하면 체인과 체인이 구동하는 부품의 마모를 줄일 수 있습니다."/>
+        <text name="ads_chain_oil_level" text="마지막으로 확인한 점검 또는 정비를 기준으로 체인에 남아 있는 오일을 표시합니다."/>
+        <text name="ads_chain_oil_state_lubricated" text="체인에 오일이 충분합니다."/>
+        <text name="ads_chain_oil_state_lubricant_low" text="체인 오일이 줄어들고 있습니다. 곧 오일을 보충하세요."/>
+        <text name="ads_chain_oil_state_lubrication_required" text="작업을 계속하기 전에 체인 오일을 보충하세요. 오일이 부족하면 마모가 빨라집니다."/>
+        <text name="ads_chain_oil_state_unknown" text="체인에 남은 오일을 점검하세요."/>
+        <text name="ads_oiler_cancelled" text="오일 주입기 채우기 취소됨"/>
+        <text name="ads_ws_stock_shortage_ungraded" text="%s — 필요: %s · 보유: %s · 부족: %s"/>
+        <text name="ads_ws_tip_block_chain_oil" text="이 체인에는 오일이 아직 충분합니다. 오일이 줄어들면 다시 주입하세요."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="그리스 카트리지 400 g"/>
         <text name="ads_grease_cartridge_function" text="그리스건용 카트리지입니다. 범용 그리스는 모든 주입부에, 고하중 그리스는 하중이 큰 관절부에, 베어링 그리스는 고속 회전 부품에 적합합니다."/>
@@ -2631,6 +2709,7 @@
         <text name="ads_disposal_add_all" text="모두 추가"/>
         <text name="ads_disposal_confirm" text="인계 확인"/>
         <text name="ads_disposal_clear" text="장바구니 비우기"/>
+        <text name="ads_disposal_take_pallet" text="팔레트 전체 인도"/>
         <text name="ads_disposal_quote_changed" text="물품 또는 가격이 변경되었습니다. 장바구니를 확인하세요. 물품을 이용할 수 없으면 창을 다시 여세요."/>
         <text name="ads_used_fluids_deliver_question" text="딜러에게 인계할 부품과 유체를 선택하세요."/>
         <text name="ads_disposal_pickup_loss" text="수거로 인한 손실"/>
@@ -2792,6 +2871,16 @@
         <text name="ads_thermometer_mount" text="온도계를 벽에 걸기"/>
         <text name="ads_thermometer_aim" text="가까운 벽을 조준하세요"/>
         <text name="ads_thermometer_cancel" text="설치 취소"/>
+        <text name="ads_em100_name" text="ADS EM-100 전력량계"/>
+        <text name="ads_em100_function" text="전력량계를 벽에 설치하면 농장 전체의 전력망 사용량을 확인할 수 있습니다. MENU는 화면을 전환합니다. RESET은 사용량을 초기화하지 않고 메인 화면으로 돌아갑니다."/>
+        <text name="ads_em100_mount" text="전력량계를 벽에 설치"/>
+        <text name="ads_em100_aim" text="가까운 벽을 조준하세요"/>
+        <text name="ads_em100_cancel" text="설치 취소"/>
+        <text name="ads_em100_open" text="전력량계 덮개 열기"/>
+        <text name="ads_em100_close" text="전력량계 덮개 닫기"/>
+        <text name="ads_em100_menu" text="다음 화면"/>
+        <text name="ads_em100_reset" text="메인 화면으로 돌아가기"/>
+        <text name="ads_em100_purpose" text="농장의 월간 및 누적 전력 사용량, 주간 및 야간 사용량, 현재 소비 전력과 요금을 표시합니다."/>
         <text name="ads_installation_box_permission" text="설치하려면 건설 권한이 필요합니다."/>
         <text name="ads_installation_box_blocked" text="설치할 수 없습니다. 설치 위치와 상자에 접근할 수 있는지 확인하세요."/>
         <text name="ads_thermometer_reset" text="최저 및 최고 기온 초기화"/>
@@ -3173,6 +3262,8 @@
         <text name="ads_ws_error_ownNeedsStaffAndEquipment" text="%s(레벨 %d) 및 %s 필요."/>
         <text name="ads_ws_error_ownPlanEmpty" text="업그레이드 계획이 비어 있습니다."/>
         <text name="ads_ws_error_ownPlanInvalid" text="이 업그레이드는 사용할 수 없습니다."/>
+        <text name="ads_ws_error_ownPlanChanged" text="정비소 계획이 변경되었습니다. 다시 승인하기 전에 직원 레벨과 비용을 확인하세요."/>
+        <text name="ads_ws_error_ownPlanDependency" text="먼저 이 항목에 의존하는 계획 항목을 취소하세요."/>
         <text name="ads_ws_error_ownPlanAlreadyHired" text="이 직책은 이미 고용되었거나 고용 중입니다."/>
         <text name="ads_ws_error_ownPlanNotHired" text="이 직책의 직원이 고용되어 있지 않습니다."/>
         <text name="ads_ws_error_ownPlanMaxLevel" text="직원이 이미 최고 레벨입니다."/>
@@ -3758,9 +3849,11 @@
         <text name="ads_pointEditor_restoreConfirm" text="이 구성의 모든 차량에 대해 정비 지점의 기본 위치를 복원할까요? 편집기에서 저장하지 않은 변경 사항은 사라집니다."/>
         <text name="ads_pointEditor_defaultsRestored" text="기본 정비 지점 위치를 복원했습니다."/>
         <text name="ads_pointEditor_savePending" text="서버 응답 대기 중…"/>
+        <text name="ads_pointEditor_saveTimeout" text="서버 응답이 없어 변경 사항을 확인할 수 없습니다."/>
         <text name="ads_pointEditor_saveUnavailable" text="서버에서 이 차량 구성을 편집할 수 없습니다."/>
         <text name="ads_pointEditor_saveRejected" text="서버에서 지점 또는 해당 좌표를 거부했습니다."/>
         <text name="ads_pointEditor_saveStale" text="위치가 변경되었습니다. 저장하기 전에 편집기를 다시 여세요."/>
+        <text name="ads_pointEditor_missingAnchor" text="부품이 없어 저장된 위치가 적용되지 않았습니다."/>
         <text name="ads_fasteners_point_implement" text="볼트 체결부"/>
         <text name="ads_service_point_tighten_fasteners" text="볼트 조이기"/>
         <text name="ads_fasteners_already_tight" text="볼트 체결부가 이미 단단히 조여져 있습니다"/>
@@ -3803,13 +3896,13 @@
         <text name="ads_tutorial_drums_and_canisters_title" text="드럼과 캐니스터"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="장비가 많다면 유체를 드럼으로 사는 것이 편리합니다. 드럼에 LP-200 수동 펌프를 달고 캐니스터를 채우세요. 일부 남아 있는 캐니스터에는 같은 품질의 같은 유체만 추가할 수 있습니다.&#10;&#10;가득 찬 드럼은 DT-200 드럼 운반 카트로 옮기세요. 거의 빈 드럼은 60 kg까지 손으로 들 수 있습니다.&#10;&#10;빈 용기를 버리지 마세요. 캐니스터와 드럼에는 어떤 새 정비 유체나 폐액도 담을 수 있습니다."/>
         <text name="ads_tutorial_tool_storage_title" text="공구 보관"/>
-        <text name="ads_tutorial_tool_storage_message" text="공구와 자재를 손에 들고 다닐 필요가 없습니다. 모든 자주식 장비에는 4–8칸 공구함이 있습니다. 물건을 들고 표시로 다가가 넣으세요. 꺼낼 때는 빈손으로 차량 원형 메뉴를 사용하세요.&#10;&#10;FS-620 공구 가방은 현장에 가져가기 편합니다.&#10;&#10;정비소에는 SC-341 서비스 카트가 알맞습니다. 서랍에 공구 8칸, 대형 부품 상자를 포함한 자재용 8칸이 있습니다. 빈 카트는 들 수 있지만 짐이 있으면 밀 수만 있습니다. 먼저 서랍을 닫으세요."/>
+        <text name="ads_tutorial_tool_storage_message" text="자주식 장비의 4–8칸 공구함을 활용해 보세요. 물건을 들고 공구함 표시로 가서 넣으세요. 꺼낼 때는 빈손으로 원형 메뉴를 여세요. 현장에는 FS-620 공구 가방을 가져가세요. SC-341 카트에는 공구 8칸과 대형 부품 상자도 넣을 수 있는 자재 8칸이 있습니다. 서랍을 닫고 이동하세요. 비었으면 들고, 짐을 실었으면 미세요."/>
         <text name="ads_tutorial_mobile_workshop_title" text="이동식 정비소"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="IVECO Daily, SU-400 이동식 정비 스테이션, 픽업용 탈착식 WB-600 모듈은 현장에서 정비소를 대신합니다. 장비 옆에 세우면 반경 20 m 안에서 수리하고 정비할 수 있습니다. 무거운 부품을 떼어낼 때는 크레인을 펼치세요.&#10;&#10;주유건이 달린 경유, 오일, 냉각수와 압축 공기, 점프 케이블, 콘센트, 공구와 부품 보관 공간을 갖추고 있습니다.&#10;&#10;유체는 판매점이나 내 정비소에서 스테이션 메뉴로, 또는 드럼에서 보충하세요. 경유는 일반 주유소에서 넣습니다. 폐액 탱크는 판매점이 비워 줍니다."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="현장에서 정비나 수리가 필요한가요? 장비에서 20 m 이내에 IVECO Daily, SU-400 또는 WB-600을 세우세요. 무거운 부품에는 크레인을 펼치세요. 차량에는 액체류, 압축 공기, 점프 케이블, 콘센트와 보관 공간이 있습니다. 오일과 냉각수는 드럼에서 채우거나 딜러 또는 내 정비소의 스테이션 메뉴에서 보충하세요. 경유는 주유소에서 넣고 폐액 탱크는 딜러에게 맡기세요."/>
         <text name="ads_tutorial_seeder_components_title" text="파종기 부품"/>
-        <text name="ads_tutorial_seeder_components_message" text="파종기에서는 골타기 날, 파종 유닛, 종자 계량 장치와 그 구동부, 팬, 종자 공급 장치가 마모됩니다. 부품 구성은 모델에 따라 다릅니다.&#10;&#10;마모와 고장은 종자 소모를 늘리고 파종되지 않은 줄을 남기며, 심각한 고장은 파종을 멈춥니다. 작업 속도를 지키고 돌을 피하며, 구동 체인이 있다면 이를 포함해 정비 지점에 제때 윤활하세요."/>
+        <text name="ads_tutorial_seeder_components_message" text="파종기에서는 골타기 날, 파종 유닛, 종자 계량 장치와 그 구동부, 팬, 종자 공급 장치가 마모됩니다. 부품 구성은 모델에 따라 다릅니다.&#10;&#10;마모와 고장은 종자 소모를 늘리고 파종되지 않은 줄을 남기며, 심각한 고장은 파종을 멈춥니다. 골타기 날이나 파종 유닛이 완전히 고장 나면 고용 작업자도 멈춥니다. 작업 속도를 지키고 돌을 피하며, 정비 지점에 제때 윤활하세요. 구동 체인이 있다면 레버식 오일 주입기를 사용하세요."/>
         <text name="ads_tutorial_header_components_title" text="헤더 부품"/>
-        <text name="ads_tutorial_header_components_message" text="헤더에서는 구동부, 절단 장치, 이송 장치가 마모됩니다. 먼저 작업 속도가 떨어지고, 이어서 베이지 않은 줄이 생기며, 완전히 고장 나면 수확이 중단됩니다.&#10;&#10;작업 속도를 넘기지 말고 헤더에 윤활하고 볼트를 조이세요. 젖은 작물은 부하를 높입니다. 일부 모델에는 자체 기어박스나 유압 탱크가 있으니 오일의 양과 상태를 확인하세요."/>
+        <text name="ads_tutorial_header_components_message" text="헤더에서는 구동부, 절단 장치, 이송 장치가 마모됩니다. 먼저 작업 속도가 떨어지고, 이어서 베이지 않은 줄이 생기며, 완전히 고장 나면 수확이 중단됩니다.&#10;&#10;작업 속도를 넘기지 말고 정비 지점에 그리스를 바르고 볼트를 조이세요. 체인에는 레버식 오일 주입기를 사용하세요. 젖은 작물은 부하를 높입니다. 일부 모델에는 자체 기어박스나 유압 탱크가 있으니 오일의 양과 상태를 확인하세요."/>
         <text name="ads_tutorial_low_fuel_diesel_can" text="주유소가 멀다면 20 L FC20 연료통이 도움이 됩니다. 손에 들고 경유를 탱크에 바로 부으세요. 디젤 발전기에도 주유할 수 있습니다.&#10;&#10;빈 통을 버리지 마세요. 주유소의 주유기 옆에 내려놓고 다시 채우세요."/>
         <text name="ads_work_order_loader_hitch_blocked" text="프런트 로더를 장착하거나 분리하기 전에 정비 작업을 완료하거나 취소하세요."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="이 차량을 판매하거나 반납하기 전에 진행 중인 정비를 완료하거나 취소하세요."/>
@@ -4335,7 +4428,7 @@
         <text name="ads_test_lab_tool_deposits" text="엔진 퇴적물"/>
         <text name="ads_test_lab_tool_joints" text="작업기 관절부 그리스"/>
         <text name="ads_test_lab_tool_bearings" text="작업기 베어링 그리스"/>
-        <text name="ads_test_lab_tool_chain" text="작업기 체인 그리스"/>
+        <text name="ads_test_lab_tool_chain" text="작업기 체인 오일"/>
         <text name="ads_test_lab_tool_fasteners" text="작업기 체결부"/>
         <text name="ads_test_lab_tool_level" text="잔량"/>
         <text name="ads_test_lab_tool_clogging" text="막힘"/>
@@ -4531,8 +4624,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="헤더 작동부"/>
         <text name="ads_ws_consumable_header_joint_grease" text="헤더 관절부"/>
         <text name="ads_ws_consumable_header_chain_grease" text="헤더 체인"/>
-        <text name="ads_inspection_tip_headerDriveChain_info" text="헤더 구동 체인은 작물이 들어오지 않아도 작동하는 동안 그리스가 소모됩니다. 비가 오면 소모량이 늘어납니다.&#10;[g=PREMIUM]베어링 그리스[/g]를 사용하세요."/>
-        <text name="ads_inspection_tip_headerFeedChain_info" text="헤더 이송 체인은 빈 상태로 작동할 때 그리스 소모량이 적고, 작물 유입량이 늘면 소모량도 늘어납니다. 비가 오면 소모량이 늘어납니다.&#10;[g=PREMIUM]베어링 그리스[/g]를 사용하세요."/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="헤더 구동 체인은 작물이 들어오지 않아도 작동하는 동안 오일이 소모됩니다. 비가 오면 소모량이 늘어납니다."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="헤더 이송 체인은 빈 상태로 작동할 때 오일 소모량이 적고, 작물 유입량이 늘면 소모량도 늘어납니다. 비가 오면 소모량이 늘어납니다."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="헤더 유압유 (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="%s의 유압 탱크에 UTTO 보충"/>
         <text name="ads_canister_gear_oil" text="기어박스 오일 캐니스터 (10 L)"/>
@@ -4571,8 +4664,8 @@
         <text name="ads_hint_lubricate_header_work" text="헤더 작동부 윤활"/>
         <text name="ads_grease_activity_header_work" text="헤더 작동부 윤활 중"/>
         <text name="ads_lubrication_point_header_chains" text="헤더 체인"/>
-        <text name="ads_hint_lubricate_header_chains" text="헤더 체인 윤활"/>
-        <text name="ads_grease_activity_header_chains" text="헤더 체인 윤활 중"/>
+        <text name="ads_hint_lubricate_header_chains" text="헤더 체인에 오일 주입"/>
+        <text name="ads_grease_activity_header_chains" text="헤더 체인에 오일 주입 중"/>
         <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard — 가격이 저렴하나 성능이 더 빨리 떨어지는 오일입니다.&#10;Original — 일반적인 수확에 사용하는 표준 오일입니다.&#10;Premium — 장시간 작업해도 성능을 더 오래 유지합니다."/>
         <text name="ads_lab_description_header_work_failure" text="자르지 못한 줄이나 픽업 누락 구간을 만듭니다. 톱날과 픽업 장치는 걸려 멈출 때까지 간헐적으로 구간을 놓칩니다."/>
         <text name="ads_lab_description_header_stop" text="절단과 픽업을 멈춥니다. 주행과 하역은 계속할 수 있습니다."/>

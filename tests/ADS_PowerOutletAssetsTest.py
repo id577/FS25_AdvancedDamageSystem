@@ -1,4 +1,4 @@
-"""Verify wall-mounted heaters and thermometers, and the outlet lid/plug/cable hierarchy."""
+"""Verify wall-mounted heaters, thermometers and electricity meters, and the outlet lid/plug/cable hierarchy."""
 
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -50,7 +50,18 @@ meter_spec = desc.find("placeableSpecializations/specialization[@name='adsThermo
 assert meter_spec.get("className") == "ADS_Thermometer" and (ROOT / meter_spec.get("filename")).is_file()
 keys.update({"ads_thermometer_reset", "ads_thermometer_mount", "ads_thermometer_aim", "ads_thermometer_cancel"})
 keys.update({"ads_installation_box_permission", "ads_installation_box_blocked"})
-for box_name in ("adsThermometerBox", "adsOutletBox"):
+electric = desc.find("placeableTypes/type[@name='adsElectricityMeter']")
+assert [node.get("name") for node in electric] == ["placement", "adsWallMount", "adsElectricityMeter"]
+electric_spec = desc.find("placeableSpecializations/specialization[@name='adsElectricityMeter']")
+assert electric_spec.get("className") == "ADS_ElectricityMeter" and (ROOT / electric_spec.get("filename")).is_file()
+keys.update("ads_em100_" + k for k in ("name", "function", "purpose", "mount", "aim", "cancel", "open", "close", "menu", "reset"))
+glyphs = set()
+for control in ("Mount", "Open", "Close", "Menu", "Reset"):
+    data = (ROOT / f"images/icons/service/portableEquipment/em100{control}.dds").read_bytes()
+    assert data[:4] == b"DDS " and data[84:88] == b"DXT5" and len(data) == 128 + 128 * 128
+    glyphs.add(data)
+assert len(glyphs) == 5
+for box_name in ("adsThermometerBox", "adsOutletBox", "adsElectricityMeterBox"):
     box_type = desc.find(f"vehicleTypes/type[@name='{box_name}']")
     assert box_type.get("parent") == "pallet" and box_type.find("specialization").get("name") == "adsInstallationBox"
 box_spec = desc.find("specializations/specialization[@name='adsInstallationBox']")
@@ -60,14 +71,17 @@ keys.update("ads_outlet_" + key for key in ("socket_count", "mount_wall", "mount
 thermometers = {"t10": ("column",), "t20m": ("display", "reset", "label")}
 heaters = {"w03": (350, "2.2"), "w15": (1250, "2.6"), "w60": (3900, "3.0")}
 outlets = ("wallOutlet", "wallOutlet3", "wallOutlet5", "powerPost", "powerPost3", "powerPost5")
-for model in (*outlets, *heaters, *thermometers):
+for model in (*outlets, *heaters, *thermometers, "em100"):
     is_heater = model in heaters
-    is_meter = model in thermometers
-    folder = "thermometers" if is_meter else "roomHeaters" if is_heater else "powerOutlets"
+    is_meter = model in thermometers or model == "em100"
+    if is_meter:
+        folder, item_type = ("electricityMeter", "adsElectricityMeter") if model == "em100" else ("thermometers", "adsThermometer")
+    else:
+        folder, item_type = ("roomHeaters", "adsWallHeater") if is_heater else ("powerOutlets", "adsPowerOutlet")
     path = f"objects/{folder}/{model}.xml"
     assert registered.count(path) == 1
     item = ET.parse(ROOT / path).getroot()
-    assert item.get("type") == ("adsThermometer" if is_meter else "adsWallHeater" if is_heater else "adsPowerOutlet")
+    assert item.get("type") == item_type
     store = item.find("storeData")
     assert store.findtext("species") == "PLACEABLE"
     assert store.findtext("showInStore", "true") == ("false" if is_meter else "true"), model
@@ -83,12 +97,12 @@ for model in (*outlets, *heaters, *thermometers):
     scene = i3d.find("Scene")
     if is_meter:
         # Existing saves still resolve the mounted model. Only its box is for sale.
-        packed = f"objects/thermometers/{model}Box.xml"
+        packed = f"objects/{folder}/{model}Box.xml"
         assert registered.count(packed) == 1
         box = ET.parse(ROOT / packed).getroot()
-        assert box.get("type") == "adsThermometerBox"
+        assert box.get("type") == item_type + "Box"
         assert box.findtext("storeData/showInStore", "true") == "true"
-        for field in ("name", "price", "image", "functions/function"):
+        for field in ("name", "price", "image"):
             assert box.findtext("storeData/" + field) == store.findtext(field)
         assert box.findtext("base/supportsPickUp") == "true" and box.findtext("storeData/allowLeasing") == "false"
         box_path = ROOT / box.findtext("base/filename")
@@ -104,12 +118,31 @@ for model in (*outlets, *heaters, *thermometers):
         preview = ET.parse(filename.with_name(model + "Ghost.i3d"))
         assert preview.find("Shapes").get("externalShapesFile") == i3d.find("Shapes").get("externalShapesFile")
         assert [node.get("name") for node in preview.find("Scene")] == ["free", "blocked"]
-        for node in preview.find("Scene"):
-            assert node.get("shapeId") == scene[0].find("Shape[@name='thermometer']").get("shapeId")
-            assert "static" not in node.attrib and "dynamic" not in node.attrib
+        assert all("static" not in n.attrib and "dynamic" not in n.attrib for n in preview.find("Scene").iter())
         assert item.find("wallMount").get("snapHeight") == "1.55"
         assert filename.name == model + ".i3d"
         assert store.findtext("image") == f"images/pictures/store/{model}.dds"
+        if model == "em100":
+            assert box.findtext("storeData/functions/function") == "$l10n_ads_em100_function"
+            assert store.findtext("functions/function") == "$l10n_ads_em100_purpose"
+            colors = [(c.get("saveId"), c.get("color")) for c in item.findall("colorConfigurations/colorConfiguration")]
+            assert len(colors) == 14 and colors == [(c.get("saveId"), c.get("color"))
+                for c in box.findall("baseColorConfigurations/baseColorConfiguration")]
+            mappings = {m.get("id"): m.get("node") for m in item.findall("i3dMappings/i3dMapping")}
+            cfg = item.find("electricityMeter")
+            for name in ("doorPivot", "latchPivot", "menuButton", "resetButton", "display"):
+                assert resolve(scene, mappings[cfg.get(name)]).get("name") == name
+            display = resolve(scene, mappings[cfg.get("display")])
+            assert all(n.get("shapeId") != display.get("shapeId") for n in preview.find("Scene").iter("Shape"))
+            material = i3d.find(f"Materials/Material[@materialId='{display.get('materialIds')}']")
+            shader = i3d.find(f"Files/File[@fileId='{material.get('customShaderId')}']")
+            params = ET.parse(filename.parent / shader.get("filename")).findall("Parameters/Parameter")
+            assert {p.get("name") for p in params} == {"upperDigitsA", "upperDigitsB", "lowerDigitsA", "lowerDigitsB",
+                                                       "lcdState", "showEuro"}
+            continue
+        assert box.findtext("storeData/functions/function") == store.findtext("functions/function")
+        for node in preview.find("Scene"):
+            assert node.get("shapeId") == scene[0].find("Shape[@name='thermometer']").get("shapeId")
         cfg = item.find("thermometer")
         maps = ("Texture", "Specular") if model == "t20m" else ()
         textures = {unit + kind for kind in maps for unit in ("celsius", "fahrenheit")}

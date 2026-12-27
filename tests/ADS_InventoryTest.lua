@@ -279,10 +279,12 @@ ADS_UsedFluids = {
     isPallet = function(v) return v.flags and (v.flags.isWastePallet == true or v.flags.isDrainPan == true) end,
     isPurchasedPallet = function(v) return v.flags and v.flags.isPurchasedWaste == true end,
     getPalletAction = function(v) return (v.flags and v.flags.hasWaste) and "pickup" or nil end,
+    getQuoteSignature = function(quote) return tostring(quote.total) end,
+    keepsWasteContainer = function(_, v) return not v.takeContainer end,
     getPickupQuote = function(v, selection)
         assert(type(selection) == "table" and #selection == 1 and selection[1] == v,
             "getPickupQuote must be called with explicit single-item selection")
-        return { total = v.wasteQuoteTotal or -45 }
+        return {total = v.wasteQuoteTotal or -45, lines = {{liters = 100}}}
     end
 }
 
@@ -653,11 +655,35 @@ assert(ADS_Inventory.canSell(reservedPart, 1) == false, "Reserved spare part can
 assert(ADS_Inventory.canSell(boxedTool, 1) == true, "Stored tool inside vehicle toolbox can be sold")
 
 -- MP authorization: user 102 is not farm manager
-assert(ADS_Inventory.sellItemServer(engineBox, 1, 102, false) == false, "Non-manager MP client blocked from selling")
+local function getOffer(item)
+    local sold, offer = ADS_Inventory.sellItemServer(item, 1, 101, false)
+    assert(not sold and offer ~= nil and not item.isDeleted)
+    return offer
+end
+do
+    local oldBarrels = ADS_OilBarrels
+    local trolley = makeVehicle({xml = "/mod/objects/drumTrolley/drumTrolley.xml",
+        typeName = "adsPushableDrumTrolley", price = 1200, fillLevel = 0})
+    ADS_OilBarrels = {DISPENSER_SPEC = "dispenser", hasTrolleyDrum = function(item) return item.dispenser ~= nil end}
+    local empty = getOffer(trolley)
+    trolley.dispenser = {drum = {origin = 1}}
+    local sold, revised = ADS_Inventory.sellItemServer(trolley, 1, 101, false, empty.signature)
+    assert(not sold and revised.payout == empty.payout and not trolley.isDeleted, "An empty drum is also cargo")
+    for _, replacement in ipairs({{origin = 2}, {paint = 1}, {paint = 3}}) do
+        trolley.dispenser.drum = replacement
+        sold, revised = ADS_Inventory.sellItemServer(trolley, 1, 101, false, revised.signature)
+        assert(not sold and revised.payout == empty.payout and not trolley.isDeleted,
+            "Changing an empty drum's origin or paint requires new approval")
+    end
+    ADS_OilBarrels = oldBarrels
+end
+assert(ADS_Inventory.sellItemServer(engineBox, 1, 102, false, getOffer(engineBox).signature) == false,
+    "Non-manager MP client blocked from selling")
 assert(not engineBox.isDeleted)
 
 local startBalance = farmBalances[1]
-assert(ADS_Inventory.sellItemServer(boxedTool, 1, 101, false) == true, "Farm manager can sell stored tool")
+assert(ADS_Inventory.sellItemServer(boxedTool, 1, 101, false, getOffer(boxedTool).signature) == true,
+    "Farm manager can sell stored tool")
 assert(boxedTool.isDeleted == true, "Sold item deleted")
 assert(#removedStoredItems == 1 and removedStoredItems[1].item == boxedTool and removedStoredItems[1].skipUnpark == true,
     "Stored item removed cleanly from toolbox before delete")
@@ -666,10 +692,10 @@ assert(farmBalances[1] == startBalance + 100, "Balance credited with tool payout
 -- ==========================================================
 -- 5. NETWORK EVENT STREAM SYMMETRY & DISPATCH
 -- ==========================================================
-local objRegistry = { [55] = compressor, [56] = canister }
+local objRegistry = { [55] = compressor, [56] = canister, [57] = wastePallet }
 NetworkUtil = {
     writeNodeObject = function(stream, obj)
-        stream[#stream + 1] = { kind = "nodeObj", value = obj == compressor and 55 or 56 }
+        stream[#stream + 1] = { kind = "nodeObj", value = obj == compressor and 55 or obj == wastePallet and 57 or 56 }
     end,
     readNodeObject = function(stream)
         stream.idx = (stream.idx or 0) + 1
@@ -686,6 +712,17 @@ function streamReadUIntN(stream, bits)
     stream.idx = (stream.idx or 0) + 1
     assert(stream[stream.idx].kind == "uint" .. bits, "Expected uint" .. bits .. " in stream")
     return stream[stream.idx].value
+end
+
+for _, kind in ipairs({"String", "Int32", "Bool", "Float32"}) do
+    _G["streamWrite" .. kind] = function(stream, value)
+        stream[#stream + 1] = {kind = kind, value = value}
+    end
+    _G["streamRead" .. kind] = function(stream)
+        stream.idx = stream.idx + 1
+        assert(stream[stream.idx].kind == kind)
+        return stream[stream.idx].value
+    end
 end
 
 local stream = {}
@@ -705,8 +742,10 @@ assert(compressor.movedTo ~= nil and math.abs(compressor.movedTo.x - 510) < 0.01
     "Client->server TELEPORT event resets tool to shop spawn")
 
 local sellStream = {}
-local sentSell = ADS_InventoryActionEvent.new(ADS_InventoryActionEvent.ACTION.SELL, canister)
-sentSell:writeStream(sellStream, {})
+local toServer = {getIsServer = function() return true end}
+local sentSell = ADS_InventoryActionEvent.new(ADS_InventoryActionEvent.ACTION.QUOTED_SALE, canister,
+    1, getOffer(canister).signature)
+sentSell:writeStream(sellStream, toServer)
 
 local recvSellDenied = ADS_InventoryActionEvent.emptyNew()
 recvSellDenied:readStream(sellStream, serverConn)
@@ -719,6 +758,73 @@ local managerConn = {
     getIsServer = function() return false end
 }
 g_currentMission.connectionsToPlayer[managerConn] = player1
+do
+    local item = makeVehicle({xml = canister.configFileName, flags = {isCanister = true}, resaleValue = 90})
+    local first, second = getOffer(item), getOffer(item)
+    local before, deletions = farmBalances[1], 0
+    function item:delete()
+        self.markedForDeletion = true
+        deletions = deletions + 1
+    end
+    local event = ADS_InventoryActionEvent
+    event.new(event.ACTION.QUOTED_SALE, item, 1, first.signature):run(managerConn)
+    assert(item.markedForDeletion and item:getIsSynchronized() and not item.isDeleted)
+    event.new(event.ACTION.QUOTED_SALE, item, 2, second.signature):run(managerConn)
+    assert(deletions == 1 and farmBalances[1] == before + 45 and ADS_Inventory.getSellQuote(item) == nil,
+        "Two confirmed quotes before deferred removal pay only once")
+end
+do
+    local remote = {farmId = 1}
+    local item = makeVehicle({xml = canister.configFileName, flags = {isCanister = true}, resaleValue = 80})
+    local box = ADS_VehicleToolBox
+    box.isContainer = function(v) return v == tractor end
+    box.getSlots = function() return {[2] = item}, 4 end
+    ADS_Canisters.isStored = function(v) return containerMap[v] ~= nil end
+    ADS_Canisters.isWasteCanister = function() return false end
+    containerMap[item], parkedSet[item] = tractor, true
+    local oldAccess = g_currentMission.accessHandler.canPlayerAccess
+    local allowed, offer = true, nil
+    g_currentMission.accessHandler.canPlayerAccess = function(_, v, player)
+        return v ~= tractor or (player == remote and allowed)
+    end
+    g_currentMission.connectionsToPlayer[managerConn] = remote
+    managerConn.sendEvent = function(_, event) offer = event.offer end
+    local function request(signature)
+        ADS_InventoryActionEvent.new(ADS_InventoryActionEvent.ACTION.QUOTED_SALE, item, 2, signature):run(managerConn)
+    end
+    local before = farmBalances[1]
+    request()
+    assert(offer and not ADS_Inventory.canLocalPlayerSell(item), "Only the requesting player has container access")
+    assert(not ADS_Inventory.sellItemServer(item, 1, 101, false, offer.signature), "Missing remote player denied")
+    allowed = false
+    request(offer.signature)
+    assert(not item.isDeleted and containerMap[item] == tractor and farmBalances[1] == before,
+        "Revoking container access before confirmation prevents an inventory sale")
+    allowed = true
+    request(offer.signature)
+    assert(item.isDeleted and containerMap[item] == nil and farmBalances[1] == before + offer.payout)
+    g_currentMission.connectionsToPlayer[managerConn] = player1
+    g_currentMission.accessHandler.canPlayerAccess = oldAccess
+    managerConn.sendEvent = nil
+    box.isContainer, box.getSlots = nil, nil
+    ADS_Canisters.isStored, ADS_Canisters.isWasteCanister = nil, nil
+end
+for _, legacy in ipairs({2, 3}) do
+    local old = {}
+    ADS_InventoryActionEvent.new(legacy, canister):writeStream(old, toServer)
+    ADS_InventoryActionEvent.emptyNew():readStream(old, managerConn)
+    assert(old.idx == 2 and #old == 2 and not canister.isDeleted, "No sale without a quote")
+end
+local oldLevel = canister.getFillUnitFillLevel
+canister.getFillUnitFillLevel = function() return 9 end
+local before = farmBalances[1]
+local revised
+managerConn.sendEvent = function(_, event) revised = event.offer end
+ADS_InventoryActionEvent.emptyNew():readStream(sellStream, managerConn)
+assert(revised.payout == getOffer(canister).payout and revised.signature ~= sentSell.signature
+    and not canister.isDeleted and farmBalances[1] == before, "Same-price contents change requires confirmation")
+canister.getFillUnitFillLevel = oldLevel
+sellStream.idx = 0
 local recvSellOk = ADS_InventoryActionEvent.emptyNew()
 recvSellOk:readStream(sellStream, managerConn)
 assert(canister.isDeleted == true, "Farm manager SELL event executed on server")
@@ -727,6 +833,109 @@ assert(canister.isDeleted == true, "Farm manager SELL event executed on server")
 -- 6. INVENTORY COLUMN SORTING
 -- ==========================================================
 dofile("gui/pages/ADS_InventoryPage.lua")
+
+-- Deliver both legs of a real quote exchange separately. Change the price
+-- after the player accepts but before the server receives the message.
+do
+    local events, page = ADS_InventoryActionEvent, ADS_InventoryPage
+    local oldDialog, oldClient, oldServer, oldReload = YesNoDialog, g_client, g_server, page.reload
+    local oldText, oldHasText = g_i18n.getText, g_i18n.hasText
+    local frame = {updateBalanceDisplay = function() end, updateActionButtons = function() end}
+    local row = {adsInvRow = {object = wastePallet, name = "Drums"}}
+    local request, response, confirm, message
+    local settled, prompts = 0, 0
+    local function write(connection, event)
+        local data = {}
+        event:writeStream(data, connection)
+        return data
+    end
+    local function read(data, connection)
+        data.idx = 0
+        events.emptyNew():readStream(data, connection)
+        assert(data.idx == #data, "Inventory stream read and write must agree")
+    end
+    local function deliver(data, connection)
+        g_server, response = oldServer, nil
+        read(data, connection)
+        g_server = nil
+    end
+    toServer.sendEvent = function(conn, event) request = write(conn, event) end
+    managerConn.sendEvent = function(conn, event) response = write(conn, event) end
+    g_server, g_client = nil, {getServerConnection = function() return toServer end}
+    g_i18n.getText = function(self, key)
+        if key == "ads_ingame_menu_inv_waste_confirm" then return "%s: %s" end
+        if key == "ads_ingame_menu_inv_waste_take_confirm" then return "Take %s: %s" end
+        if key == "ads_infohud_pallet_barrels" then return "Pallet of Drums" end
+        if key == "ads_barrel_pallet_used_coolant" then return "Used Fluids Drum" end
+        return oldText(self, key)
+    end
+    g_i18n.hasText = function(_, key) return key == "ads_barrel_pallet_used_coolant" or key == "ads_infohud_pallet_barrels" end
+    YesNoDialog = {show = function(callback, target, text, title)
+        assert(target == frame and title == "ads_disposal_confirm")
+        prompts, confirm, message = prompts + 1, callback, text
+    end}
+    page.reload = function() end
+    ADS_UsedFluids.settleInventoryWasteServer = function(item, quote)
+        assert(item == wastePallet and quote.total == -55)
+        settled = settled + 1
+        item.flags.hasWaste = false
+        return true
+    end
+
+    page.onClickSell(frame, row)
+    local id = request[3].value
+    local offer = {drumLabel = "ads_barrel_pallet_used_coolant", liters = 18, wasteOnly = true, payout = -8}
+    read(write(managerConn, events.new(events.ACTION.QUOTED_SALE, wastePallet, id, "server", offer)), toServer)
+    assert(message == "Used Fluids Drum (18 l): $-8", "Use the server label even on the first confirmation")
+    confirm(frame, false)
+    page.onClickSell(frame, row)
+    wastePallet.takeContainer = true
+    deliver(request, managerConn)
+    wastePallet.takeContainer = false
+    read(response, toServer)
+    assert(message == "Take Pallet of Drums (100 l): $-45", "The server's decision about the container survives the round trip")
+    confirm(frame, false)
+    prompts = 0
+    page.onClickSell(frame, row)
+    assert(#request == 4 and request[1].kind == "uint2" and request[1].value == events.ACTION.QUOTED_SALE)
+    deliver(request, managerConn)
+    assert(prompts == 0 and settled == 0)
+    local delayed = response
+    page.onClickSell(frame, row)
+    read(delayed, toServer)
+    assert(prompts == 0, "A superseded quote cannot open a dialog")
+    deliver(request, managerConn)
+    read(response, toServer)
+    assert(prompts == 1 and message == "Drums: $-45")
+    confirm(frame, true)
+    wastePallet.wasteQuoteTotal = -55
+    deliver(request, managerConn)
+    assert(settled == 0 and not wastePallet.isDeleted)
+    read(response, toServer)
+    assert(prompts == 2 and message == "ads_ingame_menu_inv_quote_changed\n\nDrums: $-55")
+    confirm(frame, true)
+    deliver(request, serverConn)
+    assert(settled == 0 and response == nil, "Recheck farm manager rights at settlement")
+    deliver(request, managerConn)
+    assert(settled == 1 and response == nil)
+    deliver(request, managerConn)
+    assert(settled == 1 and not wastePallet.isDeleted, "Replaying a handover cannot sell the pallet")
+    page.onFrameClose(frame)
+    read(response, toServer)
+    assert(prompts == 2 and frame.pendingSale == nil, "Ignore late quotes after leaving the menu")
+
+    -- A host uses the same approval path without a network round trip.
+    g_client, g_server = oldClient, oldServer
+    wastePallet.flags.hasWaste = true
+    page.onClickSell(frame, row)
+    wastePallet.wasteQuoteTotal = -45
+    confirm(frame, true)
+    assert(prompts == 4 and message:find("$-45", 1, true) and settled == 1)
+    confirm(frame, false)
+    assert(frame.pendingSale == nil and settled == 1 and not wastePallet.isDeleted)
+    ADS_UsedFluids.settleInventoryWasteServer = nil
+    YesNoDialog, page.reload, g_i18n.getText, g_i18n.hasText = oldDialog, oldReload, oldText, oldHasText
+end
 
 local toolRows = {
     { uniqueId = "t1", name = "Wrench", detailText = "-", location = "ground", distance = 250, locationText = "On ground - 250 m", sellPrice = 100 },
@@ -1095,6 +1304,30 @@ do
     end
     g_currentMission.vehicleSystem.vehicles, ADS_OilBarrels, ADS_Utils.isHeadlessServer = savedVehicles, savedBarrels, savedHeadless
     g_server, FSBaseMission = savedServer, savedBase
+end
+
+-- Both packages use the grease-box specialization, but a bottle stays in
+-- the chain-oil group after extraction. Hand proxies are not extra stock.
+do
+    local dir = "/mod/objects/chainService/"
+    local savedVehicles, savedPlaces = g_currentMission.vehicleSystem.vehicles, g_currentMission.placeableSystem.placeables
+    local box = makeVehicle({xml = dir .. "chainOilBox10.xml", specs = {adsGreaseBox = {slotCount = 10}}, fillLevel = 3500})
+    local bottle = makeVehicle({xml = dir .. "chainOil.xml", fillLevel = 500, capacity = 500})
+    local oiler = makeVehicle({xml = dir .. "leverOiler.xml", fillLevel = 0, capacity = 300})
+    ADS_GreaseBox.getBottleCount = function(v) assert(v == box) return 7 end
+    g_currentMission.vehicleSystem.vehicles = {box, bottle, oiler}
+    g_currentMission.placeableSystem.placeables = {}
+    local stock = ADS_Inventory.collectItems(1, player1)
+    assert(#stock.tools == 1 and stock.tools[1].contents.capacity == 300 and stock.tools[1].contents.unit == "ml")
+    assert(#stock.consumables == 2)
+    for _, row in ipairs(stock.consumables) do
+        assert(row.groupKey == "chainOil" and row.quantityUnit == "pcs")
+        assert(row.quantityValue == (row.object == box and 7 or 1))
+        assert(row.contents.used == (row.object == box and 7 or 500))
+    end
+    assert(ADS_Inventory.classifyConfigFilename(dir .. "chainOilHand.xml") == nil)
+    assert(ADS_Inventory.classifyConfigFilename(dir .. "leverOilerHand.xml") == nil)
+    g_currentMission.vehicleSystem.vehicles, g_currentMission.placeableSystem.placeables = savedVehicles, savedPlaces
 end
 
 print("ADS_InventoryTest: PASS")

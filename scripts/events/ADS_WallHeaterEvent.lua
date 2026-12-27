@@ -1,7 +1,7 @@
 -- Heater controls send the action and the setting observed when the player
 -- pressed it. The server validates both and applies one step. The unit's
 -- usual synchronization carries the confirmed settings to all clients.
--- Reserved action zero only requests a fresh room layout after a missed update.
+-- Diagnostic requests are independent of appliance controls and dirty flags.
 ADS_WallHeaterEvent = ADS_WallHeaterEvent or {}
 local M = ADS_WallHeaterEvent
 local eventMt = Class(M, Event)
@@ -9,7 +9,6 @@ InitEventClass(M, "ADS_WallHeaterEvent")
 
 M.ACTION = {POWER = 1, MODE = 2, TARGET = 3}
 local ACTION = M.ACTION
-local REQUEST_LAYOUT = 0
 
 function M.getControlNode(unit, action)
     if ADS_WallHeater == nil or unit == nil or not ADS_WallHeater.instances[unit]
@@ -76,22 +75,7 @@ function M:readStream(streamId, connection)
     if connection:getIsServer() or g_currentMission == nil then return end
     local players = g_currentMission.playerSystem
     local player = players ~= nil and players:getPlayerByConnection(connection) or nil
-    if action == REQUEST_LAYOUT then
-        -- Layouts are public to all replicas, even outside interaction range.
-        if player and expected == 0 and M.getControlNode(unit) and unit:getIsSynchronized() then
-            ADS_WallHeater.resendLayout(unit)
-        end
-        return
-    end
     requestServer(unit, player, action, expected)
-end
-
-function M.requestLayout(unit)
-    local connection = g_client:getServerConnection()
-    if not connection or not unit:getIsSynchronized() then return end
-    local event = M.emptyNew()
-    event.unit, event.action, event.expected = unit, REQUEST_LAYOUT, 0
-    connection:sendEvent(event)
 end
 
 function M.request(unit, player, action, expected)

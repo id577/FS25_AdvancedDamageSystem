@@ -231,5 +231,23 @@ g_dedicatedServerInfo, g_server = {}, nil
 assert(not ADS_Utils.isHeadlessServer())
 g_server, g_client = {}, nil
 assert(ADS_Utils.isHeadlessServer())
+
+-- The 100 ms scheduler keeps its phase without counting a previous
+-- remainder twice or skipping elapsed time on a long frame.
+do
+    local samples = {}
+    P.syncRuntimeStates = function(_, dt) samples[#samples + 1] = dt end
+    spec.onUpdateTimer, spec.onUpdateRemainder = 0, 0
+    for _, dt in ipairs({40, 85, 200, 15, 60, 150, 50}) do
+        AdvancedDamageSystem.onUpdate(v, dt)
+    end
+    assert(#samples == 5 and samples[1] == 125 and samples[2] == 200 and samples[3] == 75
+        and samples[4] == 150 and samples[5] == 50, "each runtime sample receives its actual elapsed time")
+    assert(spec.onUpdateTimer == 0)
+    spec.onUpdateTimer, spec.onUpdateRemainder = 100, 100
+    AdvancedDamageSystem.onUpdate(v, 16)
+    assert(samples[6] == 16, "initial update does not charge the primed interval")
+    P.syncRuntimeStates = simulate
+end
 g_isDedicatedServer, g_dedicatedServerInfo = true, nil
 assert(ADS_Utils.isHeadlessServer())

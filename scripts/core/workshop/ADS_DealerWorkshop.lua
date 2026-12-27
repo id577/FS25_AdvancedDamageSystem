@@ -45,6 +45,8 @@ ADS_DealerQueue = ADS_DealerQueue or {}
 --
 -- Coverage records are created on the server by a short periodic scan and
 -- workshop lifecycle events; clients read synchronized claim assessments.
+-- Calendar deadlines retain the month length at issue. A change to days
+-- per month preserves the expiry date and the separate operating-hour cap.
 
 local M = ADS_Warranty
 
@@ -79,6 +81,18 @@ local function getMonthHours()
     local daysPerPeriod = environment ~= nil
         and tonumber(environment.daysPerPeriod) or nil
     return math.max(daysPerPeriod or 1, 1) * 24
+end
+
+--- Express the recorded expiry on today's calendar without rewriting the
+--- record. Day 1 at midnight is hour 24 on every calendar. Only the time
+--- since that origin scales with days per month.
+function M.getExpiryCalendarHours(coverage)
+    local expiry = tonumber(coverage.expiresAt)
+    if expiry == nil then return nil end
+    local issued = tonumber(coverage.monthHours)
+    local current = getMonthHours()
+    if issued == nil or issued <= 0 or issued == current then return expiry end
+    return 24 + (expiry - 24) * current / issued
 end
 
 local function getLifespan()
@@ -123,7 +137,7 @@ local function isCoverageActive(coverage, operatingHours, now)
     return type(coverage) == "table"
         and coverage.covered ~= false
         and coverage.voided ~= true
-        and now < (tonumber(coverage.expiresAt) or 0)
+        and now < (M.getExpiryCalendarHours(coverage) or 0)
         and operatingHours < (tonumber(coverage.opHoursLimit) or 0)
 end
 
@@ -138,15 +152,21 @@ end
 
 ADS_WorkshopState.registerModule(M.STATE_MODULE, {
     scope = ADS_WorkshopState.SCOPES.VEHICLE,
-    version = 4,
+    version = 5,
     createDefault = function()
         return {}
     end,
-    migrate = function(data)
-        -- Legacy automatic cancellations have no per-part/pre-failure
-        -- evidence. Restore the remaining term, never extend its limits.
+    migrate = function(data, fromVersion)
+        -- Earlier saves only know a calendar hour. Keep the remaining
+        -- term as seen at load, including an already expired deadline.
+        local monthHours = getMonthHours()
         local function migrateCoverage(coverage)
-            if type(coverage) == "table" then
+            if type(coverage) ~= "table" then return end
+            if fromVersion < 5 and coverage.expiresAt ~= nil then
+                coverage.monthHours = monthHours
+            end
+            if fromVersion < 4 then
+                -- Legacy automatic cancellations had no per-claim evidence.
                 coverage.voided = false
                 coverage.voidedComponents = nil
                 coverage.maintenanceBadMs = nil
@@ -177,17 +197,17 @@ end
 function M.isFactoryWarrantyActive(vehicle)
     return isEnabled() and vehicle ~= nil
         and isCoverageActive(M.getRecord(vehicle).factory,
-            getOperatingHours(vehicle), ADS_Workshop.getAbsoluteHours())
+            getOperatingHours(vehicle), ADS_Workshop.getCalendarHours())
 end
 
 --- Read-only factory term for header help; calendar conversion stays with warranty rules.
 function M.getFactoryWarrantyRemaining(vehicle)
     if not isEnabled() or vehicle == nil then return nil end
     local coverage = M.getRecord(vehicle).factory
-    local operatingHours, now = getOperatingHours(vehicle), ADS_Workshop.getAbsoluteHours()
+    local operatingHours, now = getOperatingHours(vehicle), ADS_Workshop.getCalendarHours()
     if not isCoverageActive(coverage, operatingHours, now) then return nil end
     return {
-        months = math.max((coverage.expiresAt - now) / getMonthHours(), 0),
+        months = math.max((M.getExpiryCalendarHours(coverage) - now) / getMonthHours(), 0),
         operatingHours = math.max(coverage.opHoursLimit - operatingHours, 0)
     }
 end
@@ -224,7 +244,7 @@ function M.isClaimDenied(vehicle, componentId)
     local record = M.getRecord(vehicle)
     local coverage = M.getCoverage(vehicle, componentId, record)
     local repair = M.getRepairCoverage(vehicle, componentId, record)
-    local hours, now = getOperatingHours(vehicle), ADS_Workshop.getAbsoluteHours()
+    local hours, now = getOperatingHours(vehicle), ADS_Workshop.getCalendarHours()
     return (isCoverageActive(coverage, hours, now) or isCoverageActive(repair, hours, now))
         and hasMaintenanceClaimViolation(vehicle, componentId)
 end
@@ -236,7 +256,7 @@ function M.getActiveCoverage(vehicle, componentId, record)
     record = record or M.getRecord(vehicle)
     local coverage, kind, partType = M.getCoverage(vehicle, componentId, record)
     local operatingHours = getOperatingHours(vehicle)
-    local now = ADS_Workshop.getAbsoluteHours()
+    local now = ADS_Workshop.getCalendarHours()
     if isCoverageActive(coverage, operatingHours, now)
         and not hasMaintenanceClaimViolation(vehicle, componentId) then
         return coverage, kind, partType
@@ -316,7 +336,7 @@ end
 function M.getVehicleStatus(vehicle)
     local record = M.getRecord(vehicle)
     local operatingHours = getOperatingHours(vehicle)
-    local now = ADS_Workshop.getAbsoluteHours()
+    local now = ADS_Workshop.getCalendarHours()
     local status = {
         factory = record.factory,
         factoryActive = isCoverageActive(record.factory, operatingHours, now),
@@ -328,7 +348,7 @@ function M.getVehicleStatus(vehicle)
     }
     local function isVoided(coverage)
         return type(coverage) == "table" and coverage.voided == true
-            and now < (tonumber(coverage.expiresAt) or 0)
+            and now < (M.getExpiryCalendarHours(coverage) or 0)
             and operatingHours < (tonumber(coverage.opHoursLimit) or 0)
     end
     status.factoryVoided = isVoided(record.factory)
@@ -349,7 +369,7 @@ function M.getVehicleStatus(vehicle)
         end
     end
     if status.factoryActive then
-        status.remainingHours = (tonumber(record.factory.expiresAt) or now) - now
+        status.remainingHours = M.getExpiryCalendarHours(record.factory) - now
         status.remainingOperatingHours = (tonumber(record.factory.opHoursLimit) or operatingHours)
             - operatingHours
     end
@@ -360,11 +380,13 @@ end
 --                     SERVER BOOKKEEPING
 -- ----------------------------------------------------------
 
-local function createCoverage(vehicle, operatingHours, now, durationMonths, operatingLimit)
+local function createCoverage(now, durationMonths, operatingLimit)
+    local monthHours = getMonthHours()
     return {
         covered = true,
         voided = false,
-        expiresAt = now + durationMonths * getMonthHours(),
+        expiresAt = now + durationMonths * monthHours,
+        monthHours = monthHours,
         opHoursLimit = operatingLimit
     }
 end
@@ -373,20 +395,14 @@ end
 -- warranty, measured from its age in months and its operating hours.
 local function initializeRecord(vehicle, data)
     local operatingHours = getOperatingHours(vehicle)
-    local now = ADS_Workshop.getAbsoluteHours()
+    local now = ADS_Workshop.getCalendarHours()
     local ageMonths = math.max(math.floor(tonumber(vehicle.age) or 0), 0)
     local durationMonths, factoryLimit = M.getFactoryWarrantyLimits()
     data.initialized = true
     data.baselineOpHours = operatingHours
     data.components = data.components or {}
     if ageMonths < durationMonths and operatingHours < factoryLimit then
-        data.factory = createCoverage(
-            vehicle,
-            operatingHours,
-            now,
-            durationMonths - ageMonths,
-            factoryLimit
-        )
+        data.factory = createCoverage(now, durationMonths - ageMonths, factoryLimit)
     end
 end
 
@@ -467,7 +483,7 @@ local function recordInstalledPart(ctx, vehicle, procedure)
     local previousCoverage = wasWarrantyReplacement
         and M.getActiveCoverage(vehicle, componentId) or nil
     local operatingHours = getOperatingHours(vehicle)
-    local now = ADS_Workshop.getAbsoluteHours()
+    local now = ADS_Workshop.getCalendarHours()
     local partType = procedure.partType or AdvancedDamageSystem.PART_TYPES.OEM
     local tierCoverage = getPartTierCoverage(partType)
     local covered = procedure.type == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT
@@ -486,15 +502,17 @@ local function recordInstalledPart(ctx, vehicle, procedure)
             covered = covered or previousCoverage ~= nil,
             voided = false,
             expiresAt = now,
+            monthHours = getMonthHours(),
             opHoursLimit = operatingHours
         }
         if previousCoverage ~= nil then
             componentRecord.expiresAt = tonumber(previousCoverage.expiresAt) or now
+            componentRecord.monthHours = previousCoverage.monthHours or componentRecord.monthHours
             componentRecord.opHoursLimit = tonumber(previousCoverage.opHoursLimit)
                 or operatingHours
         elseif covered then
             local nominalLife = math.max(tonumber(definition.nominalLife) or 1, 0)
-            componentRecord.expiresAt = now + getDurationMonths() * getMonthHours()
+            componentRecord.expiresAt = now + getDurationMonths() * componentRecord.monthHours
             componentRecord.opHoursLimit = operatingHours
                 + getLifespan() * nominalLife * getLifespanShare() * tierCoverage
         end
@@ -525,21 +543,18 @@ local function recordRepairedPart(ctx, vehicle, procedure)
     local months = math.max(tonumber(config.REPAIR_DURATION_MONTHS) or 6, 0)
     local share = math.max(tonumber(config.REPAIR_LIFESPAN_SHARE) or 0.1, 0)
     local operatingHours = getOperatingHours(vehicle)
-    local now = ADS_Workshop.getAbsoluteHours()
+    local now = ADS_Workshop.getCalendarHours()
     updateRecord(vehicle, function(data)
         if data.initialized ~= true then
             initializeRecord(vehicle, data)
         end
         data.repairs = data.repairs or {}
-        data.repairs[componentId] = {
-            repairedAt = now,
-            partType = partType,
-            covered = true,
-            voided = false,
-            expiresAt = now + months * getMonthHours(),
-            opHoursLimit = operatingHours
-                + getLifespan() * math.max(tonumber(definition.nominalLife) or 1, 0) * share * tierCoverage
-        }
+        local limit = operatingHours
+            + getLifespan() * math.max(tonumber(definition.nominalLife) or 1, 0) * share * tierCoverage
+        local repair = createCoverage(now, months, limit)
+        repair.repairedAt = now
+        repair.partType = partType
+        data.repairs[componentId] = repair
     end)
 end
 
@@ -669,10 +684,13 @@ ADS_Workshop.registerBadge(M.STATE_MODULE, {
             if not isDealer then
                 return {textKey = "ads_ws_badge_warranty_dealer_only", tone = tones.NEUTRAL}
             end
+            -- A floating-point remainder can turn 12 months into 13 on the
+            -- badge. Round only the displayed time to game milliseconds.
+            local remainingMs = math.floor(status.remainingHours * 3600000 + 0.5)
             return {
                 textKey = "ads_ws_badge_warranty_factory",
                 args = {
-                    math.max(math.ceil((status.remainingHours or 0) / getMonthHours()), 0),
+                    math.max(math.ceil(remainingMs / (getMonthHours() * 3600000)), 1),
                     math.max(math.floor(status.remainingOperatingHours or 0), 0)
                 },
                 tone = tones.POSITIVE

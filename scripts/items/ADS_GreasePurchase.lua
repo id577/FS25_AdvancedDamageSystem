@@ -2,6 +2,8 @@
 --  ADS_GreasePurchase: one shop entry whose amount picks the item file.
 --  Used by grease cartridges (objects/greaseCartridge/buy_greaseCartridge.xml)
 --  and drum pallets (objects/oilBarrel/buy_<fluid>.xml).
+--  Chain oil (objects/chainService/buy_chainOil.xml) selects a 500 ml
+--  bottle or a box of 5 or 10 bottles.
 --  Canisters use the same selector: one loose item, or one fixed-cargo pallet
 --  whose remaining count follows the amount configuration (10 l and 30 l).
 --

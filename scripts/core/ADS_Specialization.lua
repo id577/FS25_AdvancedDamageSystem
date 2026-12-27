@@ -6,10 +6,13 @@
 -- Parked lubrication and battery storage share the same fractional calendar.
 -- Diesel tank changes are forwarded to the fuel thermal model on delivery.
 -- Player exclusion closes the current power interval before releasing native controls.
+-- Vehicle removal settles a connected block heater while its motor and room are still available.
 -- Electric vehicles stay outside ADS, including used stock and legacy UEY purchases.
 -- The server frames both ADS streams independently of client-side exclusion checks.
 -- Joining clients resolve wear effects from the received components before finalizing lubrication.
 -- Cab changes release temporary driver inputs on the server. The pedal limit stays with the vehicle.
+-- Periodic effects consume the elapsed time since the last observation once,
+-- even when a frame crosses several update intervals.
 
 -- ==========================================================
 --                         CONSTANTS
@@ -876,6 +879,7 @@ function AdvancedDamageSystem.registerEventListeners(vehicleType)
     SpecializationUtil.registerEventListener(vehicleType, "onLoad", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onPostLoad", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onFillUnitFillLevelChanged", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onPreDelete", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onDelete", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onEnterVehicle", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onLeaveVehicle", AdvancedDamageSystem)
@@ -1138,6 +1142,7 @@ function AdvancedDamageSystem:onLoad(savegame)
     spec.adsUpdateSchedule = nil
     spec.adsUpdateInactiveOnLoad = false
     spec.onUpdateTimer = ADS_Config.SPECIALIZATION.UPDATE_DELAY
+    spec.onUpdateRemainder = spec.onUpdateTimer
     spec.metaUpdateTimer = math.random() * ADS_Config.MAIN.META_UPDATE_DELAY
     ADS_Maintenance.initializeState(self)
 
@@ -1250,12 +1255,18 @@ finishVehicleLoad = function(self, savegame)
     end
 end
 
+function AdvancedDamageSystem:onPreDelete()
+    local spec = self.spec_AdvancedDamageSystem
+    if not spec or not spec.engineBlockHeater then return end
+    if self.isServer and not g_currentMission.isExitingGame then
+        ADS_Thermal.flushParked(self)
+    end
+    spec.engineBlockHeater = nil
+end
+
 function AdvancedDamageSystem:onDelete()
     if ADS_RoomHeating and ADS_RoomHeating.active then ADS_RoomHeating.detach(self) end
     log_dbg("onDelete called for vehicle:", self:getFullName(), "ID:", self.uniqueId)
-    local spec = self.spec_AdvancedDamageSystem
-    if spec ~= nil then spec.engineBlockHeater = nil end
-
     ADS_ExhaustPuffs.release(self)
     ADS_VehicleToolBox.onVehicleDelete(self)
     ADS_Consumables.releaseRadiatorFanDust(self)
@@ -1870,8 +1881,11 @@ function AdvancedDamageSystem:onUpdate(dt, isActiveForInput, isActiveForInputIgn
         return
     end
 
+    -- The previous remainder (or the initial prefill) schedules this call,
+    -- but has already been accounted for. Never replay a physics sample.
+    local updateDt = spec.onUpdateTimer - (spec.onUpdateRemainder or 0)
     spec.onUpdateTimer = spec.onUpdateTimer % updateDelay
-    local updateDt = updateDelay
+    spec.onUpdateRemainder = spec.onUpdateTimer
 
     local present = self.isClient and not ADS_Utils.isHeadlessServer()
     if present then

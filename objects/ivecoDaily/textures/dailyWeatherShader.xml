@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CustomShader version="5">
+    <!-- Daily rigid surfaces only. Lights and mirrors keep their own shaders.
+         UV0 carries the finish. UV1 addresses both the unchanged vehicle mask
+         and the exposure atlas (R water film, G snow retention). -->
+    <ParameterTemplates>
+        <ParameterTemplate id="brandColor" filename="$data/shared/brandMaterialTemplates.xml"/>
+    </ParameterTemplates>
+    <Parameters>
+        <Parameter name="scratches_dirt_snow_wetness" target="scratches_dirt_snow_wetness" type="float4" group="base"
+                   defaultValue="0 0 0 0" minValue="0 0 0 0" maxValue="1 1 1 1" description="Wear, dirt, snow and wetness"/>
+        <Parameter name="dirtColor" target="dirtColor" type="float3" group="base" defaultValue="0.2 0.14 0.08"/>
+        <Parameter name="colorScale" target="colorScale" type="float3" group="base" defaultValue="1 1 1" template="brandColor"/>
+        <Parameter name="smoothnessScale" target="smoothnessScale" type="float" group="base" defaultValue="1" template="brandColor"/>
+        <Parameter name="metalnessScale" target="metalnessScale" type="float" group="base" defaultValue="1" template="brandColor"/>
+        <Parameter name="clearCoatIntensity" target="clearCoatIntensity" type="float" group="base" defaultValue="0" template="brandColor"/>
+        <Parameter name="clearCoatSmoothness" target="clearCoatSmoothness" type="float" group="base" defaultValue="0" template="brandColor"/>
+        <Parameter name="porosity" target="porosity" type="float" group="base" defaultValue="0" template="brandColor"/>
+        <Parameter name="alphaBlendingClipThreshold" target="alphaBlendingClipThreshold" type="float" group="base" defaultValue="1"/>
+        <Parameter name="packedSnow" target="packedSnow" type="float" group="base" defaultValue="0" minValue="0" maxValue="1"
+                   description="Snow retained in rotating tyre grooves and rims"/>
+    </Parameters>
+    <UvUsages>
+        <UvUsage textureName="baseMap" uvType="uv0" uvScale="1.0"/>
+        <UvUsage textureName="normalMap" uvType="uv0" uvScale="1.0"/>
+        <UvUsage textureName="glossMap" uvType="uv1" uvScale="1.0"/>
+        <UvUsage textureName="dailyExposure" uvType="uv1" uvScale="1.0"/>
+    </UvUsages>
+    <Textures>
+        <Texture name="dailyExposure" group="base" defaultColorProfile="linearRGB"/>
+        <Texture name="detailDiffuse" group="base" defaultColorProfile="sRGB" template="brandColor" defaultFilename="$data/shared/detailLibrary/nonMetallic/default_diffuse.png"/>
+        <Texture name="detailNormal" group="base" defaultColorProfile="linearRGB" template="brandColor" defaultFilename="$data/shared/detailLibrary/nonMetallic/default_normal.png"/>
+        <Texture name="detailSpecular" group="base" defaultColorProfile="linearRGB" template="brandColor" defaultFilename="$data/shared/detailLibrary/nonMetallic/default_specular.png"/>
+        <Texture name="dirtDiffuse" group="base" defaultColorProfile="sRGB" defaultFilename="$data/shared/detailLibrary/nonMetallic/dirt_diffuse.png"/>
+        <Texture name="dirtNormal" group="base" defaultColorProfile="linearRGB" defaultFilename="$data/shared/detailLibrary/nonMetallic/dirt_normal.png"/>
+        <Texture name="dirtSpecular" group="base" defaultColorProfile="linearRGB" defaultFilename="$data/shared/detailLibrary/nonMetallic/dirt_specular.png"/>
+        <Texture name="waterDroplets" group="base" defaultColorProfile="linearRGB" defaultFilename="$data/shared/waterDroplets_normal.png"/>
+        <Texture name="snowGrain" group="base" defaultColorProfile="linearRGB" defaultFilename="$data/maps/textures/shared/snow_specular.png"/>
+        <Texture name="snowDetail" group="base" defaultColorProfile="linearRGB" defaultFilename="$data/maps/textures/shared/snow_normal.png"/>
+    </Textures>
+    <VertexAttributes>
+        <VertexAttribute name="uv1" group="secondUV"/>
+    </VertexAttributes>
+    <Variations>
+        <Variation name="vmaskUV2" groups="base secondUV">
+            <![CDATA[
+#define DAILY_WEATHER_UV1
+            ]]>
+        </Variation>
+    </Variations>
+    <LodLevel startDistance="0">
+        <CodeInjections>
+            <CodeInjection position="OBJECT_PARAMETERS"><![CDATA[
+    float4 scratches_dirt_snow_wetness;
+    float3 dirtColor;
+    float3 colorScale;
+    float smoothnessScale;
+    float metalnessScale;
+    float clearCoatIntensity;
+    float clearCoatSmoothness;
+    float porosity;
+    float alphaBlendingClipThreshold;
+    float packedSnow;
+            ]]></CodeInjection>
+            <CodeInjection position="VS_OUTPUT"><![CDATA[
+    float2 dailyUV : TEXCOORDn;
+    float3 dailyPosition : TEXCOORDn;
+    float3 dailyNormal : TEXCOORDn;
+    float3 dailyTangent : TEXCOORDn;
+            ]]></CodeInjection>
+            <CodeInjection position="POST_SET_TEXCOORDS_VS"><![CDATA[
+#if defined(DAILY_WEATHER_UV1)
+    Out.dailyUV = convertDefaultTexCoords(In, object, In.texCoords1.xy);
+#else
+    Out.dailyUV = getDefaultTexCoords(In, instance, object);
+#endif
+    Out.dailyPosition = In.position.xyz * 3.0;
+    Out.dailyNormal = normalize(In.normal.xyz);
+    Out.dailyTangent = In.tangent.xyz;
+            ]]></CodeInjection>
+            <CodeInjection position="LIB_FUNCTION"><![CDATA[
+#include "$data/shaders/sharedFunctions.gsl"
+            ]]></CodeInjection>
+            <CodeInjection position="LIB_FUNCTION_VS"><![CDATA[
+#include "$data/shaders/sharedFunctions_vs.gsl"
+            ]]></CodeInjection>
+            <CodeInjection position="LIB_FUNCTION_FS"><![CDATA[
+#include "$data/shaders/sharedFunctions_fs.gsl"
+            ]]></CodeInjection>
+            <CodeInjection position="FS_GLOBALS"><![CDATA[
+    float3 dailyAlbedo;
+    float3 dailyFinish;
+    float3 dailySurfaceNormal;
+    float3 dailyCoatNormal;
+    float2 dailyCoat;
+    float dailyCoverage;
+            ]]></CodeInjection>
+            <CodeInjection position="START_FS"><![CDATA[
+    float3 axis = abs(In.vs.dailyNormal);
+    float3 p = In.vs.dailyPosition;
+    float2 tile = axis.x > axis.y ? (axis.x > axis.z ? p.zy : p.xy) : (axis.y > axis.z ? p.zx : p.xy);
+    float3 paint = object.colorScale * tex2DSample(detailDiffuse, standardMaterialSampler, tile).rgb;
+    float3 finish = tex2DSample(detailSpecular, standardMaterialSampler, tile).rgb;
+    finish.r *= object.smoothnessScale;
+    finish.b *= object.metalnessScale;
+    float3 enamel = fixMirroredUVsNormalMap(tex2DSample(detailNormal, standardMaterialSampler, tile).xyz - 0.5);
+    float3 baseNormal = float3(0.0, 0.0, 0.5);
+    float3 vmask = float3(0.0, 1.0, 0.0);
+#if defined(ALBEDO_MAP)
+    paint *= tex2DSample(baseMap, ALBEDO_MAP_SAMPLER, ALBEDO_MAP_TEXCOORDS).rgb;
+#endif
+#if defined(NORMAL_MAP)
+    baseNormal = fixMirroredUVsNormalMap(tex2DSample(normalMap, NORMAL_MAP_SAMPLER, NORMAL_MAP_TEXCOORDS).xyz - 0.5);
+#endif
+#if defined(GLOSS_MAP)
+    vmask = tex2DSample(glossMap, GLOSS_MAP_SAMPLER, In.vs.dailyUV).rgb;
+#endif
+    float4 state = saturate(object.scratches_dirt_snow_wetness);
+    // W comes from Washable, including pressure washing, drying and the six wiper zones.
+    // Map snow is also available on parked vehicles where the vehicle Z channel stays zero.
+    float winter = saturate(getSnowLevel());
+    float water = 0.0;
+    float powder = 0.0;
+    float3 frostFinish = float3(0.19, 0.87, 0.0);
+    float3 frostNormal = float3(0.0, 0.0, 0.0);
+    if (winter + state.z + state.w > 0.0) {
+        float2 exposure = tex2DSample(dailyExposure, standardMaterialSampler, In.vs.dailyUV).rg;
+        water = exposure.r * state.w;
+        if (winter + state.z > 0.0) {
+            float openSky = getRainOcclusionFactor(getWorldPosition(In));
+            float level = max(state.z, winter * openSky);
+            // Keep packed snow in tread blocks. Loose powder follows the current world
+            // normal so unfolding the boom cannot turn a white top into a white underside.
+            float slope = normalize(In.vs.worldNormal.xyz).y;
+            float upward = smoothstep(0.04, 0.86, slope);
+            float loose = min(exposure.g * (0.4 + 0.6 * upward), 0.086 + upward);
+            float hold = lerp(loose * smoothstep(-0.24, 0.0, slope), exposure.g, object.packedSnow);
+            float4 grain = tex2DSample(snowGrain, standardMaterialSampler, tile * 0.5);
+            float variation = (grain.g - 0.87) * 0.51 + (grain.a - 0.5) * 0.29;
+            float drift = smoothstep(0.78, 1.36, level + hold + variation);
+            powder = saturate(hold * 1.36) * drift * smoothstep(0.0, 0.32, level);
+            frostFinish = float3(grain.r, grain.g, 0.0);
+            frostNormal = fixMirroredUVsNormalMap(tex2DSample(snowDetail, standardMaterialSampler, tile * 0.5).xyz - 0.5) * 0.36;
+            water *= 1.0 - powder;
+        }
+    }
+
+    // Keep the original thresholds and the stock priority of the four surface layers.
+    float soil = min(1.0 - powder, vmask.b * state.y + 2.0 * max(0.0, vmask.b + state.y - 1.0));
+    float chips = min(1.0 - powder - soil, saturate((vmask.r + min(0.95, state.x) - 1.0) * 20.0));
+    float intact = saturate(1.0 - powder - soil - chips);
+    float3 mud = object.dirtColor * tex2DSample(dirtDiffuse, standardMaterialSampler, tile).rgb;
+    float3 mudFinish = tex2DSample(dirtSpecular, standardMaterialSampler, tile).rgb;
+    float3 mudNormal = fixMirroredUVsNormalMap(tex2DSample(dirtNormal, standardMaterialSampler, tile).xyz - 0.5);
+    float3 grainNormal = enamel * intact + mudNormal * soil + frostNormal * powder;
+    float3 grainDelta = getProjectedUVsLocalNormalDelta(grainNormal.xy, In.vs.dailyNormal, In.vs.dailyTangent, In.vs.worldTangent.w);
+    globals.dailySurfaceNormal = baseNormal + grainDelta;
+    globals.dailyFinish = finish * intact + mudFinish * soil + frostFinish * powder + float3(0.85, 1.0, 1.0) * chips;
+    globals.dailyFinish.g *= vmask.g;
+    globals.dailyCoverage = soil + powder;
+    globals.dailyCoat = float2(object.clearCoatIntensity * intact, object.clearCoatSmoothness);
+    float3 lacquerNormal = baseNormal;
+    if (water > 0.0) {
+        float coatFilm = object.clearCoatIntensity > 0.0 ? intact : 0.0;
+        float3 drops = fixMirroredUVsNormalMap(tex2DSample(waterDroplets, standardMaterialSampler, tile * 0.5).xyz - 0.5);
+        float3 dropDelta = getProjectedUVsLocalNormalDelta(drops.xy, In.vs.dailyNormal, In.vs.dailyTangent, In.vs.worldTangent.w);
+        float film = water * (1.0 - coatFilm);
+        // Mud and rubber absorb water. A continuous glossy film belongs on lacquer and glass.
+        float absorb = saturate(object.porosity + 0.72 * soil);
+        globals.dailyFinish.r = makeWetSmoothness(globals.dailyFinish.r, film * (1.0 - 0.54 * absorb));
+        globals.dailyCoat.y = makeWetSmoothness(globals.dailyCoat.y, water * coatFilm);
+        lacquerNormal += dropDelta * (water * coatFilm);
+        globals.dailySurfaceNormal += dropDelta * (water * (1.0 - 0.68 * absorb));
+        paint = makeWetDiffuse(paint, finish.b, object.porosity, film);
+        mud = makeWetDiffuse(mud, 0.0, 1.0, water);
+    }
+    globals.dailyCoatNormal = mTangentSpaceNormalToWorldNormal(In, globals, instance, object, normalize(lacquerNormal));
+    globals.dailyAlbedo = paint * intact + mud * soil + float3(0.98, 0.98, 0.98) * chips
+                         + float3(0.730, 0.767, 0.836) * powder;
+            ]]></CodeInjection>
+            <CodeInjection position="GET_UNNORMALIZED_TANGENT_SPACE_NORMAL_FS"><![CDATA[
+#if defined(NORMAL_MAP)
+    return globals.dailySurfaceNormal;
+#endif
+            ]]></CodeInjection>
+            <CodeInjection position="GET_TANGENT_SPACE_NORMAL_FS"><![CDATA[
+#if defined(NORMAL_MAP)
+    return normalize(globals.dailySurfaceNormal);
+#endif
+            ]]></CodeInjection>
+            <CodeInjection position="POST_DIFFUSE_COLOR_FS"><![CDATA[
+    diffuseColor = globals.dailyAlbedo;
+            ]]></CodeInjection>
+            <CodeInjection position="POST_GLOSS_COLOR_FS"><![CDATA[
+    roughness = 1.0 - globals.dailyFinish.r;
+    metalness = globals.dailyFinish.b;
+    bakedAO = globals.dailyFinish.g;
+            ]]></CodeInjection>
+            <CodeInjection position="POST_MATERIAL_PROPERTIES_FS"><![CDATA[
+    fresnelStrength = 1.0;
+            ]]></CodeInjection>
+            <CodeInjection position="POST_CLEAR_COAT_FS"><![CDATA[
+    clearCoat = globals.dailyCoat.x;
+    clearCoatRoughness = 1.0 - globals.dailyCoat.y;
+    clearCoatNormal = globals.dailyCoatNormal;
+            ]]></CodeInjection>
+            <CodeInjection position="ALPHA_FS"><![CDATA[
+#if defined(ALPHA_BLENDED)
+    if (alpha < object.alphaBlendingClipThreshold) {
+        reflectingLightingScale = alpha;
+    } else {
+        reflectingLightingScale = 1.0;
+        alpha = lerp(alpha, 1.0, globals.dailyCoverage);
+    }
+#endif
+            ]]></CodeInjection>
+            <CodeInjection position="GET_ENV_MAP_COLOR_FS"><![CDATA[
+    useClearCoatForSSR = material.clearCoat > 0.25;
+            ]]></CodeInjection>
+            <CodeInjection position="SCREEN_SPACE_REFLECTIONS_CLEAR_COAT_THRESHOLD"><![CDATA[
+    ssrClearCoatThreshold = 0.25;
+            ]]></CodeInjection>
+            <CodeInjection position="SCREEN_SPACE_REFLECTIONS_CLEAR_COAT_EXPORT"><![CDATA[
+    customShaderRoughnessBias = -0.19;
+            ]]></CodeInjection>
+            <CodeInjection position="SCREEN_SPACE_REFLECTIONS_BASE_LAYER_EXPORT"><![CDATA[
+    customShaderRoughnessBias = 0.1;
+            ]]></CodeInjection>
+        </CodeInjections>
+    </LodLevel>
+</CustomShader>

@@ -128,6 +128,8 @@ local expectedFields = {
     WARMING_BOOST_POWER = "float", PARKED_THERMAL_SPEED = "float",
     ROOM_HEAT_LOSS_PERCENT = "float",
     BATTERY_USABLE_CAPACITY_FACTOR = "float", ALT_MAX_OUTPUT = "float", MOBILE_CHARGER_BATTERY_AH = "float", EQUIPMENT_NEEDS_POWER = "bool", STORAGE_DISCHARGE_FACTOR = "float",
+    ELECTRICITY_ENABLED = "bool", ELECTRICITY_DUAL_RATE = "bool",
+    ELECTRICITY_DAY_PRICE = "float", ELECTRICITY_NIGHT_PRICE = "float",
     CLOGGING_SPEED = "float", LUBRICATION_DRYING_SPEED = "float",
     PRESHIFT_INSPECTION_POINT_MS = "float", PRESHIFT_INSPECTION_CACHE = "bool",
     MAIN_UPDATE_DELAY = "float", INACTIVE_UPDATE_DELAY = "float", PUDDLE_FADE_SPEED = "float",
@@ -156,6 +158,10 @@ assertEqual(ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED, 1, "grease drying d
 ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED = 2
 assertEqual(ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR, 1, "storage discharge defaults to 100 percent")
 ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR = 0
+ADS_Config.ELECTRICITY.ENABLED = false
+ADS_Config.ELECTRICITY.DUAL_RATE = false
+ADS_Config.ELECTRICITY.DAY_PRICE = 0.37
+ADS_Config.ELECTRICITY.NIGHT_PRICE = 0
 assertTrue(ADS_Config.saveToXMLFile(), "server save succeeds")
 
 local savegameFile = files["savegame/advancedDamageSystem.xml"]
@@ -169,9 +175,13 @@ for key, expectedType in pairs(expectedFields) do
     scalarCount = scalarCount + 1
     if expectedType == "float" then floatCount = floatCount + 1 else boolCount = boolCount + 1 end
 end
-assertEqual(scalarCount, 61, "scalar field count")
-assertEqual(floatCount, 41, "float field count")
-assertEqual(boolCount, 20, "bool field count")
+assertEqual(scalarCount, 65, "scalar field count")
+assertEqual(floatCount, 43, "float field count")
+assertEqual(boolCount, 22, "bool field count")
+for _, key in ipairs({"ENABLED", "DUAL_RATE", "DAY_PRICE", "NIGHT_PRICE"}) do
+    local path = scalarPath("ELECTRICITY_" .. key)
+    assertEqual(sharedFile.values[path].value, ADS_Config.ELECTRICITY[key], "shared electricity setting " .. key)
+end
 assertEqual(savegameFile.values[scalarPath("LUBRICATION_DRYING_SPEED")].value, 2, "writes grease drying to savegame")
 assertEqual(sharedFile.values[scalarPath("LUBRICATION_DRYING_SPEED")].value, 2, "writes grease drying to shared settings")
 assertEqual(savegameFile.values[scalarPath("STORAGE_DISCHARGE_FACTOR")].value, 0, "writes disabled storage discharge to savegame")
@@ -214,6 +224,10 @@ assertEqual(ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.RATE, 2, "smoke rate su
 assertEqual(ADS_Config.CONSUMABLES.SEED_METER_DIRT_MULTIPLIER, nil, "obsolete setting is ignored on load")
 assertEqual(ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED, 2, "grease drying survives save/load")
 assertEqual(ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR, 0, "disabled storage discharge survives save/load")
+assertEqual(ADS_Config.ELECTRICITY.ENABLED, false, "disabled electricity pricing survives save/load")
+assertEqual(ADS_Config.ELECTRICITY.DUAL_RATE, false, "flat rate survives save/load")
+assertEqual(ADS_Config.ELECTRICITY.DAY_PRICE, 0.37, "day price survives save/load")
+assertEqual(ADS_Config.ELECTRICITY.NIGHT_PRICE, 0, "free night rate survives save/load")
 
 resetFiles()
 reloadConfig()

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsGreasePurchase" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_filltype_chain_oil</name>
+        <specs>
+            <weight ignore="true"/>
+        </specs>
+        <functions>
+            <function>$l10n_ads_chain_oil_function</function>
+        </functions>
+        <image>images/pictures/store/chainOil.dds</image>
+        <price>8</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>false</canBeSold>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <showInStore>true</showInStore>
+        <financeCategory>OTHER</financeCategory>
+        <shopLoadingDelay initial="0.2" config="0.2"/>
+        <storeIconRendering>
+            <settings cameraXRot="-25" cameraYRot="35"/>
+        </storeIconRendering>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_ads_filltype_chain_oil</typeDesc>
+        <filename>$data/objects/multiPurchaseItem/multiPurchaseItem.i3d</filename>
+        <size width="0.232" length="0.264" height="0.212"/>
+        <supportsPickUp>true</supportsPickUp>
+        <components>
+            <component centerOfMass="0 0 0" solverIterationCount="10" mass="5"/>
+        </components>
+    </base>
+    <fillUnit>
+        <fillUnitConfigurations>
+            <fillUnitConfiguration>
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_ads_unit_ml_short" fillTypes="ADS_CHAIN_OIL" capacity="500"/>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+    <multipleItemPurchase filename="objects/chainService/chainOil.xml" isVehicle="true">
+        <itemPositions>
+            <itemPosition position="0 0 0" rotation="0 0 0"/>
+        </itemPositions>
+    </multipleItemPurchase>
+    <!-- Each amount selects one physical item. Prices below are added to the single-bottle base price. -->
+    <adsGreasePurchase>
+        <item filename="objects/chainService/chainOil.xml"/>
+        <item filename="objects/chainService/chainOilBox5.xml"/>
+        <item filename="objects/chainService/chainOilBox10.xml"/>
+    </adsGreasePurchase>
+    <multipleItemPurchaseAmountConfigurations>
+        <multipleItemPurchaseAmountConfiguration name="1" price="0" isDefault="true"/>
+        <multipleItemPurchaseAmountConfiguration name="5" price="28"/>
+        <multipleItemPurchaseAmountConfiguration name="10" price="64"/>
+    </multipleItemPurchaseAmountConfigurations>
+</vehicle>

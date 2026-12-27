@@ -78,6 +78,12 @@
             <economy pricePerLiter="0.05" />
             <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
         </fillType>
+        <!-- Chain oil quantities are stored in millilitres. -->
+        <fillType name="ADS_CHAIN_OIL" title="$l10n_ads_filltype_chain_oil" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_ads_unit_ml_short">
+            <physics massPerLiter="0.0009" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="0.016" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
         <!-- Drained service fluids in waste drums (ADS_UsedFluids), two separate streams: motor, UTTO and hydraulic oil
              (yellow drums) and used fluids (green drums). Not consumables: no oil dispenser, canister or
              ADS_Canisters.FLUIDS entry accepts them. Prices are nominal; disposal charges and buy-back come

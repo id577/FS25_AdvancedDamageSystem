@@ -1,6 +1,5 @@
 -- Replacement-hours record tests: recording the replacement stamp of a
--- consumable by hand, the network request that carries it and the spinner
--- logic of the dialog that asks for it.
+-- consumable by hand, legacy migration, save/load, network and dialog.
 -- Run with a Lua 5.1+ host: dofile("tests/ADS_ReplacementHoursTest.lua")
 
 local function assertEqual(actual, expected, message)
@@ -241,6 +240,101 @@ assertNear(getRecordedHours(clientVehicle, "motorOil"), 300.2, 0.0001,
     "a client receives the synchronized stamp")
 
 -- ==========================================================
+--                ZERO HOURS AND LEGACY SAVES
+-- ==========================================================
+
+do
+    local schema = {}
+    XMLValueType = {BOOL = "boolean", FLOAT = "number", INT = "number", STRING = "string"}
+    M.registerSavegameSchema({register = function(_, kind, path) schema[path] = kind end}, "v")
+    local function newVehicle(hours)
+        local machine = makeVehicle({operatingHours = hours})
+        M.initializeState(machine)
+        return machine
+    end
+    local function xml(values)
+        values = values or {}
+        return {
+            setValue = function(_, k, v)
+                assertEqual(type(v), schema[k], "registered XML type for " .. k)
+                values[k] = v
+            end,
+            getValue = function(_, k, fallback)
+                if values[k] ~= nil then return values[k] end
+                return fallback
+            end
+        }
+    end
+    local function load(saved)
+        local machine = newVehicle(10)
+        M.loadState(machine, saved, "v")
+        M.finalizeLoadedState(machine)
+        return machine
+    end
+    local stamp = "v.consumables.motorOil#replacementHours"
+    local legacy = xml({["v.consumables.motorOil#quality"] = 0.95})
+    assertEqual(getRecordedHours(load(legacy), "motorOil"), nil, "missing legacy stamp stays unknown")
+    legacy:setValue(stamp, 0)
+    local migrated = load(legacy)
+    local estimate = getRecordedHours(migrated, "motorOil")
+    assert(estimate > 0 and estimate < 10, "unmarked legacy zero still uses the condition estimate")
+    assertEqual(legacy:getValue(stamp), 0, "loading does not rewrite the legacy file")
+    assertEqual(legacy:getValue("v.consumables#replacementHoursMigrated"), nil, "only saving marks migration")
+    local converted = xml()
+    M.saveState(migrated, converted, "v")
+    assertEqual(getRecordedHours(load(converted), "motorOil"), estimate, "existing estimates are retained")
+
+    local machine = newVehicle(0)
+    assert(M.replaceConsumable(machine, "oilFilter", "ORIGINAL"))
+    machine.spec_AdvancedDamageSystem.realOperatingTime = 10 * 3600000
+    M.getConsumableState(machine, "oilFilter").clogging = 0.05
+    M.getConsumableState(machine, "motorOil").quality = 0.95
+    assert(ADS_ConsumableActionRequestEvent.send(machine, "motorOil", "setReplacementHours", 0))
+    assertEqual(broadcastEvent.value, 0, "the zero stamp is broadcast")
+    assert(M.setReplacementHours(machine, "coolant", 0.1))
+    for pass = 1, 2 do
+        local saved = xml()
+        M.saveState(machine, saved, "v")
+        assertEqual(saved:getValue(stamp), 0, "explicit zero stored in XML")
+        machine = load(saved)
+        assertEqual(getRecordedHours(machine, "motorOil"), 0, "manual zero after reload " .. pass)
+        assertEqual(getRecordedHours(machine, "oilFilter"), 0, "real replacement at zero after reload " .. pass)
+        assertEqual(getRecordedHours(machine, "coolant"), 0.1, "nonzero after reload " .. pass)
+        assertEqual(ADS_Utils.formatConsumableReplacementHours(machine, M.getConsumableState(machine, "motorOil")),
+            "10.0 h", "inspection counts from the first hour")
+    end
+    local stream, pos = {}, 0
+    for _, kind in ipairs({"Bool", "UInt8", "Float32"}) do
+        _G["streamWrite" .. kind] = function(_, value)
+            stream[#stream + 1] = {kind, kind == "Float32" and ADS_Utils.toFloat32(value) or value}
+            return value
+        end
+        _G["streamRead" .. kind] = function()
+            pos = pos + 1
+            assertEqual(stream[pos][1], kind, "wire type")
+            return stream[pos][2]
+        end
+    end
+    local joined = newVehicle(10)
+    joined.isServer = false
+    M.writeStream(machine, 1)
+    M.readStream(joined, 1)
+    assertEqual(getRecordedHours(joined, "motorOil"), 0, "late join keeps zero")
+    assertEqual(getRecordedHours(joined, "fuelFilter"), nil, "late join distinguishes unknown")
+    bitAND = function(mask, flag) return mask == flag and flag or 0 end
+    machine.spec_AdvancedDamageSystem.adsDirtyFlag_consumables = 1
+    function machine:raiseDirtyFlags(mask) self.mask = mask end
+    assert(M.setReplacementHours(machine, "coolant", 0))
+    M.writeUpdateStream(machine, 1, machine.mask)
+    assert(M.readUpdateStream(joined, 1) and pos == #stream)
+    assertEqual(getRecordedHours(joined, "coolant"), 0, "update replaces a nonzero record with zero")
+    assert(M.replaceFluid(machine, "motorOil", "ORIGINAL"))
+    local serviced = xml()
+    M.saveState(machine, serviced, "v")
+    assertEqual(getRecordedHours(load(serviced), "motorOil"), 10, "fresh service supersedes the zero")
+end
+
+-- ==========================================================
 --                      DIALOG SWITCHER
 -- ==========================================================
 
@@ -394,6 +488,29 @@ ADS_ConsumableActionRequestEvent = {
         return true
     end
 }
+
+-- Coarse grids and a fractional final reading must not offer future times
+-- or multiple choices that look identical at the displayed precision.
+for _, current in ipairs({0, 0.02, 10.06, 10.14, 999.9, 1000.1, 2100.3}) do
+    local dialog = makeDialog(nil, current)
+    for i, reading in ipairs(dialog.hourValues) do
+        assertTrue(reading >= 0 and reading <= dialog.currentHours, "reachable reading")
+        if i > 1 then
+            assertTrue(reading > dialog.hourValues[i - 1], "increasing readings")
+            assertTrue(dialog.hourOption.texts[i] ~= dialog.hourOption.texts[i - 1], "distinct labels")
+        end
+    end
+    assertEqual(dialog.hourValues[#dialog.hourValues], dialog.currentHours, "exact final reading")
+end
+for _, pair in ipairs({{0, 0.02}, {10.07, 10.09}, {1000.07, 1000.1}, {120.4567, 2100.3}}) do
+    local dialog = makeDialog(pair[1], pair[2])
+    dialog:onClickApply()
+    assertEqual(sentRequest.hours, pair[1], "applying without edits preserves the exact record")
+    dialog = makeDialog(pair[1], pair[2])
+    dialog:onClickNow()
+    dialog:onClickApply()
+    assertEqual(sentRequest.hours, dialog.currentHours, "Now always sends the exact current reading")
+end
 
 local applyDialog = makeDialog(120.5)
 applyDialog.vehicle = applyVehicle

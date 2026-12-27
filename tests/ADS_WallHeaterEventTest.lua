@@ -61,11 +61,7 @@ end
 function NetworkUtil.readNodeObject(stream)
     if NetworkUtil.readNodeObjectId(stream) == 21 then return heater end
 end
-local request, layoutRequests = nil, 0
-function ADS_WallHeater.resendLayout(unit)
-    assert(unit == heater)
-    layoutRequests = layoutRequests + 1
-end
+local request
 g_client = {getServerConnection = function()
     return {sendEvent = function(_, event) request = event end}
 end}
@@ -165,17 +161,7 @@ for temperature = heater.adsWallHeater.target, heat.TARGET_MAX_C, heat.TARGET_ST
     assert(heater.adsWallHeater.target == (nextTarget <= heat.TARGET_MAX_C and nextTarget or heat.TARGET_MIN_C))
 end
 assert(heater.adsWallHeater.target == heat.TARGET_MIN_C, "the highest target cycles to the lowest")
--- A remote observer can only request a fresh public layout. Neither a
--- missing player nor a deleted heater should cause a broadcast.
-assert(layoutRequests == 0)
-player.rootNode.z = 100
-switch.requestLayout(replica)
-receive(world.toServer)
-receive({getIsServer = world.toClient.getIsServer})
-heater.markedForDeletion = true
-receive(world.toClient)
-heater.markedForDeletion = false
-assert(layoutRequests == 0)
-receive(world.toClient)
-assert(layoutRequests == 1 and switches == 2 and heater.adsWallHeater.target == heat.TARGET_MIN_C)
+-- The old retry action can no longer trigger a broadcast through a heater.
+receive(world.toClient, 0, 0)
+assert(switches == 2 and heater.adsWallHeater.target == heat.TARGET_MIN_C)
 print("ADS_WallHeaterEventTest: PASS")

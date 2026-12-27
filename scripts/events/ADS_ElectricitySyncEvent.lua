@@ -1,0 +1,161 @@
+-- ==========================================================
+--                    FARM ELECTRICITY READINGS
+-- ==========================================================
+-- Inventory and nearby meters share one poll per farm member. The server replies only to
+-- the requesting member and only when its acknowledged snapshot differs.
+-- Repeating an unacknowledged snapshot needs no subscription or timer.
+
+ADS_ElectricitySyncEvent = ADS_ElectricitySyncEvent or {}
+local M = ADS_ElectricitySyncEvent
+local eventMt = Class(M, Event)
+InitEventClass(M, "ADS_ElectricitySyncEvent")
+
+local serverPolls = setmetatable({}, {__mode = "k"})
+local clientPoll = {nextRequestAt = 0, requestId = 0, revision = 0}
+
+local function isFarmId(farmId)
+    return type(farmId) == "number" and farmId > 0 and farmId ~= FarmManager.SPECTATOR_FARM_ID
+        and farmId < 2 ^ FarmManager.FARM_ID_SEND_NUM_BITS and farmId == math.floor(farmId)
+end
+
+local function getLocalFarmId()
+    return g_currentMission ~= nil and g_currentMission:getFarmId() or nil
+end
+
+local function getServerConnection()
+    return g_client ~= nil and g_client:getServerConnection() or nil
+end
+
+function M.reset()
+    serverPolls = setmetatable({}, {__mode = "k"})
+    clientPoll = {nextRequestAt = 0, requestId = 0, revision = 0}
+end
+
+-- Discard delayed replies even if the same farm ID is reused while both displays
+-- are closed. Preserve the request counter and throttle across these transitions.
+function M.invalidateReading()
+    clientPoll.farmId, clientPoll.reading = nil, nil
+end
+
+function M.onPlayerFarmChanged(_, player)
+    if player ~= nil and player == g_localPlayer then M.invalidateReading() end
+end
+
+function M.emptyNew()
+    return Event.new(eventMt)
+end
+
+function M.getFarmReading(farmId)
+    if g_server ~= nil then return nil end
+
+    local localFarmId = getLocalFarmId()
+    local connection = getServerConnection()
+    local poll = clientPoll
+    if poll.connection ~= connection then
+        poll.connection = connection
+        poll.nextRequestAt = 0
+        poll.farmId = nil
+    end
+    if poll.farmId ~= localFarmId then
+        poll.farmId = localFarmId
+        poll.firstRequestId = poll.requestId + 1
+        poll.appliedRequestId, poll.revision, poll.reading = 0, 0, nil
+    end
+    if connection == nil or farmId ~= localFarmId or not isFarmId(farmId) then return nil end
+
+    if g_time >= poll.nextRequestAt then
+        poll.nextRequestAt = g_time + ADS_Config.ELECTRICITY.DISPLAY_UPDATE_MS
+        poll.requestId = poll.requestId + 1
+        local event = M.emptyNew()
+        event.farmId, event.requestId, event.revision = farmId, poll.requestId, poll.revision
+        connection:sendEvent(event)
+    end
+    return poll.reading
+end
+
+function M:writeStream(streamId, connection)
+    streamWriteUIntN(streamId, self.farmId, FarmManager.FARM_ID_SEND_NUM_BITS)
+    streamWriteUInt32(streamId, self.requestId)
+    streamWriteUInt32(streamId, self.revision)
+    if connection:getIsServer() then return end
+
+    local reading = self.reading
+    streamWriteBool(streamId, reading ~= nil)
+    if reading ~= nil then
+        streamWriteFloat32(streamId, reading.kw)
+        streamWriteFloat32(streamId, reading.kWh)
+        streamWriteFloat32(streamId, reading.cost)
+        streamWriteFloat32(streamId, reading.lifetimeKWh)
+        streamWriteFloat32(streamId, reading.dayKWh)
+        streamWriteFloat32(streamId, reading.nightKWh)
+    end
+end
+
+local function getWireReading(reading)
+    if reading == nil then return nil end
+    return {
+        kw = ADS_Utils.toFloat32(reading.kw), kWh = ADS_Utils.toFloat32(reading.kWh),
+        cost = ADS_Utils.toFloat32(reading.cost), lifetimeKWh = ADS_Utils.toFloat32(reading.lifetimeKWh),
+        dayKWh = ADS_Utils.toFloat32(reading.dayKWh), nightKWh = ADS_Utils.toFloat32(reading.nightKWh)
+    }
+end
+
+local function sameReading(a, b)
+    return a == b or (a ~= nil and b ~= nil and a.kw == b.kw and a.kWh == b.kWh
+        and a.cost == b.cost and a.lifetimeKWh == b.lifetimeKWh
+        and a.dayKWh == b.dayKWh and a.nightKWh == b.nightKWh)
+end
+
+local function reply(connection, farmId, requestId, revision)
+    local playerSystem = g_currentMission ~= nil and g_currentMission.playerSystem or nil
+    if g_server == nil or playerSystem == nil or requestId == 0 then return end
+
+    local poll = serverPolls[connection]
+    if poll == nil then
+        poll = {nextRequestAt = 0, revision = 0}
+        serverPolls[connection] = poll
+    end
+    if g_time < poll.nextRequestAt then return end
+    -- Permit arrival jitter for clients polling at the full display interval.
+    poll.nextRequestAt = g_time + ADS_Config.ELECTRICITY.DISPLAY_UPDATE_MS * 0.5
+
+    local player = playerSystem:getPlayerByConnection(connection)
+    local ownerId = player and (player.farmId or (player.getFarmId and player:getFarmId()))
+    if ownerId ~= farmId or not isFarmId(farmId) then return end
+
+    local reading = getWireReading(ADS_Electricity.getFarmReading(farmId))
+    if poll.farmId ~= farmId or not sameReading(poll.reading, reading) then
+        poll.farmId, poll.revision, poll.reading = farmId, requestId, reading
+    end
+    if revision == poll.revision or (reading == nil and revision == 0) then return end
+
+    local event = M.emptyNew()
+    event.farmId, event.requestId, event.revision = farmId, requestId, poll.revision
+    event.reading = poll.reading
+    connection:sendEvent(event)
+end
+
+function M:readStream(streamId, connection)
+    local farmId = streamReadUIntN(streamId, FarmManager.FARM_ID_SEND_NUM_BITS)
+    local requestId = streamReadUInt32(streamId)
+    local revision = streamReadUInt32(streamId)
+    if not connection:getIsServer() then
+        reply(connection, farmId, requestId, revision)
+        return
+    end
+
+    local reading
+    if streamReadBool(streamId) then
+        reading = {
+            kw = streamReadFloat32(streamId), kWh = streamReadFloat32(streamId),
+            cost = streamReadFloat32(streamId), lifetimeKWh = streamReadFloat32(streamId),
+            dayKWh = streamReadFloat32(streamId), nightKWh = streamReadFloat32(streamId)
+        }
+    end
+    local poll = clientPoll
+    if g_server == nil and connection == poll.connection and connection == getServerConnection()
+        and farmId == poll.farmId and farmId == getLocalFarmId()
+        and requestId >= poll.firstRequestId and requestId <= poll.requestId and requestId > poll.appliedRequestId then
+        poll.appliedRequestId, poll.revision, poll.reading = requestId, revision, reading
+    end
+end

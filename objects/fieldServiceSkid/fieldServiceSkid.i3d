@@ -11,6 +11,8 @@
     <File fileId="56" filename="fieldServiceSkidBeltHulls.i3d" />
     <File fileId="57" filename="fieldServiceSkidCrane.i3d" />
     <File fileId="58" filename="fieldServiceSkidKit.i3d" />
+    <File fileId="59" filename="servicePanels.dds" />
+    <File fileId="62" filename="tankPlates.dds" />
   </Files>
   <Materials>
     <Material name="ADS | Paintable panels" materialId="9" specularColor="0.658824 1 0.419608" customShaderId="17">
@@ -21,7 +23,8 @@
       <CustomParameter name="smoothnessScale" value="0.66" />
       <CustomParameter name="metalnessScale" value="0.42" />
     </Material>
-    <Material name="Air instruments | anti-glare cover" materialId="39" diffuseColor="0.631373 0.678431 0.670588 1" specularColor="0.709804 1 0">
+    <Material name="Side instruments | printed plates" materialId="39" specularColor="0.43 1 0">
+      <Texture fileId="59" />
     </Material>
     <Material name="Aluminium | tanks" materialId="23" diffuseColor="0.25098 0.329412 0.380392 1" specularColor="0.619608 1 0.560784">
     </Material>
@@ -83,6 +86,9 @@
     </Material>
     <Material name="Work light | unlit LED chips" materialId="60" diffuseColor="0.4 0.45 0.47 1" specularColor="0.61 1 0.2" />
     <Material name="Canopy lamps | unlit frosted lens" materialId="61" diffuseColor="0.38 0.42 0.45 1" specularColor="0.74 1 0" />
+    <Material name="SU-400 | tank and pump plates" materialId="62" specularColor="0.37 1 0">
+      <Texture fileId="62" />
+    </Material>
   </Materials>
   <Shapes externalShapesFile="fieldServiceSkid.i3d.shapes">
   </Shapes>
@@ -115,7 +121,7 @@
         <Shape name="mesh_24_0" shapeId="32" nodeId="319" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="24" />
         <Shape name="mesh_25_0" shapeId="33" nodeId="320" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="25" />
         <Shape name="mesh_26_0" shapeId="34" nodeId="321" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="26" />
-        <Shape name="mesh_39_0" shapeId="48" nodeId="335" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="39" />
+        <Shape name="mesh_39_0" shapeId="48" nodeId="335" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="39 62" />
         <Shape name="mesh_4_0" shapeId="49" nodeId="336" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="4" />
         <Shape name="mesh_4_1" shapeId="50" nodeId="337" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="4" />
         <Shape name="mesh_40_0" shapeId="51" nodeId="338" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="40" />

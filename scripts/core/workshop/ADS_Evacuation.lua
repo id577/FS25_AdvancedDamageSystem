@@ -2,14 +2,23 @@ ADS_Evacuation = ADS_Evacuation or {}
 local M = ADS_Evacuation
 
 -- Paid transport of an existing vehicle or detached tillage implement. Orders keep the quoted
--- destination, payment and due time in the shared workshop state. Only the
--- server may create, complete or refund them.
+-- destination, payment and deadline in monotonic game hours in the shared
+-- workshop state. Only the server may create, complete or refund them.
 
 local STATE_MODULE = "evacuation"
 local pending = {}
 
 ADS_WorkshopState.registerModule(STATE_MODULE, {
     scope = ADS_WorkshopState.SCOPES.VEHICLE,
+    version = 2,
+    migrate = function(data, fromVersion)
+        if fromVersion < 2 and data.dueHours ~= nil then
+            -- Preserve the booked wait even if the configured delay changed.
+            local remaining = math.max(data.dueHours - ADS_Workshop.getCalendarHours(), 0)
+            data.dueHours = ADS_Workshop.getAbsoluteHours() + remaining
+        end
+        return data
+    end,
     onChanged = function(key, data)
         pending[key] = data.dueHours ~= nil and data or nil
     end,

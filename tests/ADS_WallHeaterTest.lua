@@ -228,9 +228,7 @@ end
 function streamReadUIntN(stream, bits) return read(stream, bits) end
 bit32 = {btest = function(mask, flag) return math.floor(mask / flag) % 2 == 1 end}
 
-local refreshes = 0
 function ADS_RoomProbe.gameTimeMs() return 3600000 end
-function ADS_RoomProbe.refreshRemote() refreshes = refreshes + 1 end
 local toClient = {getIsServer = function() return false end}
 local toServer = {getIsServer = function() return true end}
 local source = firstState.source
@@ -248,7 +246,7 @@ assert(M.setEnabled(first, true))
 assert(firstState.working and first.dirtyFlags[firstState.flag], "known cold room starts immediately")
 first.dirtyFlags = {}
 M.publish(site, 0)
-assert(firstState.working and first.dirtyFlags[firstState.layoutFlag])
+assert(firstState.working and not next(first.dirtyFlags), "a new layout must not dirty the carrier")
 
 local replica, replicaState = newHeater(3, false)
 M.onFinalizePlacement(replica)
@@ -256,9 +254,69 @@ local stream = {}
 M.onWriteStream(first, stream, toClient)
 local fullSize = #stream
 M.onReadStream(replica, stream, toServer)
-local snapshot = replicaState.snapshot
-assert(stream.cursor == fullSize and replicaState.enabled and replicaState.working and refreshes == 1)
+assert(stream.cursor == fullSize and replicaState.enabled and replicaState.working)
+assert(fullSize == 5 and not stream[5].value and not replicaState.snapshot, "no room data on join")
 assert(not replicaState.source and not next(replica.dirtyFlags), "replica owns neither a heat source nor dirty flags")
+
+-- A dedicated server and two client connections. Exercise the event in
+-- both directions including packet loss and unchanged readings.
+Class = function(class) return {__index = class} end
+Event = {new = function(mt) return setmetatable({}, mt) end}
+InitEventClass = function() end
+dofile("scripts/events/ADS_RoomDiagnosticEvent.lua")
+local diagnostic = ADS_RoomDiagnosticEvent
+local observer = {x = 20, y = floorHeight, z = -36}
+local other = {getIsServer = toClient.getIsServer}
+local requests, lookups, replies = 0, 0, 0
+local packet, recipient
+g_time, g_server = 0, {}
+g_currentMission.playerSystem = {getPlayerByConnection = function(_, connection)
+    if connection == toClient or connection == other then return {} end
+end}
+function ADS_RoomHeating.findSite(x, y, z)
+    lookups = lookups + 1
+    if x == 20 and y == floorHeight and z == -36 then return site end
+end
+function ADS_RoomProbe.getRemoteView(id)
+    if id == requests then return observer end
+end
+function ADS_RoomProbe.applyRemote(probe, id, result)
+    assert(probe == observer and id == requests)
+    observer.remoteHeat = result
+end
+function toClient:sendEvent(event)
+    assert(self == recipient)
+    replies = replies + 1
+    packet = {}
+    event:writeStream(packet, self)
+end
+other.sendEvent = toClient.sendEvent
+function toServer:sendEvent(event)
+    local data = {}
+    event:writeStream(data, self)
+    diagnostic.emptyNew():readStream(data, recipient)
+    assert(data.cursor == #data)
+end
+g_client = {getServerConnection = function() return toServer end}
+local syncMs = ADS_Config.ROOM_PROBE.HEAT.SYNC_MS
+local function query(drop, connection, elapsed)
+    g_time, requests = g_time + (elapsed or syncMs), requests + 1
+    recipient, packet = connection or toClient, nil
+    diagnostic.request(observer, requests)
+    if not packet then return 0 end
+    if drop then return #packet end
+    local size = #packet
+    streamWriteUIntN(packet, 173, 8)
+    diagnostic.emptyNew():readStream(packet, toServer)
+    assert(streamReadUIntN(packet, 8) == 173 and packet.cursor == #packet)
+    return size
+end
+assert(query(false, {getIsServer = toClient.getIsServer}) == 0 and lookups == 0)
+local layoutSize = query()
+local snapshot = observer.remoteHeat
+assert(layoutSize > 0 and replies == 1 and not next(first.dirtyFlags))
+assert(query(false, nil, 0) == 0 and lookups == 1, "throttle repeated requests per connection")
+assert(query(false, nil) == 0 and replies == 1, "no reply at equilibrium")
 assert(snapshot.seconds == 30 and #snapshot.zones == 2 and #snapshot.links == 1)
 assert(snapshot.zones[1].power == 3 and snapshot.zones[1].connected and snapshot.zones[2].ventilated)
 assert(snapshot.links[1].a == snapshot.zones[1] and snapshot.links[1].b == snapshot.zones[2])
@@ -269,16 +327,15 @@ assertClose(snapshot.outside, -7.2)
 assertClose(snapshot.zones[1].temperature, 14.5)
 assertClose(snapshot.zones[2].temperature, -3.8)
 
-local syncMs = ADS_Config.ROOM_PROBE.HEAT.SYNC_MS
 first.dirtyFlags = {}
 main.temperature = 14.53
 M.publish(site, syncMs)
-assert(not next(first.dirtyFlags), "sub-tenth changes in the same quantized step stay local")
+assert(not next(first.dirtyFlags) and query() == 0, "sub-tenth changes in the same quantized step stay local")
 main.temperature = 14.56
 M.publish(site, syncMs - 1)
-assert(not next(first.dirtyFlags), "live temperatures use the configured synchronization interval")
+assert(not next(first.dirtyFlags) and query() == 0, "live temperatures use the configured synchronization interval")
 M.publish(site, 1)
-assert(first.dirtyFlags[firstState.flag] and not first.dirtyFlags[firstState.layoutFlag])
+assert(not next(first.dirtyFlags), "temperature alone must not trigger an appliance update")
 
 local function readUpdate(mask)
     local update = {}
@@ -289,7 +346,19 @@ local function readUpdate(mask)
     assert(streamReadUIntN(update, 8) == 173 and update.cursor == #update)
     return size
 end
-assert(readUpdate(0) == 1 and replicaState.snapshot == snapshot)
+assert(readUpdate(0) == 1 and not replicaState.snapshot)
+-- The original wire format included two presence bits. A delayed inline
+-- layout or compact reading must not shift the following object's fields.
+for _, layout in ipairs({true, false}) do
+    local legacy = {}
+    M.onWriteUpdateStream(first, legacy, toClient, firstState.flag)
+    legacy[2].value, legacy[#legacy].value = layout, true
+    streamWriteUIntN(legacy, 42, 16)
+    M.writeSnapshot(legacy, firstState.snapshot, layout)
+    streamWriteUIntN(legacy, 173, 8)
+    M.onReadUpdateStream(replica, legacy, 0, toServer)
+    assert(streamReadUIntN(legacy, 8) == 173 and legacy.cursor == #legacy and not replicaState.snapshot)
+end
 -- The two room warnings share the existing thermostat field. No setting
 -- changes or extra bits, including the lowest and highest targets.
 do
@@ -309,8 +378,9 @@ do
     end
     firstState.target = originalTarget
 end
-assert(readUpdate(firstState.flag) < fullSize and replicaState.snapshot == snapshot and refreshes == 1,
-    "temperature updates reuse the known bay layout")
+assert(readUpdate(firstState.flag) == fullSize + 2 and not replicaState.snapshot)
+local short = query()
+assert(short > 0 and short < layoutSize and observer.remoteHeat == snapshot, "only the observer receives compact changes")
 assertClose(snapshot.zones[1].temperature, 14.6)
 
 assert(M.setMode(first, 2) and M.setTarget(first, 25))
@@ -325,16 +395,16 @@ main.stages = {{power=1.5, target=25, on=true}, {power=1.5, target=10, on=false}
 -- A control event rebuilt the shared stages but publish hasn't run yet.
 -- Even a previously queued carrier update must use the old layout.
 readUpdate(firstState.flag)
-assert(replicaState.target == 25 and snapshot.zones[1].stages == nil)
+assert(replicaState.target == 25 and snapshot.zones[1].stages == nil and query() == 0)
 heat.layoutChanged = true
 M.publish(site, 0)
-readUpdate(firstState.layoutFlag)
-snapshot = replicaState.snapshot
+assert(query() > short)
+snapshot = observer.remoteHeat
 assert(replicaState.mode == 2 and replicaState.target == 25 and snapshot.zones[1].stages[1].on)
 assert(snapshot.zones[1].stages[2].target == 10 and not snapshot.zones[1].stages[2].on)
 main.stages[1].on = false
 M.publish(site, syncMs)
-readUpdate(firstState.flag)
+assert(query() == short + 2)
 assert(not snapshot.zones[1].stages[1].on)
 assert(M.setMode(first, 3) and M.setTarget(first, 15))
 
@@ -364,25 +434,17 @@ assert(not next(first.dirtyFlags), "a running fan at an open gate needs no repea
 first.dirtyFlags = {}
 assert(M.setEnabled(first, false) and first.dirtyFlags[firstState.flag])
 readUpdate(firstState.flag)
-assert(not replicaState.enabled and not replicaState.working and replicaState.snapshot == snapshot,
+assert(not replicaState.enabled and not replicaState.working and observer.remoteHeat == snapshot,
     "the switch updates immediately and the room retains its heat readings")
 first.dirtyFlags = {}
 site.status = "scanning"
 M.publish(site, 0)
-assert(first.dirtyFlags[firstState.layoutFlag])
-readUpdate(firstState.layoutFlag)
-assert(not replicaState.snapshot and refreshes == 3, "invalidated layout clears the remote room")
+assert(not next(first.dirtyFlags) and query() == 2 and not observer.remoteHeat,
+    "invalidated layout clears only the diagnostic view")
 
--- Drop a full update, then deliver only a short update. Exercise missing
--- and stale snapshots (including equal counts with different targets).
+-- Drop two replies. Even if the temperature never changes again the
+-- next request still uses the last accepted version, not the lost one.
 do
-    local requests = 0
-    g_time, g_client = 1000, {}
-    ADS_WallHeaterEvent = {requestLayout = function(unit)
-        assert(unit == replica)
-        requests = requests + 1
-        M.resendLayout(first)
-    end}
     site.status = "closed"
     local function loseLayout(target, removeStage)
         first.dirtyFlags = {}
@@ -390,40 +452,47 @@ do
         if removeStage then main.stages[2] = nil end
         heat.layoutChanged = true
         M.publish(site, 0)
-        assert(first.dirtyFlags[firstState.layoutFlag])
-        M.onWriteUpdateStream(first, {}, toClient, firstState.layoutFlag)
-        first.dirtyFlags = {}
+        local before, previous = replies, observer.remoteHeat
+        assert(query(true) > short)
         main.temperature = main.temperature + 1
         M.publish(site, syncMs)
-        assert(first.dirtyFlags[firstState.flag] and not first.dirtyFlags[firstState.layoutFlag])
-        local before, previous = requests, replicaState.snapshot
-        readUpdate(firstState.flag)
-        M.update(0)
-        assert(not replicaState.snapshot and requests == before + 1 and first.dirtyFlags[firstState.layoutFlag])
+        assert(query(true) > short and observer.remoteHeat == previous)
         if previous then assert(previous.zones[1].stages[1].target ~= target) end
-        -- Drop the reply too. No further temperature packets arrive.
-        M.onWriteUpdateStream(first, {}, toClient, firstState.layoutFlag)
-        first.dirtyFlags = {}
-        readUpdate(firstState.flag)
-        g_time = g_time + syncMs - 1
-        M.update(syncMs - 1)
-        M.resendLayout(first)
-        assert(requests == before + 1 and not next(first.dirtyFlags), "coalesce retries while a layout is in flight")
-        g_time = g_time + 1
-        M.update(1)
-        assert(requests == before + 2 and first.dirtyFlags[firstState.layoutFlag])
-        readUpdate(firstState.layoutFlag)
-        local restored = replicaState.snapshot.zones[1]
+        assert(query() > short and replies == before + 3 and not next(first.dirtyFlags))
+        local restored = observer.remoteHeat.zones[1]
         assert(restored.stages[1].target == target and restored.stages[1].on == main.stages[1].on)
         assert(#restored.stages == #main.stages and math.abs(restored.temperature - main.temperature) < 0.051)
-        g_time = g_time + syncMs
-        M.update(syncMs)
-        assert(requests == before + 2, "stop retries after recovering the room")
+        assert(query() == 0, "stop resending after recovery")
     end
     loseLayout(25, false)
     loseLayout(20, false)
     loseLayout(15, true)
-    g_time, g_client, ADS_WallHeaterEvent = nil, nil, nil
+    main.temperature = main.temperature + 1
+    M.publish(site, syncMs)
+    assert(query(true) > 0)
+    local delayed = packet
+    main.temperature = main.temperature + 1
+    M.publish(site, syncMs)
+    assert(query() > 0)
+    diagnostic.emptyNew():readStream(delayed, toServer)
+    assert(delayed.cursor == #delayed and math.abs(observer.remoteHeat.zones[1].temperature - main.temperature) < 0.051)
+    -- Same frame, different client without a cached layout.
+    local previous = observer
+    observer = {x = 20, y = floorHeight, z = -36}
+    assert(query(false, other, 0) > short and observer.remoteHeat ~= previous.remoteHeat)
+    observer = previous
+    assert(query() == 0)
+    -- A replacement carrier at the same coordinates has the same bay
+    -- count. It must still supply a complete layout for this observer.
+    local oldCarrier = heat.carrier
+    heat.carrier, heat.layoutChanged = newHeater(15), true
+    local previousRevision = observer.remoteHeat.revision
+    M.publish(site, 0)
+    assert(query() > short and observer.remoteHeat.revision ~= previousRevision)
+    heat.carrier = oldCarrier
+    observer.x = 50
+    assert(query() == 2 and not observer.remoteHeat and query() == 0)
+    g_time, g_client, g_server = nil, nil, nil
 end
 M.onDelete(replica)
 

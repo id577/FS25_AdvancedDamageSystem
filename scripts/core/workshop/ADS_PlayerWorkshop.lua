@@ -9,6 +9,8 @@ local M = ADS_PlayerWorkshop
 -- Built on the workshop API only (ADS_Config.MAINTENANCE.PLAYER_WORKSHOP).
 -- Staff holds carry the matching stock count for the next operation so
 -- clients can explain a shortage without scanning the workshop themselves.
+-- Chain oil is supplied from loose bottles and boxes and measured in ml.
+-- Parts searches resolve the supplying farm and workshop area once per scan.
 -- Issued batteries and air filters retain their condition and source farm
 -- until installation or return after an unfinished order.
 -- Wrench repairs use the workshop's shared component diagnosis rules.
@@ -16,7 +18,12 @@ local M = ADS_PlayerWorkshop
 -- session can receive its work order after the local mini-game has opened.
 -- Local predictions roll back to the worker's server count on rejection.
 -- A paused session resumes with the remaining penalty in server milliseconds.
+-- Wrench orders start only on successful submission. Both sides bind a
+-- session and its menu pause to the same vehicle and work order ID.
 -- Service partners can fit spare parts from either farm, using their own tools.
+-- Stock belongs to the servicing farm (the provider for paid guest work).
+-- Spending always checks the live server inventory and the order's farm.
+-- Loose batteries and air filters leave stock as soon as deletion starts.
 -- A workshop type with the "selfService" feature is the player doing the
 -- work in person (type PLAYER in WORKSHOP.TYPES). Its pricing is plain type
 -- data: no labor, no shop supplies, no part price (a component comes from
@@ -26,11 +33,13 @@ local M = ADS_PlayerWorkshop
 --     SECONDS_PER_NORM_HOUR (a setting), whatever the game time scale
 --     (parameter realSecondsPerWorkHour, read by the workshop window);
 --   - names the field kit as the reason a work needs a workshop;
---   - checks free compatible boxes for replacements and boxed filters;
+--   - checks free compatible boxes for replacements and boxed filters,
+--     excluding boxes pending deletion even from cached selections;
 --     within the requested tier, prefers new parts, then greater resource,
 --     then lower stress (the same ranking for allocation and substitution);
 --   - supplies the actual reserved box's condition at part installation,
 --     including a substitute box or a box bound to a loaded older order;
+--     manual installation can reclaim only its chosen box if access returns;
 --   - returns removed parts at the consumed box or stock item's position,
 --     preserving their original tier and condition with no new purchase cost;
 --     staff catalog purchases return them beside the vehicle instead; the
@@ -151,13 +160,20 @@ function M.isBoxAllowed(box, usedPartsMode)
     )
 end
 
--- A partner brings its own equipment. After submission the
--- order carries that farm so dedicated servers and clients agree.
-local function getMechanicFarmId(vehicle)
+local function getActiveOrder(vehicle)
     local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     local order = spec ~= nil and spec.workOrder or nil
     if order ~= nil and (order.status == ADS_Maintenance.WORK_ORDER_STATUS.DRAFT
         or order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING) then
+        return order
+    end
+end
+
+-- A partner brings its own equipment. After submission the
+-- order carries that farm so dedicated servers and clients agree.
+local function getMechanicFarmId(vehicle)
+    local order = getActiveOrder(vehicle)
+    if order ~= nil then
         return (order.mechanicFarmId or 0) > 0 and order.mechanicFarmId or nil
     end
     local farmId = g_localPlayer ~= nil and g_localPlayer.farmId or nil
@@ -166,12 +182,12 @@ end
 
 --- Where the player works on the vehicle (M.LOCATIONS): at the mechanic's
 --- stationary or mobile workshop, or in the field.
-function M.getLocation(vehicle)
+function M.getLocation(vehicle, farmId)
     if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getSite ~= nil then
-        local site, siteType = ADS_OwnWorkshop.getSite(vehicle, getMechanicFarmId(vehicle))
+        local site, siteType = ADS_OwnWorkshop.getSite(vehicle, farmId or getMechanicFarmId(vehicle))
         if site ~= nil then
             return siteType == AdvancedDamageSystem.WORKSHOP.OWN_MOBILE
-                and M.LOCATIONS.MOBILE_WORKSHOP or M.LOCATIONS.OWN_WORKSHOP
+                and M.LOCATIONS.MOBILE_WORKSHOP or M.LOCATIONS.OWN_WORKSHOP, site
         end
     end
     return M.LOCATIONS.FIELD
@@ -180,11 +196,13 @@ end
 --- Metres from a point to where the parts of the vehicle's work may lie: the
 --- vehicle body in the field, the workshop area inside an own workshop (so
 --- parts can wait anywhere in a large workshop, e.g. on a shelf).
-function M.getPartsDistance(vehicle, x, y, z, guestSite)
-    local site = guestSite or (ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getSite ~= nil
-        and ADS_OwnWorkshop.getSite(vehicle, getMechanicFarmId(vehicle)) or nil)
+function M.getPartsDistance(vehicle, x, y, z, site, scan)
+    if site == nil and scan == nil then
+        local _, currentSite = M.getLocation(vehicle)
+        site = currentSite
+    end
     if site ~= nil then
-        local distance = ADS_OwnWorkshop.getSiteDistance(site, x, y, z)
+        local distance = ADS_OwnWorkshop.getSiteDistance(site, x, y, z, scan)
         if distance ~= nil then
             return distance
         end
@@ -353,42 +371,74 @@ local function pullFromSupply(item, vehicle)
     end
 end
 
-function M.getPartsRadius(vehicle)
-    if M.getLocation(vehicle) ~= M.LOCATIONS.FIELD then
+local function partsRadius(location)
+    if location ~= M.LOCATIONS.FIELD then
         return math.max(tonumber(getConfig().PARTS_RADIUS_WORKSHOP) or 30, 0)
     end
     return math.max(tonumber(getConfig().PARTS_RADIUS_FIELD) or 10, 0)
 end
 
--- Only spare parts boxes are shared. Workshop supplies and paid guest
--- service stay restricted to the supplying farm.
-local function canUseSupply(object, farmId, sharedOwnerId)
-    if farmId == nil then return true end
+function M.getPartsRadius(vehicle)
+    return partsRadius(M.getLocation(vehicle))
+end
+
+-- A submitted order never borrows the listen host's identity. The local
+-- mechanic matters only while previewing work with the impact wrench.
+local function getSupplyFarms(vehicle, order, ctx)
+    if order ~= nil and (order.guestProviderFarmId or 0) > 0 then
+        return order.guestProviderFarmId, nil, true
+    elseif order == nil and ctx ~= nil and ctx.guestService then
+        return ctx.farmId, nil, true
+    end
+    local mechanic = order ~= nil and order.mechanicFarmId or nil
+    if order == nil and (ctx == nil or M.isSelfService(ctx)) then
+        mechanic = getMechanicFarmId(vehicle)
+    end
+    if (mechanic or 0) > 0 then
+        return mechanic, ADS_Workshop.hasServicePartner(vehicle, mechanic) and vehicle:getOwnerFarmId() or nil
+    end
+    return ADS_Workshop.getServiceFarmId(vehicle, order)
+end
+
+-- A sold box can still be in the vehicle list or in a dialog snapshot.
+local function isDepartingPartsBox(object)
+    return (object.markedForDeletion or object.isDeleting)
+        and ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(object)
+end
+
+-- Only spare parts boxes are shared under an ADS partner grant.
+function M.canUseSupply(object, farmId, sharedOwnerId)
+    if farmId == nil or farmId <= 0 or object.isDeleted or isDepartingPartsBox(object) then return false end
     local owner = object.getOwnerFarmId ~= nil and object:getOwnerFarmId() or nil
-    return owner == farmId or (sharedOwnerId ~= nil and owner == sharedOwnerId
-        and ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(object))
+    if owner ~= farmId then
+        return sharedOwnerId ~= nil and owner == sharedOwnerId
+            and ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(object)
+    end
+    local access = g_currentMission ~= nil and g_currentMission.accessHandler or nil
+    return access == nil or access.canFarmAccess == nil or access:canFarmAccess(farmId, object, true)
+end
+
+local function getSupplyArea(vehicle, order, ctx)
+    local farmId, sharedOwnerId, guestService = getSupplyFarms(vehicle, order, ctx)
+    if farmId == nil or farmId <= 0 then return nil end
+    local location, site
+    if guestService then
+        site = ADS_OwnWorkshop.getGuestSite(vehicle, order)
+        if site == nil then return nil end
+        location = M.LOCATIONS.OWN_WORKSHOP
+    else
+        location, site = M.getLocation(vehicle, farmId)
+    end
+    return {site = site, partsRadius = partsRadius(location), farmId = farmId, sharedOwnerId = sharedOwnerId}
 end
 
 --- A local, transient snapshot. The dialog refreshes it once per second;
 --- server callers omit it to scan the authoritative world afresh.
 function M.scanParts(vehicle, ctx)
     local inventory = {boxes = {}, stock = {}}
-    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
-    local order = spec ~= nil and spec.workOrder or nil
-    local runningGuest = order ~= nil and (order.guestProviderFarmId or 0) > 0
-        and (order.status == ADS_Maintenance.WORK_ORDER_STATUS.DRAFT
-            or order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING)
-    local guestService = runningGuest or (ctx ~= nil and ctx.guestService)
-    local farmId = getMechanicFarmId(vehicle)
-    local guestSite, sharedOwnerId
-    if guestService then
-        guestSite = ADS_OwnWorkshop.getGuestSite(vehicle, runningGuest and order or nil)
-        farmId = runningGuest and order.guestProviderFarmId or ctx.farmId
-        if guestSite == nil then return inventory end
-    elseif farmId ~= nil and ADS_Workshop.hasServicePartner(vehicle, farmId) then
-        sharedOwnerId = vehicle:getOwnerFarmId()
-    end
-    local radius = guestService and (tonumber(getConfig().PARTS_RADIUS_WORKSHOP) or 30) or M.getPartsRadius(vehicle)
+    local area = getSupplyArea(vehicle, getActiveOrder(vehicle), ctx)
+    if area == nil then return inventory end
+    local radius = area.partsRadius
     local mission = g_currentMission
     local vehicles = mission ~= nil and mission.vehicleSystem ~= nil
         and mission.vehicleSystem.vehicles or {}
@@ -396,7 +446,7 @@ function M.scanParts(vehicle, ctx)
     for _, box in pairs(vehicles) do
         if not seen[box] and type(box) == "table" and not box.isDeleted and box ~= vehicle
             and box.rootNode ~= nil and box.rootNode ~= 0
-            and canUseSupply(box, farmId, sharedOwnerId) then
+            and M.canUseSupply(box, area.farmId, area.sharedOwnerId) then
             seen[box] = true
             local isBox = ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(box)
             -- A box kept in a vehicle tool box (parked) must be taken out first,
@@ -410,7 +460,7 @@ function M.scanParts(vehicle, ctx)
                 end
             elseif not isBox or (not ADS_SparePartsBox.isReserved(box) and not isParked) then
                 local x, y, z = getWorldTranslation(box.rootNode)
-                local distance = M.getPartsDistance(vehicle, x, y, z, guestSite)
+                local distance = M.getPartsDistance(vehicle, x, y, z, area.site, area)
                 if distance ~= nil and distance <= radius then
                     if isBox then
                         inventory.boxes[#inventory.boxes + 1] = box
@@ -445,7 +495,7 @@ local TIER_RANK = {
 }
 
 local function matchesPart(box, vehicle, componentId, tier, usedPartsMode)
-    return not box.isDeleted and not ADS_SparePartsBox.isReserved(box)
+    return not box.isDeleted and not isDepartingPartsBox(box) and not ADS_SparePartsBox.isReserved(box)
         and ADS_SparePartsBox.isCompatible(box, vehicle, componentId, tier)
         and M.isBoxAllowed(box, usedPartsMode)
 end
@@ -480,7 +530,7 @@ function M.getAvailableQualities(vehicle, procedure, inventory, ctx)
     end
     local partVehicle = getPartVehicle(vehicle, procedure)
     if partVehicle == nil then return {} end
-    inventory = inventory or M.scanParts(vehicle)
+    inventory = inventory or M.scanParts(vehicle, ctx)
     local usedPartsMode = M.getUsedPartsMode(ctx)
     local counts = {}
     for _, box in ipairs(inventory.boxes) do
@@ -504,24 +554,26 @@ end
 -- ==========================================================
 --              STOCK MATERIALS OF THE STAFF (D1)
 -- ==========================================================
--- The own workshop staff without a storekeeper takes fluids, grease and the
+-- The own workshop staff without a storekeeper takes fluids, grease, chain oil and the
 -- fixed-size parts (battery, air filter) from the workshop storage instead
 -- of buying them: the material of a procedure is taken when the procedure
 -- begins (litres from barrels, the trolley and canisters, grams from grease
--- boxes, one part from a pallet or a loose part). Its purchase cost moves
+-- boxes, millilitres from chain oil bottles and boxes, one part from a pallet
+-- or a loose part). Its purchase cost moves
 -- with it into the maintenance log; the quote bills no material. Empty
--- canisters remain for refilling, empty grease boxes are removed, and drum
+-- canisters remain for refilling, empty grease and oil boxes are removed, and drum
 -- pallets keep their empty bases. The player serves these by hand.
 -- Detachable loader grease is taken only after the lubrication succeeds.
 
-M.STOCK_KINDS = {FLUID = "fluid", GREASE = "grease", PACK = "pack"}
+M.STOCK_KINDS = {FLUID = "fluid", GREASE = "grease", CHAIN_OIL = "chainOil", PACK = "pack"}
 M.STOCK_NAME_KEYS = {
     motorOil = "ads_ws_consumable_motor_oil",
     transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
     hydraulicOil = "ads_ws_consumable_hydraulic_oil",
     gearOil = "ads_ws_consumable_gear_oil",
     coolant = "ads_ws_consumable_coolant",
-    grease = "ads_own_storage_grease"
+    grease = "ads_own_storage_grease",
+    chainOil = "ads_filltype_chain_oil"
 }
 local STOCK_EPSILON = 0.01
 local DRUM_LITERS = 200
@@ -554,11 +606,17 @@ function M.getStockNeed(vehicle, procedure, ctx)
     if not M.isStockProcedure(procedure) then
         return nil
     end
+    local types = ADS_Maintenance.PROCEDURE_TYPES
+    if procedure.type == types.LUBRICATE and procedure.targetId == "implementChainLubrication" then
+        local target = ADS_Maintenance.getLubricationTarget(vehicle, procedure.targetId, procedure.attachmentId)
+        local volume = target ~= nil and ADS_Consumables.getChainOilCapacityMl(target) or 0
+        return volume > STOCK_EPSILON
+            and {kind = M.STOCK_KINDS.CHAIN_OIL, key = "chainOil", tier = "PREMIUM", amount = volume} or nil
+    end
     local quality = ADS_Maintenance.normalizeConsumableQuality(procedure.consumableQuality)
     if quality == nil then
         return nil
     end
-    local types = ADS_Maintenance.PROCEDURE_TYPES
     if procedure.type == types.LUBRICATE then
         local target = ADS_Maintenance.getLubricationTarget(vehicle, procedure.targetId, procedure.attachmentId)
         local grams = target ~= nil and ADS_Consumables ~= nil and ADS_Consumables.getLubricationPointGrams ~= nil
@@ -588,6 +646,11 @@ function M.getStockNeed(vehicle, procedure, ctx)
 end
 
 local STOCK_TIERS = {"LIZARD", "ORIGINAL", "PREMIUM"}
+local CHAIN_OIL_STOCK_TIERS = {"PREMIUM"}
+
+local function getStockTiers(procedure)
+    return procedure.targetId == "implementChainLubrication" and CHAIN_OIL_STOCK_TIERS or STOCK_TIERS
+end
 
 --- Qualities of a stock procedure the storage holds enough of, with the
 --- amount on the shelves.
@@ -595,10 +658,10 @@ function M.getStockQualities(vehicle, procedure, inventory, ctx)
     if not M.isStockProcedure(procedure) then
         return {}
     end
-    inventory = inventory or M.scanParts(vehicle)
+    inventory = inventory or M.scanParts(vehicle, ctx)
     local usedPartsMode = M.getUsedPartsMode(ctx)
     local options = {}
-    for _, tier in ipairs(STOCK_TIERS) do
+    for _, tier in ipairs(getStockTiers(procedure)) do
         local need = M.getStockNeed(vehicle, {type = procedure.type, targetId = procedure.targetId,
             attachmentId = procedure.attachmentId, consumableQuality = tier}, ctx)
         if need ~= nil then
@@ -611,6 +674,23 @@ function M.getStockQualities(vehicle, procedure, inventory, ctx)
     return options
 end
 
+--- Chain oil stock excludes the oil already loaded in a hand oiler.
+function M.isChainOilStock(object, fillTypeIndex)
+    if g_fillTypeManager == nil or FillType == nil then return false end
+    local index = g_fillTypeManager:getFillTypeIndexByName("ADS_CHAIN_OIL")
+    if index == nil or index == FillType.UNKNOWN or index ~= fillTypeIndex then return false end
+    local isBox = ADS_GreaseBox ~= nil and ADS_GreaseBox.isBottleBox ~= nil
+        and ADS_GreaseBox.isBottleBox(object) or false
+    local isBottle = ADS_Canisters ~= nil and ADS_Canisters.isChainOilBottle ~= nil
+        and ADS_Canisters.isChainOilBottle(object)
+    return isBox or isBottle == true
+end
+
+-- Multiple bays can request the same loose part before FS removes it.
+local function isDepartingLoosePart(object, isPallet)
+    return not isPallet and (object.markedForDeletion or object.isDeleting)
+end
+
 --- Adds the material sources of one storage object to the list. allowStored:
 --- also an item kept in a supplying tri-wall pallet (scanParts checks that).
 function M.collectStockSources(object, list, allowStored)
@@ -618,10 +698,11 @@ function M.collectStockSources(object, list, allowStored)
         return
     end
     if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(object) then
+        local pallet = ADS_ConsumablePack.isExtractablePallet(object)
+        if isDepartingLoosePart(object, pallet) then return end
         local state = ADS_ConsumablePack.getPartState(object)
         local _, _, count = ADS_ConsumablePack.getSelection(object)
         count = math.floor(tonumber(count) or 0)
-        local pallet = ADS_ConsumablePack.isExtractablePallet(object)
         if state ~= nil and state.targetId ~= nil and count > 0
             and (pallet or ADS_ConsumablePack.isGrippable(object)) then
             local condition = tonumber(state.condition)
@@ -693,6 +774,11 @@ function M.collectStockSources(object, list, allowStored)
                     tier = greaseTier, amount = level, fillUnitIndex = index, fillTypeIndex = fillTypeIndex,
                     isGreaseBox = string.find(string.lower(tostring(object.configFileName)),
                         "greasecartridgebox", 1, true) ~= nil}
+            else
+                if M.isChainOilStock(object, fillTypeIndex) then
+                    list[#list + 1] = {object = object, kind = M.STOCK_KINDS.CHAIN_OIL, key = "chainOil",
+                        tier = "PREMIUM", amount = level, fillUnitIndex = index, fillTypeIndex = fillTypeIndex}
+                end
             end
         end
     end
@@ -700,6 +786,7 @@ end
 
 local function matchesStock(source, need, usedPartsMode)
     if source.object.isDeleted or source.kind ~= need.kind or source.key ~= need.key
+        or (source.kind == M.STOCK_KINDS.PACK and isDepartingLoosePart(source.object, source.isPallet))
         or string.upper(tostring(source.tier)) ~= string.upper(tostring(need.tier))
         or (need.grade ~= nil and source.grade ~= need.grade) then
         return false
@@ -764,7 +851,8 @@ local function formatStockQuantity(kind, amount)
     if kind == M.STOCK_KINDS.PACK then
         return string.format(g_i18n:getText("ads_own_storage_pieces"), amount)
     end
-    local unit = kind == M.STOCK_KINDS.GREASE and "ads_unit_gram_short" or "ads_ws_liters_unit"
+    local unit = kind == M.STOCK_KINDS.GREASE and "ads_unit_gram_short"
+        or (kind == M.STOCK_KINDS.CHAIN_OIL and "ads_unit_ml_short" or "ads_ws_liters_unit")
     local number = string.format("%.2f", amount):gsub("0+$", ""):gsub("%.$", "")
     return number .. " " .. g_i18n:getText(unit)
 end
@@ -781,6 +869,12 @@ function M.formatStockShortage(snapshot)
     end
     if nameKey == nil then return nil end
     local name = g_i18n:getText(nameKey)
+    if kind == M.STOCK_KINDS.CHAIN_OIL then
+        return string.format(g_i18n:getText("ads_ws_stock_waiting"), name),
+            string.format(g_i18n:getText("ads_ws_stock_shortage_ungraded"), name,
+                formatStockQuantity(kind, required), formatStockQuantity(kind, available),
+                formatStockQuantity(kind, required - available))
+    end
     local quality = g_i18n:getText("ads_ws_quality_" .. string.lower(tier))
     if kind == M.STOCK_KINDS.GREASE then
         name = g_i18n:getText("ads_grease_type_" .. string.lower(tier))
@@ -807,7 +901,7 @@ end
 --- (STORAGE_FIRST), returns true, nil, plan where plan[i] is true when
 --- procedure i is covered by storage and false when the storekeeper must buy.
 function M.checkOrderStock(vehicle, procedures, inventory, ctx, options)
-    inventory = inventory or M.scanParts(vehicle)
+    inventory = inventory or M.scanParts(vehicle, ctx)
     local usedPartsMode = M.getUsedPartsMode(ctx)
     local allowMissing = options ~= nil and options.allowMissing == true
     if allowMissing then
@@ -921,14 +1015,19 @@ end
 --- storage holds too little (nothing is taken then). A fixed-size part also
 --- returns its source position for the removed item at completion.
 --- For bulk material, apply runs once after checking stock and before deducting it.
-function M.takeStock(vehicle, need, inventory, usedPartsMode, apply)
+function M.takeStock(vehicle, need, _, usedPartsMode, apply, ctx)
     if vehicle == nil or not vehicle.isServer or need == nil then
         return false
     end
-    inventory = inventory or M.scanParts(vehicle)
+    -- Keep the old snapshot argument for callers, but never spend against
+    -- a quote. Items may have moved, changed owner or been emptied since.
+    ctx = ctx or {}
+    local farmId = getSupplyFarms(vehicle, getActiveOrder(vehicle), ctx)
+    local inventory = M.scanParts(vehicle, ctx)
     local sources = M.getStockSources(need, inventory, usedPartsMode)
     local available = 0
     for _, source in ipairs(sources) do
+        if not M.canUseSupply(source.object, farmId) then return false end
         available = available + source.amount
     end
     if available < need.amount - STOCK_EPSILON then
@@ -967,10 +1066,10 @@ function M.takeStock(vehicle, need, inventory, usedPartsMode, apply)
             if ADS_ServiceMaterial ~= nil then
                 cost = cost + (tonumber(ADS_ServiceMaterial.consumeCost(object, withdrawal, level, source.drumIndex)) or 0)
             end
-            object:addFillUnitFillLevel(object:getOwnerFarmId(), source.fillUnitIndex, -withdrawal,
+            object:addFillUnitFillLevel(farmId, source.fillUnitIndex, -withdrawal,
                 source.fillTypeIndex, ToolType.UNDEFINED, nil)
             remaining = remaining - taken
-            if source.isGreaseBox
+            if (source.isGreaseBox or source.kind == M.STOCK_KINDS.CHAIN_OIL)
                 and (tonumber(object:getFillUnitFillLevel(source.fillUnitIndex)) or 0) <= STOCK_EPSILON then
                 object:delete()
             end
@@ -996,7 +1095,7 @@ function M.takeProcedureStock(ctx, vehicle, procedure, apply)
         end
         return true
     end
-    local taken, cost, partState, partPosition = M.takeStock(vehicle, need, nil, M.getUsedPartsMode(ctx), apply)
+    local taken, cost, partState, partPosition = M.takeStock(vehicle, need, nil, M.getUsedPartsMode(ctx), apply, ctx)
     if not taken then
         return false
     end
@@ -1102,7 +1201,7 @@ ADS_Workshop.registerRule("staffStockMaterial", {priority = 31, check = function
         return true
     end
     local inventory = options ~= nil and options.partsInventory or nil
-    if M.getStockAmount(need, inventory or M.scanParts(vehicle), M.getUsedPartsMode(ctx)) < need.amount - STOCK_EPSILON then
+    if M.getStockAmount(need, inventory or M.scanParts(vehicle, ctx), M.getUsedPartsMode(ctx)) < need.amount - STOCK_EPSILON then
         if need.kind == M.STOCK_KINDS.GREASE then
             local target = ADS_Maintenance.getLubricationTarget(vehicle, procedure.targetId, procedure.attachmentId)
             local recommended = ADS_Consumables.getRecommendedGreaseType(procedure.targetId, target)
@@ -1137,7 +1236,7 @@ function M.getSelectableQualities(vehicle, procedure, inventory, missingAllocati
             return available
         end
         local options = {}
-        for _, tier in ipairs(STOCK_TIERS) do
+        for _, tier in ipairs(getStockTiers(procedure)) do
             options[#options + 1] = {value = tier, tier = tier}
         end
         return options
@@ -1167,8 +1266,8 @@ end
 --- Allocates without reserving or changing any box. One physical box can
 --- satisfy only one demand in the entire order. Results follow input order.
 function M.checkOrderParts(vehicle, procedures, inventory, options)
-    inventory = inventory or M.scanParts(vehicle)
     local ctx = options ~= nil and options.ctx or nil
+    inventory = inventory or M.scanParts(vehicle, ctx)
     local allowMissing = options ~= nil and options.allowMissing == true
     local usedPartsMode = options ~= nil and options.usedPartsMode or M.getUsedPartsMode(ctx)
     local used, results = {}, {}
@@ -1185,10 +1284,8 @@ function M.checkOrderParts(vehicle, procedures, inventory, options)
             local otherQuality, candidates = false, {}
             if requirement.partBoxId ~= nil and requirement.partBoxId ~= "" then
                 for _, box in ipairs(inventory.boxes) do
-                    if not used[box] and not box.isDeleted and box.uniqueId == requirement.partBoxId
-                        and not ADS_SparePartsBox.isReserved(box)
-                        and ADS_SparePartsBox.isCompatible(box, partVehicle, requirement.componentId, nil)
-                        and M.isBoxAllowed(box, usedPartsMode) then
+                    if not used[box] and box.uniqueId == requirement.partBoxId
+                        and matchesPart(box, partVehicle, requirement.componentId, nil, usedPartsMode) then
                         candidates[#candidates + 1] = box
                         break
                     end
@@ -1211,9 +1308,7 @@ function M.checkOrderParts(vehicle, procedures, inventory, options)
                 end
             else
                 for _, box in ipairs(inventory.boxes) do
-                    if not used[box] and not box.isDeleted and not ADS_SparePartsBox.isReserved(box)
-                        and ADS_SparePartsBox.isCompatible(box, partVehicle, requirement.componentId, nil)
-                        and M.isBoxAllowed(box, usedPartsMode) then
+                    if not used[box] and matchesPart(box, partVehicle, requirement.componentId, nil, usedPartsMode) then
                         if requirement.tier ~= nil and ADS_SparePartsBox.isCompatible(
                             box, partVehicle, requirement.componentId, requirement.tier) then
                             candidates[#candidates + 1] = box
@@ -1254,7 +1349,7 @@ function M.scanFarmParts(farmId)
     for _, object in pairs(vehicleSystem ~= nil and vehicleSystem.vehicles or {}) do
         if not object.isDeleted and object.getOwnerFarmId ~= nil and object:getOwnerFarmId() == farmId then
             if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(object) then
-                if not ADS_SparePartsBox.isReserved(object) then
+                if not isDepartingPartsBox(object) and not ADS_SparePartsBox.isReserved(object) then
                     inventory.boxes[#inventory.boxes + 1] = object
                 end
             else
@@ -1332,11 +1427,15 @@ function M.reserveOrderParts(vehicle, workOrder, allocation)
     if vehicle == nil or vehicle.uniqueId == nil or workOrder == nil then
         return false, "invalidReservation"
     end
+    local farmId, sharedOwnerId = getSupplyFarms(vehicle, workOrder)
     local taken = {}
     for _, result in ipairs(allocation or {}) do
         for _, box in ipairs(result.boxes or {}) do
-            pullFromSupply(box, vehicle)
-            local ok, reason = ADS_SparePartsBox.reserve(box, vehicle.uniqueId, workOrder.id)
+            local ok, reason = false, "playerPartRequired"
+            if M.canUseSupply(box, farmId, sharedOwnerId) then
+                pullFromSupply(box, vehicle)
+                ok, reason = ADS_SparePartsBox.reserve(box, vehicle.uniqueId, workOrder.id)
+            end
             if not ok then
                 for _, done in ipairs(taken) do
                     ADS_SparePartsBox.release(done)
@@ -1659,9 +1758,9 @@ local CLIENT_CHECK_INTERVAL = 250
 local WORK_ICON = "workshop_repair.dds"
 
 -- Client: the local player's session, which can start before its order is
--- synchronized, and the vehicle whose work resumes after closing a window.
+-- synchronized, and the session paused by opening a window.
 M.localSession = nil
-local menuPausedVehicle = nil
+local menuPausedSession = nil
 local localCheckElapsed = 0
 local localStopRequested = false
 local miniGame = nil
@@ -1687,12 +1786,25 @@ end
 
 --- Server: the parts box of a procedure, or nil. Orders started before the
 --- box was remembered per procedure bind one of the boxes they hold.
+--- A free original box is returned separately for resumption, never for use.
 local function resolveProcedureBox(vehicle, workOrder, procedure)
     local partVehicle = getPartVehicle(vehicle, procedure)
     if partVehicle == nil then return nil end
+    local farmId, sharedOwnerId = getSupplyFarms(vehicle, workOrder)
     local box = findBoxByUniqueId(procedure.partBoxId)
     if box ~= nil then
-        return box
+        local vehicleId, orderId = ADS_SparePartsBox.getReservation(box)
+        if vehicleId == nil then return nil, box end
+        if vehicleId ~= vehicle.uniqueId or orderId ~= workOrder.id then return nil end
+        if M.canUseSupply(box, farmId, sharedOwnerId) then return box end
+        -- Ownership or partner access changed. The order is still running,
+        -- so the stale-order sweep would otherwise keep the old box locked.
+        ADS_SparePartsBox.release(box)
+        return nil
+    end
+    if procedure.type == ADS_Maintenance.PROCEDURE_TYPES.INSTALL_COMPONENT
+        and procedure.partBoxId ~= nil and procedure.partBoxId ~= "" then
+        return nil
     end
     local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
     if requirement == nil then
@@ -1704,15 +1816,24 @@ local function resolveProcedureBox(vehicle, workOrder, procedure)
             taken[other.partBoxId] = true
         end
     end
-    local best
+    local best, inaccessible
     for _, candidate in ipairs(findPartsBoxes(vehicle, workOrder)) do
         if not taken[candidate.uniqueId]
-            and ADS_SparePartsBox.isCompatible(candidate, partVehicle, requirement.componentId, requirement.tier)
-            and (best == nil or isBetterPartsBox(candidate, best)) then
-            best = candidate
+            and ADS_SparePartsBox.isCompatible(candidate, partVehicle, requirement.componentId, requirement.tier) then
+            if M.canUseSupply(candidate, farmId, sharedOwnerId) then
+                if best == nil or isBetterPartsBox(candidate, best) then best = candidate end
+            elseif inaccessible == nil or isBetterPartsBox(candidate, inaccessible) then
+                inaccessible = candidate
+            end
         end
     end
-    if best ~= nil then procedure.partBoxId = best.uniqueId end
+    if best ~= nil then
+        procedure.partBoxId = best.uniqueId
+    elseif inaccessible ~= nil then
+        -- Remember the legacy order's part before releasing its stale claim.
+        procedure.partBoxId = inaccessible.uniqueId
+        ADS_SparePartsBox.release(inaccessible)
+    end
     return best
 end
 
@@ -1733,10 +1854,6 @@ function M.getProcedurePartState(vehicle, workOrder, procedure)
     local tierFilter = requirement.partBoxId ~= nil and nil or requirement.tier
     if box == nil or not ADS_SparePartsBox.isCompatible(
         box, partVehicle, requirement.componentId, tierFilter) then
-        return nil
-    end
-    local vehicleId, orderId = ADS_SparePartsBox.getReservation(box)
-    if vehicleId ~= vehicle.uniqueId or orderId ~= workOrder.id then
         return nil
     end
     local state = ADS_SparePartsBox.getState(box)
@@ -1827,26 +1944,26 @@ local function isProcedureStarted(procedure)
     return remaining < duration
 end
 
-local function isBoxInRadius(vehicle, box)
+local function isBoxInRadius(vehicle, box, area)
     if box == nil or box.isDeleted or box.rootNode == nil or box.rootNode == 0 then
         return false
     end
     local x, y, z = getWorldTranslation(box.rootNode)
-    local distance = M.getPartsDistance(vehicle, x, y, z)
-    return distance ~= nil and distance <= M.getPartsRadius(vehicle)
+    local distance = M.getPartsDistance(vehicle, x, y, z, area.site, area)
+    return distance ~= nil and distance <= area.partsRadius
 end
 
 -- A parked box only from a supplying tri-wall pallet, any other within the radius.
-local function isBoxInReach(vehicle, box)
+local function isBoxInReach(vehicle, box, area)
     if ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil and ADS_Canisters.isParked(box) then
         return getSupplyPallet(box, vehicle) ~= nil
     end
-    return isBoxInRadius(vehicle, box)
+    return isBoxInRadius(vehicle, box, area)
 end
 
 --- Server: a free box of the same part within the parts radius takes over
 --- the procedure (B7): it is reserved, the old box (if any) is freed.
-local function substituteProcedureBox(vehicle, workOrder, procedure, oldBox, ctx)
+local function substituteProcedureBox(vehicle, workOrder, procedure, oldBox, ctx, area)
     local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
     local partVehicle = getPartVehicle(vehicle, procedure)
     if requirement == nil or partVehicle == nil or vehicle.uniqueId == nil or ADS_SparePartsBox == nil then
@@ -1857,9 +1974,10 @@ local function substituteProcedureBox(vehicle, workOrder, procedure, oldBox, ctx
     for _, candidate in pairs(getAllVehicles()) do
         if candidate ~= oldBox and not candidate.isDeleted and ADS_SparePartsBox.isBox(candidate)
             and not ADS_SparePartsBox.isReserved(candidate)
+            and M.canUseSupply(candidate, area.farmId, area.sharedOwnerId)
             and ADS_SparePartsBox.isCompatible(candidate, partVehicle, requirement.componentId, requirement.tier)
             and M.isBoxAllowed(candidate, usedPartsMode)
-            and isBoxInReach(vehicle, candidate) then
+            and isBoxInReach(vehicle, candidate, area) then
             candidates[#candidates + 1] = candidate
         end
     end
@@ -1883,15 +2001,27 @@ end
 --- of the same part within the radius. Returns ok and the stop reason
 --- (part: too far, lost: no box any more).
 local function isPartAtHand(vehicle, workOrder, procedure, ctx)
-    if procedure == nil or ADS_Maintenance.getProcedurePartRequirement(procedure) == nil then
+    local requirement = procedure ~= nil and ADS_Maintenance.getProcedurePartRequirement(procedure) or nil
+    if requirement == nil then return true end
+    local box, freeOriginal = resolveProcedureBox(vehicle, workOrder, procedure)
+    if box ~= nil and isProcedureStarted(procedure) then return true end
+    local area = getSupplyArea(vehicle, workOrder, ctx)
+    if area == nil then return false, M.STOP_REASONS.PART end
+    if box ~= nil and isBoxInRadius(vehicle, box, area) then
         return true
     end
-    local box = resolveProcedureBox(vehicle, workOrder, procedure)
-    if box ~= nil and (isProcedureStarted(procedure) or isBoxInRadius(vehicle, box)) then
-        return true
-    end
-    if procedure.type ~= ADS_Maintenance.PROCEDURE_TYPES.INSTALL_COMPONENT
-        and substituteProcedureBox(vehicle, workOrder, procedure, box, ctx) ~= nil then
+    if procedure.type == ADS_Maintenance.PROCEDURE_TYPES.INSTALL_COMPONENT then
+        -- A released box must be in reach again, even for an interrupted job.
+        if freeOriginal ~= nil and vehicle.isServer and vehicle.uniqueId ~= nil
+            and workOrder.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING
+            and M.canUseSupply(freeOriginal, area.farmId, area.sharedOwnerId)
+            and matchesPart(freeOriginal, getPartVehicle(vehicle, procedure),
+                requirement.componentId, requirement.tier, M.getUsedPartsMode(ctx))
+            and isBoxInReach(vehicle, freeOriginal, area) then
+            pullFromSupply(freeOriginal, vehicle)
+            if ADS_SparePartsBox.reserve(freeOriginal, vehicle.uniqueId, workOrder.id) then return true end
+        end
+    elseif substituteProcedureBox(vehicle, workOrder, procedure, box, ctx, area) ~= nil then
         return true
     end
     return false, box == nil and M.STOP_REASONS.LOST or M.STOP_REASONS.PART
@@ -1923,7 +2053,7 @@ local function miniGameProgress(order, procedure, stepId)
 end
 
 -- connection nil: the player of this machine (single player or host).
-local function notifyWorker(connection, vehicle, active, reason)
+local function notifyWorker(connection, vehicle, active, reason, orderId)
     local progress
     if active then
         local order = M.getRunningSelfServiceOrder(vehicle)
@@ -1933,9 +2063,9 @@ local function notifyWorker(connection, vehicle, active, reason)
         end
     end
     if connection == nil then
-        M.onSessionState(vehicle, active, reason, progress)
+        M.onSessionState(vehicle, active, reason, progress, orderId)
     elseif ADS_PlayerWorkEvent ~= nil then
-        connection:sendEvent(ADS_PlayerWorkEvent.new(vehicle, active, reason, progress))
+        connection:sendEvent(ADS_PlayerWorkEvent.new(vehicle, active, reason, progress, orderId))
     end
 end
 
@@ -1993,7 +2123,7 @@ function M.stopSession(vehicle, reason)
     sessions[vehicle] = nil
     pauseReasons[vehicle] = reason
     if reason ~= M.STOP_REASONS.LEFT then
-        notifyWorker(session.connection, vehicle, false, reason)
+        notifyWorker(session.connection, vehicle, false, reason, session.orderId)
     end
     return true
 end
@@ -2025,7 +2155,7 @@ function M.startSession(vehicle, userId, connection)
             M.stopSession(otherVehicle, M.STOP_REASONS.PLAYER)
         end
     end
-    sessions[vehicle] = {userId = userId, connection = connection}
+    sessions[vehicle] = {userId = userId, connection = connection, orderId = order.id}
     pauseReasons[vehicle] = nil
     return true
 end
@@ -2039,8 +2169,14 @@ end
 
 --- Server: a start or stop request of a player (ADS_PlayerWorkEvent, or the
 --- player of this machine with connection nil).
-function M.onSessionRequest(vehicle, start, reason, connection)
-    if vehicle == nil or vehicle.isDeleted or ADS_Maintenance.getVehicleSpec(vehicle) == nil then
+function M.onSessionRequest(vehicle, start, reason, connection, orderId)
+    local spec = vehicle ~= nil and not vehicle.isDeleted and ADS_Maintenance.getVehicleSpec(vehicle) or nil
+    if spec == nil or orderId == nil then
+        return
+    end
+    local order = spec.workOrder
+    if order == nil or order.id ~= orderId then
+        notifyWorker(connection, vehicle, false, M.STOP_REASONS.ORDER, orderId)
         return
     end
     local mission = g_currentMission
@@ -2050,14 +2186,13 @@ function M.onSessionRequest(vehicle, start, reason, connection)
     end
     local farm = connection ~= nil and g_farmManager:getFarmByUserId(userId) or nil
     local farmId = connection == nil and mission:getFarmId() or (farm ~= nil and farm.farmId or nil)
-    local order = ADS_Maintenance.getVehicleSpec(vehicle).workOrder
     if not canOperateSession(vehicle, order, farmId) then
-        notifyWorker(connection, vehicle, false, M.STOP_REASONS.PLAYER)
+        notifyWorker(connection, vehicle, false, M.STOP_REASONS.PLAYER, orderId)
         return
     end
     if start then
         local ok, failReason = M.startSession(vehicle, userId, connection)
-        notifyWorker(connection, vehicle, ok, ok and "" or failReason)
+        notifyWorker(connection, vehicle, ok, ok and "" or failReason, orderId)
         return
     end
     local session = sessions[vehicle]
@@ -2070,7 +2205,7 @@ function M.onSessionRequest(vehicle, start, reason, connection)
             and M.getRunningSelfServiceOrder(vehicle) ~= nil then
             pauseReasons[vehicle] = reason
         end
-        notifyWorker(connection, vehicle, false, "")
+        notifyWorker(connection, vehicle, false, "", orderId)
     end
 end
 
@@ -2171,7 +2306,7 @@ ADS_Workshop.registerProgressRule("physicalParts", {priority = 21, check = funct
         if procedure ~= nil and procedure.stockCost == nil and M.usesStockMaterials(ctx, vehicle) then
             local need = M.getStockNeed(vehicle, procedure, ctx)
             if need ~= nil then
-                local available = M.getStockAmount(need, M.scanParts(vehicle), M.getUsedPartsMode(ctx))
+                local available = M.getStockAmount(need, M.scanParts(vehicle, ctx), M.getUsedPartsMode(ctx))
                 if available < need.amount - STOCK_EPSILON then
                     return false, "stockNotInStorage", {labelKey = "ads_ws_hold_stock_storage",
                         shortage = stockShortage(need, available)}
@@ -2304,33 +2439,66 @@ function M.requestSession(vehicle, start, reason)
     if vehicle == nil then
         return
     end
+    local orderId
     if not start and M.isLocalWorking(vehicle) then
         -- Stop the local presentation immediately while the authoritative
-        -- session acknowledgement is still in transit.
+        -- session acknowledgement is still in transit. The local order
+        -- snapshot may already have changed or may not have arrived yet.
+        orderId = M.localSession.orderId
         localStopRequested = true
+    else
+        local order = M.getRunningSelfServiceOrder(vehicle)
+        orderId = order and order.id
     end
     if g_server ~= nil then
-        M.onSessionRequest(vehicle, start, reason or "", nil)
+        M.onSessionRequest(vehicle, start, reason or "", nil, orderId)
     elseif ADS_PlayerWorkEvent ~= nil then
-        ADS_PlayerWorkEvent.sendToServer(vehicle, start, reason or "")
+        ADS_PlayerWorkEvent.sendToServer(vehicle, start, reason or "", orderId)
     end
 end
 
+local function getLocalSessionOrder(session)
+    local order = M.getRunningSelfServiceOrder(session.vehicle)
+    -- Older local callers could confirm a session before its first snapshot.
+    -- Network requests always supply an ID, even during synchronization.
+    if order ~= nil and session.orderId == nil then session.orderId = order.id end
+    if order ~= nil and order.id == session.orderId then
+        return order
+    end
+    return nil
+end
+
 --- Client: the server started or ended the local player's work.
-function M.onSessionState(vehicle, active, reason, progress)
+function M.onSessionState(vehicle, active, reason, progress, orderId)
     if active then
         -- The order may still be on hold until its next update arrives.
+        local order = M.getRunningSelfServiceOrder(vehicle)
+        orderId = orderId or (progress and progress.orderId) or (order and order.id)
+        -- IDs increase per vehicle. Ignore a delayed start even if the
+        -- current session has beaten its own vehicle snapshot to the client.
+        local current = M.localSession or menuPausedSession
+        if orderId ~= nil and ((order ~= nil and order.id > orderId)
+            or (current and current.vehicle == vehicle and current.orderId and current.orderId > orderId)) then
+            return
+        end
         if progress then progress.receivedAt = g_time or 0 end
         M.localSession = {
             vehicle = vehicle,
+            orderId = orderId,
             resumeProgress = progress,
-            orderSyncElapsed = not vehicle.isServer and M.getRunningSelfServiceOrder(vehicle) == nil and 0 or nil
+            orderSyncElapsed = not vehicle.isServer and (order == nil or order.id ~= orderId) and 0 or nil
         }
+        menuPausedSession = nil
         localCheckElapsed = 0
         localStopRequested = false
         return
     end
+    if menuPausedSession ~= nil and menuPausedSession.vehicle == vehicle
+        and menuPausedSession.orderId == orderId and reason ~= M.STOP_REASONS.MENU then
+        menuPausedSession = nil
+    end
     if M.localSession ~= nil and M.localSession.vehicle == vehicle then
+        if orderId ~= nil and M.localSession.orderId ~= orderId then return end
         stopMiniGameWrenchSound()
         stopMiniGameExtractSound()
         M.localSession = nil
@@ -2376,13 +2544,28 @@ end
 
 -- A window paused the work: when it closes, the work goes on by itself if
 -- the player still may work; otherwise the order learns the real reason.
-local function updateMenuPause()
-    local vehicle = menuPausedVehicle
-    if vehicle == nil or isGuiOpen() then
+local function updateMenuPause(dt)
+    local session = menuPausedSession
+    if session == nil or isGuiOpen() then
         return
     end
-    menuPausedVehicle = nil
-    if M.getRunningSelfServiceOrder(vehicle) == nil then
+    local vehicle = session.vehicle
+    -- Both acknowledgements can precede the first vehicle update. Keep the
+    -- remaining sync budget only while the snapshot is missing or older.
+    -- Until the stop is acknowledged the active session owns this timer.
+    if session.orderSyncElapsed ~= nil and session.orderId ~= nil and not vehicle.isDeleted then
+        local snapshot = ADS_Maintenance.getWorkOrder(vehicle)
+        if snapshot == nil or snapshot.id < session.orderId then
+            if session ~= M.localSession then
+                session.orderSyncElapsed = session.orderSyncElapsed + (dt or 0)
+            end
+            if session.orderSyncElapsed < ADS_Config.MAINTENANCE.PLAYER_WORKSHOP.ORDER_SYNC_TIMEOUT_MS then
+                return
+            end
+        end
+    end
+    menuPausedSession = nil
+    if session.orderId == nil or getLocalSessionOrder(session) == nil then
         return
     end
     local reason = M.getStopReason(getLocalPlayer(), vehicle)
@@ -2415,7 +2598,7 @@ function M.updateClient(dt)
     updateLocalFastenerTighten(dt)
     updateImpactWrenchAnimation(dt)
     updateDrainRatchet(dt)
-    updateMenuPause()
+    updateMenuPause(dt)
     local session = M.localSession
     if session == nil then
         stopMiniGameExtractSound()
@@ -2425,12 +2608,12 @@ function M.updateClient(dt)
     -- Any open window (the self-service window, the map, the menu) pauses.
     if not localStopRequested and isGuiOpen() then
         localStopRequested = true
-        menuPausedVehicle = session.vehicle
+        menuPausedSession = session
         M.requestSession(session.vehicle, false, M.STOP_REASONS.MENU)
         return
     end
     local vehicle = session.vehicle
-    local order = M.getRunningSelfServiceOrder(vehicle)
+    local order = getLocalSessionOrder(session)
     if order == nil then
         -- The session acknowledgement can arrive before the first dirty update.
         if session.orderSyncElapsed ~= nil and not vehicle.isDeleted then
@@ -2526,18 +2709,18 @@ function M.getMiniGameConfig()
     return cfg or DEFAULT_MINIGAME_CONFIG
 end
 
-function M.isMiniGameProcedure(procedure)
+function M.isHandWorkProcedure(procedure)
     if procedure == nil or ADS_Maintenance == nil or ADS_Maintenance.PROCEDURE_TYPES == nil then
-        return false
-    end
-    local cfg = M.getMiniGameConfig()
-    if cfg.ENABLED == false then
         return false
     end
     local types = ADS_Maintenance.PROCEDURE_TYPES
     return procedure.type == types.DISMANTLE_COMPONENT
         or procedure.type == types.INSTALL_COMPONENT
         or procedure.type == types.REPAIR_COMPONENT
+end
+
+function M.isMiniGameProcedure(procedure)
+    return M.isHandWorkProcedure(procedure) and M.getMiniGameConfig().ENABLED ~= false
 end
 
 function M.isManualDismantleLocked(ctx, procedure, options)
@@ -3162,7 +3345,7 @@ local function getActiveMiniGameOrder()
     if session == nil or localStopRequested or isGuiOpen() then
         return nil
     end
-    local order = M.getRunningSelfServiceOrder(session.vehicle)
+    local order = getLocalSessionOrder(session)
     if order == nil or order.hold ~= nil then
         return nil
     end
@@ -3980,7 +4163,7 @@ updateImpactWrenchAnimation = function(dt)
 
     local session = M.localSession
     local vehicle = session ~= nil and session.vehicle or nil
-    local order = vehicle ~= nil and M.getRunningSelfServiceOrder(vehicle) or nil
+    local order = session ~= nil and getLocalSessionOrder(session) or nil
     local miniGameActive = M.isMiniGameActive()
     local working = held and order ~= nil and order.hold == nil
         and not localStopRequested and not isGuiOpen()
@@ -4546,7 +4729,7 @@ function M.getInstallCandidates(vehicle, componentId, inventory, player)
         px, py, pz = getPlayerPosition(player)
     end
     for _, box in ipairs(inventory.boxes or {}) do
-        if not box.isDeleted and not ADS_SparePartsBox.isReserved(box)
+        if not box.isDeleted and not isDepartingPartsBox(box) and not ADS_SparePartsBox.isReserved(box)
             and ADS_SparePartsBox.isCompatible(box, vehicle, componentId, nil) then
             local isUsed = ADS_SparePartsBox.isUsed(box)
             local state = ADS_SparePartsBox.getState(box)
@@ -4716,23 +4899,21 @@ function M.getHandWorkOption(vehicle, componentId, procedureType, report, invent
 end
 
 --- Client: orders the hand work (a self-service order of this one job) and
---- starts the work at once. The server validates, re-quotes and reserves the
---- boxes; the session request follows the order on the same connection.
+--- starts the work at once. Only the server starts a session, and only for
+--- the order returned by a successful submission of this particular job.
 function M.startHandWork(vehicle, option)
-    if vehicle == nil or option == nil or not option.allowed then
+    if vehicle == nil or option == nil or not option.allowed or not M.isHandWorkProcedure(option.descriptor) then
         return false
     end
-    local workshopType = AdvancedDamageSystem.WORKSHOP.PLAYER
-    local descriptors = {option.descriptor}
     if g_server ~= nil then
-        local ok, errorCode = vehicle:submitWorkOrder(workshopType, descriptors, false, nil, nil, nil, {},
-            g_currentMission:getFarmId())
+        local ok, result = vehicle:submitWorkOrder(AdvancedDamageSystem.WORKSHOP.PLAYER, {option.descriptor},
+            false, nil, nil, nil, {}, g_currentMission:getFarmId())
         if not ok then
-            return false, ADS_Workshop.formatReason(errorCode)
+            return false, ADS_Workshop.formatReason(result)
         end
+        M.onSessionRequest(vehicle, true, "", nil, result.id)
     else
-        ADS_WorkOrderRequestEvent.send(vehicle, workshopType, descriptors, false, nil, nil, nil, {})
+        ADS_WorkOrderRequestEvent.sendHandWork(vehicle, option.descriptor)
     end
-    M.requestSession(vehicle, true)
     return true
 end

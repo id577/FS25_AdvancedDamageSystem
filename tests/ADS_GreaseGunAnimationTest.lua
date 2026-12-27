@@ -210,6 +210,56 @@ assert(dedicatedSpec.greaseAnimation == nil, "dedicated servers create no visual
 local unrelated, unrelatedSpec = newTool(true, true, "unrelated")
 assert(unrelatedSpec.greaseAnimation == nil, "other hand tools have no grease pump pose")
 
+-- Each observer starts counting at its own join. An intervening refill
+-- must not replay old strokes, even when either counter wraps on the server.
+do
+    local server, s = newTool(false, false)
+    server.isServer = true
+    local first, late = {getIsServer = clientConnection.getIsServer}, {getIsServer = clientConnection.getIsServer}
+    local a, sa = newTool(true, false)
+    local b, sb = newTool(true, false)
+    local function join(peer, client)
+        tokens, cursor = {}, 1
+        M.onWriteStream(server, 1, peer)
+        M.onReadStream(client, 1, serverConnection)
+        assert(cursor == #tokens + 1 and #tokens == 1, "idle gun initial stream stays unchanged")
+    end
+    local function update(peer, client, mask)
+        tokens, cursor = {}, 1
+        M.onWriteUpdateStream(server, 1, peer, mask)
+        M.onReadUpdateStream(client, 1, 0, serverConnection)
+        assert(cursor == #tokens + 1 and #tokens == (mask == 0 and 1 or 7))
+    end
+    join(first, a)
+    s.gunGreaseKnown, s.gunGrams, s.gunTierIndex = true, 376, 1
+    s.greaseStrokeCount, s.greaseReloadCount = 3, 255
+    update(first, a, s.dirtyFlag)
+    M.onUpdate(a, duration * 4)
+    local before = sounds
+    join(late, b)
+    update(late, b, 0)
+    s.greaseReloadCount, s.gunGrams = 0, 400
+    update(first, a, s.dirtyFlag)
+    update(late, b, s.dirtyFlag)
+    assert(sa.gunGrams == 400 and sb.gunGrams == 400 and sb.greaseReloadCount == 1)
+    assert(sounds == before and not sa.greaseAnimation.pumping and not sb.greaseAnimation.pumping,
+        "reload alone never animates earlier strokes")
+    s.greaseStrokeCount = 4
+    update(first, a, s.dirtyFlag)
+    update(late, b, s.dirtyFlag)
+    update(late, b, s.dirtyFlag)
+    assert(sounds == before + 2 and sa.greaseAnimation.pumping and sb.greaseAnimation.pumping)
+    assert(sa.greaseAnimation.queuedStrokes == 0 and sb.greaseAnimation.queuedStrokes == 0)
+    M.onUpdate(b, duration * 2)
+    s.greaseStrokeCount, s.greaseReloadCount = 255, 7
+    join(late, b)
+    s.greaseStrokeCount = 0
+    update(late, b, s.dirtyFlag)
+    assert(sounds == before + 3 and sb.greaseAnimation.pumping and sb.greaseAnimation.queuedStrokes == 0,
+        "the first real stroke across 255 to 0 plays exactly once after rejoin")
+    assert(sb.greaseReloadCount == 0 and s.greaseReloadCount == 7, "no historical refill on first stroke")
+end
+
 -- A held-use session owns the base grip, while confirmed strokes add their
 -- small effort on top. Neither a pause nor the end of a stroke stands it up.
 local useConfig = ADS_Config.HAND_TOOLS.GREASE_USE

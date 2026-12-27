@@ -428,6 +428,9 @@
         <text name="ads_ingame_menu_inv_sell_confirm" text="Sprzedać zdalnie %s za %s?"/>
         <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Zutylizować zdalnie %s za %s?"/>
         <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Zutylizować zdalnie %s?"/>
+        <text name="ads_ingame_menu_inv_waste_confirm" text="Oddać zużyte płyny z „%s”? Świeże płyny pozostaną w beczkach. Razem: %s"/>
+        <text name="ads_ingame_menu_inv_waste_take_confirm" text="Oddać zużyte płyny z „%s” razem z pojemnikiem? Paleta zostanie zabrana ze wszystkimi beczkami, także pustymi. Razem %s."/>
+        <text name="ads_ingame_menu_inv_quote_changed" text="Przedmiot lub cena uległy zmianie. Sprawdź nową ofertę."/>
         <text name="ads_ingame_menu_inv_loc_hands" text="W rękach"/>
         <text name="ads_ingame_menu_inv_loc_hands_player" text="W rękach (%s)"/>
         <text name="ads_ingame_menu_inv_loc_toolbox" text="Skrzynka narzędziowa: %s"/>
@@ -504,9 +507,9 @@
         <text name="ads_cloggingSpeed_label" text="Zabrudzenie chłodnicy i wlotu powietrza"/>
         <text name="ads_cloggingSpeed_tooltip" text="Jak szybko zapychają się kurzem i słomą. Przy 200% dwa razy szybciej, przy 50% dwa razy wolniej. Nie wpływa na filtry."/>
         <text name="ads_lubrication_point_seed_chain" text="Łańcuch napędu dozownika nasion"/>
-        <text name="ads_hint_lubricate_seed_chain" text="Nasmaruj łańcuch napędu dozownika nasion"/>
-        <text name="ads_grease_activity_seed_chain" text="Smarowanie łańcucha napędu dozownika nasion"/>
-        <text name="ads_inspection_tip_implementChainLubrication_info" text="Smaruj łańcuch napędu dozownika smarownicą. Wyższa prędkość robocza i deszcz zwiększają zużycie smaru.&#10;Do tego łańcucha zalecany jest [g=PREMIUM]smar do łożysk[/g]. Podczas pracy [g=LIZARD]smar uniwersalny[/g] zużywa się szybciej, a [g=ORIGINAL]smar do dużych obciążeń[/g] najszybciej."/>
+        <text name="ads_hint_lubricate_seed_chain" text="Naoliw łańcuch aparatu wysiewającego"/>
+        <text name="ads_grease_activity_seed_chain" text="Oliwienie łańcucha aparatu wysiewającego"/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="Łańcuch napędowy aparatu wysiewającego zużywa więcej oleju przy większej prędkości roboczej i podczas deszczu."/>
         <text name="ads_lubricationDryingSpeed_label" text="Szybkość zużycia smaru"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Przy 200% smaru starcza na połowę czasu, przy 50% na dwa razy dłużej. Działa przy pracującym silniku, razem z szybkością zużycia materiałów eksploatacyjnych."/>
         <text name="ads_fieldInspectionDuration_label" text="Czas sprawdzania jednego punktu"/>
@@ -573,11 +576,11 @@
         <text name="ads_aiWorkerMinSpeed_label" text="Minimalna prędkość pracownika"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="Pracownik nie zwolni poniżej tej prędkości, nawet jeśli silnik jest przeciążony."/>
         <text name="ads_aiWorkerSelfService_label" text="Pracownik sam serwisuje pojazd"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="Przed pracą i w jej trakcie smaruje punkty, dokręca mocowania maszyn oraz przedmuchuje filtr i chłodnicę. Płacisz tylko za smar, a w pojazdach zleceniowych jest on darmowy."/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Przed pracą i w jej trakcie pracownik smaruje przeguby i łańcuchy, dokręca mocowania maszyn oraz przedmuchuje filtr powietrza i chłodnicę. Płacisz tylko za zużyty smar i olej do łańcuchów. W pojazdach zleceniowych oba są bezpłatne."/>
         <text name="ads_aiWorkerRefusal_label" text="Odmowa pracy zaniedbanym pojazdem"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="Pracownik nie zacznie lub przerwie pracę, jeśli płyny, filtry, smar lub mocowania są w złym stanie albo zabrakło pieniędzy na smar. Nie dotyczy pojazdów zleceniowych."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Pracownik nie rozpocznie pracy lub ją przerwie, jeśli płyny lub filtry są w złym stanie, mocowania są luźne, smarowanie jest niewystarczające lub brakuje pieniędzy na smar albo olej do łańcuchów. Nie dotyczy pojazdów zleceniowych."/>
         <text name="ads_aiWorker_refusal_message" text="%s: pojazd jest w złym stanie, pracownik nie weźmie za niego odpowiedzialności. Wykonaj obsługę pojazdu."/>
-        <text name="ads_aiWorker_no_money_notification" text="%s: brak pieniędzy na smarowanie pojazdu."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: za mało pieniędzy na smar lub olej do łańcuchów."/>
         <text name="ads_debugMode_label" text="Tryb debugowania"/>
         <text name="ads_debugMode_tooltip" text="Pokazuje panel z wewnętrznymi danymi pojazdu i zapisuje szczegółowy dziennik. Służy do szukania błędów, w zwykłej grze go nie włączaj."/>
         <text name="ads_warningMessages_label" text="Ostrzeżenia na ekranie"/>
@@ -598,12 +601,25 @@
         <text name="ads_consumablesWear_tooltip" text="Jak szybko pogarszają się oleje, inne płyny, filtry i smar. Przy 200% dwa razy szybciej, przy 50% dwa razy wolniej. Interwał serwisowy nowych pojazdów dostosuje się sam, dla posiadanych użyj przycisku poniżej."/>
         <text name="ads_vehicleLifespan_tooltip" text="Ile motogodzin wytrzymuje typowa część przy ostrożnej pracy. Im mniejsza liczba, tym szybciej zużywają się wszystkie pojazdy. Domyślnie: 100 h."/>
         <text name="ads_passiveWear_tooltip" text="Części powoli się starzeją, gdy pojazd stoi pod gołym niebem. Pod dachem tego zużycia nie ma."/>
-        <text name="ads_systemStressRate_tooltip" text="Jak mocno przeciążenie, przegrzanie i poślizg kół przybliżają awarię części. Przy 200% szkody są podwójne, przy 50% o połowę mniejsze. Nie wpływa na awarie, które już wystąpiły."/>
+        <text name="ads_systemStressRate_tooltip" text="Określa, jak mocno przeciążenie, przegrzanie i poślizg kół przyczyniają się do awarii i pogłębiają istniejące usterki. Przy 200% ich wpływ jest dwa razy większy, a przy 50% o połowę mniejszy."/>
         <text name="ads_batteryCapacity_tooltip" text="Pojemność użytkowa dla pojazdu średniej wielkości; małe i duże mają odpowiednio mniej lub więcej. Im mniejsza wartość, tym szybciej rozładowuje się akumulator. Realistyczne jest 150 Ah, ale wtedy rozładowania prawie nie widać. Domyślnie: 45 Ah."/>
         <text name="ads_alternatorMaxOutput_label" text="Moc alternatora"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Największy prąd alternatora dla pojazdu średniej wielkości; dla pozostałych jest proporcjonalny do akumulatora. Im większy, tym szybsze ładowanie i tym łatwiej zasilić światła i ogrzewanie. Domyślnie: 100 A."/>
         <text name="ads_storageDischarge_label" text="Rozładowanie akumulatora na postoju"/>
         <text name="ads_storageDischarge_tooltip" text="Jak szybko akumulator sam się rozładowuje, gdy pojazd stoi. Przy 200% dwa razy szybciej. Przy 0% rozładowują go tylko włączone światła i inne odbiorniki."/>
+        <text name="ads_electricityEnabled_label" text="Koszty energii elektrycznej"/>
+        <text name="ads_electricityEnabled_tooltip" text="Na początku miesiąca opłata za prąd z sieci zużyty przy włączonej opcji jest pobierana automatycznie. Zużycie w kWh jest zawsze rejestrowane."/>
+        <text name="ads_inv_electricity_reading" text="%s kW · W tym miesiącu %s kWh · %s"/>
+        <text name="ads_inv_electricity_due" text="Do zapłaty ≈ %s"/>
+        <text name="ads_inv_electricity_no_charge" text="Naliczanie opłat wyłączone"/>
+        <text name="finance_adsElectricityCosts" text="Wydatki na energię elektryczną"/>
+        <text name="ads_electricityExpense" text="Wydatki na energię elektryczną"/>
+        <text name="ads_electricityDualRate_label" text="Taryfa dzienna i nocna"/>
+        <text name="ads_electricityDualRate_tooltip" text="Stosuje różne ceny w dzień i w nocy. Przy jednej taryfie cena dzienna obowiązuje przez całą dobę."/>
+        <text name="ads_electricityDayPrice_label" text="Taryfa dzienna (za kWh)"/>
+        <text name="ads_electricityDayPrice_tooltip" text="Cena za kWh w walucie gry od 07:00 do 21:00. Przy jednej taryfie ta cena obowiązuje przez całą dobę."/>
+        <text name="ads_electricityNightPrice_label" text="Taryfa nocna (za kWh)"/>
+        <text name="ads_electricityNightPrice_tooltip" text="Cena za kWh w walucie gry od 21:00 do 07:00. Przy jednej taryfie cena dzienna obowiązuje przez całą dobę."/>
         <text name="ads_equipmentPower_label" text="Sprzęt wymaga gniazdka"/>
         <text name="ads_equipmentPower_tooltip" text="Sprężarka, dystrybutor płynów, wózek do spuszczania i przenośne nagrzewnice działają tylko po podłączeniu do gniazdka, a prostownik mobilny się rozładowuje. Jeśli wyłączone, wszystko działa bez podłączania."/>
         <text name="ads_mobileChargerBattery_label" text="Pojemność prostownika mobilnego"/>
@@ -1342,7 +1358,7 @@
         <text name="ads_ws_tip_component_plowShares_no_passive" text="Nieużywana maszyna nie zużywa się podczas postoju, również na zewnątrz."/>
         <text name="ads_ws_tip_component_plowShares_factors" text="ciągnięcie opuszczonych lemieszy po utwardzonej drodze, praca w zamarzniętej lub mokrej glebie, ostre skręty w glebie, przekraczanie prędkości roboczej, uderzenia w kamienie, gwałtowne opuszczanie pługa podczas jazdy i luźne połączenia śrubowe zwiększają zużycie i obciążenie."/>
         <text name="ads_ws_tip_component_plowShares_wear" text="duże zużycie zwiększa opór uciągu i obniża maksymalną prędkość roboczą."/>
-        <text name="ads_ws_tip_component_plowShares_failure" text="opór uciągu dalej rośnie, prędkość robocza spada, a pług ściąga na bok, pozostawiając niezaorane pasy i pojedyncze pominięcia. Wymontowanie lemieszy blokuje pracę w glebie i zatrzymuje pracowników."/>
+        <text name="ads_ws_tip_component_plowShares_failure" text="opór uciągu dalej rośnie, prędkość robocza spada, a pług ściąga na bok, pozostawiając niezaorane pasy i pojedyncze pominięcia. Jeśli lemiesze całkowicie się zepsują lub zostaną wymontowane, pług przestanie orać, a pracownik się zatrzyma."/>
         <text name="ads_ws_tip_component_plowShares_service" text="podnoś pług przed wjazdem na drogę, opuszczaj go łagodnie na uwrociach i unikaj ostrych skrętów z lemieszami w glebie. Kontrola wykrywa wyszczerbione lub zużyte lemiesze. Naprawa i szybka naprawa w polu wymagają spawania. Wymiana nie wymaga ciężkiego wyposażenia warsztatowego."/>
         <text name="ads_ws_tip_component_subsoilerShanks_purpose" text="Rozbijają głębokie zwięzłe warstwy podglebia, ułatwiając odpływ wody i wzrost korzeni."/>
         <text name="ads_ws_tip_component_subsoilerShanks_life" text="Przy obecnych ustawieniach nowa oryginalna część w standardowych warunkach wytrzymuje około [b]%s godzin aktywnej pracy[/b]. Rzeczywista trwałość zależy od niezawodności maszyny, klasy części i warunków pracy."/>
@@ -1351,7 +1367,7 @@
         <text name="ads_ws_tip_component_subsoilerShanks_no_passive" text="Nieużywana maszyna nie zużywa się podczas postoju, również na zewnątrz."/>
         <text name="ads_ws_tip_component_subsoilerShanks_factors" text="tarcie o twarde podłoże, praca w zamarzniętej lub zbyt mokrej glebie, ostre skręty przy głębokiej pracy, przekraczanie prędkości roboczej, silne uderzenia w kamienie, szybkie opuszczanie podczas jazdy i luźne połączenia śrubowe zwiększają zużycie i obciążenie."/>
         <text name="ads_ws_tip_component_subsoilerShanks_wear" text="duże zużycie znacznie zwiększa zapotrzebowanie na uciąg i obniża maksymalną prędkość roboczą."/>
-        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="opór uciągu gwałtownie rośnie, maszyna ściąga na bok i pracuje wolniej, pozostawiając nieuprawione pasy i pominięcia po podskokach. Wymontowanie zębów blokuje pracę w glebie i zatrzymuje pracowników."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="opór uciągu gwałtownie rośnie, maszyna ściąga na bok i pracuje wolniej, pozostawiając nieuprawione pasy i pominięcia po podskokach. W razie całkowitej awarii lub wymontowania zębów głębosza uprawa gleby ustaje, a pracownik przerywa pracę."/>
         <text name="ads_ws_tip_component_subsoilerShanks_service" text="unikaj ostrych skrętów przy głębokiej pracy, zamarzniętej gleby i gwałtownego opuszczania na uwrociach. Na drogach podnoś maszynę. Kontrola ujawnia wygięte zęby lub ścięte śruby zabezpieczające. Naprawa i szybka naprawa w polu wymagają spawania. Wymiana nie wymaga żurawia."/>
         <text name="ads_ws_tip_component_cultivatorTines_purpose" text="Spulchniają wierzchnią warstwę gleby, kruszą bryły i podcinają chwasty na całej szerokości roboczej."/>
         <text name="ads_ws_tip_component_cultivatorTines_life" text="Przy obecnych ustawieniach nowa oryginalna część w standardowych warunkach wytrzymuje około [b]%s godzin aktywnej pracy[/b]. Rzeczywista trwałość zależy od niezawodności maszyny, klasy części i warunków pracy."/>
@@ -1360,7 +1376,7 @@
         <text name="ads_ws_tip_component_cultivatorTines_no_passive" text="Nieużywana maszyna nie zużywa się podczas postoju, również na zewnątrz."/>
         <text name="ads_ws_tip_component_cultivatorTines_factors" text="tarcie o twarde podłoże, nadmierna prędkość na polu, ostre skręty z zębami w glebie, zamarznięta lub mokra gleba, uderzenia w kamienie, gwałtowne opuszczanie na uwrociach i luźne połączenia śrubowe zwiększają zużycie i obciążenie."/>
         <text name="ads_ws_tip_component_cultivatorTines_wear" text="duże zużycie zwiększa opór uciągu i ogranicza maksymalną prędkość uprawy."/>
-        <text name="ads_ws_tip_component_cultivatorTines_failure" text="opór uciągu rośnie, kultywator ściąga na bok, prędkość robocza spada i pojawiają się nieuprawione pasy lub pominięcia. Wymontowanie zębów blokuje uprawę i zatrzymuje pracowników."/>
+        <text name="ads_ws_tip_component_cultivatorTines_failure" text="opór uciągu rośnie, kultywator ściąga na bok, prędkość robocza spada i pojawiają się nieuprawione pasy lub pominięcia. W razie całkowitej awarii lub wymontowania zębów kultywatora uprawa gleby ustaje, a pracownik przerywa pracę."/>
         <text name="ads_ws_tip_component_cultivatorTines_service" text="podnoś maszynę przed wjazdem na drogę, nie przekraczaj prędkości roboczej i unikaj ostrych skrętów z opuszczoną maszyną. Kontrola ujawnia źle ustawione redliczki lub wygięte zęby sprężyste. Naprawa i szybka naprawa w polu są możliwe ze sprzętem do spawania. Wymiana nie wymaga żurawia."/>
         <text name="ads_ws_tip_component_harrowDiscs_purpose" text="Ustawione pod kątem wklęsłe talerze tną resztki pożniwne i szybko mieszają je z wierzchnią warstwą gleby."/>
         <text name="ads_ws_tip_component_harrowDiscs_life" text="Przy obecnych ustawieniach nowa oryginalna część w standardowych warunkach wytrzymuje około [b]%s godzin aktywnej pracy[/b]. Rzeczywista trwałość zależy od niezawodności maszyny, klasy części i warunków pracy."/>
@@ -1369,7 +1385,7 @@
         <text name="ads_ws_tip_component_harrowDiscs_no_passive" text="Nieużywana maszyna nie zużywa się podczas postoju, również na zewnątrz."/>
         <text name="ads_ws_tip_component_harrowDiscs_factors" text="tarcie o nawierzchnię drogi, ostre skręty z talerzami w glebie, praca w zamarzniętej lub mokrej glebie, nadmierna prędkość, uderzenia w kamienie, szybkie opuszczanie na uwrociach i luźne połączenia śrubowe zwiększają zużycie i obciążenie."/>
         <text name="ads_ws_tip_component_harrowDiscs_wear" text="duże zużycie zwiększa opór uciągu i ogranicza dopuszczalną prędkość roboczą."/>
-        <text name="ads_ws_tip_component_harrowDiscs_failure" text="opór uciągu rośnie, brona ściąga na bok, prędkość robocza spada i pojawiają się nieuprawione pasy lub pominięcia. Bez zamontowanych talerzy uprawa jest zablokowana, a pracownicy przerywają pracę."/>
+        <text name="ads_ws_tip_component_harrowDiscs_failure" text="opór uciągu rośnie, brona ściąga na bok, prędkość robocza spada i pojawiają się nieuprawione pasy lub pominięcia. W razie całkowitej awarii lub wymontowania talerzy uprawa gleby ustaje, a pracownik przerywa pracę."/>
         <text name="ads_ws_tip_component_harrowDiscs_service" text="zawsze podnoś bronę przed wjazdem na twarde podłoże, unikaj kamienistej lub zamarzniętej gleby i skręcaj szerokim łukiem z opuszczoną maszyną. Kontrola wykrywa wyszczerbione lub uszkodzone talerze. Naprawa i szybka naprawa w polu wymagają spawania. Wymiana talerzy wymaga lekkiego żurawia."/>
         <text name="ads_ws_tip_component_rollerDrums_purpose" text="Zagęszczają łoże siewne, wciskają kamienie w glebę i kruszą powierzchniowe bryły na całej szerokości roboczej."/>
         <text name="ads_ws_tip_component_rollerDrums_life" text="Przy obecnych ustawieniach nowa oryginalna część w standardowych warunkach wytrzymuje około [b]%s godzin aktywnej pracy[/b]. Rzeczywista trwałość zależy od niezawodności maszyny, klasy części i warunków pracy."/>
@@ -1378,7 +1394,7 @@
         <text name="ads_ws_tip_component_rollerDrums_no_passive" text="Nieużywana maszyna nie zużywa się podczas postoju, również na zewnątrz."/>
         <text name="ads_ws_tip_component_rollerDrums_factors" text="tarcie o twarde podłoże, praca w zamarzniętej glebie, ostre skręty z opuszczonym wałem, nadmierna prędkość w polu, uderzenia w kamienie, drgania drogowe, szybkie opuszczanie na uwrociach i luźne połączenia śrubowe zwiększają zużycie i obciążenie."/>
         <text name="ads_ws_tip_component_rollerDrums_wear" text="duże zużycie zwiększa opór toczenia i ogranicza maksymalną prędkość roboczą."/>
-        <text name="ads_ws_tip_component_rollerDrums_failure" text="opór uciągu rośnie, prędkość robocza dalej spada i pojawiają się niezwałowane pasy lub pominięcia po podskokach. Bez zamontowanych bębnów wałowanie jest zablokowane, a pracownicy przerywają pracę."/>
+        <text name="ads_ws_tip_component_rollerDrums_failure" text="opór uciągu rośnie, prędkość robocza dalej spada i pojawiają się niezwałowane pasy lub pominięcia po podskokach. W razie całkowitej awarii lub wymontowania bębnów wałowanie ustaje, a pracownik przerywa pracę."/>
         <text name="ads_ws_tip_component_rollerDrums_service" text="przed wjazdem na utwardzoną drogę złóż i unieś wał. Zwalniaj na nierównej lub kamienistej glebie i unikaj ostrych skrętów z pierścieniami na ziemi. Kontrola wykrywa wgniecione bębny i pęknięte pierścienie. Naprawa i szybka naprawa w polu wymagają spawania. Wymiana wymaga lekkiego żurawia."/>
         <text name="ads_ws_tip_component_implementToolBearings_purpose" text="Podpierają obracające się piasty talerzy i osie wałów pod dużymi obciążeniami promieniowymi i osiowymi."/>
         <text name="ads_ws_tip_component_implementToolBearings_life" text="Przy obecnych ustawieniach nowa oryginalna część w standardowych warunkach wytrzymuje około [b]%s godzin aktywnej pracy[/b]. Rzeczywista trwałość zależy od niezawodności maszyny, klasy części i warunków pracy."/>
@@ -1387,7 +1403,7 @@
         <text name="ads_ws_tip_component_implementToolBearings_no_passive" text="Nieużywana maszyna nie zużywa się podczas postoju, również na zewnątrz."/>
         <text name="ads_ws_tip_component_implementToolBearings_factors" text="niedobór lub niewłaściwy smar do łożysk, ostre skręty w glebie, tarcie o twarde podłoże, nadmierna prędkość, uderzenia w kamienie, gwałtowne zagłębianie, drgania drogowe i luźne połączenia śrubowe zwiększają zużycie i obciążenie."/>
         <text name="ads_ws_tip_component_implementToolBearings_wear" text="duże zużycie zwiększa opór toczenia i ogranicza dopuszczalną prędkość roboczą."/>
-        <text name="ads_ws_tip_component_implementToolBearings_failure" text="opór łożysk gwałtownie rośnie, prędkość robocza spada nawet o połowę i pojawiają się pominięcia lub nieuprawione pasy. Wymontowanie łożysk blokuje uprawę i zatrzymuje pracowników."/>
+        <text name="ads_ws_tip_component_implementToolBearings_failure" text="opór łożysk gwałtownie rośnie, prędkość robocza spada nawet o połowę i pojawiają się pominięcia lub nieuprawione pasy. W razie całkowitej awarii lub wymontowania łożysk praca danego narzędzia ustaje, a pracownik przerywa pracę."/>
         <text name="ads_ws_tip_component_implementToolBearings_service" text="regularnie smaruj punkty łożyskowe smarem do łożysk i podnoś maszynę na drogach oraz podczas skrętów. Naprawa i wymiana wymagają warsztatowego sprzętu do obróbki. Szybka naprawa jest niedostępna."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_purpose" text="Składają maszynę, obracają pług i hydraulicznie regulują głębokość roboczą."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_life" text="Przy obecnych ustawieniach nowa oryginalna część w standardowych warunkach wytrzymuje około [b]%s godzin aktywnej pracy[/b]. Rzeczywista trwałość zależy od niezawodności maszyny, klasy części i warunków pracy."/>
@@ -2197,14 +2213,50 @@
         <text name="ads_service_point_unavailable" text="Ten punkt obsługi jest już niedostępny."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
-        <text name="ads_tutorial_welcome_subtitle" text="Całkowita przebudowa systemów zużycia i obsługi pojazdów"/>
-        <text name="ads_tutorial_welcome_disable_button" text="Wyłącz wskazówki"/>
-        <text name="ads_tutorial_welcome_enable_button" text="Włącz wskazówki"/>
-        <text name="ads_tutorial_welcome_message" text="Witamy w ADS! Ten mod całkowicie przebudowuje fabryczny system uszkodzeń w grze i dodaje własny system obsługi, awarie oraz inne ciekawe mechaniki.&#10;&#10;Mod jest dość złożony, dlatego zalecamy nie wyłączać wyskakujących wskazówek. Możesz to zrobić w ustawieniach (albo je zresetować i obejrzeć ponownie).&#10;&#10;Jeśli napotkasz błędy albo masz sugestie, napisz na GitHubie projektu (https://github.com/id577/FS25_AdvancedDamageSystem). Miłej gry!"/>
+        <text name="ads_welcome_title" text="Witaj w ADS!"/>
+        <text name="ads_welcome_intro" text="Każda część ma określoną żywotność. Ostrożna praca spowalnia zużycie. Serwisuj maszyny samodzielnie lub zleć to warsztatowi."/>
+        <text name="ads_welcome_guide" text="Pierwsze kroki"/>
+        <text name="ads_welcome_wear_title" text="Tempo zużycia"/>
+        <text name="ads_welcome_manual" text="Ustaw ręcznie"/>
+        <text name="ads_welcome_manual_title" text="Własne ustawienia"/>
+        <text name="ads_welcome_presets" text="Gotowe tryby"/>
+        <text name="ads_welcome_current_title" text="Bieżące ustawienia"/>
+        <text name="ads_welcome_slow" text="Wolne"/>
+        <text name="ads_welcome_standard" text="Standardowe"/>
+        <text name="ads_welcome_fast" text="Szybkie"/>
+        <text name="ads_welcome_service" text="Serwis co %s"/>
+        <text name="ads_welcome_lifespan" text="Trwałość ok. %s"/>
+        <text name="ads_welcome_breakdowns" text="Częstość awarii"/>
+        <text name="ads_welcome_stress_detail" text="Tempo narastania naprężeń w częściach"/>
+        <text name="ads_welcome_frequency_minimal" text="Prawie nigdy"/>
+        <text name="ads_welcome_frequency_rare" text="Rzadko"/>
+        <text name="ads_welcome_frequency_normal" text="Normalnie"/>
+        <text name="ads_welcome_frequency_frequent" text="Bardzo często"/>
+        <text name="ads_welcome_frequency_custom" text="Własna"/>
+        <text name="ads_welcome_real_hours" text="Motogodziny płyną w czasie rzeczywistym, niezależnie od tempa gry."/>
+        <text name="ads_welcome_initialize" text="Przy uruchomieniu ADS uwzględni dotychczasowe motogodziny maszyn. Zmiana ustawień później zachowa dotychczasowe zużycie."/>
+        <text name="ads_welcome_lifespan_detail" text="Dla typowej części używanej z umiarem"/>
+        <text name="ads_welcome_consumables" text="Zużycie materiałów"/>
+        <text name="ads_welcome_service_detail" text="Podstawowy odstęp między serwisami — %s"/>
+        <text name="ads_welcome_tips" text="Wskazówki w grze"/>
+        <text name="ads_welcome_autostart" text="Wyłączyć automatyczne uruchamianie silnika?"/>
+        <text name="ads_welcome_autostart_detail" text="ADS symuluje działanie rozrusznika. Zalecamy ręczne uruchamianie silnika."/>
+        <text name="ads_welcome_back" text="Wróć do ustawień"/>
+        <text name="ads_welcome_start" text="Rozpocznij grę"/>
+        <text name="ads_welcome_guide_inspect_title" text="Sprawdź maszynę przed pracą"/>
+        <text name="ads_welcome_guide_inspect_text" text="Wyłącz silnik i wysiądź. Z pustymi rękami spójrz na maszynę i przytrzymaj %s."/>
+        <text name="ads_welcome_guide_load_title" text="Obserwuj obciążenie i temperaturę"/>
+        <text name="ads_welcome_guide_load_text" text="Przeciążenie przyspiesza zużycie. Gdy silnik się przegrzewa, zmniejsz obciążenie i sprawdź, czy chłodnica nie jest zatkana."/>
+        <text name="ads_welcome_guide_oil_title" text="Wymieniaj olej i filtry"/>
+        <text name="ads_welcome_guide_oil_text" text="Przy tych ustawieniach wymieniaj olej silnikowy mniej więcej co %s pracy. Licznik przypomina o terminie serwisu, ale nie sprawdza oleju."/>
+        <text name="ads_welcome_guide_field_title" text="Spróbuj samodzielnie serwisować sprzęt"/>
+        <text name="ads_welcome_guide_field_text" text="Kup materiały i narzędzia w sklepie. Jeśli znaczniki uzupełniania płynów i smarowania są ukryte, naciśnij %s przy maszynie."/>
+        <text name="ads_welcome_guide_workshop_title" text="Zleć serwis lub naprawę"/>
+        <text name="ads_welcome_guide_workshop_text" text="W warsztacie dealera wybierz „Napraw”, aby zlecić serwis. W razie usterki wybierz „Przegląd”, a potem napraw lub wymień część."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Zanieczyszczona chłodnica i dolot powietrza"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Wygląda na to, że chłodnica i wloty powietrza w Twoim pojeździe są mocno zapchane.&#10;&#10;Brudna chłodnica słabiej odprowadza ciepło, a zapchane wloty ograniczają dopływ powietrza do silnika. Powoduje to spadek mocy i wyższe zużycie paliwa.&#10;&#10;Możesz je oczyścić pistoletem do przedmuchiwania (ze sprężarki, pokładowego zestawu pneumatycznego lub mobilnej stacji serwisowej) albo wentylatorem rewersyjnym, jeśli jest zamontowany.&#10;&#10;Stan chłodnicy i wlotów powietrza sprawdzisz podczas inspekcji: przytrzymaj klawisz R, patrząc na pojazd."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Wygląda na to, że chłodnica lub wloty powietrza się zapchały. Zapchana chłodnica gorzej oddaje ciepło, a zapchane wloty mogą obniżyć moc i podnieść spalanie. Spójrz na maszynę i przytrzymaj R, by ją sprawdzić. Użyj pistoletu do przedmuchiwania ze sprężarki, układu pokładowego lub stacji serwisowej albo wentylatora rewersyjnego, jeśli jest."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Wkrótce wymagane smarowanie"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Twój %s wkrótce będzie wymagał smarowania.&#10;&#10;W ADS poziom smarowania różnych podzespołów stopniowo spada, zwłaszcza gdy dany podzespół jest mocno eksploatowany i podczas deszczowej pogody.&#10;&#10;Kup w sklepie ręczną smarownicę i regularnie smaruj maszynę.&#10;&#10;Poziom smarowania możesz sprawdzić przez inspekcję: przytrzymaj klawisz R, patrząc na pojazd, lub uruchom ręczną inspekcję z menu kołowego pojazdu."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Wymagane pilne smarowanie"/>
@@ -2218,17 +2270,17 @@
         <text name="ads_tutorial_service_interval_title" text="Interwał serwisowy"/>
         <text name="ads_tutorial_service_interval_message" text="Czy wiesz, że możesz ustawić własny interwał serwisowy w oknie „Pojazd” w menu kołowym? To licznik godzin pracy: po jego upływie deska rozdzielcza przypomni, że pojazd wymaga serwisu.&#10;&#10;Interwał ustawia się zwykle według wymiany oleju silnikowego. Przy twoich aktualnych ustawieniach zalecany interwał to około %s godzin pracy.&#10;&#10;Ważne: licznik nie sprawdza stanu oleju ani innych materiałów eksploatacyjnych. Kontroluj je osobno i w razie potrzeby przeprowadź serwis wcześniej."/>
         <text name="ads_tutorial_self_service_title" text="Samodzielny serwis"/>
-        <text name="ads_tutorial_self_service_message" text="Nawiasem mówiąc, w ADS niektóre części pojazdu możesz serwisować sam: wymieniać odpowiednie materiały eksploatacyjne, uzupełniać płyny i smarować komponenty. Kosztuje to mniej niż wizyta w warsztacie, ale zajmuje twój czas. Materiały, części i narzędzia kupisz w sklepie.&#10;&#10;Trzymając klucz grzechotkowy, spójrz na punkt obsługi i naciśnij główny przycisk narzędzia, aby poluzować korek. Chwyć pewnie akumulator lub filtr powietrza, skieruj wzrok na odpowiedni punkt pojazdu i naciśnij główny przycisk, aby wymienić część. Patrz na punkt aż do wypełnienia pierścienia postępu. Wyjęta część trafi z powrotem do twoich rąk.&#10;&#10;Aby wyjąć część bez montowania zamiennika, mając puste ręce wybierz „Demontaż filtra powietrza i akumulatora” w menu kołowym pojazdu i kliknij odpowiedni punkt demontażu.&#10;&#10;Aby uzupełnić płyn, skieruj kanister lub pistolet dystrybutora oleju na podświetlony wlew i przytrzymaj główny przycisk narzędzia. Podczas ręcznej kontroli użyj punktu inspekcji, aby sprawdzić poziom i jakość płynu.&#10;&#10;Wybierz Węże spustowe w menu kołowym pojazdu i weź wąż do danego płynu. Skieruj go do beczki na odpady, wózka 65 l lub miski 18 l. Główny przycisk otwiera i zamyka wąż. Do płynów z korkiem spustowym użyj grzechotki. Odłóż wąż klawiszem R lub klikając punkt, z którego go wzięto."/>
+        <text name="ads_tutorial_self_service_message" text="Przy okazji, możesz samodzielnie wymienić filtr powietrza lub akumulator, nasmarować części i uzupełnić płyny. Narzędzia i materiały kupisz w sklepie. Aby dolać oleju, wyłącz silnik, skieruj kanister na podświetlony wlew i przytrzymaj przycisk „Wlej”."/>
         <text name="ads_tutorial_grease_selection_title" text="Jaki smar wybrać?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Czy wiesz? Każdy smar w ADS ma swoje zastosowanie.&#10;&#10;Uniwersalny — sprawdza się wszędzie, wygodny przy różnych zadaniach.&#10;Wysokociśnieniowy (MoS2) — do obciążeń i wilgoci: czopy skrętu, oś przednia, ramiona ładowarki, zaczepy oraz przeguby składania i obrotu maszyn. Mniej odpowiedni do jazdy z dużą prędkością.&#10;Łożyskowy — do szybko obracających się części: zespoły robocze kombajnów, przeguby WOM oraz łożyska talerzy lub wałów maszyn. Mniej odpowiedni na obciążenia udarowe.&#10;&#10;Niewłaściwy smar zużywa się szybciej niż uniwersalny. Aby go wymienić, pompuj dalej w pełny punkt: świeży smar wypchnie stary."/>
+        <text name="ads_tutorial_grease_selection_message" text="Wiesz, że smar uniwersalny nadaje się do każdego punktu smarowania? MoS2 sprawdza się przy dużym obciążeniu i wilgoci (zaczepy, osie), gorzej przy szybkich obrotach. Smar łożyskowy nadaje się do szybkich obrotów (przeguby WOM, łożyska), gorzej znosi udary. Źle dobrany smar zużywa się szybciej niż uniwersalny. Aby go wymienić, tłocz świeży smar do pełnego punktu."/>
         <text name="ads_tutorial_part_tiers_title" text="Czym różnią się części zamienne?"/>
-        <text name="ads_tutorial_part_tiers_message" text="Drogie części nie zawsze są potrzebne — wybieraj je zgodnie z zadaniami pojazdu.&#10;Używany — najtańszy, ale zakup to trochę loteria: ukryte wady są bardziej prawdopodobne, a odporność na obciążenia jest niższa.&#10;Części zamienne nieoryginalne — tańsze od oryginalnych, zużywają się nieco szybciej i są znacznie bardziej wrażliwe na obciążenia.&#10;Część oryginalna — zrównoważony wybór.&#10;Wyższa jakość — droższa, ale zużywa się wolniej, lepiej znosi obciążenia i rzadziej ma wady.&#10;&#10;Przy lekkiej pracy dopłata do wyższej jakości może się nie opłacać; pod dużym obciążeniem jej zalety stają się bardziej widoczne."/>
+        <text name="ads_tutorial_part_tiers_message" text="Nie do każdej pracy warto kupować drogie części. Używane części są najtańsze, lecz mogą mieć ukryte wady i gorzej znoszą duże obciążenia. Nieoryginalne zamienniki kosztują mniej niż oryginały, nieco szybciej się zużywają i są wrażliwsze na obciążenia. Oryginał to zrównoważony wybór. Wyższa jakość kosztuje więcej, ale daje większą trwałość pod obciążeniem i mniej wad. Przy lekkiej pracy dopłata rzadko się opłaca."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Jakie materiały eksploatacyjne wybrać?"/>
         <text name="ads_tutorial_consumable_tiers_message" text="Czy wiesz? Drogie materiały eksploatacyjne nie zawsze oferują najlepszy stosunek jakości do ceny. W ADS najlepszy wybór zależy od intensywności użytkowania pojazdu. Na przykład materiały Lizard doskonale nadają się do lekkiej pracy — dopłata do Premium nie jest konieczna. Przy intensywnym użytkowaniu zalety droższych materiałów stają się bardziej widoczne. Wybieraj je zgodnie z zadaniami pojazdu!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Zużycie materiałów eksploatacyjnych"/>
         <text name="ads_tutorial_consumables_wear_message" text="Czy wiesz, że warunki pracy wpływają na więcej niż komponenty pojazdu? Dotyczą też materiałów eksploatacyjnych, każdy na swój sposób. Na przykład przy dużym obciążeniu i wysokiej temperaturze silnika olej silnikowy szybciej się wypala i traci jakość. Zużyty silnik może dodatkowo zwiększyć zużycie oleju.&#10;&#10;Częściej sprawdzaj stan materiałów eksploatacyjnych w oknie inspekcji przed pracą: patrz na pojazd i przytrzymaj R."/>
         <text name="ads_tutorial_warranty_title" text="Gwarancja"/>
-        <text name="ads_tutorial_warranty_message" text="Czy wiesz, że nowe pojazdy w ADS mają gwarancję na %s miesięcy gry lub %s godzin pracy, w zależności od tego, co nastąpi wcześniej? W tym okresie usterki objęte gwarancją są naprawiane bezpłatnie w warsztacie dealera.&#10;&#10;Znaczne obciążenie przez brak oleju lub smaru albo zatkane filtry może wykluczyć powiązaną awarię z gwarancji i wymagać naprawy zapobiegawczej lub wymiany po zwykłej cenie dealera przy zwrocie leasingu. Wady fabryczne mają pierwszeństwo. Prawidłowy serwis samodzielny jest dozwolony. Pełna naprawa lub wymiana rozpoczyna nowy okres oceny; sam serwis materiałów eksploatacyjnych nie usuwa historii obciążeń."/>
+        <text name="ads_tutorial_warranty_message" text="Pamiętaj, że gwarancja na nowy pojazd kończy się po %s mies. gry lub %s godz. pracy, zależnie od tego, co nastąpi wcześniej. Dealer usuwa objęte nią usterki za darmo. Dozwolony jest prawidłowy serwis we własnym zakresie. Duże obciążenie przez brak oleju lub smaru albo zatkane filtry grozi utratą gwarancji na daną usterkę i kosztami wg stawek dealera przy zwrocie leasingu. Wady fabryczne mają pierwszeństwo. Ocena zaczyna się od nowa dopiero po naprawie lub wymianie części."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Niezawodność i łatwość serwisowania"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Nawiasem mówiąc, w ADS liczy się marka i wiek pojazdu. Wiele modeli premium jest bardziej niezawodnych: ich komponenty wolniej się zużywają i rzadziej ulegają awariom. Serwis i naprawy bywają jednak droższe i trwają dłużej.&#10;&#10;Prostsze maszyny, zwłaszcza starsze modele, są zwykle tańsze i szybsze w serwisowaniu. Pojazdy o wyjątkowo wysokiej łatwości serwisowania można naprawić nawet w terenie warsztatem mobilnym."/>
         <text name="ads_tutorial_hot_weather_title" text="Upalna pogoda"/>
@@ -2295,7 +2347,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Dwa oleje w jednej maszynie"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s ma osobną hydraulikę roboczą z własnym zbiornikiem. Skrzynia biegów pracuje na oleju UTTO, hydraulika na oleju hydraulicznym (HVLP 46). Sprawdzaj i serwisuj je osobno: każdy olej ma własny poziom, jakość i filtr. HVLP wlewaj tylko do hydrauliki, a UTTO tylko do skrzyni biegów.&#10;&#10;Przytrzymaj R, patrząc na pojazd, aby otworzyć przegląd przed pracą."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Przegrzanie oleju hydraulicznego"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Olej hydrauliki roboczej się przegrzewa. Typowe przyczyny: długa praca na zaworze przelewowym (przytrzymywana dźwignia, siłownik w skrajnym położeniu, przeciążone podnoszenie), niski poziom oleju, zabrudzona chłodnica lub upał.&#10;&#10;Ustaw dźwignie w neutralu, nie trzymaj siłowników w skrajnym położeniu i pozwól olejowi ostygnąć: gorący olej rzednie, traci właściwości ochronne i przyspiesza zużycie pompy i uszczelnień.&#10;&#10;Sprawdź poziom i stan oleju. Jeśli mimo czystej chłodnicy i odpowiedniego obciążenia olej znów się przegrzewa, zleć sprawdzenie pompy i zaworów."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Wygląda na to, że olej hydrauliczny się przegrzewa. Ustaw dźwignie w neutralu i ostudź olej. Gorący olej rzednie, przyspieszając zużycie pompy i uszczelnień. Nie trzymaj siłowników w skrajnym położeniu ani nie przeciążaj podnośnika. Przyczyną może być upał, mało oleju lub brudna chłodnica. Sprawdź poziom i stan oleju. Jeśli przegrzewa się mimo czystej chłodnicy i właściwego obciążenia, zleć kontrolę pompy i zaworów."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Zimny olej hydrauliczny"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Pracujesz hydrauliką na zimnym oleju. Osobny zbiornik hydrauliczny nagrzewa się sam i wolniej niż silnik: zimny olej jest gęsty, hydraulika reaguje wolno, a pompa cierpi z powodu kawitacji.&#10;&#10;Pozwól hydraulice się rozgrzać na umiarkowanych obrotach, przez pierwsze minuty pracuj narzędziami płynnie i unikaj ciężkiego podnoszenia, aż olej osiągnie około 30 °C. Olej lepszej klasy dłużej zachowuje płynność na mrozie."/>
         <text name="ads_tutorial_heavy_lift_message" text="Ten osprzęt jest za ciężki dla Twojego %s. Hydraulika pracuje na granicy możliwości: pompa, rozdzielacz i siłowniki zużywają się szybciej.&#10;&#10;Obciążenie zależy od budowy maszyny i jej napełnienia. Jeśli ma własne koła, przejmują one część ciężaru. Pełny zbiornik mocniej obciąża podnośnik.&#10;&#10;Napełniaj zbiornik tylko częściowo albo użyj ciągnika o większym udźwigu."/>
@@ -2314,9 +2366,9 @@
         <text name="ads_tutorial_wheel_slip_title" text="Poślizg kół"/>
         <text name="ads_tutorial_wheel_slip_message" text="Wygląda na to, że koła mocno się ślizgają. Może właśnie utknąłeś i nie masz nastroju na porady, ale zapamiętaj jedno: poślizg kół to jeden z najbardziej destrukcyjnych czynników dla przekładni i znacząco przybliża następną wizytę w warsztacie."/>
         <text name="ads_tutorial_battery_low_title" text="Słaby akumulator"/>
-        <text name="ads_tutorial_battery_low_message" text="Napięcie na rozruszniku może być zbyt niskie, aby uruchomić silnik. Może to być spowodowane długim postojem, zimną pogodą, zużyciem akumulatora lub usterką elektryczną.&#10;&#10;Jeśli silnik nie uruchomi się, odpal maszynę z innego pojazdu przy pomocy przewodów rozruchowych, użyj prostownika rozruchowego albo wymień akumulator.&#10;&#10;Przy dłuższym postoju odłącz klemy w menu kołowym, aby pojazd przestał pobierać prąd z akumulatora. Akumulator nadal będzie się powoli samoczynnie rozładowywał. Podłącz klemy przed uruchomieniem silnika."/>
+        <text name="ads_tutorial_battery_low_message" text="Rozrusznikowi może brakować prądu. Przyczyną może być zimno, długi postój, zużycie akumulatora lub usterka elektryczna. Uruchom maszynę z drugiego pojazdu za pomocą przewodów lub użyj urządzenia rozruchowego. Możesz też wymienić akumulator. Przed długim postojem odłącz klemy w menu kołowym, by pojazd przestał pobierać prąd. Samorozładowanie trwa dalej. Podłącz klemy przed rozruchem."/>
         <text name="ads_tutorial_throttle_control_title" text="Sterowanie gazem"/>
-        <text name="ads_tutorial_throttle_control_message" text="Ogranicz zakres pedału gazu, aby zmniejszyć obciążenie silnika podczas przyspieszania.&#10;&#10;Domyślnie przytrzymaj lewy Alt i obracaj kółkiem myszy na postoju lub podczas jazdy.&#10;&#10;Limit dotyczy pedału gazu i tempomatu. Jest zapisywany osobno dla każdego pojazdu i widoczny obok obciążenia silnika.&#10;&#10;Przy 0% gaz jest zablokowany. Ustaw 100%, aby usunąć ograniczenie.&#10;&#10;Podczas jazdy ręcznej przytrzymaj Ctrl podczas dodawania gazu, aby chwilowo uzyskać pełny gaz."/>
+        <text name="ads_tutorial_throttle_control_message" text="Chcesz odciążyć silnik? Domyślnie przytrzymaj lewy Alt i zakręć kółkiem myszy, by ograniczyć gaz i tempomat, nawet podczas jazdy. Limit zapisuje się dla każdego pojazdu i widać go obok obciążenia silnika. 0% blokuje gaz, 100% znosi limit. Aby chwilowo dać pełny gaz, przytrzymaj Ctrl podczas ręcznego przyspieszania."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Skręcanie z opuszczoną maszyną"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Ostrożnie na uwrociach! Gwałtowny skręt z zagłębionym narzędziem powoduje silne obciążenia boczne ramy, elementów roboczych i łożysk — zwłaszcza podczas głębokiej uprawy i skrętu przeciw bruździe.&#10;&#10;Zawsze podnoś maszynę przed zawracaniem na końcu pola, a podczas pracy koryguj tor płynnie i z umiarkowaną prędkością."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Gwałtowne zagłębianie w biegu"/>
@@ -2340,6 +2392,32 @@
         <text name="ads_grease_gun_name" text="Ręczna smarownica"/>
         <text name="ads_grease_gun_store_name" text="ADS LG-400 Ręczna smarownica"/>
         <text name="ads_grease_gun_function" text="Smarownica dźwigniowa do smarowania przegubów, łożysk i innych podzespołów maszyn."/>
+        <text name="ads_unit_ml_short" text="ml"/>
+        <text name="ads_filltype_chain_oil" text="Olej do łańcuchów"/>
+        <text name="ads_chain_oil_bottle_name" text="Butelka oleju do łańcuchów, 500 ml"/>
+        <text name="ads_chain_oil_box5_name" text="Olej do łańcuchów, opakowanie 5 × 500 ml"/>
+        <text name="ads_chain_oil_box10_name" text="Olej do łańcuchów, opakowanie 10 × 500 ml"/>
+        <text name="ads_chain_oil_box_bottles" text="Butelki"/>
+        <text name="ads_lever_oiler_name" text="Olejarka dźwigniowa"/>
+        <text name="ads_lever_oiler_function" text="Olejarka dźwigniowa ze zbiornikiem o pojemności 300 ml. Sprzedawana pusta."/>
+        <text name="ads_chain_oil_function" text="Dostępny w pojedynczej butelce 500 ml lub w opakowaniach po 5 lub 10 butelek. Butelki wyjmuje się pojedynczo."/>
+        <text name="ads_oiler_action" text="Nasmaruj łańcuch olejem"/>
+        <text name="ads_oiler_refill" text="Napełnij olejarkę"/>
+        <text name="ads_oiler_refilling" text="Napełnianie olejarki"/>
+        <text name="ads_oiler_full" text="Olejarka jest pełna"/>
+        <text name="ads_oiler_empty" text="Olejarka jest pusta. Skieruj ją na butelkę oleju do łańcuchów, aby ją napełnić."/>
+        <text name="ads_oiler_reloaded" text="Olejarka napełniona do %d ml"/>
+        <text name="ads_oiler_ready" text="Ustawianie olejarki"/>
+        <text name="ads_chain_oil_hand_service" text="Weź olejarkę dźwigniową, skieruj ją na pojedynczą butelkę oleju do łańcuchów i napełnij olejarkę. Następnie skieruj ją na punkt obsługi i przytrzymaj przycisk smarowania."/>
+        <text name="ads_chain_oil_service" text="Uzupełnia olej na łańcuchu. Regularne oliwienie ogranicza zużycie łańcucha i napędzanych przez niego części."/>
+        <text name="ads_chain_oil_level" text="Pokazuje ilość oleju na łańcuchu według ostatniej potwierdzonej kontroli lub obsługi."/>
+        <text name="ads_chain_oil_state_lubricated" text="Na łańcuchu jest dość oleju."/>
+        <text name="ads_chain_oil_state_lubricant_low" text="Ilość oleju spada. Wkrótce trzeba naoliwić łańcuch."/>
+        <text name="ads_chain_oil_state_lubrication_required" text="Naoliw łańcuch przed dalszą pracą. Niedobór oleju przyspiesza zużycie."/>
+        <text name="ads_chain_oil_state_unknown" text="Sprawdź łańcuch, aby ocenić ilość oleju."/>
+        <text name="ads_oiler_cancelled" text="Anulowano napełnianie olejarki"/>
+        <text name="ads_ws_stock_shortage_ungraded" text="%s — Potrzeba: %s · Dostępne: %s · Brakuje: %s"/>
+        <text name="ads_ws_tip_block_chain_oil" text="Na tym łańcuchu jest jeszcze dość oleju. Naoliw go ponownie, gdy ilość oleju spadnie."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Kartusz smaru 400 g"/>
         <text name="ads_grease_cartridge_function" text="Wkłady do smarownicy. Smar uniwersalny nadaje się do wszystkich punktów smarowania, wysokociśnieniowy do mocno obciążonych przegubów, a łożyskowy do szybko obracających się podzespołów."/>
@@ -2631,6 +2709,7 @@
         <text name="ads_disposal_add_all" text="Dodaj wszystko"/>
         <text name="ads_disposal_confirm" text="Potwierdź przekazanie"/>
         <text name="ads_disposal_clear" text="Wyczyść koszyk"/>
+        <text name="ads_disposal_take_pallet" text="Oddajesz całą paletę"/>
         <text name="ads_disposal_quote_changed" text="Przedmioty lub ceny uległy zmianie. Sprawdź koszyk; jeśli przedmiot jest niedostępny, otwórz to okno ponownie."/>
         <text name="ads_used_fluids_deliver_question" text="Wybierz części i płyny do przekazania dealerowi."/>
         <text name="ads_disposal_pickup_loss" text="Strata przy odbiorze"/>
@@ -2792,6 +2871,16 @@
         <text name="ads_thermometer_mount" text="Zawieś termometr na ścianie"/>
         <text name="ads_thermometer_aim" text="Wyceluj w pobliską ścianę"/>
         <text name="ads_thermometer_cancel" text="Anuluj montaż"/>
+        <text name="ads_em100_name" text="ADS EM-100 Licznik energii elektrycznej"/>
+        <text name="ads_em100_function" text="Zamontuj licznik na ścianie, aby sprawdzić zużycie prądu z sieci w całym gospodarstwie. MENU przełącza strony. RESET wraca do strony głównej bez kasowania odczytów."/>
+        <text name="ads_em100_mount" text="Zamontuj licznik na ścianie"/>
+        <text name="ads_em100_aim" text="Wyceluj w pobliską ścianę"/>
+        <text name="ads_em100_cancel" text="Anuluj montaż"/>
+        <text name="ads_em100_open" text="Otwórz drzwiczki licznika"/>
+        <text name="ads_em100_close" text="Zamknij drzwiczki licznika"/>
+        <text name="ads_em100_menu" text="Następna strona"/>
+        <text name="ads_em100_reset" text="Wróć do strony głównej"/>
+        <text name="ads_em100_purpose" text="Pokazuje miesięczne i łączne zużycie energii w gospodarstwie, zużycie za dnia i w nocy, aktualny pobór mocy i koszt."/>
         <text name="ads_installation_box_permission" text="Do montażu potrzebujesz uprawnień do budowania."/>
         <text name="ads_installation_box_blocked" text="Montaż nie powiódł się. Sprawdź miejsce montażu i dostęp do pudełka."/>
         <text name="ads_thermometer_reset" text="Zresetuj minimum i maksimum"/>
@@ -3173,6 +3262,8 @@
         <text name="ads_ws_error_ownNeedsStaffAndEquipment" text="Potrzeba: %s (poziom %d) oraz %s."/>
         <text name="ads_ws_error_ownPlanEmpty" text="Plan ulepszeń jest pusty."/>
         <text name="ads_ws_error_ownPlanInvalid" text="To ulepszenie jest niedostępne."/>
+        <text name="ads_ws_error_ownPlanChanged" text="Plan warsztatu się zmienił. Przed ponownym potwierdzeniem sprawdź poziomy pracowników i koszty."/>
+        <text name="ads_ws_error_ownPlanDependency" text="Najpierw anuluj zależną pozycję planu."/>
         <text name="ads_ws_error_ownPlanAlreadyHired" text="Ten zawód jest już zatrudniony lub w trakcie zatrudniania."/>
         <text name="ads_ws_error_ownPlanNotHired" text="Nikt z tego zawodu nie jest zatrudniony."/>
         <text name="ads_ws_error_ownPlanMaxLevel" text="Pracownik ma już najwyższy poziom."/>
@@ -3758,9 +3849,11 @@
         <text name="ads_pointEditor_restoreConfirm" text="Przywrócić domyślne położenia punktów serwisowych we wszystkich pojazdach o tej konfiguracji? Niezapisane zmiany w edytorze również zostaną odrzucone."/>
         <text name="ads_pointEditor_defaultsRestored" text="Przywrócono domyślne położenia punktów serwisowych."/>
         <text name="ads_pointEditor_savePending" text="Oczekiwanie na serwer…"/>
+        <text name="ads_pointEditor_saveTimeout" text="Serwer nie odpowiada. Zmiany niepotwierdzone."/>
         <text name="ads_pointEditor_saveUnavailable" text="Serwer nie mógł zmienić konfiguracji tego pojazdu."/>
         <text name="ads_pointEditor_saveRejected" text="Serwer odrzucił punkt lub jego współrzędne."/>
         <text name="ads_pointEditor_saveStale" text="Te położenia uległy zmianie. Przed zapisaniem otwórz ponownie edytor."/>
+        <text name="ads_pointEditor_missingAnchor" text="Brak części. Nie zastosowano pozycji."/>
         <text name="ads_fasteners_point_implement" text="Połączenia śrubowe"/>
         <text name="ads_service_point_tighten_fasteners" text="Dokręcić śruby"/>
         <text name="ads_fasteners_already_tight" text="Połączenia śrubowe są już dokręcone"/>
@@ -3803,13 +3896,13 @@
         <text name="ads_tutorial_drums_and_canisters_title" text="Beczki i kanistry"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Kupowanie płynów w beczkach jest wygodne przy dużej flocie. Załóż na beczkę ręczną pompę LP-200 i napełniaj z niej kanistry. Do napoczętego kanistra dolejesz tylko ten sam płyn tej samej jakości.&#10;&#10;Pełną beczkę przewoź wózkiem DT-200. Prawie pustą, do 60 kg, możesz wziąć w ręce.&#10;&#10;Nie wyrzucaj pustych pojemników: do kanistrów i beczek wlejesz dowolny świeży płyn serwisowy albo zużyte płyny."/>
         <text name="ads_tutorial_tool_storage_title" text="Gdzie trzymać narzędzia"/>
-        <text name="ads_tutorial_tool_storage_message" text="Narzędzi i materiałów nie trzeba nosić w rękach. Każda maszyna samojezdna ma skrzynkę na 4–8 miejsc: podejdź do jej znacznika z przedmiotem w rękach, aby go schować. Wyjmiesz go z pustymi rękami przez menu kołowe pojazdu.&#10;&#10;Walizkę FS-620 wygodnie zabrać w pole.&#10;&#10;Do warsztatu nadaje się wózek serwisowy SC-341: 8 miejsc na narzędzia w szufladzie i 8 na materiały, także duże kartony z częściami. Pusty wózek można przenosić, załadowany tylko pchać. Najpierw zamknij szufladę."/>
+        <text name="ads_tutorial_tool_storage_message" text="Wiesz, że maszyny samojezdne mają skrzynki na 4–8 przedmiotów? Przynieś przedmiot do znacznika skrzynki. Wyjmij go z pustymi rękami przez menu kołowe. Zabierz walizkę FS-620 w pole. Wózek SC-341 mieści 8 narzędzi i 8 materiałów, w tym duże kartony z częściami. Przed ruszeniem zamknij szufladę. Pusty wózek przenoś, załadowany pchaj."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Mobilny warsztat"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="IVECO Daily, mobilna stacja SU-400 i zdejmowana zabudowa WB-600 do pickupów zastępują warsztat w polu. Zatrzymaj się obok maszyny, a w promieniu 20 m będzie można ją naprawiać i serwisować. Do demontażu ciężkich podzespołów rozłóż żuraw.&#10;&#10;Na pokładzie są olej napędowy, oleje i płyn chłodniczy z pistoletami, sprężone powietrze, przewody rozruchowe, gniazdko oraz miejsce na narzędzia i części.&#10;&#10;Zapasy płynów uzupełnisz w menu stacji u dealera lub we własnym warsztacie, a także z beczek. Olej napędowy tankuje się na zwykłej stacji paliw. Zbiorniki na zużyte płyny opróżni dealer."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Potrzebujesz serwisu lub naprawy w polu? Zaparkuj IVECO Daily, SU-400 lub WB-600 maks. 20 m od maszyny. Do ciężkich części rozłóż żuraw. Na pokładzie masz płyny, sprężone powietrze, przewody rozruchowe, gniazdko i schowek. Oleje i płyn chłodniczy uzupełnij z beczek lub przez menu stacji u dealera albo we własnym warsztacie. Olej napędowy tankuj na stacji paliw. Zbiorniki odpadów opróżnia dealer."/>
         <text name="ads_tutorial_seeder_components_title" text="Podzespoły siewnika"/>
-        <text name="ads_tutorial_seeder_components_message" text="W siewniku zużywają się redlice, sekcje wysiewające, aparat wysiewający, jego napęd, wentylator i podawanie nasion. Zestaw podzespołów zależy od modelu.&#10;&#10;Zużycie i awarie zwiększają zużycie nasion i zostawiają nieobsiane pasy, a poważna awaria zatrzymuje siew. Trzymaj się prędkości roboczej, omijaj kamienie i smaruj na czas punkty obsługi, także łańcuch napędowy, jeśli jest."/>
+        <text name="ads_tutorial_seeder_components_message" text="W siewniku zużywają się redlice, sekcje wysiewające, aparat wysiewający, jego napęd, wentylator i podawanie nasion. Zestaw podzespołów zależy od modelu.&#10;&#10;Zużycie i awarie zwiększają zużycie nasion i zostawiają nieobsiane pasy, a poważna awaria zatrzymuje siew. Jeśli redlice lub sekcje wysiewające całkowicie się zepsują, pracownik również przerwie pracę. Trzymaj się prędkości roboczej, omijaj kamienie i smaruj na czas punkty obsługi, a jeśli siewnik ma łańcuch napędowy, naoliw go olejarką dźwigniową."/>
         <text name="ads_tutorial_header_components_title" text="Podzespoły hedera"/>
-        <text name="ads_tutorial_header_components_message" text="W hederze zużywają się napęd, zespół tnący i układ podający. Najpierw spada prędkość robocza, potem pojawiają się nieskoszone pasy, a całkowita awaria przerywa zbiór.&#10;&#10;Nie przekraczaj prędkości roboczej, smaruj heder i dokręcaj śruby. Wilgotny plon zwiększa obciążenie. Niektóre modele mają własną przekładnię lub zbiornik hydrauliczny: sprawdzaj w nich poziom i stan oleju."/>
+        <text name="ads_tutorial_header_components_message" text="W hederze zużywają się napęd, zespół tnący i układ podający. Najpierw spada prędkość robocza, potem pojawiają się nieskoszone pasy, a całkowita awaria przerywa zbiór.&#10;&#10;Nie przekraczaj prędkości roboczej, smaruj punkty obsługi i dokręcaj śruby. Do łańcuchów używaj olejarki dźwigniowej. Wilgotny plon zwiększa obciążenie. Niektóre modele mają własną przekładnię lub zbiornik hydrauliczny: sprawdzaj w nich poziom i stan oleju."/>
         <text name="ads_tutorial_low_fuel_diesel_can" text="Jeśli stacja paliw jest daleko, pomoże kanister FC20 o pojemności 20 l. Weź go w ręce i wlej olej napędowy prosto do zbiornika. Zatankujesz nim też agregat diesla.&#10;&#10;Nie wyrzucaj pustego kanistra: postaw go przy dystrybutorze na stacji i napełnij ponownie."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Zakończ lub anuluj zlecenie warsztatowe przed podłączeniem lub odłączeniem ładowacza czołowego."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Zakończ lub anuluj bieżący serwis przed sprzedażą lub zwrotem tego pojazdu."/>
@@ -4335,7 +4428,7 @@
         <text name="ads_test_lab_tool_deposits" text="Osady w silniku"/>
         <text name="ads_test_lab_tool_joints" text="Smar przegubów maszyny"/>
         <text name="ads_test_lab_tool_bearings" text="Smar łożysk maszyny"/>
-        <text name="ads_test_lab_tool_chain" text="Smar łańcucha maszyny"/>
+        <text name="ads_test_lab_tool_chain" text="Olej łańcucha maszyny"/>
         <text name="ads_test_lab_tool_fasteners" text="Mocowania maszyny"/>
         <text name="ads_test_lab_tool_level" text="Poziom"/>
         <text name="ads_test_lab_tool_clogging" text="Zatkanie"/>
@@ -4531,8 +4624,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Elementy robocze hedera"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Przeguby hedera"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Łańcuchy hedera"/>
-        <text name="ads_inspection_tip_headerDriveChain_info" text="Łańcuch napędowy hedera zużywa smar zawsze, gdy pracuje, nawet bez dopływu materiału. Deszcz zwiększa zużycie smaru.&#10;Stosuj [g=PREMIUM]smar łożyskowy[/g]."/>
-        <text name="ads_inspection_tip_headerFeedChain_info" text="Łańcuch podający hedera zużywa mniej smaru podczas pracy na pusto i więcej wraz ze wzrostem przepływu materiału. Deszcz zwiększa zużycie smaru.&#10;Stosuj [g=PREMIUM]smar łożyskowy[/g]."/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="Łańcuch napędowy hedera zużywa olej podczas pracy, nawet bez dopływu materiału. Deszcz zwiększa zużycie oleju."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="Łańcuch podający hedera zużywa mniej oleju podczas pracy na pusto i więcej wraz ze wzrostem przepływu materiału. Deszcz zwiększa zużycie oleju."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Olej hydrauliczny hedera (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Uzupełnij olej UTTO w zbiorniku hydraulicznym %s"/>
         <text name="ads_canister_gear_oil" text="Kanister oleju przekładniowego (10 L)"/>
@@ -4571,8 +4664,8 @@
         <text name="ads_hint_lubricate_header_work" text="Nasmaruj elementy robocze hedera"/>
         <text name="ads_grease_activity_header_work" text="Smarowanie elementów roboczych hedera"/>
         <text name="ads_lubrication_point_header_chains" text="Łańcuchy hedera"/>
-        <text name="ads_hint_lubricate_header_chains" text="Nasmaruj łańcuchy hedera"/>
-        <text name="ads_grease_activity_header_chains" text="Smarowanie łańcuchów hedera"/>
+        <text name="ads_hint_lubricate_header_chains" text="Naoliw łańcuchy hedera"/>
+        <text name="ads_grease_activity_header_chains" text="Oliwienie łańcuchów hedera"/>
         <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard – ekonomiczny olej, który szybciej traci właściwości.&#10;Original – standardowy olej do zwykłych prac żniwnych.&#10;Premium – dłużej zachowuje właściwości przy ciągłej pracy."/>
         <text name="ads_lab_description_header_work_failure" text="Powoduje nieskoszone pasy lub pominięte odcinki podczas podbierania. Piły i podbieracze pomijają odcinki co jakiś czas aż do zablokowania."/>
         <text name="ads_lab_description_header_stop" text="Zatrzymuje cięcie i podbieranie, ale nadal można jechać i rozładowywać."/>

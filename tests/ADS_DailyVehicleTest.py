@@ -2,6 +2,7 @@
 import math
 from pathlib import Path
 import xml.etree.ElementTree as ET
+from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
 desc = ET.parse(root / "modDesc.xml")
@@ -79,6 +80,91 @@ for bank, marker in enumerate(("dailyLockerMarkerA", "dailyLockerMarkerB")):
     reach = mapped_node(("skidLockerInteractionLeft", "skidLockerInteractionRight")[bank])
     assert tuple(map(float, reach.get("translation").split())) == (mx, 1.77, mz)
 
+# The deck moves with the tray. Its accent and mat are shared with the shelves,
+# while the telescopic rails have their own animation and no coloured inserts.
+deck = tray.find("Shape[@name='cargoDeck']")
+slides = mapped_node("cargoSlides")
+liner = scene.find(".//Shape[@name='cargoLiner']")
+assert deck is not None and slides not in tray and liner not in tray
+assert all(mesh.get("nonRenderable") != "true" for mesh in (deck, slides, rack, liner))
+alloy, panel, mat_id, accent = deck.get("materialIds").split(",")
+assert slides.get("materialIds").split(",") == [alloy, panel]
+assert liner.get("materialIds").split(",") == [panel, alloy]
+assert rack.get("materialIds").split(",") == [panel, alloy, mat_id, accent]
+paint = vehicle.find("designColor2Configurations/material[@materialSlotName='daily17_stripePaint']")
+assert model.find(f"Materials/Material[@name='{paint.get('materialSlotName')}']").get("materialId") == accent
+for channel in ("Texture", "Normalmap"):
+    maps = {model.find(f"Materials/Material[@materialId='{mid}']/{channel}").get("fileId")
+            for mid in (panel, alloy, mat_id)}
+    assert len(maps) == 1
+    texture = model.find(f"Files/File[@fileId='{maps.pop()}']").get("filename")
+    with Image.open(root / "objects/ivecoDaily" / texture) as atlas:
+        assert atlas.format == "DDS" and atlas.size == (1024, 1024)
+
+# The stowed tool and its leads hide together. The holder and all outlets
+# must remain independent so the deployed tool can still draw its cables.
+def check_parked_tool(kind, slot, *outlets):
+    holder, = [h for h in vehicle.findall("handToolHolders/handToolHolder")
+               if h.find(f"holder[@type='{kind}']") is not None]
+    tool = ET.parse(root / holder.findtext("spawnedHandToolFilename"))
+    assert tool.find("storable/holderType").get("type") == kind
+    assert (root / tool.findtext("base/filename")).is_file()
+    parked = mapped_node(f"dailyParked{slot}")
+    socket = mapped_node(holder.find("holder").get("node"))
+    assert socket.get("name") == f"dailyHolder{slot}"
+    nodes = {socket, *(mapped_node(name) for name in outlets)}
+    assert len(nodes) == 1 + len(outlets) and nodes.isdisjoint(parked.iter())
+    mesh = parked.find(f"Shape[@name='dailyParked{slot}Mesh']")
+    return set(mesh.get("materialIds").split(","))
+
+
+def check_equipment_atlas(parts, prefix):
+    for channel, suffix in (("Texture", "diffuse"), ("Normalmap", "normal")):
+        maps = {model.find(f"Materials/Material[@materialId='{mid}']/{channel}").get("fileId")
+                for mid in parts}
+        assert len(maps) == 1
+        texture = model.find(f"Files/File[@fileId='{maps.pop()}']").get("filename")
+        assert texture == f"textures/{prefix}_{suffix}.dds"
+        path = root / "objects/ivecoDaily" / texture
+        with Image.open(path) as atlas:
+            assert atlas.format == "DDS" and atlas.size == (1024, 1024)
+        assert int.from_bytes(path.read_bytes()[28:32], "little") >= 9
+
+
+def equipment_material(name):
+    return model.find(f"Materials/Material[@name='{name}']").get("materialId")
+
+
+equipment, fittings = [set(scene.find(f".//Shape[@name='{name}']").get("materialIds").split(","))
+                       for name in ("WorkshopEquipment", "WorkshopEquipment_2")]
+air_parts = check_parked_tool("ADSAIRGUN", 6, "skidHoseAirGun")
+pressure = equipment_material("daily32_pressure")
+assert pressure in equipment and air_parts & equipment & fittings
+check_equipment_atlas(air_parts | {pressure}, "pressure32")
+
+charge_parts = check_parked_tool("ADSCHARGERCABLES", 7, "skidCablesStart", "skidCablesStartNegative")
+assert charge_parts == {equipment_material("dailyCharge" + name)
+                        for name in ("Housing", "Cable", "Steel", "Copper")}
+lens, panel = (equipment_material("dailyCharge" + name) for name in ("Lens", "Panel"))
+assert lens in equipment and panel in fittings and not charge_parts & air_parts
+check_equipment_atlas(charge_parts | {lens, panel}, "chargeKit")
+# Positive and negative leads leave the two corresponding front sockets.
+for anchor, z in (("skidCablesStart", -2.089), ("skidCablesStartNegative", -1.821)):
+    outlet = mapped_node(anchor)
+    assert tuple(map(float, outlet.get("translation").split())) == (-0.953, 1.935, z)
+    assert tuple(map(float, outlet.get("rotation").split())) == (0, -90, 0)
+
+# The Daily mounts the shared wall outlet sideways. Its cable must leave
+# towards the open shutter, clear of the red clamp and the drawer stack.
+power_outlet = mapped_node("dailyPowerOutlet")
+assert power_outlet not in mapped_node("dailyParked7").iter()
+assert tuple(map(float, power_outlet.get("rotation", "0 0 0").split())) == (0, 0, -90)
+assert tuple(map(float, power_outlet.get("translation").split())) == (-0.932, 1.52, -2.3687)
+shared_outlet = ET.parse(root / "objects/powerOutlets/wallOutletPlaceable.i3d")
+plug_mount = shared_outlet.find(".//TransformGroup[@name='plugMount']")
+assert power_outlet[0].get("translation") == plug_mount.get("translation")
+assert power_outlet[1] == mapped_node("endPlug")
+
 plates = {p.get("position"): mapped_node(p.get("node")) for p in vehicle.findall("licensePlates/licensePlate")}
 assert set(plates) == {"FRONT", "BACK"}
 seat = vehicle.find("enterable/passengerSeats/passengerSeat")
@@ -91,7 +177,6 @@ assert joint.get("jointType") == "trailerCar"
 socket = vehicle.find("connectionHoses/target[@type='electric']")
 assert socket.get("attacherJointIndices") == "1"
 assert mapped_node(socket.get("node")) != mapped_node(joint.get("node"))
-assert mapped_node("dailyPowerOutlet")[1] == mapped_node("endPlug")
 steering = {wheel.get("repr") for wheel in vehicle.findall(".//wheel/physics") if wheel.get("rotSpeed") == "1"}
 assert set(vehicle.find("ai/agent").get("frontWheelNodes").split()) == steering and len(steering) == 2
 bounds = vehicle.find("foliageBending/bendingNode")
@@ -128,8 +213,79 @@ for side in ("Left", "Right"):
     assert float(sweep[0].get("time")) == 0 and float(sweep[-1].get("time")) == 1
     assert sweep[0].get("rotation") != sweep[-1].get("rotation")
 glass = mapped_node("CabExterior_glass")
+window_id = glass.get("materialIds").split(",")[0]
 for i in range(1, 7):
-    assert mapped_node(f"wipeGlass{i}").get("materialIds") == glass.get("materialIds").split(",")[0]
+    assert mapped_node(f"wipeGlass{i}").get("materialIds") == window_id
+
+# Door panes share the wipe zones' material. The atlas reserves a clear strip
+# for their UVs so the windscreen's ceramic border cannot cover the side view.
+window = model.find(f"Materials/Material[@materialId='{window_id}']")
+assert window.get("alphaBlending") == "true" and window.get("customShaderVariation") == "vmaskUV2"
+window_texture = window.find("Texture").get("fileId")
+window_path = model.find(f"Files/File[@fileId='{window_texture}']").get("filename")
+with Image.open(root / "objects/ivecoDaily" / window_path) as panes:
+    alpha = panes.getchannel("A")
+    w, h = alpha.size
+    clear = alpha.crop((w // 5, h // 4, 4 * w // 5, 3 * h // 4)).getextrema()
+    assert clear[0] == clear[1] and 0 < clear[0] < 32
+    assert alpha.crop((0, 0, w * 36 // 1000, h)).getextrema() == clear
+    assert alpha.getpixel((w // 2, h // 16)) > 224
+
+# Decals must use the same second UV mask as the underlying painted panels.
+# Switching the livery, guards or crane must not drop weathering from those parts.
+assert vehicle.find("washable") is not None and vehicle.find("wearable") is not None
+weather_map = model.find("Files/File[@filename='textures/daily_vmask.dds']")
+exposure_map = model.find("Files/File[@filename='textures/dailyExposure.dds']")
+weather_shader = model.find("Files/File[@filename='textures/dailyWeatherShader.xml']")
+shader = ET.parse(root / "objects/ivecoDaily" / weather_shader.get("filename"))
+assert shader.find("Parameters/Parameter[@name='scratches_dirt_snow_wetness']").get("type") == "float4"
+assert shader.find("Variations/Variation[@name='vmaskUV2']") is not None
+assert shader.find("Textures/Texture[@name='dailyExposure']").get("defaultColorProfile") == "linearRGB"
+assert shader.find("UvUsages/UvUsage[@textureName='dailyExposure']").get("uvType") == "uv1"
+
+for material in model.findall("Materials/Material"):
+    slot = material.get("name")
+    uses_weather = material.get("customShaderId") == weather_shader.get("fileId")
+    assert uses_weather == (material.get("customShaderVariation") == "vmaskUV2"), slot
+    exposure = material.find("Custommap[@name='dailyExposure']")
+    if uses_weather:
+        assert exposure is not None and exposure.get("fileId") == exposure_map.get("fileId"), slot
+        assert material.find("Glossmap").get("fileId") == weather_map.get("fileId"), slot
+        # The tyre detail must rotate with the tread without turning the body white underneath.
+        packed = material.find("CustomParameter[@name='packedSnow']")
+        if slot in ("daily17_tyreCrown", "daily17_tyreEdge", "daily17_sidewall", "daily17_rimPaint"):
+            assert packed is not None and 0 < float(packed.get("value")) <= 1, slot
+        else:
+            assert packed is None, slot
+    else:
+        assert exposure is None, slot
+
+for slot in ("daily17_cabPaint", "daily17_boxPaint", "daily17_rimPaint", "daily17_tyreCrown",
+             "dailySideShutters", "dailyRearShutter", "dailyRearSill", "daily17_horizon",
+             "dailyLiveryAccent", "dailyLiveryInk", "dailyLiverySafety", "dailyLiveryPanel",
+             "dailyGuardPaint", "daily17_cranePaint", "daily17_windows"):
+    material = model.find(f"Materials/Material[@name='{slot}']")
+    assert material.get("customShaderVariation") == "vmaskUV2", slot
+
+with Image.open(root / "objects/ivecoDaily" / weather_map.get("filename")) as atlas:
+    # Cab trim samples the neutral corner at UV (0.999, 0.999). Keep its gutter
+    # free of scratch and dirt values, including after block compression.
+    w, h = atlas.size
+    corner = atlas.crop((w - 12, 0, w, 12)).getextrema()
+    assert corner[0][1] <= 3 and corner[2][1] <= 3
+    scratch, occlusion, dirt = atlas.getextrema()[:3]
+    assert scratch[1] > 140 and dirt[1] > 200 and occlusion[0] >= 240
+
+# Both exposure channels need a dry gutter for the interior's constant UV.
+exposure_path = root / "objects/ivecoDaily" / exposure_map.get("filename")
+with exposure_path.open("rb") as stream:
+    header = stream.read(148)
+    assert header[84:88] == b"DX10" and int.from_bytes(header[128:132], "little") == 83  # BC5_UNORM
+    assert int.from_bytes(header[28:32], "little") == 10
+with Image.open(exposure_path) as atlas:
+    assert atlas.size == (2048, 2048)
+    assert atlas.crop((atlas.width - 6, 0, atlas.width, 6)).getextrema()[:2] == ((0, 0), (0, 0))
+    assert all(lo == 0 and hi > 240 for lo, hi in atlas.getextrema()[:2])
 
 holders = vehicle.findall("handToolHolders/handToolHolder/holder")
 assert len(holders) == 9
@@ -149,9 +305,47 @@ fog_material = mapped_node("fogOptics").get("materialIds")
 assert model.find(f"Materials/Material[@materialId='{fog_material}']/CustomParameter[@name='lightControl']").get("value") == "0"
 high_state = next(s for s in lights.findall("states/state") if "3" in s.get("lightTypes").split())
 assert "0" in high_state.get("lightTypes").split()
+beam_materials = set()
 for key, kind in (("lowBeamOptics", "0"), ("highBeamOptics", "3")):
     optic = lights.find(f"defaultLights/defaultLight[@node='{key}']")
     assert optic.get("lightTypes") == kind and not optic.get("excludedLightTypes")
+    # glowShader multiplies emission by the texture alpha. A flat white fallback
+    # lights up the whole reflector and loses the prismatic falloff.
+    mid = mapped_node(key).get("materialIds")
+    beam_materials.add(mid)
+    material = model.find(f"Materials/Material[@materialId='{mid}']")
+    assert material.get("customShaderVariation") == "staticLight"
+    assert material.find("CustomParameter[@name='lightControl']").get("value") == "0"
+    file_id = material.find("Texture").get("fileId")
+    filename = model.find(f"Files/File[@fileId='{file_id}']").get("filename")
+    with Image.open(root / "objects/ivecoDaily" / filename) as prisms:
+        mask = prisms.getchannel("A")
+        dim, bright = mask.getextrema()
+        assert dim < 32 and bright > 224, key
+        # The alpha cutout must leave a continuous core on both axes.
+        width, height = mask.size
+        core = mask.crop((width // 4, height // 4, width * 3 // 4, height * 3 // 4))
+        assert core.getextrema()[0] > 128, key
+assert len(beam_materials) == 2
+for shape in scene.iter("Shape"):
+    if shape.get("name") not in ("lowBeamOptics", "highBeamOptics"):
+        assert beam_materials.isdisjoint(shape.get("materialIds", "").split(",")), shape.get("name")
+# Two passive surfaces shared the bumper indicators' optical path. Only their
+# palette cells may be cut out, on the cab alone, leaving the active lamps intact.
+for part, slot, cell in (("CabExterior", 1, (11, 6)), ("CabExterior_2", 2, (10, 7))):
+    panel = scene.find(f".//Shape[@name='{part}']")
+    mid = panel.get("materialIds").split(",")[slot]
+    material = model.find(f"Materials/Material[@materialId='{mid}']")
+    assert material.get("customShaderVariation") == "vmaskUV2"
+    assert all(mid not in n.get("materialIds", "").split(",") for n in scene.iter("Shape") if n is not panel)
+    texture = material.find("Texture").get("fileId")
+    filename = model.find(f"Files/File[@fileId='{texture}']").get("filename")
+    with Image.open(root / "objects/ivecoDaily" / filename) as palette:
+        scale = palette.width // 16
+        transparent = {(x, y) for x in range(16) for y in range(16)
+                       if palette.getpixel((x * scale + scale // 2, y * scale + scale // 2))[3] < 128}
+        assert cell in transparent and transparent <= {(11, 6), (10, 7)}, part
+
 for profile, quality in (("low", "Basic"), ("high", "Full")):
     for side in ("Left", "Right"):
         fog_key = f"fog{side}{quality}"
@@ -175,6 +369,44 @@ for key in reverse | {"rearBrakes"}:
     assert mat.find("CustomParameter[@name='lightControl']").get("value") == "0"
     rgb = list(map(float, mat.find("CustomParameter[@name='emitColor']").get("value").split()))[:3]
     assert min(rgb) > 0.8 if key in reverse else rgb[0] > 0.8 and max(rgb[1:]) < 0.1
+# The indicator and reverse lamp instance the same geometry. UV2 selects the amber
+# light mask, while the reverse lamp and red lamps use the diffuse map's alpha.
+for side in ("Left", "Right"):
+    turn = mapped_node("signal" + side)
+    backup = mapped_node("reverse" + side)
+    for prefix in ("frontSignal", "mirrorSignal"):
+        lamp = prefix + side
+        assert lights.find(f".//turnLight{side}[@node='{lamp}']").get("uvSlotIndex") == "2"
+        mid = mapped_node(lamp).get("materialIds")
+        assert model.find(f"Materials/Material[@materialId='{mid}']/Custommap[@name='lightsIntensity']") is not None
+    assert turn.get("shapeId") == backup.get("shapeId")
+    assert turn.get("materialIds") != backup.get("materialIds")
+    assert lights.find(f".//turnLight{side}[@node='signal{side}']").get("uvSlotIndex") == "2"
+    turn_mat = model.find(f"Materials/Material[@materialId='{turn.get('materialIds')}']")
+    assert turn_mat.find("Custommap[@name='lightsIntensity']") is not None
+assert set(lights.find("defaultLights/defaultLight[@node='markers']").get("lightTypes").split()) == {"0", "1", "3"}
+for lamp in ("rearBrakes", "runningRear", "reverseLeft", "reverseRight", "tagLights", "markers"):
+    mid = mapped_node(lamp).get("materialIds")
+    mat = model.find(f"Materials/Material[@materialId='{mid}']")
+    assert mat.get("customShaderVariation") == "staticLight"
+    assert mat.find("CustomParameter[@name='lightControl']").get("value") == "0"
+    assert mat.find("CustomParameter[@name='baseColor']").get("value").split()[3] == "0"
+    file_id = mat.find("Texture").get("fileId")
+    filename = model.find(f"Files/File[@fileId='{file_id}']").get("filename")
+    if lamp in ("markers", "rearBrakes"):
+        # A hard cutout loses the marker rim and clips the red LEDs to dots.
+        assert mat.get("alphaBlending") == "true"
+    with Image.open(root / "objects/ivecoDaily" / filename) as lens:
+        mask = lens.getchannel("A")
+        lo, hi = mask.getextrema()
+        assert lo < 64 and hi > 220
+        if lamp == "rearBrakes":
+            # The red LED occupies the first row of the third atlas column.
+            cell = lens.height // 4
+            row = mask.crop((2 * cell, 0, 3 * cell, cell))
+            assert row.getpixel((cell // 2, cell // 2)) > 220
+            assert row.getpixel((cell // 8, cell // 2)) < 32
+
 for profile in ("low", "high"):
     spot = mapped_node(lights.find(f"realLights/{profile}/reverseLight").get("node"))
     assert spot.tag == "Light" and float(spot.get("translation").split()[2]) < -5
@@ -358,6 +590,20 @@ for index, option in enumerate(liveries, 1):
             assert mapped_node(name) in mapped_node(slats)
             assert states[name] == states[f"liveryCab{variant}"] == (index == variant)
 
+# All styles must use the same shutter geometry and keep their grab points on the moving handles.
+rear_grip = mapped_node("ShutterFluidsHandle").find("Shape").get("materialIds")
+horizon_id = model.find("Materials/Material[@name='daily17_horizon']").get("materialId")
+for section in ("Air", "Charge", "Tools", "Weld"):
+    handle = mapped_node(f"Shutter{section}Handle")
+    assert mapped_node(f"Shutter{section}Point") in handle
+    assert handle.find("Shape").get("materialIds") == rear_grip
+    original = mapped_node(f"Shutter{section}SlatsMesh")
+    plain = mapped_node("plain" + section)
+    assert original.get("shapeId") == plain.get("shapeId")
+    paint_id, print_id = original.get("materialIds").split(",")
+    assert paint_id != print_id and print_id == horizon_id
+    assert plain.get("materialIds").split(",") == [paint_id, paint_id]
+
 for slot in ("dailyLiveryAccent", "dailySafetyTrim"):
     assert vehicle.find(f"designColor2Configurations/material[@materialSlotName='{slot}']") is not None
     assert model.find(f"Materials/Material[@name='{slot}']") is not None
@@ -472,6 +718,7 @@ for group, prefix, sides in [("guardSpots", "guardSpot", ("Left", "Right")), ("g
 
 # Roof lighting stays independent of the front guard and uses high beam only.
 roof = {n.get("name"): n for n in mapped_node("roofLighting")}
+roof_beam_materials = set()
 roof_options = vehicle.findall("design3Configurations/design3Configuration")
 assert [o.get("saveId") for o in roof_options] == ["none", "slim", "twin", "heavyDuty", "expedition"]
 assert roof_options[0].get("isDefault") == "true" and roof_options[0].get("price") == "0"
@@ -485,6 +732,7 @@ for key, group in roof.items():
     for optic in optics:
         name = optic.get("name")
         assert mapped_node(name) is optic
+        roof_beam_materials.add(optic.get("materialIds"))
         assert lights.find(f"defaultLights/defaultLight[@node='{name}']").get("lightTypes") == "3"
     for profile, suffix in [("low", "Basic"), ("high", "Full")]:
         name = key + "Road" + suffix
@@ -492,10 +740,48 @@ for key, group in roof.items():
         assert lights.find(f"realLights/{profile}/light[@node='{name}']").get("lightTypes") == "3"
 assert slots[mapped_node("roofHeavyDutyAccent").get("materialIds")] == accent
 
+# The driving lamps and the amber flashers use different FS25 emission paths.
+# Keep the roof optics independent from the white lamps on the front guard.
+for mid in roof_beam_materials:
+    material = model.find(f"Materials/Material[@materialId='{mid}']")
+    assert material.get("customShaderVariation") == "staticLight"
+    assert material.find("CustomParameter[@name='lightControl']").get("value") == "0"
+    assert material.find("CustomParameter[@name='baseColor']").get("value").split()[3] == "0"
+    file_id = material.find("Texture").get("fileId")
+    filename = model.find(f"Files/File[@fileId='{file_id}']").get("filename")
+    with Image.open(root / "objects/ivecoDaily" / filename) as optics_map:
+        # The first cell holds the reflector and its bright focal point.
+        side = optics_map.width // 4
+        cup = optics_map.getchannel("A").crop((0, 0, side, side))
+        assert cup.getpixel((side // 2, side // 2)) > 200
+        assert cup.getpixel((side // 16, side // 2)) < 64
+        # At a distance each roof LED must still have a visible face, not just
+        # a single pinprick. The adjacent cell supplies the Expedition ring.
+        assert sum(cup.histogram()[128:]) > side * side // 6
+        assert optics_map.getpixel((side + side // 10, side // 2))[3] > 128
+for shape in scene.iter("Shape"):
+    if shape.get("name", "").startswith("guard"):
+        assert roof_beam_materials.isdisjoint(shape.get("materialIds", "").split(","))
+
+marker = lights.find("defaultLights/defaultLight[@node='roofClearance']")
+assert marker.get("uvSlotIndex") == "2" and set(marker.get("lightTypes").split()) == {"0", "1", "3"}
+warning_nodes = {"roofClearance"}
+
 # The visor and brackets toggle together, independently of all roof light kits.
 visor = mapped_node("dailySunVisor")
 assert visor in scene[0] and visor.get("visibility") == "false"
 assert mapped_node("visorHardware") in visor and mapped_node("visorAcrylic") in visor
+# The optional sun visor needs its own graded tint, independent of the wipe zones.
+visor_id = mapped_node("visorAcrylic").get("materialIds")
+visor_material = model.find(f"Materials/Material[@materialId='{visor_id}']")
+assert visor_material.get("alphaBlending") == "true" and visor_id != window_id
+visor_texture = visor_material.find("Texture").get("fileId")
+visor_path = model.find(f"Files/File[@fileId='{visor_texture}']").get("filename")
+with Image.open(root / "objects/ivecoDaily" / visor_path) as acrylic:
+    tint = acrylic.getchannel("A")
+    w, h = tint.size
+    assert 0 < tint.getpixel((w // 2, 4 * h // 5)) < tint.getpixel((w // 2, h // 8)) < 255
+
 visor_options = vehicle.findall("design4Configurations/design4Configuration")
 assert [o.get("saveId") for o in visor_options] == ["none", "smoked"]
 assert visor_options[0].get("isDefault") == "true"
@@ -503,6 +789,13 @@ for option, active in zip(visor_options, ["false", "true"]):
     assert [(c.get("node"), c.get("visibilityActive")) for c in option.findall("objectChange")] == [
         ("dailySunVisor", active)
     ]
+
+# The tread ribs share one two-sided surface where the original faces coincided.
+entry = scene.find(".//Shape[@name='CabExterior_2']")
+assert entry.get("doubleSided") == "true"
+trim = model.find("Materials/Material[@name='dailyEntryTrim']")
+assert trim.get("materialId") in entry.get("materialIds").split(",")
+assert trim.find("Texture").get("fileId") != trim.find("Normalmap").get("fileId")
 
 # FS loads the selected front pair plus the common rear pair. Only one
 # housing and its two emitters should remain visible after each shop change.
@@ -532,6 +825,7 @@ for opt in options:
         lamp, front = beacon.findall("staticLight")
         assert lamp.get("node") == prefix + side
         assert rear.get("node") == "roofBeaconRear" + side
+        warning_nodes.update((lamp.get("node"), rear.get("node")))
         assert front.get("node") == "guardFlashLens" + side
         assert mapped_node(front.get("node")) in groups["guardStrobes"]
         for element in (lamp, front, rear):
@@ -539,3 +833,21 @@ for opt in options:
             assert element.get("multiBlinkParameters") == rear.get("multiBlinkParameters")
             mid = mapped_node(element.get("node")).get("materialIds")
             assert model.find(f"Materials/Material[@materialId='{mid}']").get("customShaderVariation") == "staticLight"
+
+# Only the Standard bar has emitters that overlap the curved ends of its cover.
+bar = mapped_node("roofBeaconBarLeft").get("materialIds")
+assert mapped_node("roofBeaconBarRight").get("materialIds") == bar
+assert model.find(f"Materials/Material[@materialId='{bar}']").get("alphaBlending") == "true"
+assert all(mapped_node(key).get("materialIds") != bar for key in warning_nodes if not key.startswith("roofBeaconBar"))
+warning_maps = set()
+for key in warning_nodes:
+    mid = mapped_node(key).get("materialIds")
+    material = model.find(f"Materials/Material[@materialId='{mid}']")
+    intensity = material.find("Custommap[@name='lightsIntensity']").get("fileId")
+    assert intensity != material.find("Texture").get("fileId")
+    warning_maps.add(intensity)
+for file_id in warning_maps:
+    filename = model.find(f"Files/File[@fileId='{file_id}']").get("filename")
+    with Image.open(root / "objects/ivecoDaily" / filename) as mask:
+        red, green, blue = mask.getextrema()[:3]
+        assert red[0] < 64 and red[1] > 220 and blue[1] < green[1] < red[1]

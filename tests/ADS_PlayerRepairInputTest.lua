@@ -251,6 +251,29 @@ do
     requested = nil
     ADS_PlayerWorkshop.isMiniGameActive = function() return true end
     ADS_PlayerWorkshop.localSession = {vehicle = vehicle}
+    local oldInput, oldText = ADS_PlayerWorkshop.onMiniGameInput, g_inputBinding.setActionEventText
+    local choice, presses, clicks, hintText = nil, {}, 0
+    ADS_PlayerWorkshop.onMiniGameInput = function(pressed) presses[#presses + 1] = pressed end
+    ADS_ServicePointHud.getMiniGameAction = function() return choice end
+    ADS_ServicePointHud.clickMiniGameAction = function()
+        if choice == nil then return false end
+        clicks = clicks + 1
+        return true
+    end
+    g_inputBinding.setActionEventText = function(_, id, text) if id == workEventId then hintText = text end end
+    events[workEventId].callback(1)
+    choice = "ads_ws_cancel_work"
+    tick(16)
+    equal(hintText, choice, "wrench help follows the focused cancel button")
+    events[workEventId].callback(0)
+    equal(presses[1], true, "bolt press reaches the mini-game")
+    equal(presses[2], false, "release over Cancel work still finishes the bolt")
+    equal(clicks, 0, "release cannot cancel the order")
+    events[workEventId].callback(1)
+    equal(clicks, 1, "a separate press activates Cancel work")
+    equal(#presses, 2, "button press does not also trigger the mini-game")
+    ADS_PlayerWorkshop.onMiniGameInput, g_inputBinding.setActionEventText = oldInput, oldText
+    ADS_ServicePointHud.getMiniGameAction, ADS_ServicePointHud.clickMiniGameAction = nil, nil
     adsCanisterHandTool.onPutDownAction(wrench, InputAction.ACTIVATE_HANDTOOL_SECONDARY, 1)
     equal(requested ~= nil and requested[1] == vehicle and requested[2] == false, true,
         "RMB stops dismantle mini-game instead of putting wrench down")

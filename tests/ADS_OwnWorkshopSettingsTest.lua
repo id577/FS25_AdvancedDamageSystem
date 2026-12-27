@@ -19,18 +19,11 @@ ADS_WorkshopState = {
     update = function(_, _, mutate) mutate(record); return true end
 }
 local function ignore() end
-ADS_Workshop = {
-    TRADES = {}, EVENTS = {}, BADGE_TONES = {},
-    registerModifierProvider = ignore, registerRule = ignore,
-    addListener = ignore, registerProgressRule = ignore,
-    registerStartDelay = ignore, registerBadge = ignore,
-    registerTypeLocationCheck = ignore,
-    getAbsoluteHours = function() return 100 end,
-    changeFarmBalance = function(_, amount) balance = balance + amount end
-}
 AdvancedDamageSystem = {WORKSHOP = {OWN = "own"}}
 addModEventListener = ignore
 g_currentMission = {environment = {currentMonotonicDay = 4, dayTime = 4 * 3600000}}
+dofile("scripts/core/workshop/ADS_Workshop.lua")
+ADS_Workshop.changeFarmBalance = function(_, amount) balance = balance + amount end
 dofile("scripts/core/workshop/ADS_OwnWorkshop.lua")
 local own = ADS_OwnWorkshop
 config.STAFF.mechanic.SALARY[1] = 1234
@@ -59,8 +52,8 @@ equal(own.getEquipmentPrice("lift"), 0)
 local start = actions[own.ACTION_START_PLAN]
 local payload = {items = {
     {kind = "hire", target = "mechanic"},
-    {kind = "train", target = "mechanic"},
-    {kind = "train", target = "mechanic"},
+    {kind = "train", target = "mechanic", level = 2, cost = 0},
+    {kind = "train", target = "mechanic", level = 3, cost = 0},
     {kind = "buy", target = "lift"}
 }}
 equal(start.validate({farmId = 1}, payload), true)

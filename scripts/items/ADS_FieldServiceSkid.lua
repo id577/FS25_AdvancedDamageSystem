@@ -9,6 +9,8 @@
 -- configured tank layout with external stations and the Daily's holder input.
 -- Its drawer and cubby share one locker that accepts the Daily's item sizes.
 -- The animated drawer and crane stay on the body's own shutter timeline.
+-- On the SU-400, the hoist feeds rigid chain sections with the hook stroke.
+-- Both hand chains follow the same stroke, including reversals and pose restores.
 -- New bodies and empty bodies saved before #toolSetInitialized receive
 -- the three case tools once, painted to match the upper body.
 -- The drawer shows those tools in their fitted pockets. Other items go on
@@ -109,7 +111,7 @@ local CART_COMPARTMENTS = {
     {node = "cartDrawerLocker", axis = 3, outward = -1, slots = "CART_TOOL_SLOTS", textKey = "ads_service_cart_drawer_store",
         kinds = {tool = true, greaseGun = true, cartridge = true}, drawer = true},
     {node = "cartStorageLocker", anySide = true, slots = "CART_STORAGE_SLOTS", textKey = "ads_service_cart_storage_store",
-        kinds = {canister = true, partsBox = true, filter = true, battery = true}, allPartSizes = true},
+        kinds = {canister = true, chainOil = true, partsBox = true, filter = true, battery = true}, allPartSizes = true},
 }
 -- Service cart displays: zone nodes per shelf group, in order of use.
 -- The parts of a group shown are its highest stored slots, one per zone,
@@ -1365,6 +1367,25 @@ local BOOM_ELEVATION = 0.31
 local BRACE_SWING = math.pi - math.atan(0.455 * math.cos(BOOM_ELEVATION)
     / (0.34 + 0.455 * math.sin(BOOM_ELEVATION)))
 
+-- Stroke in metres before each six-link run leaves the casing, top to bottom.
+-- The final run is bound to the hook itself in fieldServiceSkidCrane.i3d.
+local CHAIN_FEED_START = {0.406, 0.292, 0.178, 0.064}
+local RAISED_HOOK_Y = -0.272
+
+-- The hand wheel faces local -Z. Positive travel pays out the hook and
+-- pulls down the left strand. Absolute travel also works when seeking a pose.
+local function setHandChainTravel(hoist, stroke)
+    g_animationManager:setPrevShaderParameter(hoist, "handChainTravel", stroke * 1.25, 0, 0, 0, false, "prevHandChainTravel")
+end
+
+-- AnimatedVehicle also reports direct keyframe seeks here, e.g. on joining.
+function M:onAnimationPartChanged(node)
+    local spec = self[SPEC]
+    if node ~= spec.winchHook or spec.winchHoist == nil then return end
+    local _, y = getTranslation(node)
+    setHandChainTravel(spec.winchHoist, RAISED_HOOK_Y - y)
+end
+
 local function cranePhase(progress, first, last)
     if progress <= first then return 0 end
     if progress >= last then return 1 end
@@ -1380,9 +1401,12 @@ local function applyCranePose(nodes, progress)
     -- The removable hoist hangs vertically after the extension locks.
     setVisibility(nodes.Hoist, progress >= 0.9)
     if progress >= 0.9 then
-        local length = 0.2 + 0.8 * cranePhase(progress, 0.9, 1)
-        setScale(nodes.Chains, 1, length, 1)
-        setTranslation(nodes.Hook, 0, -0.144 - 0.64 * length, 0)
+        local stroke = 0.512 * cranePhase(progress, 0.9, 1)
+        for i = 1, #CHAIN_FEED_START do
+            setTranslation(nodes.feed[i], 0, math.min(0, CHAIN_FEED_START[i] - stroke), 0)
+        end
+        setTranslation(nodes.Hook, 0, RAISED_HOOK_Y - stroke, 0)
+        setHandChainTravel(nodes.Hoist, stroke)
     end
 end
 
@@ -2833,6 +2857,8 @@ end
 function M.registerEventListeners(vehicleType)
     if vehicleType.name == MOD_NAME .. ".adsDailyService" then
         SpecializationUtil.registerEventListener(vehicleType, "onLightsTypesMaskChanged", M)
+    elseif vehicleType.name == BED_TYPE then
+        SpecializationUtil.registerEventListener(vehicleType, "onAnimationPartChanged", M)
     end
     for _, event in ipairs({"onLoad", "onPostLoad", "onRegistered", "onUpdate", "onDelete", "saveToXMLFile",
         "onWriteStream", "onReadStream", "onWriteUpdateStream", "onReadUpdateStream",
@@ -2867,6 +2893,10 @@ function M:onLoad()
         end
     end
     spec.isBed = self.typeName == BED_TYPE
+    if spec.isBed and self.isClient and not ADS_Utils.isHeadlessServer() then
+        spec.winchHoist = getMappedNode(self, "workshopAnimSkidcranehoist")
+        spec.winchHook = getMappedNode(self, "workshopAnimSkidcranehook")
+    end
     spec.isDaily = self.i3dMappings ~= nil and self.i3dMappings.dailyServiceStation ~= nil
     if spec.isDaily then
         -- Motorized otherwise sets the DEF level from ANY diesel tank, even
@@ -2994,9 +3024,12 @@ function M:onLoad()
     spec.craneDeployed, spec.craneReady = false, false
     -- The service cart shares this specialization but has no crane; the Daily has its own.
     if spec.craneSwitch ~= nil and not spec.isDaily and self.isClient and not ADS_Utils.isHeadlessServer() then
-        local nodes = {}
-        for _, name in ipairs({"Mast", "Boom", "Brace", "Tip", "Hoist", "Chains", "Hook"}) do
+        local nodes = {feed = {}}
+        for _, name in ipairs({"Mast", "Boom", "Brace", "Tip", "Hoist", "Hook"}) do
             nodes[name] = I3DUtil.indexToObject(self.components, "skidCrane" .. name, self.i3dMappings)
+        end
+        for i = 1, #CHAIN_FEED_START do
+            nodes.feed[i] = I3DUtil.indexToObject(self.components, "skidCraneFeed" .. i, self.i3dMappings)
         end
         spec.craneNodes = nodes
         setRotation(nodes.Hoist, 0, 0, BOOM_ELEVATION)

@@ -19,6 +19,8 @@
 -- (isDisplayCopy): they look like the stored item but never become usable
 -- items (readers keep them out of handover and use). Actual withdrawals
 -- restore state before initialization and use the existing vehicle streams.
+-- Stored batteries share one air sample per storage placeable. Apply the
+-- difference from outdoor self-discharge only on save or withdrawal.
 -- Network: the stored object stream (storage entries for clients, which
 -- spawn their own display copies) carries the snapshot after the native
 -- data; both sides run the same mod version.
@@ -51,10 +53,83 @@ local function normalizeFilename(filename)
 end
 
 local ITEM_DIRECTORY = normalizeFilename(MOD_DIRECTORY .. "objects/")
+local BATTERY_KEY = VEHICLE_KEY .. "." .. SPEC_PREFIX .. "adsConsumablePack"
+local batteryShelves = setmetatable({}, {__mode = "kv"})
 
 local function isModItem(vehicle)
     local filename = normalizeFilename(vehicle ~= nil and vehicle.configFileName or nil)
     return filename:sub(1, #ITEM_DIRECTORY) == ITEM_DIRECTORY
+end
+
+-- Native groups have no stable individual slot. Use the centre of the
+-- first storage area rather than a display copy or the pickup trigger.
+local function shelfAir(storage)
+    if not ADS_RoomHeating or not ADS_RoomHeating.active then return end
+    local areas = storage.spec_objectStorage and storage.spec_objectStorage.storageArea
+    local area = areas and areas.area and areas.area[1]
+    if area then
+        local x, y, z = getWorldTranslation(area.startNode)
+        local x2, y2, z2 = getWorldTranslation(area.endNode)
+        return ADS_RoomHeating.getStorageTemperature((x+x2)/2, (y+y2)/2, (z+z2)/2)
+    end
+    if storage.rootNode and storage.rootNode ~= 0 then
+        return ADS_RoomHeating.getStorageTemperature(getWorldTranslation(storage.rootNode))
+    end
+end
+
+local function sampleShelf(storage, clock, exposure, months)
+    local last = clock.batteryStorageExposure
+    if exposure == nil or exposure == last then return end
+    local delta = ADS_Electrical.sampleBatteryStorage(clock, exposure, months, shelfAir(storage))
+    if last and exposure > last then
+        clock.adjustment = clock.adjustment + (delta - (exposure - last))
+    end
+end
+
+function M.updateBatteryShelves(exposure, months)
+    for storage, clock in pairs(batteryShelves) do
+        if not storage.isDeleted and not storage.isDeleting then
+            sampleShelf(storage, clock, exposure, months)
+        end
+    end
+end
+
+local function trackBattery(object, storage)
+    if not g_server or not object.adsItemState
+            or normalizeFilename(object:getXMLFilename()) ~= ITEM_DIRECTORY .. "battery/battery.xml" then return end
+    local clock = batteryShelves[storage] or {adjustment = 0}
+    batteryShelves[storage] = clock
+    sampleShelf(storage, clock, ADS_Electrical.getStorageExposure())
+    -- Only battery entries hold the clock alive. Later deposits must not
+    -- inherit any heating that happened before they arrived.
+    object.adsBatteryShelf, object.adsBatteryStart = clock, clock.adjustment
+end
+
+-- Keep the live snapshot immutable for native grouping and display copies.
+-- A saved or withdrawn copy uses the existing SOC and global timestamp,
+-- so a reload needs neither a shelf history nor an extra network field.
+local function settledSnapshot(object, storage)
+    local clock = object.adsBatteryShelf
+    if not clock then return object.adsItemState end
+    sampleShelf(storage, clock, ADS_Electrical.getStorageExposure())
+    local adjustment = clock.adjustment - object.adsBatteryStart
+    if adjustment == 0 then return object.adsItemState end
+    local handle = loadXMLFileFromMemory("adsStoredBattery", object.adsItemState)
+    if not handle or handle == 0 then return object.adsItemState end
+    local xml = XMLFile.new("adsStoredBattery", "", handle, Vehicle.xmlSchemaSavegame)
+    local ok, result = pcall(function()
+        local start = xml:getValue(BATTERY_KEY .. "#batteryStorageExposure", 0)
+        local soc = xml:getValue(BATTERY_KEY .. "#soc")
+        if not soc then return object.adsItemState end
+        local elapsed = math.max(0, clock.batteryStorageExposure - start + adjustment)
+        local health = xml:getValue(BATTERY_KEY .. "#health", 1)
+        xml:setValue(BATTERY_KEY .. "#soc", ADS_Electrical.getExposedBatterySoc(soc, health, elapsed))
+        xml:setValue(BATTERY_KEY .. "#batteryStorageExposure", clock.batteryStorageExposure)
+        return saveXMLFileToMemory(xml.handle)
+    end)
+    xml:delete()
+    if not ok then error(result, 0) end
+    return result or object.adsItemState
 end
 
 local function captureState(vehicle)
@@ -152,6 +227,7 @@ local function addToStorage(object, original, storage, vehicle, ...)
     local contents, liters
     if isDrumPallet then contents, liters = ADS_BarrelPallet.getContents(vehicle) end
     local results = pack(original(object, storage, vehicle, ...))
+    trackBattery(object, storage)
     if isDrumPallet then setDrumPalletFill(object, contents, liters) end
     ensurePalletFillLevel(object)
     return unpackValues(results, 1, results.n)
@@ -160,7 +236,7 @@ end
 local function saveToXMLFile(object, original, storage, xmlFile, key, ...)
     local results = pack(original(object, storage, xmlFile, key, ...))
     if object.adsItemState ~= nil then
-        xmlFile:setValue(key .. SAVE_SUFFIX, object.adsItemState)
+        xmlFile:setValue(key .. SAVE_SUFFIX, settledSnapshot(object, storage))
     end
     return unpackValues(results, 1, results.n)
 end
@@ -176,18 +252,19 @@ local function loadFromXMLFile(storage, original, xmlFile, key, ...)
     local state = xmlFile:getValue(key .. SAVE_SUFFIX)
     if object ~= nil and type(state) == "string" and state ~= "" then
         object.adsItemState = state
+        trackBattery(object, storage)
     end
     return unpackValues(results, 1, results.n)
 end
 
-local function removeFromStorage(object, original, ...)
-    if object.adsItemState == nil then return original(object, ...) end
+local function removeFromStorage(object, original, storage, ...)
+    if object.adsItemState == nil then return original(object, storage, ...) end
     -- Native withdrawal constructs VehicleLoadingData synchronously, then
     -- loads asynchronously. Tag the loader, not a filename-wide queue, so
     -- simultaneous withdrawals retain the right per-instance snapshot.
     local previous = loadingSnapshot
-    loadingSnapshot = {state = object.adsItemState, filename = normalizeFilename(object:getXMLFilename())}
-    local results = pack(pcall(original, object, ...))
+    loadingSnapshot = {state = settledSnapshot(object, storage), filename = normalizeFilename(object:getXMLFilename())}
+    local results = pack(pcall(original, object, storage, ...))
     loadingSnapshot = previous
     if not results[1] then error(results[2], 0) end
     return unpackValues(results, 2, results.n)

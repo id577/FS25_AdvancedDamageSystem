@@ -91,18 +91,18 @@ tractor.excluded, held = false, nil
 
 -- A remote client has different local and server keys for the same vehicle.
 local state = ADS_WorkshopState
-local function syncOrder(target, revision, data)
+local function syncOrder(target, data)
     assert(state.applySync("evacuation", "vehicle", target.spec_AdvancedDamageSystem.serverUniqueId,
-        revision, assert(state.serializeData(data))))
+        state.getModule("evacuation").version, assert(state.serializeData(data))))
 end
-syncOrder(other, 1, {farmId = 1, dueHours = 10})
+syncOrder(other, {farmId = 1, dueHours = 10})
 advance()
 assert(hud.getCancelEvacuationTarget(player, "camera") == other)
 onlyChecked(other)
 player.farmId = 2
 assert(hud.getCancelEvacuationTarget(player, "camera") == nil, "a different farm cannot cancel the order")
 player.farmId = 1
-syncOrder(other, 2, {})
+syncOrder(other, {})
 assert(hud.getCancelEvacuationTarget(player, "camera") == nil, "the cancelled order cannot stay selected")
 
 -- A held hose can only go back to its own vehicle, even through a gap.

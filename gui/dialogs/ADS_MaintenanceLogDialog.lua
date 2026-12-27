@@ -505,7 +505,8 @@ local function buildConsumableSections(vehicle, conditionData, confirmedData)
                 consumableKey = id,
                 name = getText(ADS_Consumables.getConsumableNameKey(vehicle, id, CONSUMABLE_NAMES[id]), id),
                 sizeBadge = kind ~= "fasteners" and ADS_Utils.getConsumableSizeBadge(vehicle, id) or nil,
-                tierBadge = kind ~= "fasteners" and ADS_Utils.getTierBadge("consumable",
+                tierBadge = kind ~= "fasteners" and id ~= "implementChainLubrication"
+                    and ADS_Utils.getTierBadge("consumable",
                     getConsumableTier(vehicle, id, state), id) or nil,
                 icon = iconFilename,
                 metrics = metrics
@@ -639,10 +640,10 @@ local function buildWorkRow(vehicle, entry)
             or (SERVICE_ICON_DIRECTORY .. ADS_Consumables.getConsumableIcon(vehicle, entry.targetId)),
         workType = workTypeText,
         sizeBadge = ADS_Utils.getConsumableSizeBadge(vehicle, entry.targetId),
-        tierBadge = ADS_Utils.getTierBadge(
+        tierBadge = entry.targetId ~= "implementChainLubrication" and ADS_Utils.getTierBadge(
             component ~= nil and "component" or "consumable",
             entry.optionTwo,
-            entry.targetId),
+            entry.targetId) or nil,
         price = g_i18n:formatMoney(tonumber(entry.price) or 0, 0, true),
         noExpand = true
     }

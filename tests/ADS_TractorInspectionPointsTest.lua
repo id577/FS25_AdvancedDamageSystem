@@ -269,6 +269,44 @@ assert(S.getPointInfo(steered, "chassisLubrication").marker.node == steered.root
 assert(S.getPointInfo(steered, "radiator").marker.node == steered.rootNode, "radiator on the front half")
 local hitchLocal = S.getPointInfo(steered, "hitchLubrication").marker
 assert(math.abs(hitchLocal[3] - -2.05) < 1e-6, "hitch point follows the rear joint in the rear frame")
+
+-- Reserve edits before the PTO and the articulated layout choose positions.
+do
+    local model = "test:tractor"
+    local oldMission = g_currentMission
+    g_currentMission = {getIsServer = function() return false end}
+    ADS_VehicleProfile.getCatalogKey = function() return model end
+    function fileExists() return false end
+    function getName() return "axle" end
+    dofile("scripts/core/ADS_ServicePointOverrides.lua")
+    local unit = rigidTractor(false)
+    unit.spec_powerTakeOffs = {outputPowerTakeOffs = {{outputNode = node(0, 0.8, 2.4)}}}
+    ADS_ServicePointOverrides.applyProfile(model, "", 1, {
+        ["manual/battery/marker"] = {0, 0.8, 2.4, anchor = "root"}
+    })
+    local shaft = S.getLubricationPointOffset(unit, "ptoLubrication")
+    local fixed = S.getInspectionPointOffset(unit, "battery")
+    assert(fixed.edited and fixed[1] == 0 and math.abs(distance(fixed, shaft) - config.POINT_MIN_SEPARATION) < 1e-6)
+
+    -- The finding is not yet visible. The axle's live pose differs from its
+    -- construction pose, which places the saved point at the old air filter.
+    local filter = S.getPointInfo(straight, "airFilter").marker
+    assert(filter.node == straight.rootNode)
+    ADS_ServicePointOverrides.applyProfile(model, "", 2, {
+        ["finding/alternator/marker"] = {filter[1], filter[2], filter[3] - 1, anchor = "component/3/axle"}
+    })
+    for _, angle in ipairs({0, 0.55}) do
+        local machine = articulated(angle)
+        machine.components[3] = {node = node(10, -1, 21, angle),
+            originalTranslation = {0, 0, 1}, originalRotation = {0, 0, 0}}
+        local last = nextNode
+        local automatic = S.getPointInfo(machine, "airFilter").marker
+        assert(distance(automatic, filter) >= config.POINT_MIN_SEPARATION - 1e-6)
+        for id = last + 1, nextNode do assert(nodes[id] == nil, "construction reference leaked") end
+    end
+    ADS_ServicePointOverrides, g_currentMission = nil, oldMission
+end
+
 -- Steering later carries points with their half-frame.
 local before = {S.getOffsetPosition(steered, S.getPointInfo(steered, "hitchLubrication").marker)}
 local beforePto = {S.getOffsetPosition(steered, steeredPto)}

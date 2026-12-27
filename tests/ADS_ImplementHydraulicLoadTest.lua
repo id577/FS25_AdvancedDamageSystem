@@ -691,4 +691,174 @@ for index = 1, guardSamples + 2 do
 end
 ADS_Config.VEHICLE_STATE.HYDRAULIC_STROKE_GUARD = guardConfig
 
+-- JMZ moves a three-point hitch with isMoving=false. Exercise both clocks:
+-- the pump must not depend on a recent attachment snapshot or vice versa.
+do
+    local modName = "FS25_ManualMachineHydraulicsControl"
+    local settings = {linkageEnabled = true}
+    g_modIsLoaded = {}
+    FS25_ManualMachineHydraulicsControl = {ManualImplementFlowControlSettings = settings}
+    dofile("scripts/compat/ADS_Compat.lua")
+    dofile("scripts/compat/ADS_Compat_ManualMachineHydraulicsControl.lua")
+    ADS_Compat.tryInstallAll()
+    equal(ADS_Compat.sampleManualLinkage, nil, "JMZ not loaded: no observer")
+
+    local tool = makeObject(2.2, false)
+    tool.spec_wheels, tool.spec_cylindered, tool.spec_foldable = nil, nil, nil
+    local carrier = makeVehicle(tool, AttacherJoints.JOINTTYPE_IMPLEMENT)
+    local ads = carrier.spec_AdvancedDamageSystem
+    local joint = carrier.spec_attacherJoints.attacherJoints[1]
+    local held = {}
+    carrier.spec_manualImplementFlowControl = {heldJoints = held}
+    tool.getAttacherVehicle = function() return carrier end
+    joint.index, joint.isMoving, joint.allowsLowering = 1, false, true
+    joint.upperAlpha, joint.lowerAlpha, joint.moveTime = 0, 1, 3000
+    joint.moveDown, joint.jointTransform = false, {z = -2}
+    carrier.configFileName, carrier.rootNode = "data/vehicles/fendt/vario700/vario700.xml", {}
+    local motor = {peakMotorPower = 174, maxRpm = 2200, getLastModulatedMotorRpm = function() return 2200 end}
+    carrier.getMotor = function() return motor end
+    carrier.setJointMoveDown = function() error("ADS must not lower a JMZ-controlled hitch") end
+    ads.transmissionTemperature = 50
+    localToLocal = function(node) return 0, 0, node.z or -1 end
+    getWorldTranslation = function() return 0, 0, 0 end
+    AdvancedDamageSystem.getVehicleCapability = function(_, name)
+        return name == "hasWheels" or name == "hydraulicsEnabled"
+    end
+    ADS_Components.getComponentResource = function() return 1 end
+    ADS_Consumables = nil
+    local function pump(alpha, target, active, label, actualDt)
+        joint.moveAlpha, held[1] = alpha, target
+        ADS_Hydraulic.update(carrier, 200, actualDt)
+        local state = ADS_Hydraulic.getState(carrier)
+        equal(state.demandFlow > 0, active, label .. " demand")
+        equal(state.consumers[1].isActive, active, label .. " lift")
+        return state
+    end
+    local function snapshot(active, label)
+        sampleImplements(carrier)
+        equal(ads.isImplementOperating, active, label .. " activity")
+        equal(ads.implements[2].workSource, active and "hitch" or nil, label .. " source")
+    end
+    pump(0.5, 0.5, false, "baseline")
+    pump(0.4, 0.4, false, "similar fields without JMZ")
+    snapshot(false, "similar fields without JMZ")
+    g_modIsLoaded[modName] = true
+    ADS_Compat = nil
+    dofile("scripts/compat/ADS_Compat.lua")
+    dofile("scripts/compat/ADS_Compat_ManualMachineHydraulicsControl.lua")
+    ADS_Compat.tryInstallAll()
+    equal(ADS_Compat.pendingCount, 0, "JMZ installed")
+    pump(0.4, nil, false, "loaded attachment")
+    snapshot(false, "loaded attachment")
+    local up = pump(0.32, 0.32, true, "manual raise")
+    equal(up.consumers[1].manualSource, "JMZ", "manual lift diagnostics")
+    equal(up.consumers[1].direction, "up", "JMZ raises")
+    equal(up.pumpFlow > 0, true, "pump supplies lift")
+    pump(0.32, 0.32, false, "partial hold")
+    snapshot(true, "short lift between snapshots")
+    snapshot(false, "partial hold")
+    local down = pump(0.4, 0.4, true, "manual lower")
+    equal(down.consumers[1].direction, "down", "JMZ lowers despite moveDown=false")
+    equal(down.demandFlow < up.demandFlow, true, "lowering uses normal return flow")
+    snapshot(true, "manual lower")
+    pump(0.9, 0.9, false, "position correction")
+    snapshot(false, "correction has no operating mass")
+    local slow = pump(0.85, 0.85, true, "resume after correction", 250)
+    equal(math.abs(slow.demandFlow * 2 - up.demandFlow) < 0.001, true, "measured stroke per real second")
+    carrier.spec_enterable = {controllerUserId = 32}
+    pump(0.8, 0.8, false, "driver changed")
+    snapshot(false, "new driver baseline")
+    pump(0.75, 0.75, true, "new driver moves")
+    pump(0.75, 0.75, false, "frozen position")
+    ADS_Config.HYDRAULICS.SIMULATION.ENABLED = false
+    ADS_Hydraulic.update(carrier, 200)
+    ADS_Config.HYDRAULICS.SIMULATION.ENABLED = true
+    pump(0.7, 0.7, false, "reset after simulation pause")
+    pump(0.5, 0.5, false, "second correction")
+    pump(0.6, 0.5, false, "passive displacement")
+    pump(0.5, 0.5, false, "return to held height")
+    held[2] = 0.7
+    pump(0.7, nil, false, "another joint is controlled")
+    snapshot(false, "ground following")
+    joint.ads_holdDriftForced = true
+    pump(0.8, 0.8, false, "leakage")
+    snapshot(false, "leakage")
+    joint.ads_holdDriftForced = nil
+    tool.spec_attacherJointControl = {jointDesc = joint}
+    pump(0.7, 0.7, false, "native height control owns this joint")
+    snapshot(false, "native damping")
+    tool.spec_attacherJointControl = nil
+    settings.linkageEnabled = false
+    pump(0.6, 0.6, false, "manual linkage disabled")
+    snapshot(false, "manual linkage disabled")
+    joint.isMoving = true
+    pump(0.5, nil, true, "standard raise")
+    snapshot(true, "standard raise")
+    joint.isMoving = false
+    settings.linkageEnabled = true
+    joint.upperAlpha, joint.lowerAlpha = 1, 0
+    pump(0.5, nil, false, "reversed baseline")
+    equal(pump(0.6, 0.6, true, "reversed lift", 250).consumers[1].direction, "up", "reversed targets")
+    ads.implements[2].mass = 100
+    for i = 1, math.ceil(ADS_Config.HYDRAULICS.SIMULATION.PROTECTION.SECONDS * 5) + 2 do
+        local alpha = 0.6 + i * 0.001
+        local state = pump(alpha, alpha, true, "overload")
+        equal(state.isOverloaded, true, "manual overload reaches relief")
+        equal(state.isProtected, false, "no native cancellation")
+    end
+    pump(joint.moveAlpha, joint.moveAlpha, false, "overloaded hold")
+    local replacement = makeObject(1.2, false)
+    replacement.getAttacherVehicle = tool.getAttacherVehicle
+    tool.getAttacherVehicle = function() return nil end
+    carrier.spec_attacherJoints.attachedImplements[1].object = replacement
+    pump(0.4, 0.4, false, "detached before attachment refresh")
+    snapshot(false, "replacement baseline")
+    pump(0.5, 0.5, false, "new implement cannot inherit previous target")
+    equal(ads.hydraulicSimCache.jointAlpha[tool], nil, "old pump target pruned")
+    equal(ads.hydraulicsMoveAlphaCache[tool], nil, "old attachment target pruned")
+    pump(0.58, 0.58, true, "new implement moves")
+    snapshot(true, "new implement moves")
+    replacement.root = carrier
+    local actuator = replacement.spec_cylindered.movingTools[1]
+    actuator.move = 1
+    moveHydraulics(replacement)
+    joint.moveAlpha, held[1] = 0.62, 0.62
+    sampleImplements(carrier)
+    equal(ads.implements[2].workSource, "cylinders", "JMZ does not hide a second actuator")
+    ADS_Hydraulic.update(carrier, 200)
+    moveHydraulics(replacement)
+    joint.moveAlpha, held[1] = 0.66, 0.66
+    ADS_Hydraulic.update(carrier, 200)
+    local lift, cylinder
+    for _, consumer in ipairs(ads.hydraulicState.consumers) do
+        if consumer.manualSource == "JMZ" then lift = consumer.demand end
+        if consumer.functionId == "cylinders" then cylinder = consumer.demand end
+    end
+    equal(lift ~= nil and lift > 0 and cylinder ~= nil and cylinder > 0, true, "both consumers draw oil")
+    equal(math.abs(ads.hydraulicState.demandFlow - lift - cylinder) < 0.001, true, "no double counting")
+
+    -- Isolate the two real timers from unrelated physics and fuel samplers.
+    local tick = ADS_VehicleState.updateVehicleStateSnapshot
+    local pumpTimes, chainTimes = {}, {}
+    for index = 1, 100 do
+        local name = debug.getupvalue(tick, index)
+        if name == nil then break end
+        if name == "updateImplementChainState" then
+            debug.setupvalue(tick, index, function(_, elapsed) table.insert(chainTimes, elapsed) end)
+        elseif name:match("^update") then
+            debug.setupvalue(tick, index, function() end)
+        end
+    end
+    ADS_Hydraulic.update = function(_, dt, elapsed)
+        equal(dt, 200, "native pump interval unchanged")
+        table.insert(pumpTimes, elapsed)
+    end
+    ADS_VehicleState.updateFuelReadings = function() end
+    carrier.isUnderRoof = function() return false end
+    ads.updateVehicleStateTimerOne, ads.updateVehicleStateTimerTwo, ads.updateVehicleStateTimerThree = 0, 0, 0
+    for _, dt in ipairs({100, 100, 150, 100, 150, 400, 200}) do tick(carrier, dt) end
+    equal(table.concat(pumpTimes, ","), "200,250,150,400,200", "time between pump observations")
+    equal(table.concat(chainTimes, ","), "600,400", "time between attachment observations")
+end
+
 print("ADS_ImplementHydraulicLoadTest: " .. checks .. " checks passed")

@@ -551,5 +551,62 @@ do
     equal(B.getDrumLiters(issued, 4), 190, "normal withdrawals resume after storage")
     equal(liveXML, 0, "stored drum snapshot released")
 end
+-- Native groups only retain XML. Store two batteries a month apart and
+-- verify one temperature sample per shelf, including across a world save.
+do
+    dofile("scripts/ADS_Config.lua")
+    dofile("scripts/core/ADS_Electrical.lua")
+    local month, samples = 0, 0
+    AdvancedDamageSystem = {getStorageCalendarTime = function() return month end}
+    g_server = {}
+    g_currentMission = {environment = {weather = {getCurrentTemperature = function() return -20 end}}}
+    ADS_RoomHeating = {active = true, getStorageTemperature = function(x, y, z)
+        assert(x == 3 and y == 1 and z == 7)
+        samples = samples + 1
+        return 20
+    end}
+    function getWorldTranslation(node) return node, 1, 7 end
+    local function warehouse()
+        return {rootNode = 90, spec_objectStorage = {storedObjects = {},
+            storageArea = {area = {{startNode = 2, endNode = 4}}}}}
+    end
+    local storage = warehouse()
+    local function deposit()
+        local obj = C.new()
+        obj:addToStorage(storage, item("objects/battery/battery.xml", {adsConsumablePack = {
+            soc = 1, health = 1, remainingCount = 1, batteryStorageExposure = ADS_Electrical.getStorageExposure()
+        }}))
+        return obj
+    end
+    local function checkWithdrawal(obj, building, expected)
+        obj:removeFromStorage(building)
+        local request = pending[#pending]
+        local v = {configFileName = obj.filename, vehicleLoadingData = request.data}
+        local save = M.getSavegame(v)
+        local key = save.key .. ".FS25_AdvancedDamageSystem.adsConsumablePack"
+        assert(math.abs(save.xmlFile:getValue(key .. "#soc") - expected) < 1e-8)
+        equal(save.xmlFile:getValue(key .. "#batteryStorageExposure"), ADS_Electrical.getStorageExposure(), "withdrawal clock")
+        Vehicle.loadCallback(v)
+    end
+    local first = deposit()
+    local original = first.adsItemState
+    month = 1
+    local second = deposit()
+    month = 2
+    local before = samples
+    M.updateBatteryShelves(ADS_Electrical.getStorageExposure())
+    equal(samples, before + 1, "one room lookup for the whole shelf")
+    local file = xml({})
+    first:saveToXMLFile(storage, file, "battery")
+    equal(first.adsItemState, original, "saving leaves the native grouping key intact")
+    checkWithdrawal(first, storage, 0.97 ^ 2)
+    checkWithdrawal(second, storage, 0.97)
+    local otherStorage = warehouse()
+    local loaded = C.loadFromXMLFile(otherStorage, file, "battery")
+    file:delete()
+    month = 3
+    checkWithdrawal(loaded, otherStorage, 0.97 ^ 3)
+    equal(liveXML, 0, "room-adjusted snapshot handles released")
+end
 print("ADS_ObjectStorage: " .. count .. " shop items and " .. handToolCount
     .. " hand tool types, per-instance save/load, concurrent withdrawals, grouping, display copies and networking passed")

@@ -40,6 +40,7 @@
 --    stays in its drum. With manual draining enabled, or fresh fluid on the
 --    pallet, the dealer empties and leaves the drums purchased empty. Factory
 --    drums always stay.
+--    Inventory handover uses the same settlement for one selected container.
 --
 --  * Disposal (section DISPOSAL): dealer pickup at the pallet, delivery to a
 --    dealer workshop, and the own workshop storekeeper for its own service.
@@ -47,6 +48,7 @@
 --    outside the dealer, nearby parts and fluid pallets share one selection.
 --    Service canisters and their fixed-cargo pallets join the same catalog;
 --    they are priced as fresh fluid stock, separately from waste streams.
+--    Diesel has no quality grade to display beside the canister name.
 --    Collection pays less and charges more than dealer delivery by one
 --    configured percentage, without a call-out fee. The quote compares the
 --    same selected items at dealer prices to show the forgone money.
@@ -55,6 +57,9 @@
 --    One physical-item catalog and cart serve both locations; the opening
 --    object alone starts selected. The server re-quotes only the explicit
 --    cart, so unselected objects and later arrivals remain in the world.
+--    Each pallet row shows the combined litres of each waste stream and
+--    flags whole-pallet removal. Prices are still rounded per drum.
+--    Items awaiting deferred deletion are already unavailable for trade.
 -- ==========================================================
 
 ADS_UsedFluids = ADS_UsedFluids or {}
@@ -108,7 +113,7 @@ M.pendingSpawns = M.pendingSpawns or {}
 -- ==========================================================
 
 local function isValidVehicle(vehicle)
-    return vehicle ~= nil and not vehicle.isDeleted and not vehicle.isDeleting
+    return vehicle ~= nil and not vehicle.isDeleted and not vehicle.isDeleting and not vehicle.markedForDeletion
 end
 
 local function getSetting(name, default)
@@ -758,19 +763,12 @@ local function getPalletLiters(pallet, fillUnitIndex)
     return ADS_Utils.toFloat32(liters)
 end
 
-local function getPalletContentsCount(pallet)
-    local count = 0
-    for index in ipairs(pallet:getFillUnits()) do
-        if getPalletLiters(pallet, index) > 0 then count = count + 1 end
-    end
-    return count
-end
-
 local function getWasteContents(pallet)
-    local drums = {}
+    local drums, filled = {}, 0
     for index in ipairs(pallet:getFillUnits()) do
         local liters = getPalletLiters(pallet, index)
         if liters > 0 then
+            filled = filled + 1
             local fillType = pallet:getFillUnitFillType(index)
             for _, stream in ipairs(M.STREAM_ORDER) do
                 if fillType ~= nil and fillType == M.getFillTypeIndex(stream) then
@@ -780,7 +778,7 @@ local function getWasteContents(pallet)
             end
         end
     end
-    return drums
+    return drums, filled > #drums
 end
 
 -- ----------------------------------------------------------
@@ -919,20 +917,31 @@ local function isServiceStation(vehicle)
     return ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isFluidStation(vehicle)
 end
 
+local function keepsPurchasedDrums(quote, vehicle, hasOtherContents)
+    if quote.keepPurchasedDrums or not vehicle[PALLET_SPEC].paintedDrums or ADS_BarrelPallet.hasFactoryDrum(vehicle) then
+        return true
+    end
+    -- The catalog already inspected these drums. Settlement always checks live contents.
+    if hasOtherContents == nil then
+        local _, otherContents = getWasteContents(vehicle)
+        return otherContents
+    end
+    return hasOtherContents
+end
+
 -- Emptied and left with the player instead of being taken along. Fresh fluid in
 -- another drum of the pallet is never handed over with the waste, and only a
 -- pallet of drums purchased empty leaves together with them. A factory drum
 -- put on it keeps it here.
-local function keepsWasteContainer(quote, vehicle)
+function M.keepsWasteContainer(quote, vehicle)
     -- Asked again after emptying, when a canister holds no waste any more.
     return isServiceStation(vehicle) or isWasteVessel(vehicle) or ADS_Canisters ~= nil and ADS_Canisters.isCanister ~= nil and ADS_Canisters.isCanister(vehicle)
-        or (M.isPurchasedPallet(vehicle)
-        and (quote.keepPurchasedDrums or not vehicle[PALLET_SPEC].paintedDrums or ADS_BarrelPallet.hasFactoryDrum(vehicle)
-        or getPalletContentsCount(vehicle) > #getWasteContents(vehicle)))
+        or (M.isPurchasedPallet(vehicle) and keepsPurchasedDrums(quote, vehicle))
 end
 
-local function addReusableContainerLine(quote, pallet, drums, rates, isDelivery)
-    local line = {wastePallet = pallet, drums = drums, amount = 0, dealerAmount = 0, income = 0, expense = 0}
+local function addReusableContainerLine(quote, pallet, drums, rates, isDelivery, hasOtherContents)
+    local line = {wastePallet = pallet, drums = drums, hasOtherContents = hasOtherContents,
+        amount = 0, dealerAmount = 0, income = 0, expense = 0}
     for _, drum in ipairs(drums) do
         local dealerRate = tonumber(rates[drum.stream]) or 0
         drum.rate = getHandoverPrice(dealerRate, isDelivery)
@@ -963,6 +972,7 @@ end
 -- Both handovers share selection validation and stream aggregation. Only
 -- their collection area and prices differ.
 local function getHandoverQuote(pallet, selection, isDelivery)
+    if not isValidVehicle(pallet) then return nil end
     local isContents = isPartsPallet(pallet)
     if not M.isPallet(pallet) and not M.isPart(pallet) and not isContents then
         return nil
@@ -988,7 +998,7 @@ local function getHandoverQuote(pallet, selection, isDelivery)
         if type(selection) ~= "table" then return nil end
         wanted = {}
         for _, object in ipairs(selection) do
-            if wanted[object] then return nil end
+            if wanted[object] or not isValidVehicle(object) then return nil end
             wanted[object] = true
             requestedCount = requestedCount + 1
         end
@@ -1035,34 +1045,42 @@ local function getHandoverQuote(pallet, selection, isDelivery)
                 end
             end
         end
+    elseif requestedCount == 1 then
+        -- Inventory quotes one registered object per row. Larger carts keep
+        -- registry order for aggregation and settlement.
+        if registry[selection[1]] == nil then return nil end
+        registry = wanted
     end
     for candidate in pairs(registry) do
-        local stream = M.getPalletStream(candidate)
-        local liters = getPalletLiters(candidate)
-        local selected = wanted == nil or wanted[candidate] == true
-        local drums = selected and (M.isPurchasedPallet(candidate) or isWasteVessel(candidate))
-            and getWasteContents(candidate) or nil
-        -- A drain pan in a player's grip is not standing at the collection point.
-        local isHeld = ADS_Canisters ~= nil and ADS_Canisters.isParked(candidate)
-        if selected and not isHeld and ((stream ~= nil and liters >= EPSILON) or (drums ~= nil and #drums > 0))
-            and candidate:getOwnerFarmId() == farmId
-            and isInCollectionArea(candidate) then
-            table.insert(quote.pallets, candidate)
-            matchedCount = matchedCount + 1
-            if drums ~= nil then
-                addReusableContainerLine(quote, candidate, drums, rates, isDelivery)
-            else
-                litersByStream[stream] = (litersByStream[stream] or 0) + liters
-                itemsByStream[stream] = itemsByStream[stream] or {}
-                table.insert(itemsByStream[stream], candidate)
+        if (wanted == nil or wanted[candidate]) and isValidVehicle(candidate) then
+            local stream = M.getPalletStream(candidate)
+            local liters = stream ~= nil and getPalletLiters(candidate) or 0
+            local drums, hasOtherContents
+            if M.isPurchasedPallet(candidate) or isWasteVessel(candidate) then
+                drums, hasOtherContents = getWasteContents(candidate)
             end
-        elseif selected and M.isPart(candidate) and candidate:getOwnerFarmId() == farmId and isInCollectionArea(candidate) then
-            local info = ADS_PartsShop.getResaleInfo(candidate)
-            if info ~= nil then
-                table.insert(quote.parts, candidate)
+            -- A drain pan in a player's grip is not standing at the collection point.
+            local isHeld = ADS_Canisters ~= nil and ADS_Canisters.isParked(candidate)
+            if not isHeld and ((stream ~= nil and liters >= EPSILON) or (drums ~= nil and #drums > 0))
+                and candidate:getOwnerFarmId() == farmId
+                and isInCollectionArea(candidate) then
+                table.insert(quote.pallets, candidate)
                 matchedCount = matchedCount + 1
-                table.insert(quote.lines, {part = candidate, info = info,
-                    amount = roundMoney(getHandoverPrice(info.value, isDelivery)), dealerAmount = info.value})
+                if drums ~= nil then
+                    addReusableContainerLine(quote, candidate, drums, rates, isDelivery, hasOtherContents)
+                else
+                    litersByStream[stream] = (litersByStream[stream] or 0) + liters
+                    itemsByStream[stream] = itemsByStream[stream] or {}
+                    table.insert(itemsByStream[stream], candidate)
+                end
+            elseif M.isPart(candidate) and candidate:getOwnerFarmId() == farmId and isInCollectionArea(candidate) then
+                local info = ADS_PartsShop.getResaleInfo(candidate)
+                if info ~= nil then
+                    table.insert(quote.parts, candidate)
+                    matchedCount = matchedCount + 1
+                    table.insert(quote.lines, {part = candidate, info = info,
+                        amount = roundMoney(getHandoverPrice(info.value, isDelivery)), dealerAmount = info.value})
+                end
             end
         end
     end
@@ -1094,7 +1112,7 @@ end
 --- The used fluid in one waste tank of a service station at dealer prices,
 --- nil when the tank is empty. ADS_FieldServiceSkid checks the dealer zone.
 function M.getStationQuote(station, fillUnitIndex)
-    if not isServiceStation(station) then return nil end
+    if not isValidVehicle(station) or not isServiceStation(station) then return nil end
     for _, tank in ipairs(getWasteContents(station)) do
         if tank.index == fillUnitIndex then
             local quote = newQuote()
@@ -1130,7 +1148,7 @@ function M.getQuoteSignature(quote)
         elseif line.wastePallet ~= nil then
             for _, drum in ipairs(line.drums) do
                 fields[#fields + 1] = table.concat({"drum", objectKey(line.wastePallet), tostring(drum.index),
-                    drum.stream, string.format("%.3f", drum.liters), keepsWasteContainer(quote, line.wastePallet) and "keep" or "take"}, ":")
+                    drum.stream, string.format("%.3f", drum.liters), M.keepsWasteContainer(quote, line.wastePallet) and "keep" or "take"}, ":")
             end
         end
     end
@@ -1220,7 +1238,7 @@ end
 local function emptyRetainedContainers(quote, farmId, drained)
     for _, line in ipairs(quote.lines) do
         local pallet = line.wastePallet
-        if pallet ~= nil and keepsWasteContainer(quote, pallet) then
+        if pallet ~= nil and M.keepsWasteContainer(quote, pallet) then
             if not isValidVehicle(pallet) then return false end
             for _, drum in ipairs(line.drums) do
                 local index = drum.index
@@ -1237,6 +1255,15 @@ local function emptyRetainedContainers(quote, farmId, drained)
 end
 
 local function settleQuote(quote, farmId)
+    -- Vehicle:delete() can leave a synchronized object in the registry.
+    -- Reject the whole cart before draining anything or moving money.
+    if quote.triWall ~= nil and not isValidVehicle(quote.triWall) then return false end
+    for _, pallet in ipairs(quote.pallets) do
+        if not isValidVehicle(pallet) then return false end
+    end
+    for _, part in ipairs(quote.parts) do
+        if not isValidVehicle(part) then return false end
+    end
     local drained = {}
     -- Empty first so a fill unit that refuses removal cannot still pay out.
     if not emptyRetainedContainers(quote, farmId, drained)
@@ -1247,7 +1274,7 @@ local function settleQuote(quote, farmId)
         return false
     end
     for _, pallet in ipairs(quote.pallets) do
-        if isValidVehicle(pallet) and not keepsWasteContainer(quote, pallet) then
+        if isValidVehicle(pallet) and not M.keepsWasteContainer(quote, pallet) then
             pallet:delete()
         end
     end
@@ -1269,7 +1296,18 @@ local function settleQuote(quote, farmId)
     return true
 end
 
+--- The inventory has checked farm permissions and computed this single-object
+--- quote on the server. Remote handover never includes nearby items or parts.
+function M.settleInventoryWasteServer(pallet, quote)
+    if g_server == nil or not isValidVehicle(pallet) or quote == nil
+        or #quote.pallets ~= 1 or quote.pallets[1] ~= pallet or #quote.parts > 0 or quote.triWall ~= nil then
+        return false
+    end
+    return settleQuote(quote, pallet:getOwnerFarmId())
+end
+
 local function validateItemRequest(part, connection)
+    if not isValidVehicle(part) then return false end
     if (not M.isPart(part) and not M.isPallet(part) and not isPartsPallet(part)) or ADS_OilBarrels == nil
         or not ADS_OilBarrels.validatePalletRequest(part, connection) then return false end
     local mission = g_currentMission
@@ -1438,6 +1476,26 @@ local function getItemIcon(object)
     return ADS_Inventory.getItemIcon(object) or FALLBACK_ICON
 end
 
+-- There are two waste streams. Keep the first drum's stream on the first
+-- line even when several drums hold the same fluid.
+local function formatWastePallet(quote, line)
+    local first = line.drums[1]
+    local liters, otherStream, otherLiters = first.liters, nil, 0
+    for i = 2, #line.drums do
+        local drum = line.drums[i]
+        if drum.stream == first.stream then
+            liters = liters + drum.liters
+        else
+            otherStream, otherLiters = drum.stream, otherLiters + drum.liters
+        end
+    end
+    local detail = otherStream and formatWasteVolume(otherStream, otherLiters) or formatRate(first.rate)
+    if M.isPurchasedPallet(line.wastePallet) and not keepsPurchasedDrums(quote, line.wastePallet, line.hasOtherContents) then
+        detail = g_i18n:getText("ads_disposal_take_pallet") .. " · " .. detail
+    end
+    return formatWasteVolume(first.stream, liters), detail
+end
+
 local function buildCatalogRows(quote)
     local rows = {}
     for _, line in ipairs(quote.lines) do
@@ -1453,9 +1511,15 @@ local function buildCatalogRows(quote)
         elseif line.part ~= nil then
             local part, info = line.part, line.info
             local name = part:getName()
-            local qualityKey = info.isCanister and "ads_ws_quality_" .. string.lower(info.quality)
-                or (info.tier ~= nil and "ads_spec_part_types_" .. string.lower(info.tier) or nil)
-            if qualityKey ~= nil and (not info.isCanister or info.resource > 0) then
+            local qualityKey
+            if info.isCanister then
+                if info.quality ~= nil and info.resource > 0 then
+                    qualityKey = "ads_ws_quality_" .. string.lower(info.quality)
+                end
+            elseif info.tier ~= nil then
+                qualityKey = "ads_spec_part_types_" .. string.lower(info.tier)
+            end
+            if qualityKey ~= nil then
                 local suffix = " (" .. g_i18n:getText(qualityKey) .. ")"
                 -- Older canisters include quality in their configured vehicle name.
                 if string.sub(name, -#suffix) ~= suffix then name = name .. suffix end
@@ -1466,10 +1530,9 @@ local function buildCatalogRows(quote)
             table.insert(rows, {object = part, kind = "parts", icon = getItemIcon(part),
                 name = name, detail = detail, price = formatSignedMoney(line.amount)})
         elseif line.wastePallet ~= nil then
-            local first, second = line.drums[1], line.drums[2]
-            local detail = second ~= nil and formatWasteVolume(second.stream, second.liters) or formatRate(first.rate)
+            local name, detail = formatWastePallet(quote, line)
             table.insert(rows, {object = line.wastePallet, kind = "fluids", icon = getItemIcon(line.wastePallet),
-                name = formatWasteVolume(first.stream, first.liters), detail = detail, price = formatSignedMoney(line.amount)})
+                name = name, detail = detail, price = formatSignedMoney(line.amount)})
         else
             for _, pallet in ipairs(line.items) do
                 local liters = getPalletLiters(pallet)

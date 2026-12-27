@@ -58,7 +58,9 @@ local M = ADS_WorkshopState
 --     end)
 --
 -- Player actions (hiring staff, changing a salary) are client requests that
--- the server validates and applies. The reason codes of the result are shown
+-- the server validates and applies. A pending farm record precedes the
+-- result for partner toggles, stale training quotes and blocked cancellations so their
+-- controls can refresh immediately. The reason codes of the result are shown
 -- through the ads_ws_error_<reason> translation keys:
 --
 --     ADS_WorkshopState.registerAction("hireStaff", {
@@ -1301,10 +1303,17 @@ function M.handleActionRequest(event, connection)
     end
     local context = buildActionContext(connection, {vehicle = event.vehicle, farmId = event.farmId})
     local ok, reason = M.executeAction(context, event.actionId, payload)
-    if ok and event.actionId == "setServicePartner" and g_server ~= nil then
-        -- Both events use the ordered connection. Send this farm's record
-        -- before replying so the toggle unlocks with the current permission.
-        local moduleId = ADS_Workshop.SERVICE_PARTNERS_MODULE
+    -- Flush only this farm's pending record on the ordered connection before
+    -- unlocking a partner toggle or asking a manager to review a changed plan.
+    local moduleId
+    if ok and event.actionId == "setServicePartner" then
+        moduleId = ADS_Workshop.SERVICE_PARTNERS_MODULE
+    elseif not ok and ADS_OwnWorkshop ~= nil
+        and ((reason == "ownPlanChanged" and event.actionId == ADS_OwnWorkshop.ACTION_START_PLAN)
+            or (reason == "ownPlanDependency" and event.actionId == ADS_OwnWorkshop.ACTION_CANCEL_PLAN_ITEM)) then
+        moduleId = ADS_OwnWorkshop.STATE_MODULE
+    end
+    if moduleId ~= nil and g_server ~= nil then
         local scopeKey = normalizeScopeKey(stateModules[moduleId], context.farmId)
         local key = getSyncKey(moduleId, M.SCOPES.FARM, scopeKey)
         local record = pendingSync[key]

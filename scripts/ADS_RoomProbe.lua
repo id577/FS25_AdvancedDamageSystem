@@ -7,9 +7,14 @@
 -- Distinguish the per-building cap from an unmeasurable bay for appliances.
 -- Live appliances sharing a target form a single thermostat stage. Split
 -- game time at its switching points, including during sleep and fast time.
+-- Attribute the live stage run time to each appliance at its selected power.
+-- Cross-tariff metering uses those same segments and skipped cycles.
 -- The shared loss percentage scales outdoor exchange only. Changing it
 -- reuses measured surfaces and preserves heat transfer between bays.
 -- The indoor mask includes open sheds.
+-- Confirmed gate leaves invalidate the perimeter immediately. For other
+-- animations, check unresolved openings and unassigned moving collisions
+-- under the normal ray budget while keeping the last heat graph active.
 -- Sample the roof first to keep both wall bands inside low garages.
 -- Fit marked sides by consensus, then measure across the
 -- actual bay where the painted area also covers neighbouring rooms. Follow
@@ -18,11 +23,12 @@
 -- and losses to virtual weather. In single player only, the air at each
 -- nearby engine drives temporary ADS thermal changes on that same clock.
 -- Plain scans and multiplayer sandbox sessions are observation only.
--- Keep the snapshot at the command position while the player walks
--- around. No network events or changes to building animations.
+-- A remote plain scan requests readings only for the command position
+-- while the view is open. Virtual heaters never request server data.
 ADS_RoomProbe = ADS_RoomProbe or {}
 local M = ADS_RoomProbe
 local current
+local queryId = 0
 
 local WALL = {0.32, 0.94, 0.18}
 local DOOR = {1, 0.69, 0.08}
@@ -201,6 +207,13 @@ local function wallDistance(hits, expected)
     return best
 end
 
+local function unmarkedDistance(room, x, y, z, dx, dz, reach)
+    local hit = cast(room, x, y, z, dx, 0, dz, reach)
+    if hit then return hit.distance end
+    local back = cast(room, x + dx*reach, y, z + dz*reach, -dx, 0, -dz, reach)
+    if back then return reach - back.distance end
+end
+
 local function measureSide(room, i)
     local cfg = ADS_Config.ROOM_PROBE
     local dx, dz = unpack(room.directions[i])
@@ -229,14 +242,7 @@ local function measureSide(room, i)
         room.lane, room.sideHits = nil, nil
         d = wallDistance(hits, room.firstFit and room.firstFit[i] or bounds[i])
     else
-        local reach = cfg.MAX_DISTANCE
-        local hit = cast(room, x, y, z, dx, 0, dz, reach)
-        if hit then
-            d = hit.distance
-        else
-            local back = cast(room, x + dx*reach, y, z + dz*reach, -dx, 0, -dz, reach)
-            if back then d = reach - back.distance end
-        end
+        d = unmarkedDistance(room, x, y, z, dx, dz, cfg.MAX_DISTANCE)
     end
     room.measured[i] = d or false
     local length = d or 8
@@ -320,55 +326,69 @@ local function fitWallHeight(room)
     end
 end
 
-local function sample(room, job)
+-- A background check needs the same reverse and jamb tests as a scan,
+-- but must not overwrite live hits or advance the scanner's cursor.
+local function readSample(room, job, cursor)
     local x, y, z = job.x, job.y, job.z
     local hit
     -- Some collision meshes have only one face. The reverse query consumes
     -- another budget slot, even if the first ray was the last of this frame.
     if job.side then
-        local sign = room.reverse and -1 or 1
+        local sign = cursor.reverse and -1 or 1
         local dx, dz = job.dx*sign, job.dz*sign
-        if room.jamb then
-            x, z = x + job.sx*room.jamb, z + job.sz*room.jamb
+        if cursor.jamb then
+            x, z = x + job.sx*cursor.jamb, z + job.sz*cursor.jamb
         end
         hit = cast(room, x - dx*job.inset, y, z - dz*job.inset, dx, 0, dz, 2*job.inset)
-    elseif room.reverse then
+    elseif cursor.reverse then
         hit = cast(room, x, y + 34, z, 0, -1, 0, 34)
     else
         hit = cast(room, x, y, z, 0, 1, 0, 34)
     end
-    if not hit and not room.reverse then
-        room.reverse = true
+    if not hit and not cursor.reverse then
+        cursor.reverse = true
         return
     end
-    room.reverse = false
+    cursor.reverse = false
     -- A ray can pass through the collision seam at a closed door jamb.
     -- Check both flanks a few centimetres away, under the same frame limit.
     -- Require a moving leaf and a matching plane. Keep the leaf as the hit
     -- so opening that door invalidates this sample as well.
     if job.side then
-        local previous = room.jobs[room.index - 1]
-        if not room.jamb and not hit and previous and previous.hit
+        local previous = room.jobs[cursor.index - 1]
+        if not cursor.jamb and not hit and previous and previous.hit
                 and previous.side == job.side and previous.height == job.height then
-            room.jamb = -0.25
+            cursor.jamb = -0.25
             return
-        elseif room.jamb == -0.25 and hit then
-            room.flank, room.jamb = hit, 0.25
+        elseif cursor.jamb == -0.25 and hit then
+            cursor.flank, cursor.jamb = hit, 0.25
             return
-        elseif room.jamb then
-            local flank = room.flank
+        elseif cursor.jamb then
+            local flank = cursor.flank
             if hit and flank and (flank.moving or hit.moving)
                     and math.abs((hit.x-flank.x)*job.dx + (hit.z-flank.z)*job.dz) < 0.45 then
                 if flank.moving then hit = flank end
             else
                 hit = nil
             end
-            room.jamb, room.flank = nil, nil
+            cursor.jamb, cursor.flank = nil, nil
         end
     end
+    return true, hit
+end
+
+local function sample(room, job)
+    local done, hit = readSample(room, job, room)
+    if not done then return end
     job.hit = hit
     if hit and job.side and hit.part then
         room.leaves[hit.part] = true
+        -- A newly discovered leaf can move before the scan finishes.
+        hit.part.active = true
+    elseif not hit or hit.moving then
+        local probe = room.probe or room
+        job.bay, job.index = room, room.index
+        probe.checks[#probe.checks + 1] = job
     end
     room.index = room.index + 1
 end
@@ -563,6 +583,8 @@ end
 -- Rebuild reachability from the command position after every door change.
 -- Keep the measured geometry and static hits, including in disconnected bays.
 local function restart(probe)
+    probe.checks, probe.checkIndex, probe.checkAgain = {}, nil, nil
+    probe.checkCursor = nil
     for i = #probe.cache, 1, -1 do
         local room = probe.cache[i]
         room.visited, room.index, room.reverse = false, 1, false
@@ -747,11 +769,41 @@ local function recordAir(readings, value)
     readings.maximum = math.max(readings.maximum or value, value)
 end
 
+-- Skipped cycles start with the return half, then repeat the current half.
+local function cycleActiveHours(elapsed, duration, returnDuration, on)
+    if elapsed <= duration then return on and elapsed or 0 end
+    local period = duration + returnDuration
+    local cycles = math.floor((elapsed - duration) / period)
+    local tail = (elapsed - duration) - cycles * period
+    if on then return (cycles + 1) * duration + math.max(0, tail - returnDuration) end
+    return cycles * returnDuration + math.min(tail, returnDuration)
+end
+
+local function meterStage(slices, firstSlice, start, stage, active, duration, returnDuration, cycles, hit)
+    local span = duration + cycles * (duration + returnDuration)
+    for i = firstSlice, #slices do
+        local slice = slices[i]
+        local from, to = math.max(0, slice.startHour - start), math.min(span, slice.endHour - start)
+        if from >= span then break end
+        if to > from then
+            local hours = active
+            if from > 0 or to < span then
+                hours = to - from
+                if stage == hit and cycles > 0 then
+                    hours = cycleActiveHours(to, duration, returnDuration, stage.on)
+                        - cycleActiveHours(from, duration, returnDuration, stage.on)
+                end
+            end
+            slice.activeHours[stage] = (slice.activeHours[stage] or 0) + hours
+        end
+    end
+end
+
 -- Each constant-power segment has an exact exponential solution. Once
 -- heating and cooling alternate across the same 1-degree band, whole
 -- cycles can be skipped without approximating the final temperature.
 -- Each segment is monotone. Skipped cycles repeat endpoints already seen.
-local function runStages(zone, outside, hours, steps, readings)
+local function runStages(zone, outside, hours, steps, readings, slices, stepHour, firstSlice)
     local left, tau = hours, zone.capacity / zone.loss
     local last, previousDuration, crossings = nil, 0, 0
     local hysteresis = ADS_Config.ROOM_PROBE.HEAT.HYSTERESIS_C
@@ -773,6 +825,11 @@ local function runStages(zone, outside, hours, steps, readings)
         if hit and finish ~= limit then
             duration = math.min(left, -tau * math.log((limit-finish)/(limit-start)))
         end
+        local startHour
+        if slices then
+            startHour = stepHour + (hours - left)
+            while firstSlice < #slices and slices[firstSlice].endHour <= startHour do firstSlice = firstSlice + 1 end
+        end
         zone.temperature, left = finish, left - duration
         if readings then recordAir(readings, finish) end
         local cycles = 0
@@ -791,13 +848,16 @@ local function runStages(zone, outside, hours, steps, readings)
                 active = active + previousDuration * cycles
             end
             stage.output = stage.output + stage.power * active / (hours * steps)
+            if slices and active > 0 then
+                meterStage(slices, firstSlice, startHour, stage, active, duration, previousDuration, cycles, hit)
+            end
         end
         crossings = hit == last and crossings + 1 or 1
         last, previousDuration = hit, duration
     end
 end
 
-local function integrateHeat(heat, seconds, settled)
+local function integrateHeat(heat, seconds, settled, slices)
     local cfg = ADS_Config.ROOM_PROBE.HEAT
     local thermometerZones = heat.thermometerZones
     -- Split long intervals for interactions between links and thermostat.
@@ -811,11 +871,18 @@ local function integrateHeat(heat, seconds, settled)
         end
     end
     local output = 0
-    for _ = 1, steps do
+    local firstSlice = 1
+    for step = 1, steps do
+        local stepHour
+        if slices then
+            stepHour = (step - 1) * hours
+            while firstSlice < #slices and slices[firstSlice].endHour <= stepHour do firstSlice = firstSlice + 1 end
+        end
         for i = 1, #heat.links do exchange(heat.links[i], hours/2) end
         for _, zone in ipairs(heat.zones) do
             if settled and zone.stages then
-                runStages(zone, heat.outside, hours, steps, thermometerZones and thermometerZones[zone])
+                runStages(zone, heat.outside, hours, steps, thermometerZones and thermometerZones[zone],
+                    slices, stepHour, firstSlice)
             else
                 local factor = 1 - math.exp(-zone.loss*hours/zone.capacity)
                 zone.temperature = zone.temperature + (heat.outside - zone.temperature)*factor
@@ -842,7 +909,9 @@ local function integrateHeat(heat, seconds, settled)
                 -- While rescanning, keep metering the last switch state.
                 local fraction = stage.on and 1 or 0
                 if settled then fraction = stage.output / stage.power end
-                stage.runHours = (stage.runHours or 0) + fraction * seconds / 3600
+                local activeHours = fraction * seconds / 3600
+                stage.runHours = (stage.runHours or 0) + activeHours
+                stage.activeHours = activeHours
                 zone.output = zone.output + stage.output
             end
             syncThermostats(zone)
@@ -931,6 +1000,21 @@ local function forecast(heat)
     end
 end
 
+local function getMeterSlices(meter, startMs, endMs, speed)
+    local boundary = meter.nextBoundary and meter.nextBoundary(startMs)
+    if not boundary or boundary >= endMs then return end
+
+    local slices = {}
+    local first = startMs
+    while true do
+        local last = math.min(boundary, endMs)
+        slices[#slices + 1] = {startMs = first, endMs = last, startHour = (first - startMs) * speed / 3600000,
+            endHour = (last - startMs) * speed / 3600000, activeHours = {}}
+        if last == endMs then return slices end
+        first, boundary = last, meter.nextBoundary(last)
+    end
+end
+
 -- dt only schedules reads. Sleep, midnight and changes in game speed are
 -- already included in the clock. Never add real time or multiply by timeScale.
 local function updateHeat(probe, dt)
@@ -953,7 +1037,28 @@ local function updateHeat(probe, dt)
     if not previous or not now or now <= previous then return end
     local seconds = (now - previous)*heat.speed / 1000
     heat.seconds = heat.seconds + seconds
-    integrateHeat(heat, seconds, probe.status == "closed" or probe.status == "open")
+    local settled = probe.status == "closed" or probe.status == "open"
+    local meter = heat.live and ADS_Electricity
+    local slices = meter and settled and #heat.sources > 0 and getMeterSlices(meter, previous, now, heat.speed)
+    integrateHeat(heat, seconds, settled, slices)
+    -- Forecasts call the solver on a private copy and never pass through here.
+    if meter then
+        for _, source in ipairs(heat.sources) do
+            local stage = source.stage
+            if source.owner and stage and stage.activeHours > 0 then
+                if slices then
+                    for _, slice in ipairs(slices) do
+                        local hours = slice.activeHours[stage]
+                        if hours and hours > 0 then
+                            meter.addEnergy(source.owner, source.power * hours, slice.startMs, slice.endMs)
+                        end
+                    end
+                else
+                    meter.addEnergy(source.owner, source.power * stage.activeHours, previous, now)
+                end
+            end
+        end
+    end
 end
 
 function M.flushHeat(site)
@@ -1044,22 +1149,39 @@ end
 -- A remote diagnostic scans local collision shapes only for the drawing.
 -- Match authoritative room readings by interior position, never by scan
 -- order, which depends on the observer's starting bay.
-function M.refreshRemote()
-    if g_server or not current or current.heat or not ADS_WallHeater then return end
-    current.remoteHeat = nil
-    for _, bay in ipairs(current.cache) do bay.remoteZone = nil end
-    for owner in pairs(ADS_WallHeater.instances) do
-        local heat = owner.adsWallHeater.snapshot
-        if heat then
-            for _, zone in ipairs(heat.zones) do
-                local bay = M.getBay(current, zone.x, zone.y + 0.5, zone.z)
-                if bay then
-                    current.remoteHeat, bay.remoteZone = heat, zone
-                end
-            end
-            if current.remoteHeat then return end
-        end
+local function matchRemote(probe)
+    for _, bay in ipairs(probe.cache) do bay.remoteZone = nil end
+    if not probe.remoteHeat then return end
+    for _, zone in ipairs(probe.remoteHeat.zones) do
+        local bay = M.getBay(probe, zone.x, zone.y + 0.5, zone.z)
+        if bay then bay.remoteZone = zone end
     end
+end
+
+local function queryRemote(probe, dt)
+    local interval = ADS_Config.ROOM_PROBE.HEAT.SYNC_MS
+    probe.queryMs = (probe.queryMs or interval) + dt
+    if probe.queryMs < interval then return end
+    probe.queryMs = probe.queryMs % interval
+    probe.lastReply = probe.lastReply or queryId
+    queryId = (queryId + 1) % 16777216
+    ADS_RoomDiagnosticEvent.request(probe, queryId)
+end
+
+-- Accept a delayed reply even when the next query is in flight, but
+-- never a duplicate or a reply from an old scan after off / restart.
+function M.getRemoteView(id)
+    if current and current.lastReply and not g_server
+            and (queryId - id) % 16777216 < (queryId - current.lastReply) % 16777216 then
+        return current
+    end
+end
+
+function M.applyRemote(probe, id, heat)
+    probe.lastReply = id
+    if probe.remoteHeat == heat then return end
+    probe.remoteHeat = heat
+    matchRemote(probe)
 end
 
 local function isMachine(vehicle)
@@ -1325,7 +1447,7 @@ local function finish(probe)
     indexBays(probe, probe.rooms)
     if probe.detached then indexBays(probe, probe.detached) end
     if probe.heat and probe.heat.live then ADS_RoomHeating.onScanned(probe) end
-    if current == probe then M.refreshRemote() end
+    if current == probe and probe.remoteHeat then matchRemote(probe) end
     M.refreshOverlay(probe)
     if current == probe then report(probe) else probe.roots = nil end
 end
@@ -1492,18 +1614,81 @@ function M.setPower(power)
     print(string.format("ADS room: virtual heater set to %g kW.", power))
 end
 
-local function changed(room)
-    local moved = false
+local function changed(room, interval)
+    local moved, verify = false, false
     for _, entry in ipairs(room.animations) do
         local anim = entry.object.animation
+        if entry.active and entry.pendingCheck then
+            -- The first rays missed an open leaf, then a later ray identified
+            -- it after it moved. Discard the mixed scan before publishing it.
+            entry.pendingCheck, moved = nil, true
+        end
         if anim and entry.time ~= anim.time then
             entry.time = anim.time
-            -- A fully open leaf may never have been hit. Keep watching
-            -- unknown animations until we can associate them with a bay.
-            if entry.active ~= false or room.status == "scanning" then moved = true end
+            if entry.active then
+                moved = true
+            elseif entry.active == nil or room.status == "scanning" then
+                -- A door already open on arrival has no hit to identify it.
+                -- Wait for this animation alone, even if a lift keeps running.
+                entry.pendingCheck = true
+            end
+        elseif interval and entry.pendingCheck and room.status ~= "scanning" then
+            entry.pendingCheck = nil
+            if entry.active == nil and room.status ~= "moving" then
+                if not room.jobs then
+                    -- A missing full side leaves no samples to verify.
+                    moved = true
+                elseif not room.area or #room.checks > 0 then
+                    verify = true
+                end
+            end
         end
     end
+    if verify and not moved then
+        if room.checkIndex then room.checkAgain = true else room.checkIndex = 1 end
+    end
     return moved
+end
+
+-- Do not publish a new layout, reset forecasts or suspend heat for a lift,
+-- lamp or other animation which left the measured openings unchanged.
+local function perimeterChanged(probe)
+    local cursor = probe.checkCursor or {}
+    probe.checkCursor = cursor
+    local cfg = ADS_Config.ROOM_PROBE
+    local limit = probe.rays + cfg.RAYS_PER_FRAME
+    -- Without an indoor area, a gate that started open can split the
+    -- measured space *inside* the perimeter. Recheck the four original spans.
+    if not probe.area then
+        local side = cursor.side or 1
+        while side <= 4 do
+            if probe.rays + 2 > limit then return false end
+            local dx, dz = unpack(probe.directions[side])
+            local distance = unmarkedDistance(probe, probe.x, probe.y + cfg.WALL_HEIGHTS[1], probe.z, dx, dz, cfg.MAX_DISTANCE)
+            if not distance or math.abs(distance - probe.measured[side]) > 0.01 then return true end
+            side = side + 1
+            cursor.side = side
+        end
+    end
+    while probe.rays < limit do
+        local job = probe.checks[probe.checkIndex]
+        if not job then
+            cursor.side = nil
+            probe.checkIndex, probe.checkAgain = probe.checkAgain and 1 or nil, nil
+            return false
+        end
+        cursor.index = job.index
+        local done, hit = readSample(job.bay, job, cursor)
+        if done then
+            local old = job.hit
+            if (hit == nil) ~= (old == nil) or (hit and (hit.part ~= old.part
+                    or (not job.side and math.abs(hit.y - old.y) > 0.01))) then
+                return true
+            end
+            probe.checkIndex = probe.checkIndex + 1
+        end
+    end
+    return false
 end
 
 -- Advance just one room per frame, sharing one physics budget across the scan.
@@ -1551,14 +1736,15 @@ function M.updateSite(room, dt, allowScan)
         return
     end
 
-    -- Watch just this building. Wait for one quiet interval before sampling
-    -- moving leaves, including a door which was fully open on the first scan.
+    -- Watch just this building. Only confirmed leaves pause the scan while
+    -- moving. Verification of other animations never owns the gate timer.
     if #room.animations == 0 and room.status ~= "scanning" and not room.jobs then return end
     room.elapsed = room.elapsed + dt
     if room.elapsed >= cfg.ANIMATION_INTERVAL_MS then
         room.elapsed = room.elapsed % cfg.ANIMATION_INTERVAL_MS
-        if changed(room) then
+        if changed(room, true) then
             room.status, room.summary, room.lines = "moving", nil, {}
+            room.checkIndex = nil
         elseif room.status == "moving" then
             if not room.area or not room.jobs then
                 if not (room.heat and room.heat.live) then
@@ -1591,6 +1777,13 @@ function M.updateSite(room, dt, allowScan)
         remote.lastGameMs = now
     end
     if current == room and room.roomId then updateMachines(room, dt) end
+    if allowScan and room.checkIndex and room.status ~= "moving" then
+        if perimeterChanged(room) then
+            room.status, room.summary, room.lines = "moving", nil, {}
+            room.checkIndex = nil
+        end
+        return
+    end
     if room.status ~= "scanning" or not allowScan then return end
 
     local pending = room.pending
@@ -1626,6 +1819,10 @@ function M:update(dt)
     local localScan = current and not (current.heat and current.heat.live) and current
     local before = localScan and localScan.rays
     if localScan then M.updateSite(localScan, dt, true) end
+    if current and not current.heat and not g_server and g_client
+            and (current.status == "open" or current.status == "closed") then
+        queryRemote(current, dt)
+    end
     if ADS_RoomHeating and ADS_RoomHeating.active then
         ADS_RoomHeating.update(dt, not localScan or before == localScan.rays)
         if current and not current.heat and current.siteRevision ~= ADS_RoomHeating.revision then

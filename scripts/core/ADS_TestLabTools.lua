@@ -1,4 +1,5 @@
 -- Draft readings and effect targets are calculated without changing live state.
+-- Chain oil previews use only the level deficit, with no cartridge factors.
 -- Server-side tools for the console-only ADS Test Lab. Rows and mutations
 -- share the same applicability checks and bounds. Consumable edits validate
 -- the whole item before applying any field. Snapshots are kept per loaded
@@ -202,8 +203,11 @@ local function getConsumableEditor(vehicle, id)
     if id == "battery" then
         addConsumableField(fields, "batterySoc", "ads_ws_detail_battery_charge", spec.batterySoc, 0, 1)
     end
-    local isGrease = ADS_Consumables.LUBRICATION_KEYS[id] == true
-    local tier = isGrease and ADS_Consumables.getGreaseTier(vehicle, id) or ADS_Consumables.getStateTier(state)
+    local isGrease = id ~= "implementChainLubrication" and ADS_Consumables.LUBRICATION_KEYS[id] == true
+    local tier
+    if id ~= "implementChainLubrication" then
+        tier = isGrease and ADS_Consumables.getGreaseTier(vehicle, id) or ADS_Consumables.getStateTier(state)
+    end
     if #fields == 0 and tier == nil then return nil end
     name = ADS_Consumables.getConsumableNameKey(vehicle, id, name)
     return state, name, fields, tier, isGrease
@@ -636,7 +640,8 @@ local function wearImpacts(vehicle, id, state, result, current)
 
     local factor = LAB_LUBRICATION_FACTORS[id]
     if factor == nil then return end
-    if ADS_Consumables.LUBRICATION_KEYS[id] then
+    local isChain = id == "implementChainLubrication"
+    if not isChain and ADS_Consumables.LUBRICATION_KEYS[id] then
         local live = getSpec(vehicle).consumables[id]
         -- A level-only edit keeps the blend. Selecting another type replaces it.
         local grease = live and state.tier == ADS_Consumables.getGreaseTier(vehicle, id) and live or state
@@ -650,7 +655,6 @@ local function wearImpacts(vehicle, id, state, result, current)
         end
     end
     local config = ADS_Config.FACTORS[factor[1]]
-    local isChain = id == "implementChainLubrication"
     if isChain and not config.ENABLED then return end
 
     local threshold = tonumber(config[factor[2]]) or 0.5

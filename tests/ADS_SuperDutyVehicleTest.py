@@ -1,4 +1,4 @@
-"""Check SU-400 mounting, moving parts, fluid bays, weather, lighting and distance models."""
+"""Check WB-600 mounting, moving parts, fluid bays, weather, lighting and distance models."""
 import math
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -36,8 +36,8 @@ for item in model.findall("Files/File"):
 scene = model.find("Scene")
 root = scene[0]
 assert len(scene) == 1 and root.get("dynamic") == root.get("compound") == "true"
-# The engine counts the root shape too. The belt anchor and trigger are
-# independent bodies. A larger compound loads visually but fails addToPhysics.
+# The engine counts the root shape too. The belt trigger is independent.
+# A larger compound loads visually but fails addToPhysics.
 compound_size = int(root.tag == "Shape") + len(root.findall(".//Shape[@compoundChild='true']"))
 assert compound_size <= 40, f"SU-400 compound uses {compound_size} shapes (FS25 maximum 40)"
 mapped = {}
@@ -124,7 +124,31 @@ for i, (key, button) in enumerate((("skidLightSwitch", "Work light rocker button
     assert point.find(f"Shape[@name='{button}']") is not None
     assert math.dist(list(map(float, point.get("translation").split())), [(i - 1) * .119, .993, -1.185]) < .001
 lights = mapped["skidWorkLights"]
-assert lights in list(root) and lights.get("visibility") == "false" and len(lights.findall("Light")) == 4
+assert lights in list(root) and lights.get("visibility") == "false"
+assert len(lights.findall("Light")) == 5  # Four work lamps and the service panel.
+for bay in ("Air", "Tools", "Cargo", "Rear"):
+    beam = lights.find(f"Light[@name='skidWorkBeam{bay}']")
+    origin = lights.find(f"TransformGroup[@name='skidWorkLight{bay}']")
+    assert beam.get("translation") == origin.get("translation")
+    pitch, yaw, _ = map(math.radians, map(float, beam.get("rotation").split()))
+    # Check where the axis meets the ground with the support legs down.
+    height = float(beam.get("translation").split()[1]) + .42
+    throw = height / -math.sin(pitch)
+    assert 0 < throw < float(beam.get("range")) and .7 < throw * math.cos(pitch) < 1.65
+    group = mapped["skidBayLight" + bay]
+    assert group.get("name") == "skidBayLight" + bay and group in list(lights)
+    assert group.get("visibility") == "false" and len(group) == 1
+    inside = group.find(f"Light[@name='skidBayBeam{bay}']")
+    tilt, heading, _ = map(math.radians, map(float, inside.get("rotation").split()))
+    assert math.cos(yaw - heading) < -.95 and math.sin(tilt) < -.65
+    assert float(inside.get("range")) < 2 and float(inside.get("clipDistance")) <= 25
+    assert inside.get("castShadowMap") != "true"
+panel = lights.find("Light[@name='skidWorkBeamPanel']")
+assert float(panel.get("range")) < 1 and panel.get("emitSpecular") == "false"
+indicator = lights.find("Shape[@name='Work light rocker indicator']")
+symbol = mapped["skidLightSwitch"].find("Shape[@name='Work light rocker lens symbol']")
+assert indicator.get("shapeId") == symbol.get("shapeId")
+assert indicator.get("materialIds") == lights.find(".//Shape[@name='Work light Air LEDs']").get("materialIds")
 drawer = mapped["workshopAnimToolDrawerTools"]
 assert [node for node in root.iter("TransformGroup") if node.get("name", "").startswith("Tool drawer | ")] == [drawer]
 shelf = mapped["workshopToolShelf"]
@@ -201,8 +225,7 @@ for slot in slots:
     paint_masks[slot] = mask
 far = root.find(".//Shape[@name='SD4_Transport_LOD1']")
 assert set(paint_ids.values()) <= set(far.get("materialIds").split(","))
-# Moving exterior parts retain the original mixed metal/rubber atlas. Only the
-# weather overlay is new, so sheltered equipment keeps its original finish.
+# The two weather profiles share the base atlas. Sheltered equipment only has UV0.
 original = model.find("Materials/Material[@name='SD4_Workshop']")
 exterior = model.find("Materials/Material[@name='SD4_Workshop exterior']")
 for texture in ("Texture", "Normalmap", "Glossmap"):
@@ -213,6 +236,22 @@ shader_path = model.find(f"Files/File[@fileId='{exterior.get('customShaderId')}'
 shader = ET.parse(filename.parent / shader_path)
 assert shader.find("Parameters/Parameter[@name='scratches_dirt_snow_wetness']").get("type") == "float4"
 assert shader.find("Textures/Texture[@name='workshopWeatherMask']") is not None
+assert original.get("customShaderId") == exterior.get("customShaderId")
+assert original.get("customShaderVariation") == "sheltered"
+assert original.find("Custommap[@name='workshopWeatherMask']").get("fileId") == atlas_mask
+assert original.find("Custommap[@name='roadMask']") is None
+assert original.find("CustomParameter[@name='scratches_dirt_snow_wetness']").get("value") == "0 0 0 0"
+assert 0 < float(original.find("CustomParameter[@name='soilResponse']").get("value")) <= 0.25
+assert "road" not in shader.find("Variations/Variation[@name='sheltered']").get("groups").split()
+# On the UV0 atlas, green selects the exposed substrate. Sample the compressed
+# tiles away from their gutters, including a hose, EPDM, a grip, aluminium and brass.
+with Image.open(filename.parent / model.find(f"Files/File[@fileId='{atlas_mask}']").get("filename")) as atlas:
+    substrate = np.asarray(atlas.getchannel("G"))
+    assert atlas.size == (2048, 2048)
+    for x, y in ((448, 1280), (448, 1088), (1344, 1728), (1024, 1600)):
+        assert substrate[y-40:y+40, x-40:x+40].max() < 30
+    for x, y in ((1216, 1600), (1472, 1216)):
+        assert substrate[y-40:y+40, x-40:x+40].mean() > 200
 # Both paint slots and the exposed trim follow the same projection across the
 # wheel arches, closed shutters and roof, including the transport LOD.
 for slot in slots:
@@ -257,14 +296,22 @@ for region in (wear[20:218, 25:230], wear[535:618, 780:1269], wear[624:816, 780:
 # At maximum dirt the FS25 vehicle shader clamps 3 * blue to [0, 1].
 # Check the roof, rear and both side shutters, keeping more spray near the sill.
 coverage = np.minimum(3 * blue, 1)
-assert 0.10 < coverage[30:214, 24:225].mean() < 0.27
+roof_dust = coverage[30:214, 24:225].mean()
+assert 0.10 < roof_dust < 0.27
+# The underbody has a separate plan projection. Wheel liners catch more
+# spray than the centre rails. Sliding tubes stay cleaner than the pads.
+rail_dirt = coverage[24:200, 414:430].mean()
+assert roof_dust < rail_dirt
+for liner in (coverage[95:180, 363:397], coverage[95:180, 531:565]):
+    assert liner.mean() > rail_dirt + 0.15
+assert coverage[213:221, 1788:1887].mean() > coverage[34:175, 1810:1860].mean() + 0.25
 for left, right in ((40, 710), (810, 1238), (1340, 1990)):
     bands = [coverage[a:b, left:right].mean() for a, b in ((312, 355), (355, 435), (435, 512), (512, 580))]
     assert 0.08 < bands[0] < bands[1] < bands[2] < bands[3] < 0.85
     assert bands[3] > 2.5 * bands[0] and coverage[435:580, left:right].std() > 0.12
 for side in (-1, 1):
     longitudinal = side * lateral * 7.28 - 2.14
-    radius = np.hypot(longitudinal, height - 0.45)
+    radius = np.hypot(longitudinal, height - 0.577)
     arch = blue[(radius > 0.53) & (radius < 0.61)]
     panel = (longitudinal > 0.68) & (longitudinal < 1.29)
     sill = blue[panel & (height > 0.60) & (height < 0.82)]
@@ -274,8 +321,7 @@ for side in (-1, 1):
 for part in ("skidCraneMast", "Telescopic leg | 0 - Workshop", "CargoTray | moving deck - Workshop"):
     assert root.find(f".//Shape[@name='{part}']").get("materialIds") == exterior.get("materialId")
 assert root.find(".//Shape[@name='Air and power station - Workshop']").get("materialIds") == original.get("materialId")
-# Sheltered tools, the hidden tank envelope, digit segments and physics are
-# the only meshes exempt from weather. Audit by name so new omissions fail.
+# Only the protected equipment uses the low-dust profile without road UVs.
 sheltered = {
     "ADS JP1200 | 12 V starting pack", "skidParkedCharger", "Air and power station",
     "skidParkedAirGun", "Tank group - approximate envelopes", "Hand tools | pegboard",
@@ -307,7 +353,12 @@ for part in scene.iter("Shape"):
             assert 0 < scuff <= 1 and 0 <= metal <= 1
         if mat.get("alphaBlending") == "true" or mat.get("name") == "SU-400 rocker polymer":
             assert metal == 0
-assert model.find("Materials/Material[@name='SD4_Tail smoked acrylic']").get("alphaBlending") == "true"
+cover = model.find("Materials/Material[@name='SD4_Tail smoked acrylic']")
+assert cover.get("alphaBlending") == "true"
+cover_soil = float(cover.find("CustomParameter[@name='soilResponse']").get("value"))
+for name in ("SD4_Tail amber prisms", "SD4_Tail ruby prisms", "SD4_Tail clear prisms", "lampBrake", "lampReverse", "lampTurn"):
+    insert = model.find(f"Materials/Material[@name='{name}']")
+    assert float(insert.find("CustomParameter[@name='soilResponse']").get("value")) < 0.2 * cover_soil
 for side in ("LH", "RH"):
     panel = root.find(f".//Shape[@name='Painted side | {side} - mainPaint']")
     assert panel.get("materialIds") == paint_ids[slots[0]]
@@ -352,6 +403,15 @@ for beacon in beacons:
     assert mount in list(root.find("TransformGroup[@name='Warning beacons']"))
     x, y, z = map(float, mount.get("translation").split())
     assert 0.94 < abs(x) < 1.01 and math.isclose(y, 2.0865)
+    # Each optional flash uses its own short-range light, dark without the kit.
+    flash = mapped[beacon.get("realLight")]
+    assert flash.tag == "Light" and flash.get("type") == "point"
+    assert flash.get("visibility") == "false" and flash.get("castShadowMap") != "true"
+    assert len(flash) == 0 and 0 < float(flash.get("range")) < 3
+    fx, fy, fz = map(float, flash.get("translation").split())
+    assert x == fx and z == fz and 0 < fy - y < .15
+    red, green, blue = map(float, flash.get("color").split())
+    assert red > green > blue
     corners.add((x > 0, z > 0))
 assert len(corners) == 4
 
@@ -382,6 +442,11 @@ for side in ("Left", "Right"):
         assert beam.tag == "Light" and beam.get("type") == "spot"
         assert beam.get("translation").split()[0] == mapped["lamp"+kind+side].get("translation").split()[0]
         assert float(beam.get("rotation").split()[0]) < 0
+        if kind == "Reverse":
+            down = -math.radians(float(beam.get("rotation").split()[0]))
+            height = float(beam.get("translation").split()[1]) + .42
+            assert 0 < height / math.sin(down) < float(beam.get("range"))
+            assert 1 < height / math.tan(down) < 3
     for profile in ("low", "high"):
         assert vehicle.find(f"lights/realLights/{profile}/light[@node='licensePlateBeam{side}']") is not None
     assert mapped["licensePlateBeam"+side].tag == "Light"
@@ -389,7 +454,23 @@ for side in ("Left", "Right"):
 
 plate = vehicle.find("licensePlates/licensePlate[@position='BACK']")
 assert mapped[plate.get("node")].get("rotation") == "0 180 0"
-assert float(mapped[plate.get("node")].get("translation").split()[2]) < -1.29
+plate_x, plate_y, plate_z = map(float, mapped[plate.get("node")].get("translation").split())
+assert plate_z < -1.29
+# The stock plateNumberLight01 lens extends 28.22 mm towards the plate.
+# Keep both lamps seated on the adapter and clear of every supported frame.
+_, right, _, left = map(float, plate.get("placementArea").split())
+for side, sign, half_width in (("Left", 1, left), ("Right", -1, right)):
+    housing = mapped["licensePlateLamp" + side]
+    x, y, z = map(float, housing.get("translation").split())
+    assert housing.get("rotation") == f"-90 0 {90 * sign}"
+    assert math.isclose(y, plate_y) and math.isclose(z, -1.294)
+    assert math.isclose((x - plate_x) * sign, .195) and abs(x - plate_x) > half_width + .02822
+    beam = mapped["licensePlateBeam" + side]
+    bx, by, bz = map(float, beam.get("translation").split())
+    pitch, yaw, roll = map(float, beam.get("rotation").split())
+    assert pitch == roll == 0 and math.isclose(by, plate_y) and bz < plate_z
+    assert abs(math.degrees(math.atan2(bx - plate_x, bz - plate_z)) - yaw) < .2
+    assert beam.get("emitSpecular") == "false" and float(beam.get("range")) < .45
 
 for name, clip in clips.items():
     if clip is not legs:
@@ -443,6 +524,36 @@ def keys(clip, node):
     return [p for p in clip.findall("part") if mapped[p.get("node")] is node]
 
 
+# Both hoists bind the bottom links to the hook. Check each release point as
+# well as the original hook keys so a run cannot separate during interpolation.
+winch = clips["workshopCraneWinch"]
+chain = mapped["workshopAnimSkidcranechains"]
+hook = mapped["workshopAnimSkidcranehook"]
+assert not keys(winch, chain) and chain.get("scale", "1 1 1") == "1 1 1"
+skid_crane = ET.parse("objects/fieldServiceSkid/fieldServiceSkidCrane.i3d")
+skid_chain = skid_crane.find(".//Scene//Shape[@name='skidCraneChains']")
+skid_hook = skid_crane.find(".//Scene//Shape[@name='skidCraneHook']")
+for strands, block in ((chain, hook), (skid_chain, skid_hook)):
+    assert strands.get("skinBindNodeIds").split() == [n.get("nodeId") for n in (strands, *strands, block)]
+    assert len(strands) == 4 and float(block.get("translation").split()[1]) == -.272
+    assert [n.get("name") for n in strands] == [f"skidCraneFeed{i}" for i in range(1, 5)]
+
+
+def travel_curve(node):
+    frames = keys(winch, node)
+    assert all("scale" not in p for p in frames)
+    return np.array([(float(p.get("time")), float(p.get("translation").split()[1])) for p in frames]).T
+
+
+hook_time, hook_y = travel_curve(hook)
+assert np.allclose(hook_y[[0, -1]], [-.272, -.784])
+for run, delay in zip(chain, (.406, .292, .178, .064)):
+    times, offsets = travel_curve(run)
+    sample = np.union1d(hook_time, times)
+    expected = np.minimum(0, np.interp(sample, hook_time, hook_y) + .272 + delay)
+    np.testing.assert_allclose(np.interp(sample, times, offsets), expected, atol=1e-6)
+
+
 # A leg translates out before extending down. Release at first contact, then
 # leave clearance over the truck frame by completing the unloaded stroke.
 feet = [n for n in root.iter("Shape") if n.get("name").endswith("Foot") and n.get("compoundChild")]
@@ -474,9 +585,13 @@ rails = next(n for n in root.iter() if deck in list(n))
 stroke = keys(clips["workshopCargoTray"], rails)
 assert list(map(float, stroke[-1].get("translation").split())) == [-.98, 0, 0]
 assert len([n for n in deck if n.get("compoundChild")]) == 5
-anchor = mapped[belts.get("jointNode")]
-assert anchor in list(deck) and anchor.get("kinematic") == "true" and int(anchor.get("collisionFilterMask"),0) == 0
-assert mapped[belts.get("activationTrigger")].get("trigger") == "true"
+# The deck colliders and belt joints must react against the same dynamic body.
+assert belts.get("jointNode") == "0>"
+assert all(b.get("jointNode") is None for b in belts.findall("tensionBelt"))
+assert deck.find("Shape[@name='cargoBeltAnchor']") is None
+trigger = mapped[belts.get("activationTrigger")]
+assert trigger in list(deck) and trigger.get("trigger") == "true"
+assert mapped["workshopCargoTrayPoint"] is deck.find("TransformGroup[@name='workshopCargoTrayPoint']")
 assert len(belts.findall("tensionBelt")) == 4
 for belt in belts.findall("tensionBelt"):
     a, b = mapped[belt.get("startNode")], mapped[belt.get("endNode")]

@@ -6,13 +6,19 @@
   </Asset>
 
   <Files>
-    <File fileId="1" filename="cranePalette.dds"/>
+    <File fileId="1" filename="craneFinish.dds"/>
+    <File fileId="2" filename="../superDutyWorkshop/textures/workshopWeatherShader.xml"/>
   </Files>
 
 
   <Materials>
     <Material name="ADS_crane_powderCoat" materialId="1" specularColor="0.588235 1 0.301961">
       <Texture fileId="1"/>
+    </Material>
+    <Material name="ADS_handHoist" materialId="2" customShaderId="2" customShaderVariation="hoist" specularColor="0.588235 1 0.301961">
+      <Texture fileId="1"/>
+      <CustomParameter name="handChainTravel" value="0 0 0 0"/>
+      <CustomParameter name="prevHandChainTravel" value="0 0 0 0"/>
     </Material>
   </Materials>
 
@@ -26,9 +32,14 @@
         <Shape name="skidCraneMast" translation="-0.525 1.14 -0.754" shapeId="2" clipDistance="80" collision="false" nodeId="13" castsShadows="true" receiveShadows="true" materialIds="1">
           <Shape name="skidCraneBoom" translation="1.04 0 -0.116" shapeId="3" clipDistance="80" collision="false" nodeId="14" castsShadows="true" receiveShadows="true" materialIds="1">
             <Shape name="skidCraneTip" translation="-0.89 0 -0" shapeId="4" clipDistance="80" collision="false" nodeId="15" castsShadows="true" receiveShadows="true" materialIds="1">
-              <Shape name="skidCraneHoist" shapeId="5" visibility="false" clipDistance="80" collision="false" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="1">
-                <Shape name="skidCraneChains" translation="0 -0.144 -0" shapeId="6" clipDistance="80" collision="false" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="1"/>
-                <Shape name="skidCraneHook" translation="0 -0.784 -0" shapeId="7" clipDistance="80" collision="false" nodeId="18" castsShadows="true" receiveShadows="true" materialIds="1"/>
+              <Shape name="skidCraneHoist" shapeId="5" visibility="false" clipDistance="80" collision="false" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="2">
+                <Shape name="skidCraneChains" translation="0 -0.144 0" shapeId="6" clipDistance="80" collision="false" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="1" skinBindNodeIds="17 20 21 22 23 18">
+                  <TransformGroup name="skidCraneFeed1" nodeId="20"/>
+                  <TransformGroup name="skidCraneFeed2" nodeId="21"/>
+                  <TransformGroup name="skidCraneFeed3" nodeId="22"/>
+                  <TransformGroup name="skidCraneFeed4" nodeId="23"/>
+                </Shape>
+                <Shape name="skidCraneHook" translation="0 -0.272 0" shapeId="7" clipDistance="80" collision="false" nodeId="18" castsShadows="true" receiveShadows="true" materialIds="1"/>
               </Shape>
             </Shape>
           </Shape>

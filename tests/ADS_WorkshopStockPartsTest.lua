@@ -1,4 +1,6 @@
 -- Exercise the real workshop completion handler and the manual install guards.
+-- Compare shared grease quotes with order charges and physical withdrawals.
+-- Two workshop bays can draw from the same shelf before FS removes a used part.
 math.clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
 source = dofile
 addModEventListener = function() end
@@ -248,11 +250,13 @@ order.paidAmount = 20
 local procedure = order.procedures[1]
 procedure.stockPartPosition, procedure.paid, procedure.price = {1, 2, 3}, true, 20
 vehicle, spec = makeVehicle(order)
+local changeFarmBalance = ADS_Workshop.changeFarmBalance
 ADS_Workshop.changeFarmBalance = function() return false end
 assert(not M.cancelWorkOrder(vehicle) and #pending() == 0 and #deliveries == 3)
 assert(procedure.stockPartState and procedure.paid and order.status == M.WORK_ORDER_STATUS.RUNNING)
 ADS_Workshop.changeFarmBalance = function(_, amount) return amount == 20 end
 assert(M.cancelWorkOrder(vehicle) and #deliveries == 4 and not deliveries[4].unboxed)
+ADS_Workshop.changeFarmBalance = changeFarmBalance
 deliveries[4].callback(received())
 assert(#pending() == 0)
 
@@ -275,5 +279,203 @@ assert(#removed == 1 and removed[1].soc == 0.5 and removed[1].health == 0.4)
 assert(spec.batterySoc == 0 and spec.batteryChargeAh == 0 and spec.systemVoltageV == 0)
 assert(spec.lastLogEntry.conditionData.batterySoc == 0 and spec.lastLogEntry.conditionData.batteryHealth == 0.55)
 assert(not M.cancelWorkOrder(vehicle) and #deliveries == 4 and #pending() == 0)
+
+local chainKey = "implementChainLubrication"
+local chainWork = {type = M.PROCEDURE_TYPES.LUBRICATE, targetId = chainKey, consumableQuality = "LIZARD"}
+local pricing = ADS_Config.MAINTENANCE.CONSUMABLE_PRICING
+local chainVolume = C.getChainOilCapacityMl(vehicle)
+local perMl = pricing.CHAIN_OIL_BOTTLES[1] / pricing.CHAIN_OIL_BOTTLE_ML
+local chainQuote = assert(M.calculateConsumableProcedure(vehicle, chainWork.type, chainKey, "LIZARD", A.WORKSHOP.DEALER))
+assert(chainQuote.quality == "PREMIUM", "legacy grease choice resolves to the fixed chain oil")
+close(chainQuote.quantity, chainVolume, "automated chain lubrication volumes are in millilitres")
+close(chainQuote.unitPrice, perMl, "workshop applies the price per millilitre of chain oil")
+close(M.getConsumableMaterialPrice(vehicle, chainKey, "LIZARD"), chainVolume * perMl, "chain oil reference price")
+
+local fillType, greaseType = 123, 124
+FillType = {UNKNOWN = 0}
+ToolType = {UNDEFINED = 0}
+g_fillTypeManager = {getFillTypeIndexByName = function(_, name)
+    return name == "ADS_CHAIN_OIL" and fillType or FillType.UNKNOWN
+end}
+ADS_Canisters = {
+    getCanisterFluid = function() return nil end,
+    getFluidInfo = function() return nil end,
+    isChainOilBottle = function(object) return object.container == "bottle" end,
+    isToolItem = function(object) return object.container == "oiler" end
+}
+ADS_GreaseBox = {isBottleBox = function(object) return object.container == "box" end}
+ADS_ConsumablePack.isPack = function() return false end
+C.getGreaseTierByFillType = function(index) return index == greaseType and "PREMIUM" or nil end
+local function makeSupply(container, amount, index)
+    return {
+        rootNode = 1,
+        container = container,
+        amount = amount,
+        spec_fillUnit = {fillUnits = {{}}},
+        getFillUnitFillLevel = function(self) return self.amount end,
+        getFillUnitFillType = function() return index end,
+        getOwnerFarmId = function() return 1 end,
+        addFillUnitFillLevel = function(self, _, _, delta) self.amount = self.amount + delta end,
+        delete = function(self) self.isDeleted = true end
+    }
+end
+local bottle = makeSupply("bottle", 5, fillType)
+local box = makeSupply("box", chainVolume + 20, fillType)
+local oiler = makeSupply("oiler", 100, fillType)
+local grease = makeSupply("grease", 500, greaseType)
+g_currentMission.vehicleSystem = {vehicles = {bottle, box, oiler, grease}}
+vehicle.rootNode = 2
+function getWorldTranslation() return 0, 0, 0 end
+function worldToLocal(_, x, y, z) return x, y, z end
+local inventory = P.scanParts(vehicle)
+local storage = {entries = {}, list = {}}
+for _, item in ipairs(g_currentMission.vehicleSystem.vehicles) do
+    ADS_OwnWorkshop.collectStorageObject(storage, item)
+end
+local chainNeed = assert(P.getStockNeed(vehicle, chainWork))
+assert(chainNeed.kind == P.STOCK_KINDS.CHAIN_OIL and chainNeed.tier == "PREMIUM")
+close(chainNeed.amount, chainVolume, "stock need uses the quoted chain oil volume")
+close(P.getStockAmount(chainNeed, inventory), box.amount + bottle.amount, "only stock bottles and boxes supply oil")
+close(storage.entries.chainOil.total, box.amount + bottle.amount, "management shows total chain oil volume")
+local grades = P.getStockQualities(vehicle, chainWork, inventory)
+assert(#grades == 1 and grades[1].tier == "PREMIUM", "the stock supplies one fixed chain oil")
+assert(P.takeStock(vehicle, chainNeed, inventory), "workshop uses a loose bottle and part of the boxed oil")
+close(bottle.amount, 0, "partly used loose bottle is consumed first")
+assert(bottle.isDeleted and not box.isDeleted, "only emptied chain oil packaging is removed")
+close(box.amount, 25, "box keeps its partial bottle")
+close(oiler.amount, 100, "workshop leaves the player's loaded oiler alone")
+close(grease.amount, 500, "workshop leaves the grease stock alone")
+
+-- A single box supplies all selected grease points. STORAGE_FIRST buys a
+-- whole point when the amount left after earlier points no longer covers it.
+local O, W = ADS_OwnWorkshop, ADS_Workshop
+local sources = O.PARTS_SOURCES
+local farm = {farmId = 1, money = 1000, changeBalance = function(self, amount) self.money = self.money + amount end}
+FarmManager = {SPECTATOR_FARM_ID = 0}
+g_farmManager = {getFarmById = function() return farm end, getFarms = function() return {farm} end}
+local point = {ownWorkshop = true, sellTriggerNode = 10, playerTrigger = 11, vehicleShapesInRange = {[88] = true}}
+g_currentMission.placeableSystem = {placeables = {
+    {spec_workshop = {sellingPoint = point}, getOwnerFarmId = function() return 1 end}
+}}
+local function greaseOrder(mode, amount, targets, bought, left)
+    assert(WS.update(O.STATE_MODULE, 1, function(data)
+        data.equipment.partsStorage = true
+        data.staff.mechanic, data.staff.storekeeper = 3, 1
+        data.settings = {partsSource = mode}
+    end))
+    W.invalidateContexts()
+    local tractor, state = makeVehicle(nil)
+    tractor.rootNode, tractor.lubricateADSPoint = 2, C.lubricatePoint
+    tractor.getIsOperating = function() return false end
+    tractor.updateConditionLevel = function() end
+    tractor.getConditionLevel = function() return 1 end
+    tractor.getActiveBreakdowns = function() return {} end
+    state.currentState, state.nextWorkOrderId = A.STATUS.READY, 1
+    state.maintenanceLog, state.activeIndicators = {}, {}
+    state.vehicleProfile.greaseMassTons = ADS_Config.CONSUMABLES.GREASE_REFERENCE_MASS_TONS
+    state.adsVehicleCapabilities = {frontAxleSteeringLubricationEnabled = true, hitchLubricationEnabled = true,
+        ptoLubricationEnabled = true}
+    local supply = makeSupply("grease", amount, greaseType)
+    supply.configFileName = "greaseCartridgeBox.xml"
+    g_currentMission.nodeToObject = {[88] = tractor}
+    g_currentMission.vehicleSystem.vehicles = amount > 0 and {supply, tractor} or {tractor}
+
+    local jobs = {}
+    for _, key in ipairs(targets) do
+        state.consumables[key] = {level = 0.1, tier = "PREMIUM"}
+        jobs[#jobs + 1] = {type = M.PROCEDURE_TYPES.LUBRICATE, targetId = key, consumableQuality = "PREMIUM"}
+    end
+    local ctx = W.resolveContext(A.WORKSHOP.OWN, tractor)
+    assert(O.getOrderPartsSource(ctx, tractor) == mode)
+
+    local before = farm.money
+    local expected = bought and bought * M.getGreasePricePerGram("PREMIUM")
+    if mode == sources.STORAGE_FIRST then
+        local inventory = P.scanParts(tractor, ctx)
+        local _, _, plan = P.checkOrderStock(tractor, jobs, inventory, ctx, {allowMissing = true})
+        local total = 0
+        for index, job in ipairs(jobs) do
+            local quote = M.quoteProcedure(tractor, job, ctx, {partsInventory = inventory, stockFromStorage = plan[index]})
+            assert(quote.allowed)
+            total = total + quote.price
+        end
+        close(total, expected, "quote with the shared stock plan")
+    end
+    local started, result = M.submitWorkOrder(tractor, A.WORKSHOP.OWN, jobs, nil, nil, nil, expected)
+    if bought == nil then
+        assert(not started and result == "stockMaterialMissing", tostring(result))
+        close(farm.money, before, "declined order is free")
+        close(supply.amount, amount, "declined order leaves the supply intact")
+        return
+    end
+    assert(started, result)
+    close(result.totalPrice, expected, "confirmed price")
+    close(result.paidAmount, expected, "prepaid material")
+    close(farm.money, before - expected, "purchased grease is paid upfront")
+    close(supply.amount, amount, "grease is drawn only at completion")
+
+    for _ = 1, #jobs do
+        assert(M.processWorkOrder(tractor, 1000000))
+        if result.status == M.WORK_ORDER_STATUS.COMPLETED then break end
+    end
+    assert(result.status == M.WORK_ORDER_STATUS.COMPLETED)
+    close(supply.amount, left, "only stock-backed points draw grease")
+    close(farm.money, before - expected, "purchased grease is charged once")
+    for _, key in ipairs(targets) do close(state.consumables[key].level, 1, "greased " .. key) end
+end
+
+local chassis, hitch, pto = "chassisLubrication", "hitchLubrication", "ptoLubrication"
+local three = {chassis, hitch, pto}
+greaseOrder(sources.STORAGE_FIRST, 40, {chassis, hitch}, 20, 0)
+greaseOrder(sources.STORAGE_FIRST, 40, three, 30, 0)
+greaseOrder(sources.STORAGE_FIRST, 40, {pto, hitch, chassis}, 40, 10)
+greaseOrder(sources.STORAGE_FIRST, 30, three, 40, 0)
+greaseOrder(sources.STORAGE_FIRST, 0, three, 70, 0)
+greaseOrder(sources.STORAGE_FIRST, 70, three, 0, 0)
+greaseOrder(sources.STORAGE, 40, three, nil)
+greaseOrder(sources.STORAGE, 70, three, 0, 0)
+greaseOrder(sources.BUY, 70, three, 70, 70)
+
+-- A loose part stays in the vehicle list until the end of the frame.
+dofile("scripts/items/ADS_ConsumablePack.lua")
+dofile("scripts/items/ADS_Canisters.lua")
+local function loosePart(key, node)
+    local part = {
+        rootNode = node, isServer = true, configurations = {design = 2, design2 = 2},
+        getOwnerFarmId = function() return 1 end, raiseDirtyFlags = function() end,
+        delete = function(self)
+            assert(not self.markedForDeletion, "the same part was issued twice")
+            self.markedForDeletion = true
+        end
+    }
+    part["spec_" .. g_currentModName .. ".adsConsumablePack"] = {
+        targetId = key, remainingCount = 1, grades = {{}, {}, {}}, isPallet = false, handToolFilename = key .. ".xml",
+        state = key == "battery" and {health = 1, soc = 0.8} or {clogging = 0, permanentClogging = 0}
+    }
+    part["spec_" .. g_currentModName .. ".adsServiceMaterial"] = {remainingCost = 25}
+    return part
+end
+
+for _, key in ipairs({"battery", "airFilter"}) do
+    local first, second = makeVehicle(nil), makeVehicle(nil)
+    first.rootNode, second.rootNode, second.uniqueId = 2, 3, "secondTractor"
+    local part = loosePart(key, 25)
+    g_currentMission.vehicleSystem.vehicles = {part}
+    local need = assert(P.getStockNeed(first, makeOrder(key).procedures[1]))
+    local snapshot = P.scanParts(second)
+    local ok, cost = P.takeStock(first, need, snapshot)
+    assert(ok and cost == 25 and part.markedForDeletion)
+    assert(not P.takeStock(second, need, snapshot), "the second bay must wait for another " .. key)
+    assert(P.getStockAmount(need, snapshot) == 0 and #P.scanParts(second).stock == 0)
+    assert(ADS_ConsumablePack.takePartServer(part) == nil)
+
+    local spare = loosePart(key, 26)
+    g_currentMission.vehicleSystem.vehicles[2] = spare
+    spare.isDeleting = true
+    assert(not P.takeStock(second, need, snapshot) and ADS_ConsumablePack.takePartServer(spare) == nil)
+    spare.isDeleting = false
+    ok, cost = P.takeStock(second, need, snapshot)
+    assert(ok and cost == 25 and spare.markedForDeletion, "a different part supplies the second bay")
+end
 
 print("ADS_WorkshopStockPartsTest passed")

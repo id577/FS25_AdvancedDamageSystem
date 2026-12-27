@@ -24,7 +24,8 @@ POINT_ROLES = {
     "air": {"marker"},
     "finding": {"marker"},
 }
-SELECTOR = re.compile(r"[A-Za-z0-9_.-]+=[1-9][0-9]*")
+# Positive legacy indices or a tagged FS25 saveId escaped by ADS_Utils.encodeDelimitedString.
+SELECTOR = re.compile(r"[A-Za-z0-9_.-]+=(?:[1-9][0-9]*|@(?:[A-Za-z0-9_.~-]|%[0-9A-F]{2})+)")
 MODEL = re.compile(r"[^:\\/\s]+:[^:\\\x00-\x1f]+\.xml")
 POINT_ID = re.compile(r"([^/\s]+)/([^/\s]+)/([^/\s]+)")
 

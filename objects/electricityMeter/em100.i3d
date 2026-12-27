@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="em100" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="8" filename="../../images/textures/electricityMeter/em100Lcd_diffuse.dds"/>
+    <File fileId="1" filename="../../images/textures/electricityMeter/em100_diffuse.dds"/>
+    <File fileId="2" filename="../../images/textures/electricityMeter/em100_normal.dds"/>
+    <File fileId="5" filename="../../images/textures/electricityMeter/em100_paintMask.dds"/>
+    <File fileId="3" filename="../../images/textures/electricityMeter/em100_specular.dds"/>
+    <File fileId="4" filename="../adsPaintMaskShader.xml"/>
+    <File fileId="10" filename="em100LcdShader.xml"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_em100" materialId="1" customShaderId="4">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
+      <Custommap name="mPaintMask" fileId="5"/>
+      <CustomParameter name="colorScale" value="0.047 0.054 0.067"/>
+    </Material>
+    <Material name="ads_em100_glass" materialId="3" diffuseColor="0.619608 0.768628 0.831373 0.0588235" specularColor="0.721569 1 0" alphaBlending="true">
+    </Material>
+    <Material name="ads_em100_lcd" materialId="2" specularColor="0.0901961 1 0" alphaBlending="true" customShaderId="10">
+      <Texture fileId="8"/>
+    </Material>
+    <Material name="ads_em100Selection" materialId="4">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="em100.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="em100" nodeId="14">
+      <Shape name="cabinet" shapeId="1" nodeId="15" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <Shape name="doorPivot" translation="-0.155 0 0.152" shapeId="2" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="1">
+        <Shape name="latchPivot" translation="0.278 -0.012 -0.002" shapeId="3" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        <Shape name="glass" shapeId="4" nodeId="18" castsShadows="false" receiveShadows="true" materialIds="3"/>
+      </Shape>
+      <Shape name="menuButton" translation="0.068 0.011 0.1315" shapeId="5" nodeId="19" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <Shape name="resetButton" translation="0.029 0.011 0.1315" shapeId="6" nodeId="20" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <Shape name="display" shapeId="7" nodeId="21" castsShadows="false" receiveShadows="true" materialIds="2"/>
+      <Shape name="em100Selection" shapeId="8" static="true" collisionFilterGroup="0x1002" collisionFilterMask="0x1" density="0.0001" nodeId="22" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="4"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

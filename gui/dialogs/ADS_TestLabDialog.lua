@@ -401,7 +401,7 @@ local CONSUMABLE_ICONS = {
     airIntakeClogging = "consumables/airFilter.dds",
     engineDeposits = "components/cylinderPistonCranktrain.dds",
     implementFasteners = "components/implementFrame.dds",
-    implementChainLubrication = "consumables/workUnitLubrication.dds"
+    implementChainLubrication = "consumables/chainOil.dds"
 }
 
 local function sourceRows(vehicle, tab)

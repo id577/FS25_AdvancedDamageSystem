@@ -178,7 +178,7 @@ local T = ADS_Maintenance.PROCEDURE_TYPES
 local types = AdvancedDamageSystem.PART_TYPES
 tractor.configFileName = "tractor.xml"
 local function part(component, tier, x, model)
-    return {rootNode = {x = x or 4, y = 0, z = 0},
+    return {rootNode = {x = x or 4, y = 0, z = 0}, getOwnerFarmId = tractor.getOwnerFarmId,
         ["spec_ADS_TEST.adsSparePartsBox"] = {
             state = {componentId = component, tier = tier, vehicleModel = model or tractor.configFileName},
             reservation = {vehicleId = "", workOrderId = 0}}}
@@ -216,6 +216,15 @@ do
     equal(#guest.boxes, 1, "paid guest work still uses only provider stock")
     equal(guest.boxes[1], partnerBox, "guest provider owns the available part")
     ADS_OwnWorkshop = savedWorkshop
+    P.collectStockSources = collect
+    local own = P.scanParts(tractor, W.getContext(AdvancedDamageSystem.WORKSHOP.OWN, tractor))
+    equal(#own.boxes, 1, "staff preview is independent of the local mechanic")
+    equal(own.boxes[1], ownerBox, "own staff only use owner parts")
+    tractor.spec_AdvancedDamageSystem.workOrder = {status = ADS_Maintenance.WORK_ORDER_STATUS.DRAFT, mechanicFarmId = 0}
+    local hostInventory = P.scanParts(tractor)
+    equal(#hostInventory.boxes, 1, "owner order ignores a listen host with service partner rights")
+    equal(hostInventory.boxes[1], ownerBox, "owner draft keeps the correct farm")
+    P.collectStockSources = function() error("partner must not draw on owner's bulk supplies") end
     g_localPlayer = nil
     tractor.spec_AdvancedDamageSystem.workOrder = {status = ADS_Maintenance.WORK_ORDER_STATUS.DRAFT, mechanicFarmId = 2}
     local serverInventory = P.scanParts(tractor)
@@ -788,6 +797,29 @@ workBox.isDeleted = true
 equal(P.canBeginProcedure(ctx, tractor, order, work), false, "a lost box stops even a started procedure")
 equal(holdLabel(), "ads_ws_hold_player_pause_lost", "lost part label")
 spare.rootNode.x = 5
+-- Deletion can start between the parts scan, allocation and reservation.
+do
+    local install = {type = T.INSTALL_COMPONENT, targetId = "radiator", partType = types.PREMIUM}
+    local snapshot = P.scanParts(tractor)
+    local ok, _, selected = P.checkOrderParts(tractor, {install}, snapshot)
+    equal(ok, true, "the live spare covers a new order")
+    equal(selected[1].boxes[1], spare, "the spare was allocated before deletion")
+    for _, flag in ipairs({"markedForDeletion", "isDeleting"}) do
+        spare[flag] = true
+        equal(#P.scanParts(tractor).boxes, 0, "a departing box is absent from the workshop")
+        equal(#P.scanFarmParts(1).boxes, 0, "a departing box is absent from farm stock")
+        equal(#P.getInstallCandidates(tractor, "radiator", snapshot), 0, "a stale picker skips departing boxes")
+        equal(P.checkOrderParts(tractor, {install}, snapshot), false, "a stale scan cannot supply a new order")
+        install.partBoxId = spare.uniqueId
+        equal(P.checkOrderParts(tractor, {install}, snapshot), false, "choosing the departing box by id also fails")
+        install.partBoxId = nil
+        equal(P.reserveOrderParts(tractor, {id = 8}, selected), false, "a stale allocation cannot reserve the box")
+        equal(P.canBeginProcedure(ctx, tractor, order, work), false, "a departing box cannot substitute a lost part")
+        equal(reservationOf(spare), "", "the departing box stays free")
+        equal(work.partBoxId, "box1", "no substitution was recorded")
+        spare[flag] = nil
+    end
+end
 equal(P.canBeginProcedure(ctx, tractor, order, work), true, "a bought box of the same part takes over")
 equal(work.partBoxId, "box2", "procedure bound to the new box")
 equal(reservationOf(spare), "tractor1", "new box reserved")
@@ -803,6 +835,66 @@ equal(P.canBeginProcedure(ctx, tractor, order, work), true, "nearby free box sub
 equal(work.partBoxId, "box1", "bound to the nearby box")
 equal(reservationOf(workBox), "tractor1", "nearby box reserved")
 equal(reservationOf(spare), "", "distant box freed")
+
+-- A change of owner revokes the reservation, even while the order is live.
+workBox.getOwnerFarmId = foreign.getOwnerFarmId
+spare.rootNode.x = 5
+equal(P.canBeginProcedure(ctx, tractor, order, work), true, "use the remaining authorized box")
+equal(work.partBoxId, "box2", "foreign box replaced")
+equal(reservationOf(workBox), "", "the former owner no longer holds the transferred box")
+equal(reservationOf(spare), "tractor1", "substitute reserved once")
+workBox.getOwnerFarmId = tractor.getOwnerFarmId
+spare.rootNode.x = 40
+equal(P.canBeginProcedure(ctx, tractor, order, work), true, "reserve the original box anew when eligible")
+
+-- A manual installation can recover its own box, never a lookalike.
+do
+    work.type, work.remainingTime = T.INSTALL_COMPONENT, 1000
+    spare.rootNode.x = 5
+    for _, legacy in ipairs({false, true}) do
+        if legacy then work.partBoxId = nil end
+        workBox.getOwnerFarmId = foreign.getOwnerFarmId
+        equal(P.canBeginProcedure(ctx, tractor, order, work), false, "transfer pauses manual installation")
+        equal(reservationOf(workBox), "", "the foreign box is released even for a loaded order")
+        equal(work.partBoxId, "box1", "manual installation remembers the selected box")
+        equal(reservationOf(spare), "", "free equivalent cannot replace a chosen part")
+        workBox.getOwnerFarmId = tractor.getOwnerFarmId
+        equal(P.getProcedurePartState(tractor, order, work), nil, "reading condition cannot take a free box")
+        equal(reservationOf(workBox), "", "only resuming can renew the reservation")
+        workBox.rootNode.x = 40
+        equal(P.canBeginProcedure(ctx, tractor, order, work), false, "free box outside reach stays free")
+        equal(reservationOf(workBox), "", "no remote reservation for a started procedure")
+        workBox.rootNode.x = 4
+        workBox[SPEC_KEY].state.tier = "OEM"
+        equal(P.canBeginProcedure(ctx, tractor, order, work), false, "incompatible tier cannot be reclaimed")
+        workBox[SPEC_KEY].state.tier = "PREMIUM"
+        equal(ADS_SparePartsBox.reserve(workBox, "anotherTractor", 9), true, "another order took it")
+        equal(P.canBeginProcedure(ctx, tractor, order, work), false, "another order blocks resumption")
+        equal(reservationOf(workBox), "anotherTractor", "other reservation is preserved")
+        ADS_SparePartsBox.release(workBox)
+        equal(P.canBeginProcedure(ctx, tractor, order, work), true, "installation resumes with its original box")
+        equal(reservationOf(workBox), "tractor1", "box reserved again")
+        equal(workBox[SPEC_KEY].reservation.workOrderId, order.id, "same order holds it")
+        equal(reservationOf(spare), "", "equivalent part is still available")
+    end
+    local savedState, grants = ADS_WorkshopState, {}
+    ADS_WorkshopState = {get = function(module, farm)
+        if module == W.SERVICE_PARTNERS_MODULE and farm == 1 then return grants end
+    end}
+    order.mechanicFarmId = 2
+    equal(P.canBeginProcedure(ctx, tractor, order, work), false, "owner's box requires a partner grant")
+    equal(P.canBeginProcedure(ctx, tractor, order, work), false, "a free box still requires permission")
+    equal(reservationOf(workBox), "", "no reservation while the grant is missing")
+    grants["2"] = true
+    workBox.markedForDeletion = true
+    equal(P.canBeginProcedure(ctx, tractor, order, work), false, "cannot reclaim a departing box")
+    workBox.markedForDeletion = nil
+    equal(P.startSession(tractor, 1), true, "resuming after access returns reserves the original part")
+    equal(reservationOf(workBox), "tractor1", "renewed grant permits the order to use the owner's box")
+    P.stopSession(tractor, P.STOP_REASONS.LEFT)
+    order.mechanicFarmId, ADS_WorkshopState = nil, savedState
+    work.type, work.remainingTime = T.REPLACE_COMPONENT, work.duration
+end
 
 -- Stale reservations are freed; live ones stay.
 spare[SPEC_KEY].reservation = {vehicleId = "soldTractor", workOrderId = 3}

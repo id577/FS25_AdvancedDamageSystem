@@ -14,6 +14,7 @@
 -- through the same transfer, rules and request protocol (WASTE TRANSFER).
 -- Only the cart's own pump needs mains (ADS_MainsCord). A generator lead
 -- allows rolling. Collecting a drain stream and a station's suction hose need no power.
+-- Start, renewal and stop keep grid metering within the live pump request.
 
 ADS_OilDrainCart = ADS_OilDrainCart or {}
 local M = ADS_OilDrainCart
@@ -369,6 +370,7 @@ function M.startPumpServer(gun, player, pallet, index)
     local pump = {player = player, pallet = pallet, index = index, elapsed = 0,
         expiresAt = g_time + config().PUMP_REQUEST_TIMEOUT_MS}
     spec.wastePump, spec.isPouring, spec.wasteTaking = pump, true, taking
+    if ADS_Electricity then ADS_Electricity.toolChanged(gun) end
     updatePumpDisplay(gun, spec, target, targetIndex, fillType)
     return true
 end
@@ -378,6 +380,7 @@ function M.renewPumpServer(gun, player)
     local pump = spec ~= nil and spec.wastePump or nil
     if pump ~= nil and player == pump.player and g_time < pump.expiresAt then
         pump.expiresAt = g_time + config().PUMP_REQUEST_TIMEOUT_MS
+        if ADS_Electricity then ADS_Electricity.toolChanged(gun) end
     end
 end
 
@@ -386,6 +389,7 @@ function M.stopPumpServer(gun, player)
     local pump = spec ~= nil and spec.wastePump or nil
     if pump == nil or (player ~= nil and player ~= pump.player) then return end
     spec.wastePump, spec.isPouring, spec.pourConsumableKey, spec.wasteTaking = nil, false, nil, nil
+    if ADS_Electricity then ADS_Electricity.toolChanged(gun) end
     if not gun.isDeleted then gun:raiseDirtyFlags(spec.dirtyFlag) end
 end
 

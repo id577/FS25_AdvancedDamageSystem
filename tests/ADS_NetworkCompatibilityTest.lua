@@ -370,6 +370,7 @@ ADS_Config = {
     TRIWALL_PALLET = realConfig.TRIWALL_PALLET,
     MAIN = realConfig.MAIN,
     ROOM_PROBE = realConfig.ROOM_PROBE,
+    ELECTRICITY = realConfig.ELECTRICITY,
     HUD_FUEL_UNITS = realConfig.HUD_FUEL_UNITS,
     SERVICE_POINTS = realConfig.SERVICE_POINTS,
     normalizeExhaustSmokeSetting = realConfig.normalizeExhaustSmokeSetting,
@@ -377,6 +378,7 @@ ADS_Config = {
     normalizeParkedSpeed = realConfig.normalizeParkedSpeed,
     normalizeRoomHeatLoss = realConfig.normalizeRoomHeatLoss,
     normalizeStorageDischargeFactor = realConfig.normalizeStorageDischargeFactor,
+    normalizeElectricityPrice = realConfig.normalizeElectricityPrice,
     getDefaultSettingValue = realConfig.getDefaultSettingValue,
     MAINTENANCE = {
         CONSUMABLES_WEAR_MULTIPLIER = 7,
@@ -555,7 +557,7 @@ assertEventRoundTrip(
 local settingsDefaults = ADS_SettingsSyncEvent.emptyNew()
 resetStream()
 settingsDefaults:writeStream(1, serverConnection)
-assertEqual(#stream, 55, "settings field count")
+assertEqual(#stream, 59, "settings field count")
 assertDeepEqual(stream[27], {"float32", 0.8}, "parked speed reuses the cooling divisor slot")
 assertEqual(stream[1][2], ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, "settings float fallback reads config")
 assertEqual(stream[3][2], ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED, "settings bool fallback reads config")
@@ -568,6 +570,10 @@ assertDeepEqual(stream[52], {"bool", true}, "header misses appended")
 assertDeepEqual(stream[53], {"float32", 100}, "mobile charger battery appended")
 assertDeepEqual(stream[54], {"bool", true}, "equipment power appended")
 assertDeepEqual(stream[55], {"float32", 100}, "room heat loss appended")
+assertDeepEqual(stream[56], {"bool", true}, "electricity costs appended")
+assertDeepEqual(stream[57], {"bool", true}, "day and night rates appended")
+assertDeepEqual(stream[58], {"float32", 0.20}, "day tariff appended")
+assertDeepEqual(stream[59], {"float32", 0.10}, "night tariff appended")
 settingsDefaults.headerSkipsEnabled = false
 resetStream()
 settingsDefaults:writeStream(1, serverConnection)

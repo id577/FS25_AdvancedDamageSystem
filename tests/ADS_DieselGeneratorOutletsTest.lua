@@ -79,6 +79,7 @@ ADS_Thermal = {
 }
 local rechargeCalls = 0
 ADS_MobileCharger = {
+    flushOutput = function(vehicle) assert(vehicle.isServer, "settle the old supply only on the server") end,
     rechargeServer = function() rechargeCalls = rechargeCalls + 1 end,
     getMainsLoadKW = function() return 0.6 end
 }

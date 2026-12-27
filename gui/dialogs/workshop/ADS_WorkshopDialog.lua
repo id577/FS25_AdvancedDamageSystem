@@ -1017,7 +1017,8 @@ end
 -- to another tier when stock changes. itemId names the order position of a
 -- consumable, so its card is quoted with the material the order would use.
 local function quoteDialogProcedure(self, descriptor, ctx, itemId)
-    if itemId ~= nil and usesNearbyParts(self) and ADS_PlayerWorkshop.isStockProcedure(descriptor) then
+    if itemId ~= nil and descriptor.targetId ~= "implementChainLubrication"
+        and usesNearbyParts(self) and ADS_PlayerWorkshop.isStockProcedure(descriptor) then
         descriptor.consumableQuality = getOrderItemQuality(self, {id = itemId,
             procedureType = descriptor.type, targetId = descriptor.targetId,
             attachmentId = descriptor.attachmentId, qualityType = QUALITY_TYPE_CONSUMABLE})
@@ -2582,6 +2583,7 @@ function ADS_WorkshopDialog:buildServiceData()
         local condition = getConsumableCondition(consumableState)
         local consumableKind = ADS_Consumables.getConsumableKind(definition.id)
         local isLubrication = definition.sectionId == "lubrication"
+        local isChainOil = definition.id == "implementChainLubrication"
         local isLevelService = consumableKind == "fasteners"
         local liveConsumable = ADS_Consumables.getConsumableState(target, definition.id)
         local isDismantled = liveConsumable ~= nil and liveConsumable.installed == false
@@ -2650,11 +2652,12 @@ function ADS_WorkshopDialog:buildServiceData()
         end
         local lubricationId = orderId .. "_lubricate"
         if isLubrication then
+            local quality = isChainOil and "PREMIUM" or ADS_Consumables.getRecommendedGreaseType(definition.id, target)
             lubricationQuote = quoteDialogProcedure(self, {
                 type = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
                 targetId = definition.id,
                 attachmentId = attachmentId,
-                consumableQuality = ADS_Consumables.getRecommendedGreaseType(definition.id, target)
+                consumableQuality = quality
             }, workshopContext, lubricationId)
             lubricationItem = registerOrderItem({
                 id = lubricationId,
@@ -2664,7 +2667,8 @@ function ADS_WorkshopDialog:buildServiceData()
                 icon = isLoaderLubrication and "consumables/loaderLubrication.dds"
                     or definition.icon
                     or ADS_Consumables.getConsumableIcon(target, definition.id),
-                qualityType = QUALITY_TYPE_CONSUMABLE,
+                qualityType = not isChainOil and QUALITY_TYPE_CONSUMABLE or nil,
+                consumableQuality = isChainOil and quality or nil,
                 procedureType = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
                 targetId = definition.id,
                 attachmentId = attachmentId,
@@ -2879,7 +2883,8 @@ function ADS_WorkshopDialog:buildServiceData()
             replacementHours = not isLubrication
                 and ADS_Utils.formatConsumableReplacementHours(self.vehicle, liveConsumable) or nil,
             sizeBadge = not isLevelService and sizeBadge or nil,
-            tierBadge = not isLevelService and ADS_Utils.getTierBadge("consumable", installedTier, definition.id) or nil,
+            tierBadge = not isLevelService and not isChainOil
+                and ADS_Utils.getTierBadge("consumable", installedTier, definition.id) or nil,
             status = rowStatus,
             statusColor = statusPresentation.color,
             statusIcon = statusPresentation.icon,
@@ -4069,6 +4074,8 @@ local function getProcedureTooltip(self, row, hoverKind)
             warning = string.format(g_i18n:getText("ads_ws_tip_block_exclusive"), args[1])
         elseif reason == "inspectionRequired" then
             warning = g_i18n:getText("ads_ws_tip_block_inspection")
+        elseif reason == "lubricationAlreadyFull" and item.targetId == "implementChainLubrication" then
+            warning = g_i18n:getText("ads_ws_tip_block_chain_oil")
         elseif action == "self" or action == "grease" or action == "fasteners" then
             warning = g_i18n:getText("ads_ws_tip_block_" .. action)
         elseif action ~= nil then

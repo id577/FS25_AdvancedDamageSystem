@@ -17,6 +17,7 @@ source(modDirectory .. "scripts/ADS_Config.lua")
 source(modDirectory .. "scripts/ADS_Utils.lua")
 source(modDirectory .. "scripts/core/ADS_Audio.lua")
 source(modDirectory .. "scripts/ADS_RoomProbe.lua")
+source(modDirectory .. "scripts/core/ADS_Electricity.lua")
 source(modDirectory .. "scripts/core/ADS_RoomHeating.lua")
 
 -- ----------------------------------------------------------
@@ -96,6 +97,8 @@ source(modDirectory .. "scripts/compat/ADS_Compat.lua")
 source(modDirectory .. "scripts/compat/ADS_Compat_EnhancedVehicle.lua")
 source(modDirectory .. "scripts/compat/ADS_Compat_VariableTirePressure.lua")
 source(modDirectory .. "scripts/compat/ADS_Compat_EasyDevControls.lua")
+source(modDirectory .. "scripts/compat/ADS_Compat_ManualMachineHydraulicsControl.lua")
+source(modDirectory .. "scripts/compat/ADS_Compat_VariableTipControl.lua")
 
 -- ----------------------------------------------------------
 --                         NETWORK EVENTS
@@ -113,6 +116,7 @@ source(modDirectory .. "scripts/events/ADS_OperationSoundEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ConsumableActionEvent.lua")
 source(modDirectory .. "scripts/events/ADS_PartsPurchaseEvent.lua")
 source(modDirectory .. "scripts/events/ADS_SettingsSyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_ElectricitySyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_VehicleSetupEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ServicePointOverridesEvent.lua")
 source(modDirectory .. "scripts/events/ADS_EffectSyncEvent.lua")
@@ -139,6 +143,7 @@ source(modDirectory .. "scripts/events/ADS_PowerOutletEvent.lua")
 source(modDirectory .. "scripts/events/ADS_WallHeaterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_HeaterDeliveryEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ThermometerResetEvent.lua")
+source(modDirectory .. "scripts/events/ADS_ElectricityMeterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_InstallationBoxEvent.lua")
 source(modDirectory .. "scripts/events/ADS_DieselGeneratorEvent.lua")
 source(modDirectory .. "scripts/events/ADS_MobileChargerEvent.lua")
@@ -152,6 +157,7 @@ source(modDirectory .. "scripts/events/ADS_VehicleToolBoxEvent.lua")
 source(modDirectory .. "scripts/events/ADS_CanisterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_OilDispenserEvent.lua")
 source(modDirectory .. "scripts/events/ADS_InventoryActionEvent.lua")
+source(modDirectory .. "scripts/events/ADS_RoomDiagnosticEvent.lua")
 
 -- ==========================================================
 --                         HELPERS
@@ -471,6 +477,7 @@ end
 
 function M:onStartMission()
     if g_server ~= nil then
+        if ADS_Electricity then ADS_Electricity.startMission() end
         ADS_Electrical.updateStorageWeather()
         ADS_Inventory.settleEquipmentServer()
     end
@@ -499,7 +506,7 @@ function M:onStartMission()
     ADS_EvacuationDialog.register()
     ADS_InspectionSetupDialog.register()
     ADS_WorkshopTypeDialog.register()
-    ADS_WelcomeDialog.register()
+    if not ADS_Utils.isHeadlessServer() then ADS_WelcomeDialog.register() end
     ADS_Canisters.preloadAssets()
 
     local mission = g_currentMission
@@ -1292,6 +1299,7 @@ function M:update(dt)
     ADS_DrumPlacement.update()
     if ADS_HeaterDelivery ~= nil then ADS_HeaterDelivery.update() end
     if ADS_InstallationBox ~= nil then ADS_InstallationBox.updatePlacement() end
+    if ADS_ElectricityMeter ~= nil then ADS_ElectricityMeter.update(dt) end
     ADS_DrumBung.update(dt)
     -- Workshop state changes of the previous frame travel as one batch.
     if ADS_WorkshopState ~= nil then
@@ -1442,8 +1450,22 @@ function M:loadMap()
     ADS_Config.loadFromXMLFile()
     ADS_Config.loadHudSettings()
     ADS_Config.loadTutorialSettings()
+    ADS_UsedVehicles.beginInitialSetup()
     if ADS_Workshop ~= nil and ADS_Workshop.attachMessageCenter ~= nil then
         ADS_Workshop.attachMessageCenter()
+    end
+    if ADS_Electricity ~= nil then
+        ADS_Electricity.loadMap()
+        if g_server ~= nil then
+            g_messageCenter:subscribe(MessageType.DAY_CHANGED, ADS_Electricity.onCalendarChanged, ADS_Electricity)
+            g_messageCenter:subscribe(MessageType.PERIOD_CHANGED, ADS_Electricity.onCalendarChanged, ADS_Electricity)
+            if MessageType.FARM_DELETED ~= nil then
+                g_messageCenter:subscribe(MessageType.FARM_DELETED, ADS_Electricity.onFarmDeleted, ADS_Electricity)
+            end
+        elseif ADS_ElectricitySyncEvent ~= nil then
+            g_messageCenter:subscribe(MessageType.PLAYER_FARM_CHANGED, ADS_ElectricitySyncEvent.onPlayerFarmChanged, ADS_ElectricitySyncEvent)
+            g_messageCenter:subscribe(MessageType.PERIOD_CHANGED, ADS_ElectricitySyncEvent.invalidateReading, ADS_ElectricitySyncEvent)
+        end
     end
     self:tryRegisterShopMenuPage()
     if ADS_Canisters ~= nil and ADS_Canisters.exposeGlobalTexts ~= nil then
@@ -1452,6 +1474,7 @@ function M:loadMap()
 end
 
 function M:deleteMap()
+    if g_currentMission ~= nil then g_currentMission.adsInitialSetup = nil end
     if ADS_PointEditor ~= nil then ADS_PointEditor.close() end
     M.vehicles = {}
     M.numVehicles = 0
@@ -1472,6 +1495,19 @@ function M:deleteMap()
     end
     if ADS_ServicePartnersDialog ~= nil then ADS_ServicePartnersDialog.reset() end
     if ADS_WorkshopState ~= nil then ADS_WorkshopState.reset() end
+    if ADS_Electricity ~= nil then
+        if g_messageCenter ~= nil and g_server ~= nil then
+            g_messageCenter:unsubscribe(MessageType.DAY_CHANGED, ADS_Electricity)
+            g_messageCenter:unsubscribe(MessageType.PERIOD_CHANGED, ADS_Electricity)
+            if MessageType.FARM_DELETED ~= nil then
+                g_messageCenter:unsubscribe(MessageType.FARM_DELETED, ADS_Electricity)
+            end
+        elseif g_messageCenter ~= nil and ADS_ElectricitySyncEvent ~= nil then
+            g_messageCenter:unsubscribe(MessageType.PLAYER_FARM_CHANGED, ADS_ElectricitySyncEvent)
+            g_messageCenter:unsubscribe(MessageType.PERIOD_CHANGED, ADS_ElectricitySyncEvent)
+        end
+        ADS_Electricity.reset()
+    end
     if ADS_Audio ~= nil and ADS_Audio.releaseGlobalSamples ~= nil then
         ADS_Audio.releaseGlobalSamples()
         M.samples = nil
@@ -1484,6 +1520,7 @@ function M:deleteMap()
     ADS_Canisters.releaseAssets()
     ADS_Canisters.resetPendingParkStates()
     if ADS_PowerOutletView ~= nil then ADS_PowerOutletView.clear() end
+    if ADS_ElectricityMeter ~= nil then ADS_ElectricityMeter.clear() end
     ADS_Cables.deleteAll()
     ADS_DrumPump.reset()
     ADS_DrumPlacement.reset()
@@ -1515,6 +1552,17 @@ local function registerShopSpecTypes()
 end
 
 local function installHooks()
+    if ADS_Electricity then
+        ADS_Electricity.registerFinanceStat()
+        -- Charge before the native farm finances move into history. Calendar
+        -- events cover game versions with a different archive entry point.
+        if FarmStats and FarmStats.archiveFinances then
+            FarmStats.archiveFinances = Utils.prependedFunction(FarmStats.archiveFinances, ADS_Electricity.onCalendarChanged)
+        elseif Farm and Farm.periodChanged then
+            Farm.periodChanged = Utils.prependedFunction(Farm.periodChanged, ADS_Electricity.onCalendarChanged)
+        end
+        FSBaseMission.saveSavegame = Utils.prependedFunction(FSBaseMission.saveSavegame, ADS_Electricity.prepareSave)
+    end
     FSBaseMission.onStartMission = Utils.prependedFunction(
         FSBaseMission.onStartMission,
         M.onStartMission
@@ -1523,10 +1571,12 @@ local function installHooks()
         FSBaseMission.saveSavegame,
         function()
             ADS_Config.saveToXMLFile(true)
+            if ADS_Electricity then ADS_Electricity.saveToXMLFile() end
             if ADS_WorkshopState ~= nil then
                 ADS_WorkshopState.saveToXMLFile()
             end
             ADS_VehicleSetup.saveToXMLFile()
+            ADS_ServicePointOverrides.savePendingMigrations()
             ADS_Puddles.saveToXMLFile()
             ADS_RoomHeating.saveResidual()
         end
@@ -1536,6 +1586,7 @@ local function installHooks()
         function()
             log_dbg("Mission00.loadMission00Finished hook fired")
             ADS_Config.loadFromXMLFile()
+            if ADS_Electricity then ADS_Electricity.loadFromXMLFile() end
             ADS_VehicleSetup.loadPersistentState()
             -- The workshop state loads with the settings, before the first
             -- update tick can resolve a workshop context.

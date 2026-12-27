@@ -909,8 +909,8 @@ local function adsSetWorkAction(targetVehicle)
     g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
     g_inputBinding:setActionEventActive(adsWorkActionId, working or targetVehicle ~= nil)
     if miniGameActive then
-        local autoFocused = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.isAutoDismantleFocused ~= nil
-            and ADS_ServicePointHud.isAutoDismantleFocused()
+        local actionKey = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getMiniGameAction ~= nil
+            and ADS_ServicePointHud.getMiniGameAction() or nil
         local view = ADS_PlayerWorkshop.getMiniGameView ~= nil and ADS_PlayerWorkshop.getMiniGameView() or nil
         local isInstall = view ~= nil and view.mode == "install"
         local isRepair = view ~= nil and view.mode == "repair"
@@ -923,10 +923,8 @@ local function adsSetWorkAction(targetVehicle)
             and aimedNode.faulty == true and aimedNode.status == "pending" and (view.penaltyMs or 0) <= 0
         local hasBoltAim = not isRepair and view ~= nil and view.phase ~= "seat"
             and view.aimedIndex ~= nil and (view.penaltyMs or 0) <= 0
-        if autoFocused then
-            local autoKey = isRepair and "ads_minigame_auto_repair"
-                or (isInstall and "ads_minigame_auto_install" or "ads_minigame_auto_dismantle")
-            g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(autoKey))
+        if actionKey ~= nil then
+            g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(actionKey))
             g_inputBinding:setActionEventTextVisibility(adsWorkActionId, true)
         elseif isSeatActive then
             g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText("ads_minigame_action_seat_stop"))
@@ -1070,15 +1068,10 @@ local function adsOnHandToolRegisterActionEvents(handTool)
                 end
             elseif player ~= nil and player.inputComponent ~= nil then
                 if ADS_PlayerWorkshop.isMiniGameActive ~= nil and ADS_PlayerWorkshop.isMiniGameActive() then
-                    if inputValue > 0 and ADS_ServicePointHud ~= nil
-                        and ADS_ServicePointHud.isAutoDismantleFocused ~= nil
-                        and ADS_ServicePointHud.isAutoDismantleFocused() then
-                        ADS_ServicePointHud.clickAutoDismantle()
-                    elseif inputValue > 0 and adsCaseOwnsPrimary(player) then
-                        return
-                    else
-                        ADS_PlayerWorkshop.onMiniGameInput(inputValue > 0)
-                    end
+                    -- Moving over a button while holding a bolt must still release the bolt.
+                    if inputValue > 0 and ADS_ServicePointHud ~= nil and ADS_ServicePointHud.clickMiniGameAction ~= nil
+                        and ADS_ServicePointHud.clickMiniGameAction() then return end
+                    ADS_PlayerWorkshop.onMiniGameInput(inputValue > 0)
                     return
                 end
                 -- An aimed inspection point or zone takes the wrench click before the work session.

@@ -138,6 +138,28 @@ do
     assertTrue(state.avgAbsDiffAcc == 0.75, "reinitialization starts with an empty window")
 end
 
+-- A long frame contributes one observation. The preceding sample's age is
+-- actual elapsed time, including frames that did not cross a timer boundary.
+do
+    local v = makeVehicle()
+    local state = v.spec_AdvancedDamageSystem
+    v.onField, state.activeDraftEffectiveForceCap = true, 15
+    local function sample(dt, acceleration)
+        state.updateVehicleStateTimerTwo, state.updateVehicleStateTimerThree = 0, 0
+        v.motor.differentialRotAccelerationSmoothed = acceleration
+        ADS_VehicleState.updateVehicleStateSnapshot(v, dt)
+    end
+    sample(100, 0.45)
+    for i = 1, 6 do sample(80, 0) end
+    assertTrue(state.avgAbsDiffAcc == 0.45 / 7, "480 ms retains a single old sample")
+    sample(20, 0)
+    assertTrue(state.avgAbsDiffAcc == 0.45 / 8, "500 ms still includes the boundary")
+    sample(50, 0)
+    assertTrue(state.avgAbsDiffAcc == 0 and state.dynamicMotorLoad == 0.5,
+        "expired acceleration no longer increases motor load")
+    assertTrue(v.vanillaLoadReads == 9, "no synthetic duplicate observations")
+end
+
 -- ==========================================================
 --                VANILLA LOAD AND DRAFT ADDITION
 -- ==========================================================

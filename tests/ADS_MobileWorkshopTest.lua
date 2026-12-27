@@ -151,6 +151,58 @@ assertEqual(#ADS_Workshop.collectOrderChargeLines(mobile, clientVehicle, {quotes
 clientVehicle.spec_AdvancedDamageSystem.serverUniqueId = nil
 assertEqual(ADS_MobileWorkshop.isMechanicOnSite(clientVehicle), false,
     "without the server id the local id finds no record (the reported bug)")
+
+-- A shorter month can repeat an old calendar day. The old visit must not
+-- waive the next call-out fee, including after loading or joining the farm.
+do
+    local S, module = ADS_WorkshopState, ADS_MobileWorkshop.VISIT_STATE_MODULE
+    local env = g_currentMission.environment
+    local day = env.currentDay
+    clientVehicle.spec_AdvancedDamageSystem.serverUniqueId = vehicle.uniqueId
+    env.currentDay, env.currentMonotonicDay, env.daysPerPeriod = 13, 29, 2
+    vehicle.getOperatingTime = function() return serverOperatingTime end
+    ADS_Workshop.emit(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, mobile, vehicle, order, {})
+    assertEqual(S.get(module, vehicle.uniqueId).day, 29, "new visit records the monotonic day")
+    env.currentDay, env.currentMonotonicDay = 24, 40
+    assertEqual(ADS_MobileWorkshop.isMechanicOnSite(vehicle), false, "past visit expired")
+    env.currentDay, env.currentMonotonicDay, env.daysPerPeriod = 13, 41, 1
+    assertEqual(#ADS_Workshop.collectOrderChargeLines(mobile, vehicle, {quotes = {{price = 1}}}), 1,
+        "a repeated calendar day still charges a new visit")
+
+    local entry = "adsWorkshops.module(0).entry(0)"
+    local values = {["adsWorkshops.module(0)#id"] = module,
+        [entry .. "#scope"] = "vehicle", [entry .. "#key"] = vehicle.uniqueId, [entry .. "#version"] = 1,
+        [entry] = S.serializeData({day = 13, opHours = serverOperatingTime / 3600000})}
+    local document = {}
+    function document:hasProperty(key) return values[key .. "#id"] ~= nil or values[key .. "#key"] ~= nil end
+    function document:getString(key, default) return values[key] or default end
+    function document:setString(key, value) values[key] = value end
+    document.getInt, document.setInt = document.getString, document.setString
+    function document:save() end
+    function document:delete() end
+    XMLFile = {create = function() return document end, loadIfExists = function() return document end}
+    fileExists = function() return true end
+    g_currentMission.missionInfo = {savegameDirectory = "test"}
+    assert(S.loadFromXMLFile())
+    assertEqual(ADS_MobileWorkshop.isMechanicOnSite(vehicle), true, "same-day legacy visit retained")
+    assert(S.saveToXMLFile())
+    assertEqual(values[entry .. "#version"], 2, "visit migration persisted")
+    assert(S.loadFromXMLFile())
+    assertEqual(S.get(module, vehicle.uniqueId).day, 41, "visit migrated only once")
+    assert(S.applySync(module, "vehicle", vehicle.uniqueId, 2, values[entry]))
+    assertEqual(ADS_MobileWorkshop.isMechanicOnSite(clientVehicle), true, "join preserves the fee waiver")
+    env.currentDay, env.currentMonotonicDay = 15, 43
+    ADS_Workshop.emit(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, mobile, vehicle, order, {})
+    env.currentDay, env.currentMonotonicDay, env.daysPerPeriod = 31, 44, 2
+    assertEqual(ADS_MobileWorkshop.isMechanicOnSite(clientVehicle), false, "longer month ends yesterday's visit")
+    env.currentDay, env.currentMonotonicDay, env.daysPerPeriod = 73, 62, 3
+    assert(S.applySync(module, "vehicle", vehicle.uniqueId, 1,
+        S.serializeData({day = 62, opHours = serverOperatingTime / 3600000})))
+    assertEqual(ADS_MobileWorkshop.isMechanicOnSite(clientVehicle), false,
+        "a legacy calendar day equal to today's monotonic day cannot restore an expired visit")
+    env.currentDay, env.currentMonotonicDay, env.daysPerPeriod = day, nil, nil
+    XMLFile, fileExists, g_currentMission.missionInfo = nil, nil, nil
+end
 vehicle.getOperatingTime = function() return 0 end
 
 -- The existing request stream carries the type id without extra fields.

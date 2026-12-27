@@ -315,4 +315,244 @@ equal(received.farmId, 1, "event roundtrip preserves farm")
 equal(received.vehicle, nil, "event roundtrip preserves absent vehicle")
 equal(received.payload, sent.payload, "event roundtrip preserves payload")
 equal(cursor, #buffer, "event reader consumes exactly what writer produced")
+
+-- Two managers approve the same level before the server sees either order.
+-- Exercise the confirmation callback, event codec and both action directions.
+local S = ADS_WorkshopState
+dofile("scripts/events/ADS_WorkshopStateSyncEvent.lua")
+local function asServer(value)
+    g_currentMission.getIsServer = function() return value end
+end
+asServer(true)
+S.reset()
+farm.changeBalance = function(self, amount) self.money = self.money + amount end
+farm.userIdToPlayer[8] = {isFarmManager = true}
+g_farmManager.getFarmByUserId = function(_, id) return farm.userIdToPlayer[id] and farm end
+g_currentMission.userManager = {getUserIdByConnection = function(_, conn) return conn.id end}
+S.update(O.STATE_MODULE, 1, function(data) data.staff.mechanic = 1 end)
+S.flushPendingSync()
+local updates, errorText, confirmation = {}, nil, nil
+g_server = {broadcastEvent = function(_, event) updates[#updates + 1] = event end}
+InfoDialog = {show = function(message) errorText = message end}
+ADS_WorkOrderConfirmationDialog = {show = function(view) confirmation = view end}
+dialog.vehicle, dialog.managementOnly, dialog.managementFarmId = nil, true, 1
+dialog.workshopSite, dialog.workshopSitePoint = building, point
+dialog.refreshManagePage = dialog.buildManageData
+local function quoteTraining(count)
+    dialog.planCart = {}
+    for i = 1, count or 1 do
+        dialog.planCart[i] = {kind = "train", target = "mechanic"}
+    end
+    confirmation = nil
+    dialog:onClickStartPlan()
+    return assert(confirmation)
+end
+local function approve(view)
+    sent = nil
+    asServer(false)
+    view.callback()
+    asServer(true)
+    return assert(sent)
+end
+local function deliver(event, connection)
+    buffer, cursor = {}, 0
+    event:writeStream(1, connection)
+    event.emptyNew():readStream(1, connection)
+    equal(cursor, #buffer, "workshop event consumed in full")
+end
+local function submit(request, userId)
+    local result
+    deliver(request, {id = userId, getIsServer = function() return false end,
+        sendEvent = function(_, response) result = response end})
+    return assert(result)
+end
+local first, second = approve(quoteTraining()), quoteTraining()
+equal(submit(first, 7).ok, true, "first manager starts level two")
+dialog:buildManageData()
+equal(dialog.planPriced[1].level, 3, "page refreshed behind the open confirmation")
+local duplicate = approve(second)
+local result = submit(duplicate, 8)
+equal(result.ok, false, "second approval cannot buy a different course")
+equal(result.reason, "ownPlanChanged", "manager must confirm a new quote")
+equal(farm.money, 97000, "only the agreed 3000 was charged")
+equal(#O.getRecord(1).plan, 1, "one course started")
+equal(#updates, 1, "changed plan precedes the rejection")
+S.flushPendingSync()
+equal(#updates, 1, "regular flush does not duplicate the plan update")
+local server = {getIsServer = function() return true end}
+asServer(false)
+deliver(updates[1], server)
+deliver(result, server)
+equal(errorText, "ads_ws_error_ownPlanChanged", "rejection prompts review")
+equal(dialog.planPriced[1].cost, 6000, "retained cart now shows level three cost")
+asServer(true)
+equal(submit(duplicate, 8).ok, false, "replay on a new connection is refused")
+local third = approve(quoteTraining())
+equal(submit(third, 8).ok, true, "new approval queues level three")
+equal(O.getRecord(1).plan[2].status, "waiting", "training waits for level two")
+equal(farm.money, 91000, "both approved courses charged")
+equal(O.requestCancelPlanItem(nil, O.getRecord(1).plan[1].id, nil, 1), true, "cancel training chain")
+equal(farm.money, 100000, "both levels refunded")
+equal(submit(third, 8).ok, false, "stale level three cannot restart level two")
+
+local costs = ADS_Config.MAINTENANCE.OWN_WORKSHOP.STAFF.mechanic.TRAINING_COST
+local stale = approve(quoteTraining())
+costs[1] = costs[2]
+equal(submit(stale, 7).ok, false, "same level with changed price refused")
+equal(S.executeServerAction(O.ACTION_START_PLAN, S.deserializeData(stale.payload), {farmId = 1}),
+    false, "trusted commands also respect an explicitly supplied quote")
+stale.payload = S.serializeData({items = {{kind = "train", target = "mechanic"}}})
+equal(submit(stale, 7).ok, false, "remote training without approval refused")
+local pair = approve(quoteTraining(2))
+local payload = S.deserializeData(pair.payload)
+payload.items[2].level = 2
+local valid = pair.payload
+pair.payload = S.serializeData(payload)
+equal(submit(pair, 7).ok, false, "same price does not authorize a different level")
+equal(#O.getRecord(1).plan, 0, "invalid second course blocks the entire plan")
+equal(farm.money, 100000, "no partial charge")
+asServer(false)
+O.requestPlan(vehicle, {{kind = "train", target = "mechanic"}})
+local consoleItem = S.deserializeData(sent.payload).items[1]
+equal(consoleItem.level, 2, "direct command quotes the vehicle owner's next level")
+equal(consoleItem.cost, costs[1], "direct command includes the current price")
+asServer(true)
+pair.payload = valid
+equal(submit(pair, 7).ok, true, "fresh approval after cancellation allows both levels")
+equal(#O.getRecord(1).plan, 2, "both confirmed courses in one plan")
+
+-- A manager tries to cancel storage just as another adds a storekeeper.
+-- The new hire must be visible before the client explains the rejection.
+S.reset()
+farm.money = 100000
+dialog.planCart = {}
+equal(O.requestPlan(nil, {{kind = "hire", target = "mechanic"},
+    {kind = "buy", target = "partsStorage"}}, nil, 1), true, "prerequisites ordered")
+local paid = farm.money
+equal(paid < 100000, true, "storage paid")
+S.flushPendingSync()
+updates = {}
+asServer(false)
+dialog:buildManageData()
+local function trash(index)
+    sent, errorText = nil, nil
+    dialog:onClickRemovePlanItem({adsPlanRow = dialog.planSections[1].rows[index]})
+    return sent
+end
+local cancelStorage = assert(trash(2))
+asServer(true)
+equal(O.requestPlan(nil, {{kind = "hire", target = "storekeeper"}}, nil, 1), true, "storekeeper ordered")
+local blocked = submit(cancelStorage, 8)
+equal(blocked.ok, false, "server rejects stale cancellation")
+equal(blocked.reason, "ownPlanDependency", "server reports a dependent hire")
+equal(#updates, 1, "new hire synchronized before the rejection")
+equal(submit(cancelStorage, 8).ok, false, "replaying a blocked request remains harmless")
+S.flushPendingSync()
+equal(#updates, 1, "blocked cancellation does not replicate the same plan again")
+equal(farm.money, paid, "no refund while the hire requires storage")
+asServer(false)
+deliver(updates[1], server)
+deliver(blocked, server)
+equal(errorText:find("storekeeper", 1, true) ~= nil, true, "rejection names the newly added hire")
+for index = 1, 2 do
+    equal(trash(index), nil, "blocked prerequisite click sends no cancellation")
+    equal(errorText:find("storekeeper", 1, true) ~= nil, true, "click names the dependent hire")
+end
+equal(#O.getRecord(1).plan, 3, "all items remain until the dependent hire is cancelled")
+local cancelHire = assert(trash(3))
+asServer(true)
+equal(submit(cancelHire, 7).ok, true, "dependent hire can be cancelled")
+equal(submit(cancelStorage, 8).ok, true, "storage can now be cancelled")
+equal(farm.money, 100000, "storage refunded once")
+equal(submit(cancelStorage, 8).reason, "ownPlanItemNotFound", "removed item cannot be cancelled twice")
+equal(farm.money, 100000, "no refund for a duplicate request")
+equal(O.getRecord(1).plan[1].target, "mechanic", "unrelated hire retained")
+
+-- A dismissal is quoted before another manager starts training. The callback
+-- must retain the old terms even after the page refreshes behind the dialog.
+S.reset()
+farm.money = 100000
+g_farmManager.getFarms = function() return {farm} end
+S.update(O.STATE_MODULE, 1, function(data)
+    data.staff.mechanic = 1
+    data.equipment.partsStorage = true
+end)
+local fire = {kind = "fire", target = "mechanic"}
+local sell = {kind = "sell", target = "partsStorage"}
+dialog.planCart = {sell, fire}
+dialog:onClickStartPlan()
+local dismissal = confirmation
+equal(dialog.planPriced[2].cost, 600, "original severance")
+equal(O.requestPlan(nil, {{kind = "train", target = "mechanic"}}, nil, 1), true,
+    "another manager starts training")
+local function rejectPlan(event, reason, message)
+    local money, record = farm.money, S.serializeData(O.getRecord(1))
+    local response = submit(event, 8)
+    equal(response.ok, false, message)
+    equal(response.reason, reason, message .. " reason")
+    equal(farm.money, money, message .. " leaves balance intact")
+    equal(S.serializeData(O.getRecord(1)), record, message .. " leaves plan and assets intact")
+    return response
+end
+rejectPlan(approve(dismissal), "ownPlanRoleBusy", "cannot dismiss during training")
+g_currentMission.environment.currentDay = g_currentMission.environment.currentDay + 2
+O.processServer()
+dialog:buildManageData()
+equal(dialog.planPriced[2].cost, 1000, "training completed at level two")
+local outdated = approve(dismissal)
+local rejected = rejectPlan(outdated, "ownPlanChanged", "training invalidates the old dismissal")
+asServer(false)
+deliver(rejected, server)
+equal(errorText, "ads_ws_error_ownPlanChanged", "dismissal prompts review")
+equal(dialog.planPriced[2].cost, 1000, "retained cart shows new severance")
+asServer(true)
+
+dialog:onClickStartPlan()
+local revised = approve(confirmation)
+local config = ADS_Config.MAINTENANCE.OWN_WORKSHOP
+config.SALARY_MULTIPLIER = 2
+rejectPlan(revised, "ownPlanChanged", "same level with changed severance")
+equal(S.executeServerAction(O.ACTION_START_PLAN, S.deserializeData(revised.payload), {farmId = 1}),
+    false, "trusted dismissal respects an explicit quote")
+config.SALARY_MULTIPLIER = 1
+local function rejectItems(items, reason, message)
+    outdated.payload = S.serializeData({items = items})
+    rejectPlan(outdated, reason, message)
+end
+local quoted = S.deserializeData(revised.payload).items[2]
+rejectItems({fire}, "ownPlanChanged", "unpriced remote dismissal")
+rejectItems({{kind = "fire", target = "mechanic", cost = quoted.cost, level = 1}},
+    "ownPlanChanged", "same severance at a different level")
+rejectItems({sell, quoted, sell}, "ownPlanNotOwned", "second sale of one installation")
+rejectItems({quoted, sell, quoted}, "ownPlanNotHired", "second dismissal of one employee")
+rejectItems({sell, {kind = "buy", target = "partsStorage"}, sell}, "ownPlanNotOwned",
+    "repurchase is not an installed replacement")
+local before = farm.money
+equal(submit(revised, 8).ok, true, "confirmed sale and revised dismissal accepted")
+equal(farm.money, before + 6000 - 1000, "one refund and one confirmed severance")
+equal(O.getRecord(1).staff.mechanic, nil, "mechanic dismissed")
+equal(O.getRecord(1).equipment.partsStorage, nil, "storage sold")
+
+S.update(O.STATE_MODULE, 1, function(data)
+    data.staff.mechanic, data.staff.storekeeper = 1, 1
+    data.equipment.partsStorage = true
+end)
+rejectItems({sell}, "ownPlanNeedsFire", "storekeeper still needs storage")
+asServer(false)
+local mixed = {{kind = "fire", target = "storekeeper"},
+    {kind = "train", target = "mechanic", level = 2, cost = O.getTrainingCost("mechanic", 2)}}
+O.requestPlan(vehicle, mixed)
+local priced = S.deserializeData(sent.payload).items
+equal(priced[1].cost, 300, "direct command quotes dismissal alongside approved training")
+equal(priced[2].cost, mixed[2].cost, "approved training cost preserved")
+mixed[2].cost = mixed[2].cost + 10
+O.requestPlan(vehicle, mixed)
+asServer(true)
+rejectPlan(sent, "ownPlanChanged", "quoting a dismissal cannot replace stale training terms")
+before = farm.money
+equal(O.requestPlan(vehicle, {{kind = "fire", target = "storekeeper"}, sell}), true,
+    "direct command quotes the dismissal before the dependent sale")
+equal(S.executeServerAction(O.ACTION_START_PLAN, {items = {fire}}, {farmId = 1}), true,
+    "trusted server can request an unpriced dismissal")
+equal(farm.money, before + 6000 - 300 - 600, "ordered dismissals and sale use current prices")
 print("Workshop management: " .. assertions .. " assertions passed")

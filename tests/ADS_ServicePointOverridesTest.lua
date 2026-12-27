@@ -103,7 +103,14 @@ switchMission(false)
 assert(overrides.resolve(first, plug, plain)[2] == 8)
 nodes[5].name = "replacedFiller"
 assert(overrides.resolve(first, fill, exterior) == exterior)
+local _, missing = overrides.getSavedPositions(first)
+assert(missing[fill] and not missing[plug], "only the disappeared part is unavailable")
 nodes[5].name = "filler"
+overrides.resetAnchors(first)
+local returned = overrides.resolve(first, fill, plain)
+assert(returned.node == 5 and returned[1] == -1 and select(2, overrides.getSavedPositions(first)) == nil,
+    "the saved child can return even if the automatic point now belongs to the root")
+assert(overrides.resolve(first, plug, exterior).node == first.rootNode, "root edits also keep their own frame")
 assert(overrides.save(variant, {[plug] = {4, 5, 6, anchor = "root"}}))
 failedSave = path
 assert(not overrides.save(first, {[plug] = false}))
@@ -433,3 +440,188 @@ connectClient(true)
 for _, message in ipairs(joinedAfterReset) do deliver(message, server) end
 assert(overrides.canSave(first) and select(2, overrides.getEditVersion(first)) == 1)
 assert(points.getDrainOffset(first, "motorOil")[1] == 0)
+
+-- A moved marker and its inherited approach remain editable on the original
+-- child after the automatic suggestion switches to a different component.
+files[path], files[path .. ".bak"] = nil, nil
+switchMission(false)
+local function request(changes)
+    local key, version = overrides.getEditVersion(first)
+    return overrides.handleRequest(first, key, version, changes, true)
+end
+local markerId, reachId = "drain/motorOil/marker", "drain/motorOil/reach"
+catalog["servicePoints.motorOilMarker"].node = 5
+points.resetGeometryCache(first)
+assert(request({[markerId] = {0.25, 0.6, 1, anchor = anchor}}) == overrides.RESULT.OK)
+catalog["servicePoints.motorOilMarker"].node = nil
+points.resetGeometryCache(first)
+marker, reach = points.getDrainInteractionOffset(first, "motorOil")
+assert(marker.node == 5 and reach == marker and points.getEditableOffset(first, markerId).node == nil)
+assert(request({[markerId] = {1, 0, 0, anchor = "root"}}) == overrides.RESULT.INVALID,
+    "the new suggestion cannot be used to replace a valid frame")
+assert(request({[markerId] = {0.4, 0.6, 1, anchor = anchor}, [reachId] = {0.75, 0.6, 1, anchor = anchor}})
+    == overrides.RESULT.OK, "the inherited approach can be edited separately")
+nodes[5].name = "replacement"
+points.resetGeometryCache(first)
+assert(points.getDrainInteractionOffset(first, "motorOil").node == nil)
+assert(request({[plug] = {0.12, 0.5, 1, anchor = "root"}}) == overrides.RESULT.OK)
+switchMission(false)
+points.resetGeometryCache(first)
+_, missing = overrides.getSavedPositions(first)
+assert(missing[markerId] and missing[reachId] and not missing[plug])
+nodes[5].name = "filler"
+points.resetGeometryCache(first)
+marker, reach = points.getDrainInteractionOffset(first, "motorOil")
+assert(marker.node == 5 and marker[1] == 0.4 and reach.node == 5 and reach[1] == 0.75,
+    "saving a different point while the part was missing kept both edits through a reload")
+
+-- The automatic first zone must respect the saved second zone before the
+-- latter has ever been requested. Their unedited anchors are identical.
+ADS_Maintenance.getInspectionZones = function()
+    return {{id = "one", definition = {}}, {id = "two", definition = {}}}
+end
+points.resetGeometryCache(first)
+local initialZone = points.getInspectionZoneOffset(first, "one")
+assert(request({["zone/two/marker"] = {initialZone[1], initialZone[2], initialZone[3], anchor = "root"}})
+    == overrides.RESULT.OK)
+local moved = points.getInspectionZoneOffset(first, "one")
+local fixed = points.getInspectionZoneOffset(first, "two")
+assert(fixed.edited and fixed[2] == initialZone[2] and math.abs(moved[2] - fixed[2]) >= ADS_Config.SERVICE_POINTS.POINT_MIN_SEPARATION)
+
+-- All editor families use the same persistent frame. Include path separators
+-- in the child name and change the node handle across a mission reload.
+nodes[5].name = "fill/1:cap"
+points.resetGeometryCache(first)
+local childAnchor = overrides.getAnchor(first, 5)
+local records = {}
+for index, id in ipairs({"manual/battery/marker", "grease/chassisLubrication/check", "fluid/motorOil/fill",
+    "drain/motorOil/outlet", "filter/oilFilter/body", "fasteners/implementFasteners/marker", "fuel/diesel/fill",
+    "electrical/blockHeater/socket", "air/supply/marker", "blowOut/radiator/1", "finding/alternator/marker",
+    "zone/one/marker"}) do
+    records[id] = {index, 0.1, -0.5, anchor = childAnchor}
+end
+assert(overrides.save(first, records))
+switchMission(false)
+nodes[7], nodes[5] = nodes[5], nil
+function getChildAt(node, index)
+    assert(node == 3 and index == 0)
+    return 7
+end
+for id, record in pairs(records) do
+    local offset = overrides.resolve(first, id, plain)
+    assert(offset.edited and offset.node == 7 and offset[1] == record[1], id)
+    assert(overrides.resolve(first, id, nil) == nil, "editing cannot enable an unavailable role")
+    assert(overrides.resolve(first, id, plain, true) == plain, "automatic defaults stay accessible")
+end
+
+-- Configuration indices belong to the current shop list. A selection with
+-- the same saveId must keep its profile when the list is reordered.
+dofile("scripts/ADS_Utils.lua")
+local filename = "data/vehicles/example.xml"
+local wheels = {{saveId = "standard"}, {saveId = "narrow"}}
+local choices = {motor = {{saveId = "2"}, {saveId = "1"}}, wheel = wheels}
+local function configured(wheel, motor)
+    return {model = model, configFileName = filename, rootNode = 1,
+        configurations = {wheel = wheel, motor = motor or 1, designColor2 = 4, rimColor = 3},
+        spec_AdvancedDamageSystem = {adsVehicleCapabilities = {}}}
+end
+local standard, narrow = configured(1), configured(2)
+local function setWheels(a, b)
+    wheels[1], wheels[2] = {saveId = a}, {saveId = b}
+end
+local function readPlug(vehicle)
+    return overrides.resolve(vehicle, plug, plain)[1]
+end
+local function putPlug(vehicle, x)
+    return overrides.save(vehicle, {[plug] = {x, 0, 0, anchor = "root"}})
+end
+local selector = root .. ".model(0)#variant"
+files[path], files[path .. ".bak"] = nil, nil
+switchMission(false)
+assert(putPlug(standard, 17) and putPlug(narrow, 23))
+local legacyFile = files[path]
+g_storeManager = {getItemByXMLFilename = function(_, name)
+    if name == filename then return {configurations = choices} end
+end}
+switchMission(false)
+assert(readPlug(standard) == 17)
+assert(files[path] == legacyFile, "looking up a legacy configuration must not write to disk")
+local migratedExport = assert(overrides.export(standard))
+assert(files[migratedExport][selector] == "motor=@2;wheel=@standard", "exports use the selected save IDs")
+assert(files[path] == legacyFile)
+failedSave = path
+assert(not overrides.savePendingMigrations())
+assert(readPlug(standard) == 17 and files[path][selector] == "motor=1;wheel=1")
+assert(overrides.savePendingMigrations())
+assert(files[path .. ".bak"][selector] == "motor=1;wheel=1")
+assert(files[path][selector] == "motor=@2;wheel=@narrow", "include other saved variants even when absent from the fleet")
+assert(overrides.resolve(narrow, published, plain, true)[1] == 2, "numeric published configuration remains readable")
+local migrated = files[path]
+overrides.savePendingMigrations()
+assert(files[path] == migrated, "no repeat writes")
+
+setWheels("narrow", "standard")
+choices.motor[1], choices.motor[2] = choices.motor[2], choices.motor[1]
+standard, narrow = configured(2, 2), configured(1, 2)
+switchMission(false)
+assert(readPlug(standard) == 17 and readPlug(narrow) == 23 and readPlug(configured(2, 1)) == 1)
+assert(overrides.save(standard, nil))
+switchMission(false)
+assert(readPlug(standard) == 1 and readPlug(narrow) == 23)
+setWheels("semi;=% &", "semi%3B=% &")
+switchMission(false)
+assert(putPlug(standard, 31) and putPlug(narrow, 32))
+assert(files[overrides.export(narrow)][selector] == "motor=@2;wheel=@semi%3B%3D%25%20%26")
+switchMission(false)
+assert(readPlug(standard) == 31 and readPlug(narrow) == 32)
+setWheels("same", "same")
+switchMission(false)
+assert(putPlug(standard, 45) and readPlug(narrow) == 1, "duplicate IDs cannot collapse two choices")
+assert(putPlug(narrow, 51) and readPlug(standard) == 45)
+setWheels("broad", "dual")
+switchMission(false)
+assert(readPlug(standard) == 45 and readPlug(narrow) == 51,
+    "upgrade a remaining index within a mixed configuration when IDs become available")
+
+-- A client can join before migration. Its requests already use stable keys,
+-- and a reset must supersede the numeric snapshot on that client too.
+local shop = g_storeManager
+setWheels("standard", "narrow")
+g_storeManager = nil
+files[serverPath], files[serverPath .. ".bak"] = nil, nil
+switchMission(true)
+assert(putPlug(standard, 18))
+g_storeManager = shop
+switchMission(true)
+local function syncMessages()
+    local messages = {}
+    overrides.synchronize({sendEvent = function(_, message) messages[#messages + 1] = message end})
+    return messages
+end
+local beforeUpgrade = syncMessages()
+assert(beforeUpgrade[1].variant == "motor=2;wheel=2")
+local key = overrides.getEditVersion(standard)
+assert(key == model .. "\nmotor=@2;wheel=@narrow")
+assert(overrides.savePendingMigrations())
+assert(files[serverPath][selector] == "motor=@2;wheel=@narrow")
+local afterUpgrade = syncMessages()
+assert(afterUpgrade[1].variant == "motor=@2;wheel=@narrow")
+g_server = {broadcastEvent = function(_, message) broadcast = message end}
+ADS_Utils.getConnectionUser = function() return {getIsMasterUser = function() return true end} end
+deliver(event.newRequest(standard, model .. "\nmotor=2;wheel=2", 0, nil, 14), requester)
+assert(requester.reply.result == overrides.RESULT.STALE)
+deliver(event.newRequest(standard, key, 0, nil, 15), requester)
+assert(requester.reply.result == overrides.RESULT.OK and broadcast.variant == afterUpgrade[1].variant)
+local reset = broadcast
+assert(readPlug(standard) == 1)
+for _, batch in ipairs({beforeUpgrade, afterUpgrade}) do
+    connectClient(true)
+    assert(overrides.getEditVersion(standard) == key)
+    for _, message in ipairs(batch) do deliver(message, server) end
+    assert(readPlug(standard) == 18 and readPlug(narrow) == 1)
+    assert(files[overrides.export(standard)][selector] == "motor=@2;wheel=@narrow")
+    deliver(reset, server)
+    deliver(beforeUpgrade[1], server)
+    assert(readPlug(standard) == 1 and not overrides.canExport(standard))
+    assert(select(2, overrides.getEditVersion(standard)) == 1)
+end

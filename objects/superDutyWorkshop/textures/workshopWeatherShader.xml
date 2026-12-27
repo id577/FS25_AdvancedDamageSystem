@@ -9,6 +9,10 @@
                    defaultValue="0.8" minValue="0" maxValue="1" description="Maximum soil coverage"/>
         <Parameter name="wearResponse" target="wearResponse" type="float2" group="base"
                    defaultValue="0 0" minValue="0 0" maxValue="1 1" description="Scuff visibility and exposed metal fraction"/>
+        <Parameter name="handChainTravel" target="handChainTravel" type="float4" group="chain"
+                   defaultValue="0 0 0 0" description="Hand chain travel in metres"/>
+        <Parameter name="prevHandChainTravel" target="prevHandChainTravel" type="float4" group="chain"
+                   defaultValue="0 0 0 0" description="Previous hand chain travel in metres"/>
     </Parameters>
     <UvUsages>
         <UvUsage textureName="workshopWeatherMask" uvType="uv0" uvScale="1.0"/>
@@ -16,13 +20,21 @@
     <Textures>
         <Texture name="workshopWeatherMask" group="base" defaultColorProfile="linearRGB"
                  defaultFilename="$data/shared/default_alpha.png"/>
+        <Texture name="dirtDiffuse" group="base" defaultColorProfile="sRGB"
+                 defaultFilename="$data/shared/detailLibrary/nonMetallic/dirt_diffuse.png"/>
         <Texture name="roadMask" group="road" defaultColorProfile="linearRGB"
                  defaultFilename="$data/shared/default_alpha.png"/>
     </Textures>
     <VertexAttributes>
         <VertexAttribute name="uv1" group="road"/>
+        <VertexAttribute name="color" group="chain"/>
     </VertexAttributes>
     <Variations>
+        <Variation name="sheltered" groups="base">
+            <![CDATA[
+#define SU_SHELTERED
+            ]]>
+        </Variation>
         <Variation name="roadSpray" groups="base road">
             <UvUsages>
                 <UvUsage textureName="roadMask" uvType="uv1" uvScale="1.0"/>
@@ -40,16 +52,34 @@
 #define SU_DIRECT_SURFACE
             ]]>
         </Variation>
+        <Variation name="hoist" groups="base chain">
+            <![CDATA[
+#define SU_HAND_CHAIN
+            ]]>
+        </Variation>
+        <Variation name="hoistRoad" groups="base road chain">
+            <UvUsages>
+                <UvUsage textureName="roadMask" uvType="uv1" uvScale="1.0"/>
+            </UvUsages>
+            <![CDATA[
+#define SU_HAND_CHAIN
+#define SU_ROAD_MASK
+            ]]>
+        </Variation>
     </Variations>
     <LodLevel startDistance="0">
         <CodeInjections>
             <CodeInjection position="VS_OUTPUT"><![CDATA[
 #if defined(SU_ROAD_MASK)
+    float3 soilPosition : TEXCOORDn;
+    float3 soilNormal : TEXCOORDn;
     float2 roadUV : TEXCOORDn;
 #endif
             ]]></CodeInjection>
             <CodeInjection position="POST_SET_TEXCOORDS_VS"><![CDATA[
 #if defined(SU_ROAD_MASK)
+    Out.soilPosition = 3.0 * In.position.xyz;
+    Out.soilNormal = normalize(In.normal.xyz);
     Out.roadUV = convertDefaultTexCoords(In, object, In.texCoords1.xy);
 #endif
             ]]></CodeInjection>
@@ -58,38 +88,104 @@
     float3 dirtColor;
     float soilResponse;
     float2 wearResponse;
+#if defined(SU_HAND_CHAIN)
+    float4 handChainTravel;
+    float4 prevHandChainTravel;
+#endif
+            ]]></CodeInjection>
+            <CodeInjection position="LIB_FUNCTION_VS"><![CDATA[
+#if defined(SU_HAND_CHAIN)
+    // The upper return is hidden by the hand wheel. Follow the two straight
+    // legs and the semicircle between them, in the hoist's local XY plane.
+    float4 handChainFrame(float distanceAlong) {
+        float leg = 0.468;
+        float radius = 0.059;
+        float arc = 3.14159265 * radius;
+        float angle = -clamp(distanceAlong - leg, 0.0, arc) / radius;
+        float2 radial = float2(cos(angle), sin(angle));
+        float drop = min(distanceAlong, leg) - max(0.0, distanceAlong - leg - arc);
+        return float4(radius * radial - float2(0.0, 0.173 + drop), radial);
+    }
+
+    // Vertex alpha stores one index per entire link. All vertices in that
+    // link share a rigid transform, including around the bottom of the loop.
+    float3 moveHandLink(float3 v, float tag, float travel, float isPoint) {
+        if (tag > 0.5 || travel == 0.0) return v;
+        float path = 2.0 * 0.468 + 3.14159265 * 0.059;
+        float phase = floor(tag * 255.0 + 0.5) / 64.0;
+        float4 rest = handChainFrame(phase * path);
+        float4 nextFrame = handChainFrame(frac(phase + travel / path) * path);
+        float c = dot(rest.zw, nextFrame.zw);
+        float s = rest.z * nextFrame.w - rest.w * nextFrame.z;
+        float2 offset = v.xy - isPoint * rest.xy;
+        return float3(isPoint * nextFrame.xy + c * offset + s * float2(-offset.y, offset.x), v.z);
+    }
+#endif
+            ]]></CodeInjection>
+            <CodeInjection position="GET_POSITION_VS"><![CDATA[
+#if defined(SU_HAND_CHAIN)
+    return moveHandLink(In.position.xyz, In.color.a, object.handChainTravel.x, 1.0);
+#endif
+            ]]></CodeInjection>
+            <CodeInjection position="GET_PREV_POSITION_VS"><![CDATA[
+#if defined(SU_HAND_CHAIN)
+    return moveHandLink(In.position.xyz, In.color.a, object.prevHandChainTravel.x, 1.0);
+#endif
+            ]]></CodeInjection>
+            <CodeInjection position="GET_NORMAL_VS"><![CDATA[
+#if defined(SU_HAND_CHAIN)
+    return moveHandLink(In.normal.xyz, In.color.a, object.handChainTravel.x, 0.0);
+#endif
+            ]]></CodeInjection>
+            <CodeInjection position="GET_TANGENT_VS"><![CDATA[
+#if defined(SU_HAND_CHAIN)
+    return moveHandLink(In.tangent.xyz, In.color.a, object.handChainTravel.x, 0.0);
+#endif
             ]]></CodeInjection>
             <CodeInjection position="FS_GLOBALS"><![CDATA[
     float4 gWorkshopWeather;
+    float gWorkshopMetal;
+    float gSoilDetail;
             ]]></CodeInjection>
             <CodeInjection position="START_FS"><![CDATA[
     globals.gWorkshopWeather = float4(0.0, 0.0, 0.0, 0.0);
+    globals.gWorkshopMetal = object.wearResponse.y;
+    globals.gSoilDetail = 1.0;
     float4 exposure = saturate(object.scratches_dirt_snow_wetness);
     if (dot(exposure, float4(1.0, 1.0, 1.0, 1.0)) > 0.0) {
         float topFacing = saturate((In.vs.worldNormal.y - 0.24) * 1.32);
-        float eligible = 1.0;
-#if defined(ALBEDO_MAP) && !defined(SU_DIRECT_SURFACE)
-        // Polished hardware and reflectors collect less soil than the painted panels.
-        float hardware = tex2DSample(workshopWeatherMask, standardMaterialSampler, ALBEDO_MAP_TEXCOORDS).b;
-        eligible = smoothstep(0.005, 0.04, hardware);
-#endif
-#if defined(SU_ROAD_MASK)
-        // Use the same spatial mask and wear threshold as the FS25 paint shader.
-        float2 finishMask = tex2DSample(roadMask, standardMaterialSampler, In.vs.roadUV).rb;
         float wear = min(exposure.x, 0.95);
-        globals.gWorkshopWeather.x = saturate((finishMask.x - (1.0 - wear)) * 20.0) * object.wearResponse.x;
-        float spray = finishMask.y;
-        float soilWeight = saturate(spray * exposure.y + 2.0 * max(spray + exposure.y - 1.0, 0.0));
-        globals.gWorkshopWeather.y = soilWeight * object.soilResponse * lerp(0.68, 1.0, eligible);
+        // UV0 describes the finish of each atlas tile (contact scuffs, substrate, soil retention).
+        float3 finish = float3(0.0, 1.0, 1.0);
+#if defined(ALBEDO_MAP) && !defined(SU_DIRECT_SURFACE)
+        finish = tex2DSample(workshopWeatherMask, standardMaterialSampler, ALBEDO_MAP_TEXCOORDS).rgb;
+        globals.gWorkshopMetal *= smoothstep(0.12, 0.78, finish.g);
 #endif
-        globals.gWorkshopWeather.z = topFacing * eligible * exposure.z * exposure.z * 0.70 * object.soilResponse;
-        globals.gWorkshopWeather.w = eligible * exposure.w * (0.38 + 0.27 * topFacing);
+#if defined(SU_SHELTERED)
+        // The equipment inside the lockers has no road UV. Settled dust and hand wear only.
+        globals.gWorkshopWeather.x = saturate((finish.r - (1.0 - wear)) * 20.0) * object.wearResponse.x;
+        globals.gWorkshopWeather.y = finish.b * exposure.y * exposure.y * object.soilResponse * (0.25 + 0.75 * topFacing);
+#elif defined(SU_ROAD_MASK)
+        float2 masks = tex2DSample(roadMask, standardMaterialSampler, In.vs.roadUV).rb;
+        globals.gWorkshopWeather.x = saturate((masks.x - (1.0 - wear)) * 20.0) * object.wearResponse.x;
+        float soilWeight = saturate(masks.y * exposure.y + 2.0 * max(masks.y + exposure.y - 1.0, 0.0));
+        globals.gWorkshopWeather.y = soilWeight * object.soilResponse * lerp(0.49, 1.0, finish.b);
+        if (exposure.y > 0.0) {
+            // Match the stock paint's object-space soil scale, including the moving sections.
+            float3 axis = abs(In.vs.soilNormal);
+            float3 p = In.vs.soilPosition;
+            float2 uv = axis.x > axis.y ? (axis.x > axis.z ? p.zy : p.xy) : (axis.y > axis.z ? p.zx : p.xy);
+            globals.gSoilDetail = tex2DSample(dirtDiffuse, standardMaterialSampler, uv).r;
+        }
+        globals.gWorkshopWeather.z = topFacing * lerp(0.45, 1.0, finish.b) * exposure.z * exposure.z * 0.70 * object.soilResponse;
+        globals.gWorkshopWeather.w = exposure.w * (0.48 + 0.30 * topFacing) * lerp(0.82, 1.0, finish.b);
+#endif
     }
             ]]></CodeInjection>
             <CodeInjection position="ALPHA_FS"><![CDATA[
 #if defined(ALPHA_BLENDED) && defined(SU_DIRECT_SURFACE)
     // Keep the indicator, reverse light and brake inserts visible through the cover.
-    alpha = lerp(alpha, 1.0, globals.gWorkshopWeather.y * 0.38);
+    alpha = lerp(alpha, 1.0, globals.gWorkshopWeather.y * 0.31);
 #endif
             ]]></CodeInjection>
             <CodeInjection position="EMISSIVE_FS"><![CDATA[
@@ -99,19 +195,19 @@
             ]]></CodeInjection>
             <CodeInjection position="POST_DIFFUSE_COLOR_FS"><![CDATA[
     // Rub marks dull plastic and translucent lenses. Only metal parts reveal bright substrate.
-    float3 scuffColor = lerp(float3(0.17, 0.17, 0.16), float3(0.48, 0.46, 0.43), object.wearResponse.y);
-    float3 diluteSoil = lerp(object.dirtColor, object.dirtColor * 0.73, globals.gWorkshopWeather.w);
+    float3 scuffColor = lerp(diffuseColor * 0.78 + float3(0.061, 0.060, 0.056), float3(0.62, 0.60, 0.55), globals.gWorkshopMetal);
+    float3 diluteSoil = object.dirtColor * globals.gSoilDetail * (1.0 - 0.42 * globals.gWorkshopWeather.w);
     diffuseColor = lerp(diffuseColor, scuffColor, globals.gWorkshopWeather.x * 0.65);
     diffuseColor = lerp(diffuseColor, diluteSoil, globals.gWorkshopWeather.y);
     diffuseColor *= 1.0 - 0.16 * globals.gWorkshopWeather.w;
     diffuseColor = lerp(diffuseColor, float3(0.73, 0.77, 0.83), globals.gWorkshopWeather.z);
             ]]></CodeInjection>
             <CodeInjection position="POST_GLOSS_COLOR_FS"><![CDATA[
-    roughness = lerp(roughness, lerp(0.63, 0.36, object.wearResponse.y), globals.gWorkshopWeather.x);
-    roughness = lerp(roughness, 0.78, globals.gWorkshopWeather.y);
-    roughness *= 1.0 - 0.53 * globals.gWorkshopWeather.w;
+    roughness = lerp(roughness, lerp(0.66, 0.34, globals.gWorkshopMetal), globals.gWorkshopWeather.x);
+    roughness = lerp(roughness, 0.91 - 0.15 * globals.gSoilDetail, globals.gWorkshopWeather.y);
+    roughness *= 1.0 - (0.59 - 0.16 * globals.gWorkshopWeather.y) * globals.gWorkshopWeather.w;
     roughness = lerp(roughness, 0.70, globals.gWorkshopWeather.z);
-    metalness = lerp(metalness, 0.82 * object.wearResponse.y, globals.gWorkshopWeather.x);
+    metalness = lerp(metalness, 0.87 * globals.gWorkshopMetal, globals.gWorkshopWeather.x);
     metalness *= (1.0 - globals.gWorkshopWeather.y) * (1.0 - globals.gWorkshopWeather.z);
             ]]></CodeInjection>
         </CodeInjections>

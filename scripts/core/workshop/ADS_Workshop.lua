@@ -12,6 +12,8 @@ local M = ADS_Workshop
 -- same idea as ADS_VehiclePerformance.ConditionRegistry: plain data
 -- definitions plus modifiers that are aggregated into resolved parameters.
 -- Cranes on registered mobile stations use their current deployment and area.
+-- Delays run on elapsed game hours. Calendar hours are for dates and
+-- converting deadlines saved before the two clocks were separated.
 --
 -- Workshop types are registered from ADS_Config MAINTENANCE.WORKSHOP.TYPES
 -- at load, so the built-in values live with the rest of the balance data.
@@ -1701,16 +1703,26 @@ local function getCurrentHour()
     return (dayTime / 3600000) % 24
 end
 
---- Monotone game time in hours. currentDay does not reset at a season or year
---- boundary, while dayTime provides the fraction of the current day.
-function M.getAbsoluteHours()
+local function getGameHours(useCalendar)
     local environment = g_currentMission ~= nil
         and g_currentMission.environment or nil
     if environment == nil then
         return 0
     end
-    return (tonumber(environment.currentDay) or 0) * 24
+    local day = not useCalendar and tonumber(environment.currentMonotonicDay)
+        or tonumber(environment.currentDay) or 0
+    return day * 24
         + (tonumber(environment.dayTime) or 0) / 3600000
+end
+
+--- Elapsed game hours. Changing the number of days per month can move
+--- currentDay in either direction without changing the elapsed time.
+function M.getAbsoluteHours()
+    return getGameHours(false)
+end
+
+function M.getCalendarHours()
+    return getGameHours(true)
 end
 
 --- Localized hold label, optionally followed by its absolute release time.

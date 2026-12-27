@@ -1050,7 +1050,11 @@ assert(hud.preheatIcon == nil and releases == 1, "map cleanup releases the prehe
 -- the text or the dimensions used to measure it change.
 do
     g_time, utf8ToUpper = 1000, string.upper
-    hud.drawPanelBackground, hud.drawNotificationDivider = function() end, function() end
+    local bottom, top
+    hud.drawPanelBackground = function(_, _, _, y, _, height)
+        bottom, top = y, y + height
+    end
+    hud.drawNotificationDivider = function() end
     hud.getNotificationCloseGlyph = function() end
     local panel = hud.notificationPanel
     local message = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
@@ -1066,6 +1070,8 @@ do
     assert(hud:setNotification(message, 0, "This is a title"))
     local first = drawNotice()
     assert(widthChecks == 18 and first:find("title THIS IS A TITLE", 1, true) and first:find("body one", 1, true))
+    local center = panel.y + panel.padding + panel.lineHeight * 0.5
+    assert(math.abs((bottom + top) * 0.5 - center) < 1e-6, "short hints keep their usual position")
     for i = 2, 60 do
         assert(drawNotice() == first and widthChecks == 0, "unchanged notification reuses its line breaks")
     end
@@ -1084,6 +1090,22 @@ do
     assert(drawNotice():find("title NEW TITLE", 1, true))
     g_time = panel.endTime
     assert(drawNotice() == "" and not panel.isVisible and widthChecks == 0, "expiry still precedes layout")
+
+    -- A long translation must lift the whole panel, including the close prompt.
+    local glyph = overlay("close")
+    glyph.getGlyphWidth = function() return hud:scalePixelToScreenWidth(panel.closeGlyphSize) end
+    glyph.draw = function() end
+    hud.getNotificationCloseGlyph = function() return glyph end
+    g_hudAnchorBottom = 0.04
+    assert(hud:setNotification(string.rep(message .. " ", 6), 0, "Self-service maintenance"))
+    drawNotice()
+    assert(bottom == g_hudAnchorBottom and top < 1, "long hints stop at the HUD margin")
+    assert(glyph.y >= bottom and texts[#texts].text == "OK" and texts[#texts].y > bottom)
+    assert(texts[1].y < top and texts[#texts - 1].y > glyph.y, "title and body move with the panel")
+    g_hudAnchorBottom = nil
+    assert(hud:setNotification("Done", 1000))
+    drawNotice()
+    assert(math.abs(bottom - panel.y) < 1e-6, "a long hint does not move later notifications")
 end
 
 print("ADS dashboard layout, inline readings, units, visibility and shared warnings passed")

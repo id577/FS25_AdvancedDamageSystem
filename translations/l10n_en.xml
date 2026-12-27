@@ -428,6 +428,9 @@
         <text name="ads_ingame_menu_inv_sell_confirm" text="Sell %s remotely for %s?"/>
         <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Dispose of %s remotely for %s?"/>
         <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Dispose of %s remotely?"/>
+        <text name="ads_ingame_menu_inv_waste_confirm" text="Hand over the waste from %s? Fresh fluids stay in their drums. Total: %s"/>
+        <text name="ads_ingame_menu_inv_waste_take_confirm" text="Hand over the waste from %s? The container will be taken too. If it’s a pallet, all drums go with it, including empty ones. Total %s."/>
+        <text name="ads_ingame_menu_inv_quote_changed" text="The item or price has changed. Check the new offer."/>
         <text name="ads_ingame_menu_inv_loc_hands" text="In hands"/>
         <text name="ads_ingame_menu_inv_loc_hands_player" text="In hands (%s)"/>
         <text name="ads_ingame_menu_inv_loc_toolbox" text="Toolbox: %s"/>
@@ -504,9 +507,9 @@
         <text name="ads_cloggingSpeed_label" text="Radiator and air intake fouling"/>
         <text name="ads_cloggingSpeed_tooltip" text="How fast they clog with dust and chaff. 200% is twice as fast, 50% is half as fast. Does not affect filters."/>
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
-        <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
-        <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
+        <text name="ads_hint_lubricate_seed_chain" text="Oil meter drive chain"/>
+        <text name="ads_grease_activity_seed_chain" text="Oiling meter drive chain"/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="The meter drive chain uses more oil at higher working speeds and in rain."/>
         <text name="ads_lubricationDryingSpeed_label" text="Grease consumption rate"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="At 200% grease lasts half as long, at 50% twice as long. Applies while the engine is running, on top of the consumables wear rate."/>
         <text name="ads_fieldInspectionDuration_label" text="Time to check one point"/>
@@ -573,11 +576,11 @@
         <text name="ads_aiWorkerMinSpeed_label" text="Helper minimum speed"/>
         <text name="ads_aiWorkerMinSpeed_tooltip" text="The helper will not slow down below this speed, even if the engine is overloaded."/>
         <text name="ads_aiWorkerSelfService_label" text="Helper services the vehicle"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="Before and during work the helper greases the points, tightens implement fasteners and blows out the filter and radiator. You pay only for the grease; on contract vehicles it is free."/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Before and during work, the helper greases lubrication points and oils chains, tightens implement fasteners and blows out the air filter and radiator. You pay only for the grease and chain oil used. Both are free on contract vehicles."/>
         <text name="ads_aiWorkerRefusal_label" text="Refuse neglected vehicles"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="The helper will not start, or will stop work, if fluids, filters, grease or fasteners are in poor condition or there is not enough money for grease. Does not apply to contract vehicles."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="The helper won't start or will stop work if fluids or filters are in poor condition, lubrication is inadequate, fasteners are loose or funds won't cover grease or chain oil. Contract vehicles are exempt."/>
         <text name="ads_aiWorker_refusal_message" text="%s: the vehicle is in poor condition, the worker will not take responsibility for it. Service the vehicle."/>
-        <text name="ads_aiWorker_no_money_notification" text="%s: not enough money to grease the vehicle."/>
+        <text name="ads_aiWorker_no_money_notification" text="%s: not enough money for grease or chain oil."/>
         <text name="ads_debugMode_label" text="Debug mode"/>
         <text name="ads_debugMode_tooltip" text="Shows a panel with internal vehicle data and writes a detailed log. Meant for finding bugs, leave it off in normal play."/>
         <text name="ads_warningMessages_label" text="On-screen warnings"/>
@@ -598,12 +601,25 @@
         <text name="ads_consumablesWear_tooltip" text="How fast oils, other fluids, filters and grease deteriorate. 200% is twice as fast, 50% is half as fast. The service interval of new vehicles adjusts by itself; for vehicles you already have, use the button below."/>
         <text name="ads_vehicleLifespan_tooltip" text="How many operating hours a typical part lasts with careful use. The lower the number, the faster all vehicles wear. Default: 100 h."/>
         <text name="ads_passiveWear_tooltip" text="Parts slowly age while a vehicle stands outdoors. Under a roof there is no such wear."/>
-        <text name="ads_systemStressRate_tooltip" text="How strongly overload, overheating and wheel slip bring parts closer to failure. At 200% the harm is doubled, at 50% it is halved. Does not affect breakdowns that have already occurred."/>
+        <text name="ads_systemStressRate_tooltip" text="How strongly overload, overheating and wheel slip contribute to breakdowns and make existing faults worse. At 200% their effect doubles. At 50% it is halved."/>
         <text name="ads_batteryCapacity_tooltip" text="Usable capacity for a mid-size vehicle; small and large ones have proportionally less or more. The lower the value, the faster the battery runs down. 150 Ah is realistic, but then you will hardly notice any discharge. Default: 45 Ah."/>
         <text name="ads_alternatorMaxOutput_label" text="Alternator output"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Maximum alternator current for a mid-size vehicle; for others it is proportional to the battery. The higher it is, the faster the battery charges and the easier it is to power lights and the heater. Default: 100 A."/>
         <text name="ads_storageDischarge_label" text="Battery discharge while parked"/>
         <text name="ads_storageDischarge_tooltip" text="How fast the battery runs down by itself while the vehicle is parked. 200% is twice as fast. At 0% only lights and other consumers left on drain it."/>
+        <text name="ads_electricityEnabled_label" text="Electricity costs"/>
+        <text name="ads_electricityEnabled_tooltip" text="At the start of each month, the farm is automatically charged for grid electricity used while this setting was on. Energy use in kWh is always tracked."/>
+        <text name="ads_inv_electricity_reading" text="%s kW · This month %s kWh · %s"/>
+        <text name="ads_inv_electricity_due" text="Due ≈ %s"/>
+        <text name="ads_inv_electricity_no_charge" text="Billing disabled"/>
+        <text name="finance_adsElectricityCosts" text="Electricity expenses"/>
+        <text name="ads_electricityExpense" text="Electricity expenses"/>
+        <text name="ads_electricityDualRate_label" text="Day and night rates"/>
+        <text name="ads_electricityDualRate_tooltip" text="Use separate prices during the day and at night. With one rate, the day price applies around the clock."/>
+        <text name="ads_electricityDayPrice_label" text="Day rate (per kWh)"/>
+        <text name="ads_electricityDayPrice_tooltip" text="Price in game currency per kWh from 07:00 to 21:00. With one rate, this price applies around the clock."/>
+        <text name="ads_electricityNightPrice_label" text="Night rate (per kWh)"/>
+        <text name="ads_electricityNightPrice_tooltip" text="Price in game currency per kWh from 21:00 to 07:00. With one rate, the day price applies around the clock."/>
         <text name="ads_equipmentPower_label" text="Equipment needs an outlet"/>
         <text name="ads_equipmentPower_tooltip" text="The compressor, fluid dispenser, drain cart and portable fan heaters work only when plugged in, and the mobile charger runs down. If off, everything works without a connection."/>
         <text name="ads_mobileChargerBattery_label" text="Mobile charger capacity"/>
@@ -1342,7 +1358,7 @@
         <text name="ads_ws_tip_component_plowShares_no_passive" text="There is no wear when parked unused, even outdoors."/>
         <text name="ads_ws_tip_component_plowShares_factors" text="dragging lowered shares across paved roads, working frozen or wet soil, sharp turns in soil, exceeding working speed, stone strikes and dropping the plow quickly at speed, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_plowShares_wear" text="severe wear increases draft resistance and lowers maximum working speed."/>
-        <text name="ads_ws_tip_component_plowShares_failure" text="draft resistance climbs further, working speed drops and the plow pulls off line while leaving unplowed strips and intermittent skips. Removing the shares blocks all soil work and stops hired workers."/>
+        <text name="ads_ws_tip_component_plowShares_failure" text="draft resistance climbs further, working speed drops and the plow pulls off line while leaving unplowed strips and intermittent skips. If the shares fail completely or are removed, the plow stops turning the soil and the hired worker stops."/>
         <text name="ads_ws_tip_component_plowShares_service" text="lift the plow before driving onto roads, lower gently at headlands and avoid sharp turns with shares buried. Inspection reveals chipped or worn shares. Can be repaired or quick-repaired in the field (welding required) or replaced without heavy shop tools."/>
         <text name="ads_ws_tip_component_subsoilerShanks_purpose" text="Shatter compacted subsoil layers at depth to improve drainage and root growth."/>
         <text name="ads_ws_tip_component_subsoilerShanks_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
@@ -1351,7 +1367,7 @@
         <text name="ads_ws_tip_component_subsoilerShanks_no_passive" text="There is no wear when parked unused, even outdoors."/>
         <text name="ads_ws_tip_component_subsoilerShanks_factors" text="hard-surface dragging, working frozen or overly wet soil, tight turns at depth, exceeding working speed, heavy stone impacts and fast lowering at speed, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_subsoilerShanks_wear" text="severe wear significantly increases tractor draft demand and cuts maximum working speed."/>
-        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="draft demand surges, the implement pulls sideways, working speed falls and untreated strips or bouncing skips appear. Removing the shanks blocks all soil work and stops hired workers."/>
+        <text name="ads_ws_tip_component_subsoilerShanks_failure" text="draft demand surges, the implement pulls sideways, working speed falls and untreated strips or bouncing skips appear. If the shanks fail completely or are removed, the implement can no longer work the soil and the hired worker stops."/>
         <text name="ads_ws_tip_component_subsoilerShanks_service" text="avoid deep turns in soil, frozen fields and rough drops at headlands, and raise the implement on roads. Inspection reveals bent shanks or sheared safety bolts. Supports field repair, quick repair (with welding) and replacement without crane equipment."/>
         <text name="ads_ws_tip_component_cultivatorTines_purpose" text="Loosen topsoil, break clods and cut weeds across the working width."/>
         <text name="ads_ws_tip_component_cultivatorTines_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
@@ -1360,7 +1376,7 @@
         <text name="ads_ws_tip_component_cultivatorTines_no_passive" text="There is no wear when parked unused, even outdoors."/>
         <text name="ads_ws_tip_component_cultivatorTines_factors" text="hard-surface dragging, overspeeding in the field, sharp turns with tines in soil, frozen or wet soil, stone strikes and rough headland drops, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_cultivatorTines_wear" text="severe wear increases draft force and reduces maximum cultivation speed."/>
-        <text name="ads_ws_tip_component_cultivatorTines_failure" text="draft resistance climbs, the cultivator pulls to the side, working speed slows and untreated strips or skips occur. Removing the tines prevents soil cultivation and stops hired workers."/>
+        <text name="ads_ws_tip_component_cultivatorTines_failure" text="draft resistance climbs, the cultivator pulls to the side, working speed slows and untreated strips or skips occur. If the tines fail completely or are removed, the cultivator can no longer work the soil and the hired worker stops."/>
         <text name="ads_ws_tip_component_cultivatorTines_service" text="raise before roads, keep within working speed and avoid sharp turns while lowered. Inspection can spot misaligned sweeps or bent spring tines. Supports field repair with welding, quick repair and replacement without shop cranes."/>
         <text name="ads_ws_tip_component_harrowDiscs_purpose" text="Cut crop residue and mix topsoil rapidly using angled concave discs."/>
         <text name="ads_ws_tip_component_harrowDiscs_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
@@ -1369,7 +1385,7 @@
         <text name="ads_ws_tip_component_harrowDiscs_no_passive" text="There is no wear when parked unused, even outdoors."/>
         <text name="ads_ws_tip_component_harrowDiscs_factors" text="dragging across roads, sharp turns with discs in soil, working frozen or wet soil, overspeeding, stone strikes and lowering fast at headlands, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_harrowDiscs_wear" text="severe wear raises draft force and reduces allowable working speed."/>
-        <text name="ads_ws_tip_component_harrowDiscs_failure" text="draft demand grows, the harrow pulls sideways, working speed drops and unworked strips or skips develop. Without discs mounted, soil work is blocked and hired workers stop."/>
+        <text name="ads_ws_tip_component_harrowDiscs_failure" text="draft demand grows, the harrow pulls sideways, working speed drops and unworked strips or skips develop. If the discs fail completely or are removed, the harrow can no longer work the soil and the hired worker stops."/>
         <text name="ads_ws_tip_component_harrowDiscs_service" text="always raise before hard surfaces, avoid stony or frozen ground and keep turns wide when lowered. Inspection detects chipped or damaged discs. Field repair and quick repair require welding; disc replacement requires a light crane."/>
         <text name="ads_ws_tip_component_rollerDrums_purpose" text="Firm the seedbed, press stones down and crush surface clods across the pass."/>
         <text name="ads_ws_tip_component_rollerDrums_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
@@ -1378,7 +1394,7 @@
         <text name="ads_ws_tip_component_rollerDrums_no_passive" text="There is no wear when parked unused, even outdoors."/>
         <text name="ads_ws_tip_component_rollerDrums_factors" text="hard-surface dragging, working frozen soil, sharp turns while lowered, field overspeeding, stone hits, road vibration and fast headland drops, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_rollerDrums_wear" text="severe wear increases rolling draft resistance and trims maximum working speed."/>
-        <text name="ads_ws_tip_component_rollerDrums_failure" text="draft drag rises, working speed drops further and unrolled strips or bouncing skips appear along the pass. Without drums mounted, field rolling is blocked and hired workers stop."/>
+        <text name="ads_ws_tip_component_rollerDrums_failure" text="draft drag rises, working speed drops further and unrolled strips or bouncing skips appear along the pass. If the drums fail completely or are removed, the implement can no longer roll the field and the hired worker stops."/>
         <text name="ads_ws_tip_component_rollerDrums_service" text="fold and lift before paved roads, slow down on rough or stony ground and avoid sharp turns with rings engaged. Inspection reveals dented drums or cracked roller rings. Field repair and quick repair need welding; replacement requires a light crane."/>
         <text name="ads_ws_tip_component_implementToolBearings_purpose" text="Support rotating disc hubs and roller shafts under heavy radial and axial loads."/>
         <text name="ads_ws_tip_component_implementToolBearings_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
@@ -1387,7 +1403,7 @@
         <text name="ads_ws_tip_component_implementToolBearings_no_passive" text="There is no wear when parked unused, even outdoors."/>
         <text name="ads_ws_tip_component_implementToolBearings_factors" text="insufficient or wrong bearing grease, sharp turns in soil, hard-surface drag, overspeeding, stone strikes, harsh entry shocks and road vibration, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_implementToolBearings_wear" text="severe wear increases rolling resistance and lowers allowable working speed."/>
-        <text name="ads_ws_tip_component_implementToolBearings_failure" text="bearing drag rises sharply, work speed drops by up to half and intermittent skips or untreated strips appear. Dismantling the bearings blocks soil work and stops hired workers."/>
+        <text name="ads_ws_tip_component_implementToolBearings_failure" text="bearing drag rises sharply, work speed drops by up to half and intermittent skips or untreated strips appear. If the bearings fail completely or are removed, the implement can no longer perform the affected operation and the hired worker stops."/>
         <text name="ads_ws_tip_component_implementToolBearings_service" text="lubricate bearing points regularly with bearing grease and raise the implement on roads and turns. Both repair and replacement require machining equipment in a workshop; quick repair is not supported."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_purpose" text="Drive implement folding, plow turnover and hydraulic working-depth adjustments."/>
         <text name="ads_ws_tip_component_implementHydraulicCylinders_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
@@ -2197,14 +2213,50 @@
         <text name="ads_service_point_unavailable" text="This service point is no longer available."/>
 
         <!-- ===== WELCOME DIALOG (gui/dialogs/ADS_WelcomeDialog.lua|xml) ===== -->
-        <text name="ads_tutorial_welcome_subtitle" text="A complete overhaul of the vehicle wear and maintenance systems"/>
-        <text name="ads_tutorial_welcome_disable_button" text="Disable Tips"/>
-        <text name="ads_tutorial_welcome_enable_button" text="Enable Tips"/>
-        <text name="ads_tutorial_welcome_message" text="Welcome to ADS! This mod completely reworks the game's vanilla damage system and adds its own maintenance system, various breakdowns, and other interesting mechanics.&#10;&#10;The mod is quite complex, so we recommend keeping the pop-up tips enabled. While playing, you can turn them off in the settings (or reset them and view them again).&#10;&#10;If you run into any bugs or have any suggestions, write to the project's GitHub (https://github.com/id577/FS25_AdvancedDamageSystem). Enjoy the game!"/>
+        <text name="ads_welcome_title" text="Welcome to ADS!"/>
+        <text name="ads_welcome_intro" text="Every part has a service life. Careful operation slows wear. Service your machines yourself or leave it to a workshop."/>
+        <text name="ads_welcome_guide" text="Getting started"/>
+        <text name="ads_welcome_wear_title" text="Wear rate"/>
+        <text name="ads_welcome_manual" text="Customize"/>
+        <text name="ads_welcome_manual_title" text="Custom settings"/>
+        <text name="ads_welcome_presets" text="Presets"/>
+        <text name="ads_welcome_current_title" text="Current settings"/>
+        <text name="ads_welcome_slow" text="Slow"/>
+        <text name="ads_welcome_standard" text="Standard"/>
+        <text name="ads_welcome_fast" text="Fast"/>
+        <text name="ads_welcome_service" text="Service every %s"/>
+        <text name="ads_welcome_lifespan" text="Part life about %s"/>
+        <text name="ads_welcome_breakdowns" text="Breakdown frequency"/>
+        <text name="ads_welcome_stress_detail" text="How fast stress builds up in parts"/>
+        <text name="ads_welcome_frequency_minimal" text="Almost never"/>
+        <text name="ads_welcome_frequency_rare" text="Rarely"/>
+        <text name="ads_welcome_frequency_normal" text="Normal"/>
+        <text name="ads_welcome_frequency_frequent" text="Very often"/>
+        <text name="ads_welcome_frequency_custom" text="Custom"/>
+        <text name="ads_welcome_real_hours" text="Actual machine operating hours, regardless of the in-game time scale."/>
+        <text name="ads_welcome_initialize" text="ADS uses your machines’ existing operating hours when it starts. Changing the settings later preserves accumulated wear."/>
+        <text name="ads_welcome_lifespan_detail" text="For a typical part under careful operation"/>
+        <text name="ads_welcome_consumables" text="Consumable wear"/>
+        <text name="ads_welcome_service_detail" text="Base service interval — %s"/>
+        <text name="ads_welcome_tips" text="In-game tips"/>
+        <text name="ads_welcome_autostart" text="Disable automatic engine start?"/>
+        <text name="ads_welcome_autostart_detail" text="ADS simulates the starter. We recommend starting the engine manually."/>
+        <text name="ads_welcome_back" text="Back to settings"/>
+        <text name="ads_welcome_start" text="Start playing"/>
+        <text name="ads_welcome_guide_inspect_title" text="Inspect your machine before work"/>
+        <text name="ads_welcome_guide_inspect_text" text="Switch off the engine and get out. With empty hands, look at the machine and hold %s."/>
+        <text name="ads_welcome_guide_load_title" text="Watch the load and temperature"/>
+        <text name="ads_welcome_guide_load_text" text="Overloading speeds up wear. If the engine overheats, reduce the load and check the radiator for clogs."/>
+        <text name="ads_welcome_guide_oil_title" text="Change the oil and filters"/>
+        <text name="ads_welcome_guide_oil_text" text="With these settings, change the engine oil about every %s of operation. The service counter reminds you when service is due, but it does not check the oil."/>
+        <text name="ads_welcome_guide_field_title" text="Try servicing your equipment yourself"/>
+        <text name="ads_welcome_guide_field_text" text="Buy supplies and tools at the shop. If the refill and lubrication markers are hidden, press %s near the machine."/>
+        <text name="ads_welcome_guide_workshop_title" text="Book maintenance or repairs"/>
+        <text name="ads_welcome_guide_workshop_text" text="At the dealer’s workshop, select Repair. You can book maintenance there. If there is a fault, select Inspection, then repair or replace the part."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiator and Air Intake Contamination"/>
-        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Your vehicle’s radiator and air intakes appear to be heavily clogged.&#10;&#10;A dirty radiator cannot dissipate heat efficiently, and clogged air intakes can restrict airflow to the engine. This reduces power and increases fuel consumption.&#10;&#10;You can clean them with a blow gun (from an air compressor, onboard service air kit or the field service station), or with a reversible cooling fan if installed.&#10;&#10;You can check the condition of the radiator and air intakes through inspection: hold the R key while looking at the vehicle."/>
+        <text name="ads_tutorial_rad_or_intake_clogged_message" text="Looks like your radiator or air intakes are clogged. Your engine may run hot, lose power or burn more fuel. Look at the machine and hold R to inspect it. Use a blow gun with a compressor, onboard air or a field service station, or run the reversible fan if fitted."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrication Required Soon"/>
         <text name="ads_tutorial_needs_lubrication_message" text="Your %s will soon need lubrication.&#10;&#10;In ADS, the lubrication level of various components steadily decreases over time, especially when the relevant component is used heavily and in wet weather.&#10;&#10;Buy a Grease Gun in the shop and lubricate your machinery regularly.&#10;&#10;You can check the lubrication level through inspection: hold the R key while looking at the vehicle, or start a manual inspection from the vehicle’s radial menu."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Urgent Lubrication Required"/>
@@ -2218,17 +2270,17 @@
         <text name="ads_tutorial_service_interval_title" text="Service Interval"/>
         <text name="ads_tutorial_service_interval_message" text="Did you know? You can set a custom service interval under Vehicle in the radial menu. It is an operating-hour counter: when it expires, the dashboard will remind you that the vehicle needs service.&#10;&#10;The interval is usually set around the engine oil change schedule. With your current settings, the recommended interval is about %s operating hours.&#10;&#10;Important: the counter does not check the condition of oil or other consumables. Inspect them separately and service the vehicle sooner when needed."/>
         <text name="ads_tutorial_self_service_title" text="Self-Service Maintenance"/>
-        <text name="ads_tutorial_self_service_message" text="By the way, you can maintain some parts of your vehicle yourself in ADS: replace eligible consumables, top up fluids, and lubricate components. It costs less than visiting a workshop, but takes your time. You can buy the materials, parts, and tools you need in the shop.&#10;&#10;With the ratchet in hand, look at a service point and press the tool&apos;s primary button to loosen the plug. With a battery or air filter in a firm grip, aim at its point on the vehicle and press the primary button to replace it. Keep looking at the point until its progress ring finishes; the removed part returns to your hands.&#10;&#10;To remove a part without replacing it, choose Remove air filter and battery in the vehicle radial menu with empty hands, then click the appropriate removal point.&#10;&#10;To top up, aim the canister or oil dispenser gun at the highlighted filler and hold the primary tool button. In manual inspection, use the inspection marker to check the fluid level and quality.&#10;&#10;Choose Drain hoses in the vehicle radial menu and take the hose for the fluid. Aim it into a waste drum, the 65 L drain cart or the 18 L pan. The primary tool button opens and closes the hose. Use the ratchet for fluids with a drain plug. Return the hose with R or by clicking its pickup point."/>
+        <text name="ads_tutorial_self_service_message" text="By the way, you can replace the air filter or battery, grease parts and top up fluids yourself. You’ll find tools and supplies in the shop. To top up oil, switch off the engine, aim the canister at the highlighted filler and hold the Pour button."/>
         <text name="ads_tutorial_grease_selection_title" text="Which Grease Should You Choose?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Did you know? Each grease in ADS has its own purpose.&#10;&#10;Universal — suitable everywhere, convenient for varied tasks.&#10;Heavy-duty (MoS2) — for loads and wet conditions: kingpins, the front axle, loader arms, hitches, and implement folding/turnover hinges. Less suitable for high-speed operation.&#10;Bearing — for fast-rotating parts: combine work units, PTO joints, and implement disc/roller bearings. Less suitable for shock loads.&#10;&#10;Unsuitable grease is consumed faster than universal grease. To replace it, keep pumping into the full point: fresh grease will push out the old grease."/>
+        <text name="ads_tutorial_grease_selection_message" text="Did you know universal grease works everywhere? MoS2 is better for heavy loads and wet conditions, like on hitches and axles. Bearing grease suits fast parts like PTO joints. MoS2 at high speeds and bearing grease under shock loads run out faster than universal grease. To change grease, keep pumping into the full point until fresh grease pushes the old grease out."/>
         <text name="ads_tutorial_part_tiers_title" text="How Do Spare Parts Differ?"/>
-        <text name="ads_tutorial_part_tiers_message" text="By the way, expensive parts are not always necessary — choose them to suit your vehicle's tasks.&#10;Used — the cheapest, but buying them is a bit of a lottery: hidden defects are more likely, and they handle loads less well.&#10;Aftermarket — cheaper than OEM, wears slightly faster, and is considerably more sensitive to loads.&#10;OEM — a balanced choice.&#10;Premium — more expensive, but wears more slowly, handles loads better, and is less likely to be defective.&#10;&#10;For light work, paying extra for Premium may not be worthwhile; under heavy loads, its advantages become more noticeable."/>
+        <text name="ads_tutorial_part_tiers_message" text="By the way, you don’t always need Premium parts. Used parts cost least but may hide defects and cope poorly with heavy loads. Aftermarket parts cost less than OEM but wear a bit faster and are more sensitive to loads. OEM is a balanced choice. Premium costs more but lasts longer under heavy loads and has fewer defects."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Which Consumables Should You Choose?"/>
         <text name="ads_tutorial_consumable_tiers_message" text="Did you know? Expensive consumables are not always better value. In ADS, the best choice depends on how intensively you use your vehicle. For example, Lizard consumables are perfectly suitable for light work — paying extra for Premium is not necessary. Under heavy use, the advantages of more expensive consumables become more noticeable. Choose them to suit your vehicle's tasks!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Consumables Wear"/>
         <text name="ads_tutorial_consumables_wear_message" text="Did you know? Working conditions affect more than your vehicle's components: they also affect consumables, each in its own way. For example, under heavy engine load and at high engine temperatures, engine oil burns off faster and loses quality more quickly. A worn engine can increase oil consumption even further.&#10;&#10;Check the condition of your consumables more often in the pre-operation inspection window: look at the vehicle and hold R."/>
         <text name="ads_tutorial_warranty_title" text="Warranty"/>
-        <text name="ads_tutorial_warranty_message" text="Did you know? New vehicles in ADS come with a warranty lasting %s in-game months or %s operating hours, whichever comes first. During this period, faults covered by the warranty are repaired free of charge at the dealer workshop.&#10;&#10;Substantial stress from insufficient oil or grease or clogged filters may exclude the related failure from warranty and require preventive repair or replacement at the ordinary dealer price on lease return. Factory defects take priority. Correct self-service is valid. Proper component repair or replacement starts a new assessment period; consumable service alone does not erase past stress."/>
+        <text name="ads_tutorial_warranty_message" text="Did you know you can service your vehicle yourself and still keep the warranty? New vehicles are covered for %s game months or %s operating hours, whichever comes first. Dealers fix covered faults for free. Severe stress from low oil, too little grease or clogged filters can exclude the related fault and cost you dealer rates on lease return. Factory defects take priority. Only repairing or replacing the part restarts the assessment."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Reliability and Maintainability"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="By the way, in ADS, a vehicle's brand and age matter. Many premium models are more reliable: their components wear more slowly and fail less often. However, servicing and repairing them often costs more and takes longer.&#10;&#10;Simpler machines, especially older models, are usually cheaper and faster to maintain. Vehicles with especially high maintainability can even be repaired in the field with a mobile workshop."/>
         <text name="ads_tutorial_hot_weather_title" text="Hot Weather"/>
@@ -2295,7 +2347,7 @@
         <text name="ads_tutorial_separate_hydraulic_oil_title" text="Two Oils in One Machine"/>
         <text name="ads_tutorial_separate_hydraulic_oil_message" text="%s has separate work hydraulics with its own tank. The transmission runs on UTTO oil, the hydraulics on hydraulic oil (HVLP 46). Check and service them separately: each oil has its own level, quality and filter. Pour HVLP only into the hydraulics and UTTO only into the transmission.&#10;&#10;Hold R while looking at the vehicle to open the pre-operation inspection."/>
         <text name="ads_tutorial_hydraulic_oil_overheat_title" text="Hydraulic Oil Overheating"/>
-        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="The oil of the work hydraulics is getting too hot. Usual causes: long work against the relief valve (a held lever, a cylinder at its end stop, an overloaded lift), a low oil level, a clogged radiator or hot weather.&#10;&#10;Return the levers to neutral, avoid holding cylinders at their end stops and let the oil cool down: hot oil thins, loses its protective properties and accelerates wear of the pump and seals.&#10;&#10;Check oil level and condition. If overheating returns with a clean radiator and a suitable load, have the pump and valves inspected."/>
+        <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Looks like your hydraulic oil is getting too hot. Return the levers to neutral and let the oil cool. Hot oil thins and wears out the pump and seals faster. Avoid holding cylinders at full travel or overloading the lift. Heat, low oil or a dirty radiator can cause overheating. Check oil level and condition. If it recurs with normal load and a clean radiator, have the pump and valves checked."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Cold Hydraulic Oil"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="You are working the hydraulics with cold oil. The separate hydraulic tank warms up on its own, more slowly than the engine: cold oil is thick, the hydraulics respond slowly and the pump is stressed by cavitation.&#10;&#10;Let the hydraulics warm up at moderate engine speed, move the implements gently for the first minutes and avoid heavy lifting until the oil reaches about 30 °C. A better oil grade stays fluid longer in frost."/>
         <text name="ads_tutorial_heavy_lift_message" text="This implement is too heavy for your %s. The hydraulics are working at their limit, so the pump, valves and cylinders wear faster.&#10;&#10;The load depends on the design of the implement and how full it is. If it has its own wheels, they carry part of the weight. A full hopper, on the other hand, puts more load on the hitch.&#10;&#10;Fill the hopper only partly or use a tractor with a higher hitch lift capacity."/>
@@ -2314,9 +2366,9 @@
         <text name="ads_tutorial_wheel_slip_title" text="Wheel Slip"/>
         <text name="ads_tutorial_wheel_slip_message" text="It looks like your wheels are slipping badly. You may even be stuck right now and not in the mood for advice, but keep this in mind: wheel slip is one of the most destructive factors for the entire drivetrain and will bring your next service visit much closer."/>
         <text name="ads_tutorial_battery_low_title" text="Weak Battery"/>
-        <text name="ads_tutorial_battery_low_message" text="Voltage at the starter may be too low to start the engine. This may be caused by a long period of standing, cold weather, battery wear, or an electrical fault.&#10;&#10;If the engine will not start, jump-start it from another vehicle using Jumper Cables, use a Mobile Jump Starter, or replace the battery.&#10;&#10;For long-term parking, disconnect the battery terminals in the radial menu to stop the vehicle drawing power. The battery will still slowly self-discharge. Reconnect the terminals before starting the engine."/>
+        <text name="ads_tutorial_battery_low_message" text="Looks like your battery may be too weak to start the engine. Try jump leads from another vehicle, a jump starter or a replacement battery. Cold, long storage, wear or an electrical fault can lower voltage. Before long storage, disconnect the terminals in the radial menu to stop power draw. The battery still self-discharges. Reconnect before starting."/>
         <text name="ads_tutorial_throttle_control_title" text="Throttle Control"/>
-        <text name="ads_tutorial_throttle_control_message" text="Limit accelerator travel to reduce engine load during acceleration.&#10;&#10;By default, hold Left Alt and scroll the mouse wheel to adjust the limit while stationary or driving.&#10;&#10;The limit applies to the accelerator and cruise control. It is saved per vehicle and shown next to engine load.&#10;&#10;At 0% the throttle is blocked. Set it to 100% to remove the limit.&#10;&#10;When driving manually, hold Ctrl while accelerating for temporary full throttle."/>
+        <text name="ads_tutorial_throttle_control_message" text="Want to ease the load on your engine? By default, hold Left Alt and scroll the mouse wheel to limit the throttle, even while driving. The limit affects the pedal and cruise control. Each vehicle saves its setting and shows it beside engine load. 0% blocks throttle, 100% removes the limit. Hold Ctrl while accelerating manually for full throttle."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Turning with a Lowered Implement"/>
         <text name="ads_tutorial_implement_turn_in_soil_message" text="Easy on the turns! Sharp turning with a lowered soil-working implement puts heavy side loads on the frame, ground-engaging tools, and bearings — especially during deep tillage or turning against the furrow.&#10;&#10;Always raise the implement before headland turns, and steer smoothly at moderate speed when making slight adjustments in work."/>
         <text name="ads_tutorial_implement_entry_shock_title" text="Dropping Implement at Speed"/>
@@ -2340,6 +2392,32 @@
         <text name="ads_grease_gun_name" text="Grease Gun"/>
         <text name="ads_grease_gun_store_name" text="ADS LG-400 Grease Gun"/>
         <text name="ads_grease_gun_function" text="Lever-operated grease gun for lubricating joints, bearings and other machine components."/>
+        <text name="ads_unit_ml_short" text="ml"/>
+        <text name="ads_filltype_chain_oil" text="Chain Oil"/>
+        <text name="ads_chain_oil_bottle_name" text="Chain Oil Bottle, 500 ml"/>
+        <text name="ads_chain_oil_box5_name" text="Chain Oil, box of 5 × 500 ml"/>
+        <text name="ads_chain_oil_box10_name" text="Chain Oil, box of 10 × 500 ml"/>
+        <text name="ads_chain_oil_box_bottles" text="Bottles"/>
+        <text name="ads_lever_oiler_name" text="Lever Oiler"/>
+        <text name="ads_lever_oiler_function" text="Lever-operated oil can with a 300 ml reservoir. Sold empty."/>
+        <text name="ads_chain_oil_function" text="Available as a single 500 ml bottle or in boxes of 5 or 10. Take bottles out of the box one at a time."/>
+        <text name="ads_oiler_action" text="Oil chain"/>
+        <text name="ads_oiler_refill" text="Fill oiler"/>
+        <text name="ads_oiler_refilling" text="Filling oiler"/>
+        <text name="ads_oiler_full" text="Oiler is full"/>
+        <text name="ads_oiler_empty" text="Oiler is empty. Aim at a bottle of chain oil to refill."/>
+        <text name="ads_oiler_reloaded" text="Oiler filled to %d ml"/>
+        <text name="ads_oiler_ready" text="Positioning oiler"/>
+        <text name="ads_chain_oil_hand_service" text="Hold the lever oiler and aim at a loose bottle of chain oil. Use the fill action, then aim at the service point and hold the oiling action."/>
+        <text name="ads_chain_oil_service" text="Replenishes the chain oil. Regular oiling limits wear on the chain and the parts it drives."/>
+        <text name="ads_chain_oil_level" text="Shows the remaining chain oil based on the last confirmed inspection or service."/>
+        <text name="ads_chain_oil_state_lubricated" text="The chain has enough oil."/>
+        <text name="ads_chain_oil_state_lubricant_low" text="The oil supply is falling. Plan to oil the chain soon."/>
+        <text name="ads_chain_oil_state_lubrication_required" text="Oil the chain before further work. Running it with too little oil increases wear."/>
+        <text name="ads_chain_oil_state_unknown" text="Inspect the chain to check its oil supply."/>
+        <text name="ads_oiler_cancelled" text="Oiler refill cancelled"/>
+        <text name="ads_ws_stock_shortage_ungraded" text="%s — Required: %s · Available: %s · Missing: %s"/>
+        <text name="ads_ws_tip_block_chain_oil" text="There is already enough oil on this chain. Lubricate it again after the level falls."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Grease Cartridge 400 g"/>
         <text name="ads_grease_cartridge_function" text="Cartridges for grease guns. Universal grease suits all lubrication points, heavy-duty grease suits heavily loaded joints, and bearing grease suits high-speed components."/>
@@ -2631,6 +2709,7 @@
         <text name="ads_disposal_add_all" text="Add everything"/>
         <text name="ads_disposal_confirm" text="Confirm handover"/>
         <text name="ads_disposal_clear" text="Clear cart"/>
+        <text name="ads_disposal_take_pallet" text="Whole pallet taken"/>
         <text name="ads_disposal_quote_changed" text="Items or prices have changed. Review the cart; if an item is unavailable, reopen this window."/>
         <text name="ads_used_fluids_deliver_question" text="Select parts and fluids to hand over to the dealer."/>
         <text name="ads_disposal_pickup_loss" text="Loss from collection"/>
@@ -2792,6 +2871,16 @@
         <text name="ads_thermometer_mount" text="Mount thermometer on wall"/>
         <text name="ads_thermometer_aim" text="Aim at a nearby wall"/>
         <text name="ads_thermometer_cancel" text="Cancel mounting"/>
+        <text name="ads_em100_name" text="ADS EM-100 Electricity Meter"/>
+        <text name="ads_em100_function" text="Mount the meter on a wall to view grid electricity use for the whole farm. MENU switches pages. RESET returns to the main page without clearing the readings."/>
+        <text name="ads_em100_mount" text="Mount meter on wall"/>
+        <text name="ads_em100_aim" text="Aim at a nearby wall"/>
+        <text name="ads_em100_cancel" text="Cancel mounting"/>
+        <text name="ads_em100_open" text="Open meter door"/>
+        <text name="ads_em100_close" text="Close meter door"/>
+        <text name="ads_em100_menu" text="Next page"/>
+        <text name="ads_em100_reset" text="Return to main page"/>
+        <text name="ads_em100_purpose" text="Shows the farm's monthly and lifetime electricity use, day and night usage, current power draw and cost."/>
         <text name="ads_installation_box_permission" text="You need building permission to install this item."/>
         <text name="ads_installation_box_blocked" text="Installation failed. Check the location and access to the box."/>
         <text name="ads_thermometer_reset" text="Reset minimum and maximum"/>
@@ -3173,6 +3262,8 @@
         <text name="ads_ws_error_ownNeedsStaffAndEquipment" text="Needs a %s (level %d) and a %s."/>
         <text name="ads_ws_error_ownPlanEmpty" text="The upgrade plan is empty."/>
         <text name="ads_ws_error_ownPlanInvalid" text="This upgrade is not available."/>
+        <text name="ads_ws_error_ownPlanChanged" text="The workshop plan has changed. Check staff levels and costs before confirming again."/>
+        <text name="ads_ws_error_ownPlanDependency" text="Cancel the dependent plan item first."/>
         <text name="ads_ws_error_ownPlanAlreadyHired" text="This profession is already hired or being hired."/>
         <text name="ads_ws_error_ownPlanNotHired" text="No one of this profession is hired."/>
         <text name="ads_ws_error_ownPlanMaxLevel" text="The employee already has the highest level."/>
@@ -3758,9 +3849,11 @@
         <text name="ads_pointEditor_restoreConfirm" text="Restore the default service point positions for every vehicle with this configuration? Unsaved edits in the editor will also be discarded."/>
         <text name="ads_pointEditor_defaultsRestored" text="Default service point positions restored."/>
         <text name="ads_pointEditor_savePending" text="Waiting for the server…"/>
+        <text name="ads_pointEditor_saveTimeout" text="No server reply. Changes unconfirmed."/>
         <text name="ads_pointEditor_saveUnavailable" text="The server could not edit this vehicle configuration."/>
         <text name="ads_pointEditor_saveRejected" text="The server rejected a point or its coordinates."/>
         <text name="ads_pointEditor_saveStale" text="These positions changed. Reopen the editor before saving."/>
+        <text name="ads_pointEditor_missingAnchor" text="Part missing. Saved position not applied."/>
         <text name="ads_fasteners_point_implement" text="Bolted connections"/>
         <text name="ads_service_point_tighten_fasteners" text="Tighten fasteners"/>
         <text name="ads_fasteners_already_tight" text="Bolted connections are already tightened"/>
@@ -3803,13 +3896,13 @@
         <text name="ads_tutorial_drums_and_canisters_title" text="Drums and Canisters"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Buying fluids in drums is handy for a large fleet. Fit the LP-200 hand pump to a drum and fill canisters from it. A partly filled canister only takes the same fluid of the same quality.&#10;&#10;Move a full drum on the DT-200 trolley. A nearly empty one, up to 60 kg, can be carried by hand.&#10;&#10;Keep empty containers: canisters and drums can be refilled with any fresh service fluid or used to collect waste fluids."/>
         <text name="ads_tutorial_tool_storage_title" text="Where to Keep Your Tools"/>
-        <text name="ads_tutorial_tool_storage_message" text="You do not have to carry tools and materials in your hands. Every self-propelled machine has a tool box with 4–8 slots: walk up to its marker with an item in your hands to stow it. To take an item out, use the vehicle radial menu with empty hands.&#10;&#10;The FS-620 tool case is handy to take into the field.&#10;&#10;For the workshop there is the SC-341 service cart: 8 slots for tools in its drawer and 8 more for materials, including large spare parts boxes. An empty cart can be carried, a loaded one can only be pushed. Close the drawer first."/>
+        <text name="ads_tutorial_tool_storage_message" text="Did you know every self-propelled machine has a toolbox with 4–8 slots? Take an item to the marker to stow it. Retrieve it via the radial menu with empty hands. Take the FS-620 case into the field. The SC-341 cart has 8 slots for tools and 8 for supplies, including large parts boxes. Close the drawer before moving it. Carry it empty or push it loaded."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Mobile Workshop"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="The IVECO Daily, the SU-400 field service station and the removable WB-600 workshop body for pickups replace a workshop in the field. Stop near a machine, and you can repair and service it within 20 m. Deploy the crane to remove heavy components.&#10;&#10;On board are diesel, oils and coolant with dispensing guns, compressed air, jump leads, a power outlet and storage for tools and spare parts.&#10;&#10;Restock fluids from the station menu at a dealer or your own workshop, or from drums. Diesel is filled at a regular fuel station. A dealer empties the waste tanks."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Need a workshop out in the field? Park the IVECO Daily, SU-400 or WB-600 within 20 m for service or repairs. Deploy the crane for heavy parts. You have fluids, compressed air, jump leads, a socket and storage on board. Refill oils and coolant from drums or via the station menu at a dealer or your workshop. Get diesel at a fuel station. Dealers empty waste tanks."/>
         <text name="ads_tutorial_seeder_components_title" text="Seeder Components"/>
-        <text name="ads_tutorial_seeder_components_message" text="On a seeder, the openers, row units, seed meter, its drive, the fan and the seed delivery wear out. The set of components depends on the model.&#10;&#10;Wear and faults increase seed use and leave unsown strips, and a serious failure stops sowing. Keep to the working speed, avoid stones and grease the service points in time, including the drive chain if there is one."/>
+        <text name="ads_tutorial_seeder_components_message" text="On a seeder, the openers, row units, seed meter, its drive, the fan and the seed delivery wear out. The set of components depends on the model.&#10;&#10;Wear and faults increase seed use and leave unsown strips. A serious failure stops sowing. If the openers or row units fail completely, the hired worker stops too. Keep to the working speed, avoid stones and grease the service points in time. If there is a drive chain, oil it with the lever oiler."/>
         <text name="ads_tutorial_header_components_title" text="Header Components"/>
-        <text name="ads_tutorial_header_components_message" text="On a header, the drive, the cutting unit and the feed system wear out. First the working speed drops, then uncut strips appear, and a complete failure stops the harvest.&#10;&#10;Do not exceed the working speed, grease the header and keep the fasteners tight. Wet crop increases the load. Some models have their own gearbox or hydraulic tank: check the oil level and condition there."/>
+        <text name="ads_tutorial_header_components_message" text="On a header, the drive, the cutting unit and the feed system wear out. First the working speed drops, then uncut strips appear, and a complete failure stops the harvest.&#10;&#10;Do not exceed the working speed, grease the service points and keep the fasteners tight. Use the lever oiler on any chains that need oiling. Wet crop increases the load. Some models have their own gearbox or hydraulic tank: check the oil level and condition there."/>
         <text name="ads_tutorial_low_fuel_diesel_can" text="If the fuel station is far away, the 20 L FC20 can will help. Take it in your hands and pour diesel straight into the tank. It also refuels the diesel generator.&#10;&#10;Keep the empty can: put it down next to a pump at a fuel station and fill it again."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Finish or cancel the workshop order before attaching or detaching the front loader."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Finish or cancel the current service before selling or returning this vehicle."/>
@@ -4335,7 +4428,7 @@
         <text name="ads_test_lab_tool_deposits" text="Engine deposits"/>
         <text name="ads_test_lab_tool_joints" text="Implement joint grease"/>
         <text name="ads_test_lab_tool_bearings" text="Implement bearing grease"/>
-        <text name="ads_test_lab_tool_chain" text="Implement chain grease"/>
+        <text name="ads_test_lab_tool_chain" text="Implement chain oil"/>
         <text name="ads_test_lab_tool_fasteners" text="Implement fasteners"/>
         <text name="ads_test_lab_tool_level" text="Level"/>
         <text name="ads_test_lab_tool_clogging" text="Clogging"/>
@@ -4531,8 +4624,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Header joints"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Header chains"/>
-        <text name="ads_inspection_tip_headerDriveChain_info" text="The header drive chain uses grease whenever it runs, even without crop. Rain increases consumption.&#10;Use [g=PREMIUM]bearing grease[/g]."/>
-        <text name="ads_inspection_tip_headerFeedChain_info" text="The header feed chain uses less grease when running empty and more as crop flow increases. Rain increases consumption.&#10;Use [g=PREMIUM]bearing grease[/g]."/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="The header drive chain uses oil whenever it runs, even without crop. Rain increases consumption."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="The header feed chain uses less oil when running empty and more as crop flow increases. Rain increases consumption."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Header hydraulic oil (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Top up the hydraulic reservoir in %s with UTTO"/>
         <text name="ads_canister_gear_oil" text="Gearbox Oil Canister (10 L)"/>
@@ -4571,8 +4664,8 @@
         <text name="ads_hint_lubricate_header_work" text="Grease header working parts"/>
         <text name="ads_grease_activity_header_work" text="Greasing header working parts"/>
         <text name="ads_lubrication_point_header_chains" text="Header chains"/>
-        <text name="ads_hint_lubricate_header_chains" text="Grease header chains"/>
-        <text name="ads_grease_activity_header_chains" text="Greasing header chains"/>
+        <text name="ads_hint_lubricate_header_chains" text="Oil header chains"/>
+        <text name="ads_grease_activity_header_chains" text="Oiling header chains"/>
         <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard — economical oil that loses quality sooner.&#10;Original — standard oil for routine harvesting.&#10;Premium — retains its quality longer during sustained work."/>
         <text name="ads_lab_description_header_work_failure" text="Causes uncut strips or missed pickup sections. Saws and pickups keep missing intermittently until they jam."/>
         <text name="ads_lab_description_header_stop" text="Stops cutting and pickup, while driving and unloading remain available."/>
