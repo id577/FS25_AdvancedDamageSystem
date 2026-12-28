@@ -69,6 +69,14 @@ local function transfer(server, client, mask)
     if mask == nil then
         server:onWriteStream(stream, toClient)
     else
+        -- Raise the requested groups as their modules do.
+        local spec = server.spec_AdvancedDamageSystem
+        for _, group in ipairs({"vehicleState", "thermal", "electrical", "consumables", "components", "breakdowns", "maintenance"}) do
+            if bitAND(mask, spec["adsDirtyFlag_" .. group]) ~= 0 then
+                local key = "adsSyncRevision_" .. group
+                spec[key] = (spec[key] or 0) + 1
+            end
+        end
         server:onWriteUpdateStream(stream, toClient, mask)
     end
     local count = #stream

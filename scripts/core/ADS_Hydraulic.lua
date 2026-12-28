@@ -2285,7 +2285,10 @@ local function setFlowSteps(vehicle, spec, ratios, isColdLimited, isOverloaded, 
     end
     if not changed then return end
     spec.hydraulicFlowSteps = steps
-    if spec.adsDirtyFlag_vehicleState ~= nil then vehicle:raiseDirtyFlags(spec.adsDirtyFlag_vehicleState) end
+    if spec.adsDirtyFlag_vehicleState ~= nil then
+        spec.adsSyncRevision_vehicleState = (spec.adsSyncRevision_vehicleState or 0) + 1
+        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_vehicleState)
+    end
 end
 
 -- Speed ratio 0..1 of a function (lift, fold, plowRotation, cylinders, motor)

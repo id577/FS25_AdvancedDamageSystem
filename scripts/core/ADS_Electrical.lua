@@ -933,6 +933,7 @@ function M.raiseDirty(vehicle)
         return false
     end
 
+    spec.adsSyncRevision_electrical = (spec.adsSyncRevision_electrical or 0) + 1
     vehicle:raiseDirtyFlags(spec.adsDirtyFlag_electrical)
     M.initializeSyncState(vehicle)
     return true
