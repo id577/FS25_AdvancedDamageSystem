@@ -6343,6 +6343,7 @@ function M.raiseDirty(vehicle)
         or spec.adsDirtyFlag_components == nil then
         return false
     end
+    spec.adsSyncRevision_components = (spec.adsSyncRevision_components or 0) + 1
     vehicle:raiseDirtyFlags(spec.adsDirtyFlag_components)
     M.initializeSyncState(vehicle)
     return true

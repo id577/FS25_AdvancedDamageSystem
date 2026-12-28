@@ -2293,6 +2293,7 @@ function M.raiseDirty(vehicle)
         return false
     end
 
+    spec.adsSyncRevision_maintenance = (spec.adsSyncRevision_maintenance or 0) + 1
     vehicle:raiseDirtyFlags(spec.adsDirtyFlag_maintenance)
     M.initializeSyncState(vehicle)
     return true

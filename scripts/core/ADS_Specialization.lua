@@ -924,6 +924,53 @@ end
 --                         NETWORK STREAMS
 -- ==========================================================
 
+-- With many mods installed a vehicle can hold more specializations than the
+-- dirty mask can tell apart. Flags raised by another mod (such as AutoDrive's
+-- status) then read as every ADS flag, and all ADS state was resent with each
+-- of them. Count our own raises and remember what each connection has received
+-- instead of reading the ADS bits from the engine mask.
+local SYNC_GROUPS = {
+    "vehicleState", "thermal", "electrical", "consumables", "components", "breakdowns", "maintenance"
+}
+local SYNC_REPEAT_MS = 1500 -- every change is sent a second time in case the first packet was lost
+
+local function getSyncRecords(spec, connection)
+    spec.adsSyncRecords = spec.adsSyncRecords or setmetatable({}, { __mode = "k" })
+    local records = spec.adsSyncRecords[connection]
+    if records == nil then
+        records = {}
+        for _, group in ipairs(SYNC_GROUPS) do
+            records[group] = { revision = -1 }
+        end
+        spec.adsSyncRecords[connection] = records
+    end
+    return records
+end
+
+--- A joining client has just received the complete state.
+local function markFullStateSent(spec, connection)
+    for group, record in pairs(getSyncRecords(spec, connection)) do
+        record.revision = spec["adsSyncRevision_" .. group] or 0
+        record.repeatAt = nil
+    end
+end
+
+--- Returns the group's own flag when this connection needs its state, or 0.
+local function getSyncMask(spec, group, connection)
+    local record = getSyncRecords(spec, connection)[group]
+    local revision = spec["adsSyncRevision_" .. group] or 0
+    if record.revision < revision then
+        record.revision = revision
+        record.repeatAt = g_time + SYNC_REPEAT_MS
+    elseif record.repeatAt ~= nil and g_time >= record.repeatAt then
+        record.repeatAt = nil
+    else
+        return 0
+    end
+    record.repeatRaised = nil
+    return spec["adsDirtyFlag_" .. group]
+end
+
 function AdvancedDamageSystem:onWriteStream(streamId, connection)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
@@ -947,6 +994,7 @@ function AdvancedDamageSystem:onWriteStream(streamId, connection)
     ADS_VehiclePerformance.writeStream(self, streamId)
     ADS_Maintenance.writeStream(self, streamId)
     ADS_Maintenance.writeLogStream(self, streamId)
+    markFullStateSent(spec, connection)
 
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.acceleratorPedalLimit, 1.0, 0.0, 1.0))
     ADS_VehiclePerformance.writeCruiseControlStream(self, streamId)
@@ -992,13 +1040,14 @@ end
 function AdvancedDamageSystem:onWriteUpdateStream(streamId, connection, dirtyMask)
     if not connection:getIsServer()
         and streamWriteBool(streamId, self.spec_AdvancedDamageSystem ~= nil and not self:getIsADSExcluded()) then
-        ADS_VehicleState.writeUpdateStream(self, streamId, dirtyMask)
-        ADS_Thermal.writeUpdateStream(self, streamId, dirtyMask)
-        ADS_Electrical.writeUpdateStream(self, streamId, dirtyMask)
-        ADS_Consumables.writeUpdateStream(self, streamId, dirtyMask)
-        ADS_Components.writeUpdateStream(self, streamId, dirtyMask)
-        ADS_VehiclePerformance.writeUpdateStream(self, streamId, dirtyMask)
-        ADS_Maintenance.writeUpdateStream(self, streamId, dirtyMask)
+        local spec = self.spec_AdvancedDamageSystem
+        ADS_VehicleState.writeUpdateStream(self, streamId, getSyncMask(spec, "vehicleState", connection))
+        ADS_Thermal.writeUpdateStream(self, streamId, getSyncMask(spec, "thermal", connection))
+        ADS_Electrical.writeUpdateStream(self, streamId, getSyncMask(spec, "electrical", connection))
+        ADS_Consumables.writeUpdateStream(self, streamId, getSyncMask(spec, "consumables", connection))
+        ADS_Components.writeUpdateStream(self, streamId, getSyncMask(spec, "components", connection))
+        ADS_VehiclePerformance.writeUpdateStream(self, streamId, getSyncMask(spec, "breakdowns", connection))
+        ADS_Maintenance.writeUpdateStream(self, streamId, getSyncMask(spec, "maintenance", connection))
     end
 end
 
@@ -2143,6 +2192,20 @@ function AdvancedDamageSystem.getSimulationUpdateMode(vehicle)
     return "active", config.UPDATE_DELAY, 0
 end
 
+--- Request the packet that carries a due repeat, once per change: a player who
+--- has left never receives it.
+local function raiseDueRepeats(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    for _, records in pairs(spec.adsSyncRecords or {}) do
+        for group, record in pairs(records) do
+            if record.repeatAt ~= nil and not record.repeatRaised and g_time >= record.repeatAt then
+                record.repeatRaised = true
+                vehicle:raiseDirtyFlags(spec["adsDirtyFlag_" .. group])
+            end
+        end
+    end
+end
+
 function AdvancedDamageSystem:adsUpdate(dt, options)
     local spec = self.spec_AdvancedDamageSystem
     if self:getIsADSExcluded() then
@@ -2203,6 +2266,7 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
             ADS_VehiclePerformance.markDirty(self)
         end
         ADS_Maintenance.markDirty(self)
+        raiseDueRepeats(self)
     end
 end
 -- ==========================================================

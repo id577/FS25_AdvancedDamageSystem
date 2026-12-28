@@ -1535,6 +1535,7 @@ function M.raiseDirty(vehicle)
         return false
     end
 
+    spec.adsSyncRevision_thermal = (spec.adsSyncRevision_thermal or 0) + 1
     vehicle:raiseDirtyFlags(spec.adsDirtyFlag_thermal)
     M.initializeSyncState(vehicle)
     return true

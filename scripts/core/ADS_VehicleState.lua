@@ -3495,6 +3495,7 @@ function M.raiseDirty(vehicle)
         return false
     end
 
+    spec.adsSyncRevision_vehicleState = (spec.adsSyncRevision_vehicleState or 0) + 1
     vehicle:raiseDirtyFlags(spec.adsDirtyFlag_vehicleState)
     M.initializeSyncState(vehicle)
     return true
