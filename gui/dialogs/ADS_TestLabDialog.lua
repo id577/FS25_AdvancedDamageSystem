@@ -395,13 +395,12 @@ end
 -- ==========================================================
 
 -- Workshop service icons use the consumable key except for exterior
--- readings, deposits, frame fasteners and shared grease icons.
+-- readings, deposits and shared grease icons.
 local CONSUMABLE_ICONS = {
     radiatorClogging = "components/radiator.dds",
     airIntakeClogging = "consumables/airFilter.dds",
     engineDeposits = "components/cylinderPistonCranktrain.dds",
-    implementFasteners = "components/implementFrame.dds",
-    implementChainLubrication = "consumables/chainOil.dds"
+    implementChainLubrication = "consumables/oilChain.dds"
 }
 
 local function sourceRows(vehicle, tab)

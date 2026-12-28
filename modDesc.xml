@@ -22,7 +22,8 @@ Changelog 0.13.6.0:
 - Choose wear presets and breakdown frequency on first launch. Added a quick guide and revised tutorials and settings descriptions.
 - Added metric, US and British imperial HUD units and updated fuel consumption displays.
 - Improved the service point editor, including configuration matching, header gear oil points and multiplayer draft preservation.
-- Improved workshop stock allocation, employee and installation planning, waste handover and resale confirmations.
+- Updated the model year, front axle drive, lift capacities and fluid volumes for the Fendt 500 Vario S4 by Paul.
+- Improved workshop stock allocation, employee and installation planning, waste handover and resale confirmations. Bolted connections now use the same icon in menus and on the machine.
 - Added compatibility with Manual Machine Hydraulics Control and Variable Tip Control. Hired workers now stop on complete tillage or seeding component failures.
 - Rebalanced cold-start wear and fixed garage heating, time-based simulation and service counters on high-hour machines.
 - Reduced multiplayer traffic and fixed implement snapping with AutoDrive, drain hose spills and connection issues with chargers and heaters.
@@ -424,7 +425,8 @@ Changelog 0.13.6.0:
 - Beim ersten Start lassen sich Verschleißprofil und Ausfallhäufigkeit wählen. Kurzanleitung hinzugefügt und Tutorials sowie Einstellungsbeschreibungen überarbeitet.
 - Metrische, US- und britische HUD-Einheiten hinzugefügt und Kraftstoffverbrauchsanzeigen aktualisiert.
 - Servicepunkteditor verbessert, einschließlich Konfigurationszuordnung, Getriebeölpunkten an Erntevorsätzen und Erhalt von Entwürfen im Mehrspielermodus.
-- Werkstattlager, Personal- und Installationsplanung sowie Bestätigungen für Altflüssigkeiten und Verkäufe verbessert.
+- Modelljahr, Vorderachsantrieb, Hubkräfte und Füllmengen des Fendt 500 Vario S4 von Paul aktualisiert.
+- Werkstattlager, Personal- und Installationsplanung sowie Bestätigungen für Altflüssigkeiten und Verkäufe verbessert. Schraubverbindungen haben im Menü und an der Maschine jetzt dasselbe Symbol.
 - Kompatibilität mit Manual Machine Hydraulics Control und Variable Tip Control hinzugefügt. Helfer halten bei vollständigem Ausfall von Bodenbearbeitungs- oder Säkomponenten an.
 - Kaltstartverschleiß angepasst und Fehler bei der Garagenheizung, der zeitabhängigen Simulation und den Wartungszählern von Maschinen mit vielen Betriebsstunden behoben.
 - Im Mehrspielermodus den Datenverkehr reduziert und Probleme mit ruckenden Anbaugeräten bei AutoDrive, verschütteten Flüssigkeiten am Ablassschlauch und Anschlüssen von Lade- und Heizgeräten behoben.
@@ -819,7 +821,8 @@ Changelog 0.13.6.0:
 - Choisissez le profil d’usure et la fréquence des pannes au premier lancement. Ajout d’un guide rapide et révision des tutoriels et des descriptions des paramètres.
 - Ajout des unités métriques, américaines et impériales britanniques au HUD et mise à jour des affichages de consommation.
 - Amélioration de l’éditeur de points d’entretien : association aux configurations, points d’huile des équipements de coupe et conservation des modifications en multijoueur.
-- Amélioration des stocks d’atelier, de la gestion du personnel et des installations, ainsi que des confirmations de remise des fluides usagés et de vente.
+- Mise à jour du millésime, de la motricité du pont avant, des capacités de relevage et des volumes de fluides du Fendt 500 Vario S4 de Paul.
+- Amélioration des stocks d’atelier, de la gestion du personnel et des installations, ainsi que des confirmations de remise des fluides usagés et de vente. Les assemblages boulonnés ont désormais la même icône dans les menus et sur la machine.
 - Compatibilité avec Manual Machine Hydraulics Control et Variable Tip Control. Les ouvriers s’arrêtent en cas de panne complète des composants de travail du sol ou de semis.
 - Rééquilibrage de l’usure au démarrage à froid et correction des problèmes de chauffage des garages, de simulation du temps écoulé et de compteur d’entretien des machines ayant beaucoup d’heures de fonctionnement.
 - Réduction du trafic réseau en multijoueur et correction des à-coups des outils avec AutoDrive, des déversements accidentels du tuyau de vidange et des problèmes de branchement des chargeurs et des chauffages.

@@ -54,8 +54,8 @@ assert(M.getFluidMaterialKey(vehicle, "hydraulicOil") == "transmissionHydraulicO
 assert(M.getConsumableIcon(vehicle, "hydraulicOil") == "consumables/transmissionHydraulicOil.dds",
     "a UTTO header tank shows the UTTO icon")
 assert(M.getConsumableIcon(nil, "hydraulicOil") == "consumables/hydraulicOil.dds")
-assert(M.getConsumableIcon(vehicle, "implementChainLubrication") == "consumables/chainOil.dds",
-    "header chains use the dedicated chain oil icon")
+assert(M.getConsumableIcon(vehicle, "implementChainLubrication") == "consumables/oilChain.dds",
+    "header chains show the same oiler and chain as the service point")
 assert(M.getFluidServiceKey(plain, "transmissionHydraulicOil") == nil, "a shared circuit has no header filler")
 near(select(2, M.getFluidRoomLiters(vehicle, "gearOil")), 8)
 

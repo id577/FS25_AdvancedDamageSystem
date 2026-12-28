@@ -2359,7 +2359,7 @@ end
 --- Icon of a consumable under images/icons/service/. A fluid shows the material that is
 --- actually in the tank, so a header filled with UTTO never shows the HVLP drop.
 function M.getConsumableIcon(vehicle, key)
-    if key == "implementChainLubrication" then return "consumables/chainOil.dds" end
+    if key == "implementChainLubrication" then return "consumables/oilChain.dds" end
     return M.getHarvestLubricationIcon(vehicle, key)
         or "consumables/" .. M.getFluidMaterialKey(vehicle, key) .. ".dds"
 end

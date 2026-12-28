@@ -225,7 +225,7 @@ equal(specFor(standard, "ads_report_system_condition_consumption").value, nil, "
 local chainRow = rowFor(visual.consumableSections, "implementChainLubrication")
 local workRow = rowFor(visual.consumableSections, "workUnitLubrication")
 assert(chainRow ~= workRow and chainRow.name ~= workRow.name, "grease points retain separate log rows")
-equal(chainRow.icon, "images/icons/service/consumables/chainOil.dds", "chain log shows dedicated oil")
+equal(chainRow.icon, "images/icons/service/consumables/oilChain.dds", "chain log shows the oiler and chain")
 assert(chainRow.icon ~= workRow.icon, "chain oil and grease remain distinct")
 local consumableCount = 0
 for key in pairs(ADS_Consumables.REPLACEABLE_KEYS) do

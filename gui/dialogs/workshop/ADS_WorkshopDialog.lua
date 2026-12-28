@@ -2677,7 +2677,7 @@ function ADS_WorkshopDialog:buildServiceData()
                 name = orderName,
                 price = levelServiceQuote.price or 0,
                 hours = levelServiceQuote.workHours or 0,
-                icon = "components/implementFrame.dds",
+                icon = ADS_Consumables.getConsumableIcon(target, definition.id),
                 procedureType = serviceType,
                 targetId = definition.id,
                 attachmentId = attachmentId,

@@ -131,8 +131,8 @@ local ROW_ICONS = {
     ptoLubrication = "consumables/ptoLubrication.dds",
     implementJointLubrication = "consumables/implementJointLubrication.dds",
     implementBearingLubrication = "consumables/implementBearingLubrication.dds",
-    implementChainLubrication = "consumables/chainOil.dds",
-    implementFasteners = "components/implementFrame.dds"
+    implementChainLubrication = "consumables/oilChain.dds",
+    implementFasteners = "consumables/implementFasteners.dds"
 }
 
 local STATUS_PRIORITY = {

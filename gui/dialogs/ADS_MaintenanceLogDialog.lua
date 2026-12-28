@@ -510,9 +510,7 @@ local function buildConsumableSections(vehicle, conditionData, confirmedData)
             end
             local recommendation, statusKind = ADS_Maintenance.getConsumableRecommendation(
                 state, kind, id)
-            local iconFilename = kind == "fasteners"
-                and (SERVICE_ICON_DIRECTORY .. "components/implementFrame.dds")
-                or (SERVICE_ICON_DIRECTORY .. ADS_Consumables.getConsumableIcon(vehicle, id))
+            local iconFilename = SERVICE_ICON_DIRECTORY .. ADS_Consumables.getConsumableIcon(vehicle, id)
             local row = {
                 consumableKey = id,
                 name = getText(ADS_Consumables.getConsumableNameKey(vehicle, id, CONSUMABLE_NAMES[id]), id),

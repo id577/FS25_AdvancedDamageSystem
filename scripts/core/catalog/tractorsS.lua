@@ -929,8 +929,15 @@ vehicles["FS25_Fendt500VarioSeries:i3d/vario500.xml"] = {
 -- 158 l/min option is not inferred.
 vehicles["FS25_Fendt500VarioSeries:i3d/vario500S4.xml"] = {
     features = {
+        year = 2016,
+        equipment = {hasFrontDrivenAxle = true},
+        fluidCapacities = {
+            motorOilLiters = 10, coolantLiters = 31,
+            transmissionHydraulicOilLiters = 28, hydraulicOilLiters = 69
+        },
         hydraulics = {
-            reliefPressureBar = 200, sharedTransmissionCircuit = false
+            reliefPressureBar = 200, sharedTransmissionCircuit = false,
+            frontLiftCapacityKg = 3500, rearLiftCapacityKg = 7900
         }
     },
     variants = {
@@ -949,7 +956,9 @@ vehicles["FS25_Fendt500VarioSeries:i3d/vario500S4.xml"] = {
     },
     references = {
         "ModHub 322593 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=322593&title=fs2025",
-        "https://www.fendt.com/au/geneva-assets/article/125539/699832-fendt500vario-2101-en.pdf"
+        "Fendt 500 Vario (2016): 4WD, front/rear lifts 3420/7780 daN rounded to 100 kgf: https://www.kcequipment.com.au/wp-content/uploads/Fendt-500-Vario-2016-Brochure.pdf#page=34",
+        "Fendt 500 Vario Stufe S4 service fills, pp. 13-14: https://www.agcopartsandservice.com/content/dam/multisite/multi-brand/parts/eme/multi-country/documents/apands-com-de/Fendt_Lubricants_Guide_DE_2020-21.pdf#page=13",
+        "DLG 514 Vario S4: 69 L hydraulic reservoir, 55 L available to implements: https://pruefberichte.dlg.org/filestorage/Fendt-514-Vario-S4_Powermix_de.pdf#page=2"
     }
 }
 
