@@ -1147,12 +1147,8 @@ local function formatExpandedActionPrice(self, item)
         return priceText
     end
     local liters = math.max(tonumber(quote.quantity) or 0, 0)
-    return string.format(
-        "%s (%s %s)",
-        priceText,
-        g_i18n:formatNumber(liters, 1),
-        getLocalizedText("ads_ws_liters_unit", "L")
-    )
+    return string.format("%s (%s)", priceText,
+        ADS_Units.format(liters, "l", getLocalizedText("ads_ws_liters_unit", "L"), 1, true))
 end
 
 local function getConditionStateForValue(value)
@@ -1411,14 +1407,7 @@ local function buildPerformanceCells(vehicle, entry)
             valueText = table.concat(parts, "; ")
         elseif spec.kind == "pair" and spec.currentValue ~= nil
             and spec.nominalValue ~= nil then
-            local unitText = spec.unit ~= nil and spec.unit ~= "" and (" " .. spec.unit) or ""
-            valueText = string.format(
-                "%d%s / %d%s",
-                math.floor((tonumber(spec.currentValue) or 0) + 0.5),
-                unitText,
-                math.floor((tonumber(spec.nominalValue) or 0) + 0.5),
-                unitText
-            )
+            valueText = ADS_MaintenanceLogDialog.formatPairValue(spec.currentValue, spec.nominalValue, spec.unit, spec.unitKind)
             local labels = {}
             for _, textKey in ipairs(spec.textKeys or {}) do
                 labels[#labels + 1] = getLocalizedText(textKey, textKey)

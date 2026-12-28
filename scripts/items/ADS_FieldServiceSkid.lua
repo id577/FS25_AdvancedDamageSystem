@@ -5,12 +5,19 @@
 -- of adsServiceFluids, which binds native fill units and tethered holders.
 -- Configurable stations can set the hose outlet and stowed mesh, a litre
 -- display, and an access plane at the shutter for each protected supply.
--- adsFieldServiceSkid owns built-in equipment. The SU-400 shares the
+-- adsFieldServiceSkid owns built-in equipment. The WB-600 shares the
 -- configured tank layout with external stations and the Daily's holder input.
 -- Its drawer and cubby share one locker that accepts the Daily's item sizes.
 -- The animated drawer and crane stay on the body's own shutter timeline.
--- On the SU-400, the hoist feeds rigid chain sections with the hook stroke.
+-- On the WB-600, the hoist feeds rigid chain sections with the hook stroke.
 -- Both hand chains follow the same stroke, including reversals and pose restores.
+-- The SU-400 uses one native bigBag connection for its four-leg sling.
+-- Native attachment state selects the meshes and excludes carrier belts and service use.
+-- Its roof rack has three native cargo belts. The separate crane option
+-- retains the previous crane by default and leaves the other tools available.
+-- When strapped down, the SU-400 locks the carrier's native belt joint in place.
+-- Carrier belts leave roof cargo to the skid, including during save/stream replay.
+-- On foot the sight line selects the upper row without changing the cab action.
 -- New bodies and empty bodies saved before #toolSetInitialized receive
 -- the three case tools once, painted to match the upper body.
 -- The drawer shows those tools in their fitted pockets. Other items go on
@@ -28,9 +35,10 @@
 -- The driver fills from a nearby pallet. Stationary workshops also sell bulk
 -- refills to the driver or to a player beside the station. The oil gun feeds the
 -- matching filler using the same native fill units. The diesel tank uses the
--- native fuel station flow, from a nearby vehicle or on foot, and accepts one
+-- native fuel station flow from the cab or on foot. Each tank accepts one
 -- diesel type at a time, including RED_DIESEL when registered. A held FC20
--- can top up the separate supply tank through its diesel filler. The FC20
+-- can top up the separate supply tank through its diesel filler. Station
+-- guns use those same slots to replenish another station. The FC20
 -- and the nozzle share vehicle fuel points, tank checks and diesel transfer.
 -- The FC20 also shares the on-foot fuel dialog.
 -- Fixed workshops sell the five outgoing fluids directly to the station. The
@@ -77,12 +85,13 @@ ADS_ServiceFluids = ADS_ServiceFluids or {}
 local F = ADS_ServiceFluids
 ADS_FieldServiceSkid = ADS_FieldServiceSkid or {}
 local M = ADS_FieldServiceSkid
--- Daily design9 keeps the original light crane at index 1 for older saves.
-local DAILY_STANDARD, DAILY_NONE, DAILY_HEAVY = 1, 2, 3
+-- Daily and SU-400 design9 keep the original light crane at index 1 for older saves.
+local CRANE_STANDARD, CRANE_NONE, DAILY_HEAVY = 1, 2, 3
 local DAILY_WORK_MASK = 2 ^ 1 -- daily.xml light type 1
 -- g_currentModName is only set while the mod's files load, not in later callbacks.
 local MOD_NAME = g_currentModName
 local BED_TYPE = MOD_NAME .. ".adsSuperDutyWorkshop"
+local SKID_TYPE = MOD_NAME .. ".adsFieldServiceSkid"
 local SPEC = "spec_" .. MOD_NAME .. ".adsFieldServiceSkid"
 local WORKSHOP = "spec_" .. MOD_NAME .. ".adsMobileServiceWorkshop"
 local FLUIDS = "spec_" .. MOD_NAME .. ".adsServiceFluids"
@@ -150,6 +159,7 @@ local REFILL_TANK_COUNT = SERVICE_TANK_COUNT + 1 -- includes the separate diesel
 local TANK_DISPLAYS = {"skidDisplayMotorOil", "skidDisplayUtto", "skidDisplayHydraulic", "skidDisplayCoolant"}
 local MIN_TRANSFER = 0.001
 local stations = {}
+local portableFuelNodes = {}
 local workshops = {}
 -- Service carts: storage only, so neither a fluid station nor a workshop.
 local carts = {}
@@ -251,7 +261,12 @@ local function getTankOffset(station)
     return isDaily(station) and 1 or 0
 end
 
+local function isSuspended(station)
+    return station.typeName == SKID_TYPE and station:getAttacherVehicle() ~= nil
+end
+
 local function isStopped(station)
+    if isSuspended(station) then return false end
     local limit = ADS_Config.FIELD_SERVICE_SKID.LOCKER_MAX_SPEED_KMH
     if math.abs(station:getLastSpeed()) > limit
         or (station.adsGetIsServiceCraneReady ~= nil and math.abs(station:getLastSpeed(true)) > limit)
@@ -320,7 +335,7 @@ end
 function M.isWorkshopCraneReady(station)
     if not M.isWorkshopActive(station) then return false end
     local spec = station[SPEC]
-    if spec ~= nil and not spec.isBed then return spec.craneType ~= DAILY_NONE and spec.craneReady == true end
+    if spec ~= nil and not spec.isBed then return spec.craneType ~= CRANE_NONE and spec.craneReady == true end
     if station.adsGetIsServiceCraneReady ~= nil then return station:adsGetIsServiceCraneReady() end
     return station[WORKSHOP] ~= nil and station[WORKSHOP].lightCrane == true
 end
@@ -1429,7 +1444,7 @@ local function setCraneProgress(station, progress)
     spec.craneProgress = progress
     if spec.craneNodes ~= nil then
         applyCranePose(spec.craneNodes, progress)
-    elseif spec.isDaily and spec.craneType ~= DAILY_NONE and station.isClient and not ADS_Utils.isHeadlessServer()
+    elseif spec.isDaily and spec.craneType ~= CRANE_NONE and station.isClient and not ADS_Utils.isHeadlessServer()
         and station.adsApplyDailyServiceCraneProgress ~= nil then
         station:adsApplyDailyServiceCraneProgress(progress, spec.craneType == DAILY_HEAVY)
     end
@@ -1634,7 +1649,7 @@ function M.blocksPickup(object)
 end
 
 function M.getCanBePickedUp(self, superFunc, player)
-    if M.blocksPickup(self) then return false end
+    if isSuspended(self) or M.blocksPickup(self) then return false end
     return ADS_MobileCharger.getCanBePickedUp(self, superFunc, player)
 end
 
@@ -2127,7 +2142,7 @@ function M.updateDriverAction()
             local _, liters, fillType = getBarrelTransfer(station, player, pallet, x, z)
             if liters ~= nil then
                 driver.details = g_fillTypeManager:getFillTypeTitleByIndex(fillType)
-                    .. " (" .. g_i18n:formatVolume(liters, 1) .. ")"
+                    .. " (" .. ADS_Units.volume(liters, 1) .. ")"
             end
         else
             driver.shopRefill = findShopStation(player, carrier) ~= nil
@@ -2162,7 +2177,11 @@ end
 -- player on foot beside it.
 -- Belted cargo is kinematic and a static trigger may not report it; a skid
 -- mounted on a vehicle the trigger detects is listed together with that
--- vehicle until the vehicle leaves. Event driven: no per-frame work.
+-- vehicle until the vehicle leaves. The SU-400 and WB-600 can enter through
+-- their own compound child or the carrier's filler. Keep one entry until both leave.
+-- Coupling or securing a pallet inside a pump may not produce a new trigger event.
+-- Keep weak keys only, and use the pump's live contacts on attachment.
+local fuelPumps = setmetatable({}, {__mode = "k"})
 
 local function getFuelFillUnit(station)
     local spec = fluidSpec(station)
@@ -2171,10 +2190,16 @@ end
 
 function M:getAllowLoadTriggerActivation(superFunc, rootVehicle)
     local allowed = superFunc(self, rootVehicle)
-    if allowed or isDaily(self) then return allowed end
+    local mount = self.getDynamicMountObject ~= nil and self:getDynamicMountObject() or nil
+    if allowed and mount == nil then return true end
     local player = g_localPlayer
     if not canFill(self, player) then return false end
+    -- Secured cargo can report zero speed while its carrier is moving.
+    if mount ~= nil and mount.getLastSpeed ~= nil
+        and math.abs(mount:getLastSpeed(true)) > ADS_Config.FIELD_SERVICE_SKID.LOCKER_MAX_SPEED_KMH then return false end
+    if allowed then return true end
     if not player:getIsInVehicle() then return getFootDistance(self, player) ~= nil end
+    if isBed(self) or isDaily(self) then return false end -- Other cabs cannot operate these tanks.
     local carrier = getCarrier(player)
     if carrier == nil or carrier.rootNode == nil
         or math.abs(carrier:getLastSpeed()) > ADS_Config.FIELD_SERVICE_SKID.LOCKER_MAX_SPEED_KMH then
@@ -2205,38 +2230,50 @@ local function canLoadFuel(trigger, fillTypes, station, index)
     return false
 end
 
+local function addCarriedTank(trigger, station, index, node, otherId)
+    trigger.adsSkidEntries = trigger.adsSkidEntries or {}
+    local entry = trigger.adsSkidEntries[node]
+    if entry == nil then
+        entry = {station = station, sources = {}}
+        trigger.adsSkidEntries[node] = entry
+        local spec = station[SPEC]
+        spec.fuelTriggers = spec.fuelTriggers or setmetatable({}, {__mode = "k"})
+        spec.fuelTriggers[trigger] = true
+        if trigger.fillableObjects[node] == nil then
+            trigger.fillableObjects[node] = {object = station, fillUnitIndex = index}
+            station:addDeleteListener(trigger)
+            entry.added = true
+        end
+    end
+    entry.sources[otherId] = true
+end
+
 local function addCarriedSkids(trigger, object, otherId)
     local carrier = object.rootVehicle or object
     local source = trigger.source
     if carrier.getHasObjectMounted == nil or source == nil or source.getSupportedFillTypes == nil then return end
     local fillTypes = source:getSupportedFillTypes()
     if fillTypes == nil or not (fillTypes[FillType.DIESEL] or fillTypes[FillType.RED_DIESEL]) then return end
+    if not trigger.automaticFilling then fuelPumps[trigger] = true end
     for station in pairs(stations) do
         local index, node = getFuelFillUnit(station)
-        if node ~= nil and station ~= object and M.isStation(station) and not isDaily(station) and not isBed(station)
-            and carrier:getHasObjectMounted(station) and canLoadFuel(trigger, fillTypes, station, index) then
-            trigger.adsSkidEntries = trigger.adsSkidEntries or {}
-            local entry = trigger.adsSkidEntries[node]
-            if entry == nil then
-                entry = {station = station, sources = {}}
-                trigger.adsSkidEntries[node] = entry
-                if trigger.fillableObjects[node] == nil then
-                    trigger.fillableObjects[node] = {object = station, fillUnitIndex = index}
-                    station:addDeleteListener(trigger)
-                    entry.added = true
-                end
-            end
-            entry.sources[otherId] = true
+        local body = isBed(station)
+        if node ~= nil and station ~= object and M.isStation(station) and not isDaily(station)
+            and (not body or (object == carrier and station.rootVehicle == carrier and not trigger.automaticFilling))
+            and carriesStation(carrier, station) and canLoadFuel(trigger, fillTypes, station, index) then
+            addCarriedTank(trigger, station, index, node, otherId)
         end
     end
 end
 
-local function removeCarriedSkids(trigger, otherId)
+local function removeCarriedSkids(trigger, otherId, detached)
     for node, entry in pairs(trigger.adsSkidEntries or {}) do
-        entry.sources[otherId] = nil
-        if next(entry.sources) == nil then
+        if otherId ~= nil then entry.sources[otherId] = nil end
+        if entry.station == detached or next(entry.sources) == nil then
             trigger.adsSkidEntries[node] = nil
             local station = entry.station
+            local spec = station[SPEC]
+            if spec ~= nil and spec.fuelTriggers ~= nil then spec.fuelTriggers[trigger] = nil end
             local data = trigger.fillableObjects[node]
             if entry.added and data ~= nil and data.object == station then
                 trigger.fillableObjects[node] = nil
@@ -2250,7 +2287,237 @@ local function removeCarriedSkids(trigger, otherId)
     end
 end
 
-local function onLoadTriggerCallback(trigger, _, otherId, onEnter, onLeave)
+local function refreshFuelPrompt(trigger)
+    if not trigger.automaticFilling and trigger.activatable ~= nil then
+        if next(trigger.fillableObjects) ~= nil then
+            g_currentMission.activatableObjectsSystem:addActivatable(trigger.activatable)
+        else
+            g_currentMission.activatableObjectsSystem:removeActivatable(trigger.activatable)
+        end
+    end
+end
+
+local function releaseCarrierContacts(station)
+    local triggers = station[SPEC].fuelTriggers
+    if triggers == nil then return end
+    for trigger in pairs(triggers) do
+        removeCarriedSkids(trigger, nil, station)
+        refreshFuelPrompt(trigger)
+    end
+end
+
+local function registerCarrierContacts(self, rootVehicle)
+    if rootVehicle == nil or rootVehicle == self or not stations[self] then return end
+    local index, inlet = getFuelFillUnit(self)
+    if inlet == nil then return end
+    for trigger in pairs(fuelPumps) do
+        local sources
+        for node, data in pairs(trigger.fillableObjects) do
+            local vehicle = data.object
+            if vehicle ~= self and (vehicle == rootVehicle or (not isBed(self)
+                and vehicle.rootVehicle == rootVehicle and not M.isStation(vehicle))) then
+                sources = sources or {}
+                sources[node] = true
+            end
+        end
+        if sources ~= nil then
+            local types = trigger.source:getSupportedFillTypes()
+            if types ~= nil and canLoadFuel(trigger, types, self, index) then
+                for node in pairs(sources) do addCarriedTank(trigger, self, index, inlet, node) end
+                refreshFuelPrompt(trigger)
+            end
+        end
+    end
+end
+
+function M:onPreDetach()
+    releaseCarrierContacts(self)
+end
+
+function M:onRootVehicleChanged(rootVehicle)
+    registerCarrierContacts(self, rootVehicle)
+end
+
+-- ----------------------------------------------------------
+--              SKID AND CARRIER TENSION BELTS
+-- ----------------------------------------------------------
+-- Indexed only while the option is installed. The deck origin is the centre
+-- of the collision top. Its two front corners taper towards the work light.
+local rackDecks, nearbyRacks = {}, {}
+
+local function onRack(deck, node)
+    local x, y, z = localToLocal(node, deck, 0, 0, 0)
+    -- Allow for settling, a base pivot on the floor and slight overhang.
+    return y >= -0.05 and y <= 1.30 and math.abs(x) <= 0.74 and math.abs(z) <= 0.755
+        and z + (math.abs(x) - 0.31) * (0.28 / 0.38) <= 0.78
+end
+
+local function getBeltCargo(self, superFunc, belt)
+    local objects, count = superFunc(self, belt)
+    if count == 0 or next(rackDecks) == nil then return objects, count end
+
+    -- Native overlapBox can extend four metres above a pickup. Filter the
+    -- same map used by preview, joint creation and last-belt retention.
+    -- The station itself need not intersect this particular belt.
+    local ownDeck = rackDecks[self]
+    for id, data in pairs(objects) do
+        local keep = true
+        if ownDeck ~= nil then
+            keep = onRack(ownDeck, data.physics)
+        else
+            for skid, deck in pairs(rackDecks) do
+                if data.object ~= skid and (skid.spec_tensionBelts.objectsToJoint[id] ~= nil
+                    or onRack(deck, data.physics)) then
+                    keep = false
+                    break
+                end
+            end
+        end
+        if not keep then
+            objects[id] = nil
+            count = count - 1
+        end
+    end
+    self.spec_tensionBelts.numObjectsIntensionBeltRange = count
+    return objects, count
+end
+
+local function rackTrigger(self, superFunc, ...)
+    superFunc(self, ...)
+    if rackDecks[self] ~= nil and self.isClient and not ADS_Utils.isHeadlessServer() then
+        nearbyRacks[self] = self.spec_tensionBelts.isPlayerInTrigger or nil
+    end
+end
+
+local function clipRackRay(t0, t1, origin, direction, low, high)
+    if math.abs(direction) < 0.00001 then
+        if origin < low or origin > high then return 1, 0 end
+        return t0, t1
+    end
+    local a, b = (low - origin) / direction, (high - origin) / direction
+    return math.max(t0, math.min(a, b)), math.min(t1, math.max(a, b))
+end
+
+-- Native belt selection discards height and gives every preview zero
+-- activation distance. Only the aimed owner should offer the native action.
+local function aimedRack(player)
+    local x, y, z, dx, dy, dz = player:getLookRay()
+    if x == nil then return end
+    local nearest, owner, hitZ = 4
+    for skid in pairs(nearbyRacks) do
+        local deck = rackDecks[skid]
+        local px, py, pz = worldToLocal(deck, x, y, z)
+        local ux, uy, uz = worldDirectionToLocal(deck, dx, dy, dz)
+        local a, b = clipRackRay(0, nearest, px, ux, -0.71, 0.71)
+        a, b = clipRackRay(a, b, py, uy, -0.09, 1.26)
+        a, b = clipRackRay(a, b, pz, uz, -0.72, 0.72)
+        if a <= b then nearest, owner, hitZ = a, skid, pz + a * uz end
+    end
+    return owner, hitZ
+end
+
+local function getBeltRange(self, superFunc)
+    local allowed, belt = superFunc(self)
+    if not allowed or next(nearbyRacks) == nil or ADS_Utils.isHeadlessServer()
+        or g_localPlayer == nil or g_localPlayer:getIsInVehicle() then
+        return allowed, belt
+    end
+    local owner, hitZ = aimedRack(g_localPlayer)
+    if owner == self then
+        local row, best = belt, math.huge
+        for _, candidate in ipairs(self.spec_tensionBelts.sortedBelts) do
+            local _, _, beltZ = getTranslation(candidate.startNode)
+            local distance = math.abs(hitZ - beltZ)
+            if distance < best then row, best = candidate, distance end
+        end
+        return true, row
+    end
+    if nearbyRacks[self] then return false, nil end
+    -- If the player aims too far up to reach the rack, never silently
+    -- redirect that click to a lower strap holding the whole station.
+    if owner ~= nil and (owner.tensionMountObject == nil or owner.tensionMountObject == self) then
+        return false, nil
+    end
+    return allowed, belt
+end
+
+-- Register on belt-equipped carriers too, including third-party pickups
+-- with no ADS vehicle simulation. Keep the native events and server joints.
+if TensionBelts ~= nil and TensionBelts.registerOverwrittenFunctions ~= nil and not M.rackBeltsHooked then
+    TensionBelts.registerOverwrittenFunctions = Utils.appendedFunction(TensionBelts.registerOverwrittenFunctions,
+        function(vehicleType)
+            SpecializationUtil.registerOverwrittenFunction(vehicleType, "getObjectToMount", getBeltCargo)
+            SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsPlayerInTensionBeltsRange", getBeltRange)
+            if vehicleType.name == SKID_TYPE then
+                SpecializationUtil.registerOverwrittenFunction(vehicleType, "tensionBeltActivationTriggerCallback", rackTrigger)
+            end
+        end)
+    M.rackBeltsHooked = true
+end
+
+local function lockSkidBeltJoint(station, belts)
+    local joint = belts.objectsToJoint and belts.objectsToJoint[station:getTensionBeltNodeId()]
+    if joint == nil or joint.object ~= station or joint.jointIndex == nil then return end
+
+    -- Keep the original frame, collisions and last-belt release. Zero spring
+    -- and damping make the zero travel and rotation limits rigid under load.
+    for axis = 0, 2 do
+        setJointTranslationLimitSpring(joint.jointIndex, axis, 0, 0)
+        setJointRotationLimitSpring(joint.jointIndex, axis, 0, 0)
+        setJointTranslationLimit(joint.jointIndex, axis, true, 0, 0)
+        setJointRotationLimit(joint.jointIndex, axis, true, 0, 0)
+    end
+end
+
+function M:onDynamicMountTypeChanged(_, mountObject)
+    -- TensionBelts raises this before adding the pallet to objectsToJoint.
+    -- Resolve the joint once on the next update. Detaching cancels pending work.
+    if self.isServer and self.typeName == SKID_TYPE then
+        local spec = self[SPEC]
+        spec.pendingSkidBelts = mountObject and mountObject.spec_tensionBelts
+        if spec.pendingSkidBelts ~= nil then self:raiseActive() end
+    end
+    -- The event supplies the carrier even when getHasObjectMounted still says false.
+    releaseCarrierContacts(self)
+    if mountObject ~= nil then
+        registerCarrierContacts(self, mountObject.rootVehicle or mountObject)
+    end
+end
+
+local function getIsFillableObjectAvailable(trigger, superFunc)
+    local available = superFunc(trigger)
+    if available or trigger.isLoading or not fuelPumps[trigger] then return available end
+    local first = next(trigger.fillableObjects)
+    if first == nil or next(trigger.fillableObjects, first) == nil then return available end
+    -- FS25 skips the last tank filled when another tank is present, even
+    -- if that tank is full or inaccessible on foot. Retry only for the
+    -- service stations, including the Daily's separate engine tank.
+    for node, data in pairs(trigger.fillableObjects) do
+        if data.lastWasFilled and (portableFuelNodes[node] == data.object or isDaily(data.object)) then
+            data.lastWasFilled = false
+            available = superFunc(trigger)
+            data.lastWasFilled = true
+            return available
+        end
+    end
+    return available
+end
+
+local function onLoadTriggerCallback(trigger, superFunc, triggerId, otherId, onEnter, onLeave, onStay, otherShapeId)
+    -- LoadTrigger looks up the tank by actor ID. A compound body can instead
+    -- report the registered exact fill node in the shape argument.
+    local node = portableFuelNodes[otherShapeId] and otherShapeId or portableFuelNodes[otherId] and otherId
+    if node ~= nil then
+        if onEnter and not trigger.automaticFilling then fuelPumps[trigger] = true end
+        local entry = trigger.adsSkidEntries and trigger.adsSkidEntries[node]
+        if entry ~= nil and (onEnter or onLeave) then
+            -- Transfer ownership of the existing entry without restarting filling.
+            entry.added = onLeave
+            return
+        end
+        return superFunc(trigger, triggerId, node, onEnter, onLeave, onStay, otherShapeId)
+    end
+    superFunc(trigger, triggerId, otherId, onEnter, onLeave, onStay, otherShapeId)
     if trigger.fillableObjects == nil or (onEnter and next(stations) == nil) then return end
     if onEnter then
         local object = entityExists(otherId) and g_currentMission:getNodeObject(otherId) or nil
@@ -2264,13 +2531,7 @@ local function onLoadTriggerCallback(trigger, _, otherId, onEnter, onLeave)
     else
         return
     end
-    if not trigger.automaticFilling and trigger.activatable ~= nil then
-        if next(trigger.fillableObjects) ~= nil then
-            g_currentMission.activatableObjectsSystem:addActivatable(trigger.activatable)
-        else
-            g_currentMission.activatableObjectsSystem:removeActivatable(trigger.activatable)
-        end
-    end
+    refreshFuelPrompt(trigger)
 end
 
 --- The native fuel dialog reads the driven vehicle without a nil check, so a
@@ -2299,7 +2560,11 @@ local function toggleLoading(trigger, superFunc)
 end
 
 if LoadTrigger ~= nil and LoadTrigger.loadTriggerCallback ~= nil and not M.loadTriggerHooked then
-    LoadTrigger.loadTriggerCallback = Utils.appendedFunction(LoadTrigger.loadTriggerCallback, onLoadTriggerCallback)
+    LoadTrigger.loadTriggerCallback = Utils.overwrittenFunction(LoadTrigger.loadTriggerCallback, onLoadTriggerCallback)
+    if LoadTrigger.getIsFillableObjectAvailable ~= nil then
+        LoadTrigger.getIsFillableObjectAvailable = Utils.overwrittenFunction(LoadTrigger.getIsFillableObjectAvailable,
+            getIsFillableObjectAvailable)
+    end
     LoadTrigger.toggleLoading = Utils.overwrittenFunction(LoadTrigger.toggleLoading, toggleLoading)
     M.loadTriggerHooked = true
 end
@@ -2319,22 +2584,25 @@ local function getGunPosition(station, index, player, forDisplay)
     end
 end
 
---- Filler for the fluid in the trolley's gun or in a held canister. Only a
---- canister gets the slot: it pours by slot, see TANK SLOTS.
+--- Station guns and canisters address the service slot explicitly so a
+--- Daily's engine and supply tank remain distinct even within arm's reach.
 function M.getGunPoint(gun, station)
     if not M.isFluidStation(station) then return nil end
     local isCanister = ADS_Canisters.isCanisterHandTool ~= nil and ADS_Canisters.isCanisterHandTool(gun)
-    local fillType, liters, fluid
+    local fillType, liters, fluid, fromStation, diesel
     if isCanister then
         fillType, liters = ADS_Canisters.getHeldPourFluid(gun)
         fluid = ADS_Canisters.getContentInfo(fillType)
-    elseif ADS_OilBarrels.isGun(gun) and M.getToolSupply(gun) == nil then
-        fillType, liters, fluid = ADS_OilBarrels.getTrolleyFluid(ADS_OilBarrels.getGunTrolley(gun))
+    elseif ADS_OilBarrels.isGun(gun) then
+        local source, tank, capacity
+        fillType, liters, fluid, source, tank, capacity, diesel = ADS_OilBarrels.getGunFluid(gun)
+        fromStation = M.isFluidStation(source)
+        if source == station or tank == nil or (fromStation and not M.canUseToolSupply(gun, gun:getCarryingPlayer())) then return nil end
     end
-    if fluid == nil or liters < MIN_TRANSFER then return nil end
+    if (not diesel and fluid == nil) or liters < MIN_TRANSFER then return nil end
     local player = gun:getCarryingPlayer()
     local index, slot
-    if isCanister and fluid.isFuel then
+    if diesel or (isCanister and fluid.isFuel) then
         slot = REFILL_TANK_COUNT
         index = M.getSlotTank(station, slot)
     else
@@ -2345,13 +2613,14 @@ function M.getGunPoint(gun, station)
     if x == nil then return nil end
     local limits = ADS_Config.FIELD_SERVICE_SKID
     local aimed = distance <= limits.FILL_REACH and getAimOffset(player, x, y, z) <= limits.FILL_AIM_RADIUS
-    return {station = station, x = x, y = y, z = z, aimed = aimed, fillType = fillType, slot = isCanister and slot or nil}
+    return {station = station, x = x, y = y, z = z, aimed = aimed, fillType = fillType,
+        slot = (isCanister or fromStation) and slot or nil}
 end
 
 -- ----------------------------------------------------------
 --                         TANK SLOTS
 -- ----------------------------------------------------------
--- A held canister pours into a service tank through the drum code of
+-- A held canister or station gun pours into a service tank through the drum code of
 -- ADS_Canisters: the station is the target and the logical slot its index.
 
 --- Fill unit behind a slot of a station, or nil for anything else.
@@ -2476,6 +2745,7 @@ function M.pourDiesel(station, tank, vehicle, targetTank, liters)
 end
 
 function M.getGunFillInfo(station, player, trolley, fillType)
+    -- This unindexed path is for trolleys only. Station guns send a slot.
     if M.isFluidStation(trolley) then return nil, ADS_OilBarrels.GUN_FEEDBACK.NOT_APPLICABLE end
     local index = M.isFluidStation(station) and getServiceTank(station, fillType) or nil
     if index == nil or getGunPosition(station, index, player) == nil then
@@ -2777,7 +3047,30 @@ function M.initSpecialization()
     Vehicle.xmlSchemaSavegame:register(XMLValueType.INT, key .. "#lockerSlotsPerSide", "Saved width of each truck locker")
 end
 
+-- The same check runs again when a remote hook request reaches the server.
+-- A folding boom still crosses the path of the rear sling legs.
+function M:canLiftSkid()
+    local spec = self[SPEC]
+    return spec ~= nil and not spec.craneDeployed and spec.craneProgress == 0
+        and self.dynamicMountType == MountableObject.MOUNT_TYPE_NONE
+end
+
+function M:isSkidLiftAllowed(superFunc, farmId, attacherVehicle)
+    local allowed, warning = superFunc(self, farmId, attacherVehicle)
+    if allowed and not self:adsCanLiftSkid() then
+        return false, g_i18n:getText("ads_skid_lift_blocked")
+    end
+    return allowed, warning
+end
+
+function M:getSkidSupportsTensionBelts(superFunc)
+    return not isSuspended(self) and superFunc(self)
+end
+
 function M.registerFunctions(vehicleType)
+    if vehicleType.name == SKID_TYPE then
+        SpecializationUtil.registerFunction(vehicleType, "adsCanLiftSkid", M.canLiftSkid)
+    end
     SpecializationUtil.registerFunction(vehicleType, "adsCanCloseDailyServiceBay", M.canCloseServiceBay)
 end
 
@@ -2826,12 +3119,15 @@ function M:getCanBeReset(superFunc)
 end
 
 function M.registerOverwrittenFunctions(vehicleType)
-    -- The detachable body retains the base attachable's pickup, map and
-    -- loading behaviour. Its native holder and fill overrides belong to F.
-    if vehicleType.name == BED_TYPE then return end
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBePickedUp", M.getCanBePickedUp)
+    if vehicleType.name == SKID_TYPE then
+        SpecializationUtil.registerOverwrittenFunction(vehicleType, "isAttachAllowed", M.isSkidLiftAllowed)
+        SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSupportsTensionBelts", M.getSkidSupportsTensionBelts)
+    end
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getAllowLoadTriggerActivation",
         M.getAllowLoadTriggerActivation)
+    -- Keep native pickup and map behaviour. Holder and fill overrides belong to F.
+    if vehicleType.name == BED_TYPE then return end
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBePickedUp", M.getCanBePickedUp)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsMapHotspotVisible", M.getIsMapHotspotVisible)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getShowInVehiclesOverview", M.getShowInVehiclesOverview)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBeReset", M.getCanBeReset)
@@ -2859,6 +3155,10 @@ function M.registerEventListeners(vehicleType)
         SpecializationUtil.registerEventListener(vehicleType, "onLightsTypesMaskChanged", M)
     elseif vehicleType.name == BED_TYPE then
         SpecializationUtil.registerEventListener(vehicleType, "onAnimationPartChanged", M)
+        SpecializationUtil.registerEventListener(vehicleType, "onPreDetach", M)
+        SpecializationUtil.registerEventListener(vehicleType, "onRootVehicleChanged", M)
+    elseif vehicleType.name == MOD_NAME .. ".adsFieldServiceSkid" then
+        SpecializationUtil.registerEventListener(vehicleType, "onDynamicMountTypeChanged", M)
     end
     for _, event in ipairs({"onLoad", "onPostLoad", "onRegistered", "onUpdate", "onDelete", "saveToXMLFile",
         "onWriteStream", "onReadStream", "onWriteUpdateStream", "onReadUpdateStream",
@@ -2883,6 +3183,9 @@ end
 
 function M:onLoad()
     local spec = self[SPEC]
+    if self.typeName == SKID_TYPE and self.spec_tensionBelts ~= nil and self.spec_tensionBelts.hasTensionBelts then
+        rackDecks[self] = self.spec_tensionBelts.linkNode
+    end
     for _, paint in ipairs(CART_PAINT_SLOTS) do
         local node = getMappedNode(self, paint.node)
         if node ~= nil then
@@ -3013,10 +3316,10 @@ function M:onLoad()
     spec.sideLightsOff = getMappedNode(self, "skidSideLightsOff")
     spec.workLightsDirtyFlag = self:getNextDirtyFlag()
     applyWorkLights(self, false)
-    if spec.isDaily then
-        spec.craneType = (self.configurations and self.configurations.design9) or DAILY_STANDARD
+    if spec.isDaily or self.typeName == SKID_TYPE then
+        spec.craneType = (self.configurations and self.configurations.design9) or CRANE_STANDARD
     end
-    if spec.craneType ~= DAILY_NONE then
+    if spec.craneType ~= CRANE_NONE then
         spec.craneSwitch = getMappedNode(self, "skidCraneSwitch")
     end
     -- The body already synchronizes its crane with the shutter animations.
@@ -3193,6 +3496,9 @@ function F:onRegistered()
         end
     end
     stations[self] = true
+    if self[SPEC] ~= nil and not spec.isDaily and spec.fuelFillRootNode ~= nil then
+        portableFuelNodes[spec.fuelFillRootNode] = self
+    end
 end
 
 -- Registration runs after FS25 restores the property state from the save.
@@ -3253,6 +3559,10 @@ end
 
 function M:onUpdate(dt)
     local spec = self[SPEC]
+    if spec.pendingSkidBelts ~= nil then
+        lockSkidBeltJoint(self, spec.pendingSkidBelts)
+        spec.pendingSkidBelts = nil
+    end
     if not spec.isBed then updateCrane(self, dt) end
     local target = spec.drawerOpen and 1 or 0
     if spec.drawer ~= nil and spec.drawerProgress ~= target then
@@ -3275,10 +3585,16 @@ function M:onUpdate(dt)
 end
 
 function F:onDelete()
+    local spec = fluidSpec(self)
+    if spec ~= nil and spec.fuelFillRootNode ~= nil and portableFuelNodes[spec.fuelFillRootNode] == self then
+        portableFuelNodes[spec.fuelFillRootNode] = nil
+        releaseCarrierContacts(self)
+    end
     stations[self] = nil
 end
 
 function M:onDelete()
+    rackDecks[self], nearbyRacks[self] = nil, nil
     carts[self] = nil
     M.clearCartVisuals(self)
     local shelf = self[SPEC].toolShelf

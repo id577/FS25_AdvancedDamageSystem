@@ -21,11 +21,18 @@ MoneyType = {register = function(name, key, mod)
     return {statistic = name}
 end}
 function g_currentMission:addMoney(amount, id, kind, addChange, forceShow)
-    assert(g_server and farms[id] and amount < 0 and addChange and forceShow)
+    assert(g_server and farms[id] and amount < 0 and addChange == false and forceShow == false)
     assert(FinanceStats.statNameToIndex[kind.statistic] == 2)
     payments[id] = payments[id] or {}
     table.insert(payments[id], -amount)
 end
+
+local notices = {}
+ADS_ElectricityBillEvent = {send = function(id, month, amount, kWh)
+    notices[id] = notices[id] or {}
+    assert(#payments[id] == #notices[id] + 1 and payments[id][#payments[id]] == amount)
+    table.insert(notices[id], {month = month, kWh = kWh})
+end}
 
 local files = {}
 local errors, warnings = 0, 0
@@ -128,6 +135,10 @@ grid.onCalendarChanged()
 grid.onCalendarChanged()
 grid.onCalendarChanged()
 assert(#payments[1] == 1 and #payments[2] == 1 and not payments[3])
+assert(#notices[1] == 1 and #notices[2] == 1 and not notices[3])
+assert(notices[1][1].month == 24)
+near(notices[1][1].kWh, 28)
+near(notices[2][1].kWh, 7)
 near(payments[1][1], 4.3)
 near(payments[2][1], 1.2)
 local first = grid.getReadings()
@@ -156,6 +167,7 @@ reload()
 save()
 reload()
 assert(#payments[1] == 1 and #payments[2] == 1 and #FinanceStats.statNames == 2)
+assert(#notices[1] == 1 and #notices[2] == 1, "loading a paid month never resends its bill")
 near(grid.getReadings()[1].lifetimeKWh, 36)
 
 -- Only future consumption is free. Deleting the other farm also cancels
@@ -180,6 +192,9 @@ a = fan(1, 1)
 env.currentDay, env.currentMonotonicDay, env.currentPeriod, env.dayTime = 16, 28, 4, hour
 grid.onCalendarChanged()
 assert(#payments[1] == 4)
+assert(#notices[1] == 4 and notices[1][4].month == notices[1][3].month + 1)
+near(notices[1][3].kWh, 24)
+near(notices[1][4].kWh, 24)
 near(payments[1][3], 3.8)
 near(payments[1][4], 3.8)
 near(grid.getReadings()[1].lifetimeKWh, 101)

@@ -5,6 +5,7 @@
 g_currentModDirectory, g_currentModName, g_time, g_screenAspectRatio = "", "ADS_TEST", 0, 16/9
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/ADS_ImplementState.lua")
 math.clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
 Class = function(class) return {__index = class} end
 MessageDialog = {}
@@ -209,13 +210,23 @@ H.update(player, oiler, true)
 greaseVehicle, greaseKey = H.getGreaseTarget(oiler)
 assert(greaseVehicle == vehicle and greaseKey == "implementChainLubrication")
 assert(select(3, H.getFocus()) == "ads_hint_lubricate_seed_chain")
+local implement = vehicle.spec_AdvancedDamageSystemImplement
+implement.implementCapabilities = {seeding={meterDrive="mechanical"}}
+implement.operatingState = {speedRatio=0.5, hasWorkContact=true}
+g_time = g_time + 250
+H.update(player, oiler, true)
+assert(select(3, H.getGreaseTarget(oiler)) == "ads_oiler_stop_drive")
+implement.operatingState.speedRatio = 0
+g_time = g_time + 250
+H.update(player, oiler, true)
+assert(select(3, H.getGreaseTarget(oiler)) == nil)
 aimX = 0.6 * 0.2
 g_time = g_time + 100
 H.update(player, oiler, true)
 assert(H.getGreaseTarget(oiler) == nil, "the oiler has no bearing target")
 renderedIcons = {}
 H.draw()
-assert(renderedIcons["images/icons/service/consumables/chainOil.dds"], tostring(next(renderedIcons)))
+assert(renderedIcons["images/icons/service/consumables/oilChain.dds"], tostring(next(renderedIcons)))
 assert(not renderedIcons["images/icons/service/consumables/implementBearingLubrication.dds"])
 player.getHeldHandTool = function() return gun end
 geometry.implementChainLubrication = nil
@@ -253,7 +264,6 @@ H.draw()
 assert(not renderedIcons[jointIcon] and not renderedIcons[bearingIcon], "looking toward an anchor cannot retain a distant implement")
 
 -- A body hit on either part of a tractor and loader selects the same group.
-dofile("scripts/core/ADS_ImplementState.lua")
 AttacherJoints = {JOINTTYPE_ATTACHABLEFRONTLOADER = 9}
 vehicle.spec_AdvancedDamageSystem = {}
 vehicle.spec_AdvancedDamageSystemImplement = nil

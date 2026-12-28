@@ -4,6 +4,7 @@
 -- During an ads_room heater test passive exchange follows the probe clock.
 -- A mobile charger integrates charge in bounded SOC steps over mission time.
 -- Settle the connected target before changing supplies or removing clamps.
+-- Jumper leads release when their endpoints exceed the same range used to connect.
 -- Only accepted charge and delivered electrical loads reach the grid meter.
 -- Grid charging follows the calendar through sleep and records the actual
 -- charge delivered on each side of a tariff boundary.
@@ -2396,6 +2397,26 @@ local function isValidConnectionObject(object)
         and (object.rootNode == nil or entityExists(object.rootNode))
 end
 
+local function getJumperAnchor(vehicle)
+    if vehicle.rootNode ~= nil then return vehicle.rootNode end
+    local component = vehicle.components ~= nil and vehicle.components[1] or nil
+    return component ~= nil and component.node or nil
+end
+
+local function getJumperPairDistance(vehicleA, vehicleB)
+    local nodeA, nodeB = getJumperAnchor(vehicleA), getJumperAnchor(vehicleB)
+    if nodeA == nil or nodeB == nil or not entityExists(nodeA) or not entityExists(nodeB) then return nil end
+
+    local ax, ay, az = getWorldTranslation(nodeA)
+    local bx, by, bz = getWorldTranslation(nodeB)
+    return MathUtil.vector3Length(bx - ax, by - ay, bz - az)
+end
+
+local function getJumperMaxDistance()
+    local config = ADS_Config and ADS_Config.HAND_TOOLS
+    return config and config.JUMPER_CABLES_MAX_CONNECTION_DISTANCE or 12.0
+end
+
 M.isMobileChargerConnection = isMobileChargerConnection
 
 -- A stopped donor can supply the starter even though the pair still incurs
@@ -3383,15 +3404,17 @@ function M.updateBatteryChargingModel(self, dt, inactive, parkedMonths, endTime)
         connectionVehicle, connectionSpec = nil, nil
     end
 
-    if connectionVehicle ~= nil
+    if self.isServer and connectionVehicle ~= nil
         and connectionVehicle ~= self
         and connectionSpec ~= nil
-        and (connectionVehicle.rootNode == nil or entityExists(connectionVehicle.rootNode)) then
+        and isValidConnectionObject(connectionVehicle) then
 
-        local selfSpeed = math.abs(tonumber(self.getLastSpeed ~= nil and self:getLastSpeed() or 0) or 0)
-        local connectionSpeed = math.abs(tonumber(connectionVehicle.getLastSpeed ~= nil and connectionVehicle:getLastSpeed() or 0) or 0)
-        if self.isServer and (selfSpeed > 1 or connectionSpeed > 1) then
+        local distance = getJumperPairDistance(self, connectionVehicle)
+        if distance ~= nil and distance > getJumperMaxDistance() then
             M.clearExternalPowerConnection(self, connectionVehicle, true)
+            if adsHandTools ~= nil and adsHandTools.onJumperPairOutOfRange ~= nil then
+                adsHandTools.onJumperPairOutOfRange(self, connectionVehicle)
+            end
             connectionVehicle = nil
             connectionSpec = nil
         end
@@ -3598,30 +3621,12 @@ function M.isValidPowerPair(vehicleA, vehicleB)
         return false, 'TERMINALS_DISCONNECTED'
     end
 
-    local nodeA = vehicleA.rootNode
-    if nodeA == nil and vehicleA.components ~= nil and vehicleA.components[1] ~= nil then
-        nodeA = vehicleA.components[1].node
-    end
-
-    local nodeB = vehicleB.rootNode
-    if nodeB == nil and vehicleB.components ~= nil and vehicleB.components[1] ~= nil then
-        nodeB = vehicleB.components[1].node
-    end
-
-    if nodeA == nil or nodeB == nil then
+    local distance = getJumperPairDistance(vehicleA, vehicleB)
+    if distance == nil then
         return false, ''
     end
 
-    local ax, ay, az = getWorldTranslation(nodeA)
-    local bx, by, bz = getWorldTranslation(nodeB)
-    local dx = bx - ax
-    local dy = by - ay
-    local dz = bz - az
-    
-    local fieldCare = ADS_Config ~= nil and ADS_Config.HAND_TOOLS or nil
-    local maxConnectionDistance = (fieldCare ~= nil and fieldCare.JUMPER_CABLES_MAX_CONNECTION_DISTANCE) or 12.0
-
-    if MathUtil.vector3Length(dx, dy, dz) > maxConnectionDistance then
+    if distance > getJumperMaxDistance() then
         return false, 'TOO_FAR'
     end
     
@@ -3691,6 +3696,8 @@ function M.establishMobileChargerConnection(vehicle, sourceObject)
         sanitizeNumber(C.OCV_FULL_V, 12.7, 0, 30)
     )
     if getChargerAvailableAh(sourceObject) <= 0 then voltageV = getBatteryOpenCircuitVoltage(spec.batterySoc) end
+    local setup = g_currentMission ~= nil and g_currentMission.adsInitialSetup or nil
+    if setup ~= nil then setup.vehicles[vehicle] = nil end
     spec.externalPowerConnection = {
         kind = "mobileCharger", object = sourceObject, adsMainsChargeSince = getChargerGameTimeMs()
     }
@@ -3954,6 +3961,12 @@ function M.establishExternalPowerConnection(self, externalConnection)
         AdvancedDamageSystem.flushInactiveSimulation(otherVehicle)
     end
     if isValid then
+        -- Charging and jump starts can change both batteries before either
+        -- hour meter advances. Their new state belongs to the players.
+        local setup = g_currentMission ~= nil and g_currentMission.adsInitialSetup or nil
+        if setup ~= nil then
+            setup.vehicles[self], setup.vehicles[otherVehicle] = nil, nil
+        end
         spec.externalPowerConnection = otherVehicle
         spec._electricalSettledUntil = getMissionTimeMs()
         if otherSpec ~= nil then

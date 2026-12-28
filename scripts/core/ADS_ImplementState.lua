@@ -16,7 +16,7 @@
 -- in the server factor frame, independently of event cooldown and re-entry.
 -- Marker contact cannot engage the seed bar. Its ground-driven meter may rotate dry,
 -- while powered meters and distribution require the native seed supply or AI purchases.
--- Mechanical meter drive activity is shared by chain grease loss and component wear.
+-- Chain oiling uses the same drive activity as oil loss and component wear.
 -- Uncatalogued grain headers can identify drapers by the reel and paired feed belts.
 -- Header activity separates native drive rotation from confirmed crop processing.
 -- Trailer transport is a frame load, with no harvesting or hydraulic demand.
@@ -1557,10 +1557,24 @@ local function getHeaderTransportTrailer(vehicle)
     return nil
 end
 
+local function isHeaderDriveActive(vehicle, combine)
+    return combine ~= nil and vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() == true
+        and (combine.getIsMotorStarted == nil or combine:getIsMotorStarted() == true)
+end
+
+function M.isChainDriveActive(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystemImplement
+    if spec == nil or spec.implementCapabilities == nil then return false end
+    if spec.implementCapabilities.header ~= nil then
+        -- The cutter can start between samples, even at rest without crop flow.
+        return isHeaderDriveActive(vehicle, ADS_Headers ~= nil and ADS_Headers.getCombine(vehicle) or nil)
+    end
+    return M.isMechanicalSeedMeterDriveActive(vehicle, spec.operatingState)
+end
+
 local function getHeaderActivity(vehicle, spec, now)
     local combine = ADS_Headers ~= nil and ADS_Headers.getCombine(vehicle) or nil
-    local drive = combine ~= nil and vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() == true
-        and (combine.getIsMotorStarted == nil or combine:getIsMotorStarted() == true)
+    local drive = isHeaderDriveActive(vehicle, combine)
     local lastHarvestTime = spec.headerLastHarvestTime
     local harvested = drive and lastHarvestTime ~= nil and now >= lastHarvestTime
         and (now - lastHarvestTime) <= getWorkProcessingWindowMs()
@@ -2160,6 +2174,15 @@ end
 -- ==========================================================
 --                   SIMULATION INACTIVITY
 -- ==========================================================
+
+-- FS counts time on an attached tool while its carrier is running. ADS
+-- also detects work that can take place without a native hour meter.
+function M.isOperatingForSetup(vehicle)
+    if vehicle.getIsOperating ~= nil and vehicle:getIsOperating() then return true end
+    local state = vehicle.spec_AdvancedDamageSystemImplement.operatingState
+    return state ~= nil and (state.isMoving or state.hasWorkContact or state.hasHydraulicMotion
+        or state.headerDriveActive or state.componentWearMode == M.WEAR_MODES.ACTIVE)
+end
 
 function M.isRootVehicleInactive(rootVehicle)
     if rootVehicle == nil then

@@ -165,6 +165,7 @@ end
 
 local S = ADS_VehicleSetup
 local D = nil
+dofile("scripts/ADS_Units.lua")
 dofile("gui/dialogs/ADS_VehicleSetupDialog.lua")
 D = ADS_VehicleSetupDialog
 
@@ -675,6 +676,17 @@ do
     equal(option.texts[option.state], "18 % (1800 kg)", "share with its mass")
     equal(cells.fieldDefault.text, "18 % (1800 kg)", "default with its mass")
     equal(#option.texts, 96, "5 to 100 percent in steps of one")
+    local hud, i18n = ADS_Config.HUD, g_i18n
+    ADS_Config.HUD = {UNIT_SYSTEM = 2}
+    g_i18n = {hasText = function() return false end, getText = function(_, key) return key end}
+    for index, item in ipairs(dialog.sections[1].items) do
+        if item.path == path then
+            dialog:populateCellForItemInSection(nil, 1, index, {getAttribute = function(_, name) return element(name) end})
+        end
+    end
+    equal(option.texts[option.state], "18 % (3968 ads_unit_lb)", "share with its mass in pounds")
+    equal(cells.fieldDefault.text, "18 % (3968 ads_unit_lb)", "default with its mass in pounds")
+    ADS_Config.HUD, g_i18n = hud, i18n
     dialog:onClickValue(option.state + 12, option)
     approx(dialog.draft[path], 0.30, "chosen share")
 

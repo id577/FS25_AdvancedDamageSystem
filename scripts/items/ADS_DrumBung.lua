@@ -11,7 +11,7 @@
 --  a drum with a mounted LP-200 has no open bung and keeps the old pose.
 --  A canister standing in the world is filled the same way: its cap comes off
 --  and the tool moves to its neck (ADS_Canisters.getPourNeck). At a service
---  station a canister moves over the tank's filler.
+--  station a canister moves over the filler and a hose nozzle seats in it.
 --  Visual only: the server moves the fluid as before. The poured drum travels
 --  with the tool's streamed pour state (writeTarget / readTarget), so remote
 --  players see the same.

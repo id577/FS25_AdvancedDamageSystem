@@ -46,6 +46,7 @@ local function metricsFor(definition)
     return result
 end
 local loader = read("scripts/ADS_Main.lua")
+dofile("scripts/ADS_Units.lua")
 local controllerPath = "gui/elements/ADS_VehicleSummaryTooltip.lua"
 local controllerPosition = assert(loader:find(controllerPath, 1, true))
 for _, definition in ipairs(dialogs) do
@@ -640,6 +641,13 @@ do
     M.update(dialog, tick)
     check(bodyText(dialog):find("1850 rpm", 1, true), "updated specs refresh the open tooltip")
 
+    local hud = ADS_Config.HUD
+    ADS_Config.HUD = {UNIT_SYSTEM = 2}
+    M.update(dialog, tick)
+    check(dialog.summaryPumpValue.text == "Load sensing · 43.6 ads_unit_gpm"
+        and dialog.summaryReliefValue.text == "~2901 ads_unit_psi", "unit preference refreshes the header")
+    check(bodyText(dialog):find("43.6 ads_unit_gpm", 1, true), "unit preference refreshes the open tooltip")
+    ADS_Config.HUD = hud
     open(dialog, {"summaryLiftRow"})
     check(dialog.vehicleSummaryTooltipTitle.text == "Lift capacity"
         and bodyText(dialog):find("2000 kg (Estimate)", 1, true), "lift help names the capacity and explains estimates")

@@ -1,4 +1,5 @@
 -- Shared part allocation, server substitution and the actual order-row status.
+dofile("scripts/ADS_Units.lua")
 -- Run: node tmp/lua-check/run-lua.js tests/ADS_PartsSelectionTest.lua
 dofile("tests/ADS_RemovedPartsTest.lua")
 

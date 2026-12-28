@@ -1,6 +1,7 @@
 """Run the mod tests from any working directory.
 
 Usage: python tests/run_tests.py [ADS_WorkshopAPITest.lua ...]
+       python tests/run_tests.py --network-cost [strict]
 Dependencies: python -m pip install lupa numpy Pillow
 
 Two integration tests also require local reference sources, which are not
@@ -46,9 +47,18 @@ def run_lua_test(path, runtime_type):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tests", nargs="*", help="Optional test filenames in tests/")
+    parser.add_argument("--network-cost", nargs="?", const="report", choices=("report", "strict"),
+                        help="Measure Lua stream payloads. Strict mode also fails on known open targets.")
     args = parser.parse_args()
     paths = sorted(TESTS.glob("*Test.lua")) + sorted(TESTS.glob("*Test.py"))
-    if args.tests:
+    if args.network_cost:
+        if args.tests:
+            parser.error("--network-cost selects its own tests")
+        paths = sorted(TESTS.glob("ADS_Network*CostTest.lua"))
+        if not paths:
+            parser.error("No network cost tests found")
+        print("Lua payload only, excluding node IDs, string framing, compression and transport overhead.")
+    elif args.tests:
         available = {path.name: path for path in paths}
         names = [Path(name).name for name in args.tests]
         unknown = [name for name in names if name not in available]
@@ -74,10 +84,16 @@ def main():
                 [sys.executable, str(path)], cwd=ROOT, capture_output=True, text=True
             )
             passed, output = result.returncode == 0, result.stdout + result.stderr
+        known = [line for line in output.splitlines() if line.startswith("KNOWN ")]
+        if known and args.network_cost == "strict":
+            passed = False
         print(f"{'PASS' if passed else 'FAIL'} {path.name}", flush=True)
         if not passed:
             failures += 1
+        if not passed or args.network_cost:
             print(output.rstrip(), flush=True)
+        elif known:
+            print("\n".join(known), flush=True)
 
     print(f"\n{len(paths) - failures} passed / {failures} failed / {len(paths)} total")
     return 1 if failures else 0

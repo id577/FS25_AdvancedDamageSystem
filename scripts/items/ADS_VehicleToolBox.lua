@@ -649,11 +649,13 @@ local function formatItemLabel(item, omitTierText)
             if contents ~= nil then title = title .. " — " .. contents end
         end
         return string.format(getText("ads_vehicle_toolbox_canister"), title,
-            g_i18n:formatVolume(level or 0, 1), g_i18n:formatVolume(capacity or 0, 0))
+            ADS_Units.volume(level or 0, 1), ADS_Units.volume(capacity or 0, 0))
     end
     if isGreaseGun(item) or isCartridge(item) then
         local tier, grams = getGreaseTier(item)
-        local amount = string.format(getText("ads_activity_source_grams"), math.floor(grams + 0.5))
+        local amountText = ADS_Units.isMetric() and tostring(math.floor(grams + 0.5)) or ADS_Units.number(grams, "g", 0)
+        local amount = string.format(getText("ads_activity_source_grams"),
+            amountText, ADS_Units.label("g", getText("ads_unit_gram_short")))
         local contents = amount
         if tier ~= nil and not omitTierText then
             contents = getText("ads_grease_type_short_" .. string.lower(tier)) .. ", " .. amount

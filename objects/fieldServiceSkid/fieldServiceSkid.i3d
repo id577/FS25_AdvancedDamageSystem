@@ -4,100 +4,264 @@
     <Export program="i3dConverter" version="1.0" />
   </Asset>
   <Files>
-    <File fileId="17" filename="$data/shaders/vehicleShader.xml" />
-    <File fileId="19" filename="$data/shared/default_normal.dds" />
-    <File fileId="20" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds" />
-    <File fileId="18" filename="$data/shared/detailLibrary/metallic/clear_specular.dds" />
     <File fileId="56" filename="fieldServiceSkidBeltHulls.i3d" />
     <File fileId="57" filename="fieldServiceSkidCrane.i3d" />
     <File fileId="58" filename="fieldServiceSkidKit.i3d" />
     <File fileId="59" filename="servicePanels.dds" />
     <File fileId="62" filename="tankPlates.dds" />
+    <File fileId="91" filename="../superDutyWorkshop/textures/workshopWeatherShader.xml"/>
+    <File fileId="92" filename="skidSurface.dds"/>
   </Files>
   <Materials>
-    <Material name="ADS | Paintable panels" materialId="9" specularColor="0.658824 1 0.419608" customShaderId="17">
-      <Custommap name="detailSpecular" fileId="18" />
-      <Custommap name="detailNormal" fileId="19" />
-      <Custommap name="detailDiffuse" fileId="20" />
+    <Material name="ADS | Paintable panels" materialId="9" specularColor="0.57 1 0.31" customShaderId="91" customShaderVariation="skidPaint">
       <CustomParameter name="colorScale" value="0.059 0.064 0.078" />
-      <CustomParameter name="smoothnessScale" value="0.66" />
-      <CustomParameter name="metalnessScale" value="0.42" />
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.91" />
+      <CustomParameter name="wearResponse" value="0.86 0.84" />
+      <CustomParameter name="skidFinish" value="0.86 0.245" />
     </Material>
-    <Material name="Side instruments | printed plates" materialId="39" specularColor="0.43 1 0">
+    <Material name="Side instruments | printed plates" materialId="39" specularColor="0.394 1 0.035" customShaderId="91" customShaderVariation="skid">
       <Texture fileId="59" />
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.23" />
+      <CustomParameter name="wearResponse" value="0.18 0.06" />
+      <CustomParameter name="skidFinish" value="0.36 0.15" />
     </Material>
-    <Material name="Aluminium | tanks" materialId="23" diffuseColor="0.25098 0.329412 0.380392 1" specularColor="0.619608 1 0.560784">
+    <Material name="Aluminium | tanks" materialId="23" diffuseColor=".248 .32 .36 1" specularColor="0.501 1 0.68" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.78" />
+      <CustomParameter name="wearResponse" value="0.53 0.74" />
+      <CustomParameter name="skidFinish" value="1.03 0.21" />
     </Material>
-    <Material name="Amber | edge marks" materialId="8" diffuseColor="0.811765 0.341176 0.0313726 1" specularColor="0.639216 1 0.258824">
+    <Material name="Amber | edge marks" materialId="8" diffuseColor="0.811765 0.341176 0.0313726 1" specularColor="0.543 1 0.085" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.67" />
+      <CustomParameter name="wearResponse" value="0.38 0.16" />
+      <CustomParameter name="skidFinish" value="0.46 0.12" />
     </Material>
-    <Material name="Black | e-coated steel" materialId="7" diffuseColor="0.0156863 0.0235294 0.027451 1" specularColor="0.639216 1 0.45098">
+    <Material name="Black | e-coated steel" materialId="7" diffuseColor=".016 .022 .027 1" specularColor="0.43 1 0.34" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.92" />
+      <CustomParameter name="wearResponse" value="0.75 0.73" />
+      <CustomParameter name="skidFinish" value="0.81 0.21" />
     </Material>
-    <Material name="Black | moulded polymer" materialId="10" diffuseColor="0.0235294 0.027451 0.0313726 1" specularColor="0.611765 1 0.0509804">
+    <Material name="Black | moulded polymer" materialId="10" diffuseColor=".018 .023 .026 1" specularColor="0.367 1 0.0" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.68" />
+      <CustomParameter name="wearResponse" value="0.39 0.0" />
+      <CustomParameter name="skidFinish" value="0.58 0.2" />
     </Material>
-    <Material name="Brass | couplings" materialId="12" diffuseColor="0.541176 0.341176 0.121569 1" specularColor="0.639216 1 0.658824">
+    <Material name="Brass | couplings" materialId="12" diffuseColor=".44 .246 .075 1" specularColor="0.55 1 0.755" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.58" />
+      <CustomParameter name="wearResponse" value="0.45 0.82" />
+      <CustomParameter name="skidFinish" value="0.83 0.25" />
     </Material>
     <Material name="Canopy lamps | frosted lens" materialId="45" diffuseColor="0.639216 0.709804 0.74902 1" emissiveColor="0.278431 0.341176 0.419608 1" specularColor="0.741176 1 0">
     </Material>
     <Material name="Charger | LCD characters" materialId="26" diffuseColor="0.4 0.811765 0.788235 1" emissiveColor="0.219608 0.54902 0.509804 1" specularColor="0.690196 1 0">
     </Material>
-    <Material name="Charger | smoked display lens" materialId="25" diffuseColor="0.0196078 0.054902 0.0705882 1" specularColor="0.839216 1 0.188235">
+    <Material name="Charger | smoked display lens" materialId="25" diffuseColor="0.0196078 0.054902 0.0705882 1" specularColor="0.823 1 0.01" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.095" />
+      <CustomParameter name="wearResponse" value="0.037 0" />
+      <CustomParameter name="skidFinish" value="0.11 0.08" />
     </Material>
     <Material name="collision" materialId="1" diffuseColor="0.501961 0.501961 0.501961 1" specularColor="0.501961 1 0">
     </Material>
-    <Material name="Coolant | Canister housing colour" materialId="21" diffuseColor="0.0117647 0.145098 0.392157 1" specularColor="0.690196 1 0.341176">
+    <Material name="Coolant | Canister housing colour" materialId="21" diffuseColor="0.0117647 0.145098 0.392157 1" specularColor="0.43 1 0.08" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.56" />
+      <CustomParameter name="wearResponse" value="0.31 0" />
+      <CustomParameter name="skidFinish" value="0.59 0.16" />
     </Material>
-    <Material name="Diesel | Green housing" materialId="27" diffuseColor="0.0666667 0.262745 0.0862745 1" specularColor="0.690196 1 0.341176">
+    <Material name="Diesel | Green housing" materialId="27" diffuseColor="0.0666667 0.262745 0.0862745 1" specularColor="0.399 1 0.025" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.59" />
+      <CustomParameter name="wearResponse" value="0.38 0" />
+      <CustomParameter name="skidFinish" value="0.63 0.24" />
     </Material>
-    <Material name="Engine oil | Canister housing colour" materialId="11" diffuseColor="0.0117647 0.0117647 0.0117647 1" specularColor="0.690196 1 0.341176">
+    <Material name="Engine oil | Canister housing colour" materialId="11" diffuseColor="0.0117647 0.0117647 0.0117647 1" specularColor="0.416 1 0.08" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.54" />
+      <CustomParameter name="wearResponse" value="0.32 0" />
+      <CustomParameter name="skidFinish" value="0.62 0.18" />
     </Material>
-    <Material name="Graphite | powder coat" materialId="3" diffuseColor="0.0431373 0.054902 0.0627451 1" specularColor="0.639216 1 0.45098">
+    <Material name="Graphite | powder coat" materialId="3" diffuseColor=".04 .052 .064 1" specularColor="0.485 1 0.31" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.89" />
+      <CustomParameter name="wearResponse" value="0.76 0.76" />
+      <CustomParameter name="skidFinish" value="0.88 0.25" />
     </Material>
-    <Material name="Hose rubber" materialId="2" diffuseColor="0.0117647 0.0156863 0.0156863 1" specularColor="0.541176 1 0.0313726">
+    <Material name="Hose rubber" materialId="2" diffuseColor=".0098 .012 .013 1" specularColor="0.31 1 0.0" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.58" />
+      <CustomParameter name="wearResponse" value="0.21 0.0" />
+      <CustomParameter name="skidFinish" value="0.55 0.16" />
     </Material>
-    <Material name="Hydraulic fluid | Canister housing colour" materialId="19" diffuseColor="0.419608 0.439216 0.470588 1" specularColor="0.690196 1 0.341176">
+    <Material name="Hydraulic fluid | Canister housing colour" materialId="19" diffuseColor="0.419608 0.439216 0.470588 1" specularColor="0.42 1 0.09" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.55" />
+      <CustomParameter name="wearResponse" value="0.32 0" />
+      <CustomParameter name="skidFinish" value="0.57 0.16" />
     </Material>
-    <Material name="Recovery tank | graphite enamel" materialId="40" diffuseColor="0.0666667 0.0784314 0.0823529 1" specularColor="0.611765 1 0.2">
+    <Material name="Recovery tank | graphite enamel" materialId="40" diffuseColor=".061 .075 .085 1" specularColor="0.42 1 0.17" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.82" />
+      <CustomParameter name="wearResponse" value="0.58 0.46" />
+      <CustomParameter name="skidFinish" value="0.83 0.225" />
     </Material>
-    <Material name="Red | positive terminal" materialId="24" diffuseColor="0.478431 0.0392157 0.027451 1" specularColor="0.639216 1 0.160784">
+    <Material name="Red | positive terminal" materialId="24" diffuseColor="0.478431 0.0392157 0.027451 1" specularColor="0.396 1 0.028" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.44" />
+      <CustomParameter name="wearResponse" value="0.28 0" />
+      <CustomParameter name="skidFinish" value="0.58 0.14" />
     </Material>
-    <Material name="Reel red | industrial enamel" materialId="14" diffuseColor="0.54902 0.0352941 0.0235294 1" specularColor="0.721569 1 0.4">
+    <Material name="Reel red | industrial enamel" materialId="14" diffuseColor=".438 .029 .021 1" specularColor="0.54 1 0.25" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.68" />
+      <CustomParameter name="wearResponse" value="0.74 0.79" />
+      <CustomParameter name="skidFinish" value="0.7 0.24" />
     </Material>
-    <Material name="Satin 304 stainless | brushed" materialId="6" diffuseColor="0.4 0.431373 0.439216 1" specularColor="0.670588 1 0.780392">
+    <Material name="Satin 304 stainless | brushed" materialId="6" diffuseColor=".346 .384 .405 1" specularColor="0.516 1 0.765" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.69" />
+      <CustomParameter name="wearResponse" value="0.45 0.77" />
+      <CustomParameter name="skidFinish" value="1.05 0.23" />
     </Material>
-    <Material name="Stainless | satin" materialId="5" diffuseColor="0.419608 0.45098 0.458824 1" specularColor="0.709804 1 0.709804">
+    <Material name="Stainless | satin" materialId="5" diffuseColor=".386 .423 .44 1" specularColor="0.57 1 0.82" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.59" />
+      <CustomParameter name="wearResponse" value="0.41 0.62" />
+      <CustomParameter name="skidFinish" value="0.74 0.21" />
     </Material>
     <Material name="Tank levels | pale green segments" materialId="47" diffuseColor="0.045 0.065 0.047 1" specularColor="0.42 1 0">
     </Material>
-    <Material name="Tank levels | smoked window" materialId="46" diffuseColor="0.42 0.47 0.40 1" specularColor="0.59 1 0.07">
+    <Material name="Tank levels | smoked window" materialId="46" diffuseColor="0.42 0.47 0.40 1" specularColor="0.699 1 0.014" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.09" />
+      <CustomParameter name="wearResponse" value="0.045 0" />
+      <CustomParameter name="skidFinish" value="0.093 0.08" />
     </Material>
-    <Material name="UTTO | Canister housing colour" materialId="17" diffuseColor="0.196078 0.0117647 0.0117647 1" specularColor="0.690196 1 0.341176">
+    <Material name="UTTO | Canister housing colour" materialId="17" diffuseColor="0.196078 0.0117647 0.0117647 1" specularColor="0.451 1 0.08" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.57" />
+      <CustomParameter name="wearResponse" value="0.31 0" />
+      <CustomParameter name="skidFinish" value="0.6 0.18" />
     </Material>
-    <Material name="Waste coolant | cyan identification" materialId="42" diffuseColor="0.027451 0.321569 0.490196 1" specularColor="0.611765 1 0.2">
+    <Material name="Waste coolant | cyan identification" materialId="42" diffuseColor="0.027451 0.321569 0.490196 1" specularColor="0.418 1 0.01" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.41" />
+      <CustomParameter name="wearResponse" value="0.29 0" />
+      <CustomParameter name="skidFinish" value="0.54 0.16" />
     </Material>
-    <Material name="Waste oil | amber identification" materialId="41" diffuseColor="0.529412 0.25098 0.0235294 1" specularColor="0.611765 1 0.2">
+    <Material name="Waste oil | amber identification" materialId="41" diffuseColor="0.529412 0.25098 0.0235294 1" specularColor="0.402 1 0.01" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.42" />
+      <CustomParameter name="wearResponse" value="0.29 0" />
+      <CustomParameter name="skidFinish" value="0.52 0.16" />
     </Material>
-    <Material name="White | markings" materialId="13" diffuseColor="0.819608 0.890196 0.901961 1" specularColor="0.639216 1 0.0509804">
+    <Material name="White | markings" materialId="13" diffuseColor="0.819608 0.890196 0.901961 1" specularColor="0.42 1 0" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.27" />
+      <CustomParameter name="wearResponse" value="0.25 0" />
+      <CustomParameter name="skidFinish" value="0.32 0.13" />
     </Material>
-    <Material name="Work light | clear satin lens" materialId="43" diffuseColor="0.168627 0.231373 0.258824 1" specularColor="0.780392 1 0.2">
+    <Material name="Work light | clear satin lens" materialId="43" diffuseColor="0.168627 0.231373 0.258824 1" specularColor="0.83 1 0.014" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.16" />
+      <CustomParameter name="wearResponse" value="0.061 0" />
+      <CustomParameter name="skidFinish" value="0.18 0.09" />
     </Material>
     <Material name="Work light | LED chips" materialId="44" diffuseColor="0.780392 0.870588 0.909804 1" emissiveColor="0.780392 0.870588 0.909804 1" specularColor="0.611765 1 0.2">
     </Material>
-    <Material name="Zinc plated hardware" materialId="4" diffuseColor="0.521569 0.541176 0.478431 1" specularColor="0.701961 1 0.74902">
+    <Material name="Zinc plated hardware" materialId="4" diffuseColor=".462 .486 .48 1" specularColor="0.61 1 0.8" customShaderId="91" customShaderVariation="skid">
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.62" />
+      <CustomParameter name="wearResponse" value="0.47 0.72" />
+      <CustomParameter name="skidFinish" value="0.69 0.22" />
     </Material>
     <Material name="Work light | unlit LED chips" materialId="60" diffuseColor="0.4 0.45 0.47 1" specularColor="0.61 1 0.2" />
     <Material name="Canopy lamps | unlit frosted lens" materialId="61" diffuseColor="0.38 0.42 0.45 1" specularColor="0.74 1 0" />
-    <Material name="SU-400 | tank and pump plates" materialId="62" specularColor="0.37 1 0">
+    <Material name="SU-400 | tank and pump plates" materialId="62" specularColor="0.41 1 0.039" customShaderId="91" customShaderVariation="skid">
       <Texture fileId="62" />
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.27" />
+      <CustomParameter name="wearResponse" value="0.19 0.09" />
+      <CustomParameter name="skidFinish" value="0.37 0.14" />
+    </Material>
+    <Material name="adsRoofRackPaint" materialId="63" specularColor="0.57 1 0.31" customShaderId="91" customShaderVariation="skidPaint">
+      <CustomParameter name="colorScale" value="0.04 0.052 0.064" />
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.91" />
+      <CustomParameter name="wearResponse" value="0.86 0.84" />
+      <CustomParameter name="skidFinish" value="0.86 0.245" />
     </Material>
   </Materials>
   <Shapes externalShapesFile="fieldServiceSkid.i3d.shapes">
   </Shapes>
   <Scene>
     <Shape name="fieldServiceSkid" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" solverIterationCount="10" nodeId="112" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
-      <Shape name="rightRunner" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="113" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="rightRunner" translation="0.467 0.047 0" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="113" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
       <Shape name="dieselTank" shapeId="3" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="114" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
       <Shape name="workingDeck" shapeId="4" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="115" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
-      <Shape name="leftRunner" shapeId="5" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="116" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="leftRunner" translation="-0.467 0.047 0" shapeId="5" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="116" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
       <Shape name="reservoirBank" shapeId="6" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="117" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
       <Shape name="powerCabinet" shapeId="7" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="118" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
       <Shape name="dieselReel" shapeId="8" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="119" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
@@ -362,6 +526,69 @@
       <ReferenceNode name="fieldServiceSkidCrane" referenceId="57" referenceRuntimeLoaded="true" nodeId="1195" />
       <TransformGroup name="skidCraneSwitch" nodeId="1196" translation="-0.67 1.138 -0.712"/>
       <ReferenceNode name="fieldServiceSkidKit" referenceId="58" referenceRuntimeLoaded="true" nodeId="1197" />
+      <Shape name="rightRunnerRear" translation="0.467 0.047 -0.725" shapeId="811" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="2100" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="rightRunnerFront" translation="0.467 0.047 0.725" shapeId="811" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="2101" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="forkDividerFront" translation="0 0.049 0.94" shapeId="813" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="2102" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="leftRunnerRear" translation="-0.467 0.047 -0.725" shapeId="811" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="2103" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="leftRunnerFront" translation="-0.467 0.047 0.725" shapeId="811" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="2104" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="forkDividerRear" translation="0 0.049 -0.94" shapeId="813" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="2105" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="forkSupportPlate" translation="0 0.098 0" shapeId="812" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="2106" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <TransformGroup name="skidLift" nodeId="2200">
+        <TransformGroup name="skidLiftJointForward" nodeId="2201" translation="0 2.62 0" rotation="90 0 -90"/>
+        <TransformGroup name="skidLiftJointRearward" nodeId="2202" translation="0 2.62 0" rotation="-90 0 -90"/>
+        <TransformGroup name="skidLiftSling" nodeId="2203" visibility="false">
+          <TransformGroup name="skidLiftLOD" nodeId="2220" lodDistance="0 24" lodBlending="false">
+            <TransformGroup name="skidLiftLinks" nodeId="2221">
+              <Shape name="skidLiftSling8" shapeId="819" materialIds="8" nodeId="2212" clipDistance="40" castsShadows="true" receiveShadows="true" collision="false"/>
+              <Shape name="skidLiftSling5" shapeId="821" materialIds="5" nodeId="2214" clipDistance="40" castsShadows="true" receiveShadows="true" collision="false"/>
+              <Shape name="skidLiftSling3" shapeId="822" materialIds="3" nodeId="2215" clipDistance="40" castsShadows="true" receiveShadows="true" collision="false"/>
+            </TransformGroup>
+            <TransformGroup name="skidLiftDistant" nodeId="2222">
+              <Shape name="skidLiftDistant3" shapeId="820" materialIds="3" nodeId="2213" clipDistance="100" castsShadows="true" receiveShadows="true" collision="false"/>
+              <Shape name="skidLiftDistant8" shapeId="823" materialIds="8" nodeId="2216" clipDistance="100" castsShadows="true" receiveShadows="true" collision="false"/>
+            </TransformGroup>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="skidLiftFolded" nodeId="2204">
+          <Shape name="skidLiftFolded8" shapeId="818" materialIds="8" nodeId="2211" clipDistance="40" castsShadows="true" receiveShadows="true" collision="false"/>
+        </TransformGroup>
+        <TransformGroup name="skidLiftBase" nodeId="2205">
+          <Shape name="skidLiftBase3" shapeId="814" materialIds="3" nodeId="2207" clipDistance="40" castsShadows="true" receiveShadows="true" collision="false"/>
+          <Shape name="skidLiftBase4" shapeId="815" materialIds="4" nodeId="2208" clipDistance="40" castsShadows="true" receiveShadows="true" collision="false"/>
+          <Shape name="skidLiftBase5" shapeId="816" materialIds="5" nodeId="2209" clipDistance="40" castsShadows="true" receiveShadows="true" collision="false"/>
+          <Shape name="skidLiftBase7" shapeId="817" materialIds="7" nodeId="2210" clipDistance="40" castsShadows="true" receiveShadows="true" collision="false"/>
+        </TransformGroup>
+        <TransformGroup name="skidLiftSide" nodeId="2223" rotation="0 90 0">
+          <TransformGroup name="skidLiftJointLeft" nodeId="2224" translation="0 2.62 0" rotation="90 0 -90"/>
+          <TransformGroup name="skidLiftJointRight" nodeId="2225" translation="0 2.62 0" rotation="-90 0 -90"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="roofRack" translation="0 1.225 0" visibility="false" lodDistance="0 32" lodBlending="false" nodeId="2226">
+        <TransformGroup name="roofRackNear" nodeId="2237">
+          <Shape name="roofRackNear3" shapeId="824" materialIds="63" nodeId="2241" clipDistance="32" castsShadows="true" receiveShadows="true" collision="false" />
+          <Shape name="roofRackNear7" shapeId="825" materialIds="7" nodeId="2242" clipDistance="32" castsShadows="true" receiveShadows="true" collision="false" />
+          <Shape name="roofRackNear4" shapeId="826" materialIds="4" nodeId="2243" clipDistance="32" castsShadows="true" receiveShadows="true" collision="false" />
+          <Shape name="roofRackNear8" shapeId="827" materialIds="8" nodeId="2244" clipDistance="32" castsShadows="true" receiveShadows="true" collision="false" />
+          <Shape name="roofRackNear13" shapeId="828" materialIds="13" nodeId="2245" clipDistance="32" castsShadows="true" receiveShadows="true" collision="false" />
+        </TransformGroup>
+        <TransformGroup name="roofRackFar" nodeId="2238">
+          <Shape name="roofRackFar3" shapeId="829" materialIds="63" nodeId="2246" clipDistance="100" castsShadows="true" receiveShadows="true" collision="false" />
+          <Shape name="roofRackFar7" shapeId="830" materialIds="7" nodeId="2247" clipDistance="100" castsShadows="true" receiveShadows="true" collision="false" />
+        </TransformGroup>
+      </TransformGroup>
+      <Shape name="roofRackCollision" translation="0 1.201 0.085" shapeId="831" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" density="0.001" nodeId="2227" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="roofRackBeltTrigger" translation="0 1.1 0.085" shapeId="832" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" nodeId="2228" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <TransformGroup name="roofRackDeck" translation="0 1.225 0.085" nodeId="2229">
+        <TransformGroup name="roofRackBelt1Start" translation="-0.6875 0.016 0.355" rotation="0 90 0" nodeId="2230">
+          <TransformGroup name="roofRackBelt1End" translation="0 0 1.375" nodeId="2231" />
+        </TransformGroup>
+        <TransformGroup name="roofRackBelt2Start" translation="-0.6875 0.016 0.025" rotation="0 90 0" nodeId="2232">
+          <TransformGroup name="roofRackBelt2End" translation="0 0 1.375" nodeId="2233" />
+        </TransformGroup>
+        <TransformGroup name="roofRackBelt3Start" translation="-0.6875 0.016 -0.465" rotation="0 90 0" nodeId="2234">
+          <TransformGroup name="roofRackBelt3End" translation="0 0 1.375" nodeId="2235" />
+        </TransformGroup>
+      </TransformGroup>
     </Shape>
   </Scene>
 </i3D>

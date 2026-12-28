@@ -279,6 +279,17 @@
       <CustomParameter name="handChainTravel" value="0 0 0 0"/>
       <CustomParameter name="prevHandChainTravel" value="0 0 0 0"/>
     </Material>
+    <Material name="adsRoofRackPaint" materialId="33" customShaderVariation="rackPaint" customShaderId="36">
+      <Normalmap fileId="3" />
+      <Glossmap fileId="4" />
+      <Custommap name="workshopWeatherMask" fileId="35" />
+      <Custommap name="roadMask" fileId="37" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.94" />
+      <CustomParameter name="wearResponse" value="0.72 0.69" />
+      <CustomParameter name="colorScale" value="0.04 0.052 0.064" />
+    </Material>
   </Materials>
 
 
@@ -1024,6 +1035,29 @@
       <TransformGroup name="ArFrameP | input reference" translation="-0.0095 0.69655 0.03904" rotation="0 90 0" nodeId="4005"/>
       <TransformGroup name="Silver 3500 | input reference" translation="0 0.55061 1.24915" rotation="0 90 0" nodeId="4006"/>
       <TransformGroup name="F1000 | input reference" translation="0 0.90165 0.46564" nodeId="4007"/>
+      <TransformGroup name="roofRack" translation="0 2.19 0.1375" visibility="false" lodDistance="0 32" lodBlending="false" nodeId="4118">
+        <TransformGroup name="roofRackNear" nodeId="4119">
+          <Shape name="roofRackNearPaint" shapeId="275" nodeId="4130" castsShadows="true" receiveShadows="true" materialIds="33"/>
+          <Shape name="roofRackNearTrim" shapeId="279" nodeId="4131" castsShadows="true" receiveShadows="true" materialIds="29"/>
+        </TransformGroup>
+        <TransformGroup name="roofRackFar" nodeId="4120">
+          <Shape name="roofRackFarPaint" shapeId="276" nodeId="4132" castsShadows="true" receiveShadows="true" materialIds="33"/>
+          <Shape name="roofRackFarTrim" shapeId="280" nodeId="4133" castsShadows="true" receiveShadows="true" materialIds="29"/>
+        </TransformGroup>
+      </TransformGroup>
+      <Shape name="roofRackCollision" translation="0 2.166 0.1375" shapeId="277" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" density="0.001" nodeId="4121" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="roofRackBeltTrigger" translation="-0.4 1.15 0.1375" shapeId="278" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" nodeId="4122" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <TransformGroup name="roofRackDeck" translation="0 2.19 0.1375" nodeId="4123">
+        <TransformGroup name="roofRackBelt1Start" translation="-0.6575 0.016 0.68" rotation="0 90 0" nodeId="4124">
+          <TransformGroup name="roofRackBelt1End" translation="0 0 1.315" nodeId="4125"/>
+        </TransformGroup>
+        <TransformGroup name="roofRackBelt2Start" translation="-0.6575 0.016 0" rotation="0 90 0" nodeId="4126">
+          <TransformGroup name="roofRackBelt2End" translation="0 0 1.315" nodeId="4127"/>
+        </TransformGroup>
+        <TransformGroup name="roofRackBelt3Start" translation="-0.6575 0.016 -0.68" rotation="0 90 0" nodeId="4128">
+          <TransformGroup name="roofRackBelt3End" translation="0 0 1.315" nodeId="4129"/>
+        </TransformGroup>
+      </TransformGroup>
     </Shape>
   </Scene>
 

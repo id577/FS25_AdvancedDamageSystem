@@ -124,7 +124,7 @@ do
 end
 
 local bayLights = {"skidBayLightAir", "skidBayLightTools", "skidBayLightCargo", "skidBayLightRear"}
-local function newBody(server, client)
+local function newBody(server, client, configurations)
     local v = {isServer = server, isClient = client, typeName = bodyType, [spec] = {}, rootNode = "root",
         dirty = 0, speed = 0, playing = {}, time = {}, getIsSynchronized = yes, raiseActive = noop}
     v.i3dMappings = {}
@@ -152,6 +152,7 @@ local function newBody(server, client)
         self.time[name] = self.playing[name] == 1 and 1 or 0
         self:stopAnimation(name)
     end
+    v.configurations = configurations
     M.onLoad(v)
     assert(v.hasOutletMount and #v[spec].points == 8 and not v[spec].points[7])
     return v
@@ -294,6 +295,34 @@ v:finish("workshopToolShutter")
 assert(M.checkBedClearance(v,yes))
 
 px,pz = 0,-1.8
+do
+    -- Saves predating design9 keep the crane, including its deployed pose.
+    local saved = {[key .. "#workshopCrane"] = true, [key .. "#workshopCraneWinch"] = true,
+        getValue = xml.getValue}
+    local save = {xmlFile = saved, key = "vehicles.vehicle(0)"}
+    local old = newBody(true, false, {tensionBelts = 1})
+    M.onPostLoad(old, save)
+    assert(M.adsGetIsServiceCraneReady(old) and old.time.workshopCraneWinch == 1)
+    local bare = newBody(true, false, {design9 = 2, tensionBelts = 2})
+    M.onPostLoad(bare, save)
+    assert(not bare[spec].points[4] and not bare[spec].points[8])
+    assert(not M.adsGetIsServiceCraneReady(bare) and M.checkBedClearance(bare, yes))
+    request(4,true,false,bare)
+    request(8,true,false,bare)
+    bare.speed = 3
+    M.onUpdateTick(bare,16)
+    assert(not bare.time.workshopCrane and not bare.time.workshopCraneWinch)
+    local peer = newBody(false, false, {design9 = 2})
+    M.onWriteStream(bare,stream,remote)
+    assert(#stream == 16)
+    M.onReadStream(peer,stream,server)
+    assert(#stream == 0 and not peer.time.workshopCrane)
+    bare[spec].points[2].open = true
+    local allowed, reason = M.checkBedClearance(bare, yes)
+    assert(not allowed and reason == "ads_sd_stow_no_crane")
+    delta(bare, peer)
+    assert(peer[spec].points[2].open)
+end
 request(8,true,false)
 request(4,true,true)
 assert(not M.adsGetIsServiceCraneReady(v))

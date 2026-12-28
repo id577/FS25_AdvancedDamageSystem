@@ -36,7 +36,7 @@ local function checkCargoJoints(typeName, tray, stroke)
     SpecializationUtil = nil
     local lock = assert(registered.lockTensionBeltObject, typeName)
     local root, closed, extended = {}, tray.x, tray.x + stroke
-    local vehicle = {isServer=true, spec_tensionBelts={linkNode=tray}}
+    local vehicle = {[spec]={}, isServer=true, spec_tensionBelts={linkNode=tray}}
     local calls, links = 0, 0
     local function native(self, id, joints, dynamic, node, obj)
         assert(dynamic and node == root and obj.id == id)
@@ -65,6 +65,23 @@ local function checkCargoJoints(typeName, tray, stroke)
     vehicle.isServer = false
     lock(vehicle, native, 3, {}, true, root, {id=3})
     assert(calls == 5 and links == 2)
+    if registered.setTensionBeltsActive ~= nil then
+        local toggle = registered.setTensionBeltsActive
+        local belts = vehicle.spec_tensionBelts
+        belts.sortedBelts = {[4] = {}, [5] = {linkNode = {}}}
+        vehicle.isServer = true
+        local joints = {}
+        local function nativeToggle(self, active, beltId, noEvent, playSound)
+            assert(active and noEvent and not playSound)
+            lock(self, native, beltId, joints, true, root, {id=beltId, offset=0.1})
+        end
+        toggle(vehicle, nativeToggle, true, 5, true, false)
+        assert(joints[5].jointTransform.parent == root)
+        toggle(vehicle, nativeToggle, true, 4, true, false)
+        assert(joints[4].jointTransform.parent == tray and links == 3)
+        toggle(vehicle, nativeToggle, true, 6, true, false)
+        assert(joints[6] == nil)
+    end
     getParent, localToLocal, localRotationToLocal, link, setTranslation, setRotation = nil,nil,nil,nil,nil,nil
 end
 checkCargoJoints("adsDailyService", {x=0.425, y=1.34, z=-3.55}, 1.10)
@@ -121,8 +138,9 @@ end
 assert(load("AnotherMod", "daily.xml") == "$moddir$AnotherMod/daily.xml")
 
 I3DUtil = {indexToObject = noop}
-local function truck()
-    local t = {[spec] = {}, isServer = true, playing = {}, raiseActive = noop, getNextDirtyFlag = noop}
+local function truck(typeName, belts)
+    local t = {[spec] = {}, isServer = true, playing = {}, raiseActive = noop, getNextDirtyFlag = noop,
+        typeName = typeName, spec_tensionBelts = belts}
     function t:setAnimationTime(name, value) self[name] = value end
     function t:getAnimationTime(name) return self[name] or 0 end
     function t:getIsAnimationPlaying(name) return self.playing[name] ~= nil end
@@ -325,8 +343,99 @@ do
     assert(daily.dirty == 4)
 end
 
--- Only the swept zones clear. The return pass must also work across skipped ticks.
 ADS_Utils = {isHeadlessServer = no}
+
+-- Roof belts stay accessible with the cargo tray shut or moving. Opening
+-- the tray shutter exposes the original set to native selection again.
+do
+    local tray, roof = {}, {linkNode = {}}
+    local all = {[tray] = tray, [roof] = roof}
+    local belts = {singleBelts = all, sortedBelts = {tray, roof}}
+    local bedType = g_currentModName .. ".adsSuperDutyWorkshop"
+    local bed = truck(bedType, belts)
+    local function preview(self)
+        local eligible = self.spec_tensionBelts.singleBelts
+        assert(eligible[roof] == roof)
+        return true, eligible[tray] or eligible[roof]
+    end
+    local function selected()
+        local near, belt = M.getIsPlayerInTensionBeltsRange(bed, preview)
+        assert(near and belts.singleBelts == all)
+        return belt
+    end
+    assert(selected() == roof)
+    bed[spec].points[3].open, bed.workshopCargoShutter = true, 1
+    assert(selected() == tray)
+    bed.playing.workshopCargoTray = 1
+    assert(selected() == roof)
+
+    local plainBelts = {sortedBelts = {tray}, beltsToLoad = {1, 5, 7}}
+    local plain = truck(bedType, plainBelts)
+    assert(not M.getIsPlayerInTensionBeltsRange(plain, function() error("closed tray") end))
+    M.onPostLoad(plain, {resetVehicles = true})
+    assert(#plainBelts.beltsToLoad == 1 and plainBelts.beltsToLoad[1] == 1)
+end
+
+-- FS25 streams the light mask before the Daily's own initial state. No
+-- extra bytes or switch events are needed to resume a signal on join.
+do
+    local registered = {}
+    SpecializationUtil = {registerEventListener = function(kind, event, owner)
+        if event == "onLightsTypesMaskChanged" then registered[kind.name] = owner end
+    end}
+    M.registerEventListeners({name = g_currentModName .. ".adsDailyService"})
+    M.registerEventListeners({name = g_currentModName .. ".adsSuperDutyWorkshop"})
+    assert(registered[g_currentModName .. ".adsDailyService"] == M)
+    assert(registered[g_currentModName .. ".adsSuperDutyWorkshop"] == nil)
+    SpecializationUtil = nil
+
+    local oldLights, oldBand = Lights, bit32.band
+    Lights = {TURNLIGHT_OFF = 0, TURNLIGHT_LEFT = 1, TURNLIGHT_RIGHT = 2, TURNLIGHT_HAZARD = 3}
+    bit32.band = function(mask, bits)
+        if bits == 15 then return mask % 16 end
+        return math.floor(mask / bits) % 2 * bits
+    end
+    local power, writes, switches = nil, 0, 0
+    local rear = {setState = function(_, active, scale)
+        assert(active)
+        power, writes = scale, writes + 1
+    end}
+    local lights = {
+        additionalLightTypes = {brakeLight = 6, turnLightLeft = 7, turnLightRight = 8, turnLightAny = 9},
+        maxLightStateMask = 15, staticLights = {brakeLights = {rear}}, realLights = {low = {}, high = {}}
+    }
+    local daily = {
+        [spec] = {points = {}}, isClient = true, isServer = false, spec_lights = lights,
+        getUseHighProfile = function(self) return self.high end,
+        getIsLightActive = function(_, lamp) return lamp == rear end,
+        setTurnLightState = function(_, state, force, silent)
+            assert(force and silent)
+            lights.turnLightState, switches = state, switches + 1
+        end
+    }
+    for i, mask in ipairs({0, 128, 256, 512}) do
+        lights.lightsTypesMask, lights.turnLightState = mask + 64 + 1024 + 1, Lights.TURNLIGHT_OFF
+        M.onReadStream(daily, {}, server)
+        assert(lights.turnLightState == i - 1 and switches == i - 1)
+    end
+    for _, high in ipairs({true, false}) do
+        daily.high = high
+        for marker = 1, 15 do
+            M.onLightsTypesMaskChanged(daily, marker + 512 + 1024)
+            assert(power > 0 and power < 0.25)
+            M.onLightsTypesMaskChanged(daily, marker + 64 + 512 + 1024)
+            assert(power == 1 and lights.activeTurnLightSetup == (high and lights.realLights.high or lights.realLights.low))
+        end
+    end
+    M.onLightsTypesMaskChanged(daily, 64)
+    M.onLightsTypesMaskChanged(daily, 0)
+    ADS_Utils.isHeadlessServer = function() return true end
+    M.onLightsTypesMaskChanged(daily, 1)
+    assert(writes == 60 and switches == 3)
+    ADS_Utils.isHeadlessServer = no
+    Lights, bit32.band = oldLights, oldBand
+end
+
 do
     local previous = g_i18n
     local previousUpper = utf8ToUpper
@@ -526,6 +635,7 @@ do
     assert(silenced == created, "every copy drops its sounds exactly once")
     door.open = false
 end
+-- Only the swept zones clear. The return pass must also work across skipped ticks.
 M.onUpdateTick(client, 50)
 assert(reads == 0)
 client.wipers = 0.45

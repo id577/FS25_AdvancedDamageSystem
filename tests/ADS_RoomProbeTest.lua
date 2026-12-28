@@ -945,10 +945,10 @@ do
         local xml = {}
         function xml:setValue(k,v) self[k]=v end
         function xml:getValue(k,default) if self[k] ~= nil then return self[k] end return default end
-        local function appliance(node, v, power, key, portable)
+        local function appliance(node, v, power, key, portable, farmId)
             roots[node] = {u=8, v=v}
             local p = {isServer=true, rootNode=node, xmlFile=xml, getNextDirtyFlag=function() return 1 end,
-                raiseDirtyFlags=function() end}
+                raiseDirtyFlags=function() end, getOwnerFarmId=function() return farmId end}
             xml["placeable.roomHeater#powerKW"] = power
             if portable then wall.init(p, "placeable.roomHeater", true) else wall.onLoad(p) end
             if key then wall.loadFromXMLFile(p,xml,key,false) end
@@ -1644,6 +1644,54 @@ do
                 and math.abs(sleptTemperature - steppedTemperature) < 1e-8,
                 "the overnight thermostat cycles belong to the tariff in effect when the stage runs")
             assert(slept.dayKWh / 6 > slept.nightKWh / 10, "daytime includes the initial full-power warm-up")
+
+            local function measureSchedule(intervals, skipUpdate)
+                grid.reset()
+                local hour = 3600000
+                clock.dayTime = 4 * hour
+                local fixed = appliance(133, 0, 15, nil, false, 1)
+                assert(wall.setTimerEnabled(fixed, true) and wall.setEnabled(fixed, true))
+                local source = settle(fixed)
+                assert(source.power == 0 and not fixed.adsWallHeater.working, "arm and measure a room before its first start")
+
+                local fan = appliance(134, 2, 60, nil, false, 2)
+                assert(wall.setMode(fan, 1) and wall.setTimerEnabled(fan, true) and wall.setEnabled(fan, true))
+
+                local mobile = appliance(135, 2, 15, nil, true)
+                local previousCord, previousPortable = ADS_MainsCord, ADS_PortableHeater
+                local outlet = {adsPowerOutlet = {generator = {}}}
+                ADS_MainsCord = {getOutlet = function() return outlet end}
+                ADS_PortableHeater = {refresh = function(unit) wall.setSupply(unit, true, false) end, update = function() end}
+                assert(wall.setTimerEnabled(mobile, true) and wall.setEnabled(mobile, true))
+                local mobileSource = settle(mobile)
+                assert(mobileSource.zone == source.zone)
+
+                for _, hours in ipairs(intervals) do
+                    if skipUpdate then clock.dayTime = clock.dayTime + hours * hour
+                    else step(1000, hours * hour) end
+                end
+                local readings = grid.getReadings()
+                assert(source.power == 0 and not fixed.adsWallHeater.working and not fan.adsWallHeater.working)
+                local heat = readings[1]
+                assert(heat.kWh > 0 and heat.kWh <= 45 and heat.nightKWh > 0 and heat.dayKWh > 0)
+                assert(math.abs(readings[2].kWh - 3 * cfg.HEAT.FAN_KW[60]) < 1e-8, "the blower runs only from 05:00 to 08:00")
+                local demand, mean = wall.getLoadKW(mobile, 5)
+                assert(demand == 0 and math.abs(mean * 5 - heat.kWh) < 1e-8,
+                    "the generator retains its heater's metered demand after its thermostat stage disappears")
+                local final = source.zone.temperature
+                wall.onDelete(mobile)
+                wall.onDelete(fan)
+                wall.onDelete(fixed)
+                ADS_MainsCord, ADS_PortableHeater = previousCord, previousPortable
+                listener:deleteMap()
+                return heat, final
+            end
+
+            local sleptHeating, sleptAir = measureSchedule({5}, true)
+            local steppedHeating, steppedAir = measureSchedule({1, 2, 1, 1})
+            assert(math.abs(sleptHeating.dayKWh - steppedHeating.dayKWh) < 1e-8
+                and math.abs(sleptHeating.nightKWh - steppedHeating.nightKWh) < 1e-8
+                and math.abs(sleptAir - steppedAir) < 1e-8, "a time jump preserves the timer's heat and power interval")
             ADS_Electricity = nil
         end
         getTerrainHeightAtWorldPos = oldTerrain

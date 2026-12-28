@@ -5,7 +5,10 @@
 --                        pallet with a trolley ("put drum on trolley" /
 --                        "put drum on pallet" activatable on R),
 --                        the server actions, and pouring from
---                        the gun into vehicles. Confirmed pump starts and
+--                        the gun into vehicles and other stations' supply tanks.
+--                        Flow presets belong to the local player per fluid.
+--                        Only the server applies the requested step to a pour.
+--                        Confirmed pump starts and
 --                        stops bound the dispenser's grid consumption.
 --                        Overflow keeps drawing fluid and cost while the
 --                        gun display only streams changes and join updates.
@@ -460,8 +463,10 @@ end
 function M.getDrumText(fillType, liters)
     if fillType == nil then return g_i18n:getText("ads_waste_drum_name") end
     local title = g_fillTypeManager:getFillTypeTitleByIndex(fillType) or ""
-    -- A drop left in a drum still counts as a litre here.
-    return string.format("%s, %s", title, g_i18n:formatVolume(math.max(math.floor(liters + 0.5), 1), 0))
+    local isMetric = ADS_Units.isMetric()
+    -- Preserve the whole-litre label for a nearly empty drum in metric mode.
+    local amount = isMetric and math.max(math.floor(liters + 0.5), 1) or liters
+    return string.format("%s, %s", title, ADS_Units.volume(amount, isMetric and 0 or 1))
 end
 
 -- ==========================================================
@@ -1080,6 +1085,7 @@ end
 
 -- Pump rate per fluid (l/s); thin fluids flow faster than engine oil.
 local function getGunPourRate(consumableKey)
+    if consumableKey == "diesel" then return ADS_Config.FIELD_SERVICE_SKID.DIESEL_POUR_LITERS_PER_SECOND end
     local rates = getHandToolSetting("OIL_GUN_POUR_LITERS_PER_SECOND", nil)
     if type(rates) == "table" then
         return tonumber(rates[consumableKey]) or DEFAULT_GUN_POUR_LITERS_PER_SECOND
@@ -1090,6 +1096,87 @@ end
 -- Key of a drum pour for the stream, the sounds and the rate.
 local function getDrumPourKey(info)
     return info.visualKey or info.consumableKey
+end
+
+-- Step zero is nominal for callers that do not supply a preset.
+-- Specializations can be sourced before ADS_Main loads the configuration.
+local fallbackSteps = {100}
+local function getFlowSteps()
+    return getHandToolSetting("OIL_GUN_FLOW_STEPS", fallbackSteps)
+end
+
+local function getNominalStep()
+    for index, percent in ipairs(getFlowSteps()) do
+        if percent == 100 then return index end
+    end
+    return 1
+end
+
+local selectedFlow = {}
+
+function M.getGunMaxFlowFactor()
+    local flowSteps = getFlowSteps()
+    return flowSteps[#flowSteps] * 0.01
+end
+
+function M.getGunFlowFactor(gun)
+    local spec = gun[M.GUN_SPEC]
+    return (getFlowSteps()[spec.flowStep] or 100) * 0.01
+end
+
+function M.setGunFlowServer(player, gun, step)
+    if g_server == nil or player == nil or not M.isGun(gun) or getFlowSteps()[step] == nil then return end
+    local spec = gun[M.GUN_SPEC]
+    if spec.isPouring and spec.pourPlayer == player and gun:getCarryingPlayer() == player and spec.flowStep ~= step then
+        spec.flowStep = step
+        gun:raiseDirtyFlags(spec.dirtyFlag)
+    end
+end
+
+local function getFlowKey(info, diesel)
+    return diesel and "diesel" or info ~= nil and getDrumPourKey(info) or nil
+end
+
+function M.getGunFlowHud(gun)
+    if not M.isGun(gun) then return nil end
+    local spec = gun[M.GUN_SPEC]
+    local key = spec.flowKey
+    if key == nil then return nil end
+    local percent = getFlowSteps()[selectedFlow[key]] or 100
+    return percent, getGunPourRate(key) * percent * 0.01, spec.triggerLocked == true, (spec.flowDisplayMs or 0) > 0
+end
+
+function M.ownsGunWheel(gun)
+    return M.isGun(gun) and (gun[M.GUN_SPEC].pourRequested or Input.isKeyPressed(Input.KEY_lalt))
+        and (g_gui == nil or not g_gui:getIsGuiVisible())
+        and g_inputBinding:getContextName() == PlayerInputComponent.INPUT_CONTEXT_NAME
+end
+
+local function updateGunWheel(gun, spec, dt)
+    if spec.flowDisplayMs ~= nil then
+        spec.flowDisplayMs = math.max(0, spec.flowDisplayMs - dt)
+        if spec.flowDisplayMs == 0 then
+            spec.flowDisplayMs = nil
+            if not spec.pourRequested then spec.flowKey = nil end
+        end
+    end
+    if not M.ownsGunWheel(gun) then return end
+    local delta = Input.isMouseButtonPressed(Input.MOUSE_BUTTON_WHEEL_UP) and 1
+        or Input.isMouseButtonPressed(Input.MOUSE_BUTTON_WHEEL_DOWN) and -1 or 0
+    if delta == 0 then return end
+    local _, _, info, _, _, _, diesel = M.getGunFluid(gun)
+    local key = getFlowKey(info, diesel)
+    if key == nil then return end
+    spec.flowKey, spec.flowDisplayMs = key, ADS_Config.HAND_TOOLS.OIL_GUN_FLOW_DISPLAY_MS
+    local flowSteps = getFlowSteps()
+    local current = selectedFlow[key] or getNominalStep()
+    local step = math.max(1, math.min(#flowSteps, current + delta))
+    if step == current then return end
+    selectedFlow[key] = step
+    if spec.pourRequested then
+        if g_server ~= nil then M.setGunFlowServer(gun:getCarryingPlayer(), gun, step)
+        else ADS_OilDispenserEvent.sendFlowStep(gun, step) end
+    end
 end
 
 local function getGunFeedback(reason)
@@ -1164,6 +1251,7 @@ end
 
 --- Server: reason why the gun cannot fill this drum, or nil.
 function M.getGunDrumBlock(gun, player, fillType, liters, source, pallet, index)
+    if source == pallet then return M.GUN_FEEDBACK.NOT_APPLICABLE end
     -- Only a held canister opens the generator cap. The station diesel
     -- nozzle can replenish a standing FC20 through the regular neck.
     if ADS_DieselGenerator ~= nil and ADS_DieselGenerator.getFuelFiller(pallet) ~= nil then
@@ -1192,8 +1280,8 @@ local function refreshGunPourDisplay(spec)
 end
 
 --- drumIndex: the vehicle is a drum pallet and the fluid goes into this drum,
---- or a standing canister (index 1).
-function M.startGunPourServer(player, gun, vehicle, connection, drumIndex)
+--- a standing canister (index 1), or a station supply slot (1..5).
+function M.startGunPourServer(player, gun, vehicle, connection, drumIndex, flowStep)
     if g_server == nil or not M.isGun(gun) then
         return false
     end
@@ -1222,13 +1310,14 @@ function M.startGunPourServer(player, gun, vehicle, connection, drumIndex)
         return false
     end
 
+    spec.flowStep = getFlowSteps()[flowStep] and flowStep or getNominalStep()
     spec.isPouring = true
     spec.pourVehicle = vehicle
     spec.pourPlayer = player
     spec.pourConnection = connection
     spec.pourStationSource = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isFluidStation(source)
     if ADS_Electricity then ADS_Electricity.toolChanged(gun) end
-    spec.pourStepMs = 0
+    spec.pourStepMs, spec.flowRemainderMs = 0, 0
     spec.pourSkidTank = not diesel and tank or nil
     spec.pourDieselTank = diesel and tank or nil
     spec.pourDrumIndex = drumIndex
@@ -1319,7 +1408,7 @@ local function updateDrumPour(gun, spec, source, sourceIndex, fillType, availabl
     local pallet, index = spec.pourVehicle, spec.pourDrumIndex
     local reason = M.getGunDrumBlock(gun, spec.pourPlayer, fillType, available, source, pallet, index)
     local diesel = spec.pourStationSource and spec.pourConsumableKey == "diesel"
-    if diesel then fluid = ADS_Canisters.getContentInfo(fillType) end
+    if diesel then fluid = ADS_Canisters.getPourContentInfo(fillType, pallet, index) end
     if reason == nil and (fluid == nil or getDrumPourKey(fluid) ~= spec.pourConsumableKey or fluid.tier ~= spec.pourTier) then
         reason = M.GUN_FEEDBACK.NOT_APPLICABLE
     end
@@ -1327,14 +1416,15 @@ local function updateDrumPour(gun, spec, source, sourceIndex, fillType, availabl
         M.stopGunPourServer(gun, reason)
         return
     end
-    local moved
+    local moved, liters
     if diesel then
         -- Native fuel is separate from the station's shared service-fluid cost.
-        local liters = math.min(ADS_Config.FIELD_SERVICE_SKID.DIESEL_POUR_LITERS_PER_SECOND * dt * 0.001,
+        liters = math.min(ADS_Config.FIELD_SERVICE_SKID.DIESEL_POUR_LITERS_PER_SECOND * dt * 0.001,
             available, (ADS_Canisters.getPourRoom(pallet, index, fillType)))
-        moved = ADS_FieldServiceSkid.pourDiesel(source, sourceIndex, pallet, index, liters)
+        local targetTank = ADS_Canisters.getPourUnit(pallet, index)
+        moved = ADS_FieldServiceSkid.pourDiesel(source, sourceIndex, pallet, targetTank, liters)
     else
-        local liters = math.min(getGunPourRate(spec.pourConsumableKey) * dt * 0.001, available)
+        liters = math.min(getGunPourRate(spec.pourConsumableKey) * dt * 0.001, available)
         local materialLiters = spec.pourStationSource and ADS_FieldServiceSkid.getMaterialLiters(source) or available
         moved = ADS_Canisters.pourIntoDrum(source, sourceIndex, fillType, pallet, index, liters, materialLiters)
     end
@@ -1385,10 +1475,18 @@ function M.updateGunPourServer(gun, dt)
         return
     end
 
+    -- Integrate the selected rate across changes inside a station tick.
+    -- The service log and synchronization timers still use real elapsed time.
+    local factor = M.getGunFlowFactor(gun)
+    local flowMs = dt * factor
     if spec.pourStationSource then
         local elapsed = spec.pourStepMs + dt
         local step = ADS_Config.FIELD_SERVICE_SKID.POUR_INTERVAL_MS
         spec.pourStepMs = elapsed % step
+        local remainder = spec.pourStepMs * factor
+        if elapsed < step then remainder = spec.flowRemainderMs + flowMs end
+        flowMs = spec.flowRemainderMs + flowMs - remainder
+        spec.flowRemainderMs = remainder
         dt = elapsed - spec.pourStepMs
         if dt == 0 then return end
     end
@@ -1423,15 +1521,15 @@ function M.updateGunPourServer(gun, dt)
         return
     end
     if spec.pourDieselTank ~= nil then
-        updateDieselPour(gun, spec, source, sourceIndex, fillTypeIndex, available, dt)
+        updateDieselPour(gun, spec, source, sourceIndex, fillTypeIndex, available, flowMs)
         return
     end
     if spec.pourSkidTank ~= nil then
-        updateSkidPour(gun, spec, source, dt)
+        updateSkidPour(gun, spec, source, flowMs)
         return
     end
     if spec.pourDrumIndex ~= nil then
-        updateDrumPour(gun, spec, source, sourceIndex, fillTypeIndex, available, fluid, emptyFeedback, dt)
+        updateDrumPour(gun, spec, source, sourceIndex, fillTypeIndex, available, fluid, emptyFeedback, flowMs)
         return
     end
     local block = ADS_Canisters.getPourAccessBlockReason(target, spec.pourConsumableKey, player)
@@ -1449,7 +1547,7 @@ function M.updateGunPourServer(gun, dt)
         M.stopGunPourServer(gun, M.GUN_FEEDBACK.NOT_APPLICABLE)
         return
     end
-    local liters = math.min(getGunPourRate(spec.pourConsumableKey) * dt * 0.001, available)
+    local liters = math.min(getGunPourRate(spec.pourConsumableKey) * flowMs * 0.001, available)
 
     if liters > 0 then
         local materialLiters = isSkidSource and skid.getMaterialLiters(source) or available
@@ -1501,7 +1599,7 @@ function M.requestGunPourStart(gun)
 
     local player = gun:getCarryingPlayer()
     local vehicle, drumIndex = ADS_Canisters.findPourTarget(gun)
-    local fillType, liters, _, source, _, _, diesel = M.getGunFluid(gun)
+    local fillType, liters, info, source, _, _, diesel = M.getGunFluid(gun)
     local tank, reason
     if drumIndex ~= nil then
         if liters >= EPSILON and not hasPumpPower(source) then
@@ -1517,19 +1615,31 @@ function M.requestGunPourStart(gun)
         return
     end
 
+    spec.flowKey = getFlowKey(info, diesel)
+    local step = selectedFlow[spec.flowKey] or getNominalStep()
+    spec.triggerLocked = false
     spec.pourRequested = true
     spec.pourRequestVehicle, spec.pourRequestDrumIndex = vehicle, drumIndex
     -- Keep the local HUD style through the last server update after release.
     spec.pourHudTargetIsTank = (tank ~= nil and not diesel) or drumIndex ~= nil
     spec.pourHudKey = drumIndex ~= nil and ADS_Canisters.getHeldContentKey(gun) or nil
     spec.pourAcknowledged = false
+    spec.pourWaitMs = 0
     gun:raiseActive()
 
     if g_server ~= nil then
-        M.startGunPourServer(player, gun, vehicle, nil, drumIndex)
+        if not M.startGunPourServer(player, gun, vehicle, nil, drumIndex, step) then
+            spec.pourRequested, spec.flowKey = false, nil
+        end
     else
-        ADS_OilDispenserEvent.sendPourRequest(gun, vehicle, true, drumIndex)
+        ADS_OilDispenserEvent.sendPourRequest(gun, vehicle, true, drumIndex, step)
     end
+end
+
+local function clearGunRequest(spec)
+    spec.pourRequested, spec.triggerLocked = false, false
+    spec.pourRequestVehicle, spec.pourRequestDrumIndex = nil, nil
+    if spec.flowDisplayMs == nil then spec.flowKey = nil end
 end
 
 function M.requestGunPourStop(gun)
@@ -1542,8 +1652,7 @@ function M.requestGunPourStop(gun)
         return
     end
 
-    spec.pourRequested = false
-    spec.pourRequestVehicle, spec.pourRequestDrumIndex = nil, nil
+    clearGunRequest(spec)
 
     if g_server ~= nil then
         M.stopGunPourServer(gun, nil)
@@ -1554,20 +1663,36 @@ end
 
 --- Client, every frame while the trigger is held: stop when the player looks
 --- away, and forget the request once the server ended the pour.
-function M.updateGunPourClient(gun)
+function M.updateGunPourClient(gun, dt)
     local spec = gun[M.GUN_SPEC]
+    if dt ~= nil and gun:getIsHeld() then
+        if spec.pourRequested and (not gun:getIsActiveForInput(true) or g_gui ~= nil and g_gui:getIsGuiVisible()
+            or g_inputBinding:getContextName() ~= PlayerInputComponent.INPUT_CONTEXT_NAME) then
+            M.requestGunPourStop(gun)
+            return
+        end
+        updateGunWheel(gun, spec, dt)
+    end
     if not spec.pourRequested then
         return
     end
 
+    -- A denied start or a pour shorter than one network update can leave
+    -- the owner without a positive acknowledgement or a release input.
+    if not spec.isPouring and not spec.pourAcknowledged and dt ~= nil then
+        spec.pourWaitMs = spec.pourWaitMs + dt
+        if spec.pourWaitMs >= ADS_Config.HAND_TOOLS.OIL_GUN_REQUEST_TIMEOUT_MS then
+            M.requestGunPourStop(gun)
+            return
+        end
+    end
     if spec.isPouring and not spec.pourAcknowledged then
         spec.pourAcknowledged = true
         if ADS_ServicePointHud ~= nil and spec.pourRequestDrumIndex == nil then
             ADS_ServicePointHud.invalidateFluidInspection(spec.pourRequestVehicle, spec.pourConsumableKey)
         end
     elseif not spec.isPouring and spec.pourAcknowledged then
-        spec.pourRequested = false
-        spec.pourRequestVehicle, spec.pourRequestDrumIndex = nil, nil
+        clearGunRequest(spec)
         return
     end
 

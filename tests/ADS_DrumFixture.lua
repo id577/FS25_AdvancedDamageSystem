@@ -168,6 +168,8 @@ local function container(units, isServer, onChanged)
     return vehicle
 end
 
+world.container = container
+
 local function supported(withUsed)
     local types = {}
     for index = 1, withUsed and #names or world.numFreshTypes do types[index] = true end

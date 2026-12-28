@@ -172,6 +172,15 @@ local gunEffect = ADS_Config.HAND_TOOLS.OIL_GUN_POUR_EFFECT
 assert(adsCanisterHandTool.updatePourStream(stream, true, "diesel", gunEffect.STREAM_RADIUS.diesel, gunEffect.EXIT_SPEED, 100))
 assert(stream.activeKey == "diesel" and nodes[stream.groups.diesel].visible
     and nodes[stream.segments.diesel[1]].visible, "the diesel nozzle activates its own stream")
+local defaultRadius, defaultSpeed = stream.radius, stream.exitSpeed
+for _, factor in ipairs({ 0.1, 1.25, 1 }) do
+    assert(adsCanisterHandTool.updatePourStream(stream, true, "diesel", defaultRadius, defaultSpeed,
+        100, nil, nil, nil, factor))
+    near((stream.radius / defaultRadius)^2 * stream.exitSpeed / defaultSpeed, factor,
+        "the live stream area and speed reflect a changed flow")
+end
+near(stream.radius, defaultRadius, "the original stream width returns at normal flow")
+near(stream.exitSpeed, defaultSpeed, "the original jet speed returns at normal flow")
 adsCanisterHandTool.resetPourStream(stream)
 local panPose = ADS_Config.HAND_TOOLS.DRAIN_PAN
 assert(adsCanisterHandTool.updatePourStream(stream, true, "coolant", panPose.STREAM_RADIUS, 0, 100))

@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Exercise the shared vanilla bar with fuel/DEF before and after damage,
 -- column shifts, vehicle switches and formatting inside the reserved slot.
 unpack = table.unpack or unpack
@@ -37,7 +38,8 @@ local texts = {ads_hud_fuel_instant_short = "NOW", ads_hud_fuel_average_short = 
     ads_hud_fuel_unit_mpg = "mpg",
     ads_hud_fuel_unit_km_per_100l = "km/100 l",
     ads_hud_fuel_unit_hectare = "l/ha", ads_hud_fuel_unavailable = "-",
-    ads_hud_fuel_unit_gal_per_hectare = "gal/ha"}
+    ads_unit_gal_acre = "gal/ac", ads_hud_fuel_acre_short = "/AC", ads_unit_gal_hour = "gal/h",
+    ads_unit_lb_hour = "lb/h", ads_unit_lb_ac = "lb/ac", ads_unit_mi_lb = "mi/lb"}
 g_i18n = {
     getText = function(_, key) return assert(texts[key]) end,
     formatNumber = function(_, value, decimals) return string.format("%." .. decimals .. "f", value):gsub("%.", ",") end
@@ -135,16 +137,21 @@ assert(measuredHeights == previousMeasurements, "unchanged text geometry is reus
 local readings = vehicle.spec_AdvancedDamageSystem.fuelReadings
 readings.currentKmPerLiter, readings.averageKmPerLiter, readings.perHectare = 2, 1, 5
 local expectedUnits = {
-    {"l/h", "2,4", "12,8", "l/ha", "5,0"},
-    {"mpg", "5,6", "2,8", "gal/ha", "1,1"},
-    {"mpg", "4,7", "2,4", "gal/ha", "1,3"},
-    {"km/100 l", "200,0", "100,0", "l/ha", "5,0"}
+    {"gal/h", "0,6", "3,4", "gal/ac", "0,53", 2, 1},
+    {"mpg", "4,7", "2,4", "gal/ac", "0,53", 2, 2},
+    {"lb/h", "5,3", "28,2", "lb/ac", "4,5", 2, 1, true},
+    {"mi/lb", "0,6", "0,3", "lb/ac", "4,5", 2, 2, true},
+    {"mpg", "5,6", "2,8", "gal/ac", "0,45", 3, 2},
+    {"gal/h", "0,5", "2,8", "gal/ac", "0,45", 3, 1},
+    {"km/100 l", "200,0", "100,0", "l/ha", "5,0", 1, 2},
+    {"l/h", "2,4", "12,8", "l/ha", "5,0", 1, 1}
 }
-for _, index in ipairs({2, 3, 4, 1}) do
-    ADS_Config.HUD.FUEL_UNIT = index
+for _, expected in ipairs(expectedUnits) do
+    ADS_Config.HUD.UNIT_SYSTEM, ADS_Config.HUD.FUEL_MODE = expected[6], expected[7]
+    readings.byMass = expected[8]
     textDraws, separatorDraws = {}, {}
     meter:draw()
-    local expected = expectedUnits[index]
+    assert(textDraws[7].text == (expected[6] == 1 and "/HA" or "/AC"))
     assert(textDraws[2].text == expected[1] and textDraws[5].text == expected[1], "both units update live")
     assert(textDraws[3].text == expected[2] and textDraws[6].text == expected[3], "both values use the selected unit")
     assert(textDraws[8].text == expected[4] and textDraws[9].text == expected[5],

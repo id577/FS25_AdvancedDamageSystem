@@ -409,7 +409,97 @@ do
     check(mission.adsInitialSetup == nil, "settings in this save suppress setup")
     hasSaveSettings, g_isDedicatedServer = false, true
     begin()
-    check(mission.adsInitialSetup == nil, "dedicated host keeps loaded defaults")
+    check(mission.adsInitialSetup.dedicated, "dedicated host waits for the first authenticated admin")
+    local untouchedMachine, history = handover("pending")
+    local used = handover("in-use")
+    used.operatingTime = used.operatingTime + 300001
+    local running = handover("running")
+    -- Exercise the real ADS meter with a mod that accelerates the native one.
+    local oldState, oldMotorState, oldMods = ADS_VehicleState, MotorState, g_modIsLoaded
+    ADS_VehicleState, MotorState, g_modIsLoaded = {}, {ON = 2, OFF = 0}, {FS25_ingameTimeOperatingHours = true}
+    dofile("scripts/core/ADS_VehicleState.lua")
+    local updateMeter = ADS_VehicleState.updateOperatingTime
+    ADS_VehicleState = oldState
+    mission.missionInfo.timeScale = 120
+    local function runFor(machine, ms)
+        machine.getMotorState = function(self) return self.motorState end
+        machine.getIsMotorStarted = function(self) return self.motorState == MotorState.ON end
+        machine.setOperatingTime = function(self, value) self.operatingTime = value end
+        machine.motorState = MotorState.ON
+        updateMeter(machine, ms)
+    end
+    runFor(running, 60000)
+    running.motorState = MotorState.OFF
+    updateMeter(running, 900000)
+    runFor(running, 120000)
+    check(running.operatingTime == 33 * 3600000, "native meter advanced by six game hours")
+    local drainedMachine = handover("drained-before-save")
+    runFor(drainedMachine, 250)
+    drainedMachine.motorState = MotorState.OFF
+    ADS_Consumables.drainFluid(drainedMachine, "motorOil", 1)
+    local poured = handover("pour-in-progress")
+    poured.spec_AdvancedDamageSystem.consumables.motorOil.level = 0.6
+    check(ADS_Consumables.addFluidVolume(poured, "motorOil", 0.1, nil, true) > 0
+        and not mission.adsInitialSetup.vehicles[poured], "even an unflushed pour protects the machine")
+    local missingFilter = handover("removed-filter")
+    check(ADS_Consumables.dismantleConsumable(missingFilter, "airFilter"), "removed air filter")
+    local function savePending(machine, key)
+        local spec = machine.spec_AdvancedDamageSystem
+        xml:setValue(key .. "#operatingTime", machine.operatingTime / 1000)
+        xml:setValue(key .. ".ads#realOperatingTime", spec.realOperatingTime)
+        xml:setValue(key .. ".ads#serviceIntervalHours", spec.serviceIntervalHours)
+        xml:setValue(key .. ".ads#serviceIntervalResetOperatingHours", spec.serviceIntervalResetOperatingHours)
+        ADS_UsedVehicles.saveState(machine, xml, key .. ".ads")
+        return xml:getValue(key .. ".ads#pendingSetupSeed")
+    end
+    check(savePending(untouchedMachine, "pending") == history.seed, "parked handover persists its seed")
+    check(savePending(used, "used") == nil, "over five minutes is protected before saving")
+    check(savePending(running, "running") ~= nil and xml:getValue("running.ads#pendingSetupRuntimeMs") == 180000,
+        "autosave during a brief run preserves three cumulative real minutes")
+    check(savePending(drainedMachine, "drained") == nil, "manual service cannot be lost after a restart")
+    check(savePending(missingFilter, "filter") == nil, "replay must not duplicate a removed filter")
+    mission.adsInitialSetup, mission.missionInfo, hasSaveSettings = nil, nil, true
+    begin()
+    check(mission.adsInitialSetup.waitForPath, "late save directory keeps a provisional setup")
+    local function restorePending(key, id)
+        local machine = makeSpecialVehicle()
+        machine.uniqueId, machine.propertyState = id, VehiclePropertyState.OWNED
+        ADS_Main.vehicles[id] = machine
+        machine.operatingTime = 0
+        ADS_UsedVehicles.loadState(machine, xml, key .. ".ads")
+        -- Vehicle.lua restores its own meter after specialization onPostLoad.
+        machine.operatingTime = xml:getValue(key .. "#operatingTime") * 1000
+        local spec = machine.spec_AdvancedDamageSystem
+        spec.realOperatingTime = xml:getValue(key .. ".ads#realOperatingTime")
+        spec.serviceIntervalHours = xml:getValue(key .. ".ads#serviceIntervalHours")
+        spec.serviceIntervalResetOperatingHours = xml:getValue(key .. ".ads#serviceIntervalResetOperatingHours")
+        ADS_Maintenance.ensureBaselineLogEntry(machine)
+        return machine, spec.components
+    end
+    local parked, oldParked = restorePending("pending", "parked")
+    mission.missionInfo, mission.adsSetupWasPending = {savegameDirectory = "testSave"}, true
+    check(mission.adsInitialSetup.restoredFleet and ADS_Config.isFirstSetup(), "late pending marker accepts restored handovers")
+    local before, oldBefore = restorePending("used", "before")
+    local after, oldAfter = restorePending("running", "after")
+    local exact, oldExact = restorePending("running", "exact")
+    mission.missionInfo.timeScale = 10
+    runFor(after, 120001)
+    runFor(exact, 120000)
+    after.motorState, exact.motorState = MotorState.OFF, MotorState.OFF
+    check(mission.adsInitialSetup.vehicles[parked].seed == history.seed
+        and mission.adsInitialSetup.vehicles[before] == nil, "only marked machines restored")
+    finish(mission.adsInitialSetup, {vehicleLifespan = 200, consumablesWearMultiplier = 0.5})
+    check(parked.spec_AdvancedDamageSystem.components ~= oldParked, "untouched machine rebuilt after restart")
+    check(exact.spec_AdvancedDamageSystem.components ~= oldExact, "exactly five real minutes across restart still eligible")
+    MotorState, g_modIsLoaded = oldMotorState, oldMods
+    near(parked:getServiceInterval(), 10, "new interval applied to parked machine")
+    check(before.spec_AdvancedDamageSystem.components == oldBefore and after.spec_AdvancedDamageSystem.components == oldAfter,
+        "work before or after restart protects the machine")
+    check(not mission.adsSetupWasPending and not mission.adsInitialSetup and commits == 1 and broadcasts == 1,
+        "dedicated setup commits once")
+    mission.adsSetupReplayRequired, mission.adsSetupAwaitingSave = nil, nil
+    ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, ADS_Config.COMPONENTS.VEHICLE_LIFESPAN = originalRate, originalLife
+    hasSaveSettings, commits, broadcasts = false, 0, 0
     g_isDedicatedServer = nil
     begin()
     check(mission.adsInitialSetup ~= nil, "shared settings do not suppress a new save")
@@ -435,7 +525,18 @@ do
     local busy, _, busyParts = handover("busy")
     busy.spec_AdvancedDamageSystem.fieldInspection.isActive = true
     local worked, _, workedParts = handover("worked")
-    worked.operatingTime = worked.operatingTime + 250
+    worked.operatingTime = worked.operatingTime + 300001
+    local brief, _, briefParts = handover("brief")
+    brief.operatingTime = brief.operatingTime + 250
+    local briefSpec = brief.spec_AdvancedDamageSystem
+    briefSpec.adsDirtyFlag_consumables = 1
+    brief.raiseDirtyFlags = function(self) self.sent = true end
+    ADS_Consumables.initializeSyncState(brief)
+    briefSpec.consumables.motorOil.quality = briefSpec.consumables.motorOil.quality - 0.05
+    check(ADS_Consumables.markDirty(brief) and brief.sent and setup.vehicles[brief] ~= nil,
+        "replicating normal oil wear does not count as service")
+    local live, _, liveParts = handover("live")
+    live.getIsMotorStarted = function() return true end
     local serviced, _, servicedParts = handover("serviced")
     serviced.spec_AdvancedDamageSystem.maintenanceLog[2] = {isVisible = true}
     local adjusted, _, adjustedParts = handover("custom-interval")
@@ -454,6 +555,8 @@ do
     finish(setup, ADS_Config.WELCOME.PRESETS[3])
     check(commits == 1, "obsolete setup cannot commit again")
     check(leased.spec_AdvancedDamageSystem.components ~= leasedParts, "fresh lease included")
+    check(briefSpec.components ~= briefParts, "brief start followed by shutdown allows replay")
+    check(live.spec_AdvancedDamageSystem.components == liveParts, "running engine protected during confirmation")
     check(job.spec_AdvancedDamageSystem.components == jobParts and busy.spec_AdvancedDamageSystem.components == busyParts,
         "missions and busy machines protected")
     check(worked.spec_AdvancedDamageSystem.components == workedParts and serviced.spec_AdvancedDamageSystem.components == servicedParts

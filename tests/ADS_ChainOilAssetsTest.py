@@ -62,17 +62,23 @@ for i, (name, count) in enumerate((("chainOil", 1), ("chainOilBox5", 5), ("chain
         assert len({slot.get("translation") for slot in slots}) == count
     else:
         hand = load(name + "Hand")
+        assert hand.getroot().get("type") == "adsGreaseGunHand"
+        hand_nodes = mapped_nodes(hand)
         if name == "leverOiler":
-            assert hand.getroot().get("type") == "adsGreaseGunHand"
+            assert hand_nodes["firstPersonNode"].get("name") == "firstPersonNode"
             head = nodes["visual"].find("TransformGroup[@name='pumpHead']")
             assert {"lever", "plunger", "oilOutlet"} <= {node.get("name") for node in head}
             assert nodes["visual"].find("TransformGroup[@name='oilFill']") is not None
         else:
+            assert hand_nodes["firstPersonNode"].get("name") == "bottleFirstPerson"
             assert nodes["visual"].find("Shape[@name='cap']") is not None
             assert nodes["visual"].find("TransformGroup[@name='pourOrigin']") is not None
-        grip = mapped_nodes(hand)["carryGrip"]
+        grip = hand_nodes["carryGrip"]
         assert grip.get("name") == "carryGrip"
         assert nodes["visual"].find("TransformGroup[@name='carryGrip']") is not None
+
+for name in ("oilChain", "oilerRefill"):
+    assert (ROOT / "images/icons/service/consumables" / f"{name}.dds").read_bytes()[:4] == b"DDS "
 
 for path in (ROOT / "translations").glob("l10n_*.xml"):
     entries = [node.get("name") for node in ET.parse(path).findall("texts/text") if node.get("text")]

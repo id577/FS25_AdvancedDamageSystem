@@ -2,13 +2,14 @@
 <i3D name="leverOilerHand" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
     <Scene>
         <TransformGroup name="leverOilerHand" nodeId="1">
-            <TransformGroup name="firstPersonNode" translation="0.42 0.365 -0.375" rotation="0 -30 0" nodeId="2"/>
+            <TransformGroup name="firstPersonNode" translation="0.32 0.403 -0.405" rotation="0 -20 0" nodeId="2"/>
             <TransformGroup name="graphics" nodeId="3">
                 <TransformGroup name="carryGrip" translation="0 0.3 0" nodeId="4"/>
             </TransformGroup>
             <TransformGroup name="handNode" translation="0 0.3 0" rotation="0 0 -90" nodeId="5">
                 <TransformGroup name="raycastNode" nodeId="6"/>
             </TransformGroup>
+            <TransformGroup name="bottleFirstPerson" translation="0.388 0.39 -0.5" rotation="0 -20 0" nodeId="7"/>
         </TransformGroup>
     </Scene>
 </i3D>

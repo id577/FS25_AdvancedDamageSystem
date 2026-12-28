@@ -3,6 +3,7 @@
 -- RESET never change a farm's energy, tariff breakdown or bill.
 -- Joiners get the final pose. Each accepted press travels once as an
 -- ordered event, including repeated presses that leave the same page.
+-- Confirmed actions start their spatial sound and animation together.
 ADS_ElectricityMeter = ADS_ElectricityMeter or {}
 local M = ADS_ElectricityMeter
 M.instances = {}
@@ -151,9 +152,13 @@ local function setState(state, open, page, action)
     else
         state.busyUntil = g_time + duration
         if state.visual then
-            if action ~= "door" then
+            if action == "door" then
+                -- The closing sample hits the frame at DOOR_MS, before the latch turns.
+                ADS_Audio.playAt(open and "world.meter.open" or "world.meter.close", state.doorPivot)
+            else
                 state.button = action == "menu" and state.menuButton or state.resetButton
                 state.bx, state.by, state.bz = getTranslation(state.button)
+                ADS_Audio.playAt("world.button.press", state.button)
             end
             animations[state] = true
         end

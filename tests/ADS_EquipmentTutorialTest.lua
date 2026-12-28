@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Tips about equipment shown on foot, cold starts, the diesel can and the
 -- components of working seeders and headers. Runs the production tutorial.
 local assertions = 0

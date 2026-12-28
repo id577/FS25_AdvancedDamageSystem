@@ -39,13 +39,34 @@
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
         <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
-        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
-        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
-        <text name="ads_hudFuelUnit_label" text="Jednotky spotřeby paliva"/>
-        <text name="ads_hudFuelUnit_tooltip" text="Jednotky okamžité a průměrné spotřeby."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
-        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
+        <text name="ads_units_label" text="Soustava jednotek"/>
+        <text name="ads_units_metric" text="Metrická"/>
+        <text name="ads_units_us" text="Americká"/>
+        <text name="ads_units_imperial" text="Britská"/>
+        <text name="ads_units_tooltip" text="Jednotky objemu, tlaku, hmotnosti, vzdálenosti a spotřeby v ADS. Rychlost a teplota se řídí nastavením hry."/>
+        <text name="ads_hudFuelUnit_label" text="Spotřeba paliva"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Zobrazit okamžitou a průměrnou spotřebu za hodinu nebo vzdálenost na daný objem paliva."/>
+        <text name="ads_unit_kg_ha" text="kg/ha"/>
+        <text name="ads_unit_km_100kg" text="km/100 kg"/>
+        <text name="ads_unit_lb_ac" text="lb/ac"/>
+        <text name="ads_unit_mi_lb" text="mi/lb"/>
+        <text name="ads_unit_gal" text="gal"/>
+        <text name="ads_unit_gal_hour" text="gal/h"/>
+        <text name="ads_unit_gpm" text="GPM"/>
+        <text name="ads_unit_gal_acre" text="gal/ac"/>
+        <text name="ads_unit_psi" text="psi"/>
+        <text name="ads_unit_lb" text="lb"/>
+        <text name="ads_unit_lb_hour" text="lb/h"/>
+        <text name="ads_unit_oz" text="oz"/>
+        <text name="ads_unit_fl_oz" text="fl oz"/>
+        <text name="ads_unit_ft" text="ft"/>
+        <text name="ads_unit_in" text="in"/>
+        <text name="ads_hud_fuel_acre_short" text="/AC"/>
+        <text name="ads_unit_m" text="m"/>
+        <text name="ads_unit_cm" text="cm"/>
+        <text name="ads_unit_kg_hour" text="kg/h"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_component_track_tensioner" text="Napínáky pásů"/>
         <text name="ads_component_assembly_track_running_gear" text="Pásový podvozek"/>
@@ -254,6 +275,14 @@
         <text name="ads_parts_error_serverOnly" text="Díly může prodávat jen server."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
+        <text name="input_ADS_GUN_LOCK" text="Lock dispensing trigger"/>
+        <text name="ads_gun_hud_idle" text="Alt +"/>
+        <text name="ads_gun_rate_per_second" text="%s %s/s"/>
+        <text name="ads_gun_hud_wheel" text="Upravit průtok"/>
+        <text name="ads_gun_flow" text="Průtok"/>
+        <text name="ads_gun_hud_controls" text="Zajistit spoušť"/>
+        <text name="ads_gun_hud_locked" text="ZAJIŠTĚNO"/>
+        <text name="ads_gun_hud_stop" text="Zastavit"/>
         <text name="input_ADS_FIELD_INSPECTION" text="Prohlídka vozidla"/>
         <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Zobrazit/skrýt interakční body"/>
         <text name="ads_service_points_show" text="Zobrazit interakční body"/>
@@ -439,9 +468,11 @@
         <text name="ads_ingame_menu_inv_loc_mounted" text="Na přívěsu / vozidle"/>
         <text name="ads_ingame_menu_inv_loc_mounted_name" text="Na: %s"/>
         <text name="ads_ingame_menu_inv_loc_connected" text="Připojeno / používá se"/>
+        <text name="ads_ingame_menu_inv_loc_installed" text="Nainstalováno"/>
+        <text name="ads_ingame_menu_inv_boxed" text="V balení"/>
         <text name="ads_ingame_menu_inv_loc_storage" text="Úložiště: %s"/>
         <text name="ads_ingame_menu_inv_loc_ground" text="Na zemi"/>
-        <text name="ads_ingame_menu_inv_loc_ground_dist" text="Na zemi · %d m"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="Na zemi · %s"/>
         <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d míst"/>
         <text name="ads_ingame_menu_inv_detail_empty" text="Prázdný"/>
         <text name="ads_ingame_menu_inv_pcs" text="ks"/>
@@ -454,7 +485,6 @@
         <text name="ads_inv_header_purpose" text="Účel"/>
         <text name="ads_inv_header_contents" text="Obsah"/>
         <text name="ads_inv_header_distance" text="Vzdálenost"/>
-        <text name="ads_inv_distance" text="%d m"/>
         <text name="ads_inv_to_shop" text="Do obchodu"/>
         <text name="ads_inv_note_sale" text="při prodeji"/>
         <text name="ads_inv_note_disposal" text="likvidace"/>
@@ -478,6 +508,8 @@
         <text name="ads_inv_purpose_lubrication" text="Mazání"/>
         <text name="ads_inv_purpose_cleaning" text="Čištění"/>
         <text name="ads_inv_purpose_electrics" text="Elektrika"/>
+        <text name="ads_inv_purpose_heating" text="Vytápění"/>
+        <text name="ads_inv_purpose_temperature" text="Teplota"/>
         <text name="ads_inv_purpose_fluids" text="Kapaliny"/>
         <text name="ads_inv_purpose_lifting" text="Zvedání"/>
         <text name="ads_inv_fact_places" text="Místa"/>
@@ -614,6 +646,7 @@
         <text name="ads_inv_electricity_no_charge" text="Účtování vypnuto"/>
         <text name="finance_adsElectricityCosts" text="Výdaje za elektřinu"/>
         <text name="ads_electricityExpense" text="Výdaje za elektřinu"/>
+        <text name="ads_electricityBill" text="- %s (Elektřina · %s kWh)"/>
         <text name="ads_electricityDualRate_label" text="Denní a noční tarif"/>
         <text name="ads_electricityDualRate_tooltip" text="Používá různé ceny ve dne a v noci. Při jednotném tarifu platí denní cena po celý den."/>
         <text name="ads_electricityDayPrice_label" text="Denní tarif (za kWh)"/>
@@ -1657,7 +1690,7 @@
         <text name="ads_own_storage_grease" text="Mazací tuk"/>
         <text name="ads_own_storage_pieces" text="%d ks"/>
         <text name="ads_own_storage_reserved" text="rezervováno: %d"/>
-        <text name="ads_own_storage_empty" text="V okruhu %d m od dílny nic není"/>
+        <text name="ads_own_storage_empty" text="V okruhu %s od dílny nic není"/>
         <text name="ads_own_storage_no_site" text="Vozidlo není v prostoru dílny"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_unit_horsepower" text="k"/>
@@ -2235,6 +2268,7 @@
         <text name="ads_welcome_frequency_custom" text="Vlastní"/>
         <text name="ads_welcome_real_hours" text="Motohodiny běží v reálném čase bez ohledu na rychlost času ve hře."/>
         <text name="ads_welcome_initialize" text="Při spuštění ADS zohlední dosavadní motohodiny vašich strojů. Pokud nastavení změníte později, dosavadní opotřebení zůstane."/>
+        <text name="ads_welcome_initialize_admin" text="Nastavení je společné. Stav se zachová po servisu nebo po více než %d skutečných minutách práce s ADS."/>
         <text name="ads_welcome_lifespan_detail" text="Pro běžný díl při šetrném provozu"/>
         <text name="ads_welcome_consumables" text="Opotřebení spotřebního materiálu"/>
         <text name="ads_welcome_service_detail" text="Základní interval údržby — %s"/>
@@ -2335,8 +2369,8 @@
         <text name="ads_tutorial_chassis_vibration_message" text="Prrr, zpomalte! Rychlá jízda nerovným terénem rychle odrovná odpružení vašeho vozidla %s. ADS sleduje průměrný zdvih odpružení a rychlost: bezohledná arkádová jízda se projeví zvýšeným opotřebením.&#10;&#10;Navíc tyhle vibrace škodí i ostatním systémům – hlavně hydraulice a elektrice. Jezděte plynule a s rozvahou."/>
         <text name="ads_tutorial_steering_title" text="Zatáčení na místě"/>
         <text name="ads_tutorial_steering_message" text="Nejlepší je nezatáčet koly, když stroj úplně stojí. Klade to velký odpor řízení, posilovači a komponentům přední nápravy, což zvyšuje opotřebení podvozku.&#10;&#10;Stačí se alespoň trochu rozjet a koly půjde otáčet mnohem snáze."/>
-        <text name="ads_tutorial_cranking_title" text="Časté startování"/>
-        <text name="ads_tutorial_cranking_message" text="Zdá se, že startujete motor příliš často. Každé nastartování posílá startérem velmi vysoký proud, což urychluje jeho opotřebení.&#10;&#10;Snažte se nestartovat každou chvíli a nevypínejte motor tak často, jako by byl stroj vybaven systémem start-stop."/>
+        <text name="ads_tutorial_cranking_title" text="Opotřebení startéru"/>
+        <text name="ads_tutorial_cranking_message" text="Dlouhé startování nebo několik pokusů krátce po sobě výrazně urychluje opotřebení startéru.&#10;&#10;Před dalším pokusem nechte startér vychladnout. U studeného motoru použijte předehřev, pokud je k dispozici."/>
         <text name="ads_tutorial_alternator_load_title" text="Alternátor pod velkým zatížením"/>
         <text name="ads_tutorial_alternator_load_message" text="Hluboce vybitá baterie zřejmě nutí alternátor pracovat na hranici možností, zejména v nízkých otáčkách. To urychluje jeho opotřebení.&#10;&#10;Mírně zvyšte otáčky motoru, aby se zatížení snížilo. Ještě lepší je baterii dobít startovací nabíječkou."/>
         <text name="ads_tutorial_hard_start_title" text="Těžký start"/>
@@ -2406,9 +2440,10 @@
         <text name="ads_oiler_refilling" text="Plnění olejničky"/>
         <text name="ads_oiler_full" text="Olejnička je plná"/>
         <text name="ads_oiler_empty" text="Olejnička je prázdná. K naplnění zamiřte na láhev s řetězovým olejem."/>
-        <text name="ads_oiler_reloaded" text="Olejnička naplněna na %d ml"/>
+        <text name="ads_oiler_reloaded" text="Olejnička naplněna na %s %s"/>
         <text name="ads_oiler_ready" text="Přikládání olejničky"/>
-        <text name="ads_chain_oil_hand_service" text="Vezměte pákovou olejničku, zamiřte na samostatnou láhev s řetězovým olejem a naplňte ji. Pak zamiřte na servisní bod a podržte tlačítko mazání."/>
+        <text name="ads_oiler_stop_drive" text="Zastavte pohon řetězu"/>
+        <text name="ads_chain_oil_hand_service" text="Zastavte pohon řetězu. Motor může běžet dál. Vezměte pákovou olejničku nebo samostatnou láhev s řetězovým olejem, zamiřte na druhý předmět a zvolte „Naplnit olejničku“. Chcete-li namazat řetěz, vezměte olejničku, zamiřte na mazací bod řetězu a podržte tlačítko „Naolejovat řetěz“."/>
         <text name="ads_chain_oil_service" text="Doplní olej na řetězu. Pravidelné mazání omezuje opotřebení řetězu a poháněných dílů."/>
         <text name="ads_chain_oil_level" text="Ukazuje množství oleje na řetězu podle poslední potvrzené kontroly nebo údržby."/>
         <text name="ads_chain_oil_state_lubricated" text="Na řetězu je dost oleje."/>
@@ -2575,19 +2610,22 @@
         <text name="ads_sd_paint_lower" text="Spodní část nástavby"/>
         <text name="ads_sd_paint_upper" text="Horní část nástavby a rolety"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Dílenská nástavba pro pickup"/>
+        <text name="ads_wb600_roofRack" text="Střešní nosič"/>
+        <text name="ads_wb600_roofRackColor" text="Barva střešního nosiče"/>
         <text name="ads_sd_workshop_function" text="Odnímatelná dílenská nástavba pro pickupy s uchycením RMCBed nebo AR Frame. Umožňuje opravy a údržbu strojů v terénu."/>
         <text name="ads_sd_tools_store" text="Uložit do TOOLS (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Spustit hák"/>
         <text name="ads_sd_hook_raise" text="Zvednout hák"/>
         <text name="ads_sd_stow" text="Nejprve zasuň plošinu, zavři roletu TOOLS a slož jeřáb."/>
+        <text name="ads_sd_stow_no_crane" text="Nejprve zasuň plošinu a zavři roletu TOOLS."/>
         <text name="ads_daily_function" text="Mobilní dílna s pohonem všech kol k opravám, údržbě a tankování strojů v terénu."/>
         <text name="input_ADS_STATION_REFILL" text="Doplnit zásoby"/>
         <text name="ads_station_refill_title" text="Doplnit zásoby"/>
         <text name="ads_station_refill_fluid" text="Kapalina"/>
         <text name="ads_station_refill_grade" text="Značka"/>
-        <text name="ads_station_refill_rate" text="Cena/l"/>
+        <text name="ads_station_refill_rate" text="Cena/%s"/>
         <text name="ads_station_refill_level" text="V nádrži"/>
-        <text name="ads_station_refill_add" text="Dolít, l"/>
+        <text name="ads_station_refill_add" text="Dolít, %s"/>
         <text name="ads_station_refill_cost" text="Cena"/>
         <text name="ads_station_refill_all" text="Doplnit vše"/>
         <text name="ads_station_refill_total" text="Celkem"/>
@@ -2642,7 +2680,7 @@
         <text name="ads_impact_wrench_name" text="Aku rázový utahovák"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Aku rázový utahovák"/>
         <text name="ads_charger_cables_range_warning" text="Kabely jsou příliš krátké! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Příliš daleko od nabíječky (maximálně %g m)"/>
+        <text name="ads_charger_cables_too_far" text="Příliš daleko od nabíječky (maximálně %s %s)"/>
         <text name="ads_skid_gun_motor_oil" text="Pistole na motorový olej"/>
         <text name="ads_skid_gun_utto" text="Pistole na olej UTTO"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Pistole na hydraulický olej"/>
@@ -2654,6 +2692,7 @@
         <text name="ads_skid_lights_off" text="Vypnout pracovní světla"/>
         <text name="ads_skid_crane_deploy" text="Rozložit jeřáb"/>
         <text name="ads_skid_crane_fold" text="Složit jeřáb"/>
+        <text name="ads_skid_lift_blocked" text="Před zvednutím složte jeřáb SU-400, uvolněte popruhy a vysuňte vidlice."/>
         <text name="ads_daily_supports_blocked" text="Podpěry jeřábu nemají pevnou oporu. Zaparkujte na rovném povrchu."/>
         <text name="ads_skid_gun_refueling" text="Tankování…"/>
         <text name="ads_oil_gun_name" text="Výdejní pistole"/>
@@ -2681,7 +2720,7 @@
         <text name="ads_drain_pan_pour" text="Vylít do sudu"/>
         <text name="ads_waste_pump_progress_oil" text="Přečerpávání upotřebeného oleje…"/>
         <text name="ads_waste_pump_progress_coolant" text="Přečerpávání použité chladicí kapaliny nebo směsi…"/>
-        <text name="ads_waste_pump_target" text="Sud %d · %.1f / %.0f l"/>
+        <text name="ads_waste_pump_target" text="Sud %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="Vypouštěcí vana je prázdná"/>
         <text name="ads_waste_pump_full" text="Tento sud je plný"/>
         <text name="ads_waste_drum_fresh_fluid" text="V tomto sudu je čerstvá kapalina"/>
@@ -2692,11 +2731,11 @@
         <text name="ads_skid_waste_suction_coolant" text="Odsát použitou chladicí kapalinu nebo směs"/>
         <text name="ads_skid_waste_source_empty" text="Zdrojová nádoba je prázdná"/>
         <text name="ads_skid_waste_tank_full" text="Nádrž na odpadní kapalinu je plná"/>
-        <text name="ads_skid_waste_target" text="Odpadní nádrž · %.1f / %.0f l"/>
+        <text name="ads_skid_waste_target" text="Odpadní nádrž · %s / %s %s"/>
         <text name="ads_filltype_used_oil" text="Upotřebený olej"/>
         <text name="ads_filltype_used_coolant" text="Použité provozní kapaliny"/>
         <text name="ads_used_fluids_no_spot_title" text="Není místo pro sud"/>
-        <text name="ads_used_fluids_no_spot_confirm" text="U vozidla (5 m) není volné místo pro sud s upotřebenými kapalinami. Přesto vypustit? Kapalina bude ztracena!"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="U vozidla (%s) není volné místo pro sud s upotřebenými kapalinami. Přesto vypustit? Kapalina bude ztracena!"/>
         <text name="ads_used_fluids_pickup_action" text="Zavolat prodejce pro odvoz"/>
         <text name="ads_used_fluids_deliver_action" text="Prodat díly a odevzdat použité kapaliny"/>
         <text name="ads_used_fluids_pickup_title" text="Odvoz prodejcem"/>
@@ -2800,12 +2839,12 @@
         <text name="ads_lubrication_point_work_unit" text="Pracovní ústrojí"/>
         <text name="ads_grease_gun_point_full" text="%s: zcela namazáno"/>
         <text name="ads_grease_gun_empty" text="Maznice je prázdná: vložte kartuš"/>
-        <text name="ads_grease_gun_hud_level" text="Tuk v maznici: %d / %d g (%s)"/>
-        <text name="ads_grease_gun_reloaded" text="Kartuš vložena: %s, %d g"/>
+        <text name="ads_grease_gun_hud_level" text="Tuk v maznici: %s / %s %s (%s)"/>
+        <text name="ads_grease_gun_reloaded" text="Kartuš vložena: %s, %s %s"/>
         <text name="ads_grease_gun_reload_in_progress" text="Vkládání kartuše: %s"/>
         <text name="ads_grease_gun_reload_cancelled" text="Vkládání kartuše zrušeno"/>
         <text name="ads_hint_grease_reload" text="Vložit kartuš: %s"/>
-        <text name="ads_hint_grease_reload_discard" text="(%d g zbývajících v maznici přijde vniveč)"/>
+        <text name="ads_hint_grease_reload_discard" text="(%s %s zbývajících v maznici přijde vniveč)"/>
         <text name="ads_grease_box_cartridges" text="Kartuše"/>
         <text name="ads_hint_grease_reload_box" text="(v krabici: %d)"/>
         <text name="ads_grease_gun_full" text="Maznice už je plná"/>
@@ -2849,6 +2888,19 @@
         <text name="ads_roomHeater_m15_name" text="ADS M15 Přenosný elektrický teplovzdušný ventilátor"/>
         <text name="ads_roomHeater_m60_name" text="ADS M60 Průmyslový elektrický teplovzdušný ventilátor"/>
         <text name="ads_roomHeater_m60_function" text="Pojízdný elektrický teplovzdušný ventilátor k vytápění uzavřených prostor."/>
+        <text name="ads_roomHeater_controls" text="Ovládání topidla"/>
+        <text name="ads_roomHeater_pack" text="Demontovat a zabalit"/>
+        <text name="ads_roomHeater_packBlocked" text="Topidlo se nepodařilo demontovat. Zkontroluj oprávnění a uvolni místo pro krabici."/>
+        <text name="ads_roomHeater_steps" text="LTM +   PTM −"/>
+        <text name="ads_roomHeater_timer" text="Denní časovač"/>
+        <text name="ads_roomHeater_enableTimer" text="Zapnout časovač"/>
+        <text name="ads_roomHeater_disableTimer" text="Vypnout časovač"/>
+        <text name="ads_roomHeater_startHour" text="Hodina zapnutí"/>
+        <text name="ads_roomHeater_stopHour" text="Hodina vypnutí"/>
+        <text name="ads_roomHeater_from" text="Od"/>
+        <text name="ads_roomHeater_until" text="Do"/>
+        <text name="ads_roomHeater_allDay" text="Celý den"/>
+        <text name="ads_roomHeater_waitTimer" text="Čeká na čas zapnutí"/>
         <text name="ads_roomHeater_turnOn" text="Zapnout ohřívač"/>
         <text name="ads_roomHeater_turnOff" text="Vypnout ohřívač"/>
         <text name="ads_roomHeater_changeMode" text="Změnit režim vytápění"/>
@@ -2907,21 +2959,21 @@
         <text name="ads_jumper_cables_player_too_far" text="Přistupte blíže k vozidlu"/>
         <text name="ads_jumper_cables_both_already_connected" text="Startovací kabely jsou již připojeny k %s a %s"/>
         <text name="ads_jumper_cables_disconnected" text="Startovací kabely odpojeny od %s"/>
-        <text name="ads_jumper_cables_auto_disconnected" text="Startovací kabely byly odpojeny, protože se jedno z vozidel rozjelo"/>
+        <text name="ads_jumper_cables_auto_disconnected" text="Kabely se odpojily, protože vzdálenost přesáhla jejich délku."/>
         <text name="ads_jumper_cables_is_too_far" text="%s je příliš daleko od %s"/>
         <text name="ads_canister_take_in_hand" text="Vzít kanystr do ruky"/>
         <text name="ads_canister_put_down" text="Položit kanystr"/>
-        <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
-        <text name="ads_activity_amount_grams" text="%d / %d g"/>
-        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
+        <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
+        <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Mazací pistole: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Mazací pistole je prázdná"/>
-        <text name="ads_activity_source_canister" text="Kanystr %.0f l"/>
-        <text name="ads_activity_source_dispenser" text="Sud %.0f l"/>
-        <text name="ads_activity_source_drain_cart" text="Vypouštěcí vana %.0f l"/>
-        <text name="ads_activity_source_drain_pan" text="Záchytná vana %.0f l"/>
-        <text name="ads_activity_source_grams" text="%d g"/>
-        <text name="ads_activity_source_liters" text="%.1f l"/>
+        <text name="ads_activity_source_canister" text="Kanystr %s %s"/>
+        <text name="ads_activity_source_dispenser" text="Sud %s %s"/>
+        <text name="ads_activity_source_drain_cart" text="Vypouštěcí vana %s %s"/>
+        <text name="ads_activity_source_drain_pan" text="Záchytná vana %s %s"/>
+        <text name="ads_activity_source_grams" text="%s %s"/>
+        <text name="ads_activity_source_liters" text="%s %s"/>
         <text name="ads_canister_unavailable" text="Tento kanystr teď nelze vzít"/>
         <text name="ads_canister_hands_full" text="Nesete toho příliš mnoho, kanystr nevezmete"/>
         <text name="ads_canister_pour_empty" text="Kanystr je prázdný"/>
@@ -2995,7 +3047,7 @@
         <text name="ads_self_repair_stop_zone" text="vzdálili jste se od vozidla"/>
         <text name="ads_self_repair_stop_wrench" text="rázový utahovák byl odložen"/>
         <text name="ads_self_repair_stop_vehicle" text="nastoupili jste do vozidla"/>
-        <text name="ads_self_repair_stop_part" text="náhradní díl je dál než %d m od vozidla"/>
+        <text name="ads_self_repair_stop_part" text="náhradní díl je dál než %s od vozidla"/>
         <text name="ads_self_repair_stop_busy" text="na vozidle už pracuje jiný hráč"/>
         <text name="ads_self_repair_stop_lost" text="náhradní díl se ztratil — kupte stejný v nabídce PARTS"/>
         <text name="ads_self_repair_stop_outside" text="vozidlo opustilo dílnu"/>
@@ -3562,7 +3614,7 @@
         <text name="ads_tractor_jack_lower" text="Spustit a uvolnit zvedák" />
         <text name="ads_tractor_jack_pump" text="Zapumpovat zvedákem" />
         <text name="ads_tractor_jack_anchor" text="Zajistit zvedák" />
-        <text name="ads_tractor_jack_fit_adapter" text="Nasadit nástavec zvedáku (+20 cm)" />
+        <text name="ads_tractor_jack_fit_adapter" text="Nasadit nástavec zvedáku (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Sejmout nástavec zvedáku" />
         <text name="ads_vehicle_toolbox" text="Bedna na nářadí"/>
         <text name="ads_vehicle_toolbox_title" text="Bedna na nářadí: %d / %d"/>
@@ -3892,13 +3944,13 @@
         <text name="ads_tutorial_cold_start_title" text="Studený start"/>
         <text name="ads_tutorial_cold_start_message" text="Motor vychladl. Čím je chladnější, tím déle točí startér: rychleji se opotřebovává a vybíjí baterii. V mrazu studené palivo opotřebovává palivové čerpadlo a vstřikovače.&#10;&#10;Vestavěný předehřev, pokud ho stroj má, start usnadní. Podržte R a počkejte na nápis PŘIPRAVENO.&#10;&#10;Potíže se studeným startem zcela odstraní:&#10;• ohřívač bloku motoru: nechte ho namontovat v dílně a při stání ho zapojte do zásuvky;&#10;• vytápěná garáž."/>
         <text name="ads_tutorial_equipment_power_title" text="Vybavení potřebuje napájení"/>
-        <text name="ads_tutorial_equipment_power_message" text="Kompresor, čerpadla výdejního a vypouštěcího vozíku a přenosná topidla potřebují zásuvku. Vezměte zástrčku z krytu a zapojte ji. Kabel měří 8 m.&#10;&#10;Nabíječka MC-60 funguje i na vlastní baterii, ta se ale vybíjí. Dobíjejte ji ze zásuvky.&#10;&#10;Nástěnné zásuvky a sloupky koupíte v obchodě. Na poli použijte dieselový generátor: má dvě zásuvky a výkon 7 kW. Při přetížení se vypne, proto výkonná topidla zapojujte do běžné zásuvky."/>
+        <text name="ads_tutorial_equipment_power_message" text="Kompresor, čerpadla výdejního a vypouštěcího vozíku a přenosná topidla potřebují zásuvku. Vezměte zástrčku z krytu a zapojte ji. Kabel měří %s.&#10;&#10;Nabíječka MC-60 funguje i na vlastní baterii, ta se ale vybíjí. Dobíjejte ji ze zásuvky.&#10;&#10;Nástěnné zásuvky a sloupky koupíte v obchodě. Na poli použijte dieselový generátor: má dvě zásuvky a výkon 7 kW. Při přetížení se vypne, proto výkonná topidla zapojujte do běžné zásuvky."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Sudy a kanystry"/>
-        <text name="ads_tutorial_drums_and_canisters_message" text="Nakupovat kapaliny v sudech se vyplatí pro velký vozový park. Nasaďte na sud ruční čerpadlo LP-200 a plňte z něj kanystry. Do načatého kanystru lze dolít jen stejnou kapalinu stejné kvality.&#10;&#10;Plný sud převážejte na vozíku DT-200. Téměř prázdný, do 60 kg, lze vzít do rukou.&#10;&#10;Prázdné nádoby nevyhazujte: do kanystrů a sudů lze nalít jakoukoli čerstvou provozní kapalinu nebo použité kapaliny."/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Nakupovat kapaliny v sudech se vyplatí pro velký vozový park. Nasaďte na sud ruční čerpadlo LP-200 a plňte z něj kanystry. Do načatého kanystru lze dolít jen stejnou kapalinu stejné kvality.&#10;&#10;Plný sud převážejte na vozíku DT-200. Téměř prázdný, do %s, lze vzít do rukou.&#10;&#10;Prázdné nádoby nevyhazujte: do kanystrů a sudů lze nalít jakoukoli čerstvou provozní kapalinu nebo použité kapaliny."/>
         <text name="ads_tutorial_tool_storage_title" text="Kam s nářadím"/>
         <text name="ads_tutorial_tool_storage_message" text="Nářadí můžete vozit přímo na samojízdném stroji. Skříňka má 4–8 míst. Předmět uložíte u její značky. Vyndejte ho s prázdnýma rukama přes kruhovou nabídku. Kufr FS-620 vezměte na pole. Vozík SC-341 má 8 míst na nářadí a 8 na materiál včetně velkých krabic s díly. Před přesunem zavřete zásuvku. Prázdný vozík neste, naložený tlačte."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Mobilní dílna"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="Potřebujete opravu přímo na poli? Pro údržbu či opravu zaparkujte IVECO Daily, SU-400 nebo WB-600 do 20 m od stroje. Pro těžké díly rozložte jeřáb. Na palubě jsou kapaliny, stlačený vzduch, startovací kabely, zásuvka a úložný prostor. Oleje a chladicí kapalinu doplňte ze sudů nebo v nabídce stanice u prodejce či ve vlastní dílně. Naftu tankujte na čerpací stanici. Odpadní nádrže vyprázdní prodejce."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Potřebujete opravu přímo na poli? Pro údržbu či opravu zaparkujte IVECO Daily, SU-400 nebo WB-600 do %s od stroje. Pro těžké díly použijte dílnu s jeřábem a rozložte ho. Na palubě jsou kapaliny, stlačený vzduch, startovací kabely, zásuvka a úložný prostor. Oleje a chladicí kapalinu doplňte ze sudů nebo v nabídce stanice u prodejce či ve vlastní dílně. Naftu tankujte na čerpací stanici. Odpadní nádrže vyprázdní prodejce. Pro přečerpání namiřte pistoli jiné mobilní dílny na příslušné plnicí hrdlo."/>
         <text name="ads_tutorial_seeder_components_title" text="Části secího stroje"/>
         <text name="ads_tutorial_seeder_components_message" text="U secího stroje se opotřebovávají secí botky, výsevní jednotky, výsevní ústrojí, jeho pohon, ventilátor a přívod osiva. Sestava závisí na modelu.&#10;&#10;Opotřebení a poruchy zvyšují spotřebu osiva a zanechávají neoseté pruhy, vážná porucha setí zastaví. Při úplném selhání secích botek nebo výsevních jednotek se zastaví i pomocník. Dodržujte pracovní rychlost, vyhýbejte se kamenům a včas mažte servisní body a případný hnací řetěz olejujte pákovou olejničkou."/>
         <text name="ads_tutorial_header_components_title" text="Části žací lišty"/>

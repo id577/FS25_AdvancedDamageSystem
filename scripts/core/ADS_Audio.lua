@@ -6,7 +6,8 @@
 -- Implement cues load on the first audible event and live until implement deletion.
 -- The server chooses a stone cue variant by size; the sound manager varies pitch and gain per playback.
 -- Continuous operation sounds follow the replicated soil-turn or hard-surface drag intensity.
--- Each room heater owns its size-specific blower loop. Switch clicks are shared world cues.
+-- Each room heater owns its size-specific blower loop. Switches, instrument
+-- buttons and the EM-100 door use positional one-shots shared across instances.
 -- Fan layers load with ADS-only gain and source settings; vehicle sound XML
 -- and model volume factors cannot alter their common playback profile.
 
@@ -569,6 +570,7 @@ for _, entry in ipairs({
     {id = "tool.batteryTester.disconnect", xmlKey = "jumperCablesDisconnectTool", toolKind = "batteryTester"},
     {id = "tool.canister.pourOil", xmlKey = "oilTopUpTool", linkNode = 0, toolKind = "canister"},
     {id = "tool.canister.pourCoolant", xmlKey = "coolantTopUpTool", linkNode = 0, toolKind = "canister"},
+    {id = "tool.oilDispenser.triggerLock", xmlKey = "oilGunTriggerLock", linkNode = 0, toolKind = "oilGun"},
     {id = "tool.oilDispenser.pump", xmlKey = "oilDispenserTool", linkNode = 0, toolKind = "oilGun"},
     {id = "tool.drumPump.stroke", xmlKey = "drumPumpStroke", toolKind = "mountedDrumPump"},
     {id = "tool.toolCase.open", xmlKey = "toolCaseOpen", toolKind = "toolCase"},
@@ -627,6 +629,8 @@ for id, xmlKey in pairs({
     ["world.drum.move"] = "oilDispenserBarrel",
     ["world.generator.connect"] = "generatorOutletConnect",
     ["world.heater.on"] = "roomHeaterOn", ["world.heater.off"] = "roomHeaterOff",
+    ["world.button.press"] = "instrumentButton",
+    ["world.meter.open"] = "em100DoorOpen", ["world.meter.close"] = "em100DoorClose",
     ["world.drainCart.fold"] = "drainCartFold", ["world.drainCart.unfold"] = "drainCartUnfold"
 }) do
     M.register({id = id, xmlKey = xmlKey, scope = "world"})

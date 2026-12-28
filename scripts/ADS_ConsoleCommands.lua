@@ -6,6 +6,7 @@
 -- ads_fillServiceLog replaces the service log with a generated test history.
 -- ads_blockHeater tests a fitted heater on the host without needing an outlet model.
 -- ads_generatorLoad previews DG7500 demand using existing occupied outlets.
+-- ads_reelTest lays and rewinds a client-only cable along a walking route.
 -- ads_electricity reports grid load, month-to-date energy and cost by tariff, and lifetime kWh.
 -- ads_room install creates a mission-only server heat source. The separate
 -- heater sandbox temporarily changes nearby temperatures in single player.
@@ -4317,6 +4318,18 @@ local CABLE_TEST_COLORS = {
     blue = { 0.03, 0.12, 0.6 }
 }
 
+function AdvancedDamageSystem.ConsoleCommands:reelTest(rawArgs, ...)
+    if ADS_Utils.isHeadlessServer() then return end
+    local args = parseArguments(rawArgs, ...)
+    local action = string.lower(args[1] or "start")
+    local limit = tonumber(args[2] or "25")
+    if limit == nil or not (limit >= 1 and limit <= 50) then
+        print("ADS: Use ads_reelTest start [1-50 meters].")
+        return
+    end
+    print(ADS_Cables.reelTest(action, limit))
+end
+
 --- Client-only visual test: one cable from a fixed point in front of the player
 --- to the player's right hand area. Walk around to drag it.
 function AdvancedDamageSystem.ConsoleCommands:cableTest(rawArgs, ...)
@@ -5376,6 +5389,7 @@ end
 --                        REGISTRATION
 -- ==========================================================
 
+addConsoleCommand("ads_reelTest", "Lay a visual cable on foot. Usage: ads_reelTest start [1-50 meters] | stop | resume | rewind | status | off", "reelTest", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_cableTest", "Visual cable prototype from a point in front of you to your hand. Usage: ads_cableTest [rope|coil|hose|off] [length] [red|black|yellow|blue] [diameterScale]", "cableTest", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_beltMeshInfo", "Lists the meshes nearby objects hand to tension belts. Usage: ads_beltMeshInfo [radius]", "beltMeshInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_previewPartsBoxes", "Creates S/M/L preview boxes beside the current vehicle. Usage: ads_previewPartsBoxes [componentId] [OEM|AFTERMARKET|PREMIUM|USED]", "previewPartsBoxes", AdvancedDamageSystem.ConsoleCommands)

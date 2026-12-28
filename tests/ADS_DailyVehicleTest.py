@@ -295,18 +295,26 @@ for holder in holders:
     assert node.get("visibility") == "false", key
     assert len(node) == 0, "Parked visuals must stay outside the hidden native holder"
 
-# FS25 combines tail and stop inputs on one dimmable mesh. Reversing
-# needs visible white LEDs as well as a road light for each graphics profile.
+# FS25 cycles front work lights before the service body here. High beam is
+# a separate shortcut and can be the only active bit, even on a parked Daily.
 lights = vehicle.find("lights")
-assert any(set(s.get("lightTypes").split()) == {"0", "2"} for s in lights.findall("states/state"))
+states = [set(s.get("lightTypes").split()) for s in lights.findall("states/state")]
+assert states == [{"0"}, {"0", "2"}, {"0", "1", "2"}]
+# Adding a fifth type also shifts the brake/turn bits sent to implements.
+assert all(set(n.get("lightTypes").split()) <= {"0", "1", "2", "3"} for n in lights.iter() if n.get("lightTypes"))
+for name in ("taskFront", "taskStrip"):
+    lamp = lights.find(f"defaultLights/defaultLight[@node='{name}']")
+    assert lamp.get("lightTypes") == "1" and lamp.get("toggleVisibility") == "true"
+work = mapped_node("skidWorkLights")
+assert work.get("visibility") == "false"
+assert {n.get("name") for n in work.findall("Light")} >= {f"dailyWork{side}" for side in ("Front", "Rear", "Left", "Right")}
+assert set(lights.find("dashboards/dashboard[@node='ic25Work']").get("lightTypes").split()) == {"1", "2"}
 fog = lights.find("defaultLights/defaultLight[@node='fogOptics']")
 assert fog.get("lightTypes") == "2" and float(fog.get("intensity")) > 0
 fog_material = mapped_node("fogOptics").get("materialIds")
 assert model.find(f"Materials/Material[@materialId='{fog_material}']/CustomParameter[@name='lightControl']").get("value") == "0"
-high_state = next(s for s in lights.findall("states/state") if "3" in s.get("lightTypes").split())
-assert "0" in high_state.get("lightTypes").split()
 beam_materials = set()
-for key, kind in (("lowBeamOptics", "0"), ("highBeamOptics", "3")):
+for key, kind in (("lowBeamOptics", "0 3"), ("highBeamOptics", "3")):
     optic = lights.find(f"defaultLights/defaultLight[@node='{key}']")
     assert optic.get("lightTypes") == kind and not optic.get("excludedLightTypes")
     # glowShader multiplies emission by the texture alpha. A flat white fallback
@@ -351,16 +359,30 @@ for profile, quality in (("low", "Basic"), ("high", "Full")):
         fog_key = f"fog{side}{quality}"
         assert lights.find(f"realLights/{profile}/light[@node='{fog_key}']").get("lightTypes") == "2"
         assert mapped_node(fog_key).tag == "Light"
-        for beam, kind in (("FrontLight", "0"), ("HighBeam", "3")):
+        for beam, kind in (("FrontLight", "0 3"), ("HighBeam", "3")):
             key = f"daily{beam}{side}{quality}"
             lamp = lights.find(f"realLights/{profile}/light[@node='{key}']")
             assert lamp.get("lightTypes") == kind and not lamp.get("excludedLightTypes"), key
             assert mapped_node(key).tag == "Light"
+            if profile == "high":
+                assert lamp.get("iesProfile") == "$data/shared/ies/" + beam[0].lower() + beam[1:] + ".ies"
 
-tail = lights.find("defaultLights/defaultLight[@node='rearBrakes']")
-assert tail.get("lightTypes") == "0"
-assert all("0" in state.get("lightTypes").split() for state in lights.findall("states/state"))
-assert lights.find("brakeLights/brakeLight[@node='rearBrakes']").get("toggleVisibility") != "true"
+        # Both graphics settings need close, broad fog coverage and a narrow long beam.
+        lamps = [mapped_node(name + side + quality) for name in ("fog", "dailyFrontLight", "dailyHighBeam")]
+        fog_range, low_range, high_range = [float(node.get("range")) for node in lamps]
+        fog_cone, low_cone, high_cone = [float(node.get("coneAngle")) for node in lamps]
+        assert fog_range < low_range < high_range and fog_cone > low_cone > high_cone
+        assert all(90 < float(node.get("rotation").split()[0]) < 180 for node in lamps)
+
+# Direct shortcuts must also illuminate the tail and marker lights. FS25
+# combines tail and stop inputs on the same dimmable mesh.
+for name in ("rearBrakes", "tagLights", "markers", "roofClearance"):
+    lamp = lights.find(f"defaultLights/defaultLight[@node='{name}']")
+    assert set(lamp.get("lightTypes").split()) == {"0", "1", "2", "3"} and not lamp.get("excludedLightTypes")
+# The Daily's mask listener addresses the first static brake lamp.
+brake = lights.find("brakeLights/brakeLight")
+assert brake.get("node") == "rearBrakes" and brake.get("toggleVisibility") != "true"
+assert brake.get("intensity") == lights.find("defaultLights/defaultLight[@node='rearBrakes']").get("intensity")
 reverse = {lamp.get("node") for lamp in lights.findall("reverseLights/reverseLight")}
 assert reverse == {"reverseLeft", "reverseRight"}
 for key in reverse | {"rearBrakes"}:
@@ -384,7 +406,6 @@ for side in ("Left", "Right"):
     assert lights.find(f".//turnLight{side}[@node='signal{side}']").get("uvSlotIndex") == "2"
     turn_mat = model.find(f"Materials/Material[@materialId='{turn.get('materialIds')}']")
     assert turn_mat.find("Custommap[@name='lightsIntensity']") is not None
-assert set(lights.find("defaultLights/defaultLight[@node='markers']").get("lightTypes").split()) == {"0", "1", "3"}
 for lamp in ("rearBrakes", "runningRear", "reverseLeft", "reverseRight", "tagLights", "markers"):
     mid = mapped_node(lamp).get("materialIds")
     mat = model.find(f"Materials/Material[@materialId='{mid}']")
@@ -407,9 +428,39 @@ for lamp in ("rearBrakes", "runningRear", "reverseLeft", "reverseRight", "tagLig
             assert row.getpixel((cell // 2, cell // 2)) > 220
             assert row.getpixel((cell // 8, cell // 2)) < 32
 
+# FS25 also writes zero to the inactive profile. Sharing a source between
+# profiles can leave a lit lens with no spill, depending on iteration order.
+signal_sources = set()
 for profile in ("low", "high"):
-    spot = mapped_node(lights.find(f"realLights/{profile}/reverseLight").get("node"))
-    assert spot.tag == "Light" and float(spot.get("translation").split()[2]) < -5
+    setup = lights.find(f"realLights/{profile}")
+    for tag in ("turnLightLeft", "turnLightRight", "brakeLight", "reverseLight"):
+        positions = []
+        for lamp in setup.findall(tag):
+            spot = mapped_node(lamp.get("node"))
+            assert spot.tag == "Light" and spot.get("type") == "spot"
+            assert spot not in signal_sources and lamp.get("hasShadows") == "false"
+            signal_sources.add(spot)
+            x, y, z = map(float, spot.get("translation").split())
+            pitch, yaw, _ = map(float, spot.get("rotation").split())
+            red, green, blue = map(float, spot.get("color").split())
+            reach = float(spot.get("range"))
+            assert float(spot.get("coneAngle")) >= 90
+            if tag.startswith("turnLight"):
+                assert (x > 0) == tag.endswith("Left") and x * yaw < 0
+                assert red > green > blue and reach < 5
+                positions.append("front" if z > 0 else "rear" if z < -5 else "mirror")
+            else:
+                assert z < -5 and -35 < pitch < 0
+                positions.append("left" if x > 0.8 else "right" if x < -0.8 else "center")
+                if tag == "reverseLight":
+                    assert min(red, green, blue) > 0.8 * max(red, green, blue) and reach > 7
+                    assert x * yaw > 0  # Toe in to overlap behind the hitch.
+                else:
+                    assert red > 8 * max(green, blue) and reach < 5
+        if tag.startswith("turnLight"):
+            assert sorted(positions) == (["front", "mirror", "rear"] if profile == "high" else ["front", "rear"])
+        else:
+            assert sorted(positions) == ["left", "right"]
 
 skid = ET.parse(root / "objects/fieldServiceSkid/fieldServiceSkid.xml")
 assert int(vehicle.findtext("storeData/price")) > int(skid.findtext("storeData/price"))
@@ -707,7 +758,7 @@ for option in options[1:]:
 
 for group, prefix, sides in [("guardSpots", "guardSpot", ("Left", "Right")), ("guardLinear", "guardBar", ("",))]:
     for side in sides:
-        for suffix, kind in [("Halo", "0"), ("Beam", "3")]:
+        for suffix, kind in [("Halo", "0 2 3"), ("Beam", "3")]:
             key = prefix + suffix + side
             assert mapped_node(key) in groups[group]
             assert lights.find(f"defaultLights/defaultLight[@node='{key}']").get("lightTypes") == kind
@@ -764,7 +815,7 @@ for shape in scene.iter("Shape"):
         assert roof_beam_materials.isdisjoint(shape.get("materialIds", "").split(","))
 
 marker = lights.find("defaultLights/defaultLight[@node='roofClearance']")
-assert marker.get("uvSlotIndex") == "2" and set(marker.get("lightTypes").split()) == {"0", "1", "3"}
+assert marker.get("uvSlotIndex") == "2"
 warning_nodes = {"roofClearance"}
 
 # The visor and brackets toggle together, independently of all roof light kits.
@@ -797,13 +848,45 @@ trim = model.find("Materials/Material[@name='dailyEntryTrim']")
 assert trim.get("materialId") in entry.get("materialIds").split(",")
 assert trim.find("Texture").get("fileId") != trim.find("Normalmap").get("fileId")
 
-# FS loads the selected front pair plus the common rear pair. Only one
-# housing and its two emitters should remain visible after each shop change.
+# FS registers the selected roof pair and both shared pairs. Guard strobes
+# inherit visibility and placement from the installed guard and light kit.
 options = lights.findall("beaconLightConfigurations/beaconLightConfiguration")
 assert [(o.get("saveId"), o.get("price")) for o in options] == [
     ("classic", "0"), ("standard", "500"), ("professional", "1250")]
 assert [o.get("saveId") for o in options if o.get("isDefault") == "true"] == ["standard"]
-assert len(lights.findall("beaconLights/beaconLight")) == 2
+shared_beacons = lights.findall("beaconLights/beaconLight")
+assert len(shared_beacons) == 4
+
+
+def check_beacon_pair(entries, source, optic, pulses):
+    # BeaconLight.update drives the real light from the first static light.
+    # Both sides must repeat on the same clock, with a dark gap between bursts.
+    for side in ("Left", "Right"):
+        beacon, = [e for e in entries if e.get("realLight") == source + side]
+        lamp, = beacon.findall("staticLight")
+        assert lamp.get("node") == optic + side and float(lamp.get("intensity")) > 0
+        node, lens = mapped_node(source + side), mapped_node(optic + side)
+        assert node.tag == "Light" and node.get("visibility") == "false"
+        mid = lens.get("materialIds")
+        assert model.find(f"Materials/Material[@materialId='{mid}']").get("customShaderVariation") == "staticLight"
+        assert lamp.get("multiBlink") == "true"
+        count, pause, frequency, phase = map(float, lamp.get("multiBlinkParameters").split())
+        assert count == pulses and pause > count
+        assert math.isclose(frequency / (count + pause), 7)
+        offset = 0 if side == "Left" else math.pi * (count + pause)
+        assert math.isclose(phase, offset, abs_tol=1e-6)
+        if source == "dailyFlashGuard":
+            assert node in groups["guardStrobes"] and lens in groups["guardStrobes"]
+            lamp_x, lamp_y, lamp_z = map(float, node.get("translation").split())
+            x, y, z = map(float, lens.get("translation").split())
+            assert (lamp_x, lamp_y) == (x, y) and z < lamp_z < z + 0.1
+        else:
+            warning_nodes.add(optic + side)
+
+
+check_beacon_pair(shared_beacons, "dailyFlashRear", "roofBeaconRear", 2)
+check_beacon_pair(shared_beacons, "dailyFlashGuard", "guardFlashLens", 2)
+flashes = {"Classic": 1, "Standard": 2, "Professional": 3}
 states = {}
 for opt in options:
     style = opt.get("saveId").capitalize()
@@ -819,20 +902,7 @@ for opt in options:
         if style == "Standard":
             assert active == (shape.get("visibility") != "false")
     assert len(opt.findall("beaconLight")) == 2
-    for side in ("Left", "Right"):
-        rear = lights.find(f"beaconLights/beaconLight[@realLight='dailyFlashRear{side}']/staticLight")
-        beacon = opt.find(f"beaconLight[@realLight='dailyFlashBar{side}']")
-        lamp, front = beacon.findall("staticLight")
-        assert lamp.get("node") == prefix + side
-        assert rear.get("node") == "roofBeaconRear" + side
-        warning_nodes.update((lamp.get("node"), rear.get("node")))
-        assert front.get("node") == "guardFlashLens" + side
-        assert mapped_node(front.get("node")) in groups["guardStrobes"]
-        for element in (lamp, front, rear):
-            assert element.get("multiBlink") == "true"
-            assert element.get("multiBlinkParameters") == rear.get("multiBlinkParameters")
-            mid = mapped_node(element.get("node")).get("materialIds")
-            assert model.find(f"Materials/Material[@materialId='{mid}']").get("customShaderVariation") == "staticLight"
+    check_beacon_pair(opt.findall("beaconLight"), "dailyFlashBar", prefix, flashes[style])
 
 # Only the Standard bar has emitters that overlap the curved ends of its cover.
 bar = mapped_node("roofBeaconBarLeft").get("materialIds")

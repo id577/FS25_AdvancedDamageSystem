@@ -39,13 +39,34 @@
         <text name="ads_hud_fuel_hectare_short" text="НА ГА"/>
         <text name="ads_hud_fuel_unit_hour" text="л/ч"/>
         <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
-        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
-        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="км/100 л"/>
-        <text name="ads_hudFuelUnit_label" text="Единицы расхода топлива"/>
-        <text name="ads_hudFuelUnit_tooltip" text="В чём показывать мгновенный и средний расход."/>
         <text name="ads_hud_fuel_unit_hectare" text="л/га"/>
-        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
+        <text name="ads_units_label" text="Система измерений"/>
+        <text name="ads_units_metric" text="Метрическая"/>
+        <text name="ads_units_us" text="Американская"/>
+        <text name="ads_units_imperial" text="Британская"/>
+        <text name="ads_units_tooltip" text="Единицы объёма, давления, массы, расстояния и расхода топлива в ADS. Скорость и температура зависят от настроек игры."/>
+        <text name="ads_hudFuelUnit_label" text="Расход топлива"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Показывать мгновенный и средний расход за час или пробег на заданный объём топлива."/>
+        <text name="ads_unit_kg_ha" text="кг/га"/>
+        <text name="ads_unit_km_100kg" text="км/100 кг"/>
+        <text name="ads_unit_lb_ac" text="lb/ac"/>
+        <text name="ads_unit_mi_lb" text="mi/lb"/>
+        <text name="ads_unit_gal" text="gal"/>
+        <text name="ads_unit_gal_hour" text="gal/h"/>
+        <text name="ads_unit_gpm" text="GPM"/>
+        <text name="ads_unit_gal_acre" text="gal/ac"/>
+        <text name="ads_unit_psi" text="psi"/>
+        <text name="ads_unit_lb" text="lb"/>
+        <text name="ads_unit_lb_hour" text="lb/h"/>
+        <text name="ads_unit_oz" text="oz"/>
+        <text name="ads_unit_fl_oz" text="fl oz"/>
+        <text name="ads_unit_ft" text="ft"/>
+        <text name="ads_unit_in" text="in"/>
+        <text name="ads_hud_fuel_acre_short" text="/AC"/>
+        <text name="ads_unit_m" text="м"/>
+        <text name="ads_unit_cm" text="см"/>
+        <text name="ads_unit_kg_hour" text="кг/ч"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_component_track_tensioner" text="Натяжители гусениц"/>
         <text name="ads_component_assembly_track_running_gear" text="Гусеничная ходовая"/>
@@ -254,6 +275,14 @@
         <text name="ads_parts_error_serverOnly" text="Запчасти продаёт только сервер."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
+        <text name="input_ADS_GUN_LOCK" text="Зафиксировать подачу"/>
+        <text name="ads_gun_hud_idle" text="Alt +"/>
+        <text name="ads_gun_rate_per_second" text="%s %s/с"/>
+        <text name="ads_gun_hud_wheel" text="Подача"/>
+        <text name="ads_gun_flow" text="Расход"/>
+        <text name="ads_gun_hud_controls" text="Фиксация"/>
+        <text name="ads_gun_hud_locked" text="ФИКСАЦИЯ"/>
+        <text name="ads_gun_hud_stop" text="Остановить"/>
         <text name="input_ADS_FIELD_INSPECTION" text="Осмотр техники"/>
         <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Показать/скрыть точки взаимодействия"/>
         <text name="ads_service_points_show" text="Показать точки взаимодействия"/>
@@ -439,9 +468,11 @@
         <text name="ads_ingame_menu_inv_loc_mounted" text="На прицепе / технике"/>
         <text name="ads_ingame_menu_inv_loc_mounted_name" text="На: %s"/>
         <text name="ads_ingame_menu_inv_loc_connected" text="Подключено / используется"/>
+        <text name="ads_ingame_menu_inv_loc_installed" text="Установлено"/>
+        <text name="ads_ingame_menu_inv_boxed" text="В упаковке"/>
         <text name="ads_ingame_menu_inv_loc_storage" text="На складе: %s"/>
         <text name="ads_ingame_menu_inv_loc_ground" text="На земле"/>
-        <text name="ads_ingame_menu_inv_loc_ground_dist" text="На земле · %d м"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="На земле · %s"/>
         <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d слотов"/>
         <text name="ads_ingame_menu_inv_detail_empty" text="Пусто"/>
         <text name="ads_ingame_menu_inv_pcs" text="шт."/>
@@ -454,7 +485,6 @@
         <text name="ads_inv_header_purpose" text="Назначение"/>
         <text name="ads_inv_header_contents" text="Содержимое"/>
         <text name="ads_inv_header_distance" text="Расстояние"/>
-        <text name="ads_inv_distance" text="%d м"/>
         <text name="ads_inv_to_shop" text="В магазин"/>
         <text name="ads_inv_note_sale" text="при продаже"/>
         <text name="ads_inv_note_disposal" text="утилизация"/>
@@ -478,6 +508,8 @@
         <text name="ads_inv_purpose_lubrication" text="Смазка"/>
         <text name="ads_inv_purpose_cleaning" text="Очистка"/>
         <text name="ads_inv_purpose_electrics" text="Электрика"/>
+        <text name="ads_inv_purpose_heating" text="Обогрев"/>
+        <text name="ads_inv_purpose_temperature" text="Температура"/>
         <text name="ads_inv_purpose_fluids" text="Жидкости"/>
         <text name="ads_inv_purpose_lifting" text="Подъём"/>
         <text name="ads_inv_fact_places" text="Мест хранения"/>
@@ -614,6 +646,7 @@
         <text name="ads_inv_electricity_no_charge" text="Оплата отключена"/>
         <text name="finance_adsElectricityCosts" text="Расходы на электричество"/>
         <text name="ads_electricityExpense" text="Расходы на электричество"/>
+        <text name="ads_electricityBill" text="- %s (Электричество · %s кВт·ч)"/>
         <text name="ads_electricityDualRate_label" text="Дневной и ночной тарифы"/>
         <text name="ads_electricityDualRate_tooltip" text="Применяет разные цены днём и ночью. При едином тарифе дневная цена действует круглосуточно."/>
         <text name="ads_electricityDayPrice_label" text="Дневной тариф (за кВт·ч)"/>
@@ -1657,7 +1690,7 @@
         <text name="ads_own_storage_grease" text="Пластичная смазка"/>
         <text name="ads_own_storage_pieces" text="%d шт."/>
         <text name="ads_own_storage_reserved" text="в резерве: %d"/>
-        <text name="ads_own_storage_empty" text="В радиусе %d м от мастерской ничего нет"/>
+        <text name="ads_own_storage_empty" text="В радиусе %s от мастерской ничего нет"/>
         <text name="ads_own_storage_no_site" text="Техника не в зоне мастерской"/>
         <text name="ads_unit_kilogram_short" text="кг"/>
         <text name="ads_unit_horsepower" text="л.с."/>
@@ -2235,6 +2268,7 @@
         <text name="ads_welcome_frequency_custom" text="Свой вариант"/>
         <text name="ads_welcome_real_hours" text="Моточасы идут в реальном времени, независимо от скорости игры."/>
         <text name="ads_welcome_initialize" text="При старте ADS учтёт моточасы вашей техники. Если изменить настройки позже, накопленный износ сохранится."/>
+        <text name="ads_welcome_initialize_admin" text="Настройки общие. Техника сохранит своё состояние после ТО или более чем %d реальных минут работы с ADS."/>
         <text name="ads_welcome_lifespan_detail" text="Для типичной детали при бережной работе"/>
         <text name="ads_welcome_consumables" text="Износ расходников"/>
         <text name="ads_welcome_service_detail" text="Базовый интервал ТО — %s"/>
@@ -2335,8 +2369,8 @@
         <text name="ads_tutorial_chassis_vibration_message" text="Воу, сбавьте темп! Быстрая езда по пересечённой местности быстро приведёт подвеску вашего %s в негодность. ADS отслеживает средний ход подвески и скорость: необдуманная «аркадная» езда оборачивается повышенным износом.&#10;&#10;Кроме того, такие вибрации вредят и другим системам — в первую очередь гидравлике и электрике. Двигайтесь плавно и не спешите."/>
         <text name="ads_tutorial_steering_title" text="Руление на месте"/>
         <text name="ads_tutorial_steering_message" text="Не стоит крутить руль на месте. В этот момент сильно нагружаются рулевой механизм, гидроусилитель и элементы передней оси, а вместе с этим повышается и износ ходовой части.&#10;&#10;Достаточно начать движение хотя бы на небольшой скорости — и колёсам поворачиваться станет заметно легче."/>
-        <text name="ads_tutorial_cranking_title" text="Частый запуск"/>
-        <text name="ads_tutorial_cranking_message" text="Похоже, вы слишком часто запускаете двигатель. Во время запуска через стартер проходит очень высокий ток, а это ускоряет его износ.&#10;&#10;Старайтесь не крутить стартер слишком часто и не глушить мотор так, будто на технике стоит система старт-стоп."/>
+        <text name="ads_tutorial_cranking_title" text="Износ стартера"/>
+        <text name="ads_tutorial_cranking_message" text="Долгая прокрутка или несколько попыток подряд сильно изнашивают стартер.&#10;&#10;Перед новой попыткой дайте стартеру остыть. В холодную погоду используйте предпусковой подогрев, если он есть."/>
         <text name="ads_tutorial_alternator_load_title" text="Генератор под большой нагрузкой"/>
         <text name="ads_tutorial_alternator_load_message" text="Глубоко разряженный аккумулятор, похоже, заставляет генератор работать на пределе, особенно на низких оборотах. Это ускоряет его износ.&#10;&#10;Чуть поднимите обороты двигателя, чтобы снизить нагрузку. Ещё лучше — зарядите аккумулятор пускозарядным устройством."/>
         <text name="ads_tutorial_hard_start_title" text="Запуск затруднен"/>
@@ -2406,9 +2440,10 @@
         <text name="ads_oiler_refilling" text="Заправка маслёнки"/>
         <text name="ads_oiler_full" text="Маслёнка полная"/>
         <text name="ads_oiler_empty" text="Маслёнка пуста. Наведитесь на бутылку масла для цепей, чтобы заправить её."/>
-        <text name="ads_oiler_reloaded" text="В маслёнке %d мл"/>
+        <text name="ads_oiler_reloaded" text="В маслёнке %s %s"/>
         <text name="ads_oiler_ready" text="Подносим маслёнку к цепи"/>
-        <text name="ads_chain_oil_hand_service" text="Возьмите рычажную маслёнку, наведитесь на отдельную бутылку масла для цепей и заправьте маслёнку. Затем наведитесь на точку обслуживания и удерживайте кнопку смазки."/>
+        <text name="ads_oiler_stop_drive" text="Остановите привод цепи"/>
+        <text name="ads_chain_oil_hand_service" text="Остановите привод цепи. Глушить двигатель не нужно. Возьмите рычажную маслёнку или отдельную бутылку масла для цепей, наведитесь на второй предмет и выберите «Заправить маслёнку». Чтобы смазать цепь, возьмите маслёнку, наведитесь на точку смазки цепи и удерживайте кнопку «Смазать цепь»."/>
         <text name="ads_chain_oil_service" text="Пополняет запас масла на цепи. Своевременная смазка замедляет износ цепи и приводимых ею деталей."/>
         <text name="ads_chain_oil_level" text="Остаток масла на цепи по последнему подтверждённому осмотру или обслуживанию."/>
         <text name="ads_chain_oil_state_lubricated" text="Масла на цепи достаточно."/>
@@ -2575,19 +2610,22 @@
         <text name="ads_sd_paint_lower" text="Нижняя часть кузова"/>
         <text name="ads_sd_paint_upper" text="Верх кузова и шторки"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Кузов-мастерская для пикапа"/>
+        <text name="ads_wb600_roofRack" text="Багажник на крыше"/>
+        <text name="ads_wb600_roofRackColor" text="Цвет багажника на крыше"/>
         <text name="ads_sd_workshop_function" text="Съёмный кузов-мастерская для пикапов с креплением RMCBed или AR Frame. Позволяет ремонтировать и обслуживать технику в поле."/>
         <text name="ads_sd_tools_store" text="Положить в TOOLS (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Опустить крюк"/>
         <text name="ads_sd_hook_raise" text="Поднять крюк"/>
         <text name="ads_sd_stow" text="Сначала уберите лоток, закройте шторку TOOLS и сложите кран."/>
+        <text name="ads_sd_stow_no_crane" text="Сначала уберите лоток и закройте шторку TOOLS."/>
         <text name="ads_daily_function" text="Полноприводная мобильная мастерская для выездного ремонта, обслуживания и заправки техники."/>
         <text name="input_ADS_STATION_REFILL" text="Пополнить запасы"/>
         <text name="ads_station_refill_title" text="Пополнить запасы"/>
         <text name="ads_station_refill_fluid" text="Жидкость"/>
         <text name="ads_station_refill_grade" text="Марка"/>
-        <text name="ads_station_refill_rate" text="Цена/л"/>
+        <text name="ads_station_refill_rate" text="Цена/%s"/>
         <text name="ads_station_refill_level" text="В баке"/>
-        <text name="ads_station_refill_add" text="Долить, л"/>
+        <text name="ads_station_refill_add" text="Долить, %s"/>
         <text name="ads_station_refill_cost" text="Стоимость"/>
         <text name="ads_station_refill_all" text="Заполнить всё"/>
         <text name="ads_station_refill_total" text="Итого"/>
@@ -2642,7 +2680,7 @@
         <text name="ads_impact_wrench_name" text="Аккумуляторный гайковёрт"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Аккумуляторный гайковёрт"/>
         <text name="ads_charger_cables_range_warning" text="Кабели не дотягиваются! (%d м)"/>
-        <text name="ads_charger_cables_too_far" text="Слишком далеко от зарядного устройства (максимум %g м)"/>
+        <text name="ads_charger_cables_too_far" text="Слишком далеко от зарядного устройства (максимум %s %s)"/>
         <text name="ads_skid_gun_motor_oil" text="Пистолет моторного масла"/>
         <text name="ads_skid_gun_utto" text="Пистолет UTTO"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Пистолет гидравлического масла"/>
@@ -2654,6 +2692,7 @@
         <text name="ads_skid_lights_off" text="Выключить рабочее освещение"/>
         <text name="ads_skid_crane_deploy" text="Разложить кран"/>
         <text name="ads_skid_crane_fold" text="Сложить кран"/>
+        <text name="ads_skid_lift_blocked" text="Перед подъёмом сложите кран SU-400, отстегните ремни и уберите вилы."/>
         <text name="ads_daily_supports_blocked" text="Опоры крана не встают на грунт. Переставьте машину на ровную площадку."/>
         <text name="ads_skid_gun_refueling" text="Заправка…"/>
         <text name="ads_oil_gun_name" text="Раздаточный пистолет"/>
@@ -2681,7 +2720,7 @@
         <text name="ads_drain_pan_pour" text="Слить в бочку"/>
         <text name="ads_waste_pump_progress_oil" text="Перекачка отработанного масла…"/>
         <text name="ads_waste_pump_progress_coolant" text="Перекачка отработанного антифриза или смеси…"/>
-        <text name="ads_waste_pump_target" text="Бочка %d · %.1f / %.0f л"/>
+        <text name="ads_waste_pump_target" text="Бочка %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="Сливная ванна пуста"/>
         <text name="ads_waste_pump_full" text="Эта бочка полная"/>
         <text name="ads_waste_drum_fresh_fluid" text="В этой бочке свежая жидкость"/>
@@ -2692,11 +2731,11 @@
         <text name="ads_skid_waste_suction_coolant" text="Засосать отработанный антифриз или смесь"/>
         <text name="ads_skid_waste_source_empty" text="Исходная ёмкость пуста"/>
         <text name="ads_skid_waste_tank_full" text="Бак отработки полон"/>
-        <text name="ads_skid_waste_target" text="Бак отработки · %.1f / %.0f л"/>
+        <text name="ads_skid_waste_target" text="Бак отработки · %s / %s %s"/>
         <text name="ads_filltype_used_oil" text="Отработанное масло"/>
         <text name="ads_filltype_used_coolant" text="Отработанные жидкости"/>
         <text name="ads_used_fluids_no_spot_title" text="Нет места для бочки"/>
-        <text name="ads_used_fluids_no_spot_confirm" text="Рядом с техникой (5 м) нет свободного места для бочки с отработкой. Всё равно слить? Жидкость будет утеряна!"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="Рядом с техникой (%s) нет свободного места для бочки с отработкой. Всё равно слить? Жидкость будет утеряна!"/>
         <text name="ads_used_fluids_pickup_action" text="Вызвать дилера для вывоза"/>
         <text name="ads_used_fluids_deliver_action" text="Продать запчасти и сдать отработку"/>
         <text name="ads_used_fluids_pickup_title" text="Вывоз дилером"/>
@@ -2800,12 +2839,12 @@
         <text name="ads_lubrication_point_work_unit" text="Рабочий агрегат"/>
         <text name="ads_grease_gun_point_full" text="%s: смазки достаточно"/>
         <text name="ads_grease_gun_empty" text="Шприц пуст: зарядите картридж"/>
-        <text name="ads_grease_gun_hud_level" text="Смазка в шприце: %d / %d г (%s)"/>
-        <text name="ads_grease_gun_reloaded" text="Картридж заряжен: %s, %d г"/>
+        <text name="ads_grease_gun_hud_level" text="Смазка в шприце: %s / %s %s (%s)"/>
+        <text name="ads_grease_gun_reloaded" text="Картридж заряжен: %s, %s %s"/>
         <text name="ads_grease_gun_reload_in_progress" text="Замена картриджа: %s"/>
         <text name="ads_grease_gun_reload_cancelled" text="Замена картриджа прервана"/>
         <text name="ads_hint_grease_reload" text="Зарядить картридж: %s"/>
-        <text name="ads_hint_grease_reload_discard" text="(остаток %d г в шприце пропадёт)"/>
+        <text name="ads_hint_grease_reload_discard" text="(остаток %s %s в шприце пропадёт)"/>
         <text name="ads_grease_box_cartridges" text="Картриджи"/>
         <text name="ads_hint_grease_reload_box" text="(в коробке: %d)"/>
         <text name="ads_grease_gun_full" text="Шприц уже заряжен полностью"/>
@@ -2849,6 +2888,19 @@
         <text name="ads_roomHeater_m15_name" text="ADS M15 Переносной электрический тепловентилятор"/>
         <text name="ads_roomHeater_m60_name" text="ADS M60 Промышленный электрический тепловентилятор"/>
         <text name="ads_roomHeater_m60_function" text="Передвижной электрический тепловентилятор для обогрева закрытых помещений."/>
+        <text name="ads_roomHeater_controls" text="Управление обогревателем"/>
+        <text name="ads_roomHeater_pack" text="Демонтировать и упаковать"/>
+        <text name="ads_roomHeater_packBlocked" text="Не удалось снять обогреватель. Проверьте права на демонтаж и освободите место для коробки."/>
+        <text name="ads_roomHeater_steps" text="ЛКМ +   ПКМ −"/>
+        <text name="ads_roomHeater_timer" text="Таймер"/>
+        <text name="ads_roomHeater_enableTimer" text="Включить таймер"/>
+        <text name="ads_roomHeater_disableTimer" text="Выключить таймер"/>
+        <text name="ads_roomHeater_startHour" text="Час включения"/>
+        <text name="ads_roomHeater_stopHour" text="Час выключения"/>
+        <text name="ads_roomHeater_from" text="С"/>
+        <text name="ads_roomHeater_until" text="До"/>
+        <text name="ads_roomHeater_allDay" text="Круглосуточно"/>
+        <text name="ads_roomHeater_waitTimer" text="Ожидание по таймеру"/>
         <text name="ads_roomHeater_turnOn" text="Включить обогреватель"/>
         <text name="ads_roomHeater_turnOff" text="Выключить обогреватель"/>
         <text name="ads_roomHeater_changeMode" text="Сменить режим"/>
@@ -2907,21 +2959,21 @@
         <text name="ads_jumper_cables_player_too_far" text="Подойдите ближе к технике"/>
         <text name="ads_jumper_cables_both_already_connected" text="Пусковые провода уже подключены к %s и %s"/>
         <text name="ads_jumper_cables_disconnected" text="Пусковые провода отключены от %s"/>
-        <text name="ads_jumper_cables_auto_disconnected" text="Пусковые провода отключены, так как одна из машин начала движение"/>
+        <text name="ads_jumper_cables_auto_disconnected" text="Провода отсоединились. Не хватило длины кабеля."/>
         <text name="ads_jumper_cables_is_too_far" text="%s находится слишком далеко от %s"/>
         <text name="ads_canister_take_in_hand" text="Взять канистру в руку"/>
         <text name="ads_canister_put_down" text="Поставить канистру"/>
-        <text name="ads_canister_hud_level" text="%s: %.1f / %.0f л"/>
-        <text name="ads_activity_amount_grams" text="%d / %d г"/>
-        <text name="ads_activity_amount_liters" text="%.1f / %.1f л"/>
+        <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
+        <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Шприц: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Шприц пуст"/>
-        <text name="ads_activity_source_canister" text="Канистра %.0f л"/>
-        <text name="ads_activity_source_dispenser" text="Бочка %.0f л"/>
-        <text name="ads_activity_source_drain_cart" text="Сливная ванна %.0f л"/>
-        <text name="ads_activity_source_drain_pan" text="Сливная ванночка %.0f л"/>
-        <text name="ads_activity_source_grams" text="%d г"/>
-        <text name="ads_activity_source_liters" text="%.1f л"/>
+        <text name="ads_activity_source_canister" text="Канистра %s %s"/>
+        <text name="ads_activity_source_dispenser" text="Бочка %s %s"/>
+        <text name="ads_activity_source_drain_cart" text="Сливная ванна %s %s"/>
+        <text name="ads_activity_source_drain_pan" text="Сливная ванночка %s %s"/>
+        <text name="ads_activity_source_grams" text="%s %s"/>
+        <text name="ads_activity_source_liters" text="%s %s"/>
         <text name="ads_canister_unavailable" text="Сейчас эту канистру взять нельзя"/>
         <text name="ads_canister_hands_full" text="Слишком много в руках, чтобы взять канистру"/>
         <text name="ads_canister_pour_empty" text="Канистра пуста"/>
@@ -2995,7 +3047,7 @@
         <text name="ads_self_repair_stop_zone" text="вы отошли от техники"/>
         <text name="ads_self_repair_stop_wrench" text="гайковёрт убран"/>
         <text name="ads_self_repair_stop_vehicle" text="вы сели в технику"/>
-        <text name="ads_self_repair_stop_part" text="запчасть дальше %d м от техники"/>
+        <text name="ads_self_repair_stop_part" text="запчасть дальше %s от техники"/>
         <text name="ads_self_repair_stop_busy" text="над ней уже работает другой игрок"/>
         <text name="ads_self_repair_stop_lost" text="запчасть утеряна — купите такую же в меню PARTS"/>
         <text name="ads_self_repair_stop_outside" text="техника выехала из мастерской"/>
@@ -3562,7 +3614,7 @@
         <text name="ads_tractor_jack_lower" text="Опустить и освободить домкрат" />
         <text name="ads_tractor_jack_pump" text="Качнуть домкрат" />
         <text name="ads_tractor_jack_anchor" text="Зафиксировать домкрат" />
-        <text name="ads_tractor_jack_fit_adapter" text="Установить проставку (+20 см)" />
+        <text name="ads_tractor_jack_fit_adapter" text="Установить проставку (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Снять проставку" />
         <text name="ads_vehicle_toolbox" text="Ящик с инструментами"/>
         <text name="ads_vehicle_toolbox_title" text="Ящик с инструментами: %d / %d"/>
@@ -3892,13 +3944,13 @@
         <text name="ads_tutorial_cold_start_title" text="Холодный запуск"/>
         <text name="ads_tutorial_cold_start_message" text="Двигатель остыл. Чем он холоднее, тем дольше крутит стартер: он быстрее изнашивается и сажает аккумулятор. Холодное топливо в мороз изнашивает топливный насос и форсунки.&#10;&#10;Штатный предпусковой подогрев, если он есть, облегчает запуск. Удерживайте R и дождитесь надписи «ГОТОВО».&#10;&#10;Полностью устранить проблемы с холодным запуском помогут:&#10;• электроподогреватель двигателя: установите его в мастерской и подключайте к розетке на стоянке;&#10;• гараж с обогревателем."/>
         <text name="ads_tutorial_equipment_power_title" text="Оборудованию нужно питание"/>
-        <text name="ads_tutorial_equipment_power_message" text="Компрессору, насосам раздатчика и сливной ванны, а также переносным обогревателям нужна розетка. Возьмите вилку на корпусе и подключите её, длина провода 8 м.&#10;&#10;Зарядное устройство MC-60 работает и от своего аккумулятора, но он разряжается. Подзаряжайте его от розетки.&#10;&#10;Настенные розетки и стойки продаются в магазине. В поле используйте дизельный генератор: у него две розетки и 7 кВт мощности. При перегрузке он отключится, поэтому мощные обогреватели подключайте к обычной розетке."/>
+        <text name="ads_tutorial_equipment_power_message" text="Компрессору, насосам раздатчика и сливной ванны, а также переносным обогревателям нужна розетка. Возьмите вилку на корпусе и подключите её, длина провода %s.&#10;&#10;Зарядное устройство MC-60 работает и от своего аккумулятора, но он разряжается. Подзаряжайте его от розетки.&#10;&#10;Настенные розетки и стойки продаются в магазине. В поле используйте дизельный генератор: у него две розетки и 7 кВт мощности. При перегрузке он отключится, поэтому мощные обогреватели подключайте к обычной розетке."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Бочки и канистры"/>
-        <text name="ads_tutorial_drums_and_canisters_message" text="Покупать жидкости в бочках удобно для большого парка. Установите на бочку ручной насос LP-200 и наполняйте из неё канистры. В начатую канистру можно долить только ту же жидкость того же качества.&#10;&#10;Полную бочку перевозите на тележке DT-200. Почти пустую, до 60 кг, можно взять в руки.&#10;&#10;Не выбрасывайте пустую тару: в канистры и бочки можно залить любую свежую сервисную жидкость или слить отработку."/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Покупать жидкости в бочках удобно для большого парка. Установите на бочку ручной насос LP-200 и наполняйте из неё канистры. В начатую канистру можно долить только ту же жидкость того же качества.&#10;&#10;Полную бочку перевозите на тележке DT-200. Почти пустую, до %s, можно взять в руки.&#10;&#10;Не выбрасывайте пустую тару: в канистры и бочки можно залить любую свежую сервисную жидкость или слить отработку."/>
         <text name="ads_tutorial_tool_storage_title" text="Где хранить инструменты"/>
         <text name="ads_tutorial_tool_storage_message" text="А вы знали, что в каждой самоходной машине есть ящик на 4–8 мест? Поднесите предмет к метке ящика. Чтобы достать его, откройте радиальное меню с пустыми руками. В поле удобно взять чемодан FS-620. В тележке SC-341 по 8 мест для инструментов и материалов, включая большие коробки с запчастями. Перед перемещением закройте ящик. Пустую тележку можно нести, гружёную — только толкать."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Мобильная мастерская"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="Нужна мастерская прямо в поле? Остановите IVECO Daily, SU-400 или WB-600 в пределах 20 м от техники. Для тяжёлых узлов разложите кран. На борту есть жидкости, сжатый воздух, пусковые провода, розетка и отсеки для хранения. Масла и антифриз пополняйте из бочек или через меню станции у дилера либо в своей мастерской. Заправляйтесь дизтопливом на АЗС, отработку сдавайте дилеру."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Нужна мастерская прямо в поле? Остановите IVECO Daily, SU-400 или WB-600 в пределах %s от техники. Для тяжёлых узлов нужна мастерская с краном. Перед работой разложите его. На борту есть жидкости, сжатый воздух, пусковые провода, розетка и отсеки для хранения. Масла и антифриз пополняйте из бочек или через меню станции у дилера либо в своей мастерской. Заправляйтесь дизтопливом на АЗС, отработку сдавайте дилеру. Для перелива поднесите пистолет другой мастерской к соответствующей горловине."/>
         <text name="ads_tutorial_seeder_components_title" text="Узлы сеялки"/>
         <text name="ads_tutorial_seeder_components_message" text="У сеялки изнашиваются сошники, посевные секции, высевающий аппарат, его привод, вентилятор и подача семян. Набор узлов зависит от модели.&#10;&#10;Износ и поломки увеличивают расход семян и оставляют незасеянные полосы, а серьёзный отказ останавливает посев. При полном отказе сошников или посевных секций останавливается и наёмный работник. Соблюдайте рабочую скорость, избегайте камней и вовремя смазывайте точки обслуживания, а цепь привода, если она есть, смазывайте рычажной маслёнкой."/>
         <text name="ads_tutorial_header_components_title" text="Узлы жатки"/>

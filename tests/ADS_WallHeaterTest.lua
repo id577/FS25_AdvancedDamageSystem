@@ -228,7 +228,8 @@ end
 function streamReadUIntN(stream, bits) return read(stream, bits) end
 bit32 = {btest = function(mask, flag) return math.floor(mask / flag) % 2 == 1 end}
 
-function ADS_RoomProbe.gameTimeMs() return 3600000 end
+local hourMs, clockMs = 3600000, 3600000
+function ADS_RoomProbe.gameTimeMs() return clockMs end
 local toClient = {getIsServer = function() return false end}
 local toServer = {getIsServer = function() return true end}
 local source = firstState.source
@@ -255,7 +256,7 @@ M.onWriteStream(first, stream, toClient)
 local fullSize = #stream
 M.onReadStream(replica, stream, toServer)
 assert(stream.cursor == fullSize and replicaState.enabled and replicaState.working)
-assert(fullSize == 5 and not stream[5].value and not replicaState.snapshot, "no room data on join")
+assert(fullSize == 8 and not stream[fullSize].value and not replicaState.snapshot, "no room data on join")
 assert(not replicaState.source and not next(replica.dirtyFlags), "replica owns neither a heat source nor dirty flags")
 
 -- A dedicated server and two client connections. Exercise the event in
@@ -502,11 +503,67 @@ end
 assert(removals == installs and not next(sources) and not next(M.instances),
     "deletion unregisters each live source")
 local fan = newHeater(15)
-M.loadFromXMLFile(fan, xml({[key.."#enabled"]=true, [key.."#mode"]=1}), key, false)
+clockMs = 6 * hourMs
+M.loadFromXMLFile(fan, xml({[key.."#enabled"]=true, [key.."#mode"]=1, [key.."#timerEnabled"]=true}), key, false)
 M.onFinalizePlacement(fan)
 M.update(0)
-assert(fan.adsWallHeater.working and not fan.adsWallHeater.source, "restored ventilation needs no room scan")
+assert(fan.adsWallHeater.working and not fan.adsWallHeater.source, "restored timed ventilation needs no room scan")
 M.onDelete(fan)
+
+-- The schedule arms independently of the switch and preserves both dials
+-- across saving and joining. Blower demand uses the portion of a time jump
+-- that actually falls inside its operating window.
+do
+    clockMs = 4 * hourMs
+    local timer, state = newHeater(15)
+    local remote, remoteState = newHeater(15, false)
+    M.loadFromXMLFile(timer, xml({[key .. "#startHour"] = -1, [key .. "#stopHour"] = 24}), key, false)
+    assert(not state.timerEnabled and state.startHour == 5 and state.stopHour == 8)
+    assert(not M.setTimerEnabled(timer, true), "previews cannot change the timer")
+    M.onFinalizePlacement(timer)
+    assert(M.setMode(timer, 1) and M.setTimerEnabled(timer, true) and not state.enabled)
+    assert(not M.setStartHour(timer, 5) and not M.setStartHour(timer, 1.5) and not M.setStopHour(timer, 24))
+    assert(M.setEnabled(timer, true) and not state.working and not M.isInSchedule(state))
+    assert(M.getLoadKW(timer) == 0)
+    clockMs = 5 * hourMs
+    M.update(0)
+    assert(state.working and M.isInSchedule(state) and M.getLoadKW(timer) == 0.12)
+    timer.dirtyFlags = {}
+    clockMs = 8 * hourMs
+    M.update(0)
+    assert(state.enabled and not state.working and not M.isInSchedule(state) and timer.dirtyFlags[state.flag])
+    local load, average = M.getLoadKW(timer, 4)
+    assert(load == 0)
+    assertClose(average, 0.09)
+    local initial = {}
+    M.onWriteStream(timer, initial, toClient)
+    M.onReadStream(remote, initial, toServer)
+    assert(remoteState.enabled and remoteState.timerEnabled and remoteState.startHour == 5 and remoteState.stopHour == 8)
+    assert(not M.setStartHour(remote, 23), "clients cannot change their replica")
+    assert(M.setStartHour(timer, 23) and M.setStopHour(timer, 2))
+    local update = {}
+    M.onWriteUpdateStream(timer, update, toClient, state.flag)
+    M.onReadUpdateStream(remote, update, 0, toServer)
+    assert(update.cursor == #update and remoteState.timerEnabled and remoteState.startHour == 23 and remoteState.stopHour == 2)
+    local settings = xml()
+    M.saveToXMLFile(timer, settings, key)
+    local restoredTimer, restoredState = newHeater(15)
+    M.loadFromXMLFile(restoredTimer, settings, key, false)
+    assert(restoredState.enabled and restoredState.timerEnabled and restoredState.startHour == 23 and restoredState.stopHour == 2)
+    clockMs = 23.5 * hourMs
+    M.update(0)
+    assert(state.working)
+    clockMs = 25 * hourMs
+    M.update(0)
+    assert(state.working, "overnight hours stay active through midnight")
+    clockMs = 26 * hourMs
+    M.update(0)
+    assert(not state.working)
+    assert(M.setStartHour(timer, 2) and state.working, "equal start and stop hours run all day")
+    assert(M.setEnabled(timer, false) and not state.working and state.timerEnabled, "the master switch always takes precedence")
+    assert(M.setTimerEnabled(timer, false) and not state.enabled)
+    M.onDelete(timer)
+end
 
 -- A remote player joins with two identical blowers and two other sizes.
 -- Exercise the real audio registry with only the engine handles stubbed.

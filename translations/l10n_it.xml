@@ -39,13 +39,34 @@
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
         <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
-        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
-        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
-        <text name="ads_hudFuelUnit_label" text="Unità di consumo del carburante"/>
-        <text name="ads_hudFuelUnit_tooltip" text="Unità del consumo istantaneo e medio."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
-        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
+        <text name="ads_units_label" text="Sistema di misura"/>
+        <text name="ads_units_metric" text="Metrico"/>
+        <text name="ads_units_us" text="Statunitense"/>
+        <text name="ads_units_imperial" text="Imperiale britannico"/>
+        <text name="ads_units_tooltip" text="Unità di volume, pressione, peso, distanza e consumo in ADS. Velocità e temperatura seguono le impostazioni del gioco."/>
+        <text name="ads_hudFuelUnit_label" text="Consumo carburante"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Mostra il consumo istantaneo e medio all’ora o la distanza per volume di carburante."/>
+        <text name="ads_unit_kg_ha" text="kg/ha"/>
+        <text name="ads_unit_km_100kg" text="km/100 kg"/>
+        <text name="ads_unit_lb_ac" text="lb/ac"/>
+        <text name="ads_unit_mi_lb" text="mi/lb"/>
+        <text name="ads_unit_gal" text="gal"/>
+        <text name="ads_unit_gal_hour" text="gal/h"/>
+        <text name="ads_unit_gpm" text="GPM"/>
+        <text name="ads_unit_gal_acre" text="gal/ac"/>
+        <text name="ads_unit_psi" text="psi"/>
+        <text name="ads_unit_lb" text="lb"/>
+        <text name="ads_unit_lb_hour" text="lb/h"/>
+        <text name="ads_unit_oz" text="oz"/>
+        <text name="ads_unit_fl_oz" text="fl oz"/>
+        <text name="ads_unit_ft" text="ft"/>
+        <text name="ads_unit_in" text="in"/>
+        <text name="ads_hud_fuel_acre_short" text="/AC"/>
+        <text name="ads_unit_m" text="m"/>
+        <text name="ads_unit_cm" text="cm"/>
+        <text name="ads_unit_kg_hour" text="kg/h"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_component_track_tensioner" text="Tenditori dei cingoli"/>
         <text name="ads_component_assembly_track_running_gear" text="Carro cingolato"/>
@@ -254,6 +275,14 @@
         <text name="ads_parts_error_serverOnly" text="Solo il server può vendere ricambi."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
+        <text name="input_ADS_GUN_LOCK" text="Lock dispensing trigger"/>
+        <text name="ads_gun_hud_idle" text="Alt +"/>
+        <text name="ads_gun_rate_per_second" text="%s %s/s"/>
+        <text name="ads_gun_hud_wheel" text="Regola flusso"/>
+        <text name="ads_gun_flow" text="Portata"/>
+        <text name="ads_gun_hud_controls" text="Blocca la leva"/>
+        <text name="ads_gun_hud_locked" text="BLOCCATO"/>
+        <text name="ads_gun_hud_stop" text="Ferma"/>
         <text name="input_ADS_FIELD_INSPECTION" text="Ispezione del veicolo"/>
         <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Mostra/nascondi punti di interazione"/>
         <text name="ads_service_points_show" text="Mostra punti di interazione"/>
@@ -439,9 +468,11 @@
         <text name="ads_ingame_menu_inv_loc_mounted" text="Su rimorchio / veicolo"/>
         <text name="ads_ingame_menu_inv_loc_mounted_name" text="Su: %s"/>
         <text name="ads_ingame_menu_inv_loc_connected" text="Collegato / in uso"/>
+        <text name="ads_ingame_menu_inv_loc_installed" text="Installato"/>
+        <text name="ads_ingame_menu_inv_boxed" text="In scatola"/>
         <text name="ads_ingame_menu_inv_loc_storage" text="Deposito: %s"/>
         <text name="ads_ingame_menu_inv_loc_ground" text="A terra"/>
-        <text name="ads_ingame_menu_inv_loc_ground_dist" text="A terra · %d m"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="A terra · %s"/>
         <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d posti"/>
         <text name="ads_ingame_menu_inv_detail_empty" text="Vuoto"/>
         <text name="ads_ingame_menu_inv_pcs" text="pz."/>
@@ -454,7 +485,6 @@
         <text name="ads_inv_header_purpose" text="Uso"/>
         <text name="ads_inv_header_contents" text="Contenuto"/>
         <text name="ads_inv_header_distance" text="Distanza"/>
-        <text name="ads_inv_distance" text="%d m"/>
         <text name="ads_inv_to_shop" text="Al negozio"/>
         <text name="ads_inv_note_sale" text="alla vendita"/>
         <text name="ads_inv_note_disposal" text="smaltimento"/>
@@ -478,6 +508,8 @@
         <text name="ads_inv_purpose_lubrication" text="Lubrificazione"/>
         <text name="ads_inv_purpose_cleaning" text="Pulizia"/>
         <text name="ads_inv_purpose_electrics" text="Impianto elettrico"/>
+        <text name="ads_inv_purpose_heating" text="Riscaldamento"/>
+        <text name="ads_inv_purpose_temperature" text="Temperatura"/>
         <text name="ads_inv_purpose_fluids" text="Fluidi"/>
         <text name="ads_inv_purpose_lifting" text="Sollevamento"/>
         <text name="ads_inv_fact_places" text="Luoghi"/>
@@ -614,6 +646,7 @@
         <text name="ads_inv_electricity_no_charge" text="Addebito disattivato"/>
         <text name="finance_adsElectricityCosts" text="Spese per l’elettricità"/>
         <text name="ads_electricityExpense" text="Spese per l’elettricità"/>
+        <text name="ads_electricityBill" text="- %s (Elettricità · %s kWh)"/>
         <text name="ads_electricityDualRate_label" text="Tariffe diurna e notturna"/>
         <text name="ads_electricityDualRate_tooltip" text="Applica prezzi diversi di giorno e di notte. Con la tariffa unica si applica sempre il prezzo diurno."/>
         <text name="ads_electricityDayPrice_label" text="Tariffa diurna (per kWh)"/>
@@ -1657,7 +1690,7 @@
         <text name="ads_own_storage_grease" text="Grasso"/>
         <text name="ads_own_storage_pieces" text="%d pz."/>
         <text name="ads_own_storage_reserved" text="riservato: %d"/>
-        <text name="ads_own_storage_empty" text="Niente entro %d m dall'officina"/>
+        <text name="ads_own_storage_empty" text="Niente entro %s dall'officina"/>
         <text name="ads_own_storage_no_site" text="Il veicolo non è nell'area dell'officina"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_unit_horsepower" text="CV"/>
@@ -2235,6 +2268,7 @@
         <text name="ads_welcome_frequency_custom" text="Personalizzata"/>
         <text name="ads_welcome_real_hours" text="Ore di lavoro reali, a prescindere dalla velocità del tempo di gioco."/>
         <text name="ads_welcome_initialize" text="All’avvio ADS calcola l’usura in base alle ore già lavorate. Se cambi le impostazioni più avanti, l’usura accumulata rimane."/>
+        <text name="ads_welcome_initialize_admin" text="Impostazioni comuni. Lo stato si conserva dopo la manutenzione o più di %d min reali di utilizzo con ADS."/>
         <text name="ads_welcome_lifespan_detail" text="Per un componente tipico usato con cura"/>
         <text name="ads_welcome_consumables" text="Usura dei consumabili"/>
         <text name="ads_welcome_service_detail" text="Intervallo base di manutenzione — %s"/>
@@ -2335,8 +2369,8 @@
         <text name="ads_tutorial_chassis_vibration_message" text="Ehi, vai piano. Guidare velocemente su terreni sconnessi consumerà molto in fretta le sospensioni del tuo %s. ADS controlla l&apos;escursione media delle sospensioni e la velocità: una guida spericolata, stile arcade, si traduce in maggiore usura.&#10;&#10;Inoltre, queste vibrazioni danneggiano anche altri sistemi, soprattutto l&apos;idraulica e l&apos;impianto elettrico. Guida in modo fluido e con calma."/>
         <text name="ads_tutorial_steering_title" text="Sterzare da fermo"/>
         <text name="ads_tutorial_steering_message" text="È meglio non sterzare da fermo. Questo sottopone a un forte carico la scatola dello sterzo, il servosterzo e i componenti dell'assale anteriore, aumentando l'usura del treno di rotolamento.&#10;&#10;Basta iniziare a muoversi un poco e le ruote gireranno molto più facilmente."/>
-        <text name="ads_tutorial_cranking_title" text="Avviamenti frequenti"/>
-        <text name="ads_tutorial_cranking_message" text="Sembra che tu stia avviando il motore troppo spesso. Ogni avviamento fa passare una corrente molto alta attraverso il motorino d'avviamento, accelerandone l'usura.&#10;&#10;Cerca di non azionare troppo spesso il motorino d'avviamento e di non spegnere continuamente il motore come se la macchina avesse un sistema start-stop."/>
+        <text name="ads_tutorial_cranking_title" text="Usura del motorino di avviamento"/>
+        <text name="ads_tutorial_cranking_message" text="I tentativi di avviamento prolungati o troppo ravvicinati accelerano molto l’usura del motorino di avviamento.&#10;&#10;Lascia raffreddare il motorino prima di riprovare. A motore freddo, usa il preriscaldamento se disponibile."/>
         <text name="ads_tutorial_alternator_load_title" text="Alternatore sotto carico pesante"/>
         <text name="ads_tutorial_alternator_load_message" text="Una batteria profondamente scaricata sembra far lavorare l&apos;alternatore vicino al limite, soprattutto a basso regime. Questo ne accelera l&apos;usura.&#10;&#10;Aumenta un po&apos; il regime del motore per ridurre il carico. Meglio ancora: ricarica la batteria con un avviatore d&apos;emergenza."/>
         <text name="ads_tutorial_hard_start_title" text="Avviamento difficile"/>
@@ -2406,9 +2440,10 @@
         <text name="ads_oiler_refilling" text="Riempimento dell’oliatore"/>
         <text name="ads_oiler_full" text="L’oliatore è pieno"/>
         <text name="ads_oiler_empty" text="L’oliatore è vuoto. Punta a un flacone di olio per catene per riempirlo."/>
-        <text name="ads_oiler_reloaded" text="Oliatore riempito a %d ml"/>
+        <text name="ads_oiler_reloaded" text="Oliatore riempito a %s %s"/>
         <text name="ads_oiler_ready" text="Posizionamento dell’oliatore"/>
-        <text name="ads_chain_oil_hand_service" text="Prendi l’oliatore a leva, punta a un flacone singolo di olio per catene e riempi l’oliatore. Poi punta al punto di servizio e tieni premuto il comando di lubrificazione."/>
+        <text name="ads_oiler_stop_drive" text="Ferma la trasmissione a catena"/>
+        <text name="ads_chain_oil_hand_service" text="Ferma la trasmissione a catena. Il motore può restare acceso. Prendi l’oliatore a leva o un flacone singolo di olio per catene, punta all’altro oggetto e seleziona «Riempi l’oliatore». Per oliare la catena, prendi l’oliatore, punta al punto di lubrificazione della catena e tieni premuto il comando «Olia la catena»."/>
         <text name="ads_chain_oil_service" text="Ripristina l’olio della catena. Una lubrificazione regolare limita l’usura della catena e delle parti azionate."/>
         <text name="ads_chain_oil_level" text="Mostra l’olio rimasto sulla catena secondo l’ultima ispezione o manutenzione confermata."/>
         <text name="ads_chain_oil_state_lubricated" text="La catena ha olio a sufficienza."/>
@@ -2575,19 +2610,22 @@
         <text name="ads_sd_paint_lower" text="Parte inferiore della carrozzeria"/>
         <text name="ads_sd_paint_upper" text="Parte superiore e serrande"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Modulo officina per pick-up"/>
+        <text name="ads_wb600_roofRack" text="Portapacchi da tetto"/>
+        <text name="ads_wb600_roofRackColor" text="Colore del portapacchi da tetto"/>
         <text name="ads_sd_workshop_function" text="Modulo officina rimovibile per pick-up con attacco RMCBed o AR Frame. Permette di riparare e fare manutenzione alle macchine sul campo."/>
         <text name="ads_sd_tools_store" text="Riponi in TOOLS (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Abbassa gancio"/>
         <text name="ads_sd_hook_raise" text="Alza gancio"/>
         <text name="ads_sd_stow" text="Fai rientrare il pianale, chiudi la serranda TOOLS e ripiega la gru."/>
+        <text name="ads_sd_stow_no_crane" text="Fai rientrare il pianale e chiudi la serranda TOOLS."/>
         <text name="ads_daily_function" text="Officina mobile a trazione integrale per riparare, rifornire e fare manutenzione alle macchine sul campo."/>
         <text name="input_ADS_STATION_REFILL" text="Rifornisci le scorte"/>
         <text name="ads_station_refill_title" text="Rifornisci le scorte"/>
         <text name="ads_station_refill_fluid" text="Fluido"/>
         <text name="ads_station_refill_grade" text="Marca"/>
-        <text name="ads_station_refill_rate" text="Prezzo/l"/>
+        <text name="ads_station_refill_rate" text="Prezzo/%s"/>
         <text name="ads_station_refill_level" text="Nel serbatoio"/>
-        <text name="ads_station_refill_add" text="Aggiungi, l"/>
+        <text name="ads_station_refill_add" text="Aggiungi, %s"/>
         <text name="ads_station_refill_cost" text="Costo"/>
         <text name="ads_station_refill_all" text="Riempi tutto"/>
         <text name="ads_station_refill_total" text="Totale"/>
@@ -2642,7 +2680,7 @@
         <text name="ads_impact_wrench_name" text="Avvitatore a impulsi a batteria"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Avvitatore a impulsi a batteria"/>
         <text name="ads_charger_cables_range_warning" text="I cavi sono troppo corti! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Troppo lontano dal caricabatterie (massimo %g m)"/>
+        <text name="ads_charger_cables_too_far" text="Troppo lontano dal caricabatterie (massimo %s %s)"/>
         <text name="ads_skid_gun_motor_oil" text="Pistola per olio motore"/>
         <text name="ads_skid_gun_utto" text="Pistola per olio UTTO"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Pistola per olio idraulico"/>
@@ -2654,6 +2692,7 @@
         <text name="ads_skid_lights_off" text="Spegni le luci di lavoro"/>
         <text name="ads_skid_crane_deploy" text="Apri la gru"/>
         <text name="ads_skid_crane_fold" text="Ripiega la gru"/>
+        <text name="ads_skid_lift_blocked" text="Prima di sollevare la SU-400, ripiega la gru, sgancia le cinghie e sfila le forche."/>
         <text name="ads_daily_supports_blocked" text="Gli stabilizzatori della gru non poggiano bene a terra. Parcheggia in piano."/>
         <text name="ads_skid_gun_refueling" text="Rifornimento…"/>
         <text name="ads_oil_gun_name" text="Pistola distributrice"/>
@@ -2681,7 +2720,7 @@
         <text name="ads_drain_pan_pour" text="Versa nel fusto"/>
         <text name="ads_waste_pump_progress_oil" text="Pompaggio dell’olio esausto…"/>
         <text name="ads_waste_pump_progress_coolant" text="Pompaggio di refrigerante esausto o miscela…"/>
-        <text name="ads_waste_pump_target" text="Fusto %d · %.1f / %.0f L"/>
+        <text name="ads_waste_pump_target" text="Fusto %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="La vasca di scarico è vuota"/>
         <text name="ads_waste_pump_full" text="Questo fusto è pieno"/>
         <text name="ads_waste_drum_fresh_fluid" text="Questo fusto contiene fluido nuovo"/>
@@ -2692,11 +2731,11 @@
         <text name="ads_skid_waste_suction_coolant" text="Aspira refrigerante esausto o miscela"/>
         <text name="ads_skid_waste_source_empty" text="Il recipiente di origine è vuoto"/>
         <text name="ads_skid_waste_tank_full" text="Il serbatoio di recupero è pieno"/>
-        <text name="ads_skid_waste_target" text="Serbatoio di recupero · %.1f / %.0f L"/>
+        <text name="ads_skid_waste_target" text="Serbatoio di recupero · %s / %s %s"/>
         <text name="ads_filltype_used_oil" text="Olio esausto"/>
         <text name="ads_filltype_used_coolant" text="Fluidi esausti"/>
         <text name="ads_used_fluids_no_spot_title" text="Nessuno spazio per un fusto"/>
-        <text name="ads_used_fluids_no_spot_confirm" text="Nessuno spazio libero per un fusto di fluidi esausti vicino al veicolo (5 m). Scaricare comunque? Il fluido andrà perso!"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="Nessuno spazio libero per un fusto di fluidi esausti vicino al veicolo (%s). Scaricare comunque? Il fluido andrà perso!"/>
         <text name="ads_used_fluids_pickup_action" text="Chiama il concessionario per il ritiro"/>
         <text name="ads_used_fluids_deliver_action" text="Vendere ricambi e consegnare fluidi usati"/>
         <text name="ads_used_fluids_pickup_title" text="Ritiro del concessionario"/>
@@ -2800,12 +2839,12 @@
         <text name="ads_lubrication_point_work_unit" text="Attrezzo di lavoro"/>
         <text name="ads_grease_gun_point_full" text="%s: completamente ingrassato"/>
         <text name="ads_grease_gun_empty" text="La grassatrice è vuota: carica una cartuccia"/>
-        <text name="ads_grease_gun_hud_level" text="Grasso nella grassatrice: %d / %d g (%s)"/>
-        <text name="ads_grease_gun_reloaded" text="Cartuccia caricata: %s, %d g"/>
+        <text name="ads_grease_gun_hud_level" text="Grasso nella grassatrice: %s / %s %s (%s)"/>
+        <text name="ads_grease_gun_reloaded" text="Cartuccia caricata: %s, %s %s"/>
         <text name="ads_grease_gun_reload_in_progress" text="Caricamento cartuccia: %s"/>
         <text name="ads_grease_gun_reload_cancelled" text="Caricamento cartuccia annullato"/>
         <text name="ads_hint_grease_reload" text="Carica cartuccia: %s"/>
-        <text name="ads_hint_grease_reload_discard" text="(I %d g rimasti nella grassatrice andranno persi)"/>
+        <text name="ads_hint_grease_reload_discard" text="(I %s %s rimasti nella grassatrice andranno persi)"/>
         <text name="ads_grease_box_cartridges" text="Cartucce"/>
         <text name="ads_hint_grease_reload_box" text="(nella scatola: %d)"/>
         <text name="ads_grease_gun_full" text="La grassatrice è già piena"/>
@@ -2849,6 +2888,19 @@
         <text name="ads_roomHeater_m15_name" text="ADS M15 Termoventilatore elettrico portatile"/>
         <text name="ads_roomHeater_m60_name" text="ADS M60 Termoventilatore elettrico industriale"/>
         <text name="ads_roomHeater_m60_function" text="Termoventilatore elettrico mobile per riscaldare locali chiusi."/>
+        <text name="ads_roomHeater_controls" text="Comandi del riscaldatore"/>
+        <text name="ads_roomHeater_pack" text="Smonta e imballa"/>
+        <text name="ads_roomHeater_packBlocked" text="Impossibile smontare il riscaldatore. Controlla i permessi e fai spazio per la scatola."/>
+        <text name="ads_roomHeater_steps" text="Clic sx +   Clic dx −"/>
+        <text name="ads_roomHeater_timer" text="Timer giornaliero"/>
+        <text name="ads_roomHeater_enableTimer" text="Attiva timer"/>
+        <text name="ads_roomHeater_disableTimer" text="Disattiva timer"/>
+        <text name="ads_roomHeater_startHour" text="Ora di accensione"/>
+        <text name="ads_roomHeater_stopHour" text="Ora di spegnimento"/>
+        <text name="ads_roomHeater_from" text="Dalle"/>
+        <text name="ads_roomHeater_until" text="Alle"/>
+        <text name="ads_roomHeater_allDay" text="Tutto il giorno"/>
+        <text name="ads_roomHeater_waitTimer" text="In attesa dell’ora di accensione"/>
         <text name="ads_roomHeater_turnOn" text="Accendi termoventilatore"/>
         <text name="ads_roomHeater_turnOff" text="Spegni termoventilatore"/>
         <text name="ads_roomHeater_changeMode" text="Cambia modalità di riscaldamento"/>
@@ -2907,21 +2959,21 @@
         <text name="ads_jumper_cables_player_too_far" text="Avvicinati al veicolo"/>
         <text name="ads_jumper_cables_both_already_connected" text="Cavi di avviamento già collegati a %s e %s"/>
         <text name="ads_jumper_cables_disconnected" text="Cavi di avviamento scollegati da %s"/>
-        <text name="ads_jumper_cables_auto_disconnected" text="Cavi di avviamento scollegati perché uno dei veicoli ha iniziato a muoversi"/>
+        <text name="ads_jumper_cables_auto_disconnected" text="I cavi si sono scollegati perché la distanza supera la loro lunghezza."/>
         <text name="ads_jumper_cables_is_too_far" text="%s e troppo lontano da %s"/>
         <text name="ads_canister_take_in_hand" text="Prendi il bidone in mano"/>
         <text name="ads_canister_put_down" text="Posa il bidone"/>
-        <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
-        <text name="ads_activity_amount_grams" text="%d / %d g"/>
-        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
+        <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
+        <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Ingrassatore: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Ingrassatore vuoto"/>
-        <text name="ads_activity_source_canister" text="Tanica da %.0f l"/>
-        <text name="ads_activity_source_dispenser" text="Fusto da %.0f l"/>
-        <text name="ads_activity_source_drain_cart" text="Vasca di scarico %.0f L"/>
-        <text name="ads_activity_source_drain_pan" text="Vaschetta di scarico %.0f l"/>
-        <text name="ads_activity_source_grams" text="%d g"/>
-        <text name="ads_activity_source_liters" text="%.1f l"/>
+        <text name="ads_activity_source_canister" text="Tanica da %s %s"/>
+        <text name="ads_activity_source_dispenser" text="Fusto da %s %s"/>
+        <text name="ads_activity_source_drain_cart" text="Vasca di scarico %s %s"/>
+        <text name="ads_activity_source_drain_pan" text="Vaschetta di scarico %s %s"/>
+        <text name="ads_activity_source_grams" text="%s %s"/>
+        <text name="ads_activity_source_liters" text="%s %s"/>
         <text name="ads_canister_unavailable" text="Questo bidone non può essere preso al momento"/>
         <text name="ads_canister_hands_full" text="Stai trasportando troppo per prendere il bidone"/>
         <text name="ads_canister_pour_empty" text="Il bidone è vuoto"/>
@@ -2995,7 +3047,7 @@
         <text name="ads_self_repair_stop_zone" text="ti sei allontanato dal veicolo"/>
         <text name="ads_self_repair_stop_wrench" text="l'avvitatore a impulsi è stato riposto"/>
         <text name="ads_self_repair_stop_vehicle" text="sei salito su un veicolo"/>
-        <text name="ads_self_repair_stop_part" text="il ricambio è a più di %d m dal veicolo"/>
+        <text name="ads_self_repair_stop_part" text="il ricambio è a più di %s dal veicolo"/>
         <text name="ads_self_repair_stop_busy" text="un altro giocatore ci sta già lavorando"/>
         <text name="ads_self_repair_stop_lost" text="il ricambio è andato perso — compra lo stesso nel menu PARTS"/>
         <text name="ads_self_repair_stop_outside" text="il veicolo è uscito dall'officina"/>
@@ -3562,7 +3614,7 @@
         <text name="ads_tractor_jack_lower" text="Abbassa e sblocca il cric" />
         <text name="ads_tractor_jack_pump" text="Aziona la pompa del cric" />
         <text name="ads_tractor_jack_anchor" text="Blocca il cric" />
-        <text name="ads_tractor_jack_fit_adapter" text="Monta la prolunga del cric (+20 cm)" />
+        <text name="ads_tractor_jack_fit_adapter" text="Monta la prolunga del cric (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Rimuovi la prolunga del cric" />
         <text name="ads_vehicle_toolbox" text="Cassetta degli attrezzi"/>
         <text name="ads_vehicle_toolbox_title" text="Cassetta degli attrezzi: %d / %d"/>
@@ -3892,13 +3944,13 @@
         <text name="ads_tutorial_cold_start_title" text="Avviamento a freddo"/>
         <text name="ads_tutorial_cold_start_message" text="Il motore si è raffreddato. Più è freddo, più a lungo gira il motorino di avviamento: si usura prima e scarica la batteria. Con il gelo il carburante freddo usura la pompa e gli iniettori.&#10;&#10;Il preriscaldo di serie, se presente, facilita l’avviamento. Tieni premuto R e attendi che compaia PRONTO.&#10;&#10;Per eliminare del tutto i problemi di avviamento a freddo:&#10;• un riscaldatore del blocco motore: fallo montare in officina e collegalo a una presa quando parcheggi;&#10;• un garage riscaldato."/>
         <text name="ads_tutorial_equipment_power_title" text="L’attrezzatura richiede corrente"/>
-        <text name="ads_tutorial_equipment_power_message" text="Il compressore, le pompe del distributore e del carrello di scarico e i riscaldatori portatili hanno bisogno di una presa. Prendi la spina dalla carcassa e collegala. Il cavo è lungo 8 m.&#10;&#10;Il caricabatterie MC-60 funziona anche con la propria batteria, che però si scarica. Ricaricala da una presa.&#10;&#10;Prese a parete e colonnine si comprano in negozio. Sul campo usa il generatore diesel: ha due prese e fornisce 7 kW. In sovraccarico si spegne, quindi collega i riscaldatori potenti a una presa normale."/>
+        <text name="ads_tutorial_equipment_power_message" text="Il compressore, le pompe del distributore e del carrello di scarico e i riscaldatori portatili hanno bisogno di una presa. Prendi la spina dalla carcassa e collegala. Il cavo è lungo %s.&#10;&#10;Il caricabatterie MC-60 funziona anche con la propria batteria, che però si scarica. Ricaricala da una presa.&#10;&#10;Prese a parete e colonnine si comprano in negozio. Sul campo usa il generatore diesel: ha due prese e fornisce 7 kW. In sovraccarico si spegne, quindi collega i riscaldatori potenti a una presa normale."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Fusti e taniche"/>
-        <text name="ads_tutorial_drums_and_canisters_message" text="Comprare i fluidi in fusti è comodo per un parco macchine grande. Monta la pompa manuale LP-200 su un fusto e riempi da lì le taniche. In una tanica iniziata puoi aggiungere solo lo stesso fluido della stessa qualità.&#10;&#10;Sposta un fusto pieno con il carrello DT-200. Uno quasi vuoto, fino a 60 kg, si può portare a mano.&#10;&#10;Non buttare i contenitori vuoti: in taniche e fusti puoi versare qualsiasi fluido di servizio nuovo o i fluidi esausti."/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Comprare i fluidi in fusti è comodo per un parco macchine grande. Monta la pompa manuale LP-200 su un fusto e riempi da lì le taniche. In una tanica iniziata puoi aggiungere solo lo stesso fluido della stessa qualità.&#10;&#10;Sposta un fusto pieno con il carrello DT-200. Uno quasi vuoto, fino a %s, si può portare a mano.&#10;&#10;Non buttare i contenitori vuoti: in taniche e fusti puoi versare qualsiasi fluido di servizio nuovo o i fluidi esausti."/>
         <text name="ads_tutorial_tool_storage_title" text="Dove tenere gli attrezzi"/>
         <text name="ads_tutorial_tool_storage_message" text="Lo sapevi che le macchine semoventi hanno una cassetta degli attrezzi da 4–8 posti? Porta l’oggetto al suo segnalino per riporlo. Riprendilo dal menu radiale a mani vuote. Porta in campo la valigetta FS-620. Il carrello SC-341 ospita 8 attrezzi e 8 scorte, incluse scatole grandi di ricambi. Chiudi il cassetto prima di spostarlo. Portalo a mano se vuoto o spingilo se carico."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Officina mobile"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="Ti serve riparare una macchina direttamente sul campo? Parcheggia IVECO Daily, SU-400 o WB-600 entro 20 m dalla macchina per ripararla o farne la manutenzione. Apri la gru per i pezzi pesanti. A bordo trovi fluidi, aria compressa, cavi di avviamento, una presa e spazio di carico. Rifornisci oli e refrigerante dai fusti o dal menu della stazione dal concessionario o nella tua officina. Fai gasolio al distributore. Il concessionario svuota i serbatoi di raccolta."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Ti serve riparare una macchina direttamente sul campo? Parcheggia IVECO Daily, SU-400 o WB-600 entro %s dalla macchina per ripararla o farne la manutenzione. Per i pezzi pesanti scegli un’officina con gru e aprila. A bordo trovi fluidi, aria compressa, cavi di avviamento, una presa e spazio di carico. Rifornisci oli e refrigerante dai fusti o dal menu della stazione dal concessionario o nella tua officina. Fai gasolio al distributore. Il concessionario svuota i serbatoi di raccolta. Per travasare i liquidi, punta la pistola di un’altra officina mobile sul bocchettone corrispondente."/>
         <text name="ads_tutorial_seeder_components_title" text="Componenti della seminatrice"/>
         <text name="ads_tutorial_seeder_components_message" text="In una seminatrice si usurano assolcatori, elementi di semina, dosatore, il suo azionamento, ventola e alimentazione del seme. I componenti dipendono dal modello.&#10;&#10;Usura e guasti aumentano il consumo di seme e lasciano strisce non seminate; un guasto grave ferma la semina. Se gli assolcatori o gli elementi di semina si guastano del tutto, anche l’operaio si ferma. Rispetta la velocità di lavoro, evita i sassi e ingrassa in tempo i punti di servizio, e olia la catena di trasmissione con l’oliatore a leva, se presente."/>
         <text name="ads_tutorial_header_components_title" text="Componenti della testata"/>

@@ -15,9 +15,9 @@
                 <GuiElement profile="adsRefillRow" position="12px 207px" size="986px 32px">
                     <Text profile="adsPartsSectionTitle" position="52px 0px" size="244px 32px" textAlignment="left" text="$l10n_ads_station_refill_fluid" textLayoutMode="scrolling"/>
                     <Text profile="adsPartsSectionTitle" position="303px 0px" size="170px 32px" textAlignment="center" text="$l10n_ads_station_refill_grade" textLayoutMode="scrolling"/>
-                    <Text profile="adsPartsSectionTitle" position="477px 0px" size="92px 32px" textAlignment="center" text="$l10n_ads_station_refill_rate" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" id="rateTitle" position="477px 0px" size="92px 32px" textAlignment="center" textLayoutMode="scrolling"/>
                     <Text profile="adsPartsSectionTitle" position="573px 0px" size="118px 32px" textAlignment="center" text="$l10n_ads_station_refill_level" textLayoutMode="scrolling"/>
-                    <Text profile="adsPartsSectionTitle" position="695px 0px" size="170px 32px" textAlignment="center" text="$l10n_ads_station_refill_add" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" id="addTitle" position="695px 0px" size="170px 32px" textAlignment="center" textLayoutMode="scrolling"/>
                     <Text profile="adsPartsSectionTitle" position="869px 0px" size="105px 32px" textAlignment="right" text="$l10n_ads_station_refill_cost" textLayoutMode="scrolling"/>
                 </GuiElement>
 
@@ -111,7 +111,7 @@
                 <GuiElement profile="adsRefillRow" position="12px 117px" size="986px 32px">
                     <Text profile="adsPartsSectionTitle" position="52px 0px" size="180px 32px" text="$l10n_ads_station_waste_title" textLayoutMode="scrolling"/>
                     <Text profile="adsPartsSectionTitle" position="236px 0px" size="237px 32px" textAlignment="center" text="$l10n_ads_station_waste_contents" textLayoutMode="scrolling"/>
-                    <Text profile="adsPartsSectionTitle" position="477px 0px" size="92px 32px" textAlignment="center" text="$l10n_ads_station_refill_rate" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" id="wasteRateTitle" position="477px 0px" size="92px 32px" textAlignment="center" textLayoutMode="scrolling"/>
                     <Text profile="adsPartsSectionTitle" position="573px 0px" size="118px 32px" textAlignment="center" text="$l10n_ads_station_refill_level" textLayoutMode="scrolling"/>
                     <Text profile="adsPartsSectionTitle" position="695px 0px" size="105px 32px" textAlignment="right" text="$l10n_ads_station_waste_settlement" textLayoutMode="scrolling"/>
                 </GuiElement>

@@ -47,7 +47,7 @@ local objects = {[wall] = wallOwner}
 g_currentMission = {
     getNodeObject = function(_, node) return objects[node] end,
     getHasPlayerPermission = function(_, key, _, farmId)
-        assert(key == Farm.PERMISSION.BUY_PLACEABLE and farmId == player.farmId)
+        assert((key == Farm.PERMISSION.BUY_PLACEABLE or key == "sellPlaceable") and farmId == player.farmId)
         return permission
     end,
     showBlinkingWarning = function() warnings = warnings + 1 end,
@@ -76,6 +76,11 @@ function bit32.btest(group, flags) return group == CollisionFlag.BUILDING and fl
 -- The mounting wall is at z=0. An optional nearer vehicle can block sight
 -- while leaving the short validation ray next to the wall unobstructed.
 function raycastAll(x, y, z, dx, dy, dz, range, callback, context, mask)
+    if dy == -1 then
+        assert(mask == 6)
+        context[callback](context, wall, x, 0.1, z, y - 0.1, 0, 1, 0)
+        return
+    end
     assert(mask == 63)
     if dz == 0 then return end
     local function hit(node, plane)
@@ -88,11 +93,11 @@ function raycastAll(x, y, z, dx, dy, dz, range, callback, context, mask)
     if obstructed then hit(obstacle, 1) end
 end
 
-local clearanceChecks = 0
-function overlapBox(_, _, _, _, _, _, _, _, _, callback, context, mask)
+local clearanceChecks, centerBlocked = 0, false
+function overlapBox(x, _, _, _, _, _, _, _, _, callback, context, mask)
     assert(mask == 63)
     clearanceChecks = clearanceChecks + 1
-    if blocked then context[callback](context, obstacle) end
+    if blocked or (centerBlocked and x == 0) then context[callback](context, obstacle) end
 end
 
 XMLFile = {load = function(_, filename, schema)
@@ -318,6 +323,112 @@ failure:writeStream(response, fromClient)
 assert(#response == 0)
 failure:readStream(response, fromServer)
 assert(warnings == 2)
+
+-- A dedicated server stages the native carton before removing a working heater.
+g_localPlayer = nil
+PlaceablePropertyState, Placeable.SELL_AND_DELETE = {OWNED = 1}, 1
+VehicleLoadingState = {OK = 1, ERROR = 2}
+VehicleLoadingData = {new = function()
+    local data = PlaceableLoadingData.new()
+    function data:setIsSaved(value) self.saved = value end
+    function data:setIgnoreShopOffset(value) self.ignoreOffset = value end
+    function data:setPropertyState(value) self.propertyState = value end
+    return data
+end}
+StoreItemUtil = {getSizeValues = function(path, baseName)
+    assert(path == "objects/roomHeaters/w03_delivery.xml" and baseName == "vehicle")
+    return {width = 0.462, length = 0.466, height = 0.43}
+end}
+boughtItem.xmlFilename = "objects/roomHeaters/w03_delivery.xml"
+boughtItem.configurations = {baseColor = {{saveId = "GRAPHITE", index = 1}, {saveId = "OXBLOOD", index = 2}}}
+ConfigurationUtil.getSaveIdByConfigId = function(filename, key, id)
+    assert(filename == placed.configFileName and key == "color" and id == 1)
+    return "OXBLOOD"
+end
+local repacked, stops, refusals = 0, 0, 0
+placed.isServer, placed.propertyState, placed.age = true, PlaceablePropertyState.OWNED, 7
+placed.configFileName, placed.configurations = "objects/roomHeaters/w03.xml", {color = 1}
+placed.adsWallHeater.enabled, placed.adsWallHeater.timerEnabled = true, true
+function placed:canBeSold() return true end
+function placed:getSellAction() return self.protected and 2 or 1 end
+function placed:getPrice() return self.price end
+function placed:delete(immediate)
+    assert(immediate and repacked == 1 and stops == 1 and not self.adsWallHeater.enabled)
+    ADS_WallHeater.instances[self] = nil
+    self.markedForDeletion = true
+end
+ADS_WallHeaterEvent = {
+    getAccessibleNode = function(unit, who)
+        assert(unit == placed and who == player)
+        if who.rootNode.z > 0 then return unit.rootNode end
+    end,
+    sendPackDenied = function(unit, connection)
+        assert(unit == placed and connection == fromClient)
+        refusals = refusals + 1
+    end
+}
+ADS_WallHeater.setEnabled = function(unit, value)
+    assert(unit == placed and not value and repacked == 1)
+    unit.adsWallHeater.enabled = value
+    stops = stops + 1
+end
+local function pack()
+    return delivery.packServer(placed, player, fromClient)
+end
+local function finishPack(state)
+    local load = loads[#loads]
+    local data, carton = load.data, package("w03")
+    assert(data.saved == false and data.ignoreOffset and data.propertyState == VehiclePropertyState.OWNED)
+    assert(data.farmId == 1 and data.configurations.baseColor == 2 and data.boughtConfigurations.baseColor[2])
+    assert(math.abs(data.position[2] - 0.13) < 0.0001, "carton uses the actual shed floor")
+    setWorldTranslation(carton.rootNode, unpack(data.position))
+    function carton:removeFromPhysics() self.isAddedToPhysics = false end
+    function carton:addToPhysics()
+        assert(not self.isAddedToPhysics)
+        self.isAddedToPhysics = true
+    end
+    function carton:register()
+        assert(self.isAddedToPhysics and self.isVehicleSaved and self.price == 349 and self.age == 7 and not placed.markedForDeletion)
+        repacked = repacked + 1
+    end
+    load.callback(load.target, {carton}, state, load.request)
+    return carton
+end
+placed.protected = true
+assert(not pack())
+placed.protected, permission = false, false
+assert(not pack())
+permission, player.farmId = true, 2
+assert(not pack())
+player.farmId, player.rootNode.z = 1, -2
+assert(not pack())
+player.rootNode.z, obstructed = 2, true
+assert(not pack())
+obstructed, blocked = false, true
+assert(not pack())
+blocked = false
+assert(pack() and lastPosedPath == boughtItem.xmlFilename and not pack(), "reserve the installed heater")
+assert(finishPack(VehicleLoadingState.ERROR).markedForDeletion)
+assert(pack())
+blocked = true
+assert(finishPack(VehicleLoadingState.OK).markedForDeletion, "new obstacle cancels the exchange")
+blocked = false
+assert(pack())
+permission = false
+assert(finishPack(VehicleLoadingState.OK).markedForDeletion)
+assert(refusals == 3 and repacked == 0 and stops == 0 and not placed.markedForDeletion)
+assert(placed.adsWallHeater.enabled and placed.adsWallHeater.timerEnabled)
+permission, centerBlocked = true, true
+assert(pack())
+local carton = finishPack(VehicleLoadingState.OK)
+assert(carton.rootNode.x > 0.46, "use the adjacent floor when the center is occupied")
+centerBlocked = false
+assert(repacked == 1 and stops == 1 and placed.markedForDeletion and not pack() and not carton.markedForDeletion)
+carton.age = 8
+boughtItem.configurations = nil
+assert(install(carton))
+local remounted = finish(loads[#loads], PlaceableLoadingState.OK)
+assert(remounted.age == 8 and carton.markedForDeletion and carton.isVehicleSaved == false)
 delivery.reset()
 assert(ghost.deleted and released == 1)
 print("ADS heater delivery passed")

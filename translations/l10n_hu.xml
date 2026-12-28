@@ -39,13 +39,34 @@
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
         <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
-        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
-        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
-        <text name="ads_hudFuelUnit_label" text="Az üzemanyag-fogyasztás mértékegységei"/>
-        <text name="ads_hudFuelUnit_tooltip" text="A pillanatnyi és az átlagos fogyasztás mértékegysége."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
-        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
+        <text name="ads_units_label" text="Mértékegységrendszer"/>
+        <text name="ads_units_metric" text="Metrikus"/>
+        <text name="ads_units_us" text="Amerikai"/>
+        <text name="ads_units_imperial" text="Brit"/>
+        <text name="ads_units_tooltip" text="Az ADS térfogat-, nyomás-, tömeg-, távolság- és fogyasztási egységei. A sebesség és a hőmérséklet a játék beállításait követi."/>
+        <text name="ads_hudFuelUnit_label" text="Üzemanyag-fogyasztás"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Pillanatnyi és átlagos óránkénti fogyasztás vagy adott üzemanyag-mennyiséggel megtett távolság."/>
+        <text name="ads_unit_kg_ha" text="kg/ha"/>
+        <text name="ads_unit_km_100kg" text="km/100 kg"/>
+        <text name="ads_unit_lb_ac" text="lb/ac"/>
+        <text name="ads_unit_mi_lb" text="mi/lb"/>
+        <text name="ads_unit_gal" text="gal"/>
+        <text name="ads_unit_gal_hour" text="gal/h"/>
+        <text name="ads_unit_gpm" text="GPM"/>
+        <text name="ads_unit_gal_acre" text="gal/ac"/>
+        <text name="ads_unit_psi" text="psi"/>
+        <text name="ads_unit_lb" text="lb"/>
+        <text name="ads_unit_lb_hour" text="lb/h"/>
+        <text name="ads_unit_oz" text="oz"/>
+        <text name="ads_unit_fl_oz" text="fl oz"/>
+        <text name="ads_unit_ft" text="ft"/>
+        <text name="ads_unit_in" text="in"/>
+        <text name="ads_hud_fuel_acre_short" text="/AC"/>
+        <text name="ads_unit_m" text="m"/>
+        <text name="ads_unit_cm" text="cm"/>
+        <text name="ads_unit_kg_hour" text="kg/h"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_component_track_tensioner" text="Lánctalpfeszítők"/>
         <text name="ads_component_assembly_track_running_gear" text="Lánctalpas futómű"/>
@@ -254,6 +275,14 @@
         <text name="ads_parts_error_serverOnly" text="Alkatrészt csak a szerver árusíthat."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
+        <text name="input_ADS_GUN_LOCK" text="Lock dispensing trigger"/>
+        <text name="ads_gun_hud_idle" text="Alt +"/>
+        <text name="ads_gun_rate_per_second" text="%s %s/s"/>
+        <text name="ads_gun_hud_wheel" text="Átfolyás állítása"/>
+        <text name="ads_gun_flow" text="Átfolyás"/>
+        <text name="ads_gun_hud_controls" text="Ravasz rögzítése"/>
+        <text name="ads_gun_hud_locked" text="RÖGZÍTVE"/>
+        <text name="ads_gun_hud_stop" text="Leállítás"/>
         <text name="input_ADS_FIELD_INSPECTION" text="Jármű átvizsgálása"/>
         <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Interakciós pontok megjelenítése/elrejtése"/>
         <text name="ads_service_points_show" text="Interakciós pontok megjelenítése"/>
@@ -439,9 +468,11 @@
         <text name="ads_ingame_menu_inv_loc_mounted" text="Pótkocsin vagy járművön"/>
         <text name="ads_ingame_menu_inv_loc_mounted_name" text="Itt: %s"/>
         <text name="ads_ingame_menu_inv_loc_connected" text="Csatlakoztatva / használatban"/>
+        <text name="ads_ingame_menu_inv_loc_installed" text="Felszerelve"/>
+        <text name="ads_ingame_menu_inv_boxed" text="Dobozban"/>
         <text name="ads_ingame_menu_inv_loc_storage" text="Tároló: %s"/>
         <text name="ads_ingame_menu_inv_loc_ground" text="A földön"/>
-        <text name="ads_ingame_menu_inv_loc_ground_dist" text="A földön · %d m"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="A földön · %s"/>
         <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d hely"/>
         <text name="ads_ingame_menu_inv_detail_empty" text="Üres"/>
         <text name="ads_ingame_menu_inv_pcs" text="db"/>
@@ -454,7 +485,6 @@
         <text name="ads_inv_header_purpose" text="Rendeltetés"/>
         <text name="ads_inv_header_contents" text="Tartalom"/>
         <text name="ads_inv_header_distance" text="Távolság"/>
-        <text name="ads_inv_distance" text="%d m"/>
         <text name="ads_inv_to_shop" text="A boltba"/>
         <text name="ads_inv_note_sale" text="eladáskor"/>
         <text name="ads_inv_note_disposal" text="ártalmatlanítás"/>
@@ -478,6 +508,8 @@
         <text name="ads_inv_purpose_lubrication" text="Kenés"/>
         <text name="ads_inv_purpose_cleaning" text="Tisztítás"/>
         <text name="ads_inv_purpose_electrics" text="Elektromosság"/>
+        <text name="ads_inv_purpose_heating" text="Fűtés"/>
+        <text name="ads_inv_purpose_temperature" text="Hőmérséklet"/>
         <text name="ads_inv_purpose_fluids" text="Folyadékok"/>
         <text name="ads_inv_purpose_lifting" text="Emelés"/>
         <text name="ads_inv_fact_places" text="Helyszínek"/>
@@ -614,6 +646,7 @@
         <text name="ads_inv_electricity_no_charge" text="Számlázás kikapcsolva"/>
         <text name="finance_adsElectricityCosts" text="Villamosenergia-kiadások"/>
         <text name="ads_electricityExpense" text="Villamosenergia-kiadások"/>
+        <text name="ads_electricityBill" text="- %s (Áram · %s kWh)"/>
         <text name="ads_electricityDualRate_label" text="Nappali és éjszakai tarifa"/>
         <text name="ads_electricityDualRate_tooltip" text="Eltérő árat alkalmaz nappal és éjszaka. Egységes tarifánál egész nap a nappali ár érvényes."/>
         <text name="ads_electricityDayPrice_label" text="Nappali tarifa (kWh-nként)"/>
@@ -1657,7 +1690,7 @@
         <text name="ads_own_storage_grease" text="Kenőzsír"/>
         <text name="ads_own_storage_pieces" text="%d db"/>
         <text name="ads_own_storage_reserved" text="lefoglalva: %d"/>
-        <text name="ads_own_storage_empty" text="A műhely %d m-es körzetében nincs semmi"/>
+        <text name="ads_own_storage_empty" text="A műhely %s-es körzetében nincs semmi"/>
         <text name="ads_own_storage_no_site" text="A jármű nincs a műhely területén"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_unit_horsepower" text="LE"/>
@@ -2235,6 +2268,7 @@
         <text name="ads_welcome_frequency_custom" text="Egyéni"/>
         <text name="ads_welcome_real_hours" text="Az üzemórák valós időben telnek, a játék időskálájától függetlenül."/>
         <text name="ads_welcome_initialize" text="Induláskor az ADS figyelembe veszi a gépeid eddigi üzemóráit. A felhalmozódott kopás megmarad, ha később módosítod a beállításokat."/>
+        <text name="ads_welcome_initialize_admin" text="Közös beállítások. Az állapot megmarad szervizelés vagy %d valós percnél hosszabb ADS-es használat után."/>
         <text name="ads_welcome_lifespan_detail" text="Átlagos alkatrész kíméletes használatakor"/>
         <text name="ads_welcome_consumables" text="Fogyóanyagok elhasználódása"/>
         <text name="ads_welcome_service_detail" text="Alap szervizköz — %s"/>
@@ -2335,8 +2369,8 @@
         <text name="ads_tutorial_chassis_vibration_message" text="Hé, lassíts! A gyors haladás egyenetlen terepen gyorsan elkoptatja ennek a járműnek a futóművét: %s. Az ADS figyeli a futómű átlagos útját és a sebességet: a meggondolatlan, arcade stílusú vezetés fokozott kopáshoz vezet.&#10;&#10;Ráadásul a vibrációk más rendszereket is károsítanak — különösen a hidraulikát és az elektromos rendszert. Vezess finoman, ne kapkodj."/>
         <text name="ads_tutorial_steering_title" text="Kormányzás álló helyzetben"/>
         <text name="ads_tutorial_steering_message" text="A legjobb, ha álló helyzetben nem kormányzol. Ez erősen terheli a kormányművet, a szervokormányt és az első tengely alkatrészeit, ami növeli a futómű kopását.&#10;&#10;Indulj el legalább egy kicsit, és a kerekek sokkal könnyebben fordulnak majd."/>
-        <text name="ads_tutorial_cranking_title" text="Gyakori indítózás"/>
-        <text name="ads_tutorial_cranking_message" text="Úgy tűnik, túl gyakran indítod a motort. Minden indítás nagyon nagy áramot küld át az önindítón, ami gyorsítja annak kopását.&#10;&#10;Próbáld nem túl gyakran indítózni, és ne úgy állítgasd le a motort, mintha start-stop rendszer lenne a gépben."/>
+        <text name="ads_tutorial_cranking_title" text="Az indítómotor kopása"/>
+        <text name="ads_tutorial_cranking_message" text="A hosszú indítózás vagy több gyorsan egymást követő indítási kísérlet jelentősen felgyorsítja az indítómotor kopását.&#10;&#10;A következő próbálkozás előtt hagyd lehűlni az indítómotort. Hideg motornál használd az előmelegítést, ha van rá lehetőség."/>
         <text name="ads_tutorial_alternator_load_title" text="A generátor nagy terhelés alatt"/>
         <text name="ads_tutorial_alternator_load_message" text="A mélyen lemerült akkumulátor miatt a generátor a határai közelében dolgozik, különösen alacsony fordulatszámnál. Ez gyorsítja a kopását.&#10;&#10;Emeld meg egy kicsit a motor fordulatszámát a terhelés csökkentéséhez. Még jobb: töltsd fel az akkumulátort egy indító-segédberendezéssel."/>
         <text name="ads_tutorial_hard_start_title" text="Nehéz indítás"/>
@@ -2406,9 +2440,10 @@
         <text name="ads_oiler_refilling" text="Olajozó feltöltése folyamatban"/>
         <text name="ads_oiler_full" text="Az olajozó tele van"/>
         <text name="ads_oiler_empty" text="Az olajozó üres. A feltöltéshez célozz egy láncolajos flakonra."/>
-        <text name="ads_oiler_reloaded" text="Az olajozóban %d ml olaj van"/>
+        <text name="ads_oiler_reloaded" text="Az olajozóban %s %s olaj van"/>
         <text name="ads_oiler_ready" text="Olajozó pozicionálása"/>
-        <text name="ads_chain_oil_hand_service" text="Vedd kézbe a karos olajozót, célozz egy különálló láncolajos flakonra, és töltsd fel az olajozót. Ezután célozz a szervizpontra, és tartsd lenyomva az olajozás gombját."/>
+        <text name="ads_oiler_stop_drive" text="Állítsd le a lánchajtást"/>
+        <text name="ads_chain_oil_hand_service" text="Állítsd le a lánchajtást. A motor tovább járhat. Vedd kézbe a karos olajozót vagy egy különálló láncolajos flakont, célozz a másik tárgyra, és válaszd az „Olajozó feltöltése” műveletet. A lánc olajozásához vedd kézbe az olajozót, célozz a lánc kenési pontjára, és tartsd lenyomva a „Lánc olajozása” gombot."/>
         <text name="ads_chain_oil_service" text="Pótolja az olajat a láncon. A rendszeres olajozás csökkenti a lánc és az általa hajtott alkatrészek kopását."/>
         <text name="ads_chain_oil_level" text="A láncon maradt olajat mutatja az utolsó megerősített ellenőrzés vagy szerviz alapján."/>
         <text name="ads_chain_oil_state_lubricated" text="A láncon elegendő olaj van."/>
@@ -2575,19 +2610,22 @@
         <text name="ads_sd_paint_lower" text="Felépítmény alsó része"/>
         <text name="ads_sd_paint_upper" text="Felső rész és redőnyök"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Műhelyfelépítmény pickuphoz"/>
+        <text name="ads_wb600_roofRack" text="Tetőcsomagtartó"/>
+        <text name="ads_wb600_roofRackColor" text="Tetőcsomagtartó színe"/>
         <text name="ads_sd_workshop_function" text="Levehető műhelyfelépítmény RMCBed vagy AR Frame rögzítésű pickupokhoz. A gépek helyszíni javítására és karbantartására szolgál."/>
         <text name="ads_sd_tools_store" text="Elhelyezés a TOOLS rekeszben (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Horog leengedése"/>
         <text name="ads_sd_hook_raise" text="Horog felemelése"/>
         <text name="ads_sd_stow" text="Előbb told be a tálcát, zárd le a TOOLS redőnyt és csukd össze a darut."/>
+        <text name="ads_sd_stow_no_crane" text="Előbb told be a tálcát és zárd le a TOOLS redőnyt."/>
         <text name="ads_daily_function" text="Összkerékhajtású mobil műhely a gépek helyszíni javításához, karbantartásához és tankolásához."/>
         <text name="input_ADS_STATION_REFILL" text="Készletek feltöltése"/>
         <text name="ads_station_refill_title" text="Készletek feltöltése"/>
         <text name="ads_station_refill_fluid" text="Folyadék"/>
         <text name="ads_station_refill_grade" text="Márka"/>
-        <text name="ads_station_refill_rate" text="Ár/l"/>
+        <text name="ads_station_refill_rate" text="Ár/%s"/>
         <text name="ads_station_refill_level" text="A tartályban"/>
-        <text name="ads_station_refill_add" text="Hozzáadás, l"/>
+        <text name="ads_station_refill_add" text="Hozzáadás, %s"/>
         <text name="ads_station_refill_cost" text="Költség"/>
         <text name="ads_station_refill_all" text="Összes feltöltése"/>
         <text name="ads_station_refill_total" text="Összesen"/>
@@ -2642,7 +2680,7 @@
         <text name="ads_impact_wrench_name" text="Akkumulátoros ütvecsavarozó"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Akkumulátoros ütvecsavarozó"/>
         <text name="ads_charger_cables_range_warning" text="A kábelek túl rövidek! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Túl messze a töltőtől (legfeljebb %g m)"/>
+        <text name="ads_charger_cables_too_far" text="Túl messze a töltőtől (legfeljebb %s %s)"/>
         <text name="ads_skid_gun_motor_oil" text="Motorolaj-adagoló pisztoly"/>
         <text name="ads_skid_gun_utto" text="UTTO-olajadagoló pisztoly"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Hidraulikaolaj-adagoló pisztoly"/>
@@ -2654,6 +2692,7 @@
         <text name="ads_skid_lights_off" text="Munkalámpák kikapcsolása"/>
         <text name="ads_skid_crane_deploy" text="Daru kinyitása"/>
         <text name="ads_skid_crane_fold" text="Daru összecsukása"/>
+        <text name="ads_skid_lift_blocked" text="Emelés előtt csukd össze az SU-400 daruját, oldd ki a hevedereket és húzd ki a villákat."/>
         <text name="ads_daily_supports_blocked" text="A daru támasztólábai nem támaszkodnak megfelelően a talajra. Parkolj sík felületre."/>
         <text name="ads_skid_gun_refueling" text="Tankolás folyamatban…"/>
         <text name="ads_oil_gun_name" text="Adagolópisztoly"/>
@@ -2681,7 +2720,7 @@
         <text name="ads_drain_pan_pour" text="Hordóba önt"/>
         <text name="ads_waste_pump_progress_oil" text="Fáradt olaj szivattyúzása…"/>
         <text name="ads_waste_pump_progress_coolant" text="Használt hűtőfolyadék vagy keverék szivattyúzása…"/>
-        <text name="ads_waste_pump_target" text="Hordó %d · %.1f / %.0f l"/>
+        <text name="ads_waste_pump_target" text="Hordó %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="A leeresztőtálca üres"/>
         <text name="ads_waste_pump_full" text="Ez a hordó tele van"/>
         <text name="ads_waste_drum_fresh_fluid" text="Ebben a hordóban friss folyadék van"/>
@@ -2692,11 +2731,11 @@
         <text name="ads_skid_waste_suction_coolant" text="Használt hűtőfolyadék vagy keverék felszívása"/>
         <text name="ads_skid_waste_source_empty" text="A forrástartály üres"/>
         <text name="ads_skid_waste_tank_full" text="A hulladéktartály megtelt"/>
-        <text name="ads_skid_waste_target" text="Hulladéktartály · %.1f / %.0f l"/>
+        <text name="ads_skid_waste_target" text="Hulladéktartály · %s / %s %s"/>
         <text name="ads_filltype_used_oil" text="Fáradt olaj"/>
         <text name="ads_filltype_used_coolant" text="Használt folyadékok"/>
         <text name="ads_used_fluids_no_spot_title" text="Nincs hely a hordónak"/>
-        <text name="ads_used_fluids_no_spot_confirm" text="A jármű közelében (5 m) nincs szabad hely a fáradt folyadékos hordónak. Mégis leereszti? A folyadék elvész!"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="A jármű közelében (%s) nincs szabad hely a fáradt folyadékos hordónak. Mégis leereszti? A folyadék elvész!"/>
         <text name="ads_used_fluids_pickup_action" text="Kereskedő hívása elszállításhoz"/>
         <text name="ads_used_fluids_deliver_action" text="Alkatrészek eladása és használt folyadékok leadása"/>
         <text name="ads_used_fluids_pickup_title" text="Kereskedői elszállítás"/>
@@ -2800,12 +2839,12 @@
         <text name="ads_lubrication_point_work_unit" text="Munkagép"/>
         <text name="ads_grease_gun_point_full" text="%s: teljesen kizsírozva"/>
         <text name="ads_grease_gun_empty" text="A zsírozó üres: tölts be egy patront"/>
-        <text name="ads_grease_gun_hud_level" text="Zsír a zsírozóban: %d / %d g (%s)"/>
-        <text name="ads_grease_gun_reloaded" text="Patron behelyezve: %s, %d g"/>
+        <text name="ads_grease_gun_hud_level" text="Zsír a zsírozóban: %s / %s %s (%s)"/>
+        <text name="ads_grease_gun_reloaded" text="Patron behelyezve: %s, %s %s"/>
         <text name="ads_grease_gun_reload_in_progress" text="Patron behelyezése: %s"/>
         <text name="ads_grease_gun_reload_cancelled" text="Patron behelyezése megszakítva"/>
         <text name="ads_hint_grease_reload" text="Patron behelyezése: %s"/>
-        <text name="ads_hint_grease_reload_discard" text="(a zsírozóban maradó %d g elvész)"/>
+        <text name="ads_hint_grease_reload_discard" text="(a zsírozóban maradó %s %s elvész)"/>
         <text name="ads_grease_box_cartridges" text="Patronok"/>
         <text name="ads_hint_grease_reload_box" text="(dobozban: %d)"/>
         <text name="ads_grease_gun_full" text="A zsírozó már tele van"/>
@@ -2849,6 +2888,19 @@
         <text name="ads_roomHeater_m15_name" text="ADS M15 hordozható elektromos ventilátoros fűtőtest"/>
         <text name="ads_roomHeater_m60_name" text="ADS M60 ipari elektromos ventilátoros fűtőtest"/>
         <text name="ads_roomHeater_m60_function" text="Gurulós elektromos ventilátoros fűtőtest zárt helyiségek fűtéséhez."/>
+        <text name="ads_roomHeater_controls" text="Fűtőberendezés vezérlése"/>
+        <text name="ads_roomHeater_pack" text="Leszerelés és becsomagolás"/>
+        <text name="ads_roomHeater_packBlocked" text="A fűtőtestet nem sikerült leszerelni. Ellenőrizd a jogosultságaidat, és hagyj helyet a doboznak."/>
+        <text name="ads_roomHeater_steps" text="Bal gomb +   Jobb gomb −"/>
+        <text name="ads_roomHeater_timer" text="Napi időzítő"/>
+        <text name="ads_roomHeater_enableTimer" text="Időzítő bekapcsolása"/>
+        <text name="ads_roomHeater_disableTimer" text="Időzítő kikapcsolása"/>
+        <text name="ads_roomHeater_startHour" text="Bekapcsolás órája"/>
+        <text name="ads_roomHeater_stopHour" text="Kikapcsolás órája"/>
+        <text name="ads_roomHeater_from" text="Kezdés"/>
+        <text name="ads_roomHeater_until" text="Vége"/>
+        <text name="ads_roomHeater_allDay" text="Egész nap"/>
+        <text name="ads_roomHeater_waitTimer" text="Várakozás a bekapcsolásra"/>
         <text name="ads_roomHeater_turnOn" text="Fűtőtest bekapcsolása"/>
         <text name="ads_roomHeater_turnOff" text="Fűtőtest kikapcsolása"/>
         <text name="ads_roomHeater_changeMode" text="Fűtési mód váltása"/>
@@ -2907,21 +2959,21 @@
         <text name="ads_jumper_cables_player_too_far" text="Menj közelebb a járműhöz"/>
         <text name="ads_jumper_cables_both_already_connected" text="Az indítókábel már csatlakoztatva van ehhez: %s és %s"/>
         <text name="ads_jumper_cables_disconnected" text="Indítókábel leválasztva erről: %s"/>
-        <text name="ads_jumper_cables_auto_disconnected" text="Az indítókábel levált, mert az egyik jármű elindult"/>
+        <text name="ads_jumper_cables_auto_disconnected" text="A kábelek lecsatlakoztak, mert a távolság meghaladta a hosszukat."/>
         <text name="ads_jumper_cables_is_too_far" text="%s túl messze van ettől: %s"/>
         <text name="ads_canister_take_in_hand" text="Kanna felvétele"/>
         <text name="ads_canister_put_down" text="Kanna letétele"/>
-        <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
-        <text name="ads_activity_amount_grams" text="%d / %d g"/>
-        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
+        <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
+        <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Zsírzópisztoly: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="A zsírzópisztoly üres"/>
-        <text name="ads_activity_source_canister" text="Kanna %.0f l"/>
-        <text name="ads_activity_source_dispenser" text="Hordó %.0f l"/>
-        <text name="ads_activity_source_drain_cart" text="Leeresztőtálca %.0f l"/>
-        <text name="ads_activity_source_drain_pan" text="Leeresztő tálca %.0f l"/>
-        <text name="ads_activity_source_grams" text="%d g"/>
-        <text name="ads_activity_source_liters" text="%.1f l"/>
+        <text name="ads_activity_source_canister" text="Kanna %s %s"/>
+        <text name="ads_activity_source_dispenser" text="Hordó %s %s"/>
+        <text name="ads_activity_source_drain_cart" text="Leeresztőtálca %s %s"/>
+        <text name="ads_activity_source_drain_pan" text="Leeresztő tálca %s %s"/>
+        <text name="ads_activity_source_grams" text="%s %s"/>
+        <text name="ads_activity_source_liters" text="%s %s"/>
         <text name="ads_canister_unavailable" text="Ezt a kannát most nem lehet felvenni"/>
         <text name="ads_canister_hands_full" text="Túl sok mindent viszel, nem veheted fel a kannát"/>
         <text name="ads_canister_pour_empty" text="A kanna üres"/>
@@ -2995,7 +3047,7 @@
         <text name="ads_self_repair_stop_zone" text="eltávolodtál a járműtől"/>
         <text name="ads_self_repair_stop_wrench" text="elraktad az ütvecsavarozót"/>
         <text name="ads_self_repair_stop_vehicle" text="beszálltál egy járműbe"/>
-        <text name="ads_self_repair_stop_part" text="az alkatrész %d m-nél messzebb van a járműtől"/>
+        <text name="ads_self_repair_stop_part" text="az alkatrész %s-nél messzebb van a járműtől"/>
         <text name="ads_self_repair_stop_busy" text="egy másik játékos már dolgozik rajta"/>
         <text name="ads_self_repair_stop_lost" text="az alkatrész elveszett — vegyél ugyanilyet a PARTS menüben"/>
         <text name="ads_self_repair_stop_outside" text="a jármű elhagyta a műhelyt"/>
@@ -3562,7 +3614,7 @@
         <text name="ads_tractor_jack_lower" text="Emelő leengedése és kioldása" />
         <text name="ads_tractor_jack_pump" text="Emelő pumpálása" />
         <text name="ads_tractor_jack_anchor" text="Emelő rögzítése" />
-        <text name="ads_tractor_jack_fit_adapter" text="Emelőtoldat felszerelése (+20 cm)" />
+        <text name="ads_tractor_jack_fit_adapter" text="Emelőtoldat felszerelése (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Emelőtoldat eltávolítása" />
         <text name="ads_vehicle_toolbox" text="Szerszámláda"/>
         <text name="ads_vehicle_toolbox_title" text="Szerszámláda: %d / %d"/>
@@ -3892,13 +3944,13 @@
         <text name="ads_tutorial_cold_start_title" text="Hidegindítás"/>
         <text name="ads_tutorial_cold_start_message" text="A motor kihűlt. Minél hidegebb, annál tovább forgat az önindító: gyorsabban kopik és lemeríti az akkumulátort. Fagyban a hideg üzemanyag koptatja az üzemanyag-szivattyút és a befecskendezőket.&#10;&#10;A gyári előmelegítés, ha van, megkönnyíti az indítást. Tartsd nyomva az R-t, és várd meg a KÉSZ feliratot.&#10;&#10;A hidegindítási gondokat teljesen megszünteti:&#10;• a motorblokk-előmelegítő: szereltesd be a műhelyben, és parkoláskor csatlakoztasd konnektorhoz;&#10;• a fűtött garázs."/>
         <text name="ads_tutorial_equipment_power_title" text="A felszerelésnek áram kell"/>
-        <text name="ads_tutorial_equipment_power_message" text="A kompresszornak, az adagoló és a gurulós leeresztőtálca szivattyújának, valamint a hordozható fűtőtesteknek konnektor kell. Vedd le a dugót a burkolatról, és csatlakoztasd. A kábel 8 m hosszú.&#10;&#10;Az MC-60 töltő a saját akkumulátoráról is működik, de az lemerül. Töltsd fel konnektorról.&#10;&#10;Fali konnektort és oszlopot a boltban vehetsz. A földön használd a dízelgenerátort: két aljzata van, és 7 kW-ot ad le. Túlterheléskor lekapcsol, ezért az erős fűtőtesteket rendes konnektorhoz csatlakoztasd."/>
+        <text name="ads_tutorial_equipment_power_message" text="A kompresszornak, az adagoló és a gurulós leeresztőtálca szivattyújának, valamint a hordozható fűtőtesteknek konnektor kell. Vedd le a dugót a burkolatról, és csatlakoztasd. A kábel %s hosszú.&#10;&#10;Az MC-60 töltő a saját akkumulátoráról is működik, de az lemerül. Töltsd fel konnektorról.&#10;&#10;Fali konnektort és oszlopot a boltban vehetsz. A földön használd a dízelgenerátort: két aljzata van, és 7 kW-ot ad le. Túlterheléskor lekapcsol, ezért az erős fűtőtesteket rendes konnektorhoz csatlakoztasd."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Hordók és kannák"/>
-        <text name="ads_tutorial_drums_and_canisters_message" text="Nagy géppark esetén érdemes hordóban venni a folyadékokat. Tedd a hordóra az LP-200 kézi szivattyút, és töltsd belőle a kannákat. A megkezdett kannába csak ugyanaz a folyadék tölthető, ugyanabból a minőségből.&#10;&#10;A teli hordót a DT-200 kocsival mozgasd. A majdnem üreset, 60 kg-ig, kézben is viheted.&#10;&#10;Ne dobd el az üres edényeket: a kannákba és hordókba bármilyen friss üzemi folyadék vagy fáradt folyadék tölthető."/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Nagy géppark esetén érdemes hordóban venni a folyadékokat. Tedd a hordóra az LP-200 kézi szivattyút, és töltsd belőle a kannákat. A megkezdett kannába csak ugyanaz a folyadék tölthető, ugyanabból a minőségből.&#10;&#10;A teli hordót a DT-200 kocsival mozgasd. A majdnem üreset, %s-ig, kézben is viheted.&#10;&#10;Ne dobd el az üres edényeket: a kannákba és hordókba bármilyen friss üzemi folyadék vagy fáradt folyadék tölthető."/>
         <text name="ads_tutorial_tool_storage_title" text="Hol tartsd a szerszámokat"/>
         <text name="ads_tutorial_tool_storage_message" text="Jó tudni, hogy az önjáró gép szerszámosládájában 4–8 hely van. Vidd a tárgyat a láda jelöléséhez, ha el szeretnéd tenni. Üres kézzel a körmenüből veheted ki. Az FS-620 koffert vidd a földre. Az SC-341 kocsin 8 hely van szerszámoknak és 8 anyagoknak, nagy alkatrészdobozoknak is. Mozgatás előtt csukd be a fiókot. Üresen viheted, megrakva told."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Mobil műhely"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="A földeken kell javítani? Karbantartáshoz vagy javításhoz állj meg az IVECO Dailyvel, az SU-400-zal vagy a WB-600-zal a géptől 20 m-en belül. Nehéz alkatrészhez nyisd ki a darut. Van folyadék, sűrített levegő, indítókábel, áram és tárolóhely. Tölts utána olajat és hűtőfolyadékot hordóból vagy az állomás menüjében a kereskedőnél vagy saját műhelyben. Gázolajat kúton tankolj. A hulladéktartályokat a kereskedő üríti."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="A földeken kell javítani? Karbantartáshoz vagy javításhoz állj meg az IVECO Dailyvel, az SU-400-zal vagy a WB-600-zal a géptől %s-en belül. Nehéz alkatrészekhez válassz daruval felszerelt műhelyt, és nyisd ki a darut. Van folyadék, sűrített levegő, indítókábel, áram és tárolóhely. Tölts utána olajat és hűtőfolyadékot hordóból vagy az állomás menüjében a kereskedőnél vagy saját műhelyben. Gázolajat kúton tankolj. A hulladéktartályokat a kereskedő üríti. Átfejtéshez irányítsd egy másik mobil műhely töltőpisztolyát a megfelelő betöltőnyílásra."/>
         <text name="ads_tutorial_seeder_components_title" text="A vetőgép részegységei"/>
         <text name="ads_tutorial_seeder_components_message" text="A vetőgépen kopnak a csoroszlyák, a vetőegységek, a vetőszerkezet, annak hajtása, a ventilátor és a vetőmag-továbbítás. A részegységek a típustól függnek.&#10;&#10;A kopás és a hibák növelik a vetőmag-fogyasztást, és bevetetlen sávokat hagynak; a súlyos hiba leállítja a vetést. Ha a csoroszlyák vagy a vetőegységek teljesen tönkremennek, a segítő is megáll. Tartsd a munkasebességet, kerüld a köveket, és időben zsírozd a szervizpontokat, a hajtóláncot pedig olajozd meg a karos olajozóval, ha van."/>
         <text name="ads_tutorial_header_components_title" text="A vágóasztal részegységei"/>

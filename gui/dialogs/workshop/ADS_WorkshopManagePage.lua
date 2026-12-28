@@ -584,24 +584,16 @@ local function getStorageIcon(entry)
     return "consumables/" .. entry.key .. ".dds"
 end
 
-local function formatNumber(value)
-    value = math.floor((tonumber(value) or 0) * 10 + 0.5) / 10
-    if value == math.floor(value) then
-        return string.format("%d", value)
-    end
-    return string.format("%.1f", value)
-end
-
 local function formatStorageAmount(kind, amount)
     if kind == "fluid" then
-        return formatNumber(amount) .. " " .. text("ads_ws_liters_unit", "l")
+        return ADS_Units.format(amount, "l", text("ads_ws_liters_unit", "l"), 1, true)
     elseif kind == "chainOil" then
-        return formatNumber(amount) .. " " .. text("ads_unit_ml_short", "ml")
+        return ADS_Units.format(amount, "ml", text("ads_unit_ml_short", "ml"), 1, true)
     elseif kind == "grease" then
         if amount >= 1000 then
-            return formatNumber(amount / 1000) .. " " .. text("ads_unit_kilogram_short", "kg")
+            return ADS_Units.format(amount / 1000, "kg", text("ads_unit_kilogram_short", "kg"), 1, true)
         end
-        return string.format("%d", math.floor(amount + 0.5)) .. " " .. text("ads_unit_gram_short", "g")
+        return ADS_Units.format(amount, "g", text("ads_unit_gram_short", "g"), 0)
     end
     return format("ads_own_storage_pieces", "%d pcs.", math.floor(amount + 0.5))
 end
@@ -672,8 +664,8 @@ function W:buildStorageSections()
     if storage.site == nil then
         message = text("ads_own_storage_no_site", "The vehicle is not in the workshop area")
     elseif #storage.list == 0 then
-        message = format("ads_own_storage_empty", "Nothing within %d m of the workshop",
-            math.floor(storage.radius + 0.5))
+        message = format("ads_own_storage_empty", "Nothing within %s of the workshop",
+            ADS_Units.format(storage.radius, "m", nil, 0))
     end
     if message ~= nil then
         return {{title = text("ads_own_section_storage", "Storage"),

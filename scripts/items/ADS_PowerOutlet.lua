@@ -5,6 +5,7 @@
 -- invalid. Only occupied outlets need periodic checks.
 -- A connected outlet saves the vehicle's persistent ID. At mission
 -- start the server restores the connection and synchronizes the endpoints.
+-- Retry unresolved vehicle IDs and equipment briefly on the existing socket timer.
 -- A lead still in the player's hand only lives in the current session.
 -- Outlets play the tool pickup and connection click in
 -- live interactions. A single wall or post uses placeable.powerOutlet#plugMount.
@@ -22,7 +23,7 @@
 -- placement. Its physical collider remains active after purchase.
 -- Optional visual nodes are mapped by NODE_PATHS below.
 -- Workshop appliances bring their own cords. ADS_MainsCord owns those
--- connections. Generator leads stay attached as the equipment moves or the
+-- connections. All leads stay attached as the equipment moves or the
 -- supply switches off. Settle MC-60 recharge and clamp output under the old
 -- supply before switching. The vehicle heater only runs while parked and powered.
 -- getLoadKW reads the live demand of one socket on the server.
@@ -257,12 +258,9 @@ end
 
 local function hasValidConnection(outlet, vehicle)
     local state = outlet.adsPowerOutlet
-    if not isSupported(vehicle) then return false end
-    if state.generator ~= nil then
-        return state.generator ~= vehicle and hasNode(state.node) and hasNode(vehicle.rootNode)
-            and ADS_VehicleProfile.hasEngineBlockHeater(vehicle) and heaterInRange(state, vehicle)
-    end
-    return canSupply(state, vehicle) and ADS_Thermal.getEngineBlockHeaterSource(vehicle) == outlet
+    return isSupported(vehicle) and state.mobile ~= vehicle and state.generator ~= vehicle
+        and (state.generator == nil or (hasNode(state.node) and hasNode(vehicle.rootNode)))
+        and ADS_VehicleProfile.hasEngineBlockHeater(vehicle) and heaterInRange(state, vehicle)
 end
 
 function M.getIsPowered(outlet)
@@ -281,7 +279,7 @@ local function canRequest(placeable, player, action, vehicle, atOutlet)
     local state = placeable.adsPowerOutlet
     if state.appliance ~= nil or state.pendingObjectId ~= nil or state.savedVehicleId ~= nil
         or owner == vehicle then return false end
-    if not (state.generator ~= nil and action == "disconnect") and not sourceReady(state) then return false end
+    if action ~= "disconnect" and action ~= "return" and not sourceReady(state) then return false end
     local reach = config.REACH_M
     if action == "connect" then
         if state.holder ~= player or not hasFreeHands(player) or not canAccess(owner, player)
@@ -331,20 +329,19 @@ local function canHeat(vehicle)
     return not vehicle.spec_AdvancedDamageSystem.isCranking and isParked(vehicle)
 end
 
-local function updateGeneratorHeater(outlet, vehicle)
+local function updateHeater(outlet, vehicle)
     local source = ADS_Thermal.getEngineBlockHeaterSource(vehicle)
-    if outlet.adsPowerOutlet.powered and canHeat(vehicle) then
+    if canHeat(vehicle) and M.getIsPowered(outlet) then
         if source == nil then ADS_Thermal.connectEngineBlockHeater(vehicle, outlet) end
     elseif source == outlet then
         ADS_Thermal.disconnectEngineBlockHeater(vehicle, outlet)
     end
 end
 
-local function connectVehicle(placeable, vehicle)
-    local state = placeable.adsPowerOutlet
-    if state.generator ~= nil then
+local function connectVehicle(placeable, vehicle, restoring)
+    if restoring or placeable.adsPowerOutlet.generator ~= nil then
         if ADS_Thermal.getEngineBlockHeaterSource(vehicle) ~= nil then return false end
-        updateGeneratorHeater(placeable, vehicle)
+        updateHeater(placeable, vehicle)
     elseif not ADS_Thermal.connectEngineBlockHeater(vehicle, placeable) then
         return false
     end
@@ -366,7 +363,7 @@ function M.setPowered(outlet, powered)
             -- Settle heat through the switch-off instant before clearing the supply.
             ADS_Thermal.disconnectEngineBlockHeater(vehicle, outlet)
         elseif ADS_Config.ENGINE_BLOCK_HEATER.ENABLED and hasValidConnection(outlet, vehicle) then
-            updateGeneratorHeater(outlet, vehicle)
+            updateHeater(outlet, vehicle)
         end
     end
     if appliance ~= nil then
@@ -425,10 +422,9 @@ function M.canFeedAppliance(placeable, appliance, node, length, connected)
     if not M.outlets[placeable] or not isUsable(owner) or not isUsable(appliance) or appliance == owner then return false end
     local state = placeable.adsPowerOutlet
     if state.generator ~= nil and not hasNode(state.node) then return false end
-    local generatorLead = connected and state.generator ~= nil
-    if not generatorLead and not sourceReady(state) then return false end
+    if not connected and not sourceReady(state) then return false end
     local reachable = inRange(state.node, length, getWorldTranslation(node))
-    if generatorLead and not reachable then return false, true end
+    if connected and state.generator ~= nil and not reachable then return false, true end
     return reachable
 end
 
@@ -442,7 +438,7 @@ function M.getLoadKW(outlet, hours, previous)
     end
     local vehicle = state.vehicle
     if vehicle ~= nil and ADS_Config.ENGINE_BLOCK_HEATER.ENABLED and hasValidConnection(outlet, vehicle)
-        and (state.generator == nil or (canHeat(vehicle) and ADS_Thermal.getEngineBlockHeaterSource(vehicle) == outlet)) then
+        and canHeat(vehicle) and ADS_Thermal.getEngineBlockHeaterSource(vehicle) == outlet then
         return ADS_Thermal.getEngineBlockHeaterLoadKW(vehicle, hours, previous)
     end
     return 0
@@ -521,6 +517,33 @@ local function resolveEndpoint(placeable, id, isVehicle)
     return true
 end
 
+-- Placeables can load before the vehicle or its workshop equipment. Reserve
+-- the socket only for the saved ID, never a nearby vehicle or a network ID.
+local function restoreConnection(placeable)
+    local state = placeable.adsPowerOutlet
+    local id = state.savedVehicleId
+    if id == nil then return end
+    local config = ADS_Config.ENGINE_BLOCK_HEATER
+    if M.outlets[placeable] and isUsable(M.getSocketOwner(placeable)) and config.ENABLED
+        and state.vehicle == nil and state.holder == nil and state.appliance == nil then
+        local vehicle = g_currentMission.vehicleSystem:getVehicleByUniqueId(id)
+        if not isUsable(vehicle) or vehicle.spec_AdvancedDamageSystem == nil
+            or vehicle.spec_AdvancedDamageSystem.adsLoadDeferred or vehicle.getIsADSExcluded == nil
+            or not ADS_VehicleProfile.hasEngineBlockHeater(vehicle) then
+            if (state.restoreRetries or 0) < config.RESTORE_RETRIES then
+                state.restoreRetries = (state.restoreRetries or 0) + 1
+                M.activeOutlets[placeable] = true
+                return
+            end
+        elseif connectedOutlets[vehicle] == nil and hasValidConnection(placeable, vehicle) then
+            state.savedVehicleId, state.restoreRetries = nil, nil
+            if connectVehicle(placeable, vehicle, true) then return true end
+        end
+    end
+    state.savedVehicleId, state.restoreRetries = nil, nil
+    if state.vehicle == nil and state.holder == nil then M.activeOutlets[placeable] = nil end
+end
+
 function M.update(dt)
     if next(M.activeOutlets) == nil then
         elapsed = 0
@@ -535,12 +558,14 @@ function M.update(dt)
         local state = placeable.adsPowerOutlet
         if placeable.isServer then
             local vehicle = state.vehicle
-            if not config.ENABLED or not isUsable(M.getSocketOwner(placeable))
-                or (state.holder ~= nil and (not sourceReady(state) or not canKeepHolding(placeable, state, config)))
+            if state.savedVehicleId ~= nil then
+                restoreConnection(placeable)
+            elseif not config.ENABLED or not isUsable(M.getSocketOwner(placeable))
+                or (state.holder ~= nil and not canKeepHolding(placeable, state, config))
                 or (vehicle ~= nil and not hasValidConnection(placeable, vehicle)) then
                 retract(placeable)
-            elseif vehicle ~= nil and state.generator ~= nil then
-                updateGeneratorHeater(placeable, vehicle)
+            elseif vehicle ~= nil then
+                updateHeater(placeable, vehicle)
             end
         elseif state.pendingObjectId ~= nil then
             resolveEndpoint(placeable, state.pendingObjectId, state.pendingIsVehicle)
@@ -705,23 +730,6 @@ function M:loadFromXMLFile(xmlFile, key, reset)
     forEachSocket(self, loadSocket, xmlFile, key)
 end
 
--- Placeables can load before the vehicle and its workshop equipment.
--- Resolve once after loading, never by proximity or a previous network ID.
-local function restoreConnection(placeable)
-    local state = placeable.adsPowerOutlet
-    local id = state.savedVehicleId
-    state.savedVehicleId = nil
-    if id == nil or not M.outlets[placeable] or not isUsable(M.getSocketOwner(placeable))
-        or not ADS_Config.ENGINE_BLOCK_HEATER.ENABLED or state.vehicle ~= nil or state.holder ~= nil
-        or state.appliance ~= nil then return end
-    local vehicle = g_currentMission.vehicleSystem:getVehicleByUniqueId(id)
-    if connectedOutlets[vehicle] ~= nil then return false end
-    if state.generator ~= nil then
-        return hasValidConnection(placeable, vehicle) and connectVehicle(placeable, vehicle)
-    end
-    return isSupported(vehicle) and canSupply(state, vehicle) and connectVehicle(placeable, vehicle)
-end
-
 function M.registerOverwrittenFunctions(placeableType)
     ADS_WallMount.registerOverwrittenFunctions(placeableType)
     SpecializationUtil.registerOverwrittenFunction(placeableType, "getIsAreaBlocked", M.getIsAreaBlocked)
@@ -827,7 +835,7 @@ local function deleteSocket(self)
         if state.appliance ~= nil then ADS_MainsCord.onOutletRemoved(state.appliance, self) end
         if state.savedVehicleId ~= nil then
             g_messageCenter:unsubscribe(MessageType.CURRENT_MISSION_START, self)
-            state.savedVehicleId = nil
+            state.savedVehicleId, state.restoreRetries = nil, nil
         end
         if self.isServer and state.vehicle ~= nil then ADS_Thermal.disconnectEngineBlockHeater(state.vehicle, self) end
         setEnds(self, nil, nil)

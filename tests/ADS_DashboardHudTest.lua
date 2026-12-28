@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Exercise the actual HUD constructor, scaled cells and drawing together.
 -- Mocked rendering verifies geometry/state only; game rendering is separate.
 unpack = table.unpack or unpack
@@ -346,6 +347,24 @@ for _, text in ipairs(texts) do
     assert(math.abs(text.size - hud:scalePixelToScreenHeight(10.5)) < 0.000001,
         "ordinary readings keep the shared base value size")
 end
+ADS_Config.HUD.UNIT_SYSTEM = 2
+sampleDemand = 30
+draw()
+assert(texts[6].text == "16" and maxTexts[1].text == " / 32" and captions[6].text == "GPM")
+assert(texts[7].text == "2031" and maxTexts[2].text == " / 3046" and captions[7].text == "psi")
+assert(demandTexts[1].text == "7.9", "demand shares the US scale")
+for index, name in ipairs({"hydraulicFlow", "hydraulicPressure"}) do
+    local cell = hud.hydraulicIndicators[name]
+    local geometry = cell.fractionGeometry
+    assert(geometry.mainWidth + getTextWidth(geometry.suffixSize, geometry.maxText) <= cell.textWidth + 0.000001,
+        "reading and maximum fit together in " .. name)
+end
+ADS_Config.HUD.UNIT_SYSTEM = 3
+draw()
+assert(texts[6].text == "13" and maxTexts[1].text == " / 26" and demandTexts[1].text == "6.6")
+assert(texts[7].text == "2031" and hud.hydraulicIndicators.hydraulicFlow.ringFrame == 24)
+ADS_Config.HUD.UNIT_SYSTEM = 1
+sampleDemand = nil
 sampleFlow = 8.5; draw()
 assert(texts[6].text == "8.5" and maxTexts[1].text == " / 120", "small flows keep their tenth beside the maximum")
 sampleFlow = 60; draw()

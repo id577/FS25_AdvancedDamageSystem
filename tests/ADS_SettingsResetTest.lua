@@ -107,7 +107,8 @@ ADS_Config.TUTORIAL.MODE = not tutorialDefault
 ADS_Config.TUTORIAL.MESSAGES.ENGINE_OVERLOAD = true
 ADS_Config.HUD.BACKGROUND_OPACITY_BOOST = 3
 ADS_Config.HUD.HIDE_ENGINE_LOAD = true
-ADS_Config.HUD.FUEL_UNIT = 3
+ADS_Config.HUD.FUEL_MODE = 2
+ADS_Config.HUD.UNIT_SYSTEM = 3
 ADS_Config.HUD.SHOW_LIGHT_SYMBOLS = true
 ADS_Config.HUD.READINGS_REPLACE_UNLIT_LAMPS = true
 assertConfig(ADS_SettingsSyncEvent.captureDefaultConfig(), defaults, "defaults survive live changes")
@@ -237,22 +238,26 @@ setXMLFloat = setXMLBool
 getXMLBool = function(document, key) return document[key] end
 getXMLFloat = getXMLBool
 ADS_Config.saveHudSettings = saveHudSettings
-assertEqual(#ADS_SettingsPage.steps.hudFuelUnit, 4, "settings offer all four fuel units")
-assertEqual(ADS_SettingsPage.steps.hudFuelUnit[2], "ads_hud_fuel_unit_mpg_imp", "settings identify the imperial gallon")
-assertEqual(ADS_SettingsPage.steps.hudFuelUnit[3], "ads_hud_fuel_unit_mpg_us", "settings identify the US gallon")
+assertEqual(#ADS_SettingsPage.steps.hudUnitSystem, 3, "settings offer three measurement systems")
 local previousBroadcasts = broadcasts
-ADS_SettingsPage:onHudFuelUnitChanged(4)
-assertEqual(ADS_Config.HUD.FUEL_UNIT, 4, "fuel unit applies immediately")
-assertEqual(hudDocument["adsHudSettings.fuelUnit"], 4, "fuel unit writes to local HUD profile")
-assertEqual(broadcasts, previousBroadcasts, "fuel unit never broadcasts shared settings")
-ADS_Config.HUD.FUEL_UNIT = 1
+ADS_SettingsPage:onHudUnitSystemChanged(3)
+ADS_SettingsPage:onHudFuelUnitChanged(2)
+assertEqual(hudDocument["adsHudSettings.unitSystem"], 3, "system saved locally")
+assertEqual(hudDocument["adsHudSettings.fuelMode"], 2, "mode saved locally")
+assertEqual(broadcasts, previousBroadcasts, "unit settings never broadcast")
+ADS_Config.HUD.UNIT_SYSTEM, ADS_Config.HUD.FUEL_MODE = 1, 1
 ADS_Config.loadHudSettings()
-assertEqual(ADS_Config.HUD.FUEL_UNIT, 4, "fuel unit survives reloading the HUD profile")
-hudDocument["adsHudSettings.fuelUnit"] = 2.5
+assertEqual(ADS_Config.HUD.UNIT_SYSTEM, 3, "system survives restart")
+assertEqual(ADS_Config.HUD.FUEL_MODE, 2, "distance mode survives restart")
+hudDocument = {["adsHudSettings.unitSystem"] = 1.5, ["adsHudSettings.fuelMode"] = 4}
 ADS_Config.loadHudSettings()
-assertEqual(ADS_Config.HUD.FUEL_UNIT, 1, "unknown unit falls back to litres per hour")
-hudDocument["adsHudSettings.fuelUnit"] = nil
-ADS_Config.loadHudSettings()
-assertEqual(ADS_Config.HUD.FUEL_UNIT, 1, "old HUD profiles default to litres per hour")
+assertEqual(ADS_Config.HUD.UNIT_SYSTEM, 1, "invalid system falls back to metric")
+assertEqual(ADS_Config.HUD.FUEL_MODE, 1, "invalid mode falls back to hourly")
+for _, legacy in ipairs({{1,1,1}, {2,3,2}, {3,2,2}, {4,1,2}, {2.5,1,1}, {nil,1,1}}) do
+    hudDocument = {["adsHudSettings.fuelUnit"] = legacy[1]}
+    ADS_Config.loadHudSettings()
+    assertEqual(ADS_Config.HUD.UNIT_SYSTEM, legacy[2], "old gallon size retained")
+    assertEqual(ADS_Config.HUD.FUEL_MODE, legacy[3], "old fuel reading retained")
+end
 
 print("ADS_SettingsResetTest: PASS")

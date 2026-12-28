@@ -736,7 +736,15 @@ do
 
     grease.level = 0.47
     local grams = ADS_Consumables.getLubricationPointGrams(loader, key)
+    g_currentMission.adsInitialSetup = {vehicles = {[loader] = {implementRuntimeMs = 1000}}}
+    ADS_Consumables.initializeImplementSyncState(loader)
+    grease.level = 0.45
+    check(ADS_Consumables.markImplementDirty(loader), "normal grease consumption still syncs")
+    check(g_currentMission.adsInitialSetup.vehicles[loader] ~= nil, "grease consumption preserves setup eligibility")
+    grease.level = 0.47
     ADS_Consumables.addGrease(loader, {key}, grams * 0.2, "PREMIUM")
+    check(g_currentMission.adsInitialSetup.vehicles[loader] == nil, "a grease stroke protects the loader immediately")
+    g_currentMission.adsInitialSetup = nil
     local saveKey = "vehicles.vehicle(0)"
     local xml = makeMemoryXml()
     loader:saveToXMLFile(xml, saveKey .. ".AdvancedDamageSystemImplement")

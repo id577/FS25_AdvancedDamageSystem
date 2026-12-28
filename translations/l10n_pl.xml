@@ -39,13 +39,34 @@
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
         <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
-        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
-        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
-        <text name="ads_hudFuelUnit_label" text="Jednostki zużycia paliwa"/>
-        <text name="ads_hudFuelUnit_tooltip" text="Jednostki chwilowego i średniego zużycia."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
-        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
+        <text name="ads_units_label" text="System miar"/>
+        <text name="ads_units_metric" text="Metryczny"/>
+        <text name="ads_units_us" text="Amerykański"/>
+        <text name="ads_units_imperial" text="Brytyjski"/>
+        <text name="ads_units_tooltip" text="Jednostki objętości, ciśnienia, masy, odległości i zużycia paliwa w ADS. Prędkość i temperatura zależą od ustawień gry."/>
+        <text name="ads_hudFuelUnit_label" text="Zużycie paliwa"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Pokazuj chwilowe i średnie zużycie na godzinę lub dystans na daną objętość paliwa."/>
+        <text name="ads_unit_kg_ha" text="kg/ha"/>
+        <text name="ads_unit_km_100kg" text="km/100 kg"/>
+        <text name="ads_unit_lb_ac" text="lb/ac"/>
+        <text name="ads_unit_mi_lb" text="mi/lb"/>
+        <text name="ads_unit_gal" text="gal"/>
+        <text name="ads_unit_gal_hour" text="gal/h"/>
+        <text name="ads_unit_gpm" text="GPM"/>
+        <text name="ads_unit_gal_acre" text="gal/ac"/>
+        <text name="ads_unit_psi" text="psi"/>
+        <text name="ads_unit_lb" text="lb"/>
+        <text name="ads_unit_lb_hour" text="lb/h"/>
+        <text name="ads_unit_oz" text="oz"/>
+        <text name="ads_unit_fl_oz" text="fl oz"/>
+        <text name="ads_unit_ft" text="ft"/>
+        <text name="ads_unit_in" text="in"/>
+        <text name="ads_hud_fuel_acre_short" text="/AC"/>
+        <text name="ads_unit_m" text="m"/>
+        <text name="ads_unit_cm" text="cm"/>
+        <text name="ads_unit_kg_hour" text="kg/h"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_component_track_tensioner" text="Napinacze gąsienic"/>
         <text name="ads_component_assembly_track_running_gear" text="Podwozie gąsienicowe"/>
@@ -254,6 +275,14 @@
         <text name="ads_parts_error_serverOnly" text="Części może sprzedawać tylko serwer."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
+        <text name="input_ADS_GUN_LOCK" text="Lock dispensing trigger"/>
+        <text name="ads_gun_hud_idle" text="Alt +"/>
+        <text name="ads_gun_rate_per_second" text="%s %s/s"/>
+        <text name="ads_gun_hud_wheel" text="Ustaw przepływ"/>
+        <text name="ads_gun_flow" text="Przepływ"/>
+        <text name="ads_gun_hud_controls" text="Zablokuj spust"/>
+        <text name="ads_gun_hud_locked" text="ZABLOKOWANY"/>
+        <text name="ads_gun_hud_stop" text="Zatrzymaj"/>
         <text name="input_ADS_FIELD_INSPECTION" text="Badanie stanu technicznego pojazdu"/>
         <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Pokaż/ukryj punkty interakcji"/>
         <text name="ads_service_points_show" text="Pokaż punkty interakcji"/>
@@ -439,9 +468,11 @@
         <text name="ads_ingame_menu_inv_loc_mounted" text="Na przyczepie lub pojeździe"/>
         <text name="ads_ingame_menu_inv_loc_mounted_name" text="Na: %s"/>
         <text name="ads_ingame_menu_inv_loc_connected" text="Podłączone / w użyciu"/>
+        <text name="ads_ingame_menu_inv_loc_installed" text="Zamontowano"/>
+        <text name="ads_ingame_menu_inv_boxed" text="W opakowaniu"/>
         <text name="ads_ingame_menu_inv_loc_storage" text="Magazyn: %s"/>
         <text name="ads_ingame_menu_inv_loc_ground" text="Na ziemi"/>
-        <text name="ads_ingame_menu_inv_loc_ground_dist" text="Na ziemi · %d m"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="Na ziemi · %s"/>
         <text name="ads_ingame_menu_inv_detail_slots" text="Miejsca: %d/%d"/>
         <text name="ads_ingame_menu_inv_detail_empty" text="Puste"/>
         <text name="ads_ingame_menu_inv_pcs" text="szt."/>
@@ -454,7 +485,6 @@
         <text name="ads_inv_header_purpose" text="Przeznaczenie"/>
         <text name="ads_inv_header_contents" text="Zawartość"/>
         <text name="ads_inv_header_distance" text="Odległość"/>
-        <text name="ads_inv_distance" text="%d m"/>
         <text name="ads_inv_to_shop" text="Do sklepu"/>
         <text name="ads_inv_note_sale" text="przy sprzedaży"/>
         <text name="ads_inv_note_disposal" text="utylizacja"/>
@@ -478,6 +508,8 @@
         <text name="ads_inv_purpose_lubrication" text="Smarowanie"/>
         <text name="ads_inv_purpose_cleaning" text="Czyszczenie"/>
         <text name="ads_inv_purpose_electrics" text="Elektryka"/>
+        <text name="ads_inv_purpose_heating" text="Ogrzewanie"/>
+        <text name="ads_inv_purpose_temperature" text="Temperatura"/>
         <text name="ads_inv_purpose_fluids" text="Płyny"/>
         <text name="ads_inv_purpose_lifting" text="Podnoszenie"/>
         <text name="ads_inv_fact_places" text="Miejsca"/>
@@ -614,6 +646,7 @@
         <text name="ads_inv_electricity_no_charge" text="Naliczanie opłat wyłączone"/>
         <text name="finance_adsElectricityCosts" text="Wydatki na energię elektryczną"/>
         <text name="ads_electricityExpense" text="Wydatki na energię elektryczną"/>
+        <text name="ads_electricityBill" text="- %s (Prąd · %s kWh)"/>
         <text name="ads_electricityDualRate_label" text="Taryfa dzienna i nocna"/>
         <text name="ads_electricityDualRate_tooltip" text="Stosuje różne ceny w dzień i w nocy. Przy jednej taryfie cena dzienna obowiązuje przez całą dobę."/>
         <text name="ads_electricityDayPrice_label" text="Taryfa dzienna (za kWh)"/>
@@ -1657,7 +1690,7 @@
         <text name="ads_own_storage_grease" text="Smar"/>
         <text name="ads_own_storage_pieces" text="%d szt."/>
         <text name="ads_own_storage_reserved" text="zarezerwowane: %d"/>
-        <text name="ads_own_storage_empty" text="W promieniu %d m od warsztatu nic nie ma"/>
+        <text name="ads_own_storage_empty" text="W promieniu %s od warsztatu nic nie ma"/>
         <text name="ads_own_storage_no_site" text="Pojazd nie stoi w strefie warsztatu"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_unit_horsepower" text="KM"/>
@@ -2235,6 +2268,7 @@
         <text name="ads_welcome_frequency_custom" text="Własna"/>
         <text name="ads_welcome_real_hours" text="Motogodziny płyną w czasie rzeczywistym, niezależnie od tempa gry."/>
         <text name="ads_welcome_initialize" text="Przy uruchomieniu ADS uwzględni dotychczasowe motogodziny maszyn. Zmiana ustawień później zachowa dotychczasowe zużycie."/>
+        <text name="ads_welcome_initialize_admin" text="Wspólne ustawienia. Stan sprzętu jest zachowany po serwisie lub ponad %d min rzeczywistej pracy z ADS."/>
         <text name="ads_welcome_lifespan_detail" text="Dla typowej części używanej z umiarem"/>
         <text name="ads_welcome_consumables" text="Zużycie materiałów"/>
         <text name="ads_welcome_service_detail" text="Podstawowy odstęp między serwisami — %s"/>
@@ -2335,8 +2369,8 @@
         <text name="ads_tutorial_chassis_vibration_message" text="Hej, zwolnij. Szybka jazda po nierównym terenie szybko zużyje zawieszenie Twojego %s. ADS monitoruje średni skok zawieszenia i prędkość: brawurowa jazda w stylu arcade skutkuje zwiększonym zużyciem.&#10;&#10;Co więcej, takie drgania szkodzą też innym układom, zwłaszcza hydraulice i elektryce. Jedź płynnie i spokojnie."/>
         <text name="ads_tutorial_steering_title" text="Skręcanie na postoju"/>
         <text name="ads_tutorial_steering_message" text="Najlepiej nie skręcać kołami, gdy maszyna stoi w miejscu. To mocno obciąża przekładnię kierowniczą, wspomaganie i elementy przedniej osi, zwiększając zużycie układu jezdnego.&#10;&#10;Wystarczy, że ruszysz choć trochę, a koła będą skręcać znacznie łatwiej."/>
-        <text name="ads_tutorial_cranking_title" text="Częste rozruchy"/>
-        <text name="ads_tutorial_cranking_message" text="Wygląda na to, że zbyt często uruchamiasz silnik. Każdy rozruch powoduje przepływ bardzo wysokiego prądu przez rozrusznik, co przyspiesza jego zużycie.&#10;&#10;Staraj się nie kręcić rozrusznikiem zbyt często i nie wyłączaj silnika co chwilę, jakby maszyna miała system start-stop."/>
+        <text name="ads_tutorial_cranking_title" text="Zużycie rozrusznika"/>
+        <text name="ads_tutorial_cranking_message" text="Długie kręcenie rozrusznikiem lub kilka prób rozruchu w krótkich odstępach znacznie przyspiesza zużycie rozrusznika.&#10;&#10;Przed kolejną próbą poczekaj, aż rozrusznik ostygnie. Jeśli silnik jest zimny, skorzystaj z podgrzewania wstępnego, o ile jest dostępne."/>
         <text name="ads_tutorial_alternator_load_title" text="Alternator pod dużym obciążeniem"/>
         <text name="ads_tutorial_alternator_load_message" text="Głęboko rozładowany akumulator sprawia, że alternator pracuje blisko granicy możliwości, zwłaszcza na niskich obrotach. Przyspiesza to jego zużycie.&#10;&#10;Podnieś nieco obroty silnika, aby zmniejszyć obciążenie. Jeszcze lepiej: doładuj akumulator prostownikiem rozruchowym."/>
         <text name="ads_tutorial_hard_start_title" text="Trudny rozruch"/>
@@ -2406,9 +2440,10 @@
         <text name="ads_oiler_refilling" text="Napełnianie olejarki"/>
         <text name="ads_oiler_full" text="Olejarka jest pełna"/>
         <text name="ads_oiler_empty" text="Olejarka jest pusta. Skieruj ją na butelkę oleju do łańcuchów, aby ją napełnić."/>
-        <text name="ads_oiler_reloaded" text="Olejarka napełniona do %d ml"/>
+        <text name="ads_oiler_reloaded" text="Olejarka napełniona do %s %s"/>
         <text name="ads_oiler_ready" text="Ustawianie olejarki"/>
-        <text name="ads_chain_oil_hand_service" text="Weź olejarkę dźwigniową, skieruj ją na pojedynczą butelkę oleju do łańcuchów i napełnij olejarkę. Następnie skieruj ją na punkt obsługi i przytrzymaj przycisk smarowania."/>
+        <text name="ads_oiler_stop_drive" text="Zatrzymaj napęd łańcucha"/>
+        <text name="ads_chain_oil_hand_service" text="Zatrzymaj napęd łańcucha. Silnik może nadal pracować. Weź olejarkę dźwigniową lub pojedynczą butelkę oleju do łańcuchów, skieruj wzrok na drugi przedmiot i wybierz „Napełnij olejarkę”. Aby nasmarować łańcuch, weź olejarkę, wyceluj w punkt smarowania łańcucha i przytrzymaj przycisk „Nasmaruj łańcuch olejem”."/>
         <text name="ads_chain_oil_service" text="Uzupełnia olej na łańcuchu. Regularne oliwienie ogranicza zużycie łańcucha i napędzanych przez niego części."/>
         <text name="ads_chain_oil_level" text="Pokazuje ilość oleju na łańcuchu według ostatniej potwierdzonej kontroli lub obsługi."/>
         <text name="ads_chain_oil_state_lubricated" text="Na łańcuchu jest dość oleju."/>
@@ -2575,19 +2610,22 @@
         <text name="ads_sd_paint_lower" text="Dolna część zabudowy"/>
         <text name="ads_sd_paint_upper" text="Górna część zabudowy i rolety"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Zabudowa warsztatowa do pickupa"/>
+        <text name="ads_wb600_roofRack" text="Bagażnik dachowy"/>
+        <text name="ads_wb600_roofRackColor" text="Kolor bagażnika dachowego"/>
         <text name="ads_sd_workshop_function" text="Zdejmowana zabudowa warsztatowa do pickupów z mocowaniem RMCBed lub AR Frame. Umożliwia naprawę i konserwację maszyn w terenie."/>
         <text name="ads_sd_tools_store" text="Włóż do TOOLS (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Opuść hak"/>
         <text name="ads_sd_hook_raise" text="Podnieś hak"/>
         <text name="ads_sd_stow" text="Najpierw wsuń platformę, zamknij roletę TOOLS i złóż żuraw."/>
+        <text name="ads_sd_stow_no_crane" text="Najpierw wsuń platformę i zamknij roletę TOOLS."/>
         <text name="ads_daily_function" text="Mobilny warsztat z napędem na wszystkie koła do napraw, konserwacji i tankowania maszyn w terenie."/>
         <text name="input_ADS_STATION_REFILL" text="Uzupełnij zapasy"/>
         <text name="ads_station_refill_title" text="Uzupełnij zapasy"/>
         <text name="ads_station_refill_fluid" text="Płyn"/>
         <text name="ads_station_refill_grade" text="Marka"/>
-        <text name="ads_station_refill_rate" text="Cena/l"/>
+        <text name="ads_station_refill_rate" text="Cena/%s"/>
         <text name="ads_station_refill_level" text="W zbiorniku"/>
-        <text name="ads_station_refill_add" text="Dolej, l"/>
+        <text name="ads_station_refill_add" text="Dolej, %s"/>
         <text name="ads_station_refill_cost" text="Koszt"/>
         <text name="ads_station_refill_all" text="Napełnij wszystko"/>
         <text name="ads_station_refill_total" text="Razem"/>
@@ -2642,7 +2680,7 @@
         <text name="ads_impact_wrench_name" text="Akumulatorowy klucz udarowy"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Akumulatorowy klucz udarowy"/>
         <text name="ads_charger_cables_range_warning" text="Przewody są za krótkie! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Za daleko od ładowarki (maksymalnie %g m)"/>
+        <text name="ads_charger_cables_too_far" text="Za daleko od ładowarki (maksymalnie %s %s)"/>
         <text name="ads_skid_gun_motor_oil" text="Pistolet do oleju silnikowego"/>
         <text name="ads_skid_gun_utto" text="Pistolet do oleju UTTO"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Pistolet do oleju hydraulicznego"/>
@@ -2654,6 +2692,7 @@
         <text name="ads_skid_lights_off" text="Wyłącz światła robocze"/>
         <text name="ads_skid_crane_deploy" text="Rozłóż żuraw"/>
         <text name="ads_skid_crane_fold" text="Złóż żuraw"/>
+        <text name="ads_skid_lift_blocked" text="Przed podniesieniem złóż żuraw SU-400, odepnij pasy i wysuń widły."/>
         <text name="ads_daily_supports_blocked" text="Podpory żurawia nie mają stabilnego oparcia. Zaparkuj na równym terenie."/>
         <text name="ads_skid_gun_refueling" text="Tankowanie…"/>
         <text name="ads_oil_gun_name" text="Pistolet dystrybucyjny"/>
@@ -2681,7 +2720,7 @@
         <text name="ads_drain_pan_pour" text="Wlej do beczki"/>
         <text name="ads_waste_pump_progress_oil" text="Przepompowywanie zużytego oleju…"/>
         <text name="ads_waste_pump_progress_coolant" text="Przepompowywanie zużytego płynu chłodniczego lub mieszaniny…"/>
-        <text name="ads_waste_pump_target" text="Beczka %d · %.1f / %.0f l"/>
+        <text name="ads_waste_pump_target" text="Beczka %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="Wanna spustowa jest pusta"/>
         <text name="ads_waste_pump_full" text="Ta beczka jest pełna"/>
         <text name="ads_waste_drum_fresh_fluid" text="W tej beczce jest świeży płyn"/>
@@ -2692,11 +2731,11 @@
         <text name="ads_skid_waste_suction_coolant" text="Odessać zużyty płyn chłodniczy lub mieszaninę"/>
         <text name="ads_skid_waste_source_empty" text="Pojemnik źródłowy jest pusty"/>
         <text name="ads_skid_waste_tank_full" text="Zbiornik na zużyty płyn jest pełny"/>
-        <text name="ads_skid_waste_target" text="Zbiornik na zużyty płyn · %.1f / %.0f l"/>
+        <text name="ads_skid_waste_target" text="Zbiornik na zużyty płyn · %s / %s %s"/>
         <text name="ads_filltype_used_oil" text="Olej przepracowany"/>
         <text name="ads_filltype_used_coolant" text="Zużyte płyny"/>
         <text name="ads_used_fluids_no_spot_title" text="Brak miejsca na beczkę"/>
-        <text name="ads_used_fluids_no_spot_confirm" text="Brak wolnego miejsca na beczkę zużytych płynów przy pojeździe (5 m). Spuścić mimo to? Płyn zostanie utracony!"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="Brak wolnego miejsca na beczkę zużytych płynów przy pojeździe (%s). Spuścić mimo to? Płyn zostanie utracony!"/>
         <text name="ads_used_fluids_pickup_action" text="Wezwij dealera po odbiór"/>
         <text name="ads_used_fluids_deliver_action" text="Sprzedaj części i oddaj zużyte płyny"/>
         <text name="ads_used_fluids_pickup_title" text="Odbiór przez dealera"/>
@@ -2800,12 +2839,12 @@
         <text name="ads_lubrication_point_work_unit" text="Zespół roboczy"/>
         <text name="ads_grease_gun_point_full" text="%s: w pełni nasmarowane"/>
         <text name="ads_grease_gun_empty" text="Smarownica jest pusta: załaduj kartusz"/>
-        <text name="ads_grease_gun_hud_level" text="Smar w smarownicy: %d / %d g (%s)"/>
-        <text name="ads_grease_gun_reloaded" text="Kartusz załadowany: %s, %d g"/>
+        <text name="ads_grease_gun_hud_level" text="Smar w smarownicy: %s / %s %s (%s)"/>
+        <text name="ads_grease_gun_reloaded" text="Kartusz załadowany: %s, %s %s"/>
         <text name="ads_grease_gun_reload_in_progress" text="Wymiana kartusza: %s"/>
         <text name="ads_grease_gun_reload_cancelled" text="Wymiana kartusza przerwana"/>
         <text name="ads_hint_grease_reload" text="Załaduj kartusz: %s"/>
-        <text name="ads_hint_grease_reload_discard" text="(%d g smaru w smarownicy przepadnie)"/>
+        <text name="ads_hint_grease_reload_discard" text="(%s %s smaru w smarownicy przepadnie)"/>
         <text name="ads_grease_box_cartridges" text="Kartusze"/>
         <text name="ads_hint_grease_reload_box" text="(w kartonie: %d)"/>
         <text name="ads_grease_gun_full" text="Smarownica jest już pełna"/>
@@ -2849,6 +2888,19 @@
         <text name="ads_roomHeater_m15_name" text="ADS M15 Przenośny termowentylator elektryczny"/>
         <text name="ads_roomHeater_m60_name" text="ADS M60 Przemysłowy termowentylator elektryczny"/>
         <text name="ads_roomHeater_m60_function" text="Termowentylator elektryczny na kółkach do ogrzewania zamkniętych pomieszczeń."/>
+        <text name="ads_roomHeater_controls" text="Sterowanie nagrzewnicą"/>
+        <text name="ads_roomHeater_pack" text="Zdemontuj i zapakuj"/>
+        <text name="ads_roomHeater_packBlocked" text="Nie można zdemontować grzejnika. Sprawdź uprawnienia i zrób miejsce na karton."/>
+        <text name="ads_roomHeater_steps" text="LPM +   PPM −"/>
+        <text name="ads_roomHeater_timer" text="Programator dobowy"/>
+        <text name="ads_roomHeater_enableTimer" text="Włącz programator"/>
+        <text name="ads_roomHeater_disableTimer" text="Wyłącz programator"/>
+        <text name="ads_roomHeater_startHour" text="Godzina włączenia"/>
+        <text name="ads_roomHeater_stopHour" text="Godzina wyłączenia"/>
+        <text name="ads_roomHeater_from" text="Od"/>
+        <text name="ads_roomHeater_until" text="Do"/>
+        <text name="ads_roomHeater_allDay" text="Całą dobę"/>
+        <text name="ads_roomHeater_waitTimer" text="Oczekiwanie na godzinę włączenia"/>
         <text name="ads_roomHeater_turnOn" text="Włącz nagrzewnicę"/>
         <text name="ads_roomHeater_turnOff" text="Wyłącz nagrzewnicę"/>
         <text name="ads_roomHeater_changeMode" text="Zmień tryb grzania"/>
@@ -2907,21 +2959,21 @@
         <text name="ads_jumper_cables_player_too_far" text="Podejdź bliżej pojazdu"/>
         <text name="ads_jumper_cables_both_already_connected" text="Przewody rozruchowe są już podłączone do %s i %s"/>
         <text name="ads_jumper_cables_disconnected" text="Kable rozruchowe odłączone od %s"/>
-        <text name="ads_jumper_cables_auto_disconnected" text="Rozłączono kable rozruchowe – wykryto ruch jednego z pojazdów"/>
+        <text name="ads_jumper_cables_auto_disconnected" text="Przewody odłączyły się, ponieważ odległość przekroczyła ich długość."/>
         <text name="ads_jumper_cables_is_too_far" text="Odległość między %s a %s jest zbyt duża"/>
         <text name="ads_canister_take_in_hand" text="Weź kanister do ręki"/>
         <text name="ads_canister_put_down" text="Odłóż kanister"/>
-        <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
-        <text name="ads_activity_amount_grams" text="%d / %d g"/>
-        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
+        <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
+        <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Smarownica: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Smarownica pusta"/>
-        <text name="ads_activity_source_canister" text="Kanister %.0f l"/>
-        <text name="ads_activity_source_dispenser" text="Beczka %.0f l"/>
-        <text name="ads_activity_source_drain_cart" text="Wanna spustowa %.0f l"/>
-        <text name="ads_activity_source_drain_pan" text="Wanienka spustowa %.0f l"/>
-        <text name="ads_activity_source_grams" text="%d g"/>
-        <text name="ads_activity_source_liters" text="%.1f l"/>
+        <text name="ads_activity_source_canister" text="Kanister %s %s"/>
+        <text name="ads_activity_source_dispenser" text="Beczka %s %s"/>
+        <text name="ads_activity_source_drain_cart" text="Wanna spustowa %s %s"/>
+        <text name="ads_activity_source_drain_pan" text="Wanienka spustowa %s %s"/>
+        <text name="ads_activity_source_grams" text="%s %s"/>
+        <text name="ads_activity_source_liters" text="%s %s"/>
         <text name="ads_canister_unavailable" text="Tego kanistra teraz nie można wziąć"/>
         <text name="ads_canister_hands_full" text="Nosisz za dużo, aby wziąć kanister"/>
         <text name="ads_canister_pour_empty" text="Kanister jest pusty"/>
@@ -2995,7 +3047,7 @@
         <text name="ads_self_repair_stop_zone" text="odszedłeś od pojazdu"/>
         <text name="ads_self_repair_stop_wrench" text="klucz udarowy został odłożony"/>
         <text name="ads_self_repair_stop_vehicle" text="wsiadłeś do pojazdu"/>
-        <text name="ads_self_repair_stop_part" text="część jest dalej niż %d m od pojazdu"/>
+        <text name="ads_self_repair_stop_part" text="część jest dalej niż %s od pojazdu"/>
         <text name="ads_self_repair_stop_busy" text="inny gracz już nad nim pracuje"/>
         <text name="ads_self_repair_stop_lost" text="część zaginęła — kup taką samą w menu PARTS"/>
         <text name="ads_self_repair_stop_outside" text="pojazd opuścił warsztat"/>
@@ -3562,7 +3614,7 @@
         <text name="ads_tractor_jack_lower" text="Opuść i odblokuj podnośnik" />
         <text name="ads_tractor_jack_pump" text="Pompuj podnośnik" />
         <text name="ads_tractor_jack_anchor" text="Zablokuj podnośnik" />
-        <text name="ads_tractor_jack_fit_adapter" text="Załóż przedłużkę podnośnika (+20 cm)" />
+        <text name="ads_tractor_jack_fit_adapter" text="Załóż przedłużkę podnośnika (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Zdejmij przedłużkę podnośnika" />
         <text name="ads_vehicle_toolbox" text="Skrzynka narzędziowa"/>
         <text name="ads_vehicle_toolbox_title" text="Skrzynka narzędziowa: %d / %d"/>
@@ -3892,13 +3944,13 @@
         <text name="ads_tutorial_cold_start_title" text="Zimny rozruch"/>
         <text name="ads_tutorial_cold_start_message" text="Silnik ostygł. Im jest zimniejszy, tym dłużej kręci rozrusznik: szybciej się zużywa i rozładowuje akumulator. Na mrozie zimne paliwo zużywa pompę paliwa i wtryskiwacze.&#10;&#10;Fabryczne podgrzewanie, jeśli jest, ułatwia rozruch. Przytrzymaj R i poczekaj na napis GOTOWE.&#10;&#10;Problemy z zimnym rozruchem całkowicie usuną:&#10;• podgrzewacz bloku silnika: zamontuj go w warsztacie i podłączaj do gniazdka na postoju;&#10;• ogrzewany garaż."/>
         <text name="ads_tutorial_equipment_power_title" text="Sprzęt potrzebuje zasilania"/>
-        <text name="ads_tutorial_equipment_power_message" text="Sprężarka, pompy dystrybutora i wózka do spuszczania płynów oraz przenośne nagrzewnice potrzebują gniazdka. Weź wtyczkę z obudowy i podłącz ją. Przewód ma 8 m.&#10;&#10;Ładowarka MC-60 działa też na własnym akumulatorze, ale ten się rozładowuje. Doładowuj go z gniazdka.&#10;&#10;Gniazdka ścienne i słupki kupisz w sklepie. W polu użyj agregatu diesla: ma dwa gniazda i moc 7 kW. Przy przeciążeniu się wyłączy, więc mocne nagrzewnice podłączaj do zwykłego gniazdka."/>
+        <text name="ads_tutorial_equipment_power_message" text="Sprężarka, pompy dystrybutora i wózka do spuszczania płynów oraz przenośne nagrzewnice potrzebują gniazdka. Weź wtyczkę z obudowy i podłącz ją. Przewód ma %s.&#10;&#10;Ładowarka MC-60 działa też na własnym akumulatorze, ale ten się rozładowuje. Doładowuj go z gniazdka.&#10;&#10;Gniazdka ścienne i słupki kupisz w sklepie. W polu użyj agregatu diesla: ma dwa gniazda i moc 7 kW. Przy przeciążeniu się wyłączy, więc mocne nagrzewnice podłączaj do zwykłego gniazdka."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Beczki i kanistry"/>
-        <text name="ads_tutorial_drums_and_canisters_message" text="Kupowanie płynów w beczkach jest wygodne przy dużej flocie. Załóż na beczkę ręczną pompę LP-200 i napełniaj z niej kanistry. Do napoczętego kanistra dolejesz tylko ten sam płyn tej samej jakości.&#10;&#10;Pełną beczkę przewoź wózkiem DT-200. Prawie pustą, do 60 kg, możesz wziąć w ręce.&#10;&#10;Nie wyrzucaj pustych pojemników: do kanistrów i beczek wlejesz dowolny świeży płyn serwisowy albo zużyte płyny."/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Kupowanie płynów w beczkach jest wygodne przy dużej flocie. Załóż na beczkę ręczną pompę LP-200 i napełniaj z niej kanistry. Do napoczętego kanistra dolejesz tylko ten sam płyn tej samej jakości.&#10;&#10;Pełną beczkę przewoź wózkiem DT-200. Prawie pustą, do %s, możesz wziąć w ręce.&#10;&#10;Nie wyrzucaj pustych pojemników: do kanistrów i beczek wlejesz dowolny świeży płyn serwisowy albo zużyte płyny."/>
         <text name="ads_tutorial_tool_storage_title" text="Gdzie trzymać narzędzia"/>
         <text name="ads_tutorial_tool_storage_message" text="Wiesz, że maszyny samojezdne mają skrzynki na 4–8 przedmiotów? Przynieś przedmiot do znacznika skrzynki. Wyjmij go z pustymi rękami przez menu kołowe. Zabierz walizkę FS-620 w pole. Wózek SC-341 mieści 8 narzędzi i 8 materiałów, w tym duże kartony z częściami. Przed ruszeniem zamknij szufladę. Pusty wózek przenoś, załadowany pchaj."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Mobilny warsztat"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="Potrzebujesz serwisu lub naprawy w polu? Zaparkuj IVECO Daily, SU-400 lub WB-600 maks. 20 m od maszyny. Do ciężkich części rozłóż żuraw. Na pokładzie masz płyny, sprężone powietrze, przewody rozruchowe, gniazdko i schowek. Oleje i płyn chłodniczy uzupełnij z beczek lub przez menu stacji u dealera albo we własnym warsztacie. Olej napędowy tankuj na stacji paliw. Zbiorniki odpadów opróżnia dealer."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Potrzebujesz serwisu lub naprawy w polu? Zaparkuj IVECO Daily, SU-400 lub WB-600 maks. %s od maszyny. Do ciężkich części wybierz warsztat z żurawiem i rozłóż go. Na pokładzie masz płyny, sprężone powietrze, przewody rozruchowe, gniazdko i schowek. Oleje i płyn chłodniczy uzupełnij z beczek lub przez menu stacji u dealera albo we własnym warsztacie. Olej napędowy tankuj na stacji paliw. Zbiorniki odpadów opróżnia dealer. Aby przelać płyn, skieruj pistolet z innego mobilnego warsztatu na odpowiedni wlew."/>
         <text name="ads_tutorial_seeder_components_title" text="Podzespoły siewnika"/>
         <text name="ads_tutorial_seeder_components_message" text="W siewniku zużywają się redlice, sekcje wysiewające, aparat wysiewający, jego napęd, wentylator i podawanie nasion. Zestaw podzespołów zależy od modelu.&#10;&#10;Zużycie i awarie zwiększają zużycie nasion i zostawiają nieobsiane pasy, a poważna awaria zatrzymuje siew. Jeśli redlice lub sekcje wysiewające całkowicie się zepsują, pracownik również przerwie pracę. Trzymaj się prędkości roboczej, omijaj kamienie i smaruj na czas punkty obsługi, a jeśli siewnik ma łańcuch napędowy, naoliw go olejarką dźwigniową."/>
         <text name="ads_tutorial_header_components_title" text="Podzespoły hedera"/>

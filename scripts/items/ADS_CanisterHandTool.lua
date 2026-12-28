@@ -521,7 +521,8 @@ end
 --- surface immediately; held tools retain their progressive ballistic pour.
 --- drainArcTime: a service hose uses a short pressure arc of this duration,
 --- followed by the supplied floorDistance vertically below its end.
-function M.updatePourStream(stream, isFlowing, key, radius, exitSpeed, dt, levelExit, floorDistance, drainArcTime)
+--- flowFactor: adjustable pump flow, applied while liquid leaves the spout.
+function M.updatePourStream(stream, isFlowing, key, radius, exitSpeed, dt, levelExit, floorDistance, drainArcTime, flowFactor)
     if stream == nil then
         return false
     end
@@ -536,6 +537,13 @@ function M.updatePourStream(stream, isFlowing, key, radius, exitSpeed, dt, level
         stream.head = 0
         stream.tail = 0
         stream.probeTimer = 0
+    end
+
+    if isFlowing and flowFactor ~= nil then
+        -- Both exit speed and cross-sectional area contribute to flow.
+        local speedScale = math.sqrt(flowFactor)
+        stream.radius = (radius or 0.01) * math.sqrt(speedScale)
+        stream.exitSpeed = (exitSpeed or 0) * speedScale
     end
 
     stream.drainArcTime = drainArcTime
@@ -1558,8 +1566,9 @@ function M:onDraw()
         -- Both chain oil items carry their own synchronized fill unit in ml.
         local item = spec.vehicle
         if self.adsCarryMlTitle ~= nil and item ~= nil and not item.isDeleted then
-            g_currentMission:addExtraPrintText(string.format("%s: %.0f / %.0f %s", g_i18n:getText(self.adsCarryMlTitle),
-                item:getFillUnitFillLevel(1), item:getFillUnitCapacity(1), g_i18n:getText("ads_unit_ml_short")))
+            g_currentMission:addExtraPrintText(string.format("%s: %s / %s %s", g_i18n:getText(self.adsCarryMlTitle),
+                ADS_Units.number(item:getFillUnitFillLevel(1), "ml", 0), ADS_Units.number(item:getFillUnitCapacity(1), "ml", 0),
+                ADS_Units.label("ml", g_i18n:getText("ads_unit_ml_short"))))
             return
         end
         -- A carried part (battery, air filter): the state of the parked part.
@@ -1577,7 +1586,9 @@ function M:onDraw()
     if (liters or 0) > 0 and fillType ~= nil then
         title = title .. " (" .. fillType.title .. ")"
     end
-    g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"), title, liters or 0, spec.capacity or 0))
+    g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"), title,
+        ADS_Units.number(liters or 0, "l", 1), ADS_Units.number(spec.capacity or 0, "l", 0),
+        ADS_Units.label("l", g_i18n:getText("unit_literShort"))))
 end
 
 -- ==========================================================

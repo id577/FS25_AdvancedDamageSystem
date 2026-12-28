@@ -19,7 +19,7 @@
         <financeCategory>OTHER</financeCategory>
         <shopLoadingDelay initial="0.2" config="0.2"/>
         <storeIconRendering>
-            <settings cameraXRot="-25" cameraYRot="35"/>
+            <settings cameraXRot="-20" cameraYRot="40"/>
         </storeIconRendering>
     </storeData>
     <base>

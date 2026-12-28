@@ -39,6 +39,14 @@ keys.update({"ads_roomHeater_turnOn", "ads_roomHeater_turnOff", "ads_room_heatin
 for key in ("roomHeaterOn", "roomHeaterOff"):
     sound = sounds.find(key)
     assert sound.get("linkNode") == "0" and (ROOT / sound.get("file")).read_bytes()[:4] == b"OggS"
+assert sounds.find("instrumentButton").get("file") == sounds.find("roomHeaterOn").get("file")
+assert sounds.find("em100DoorOpen").get("file") != sounds.find("em100DoorClose").get("file")
+for key in ("instrumentButton", "em100DoorOpen", "em100DoorClose"):
+    sound = sounds.find(key)
+    assert sound.get("linkNode") == "0" and sound.get("loops") == "1"
+    data = (ROOT / sound.get("file")).read_bytes()
+    assert data.startswith(b"OggS") and data.split(b"\x01vorbis", 1)[1][4] == 1, f"Expected mono Vorbis for {key}"
+
 mount = desc.find("placeableSpecializations/specialization[@name='adsWallMount']")
 assert (ROOT / mount.get("filename")).is_file()
 keys.add("ads_wallMount_wallPlacementRequired")

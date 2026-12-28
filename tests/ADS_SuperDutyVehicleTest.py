@@ -597,6 +597,54 @@ for belt in belts.findall("tensionBelt"):
     a, b = mapped[belt.get("startNode")], mapped[belt.get("endNode")]
     assert a in list(deck) and b in list(a)
     assert a.get("rotation") == "0 90 0" and b.get("translation") == "0 0 0.85"
+
+rack_options = vehicle.find("tensionBelts/tensionBeltsConfigurations")
+assert rack_options.get("title") == "$l10n_ads_wb600_roofRack"
+assert rack_options.get("isYesNoOption") == "true"
+off, on = rack_options.findall("tensionBeltsConfiguration")
+assert off.get("saveId") == "1" and off.get("isDefault") == "true"
+# Old saves lack design9. The original crane stays selected independently of the rack.
+standard, bare = vehicle.findall("design9Configurations/design9Configuration")
+assert standard.get("isDefault") == "true" and standard.get("saveId") == "standard"
+assert bare.get("saveId") == "none" and bare.get("isDefault") != "true"
+assert [int(vehicle.findtext("storeData/price")) + int(crane.get("price")) + int(rack.get("price", 0))
+        for crane in (standard, bare) for rack in (off, on)] == [29900, 30550, 26000, 26650]
+hidden, disabled = set(), set()
+for change in bare.findall("objectChange"):
+    node = mapped[change.get("node")]
+    if change.get("visibilityActive") == "false" and change.get("visibilityInactive") == "true":
+        hidden.add(node.get("name"))
+    if change.get("compoundChildActive") == "false" and change.get("compoundChildInactive") == "true":
+        disabled.add(node.get("name"))
+assert hidden == {"Roof crane | recessed mount", "workshopCranePoint", "workshopCraneWinchPoint"}
+assert disabled == {"colCraneMast", "colCraneBoom", "colCraneTip"}
+
+rack_changes = {change.get("node"): change.attrib for change in on.findall("objectChange")}
+assert rack_changes["roofRack"]["visibilityActive"] == "true"
+assert rack_changes["roofRack"]["visibilityInactive"] == "false"
+assert rack_changes["roofRackCollision"]["compoundChildActive"] == "true"
+assert rack_changes["roofRackCollision"]["compoundChildInactive"] == "false"
+rack_collision = mapped["roofRackCollision"]
+assert rack_collision in list(root) and rack_collision.get("nonRenderable") == "true"
+assert compound_size + int(rack_collision.get("compoundChild") != "true") <= 40
+rack_belts = on.find("tensionBelts")
+assert rack_belts.get("jointNode") == "0>" and mapped[rack_belts.get("linkNode")] is deck
+rack_trigger = mapped[rack_belts.get("activationTrigger")]
+assert rack_trigger is mapped["roofRackBeltTrigger"] and rack_trigger.get("trigger") == "true"
+assert rack_trigger.get("collisionFilterGroup") == trigger.get("collisionFilterGroup")
+assert rack_trigger.get("collisionFilterMask") == trigger.get("collisionFilterMask")
+default_pairs = [(b.get("startNode"), b.get("endNode")) for b in belts.findall("tensionBelt")]
+rack_entries = rack_belts.findall("tensionBelt")
+assert len(rack_entries) == 7
+assert [(b.get("startNode"), b.get("endNode")) for b in rack_entries[:4]] == default_pairs
+for belt in rack_entries[4:]:
+    a, b = mapped[belt.get("startNode")], mapped[belt.get("endNode")]
+    assert mapped[belt.get("linkNode")] is mapped["roofRackDeck"]
+    assert a in list(mapped["roofRackDeck"]) and b in list(a)
+    assert list(map(float, a.get("rotation").split())) == [0, 90, 0]
+    x, y, z = map(float, b.get("translation").split())
+    assert x == y == 0 and z > 1.2
+
 for i in range(1, 5):
     curtain = mapped[f"cargoCurtain{i}"]
     assert curtain.get("compoundChild") == "true"

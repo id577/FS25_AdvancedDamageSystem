@@ -1,17 +1,22 @@
 -- A reset request identifies the thermometer. The server uses its own
 -- temperature and the placeable's usual synchronization carries the result.
+-- The confirmation is a one-shot so every accepted press can play its click.
 ADS_ThermometerResetEvent = ADS_ThermometerResetEvent or {}
 local M = ADS_ThermometerResetEvent
 local eventMt = Class(M, Event)
 InitEventClass(M, "ADS_ThermometerResetEvent")
 
-function M.getControlKey(placeable, player)
+local function getResetNode(placeable)
     if ADS_Thermometer == nil or placeable == nil or not ADS_Thermometer.instances[placeable]
         or placeable.isDeleted or placeable.isDeleting or placeable.markedForDeletion
-        or placeable.rootNode == nil or placeable.rootNode == 0 then return end
+        or placeable.rootNode == nil or placeable.rootNode == 0 or not placeable:getIsSynchronized() then return end
     local state = placeable.adsThermometer
-    local node = state ~= nil and state.reset or nil
-    if node == nil or node == 0 or state.current == nil or not placeable:getIsSynchronized()
+    if state ~= nil and state.reset ~= 0 then return state.reset end
+end
+
+function M.getControlKey(placeable, player)
+    local node = getResetNode(placeable)
+    if node == nil or placeable.adsThermometer.current == nil
         or not ADS_PowerOutlet.isInReach(placeable, player, node, ADS_Config.ROOM_PROBE.HEAT.REACH_M)
         or player:getHeldHandTool() ~= nil or player:getAreHandsHoldingObject()
         or ADS_PowerOutlet.getHeldOutlet(player) ~= nil
@@ -22,9 +27,25 @@ function M.getControlKey(placeable, player)
     return "ads_thermometer_reset", node
 end
 
+local function playResetClick(placeable, node)
+    if placeable.isClient and not ADS_Utils.isHeadlessServer() then
+        ADS_Audio.playAt("world.button.press", node)
+    end
+end
+
 local function requestServer(placeable, player)
-    if placeable == nil or not placeable.isServer or M.getControlKey(placeable, player) == nil then return false end
-    return ADS_Thermometer.reset(placeable)
+    if placeable == nil or not placeable.isServer then return false end
+    local key, node = M.getControlKey(placeable, player)
+    if key == nil or not ADS_Thermometer.reset(placeable) then return false end
+
+    playResetClick(placeable, node)
+    local info = g_currentMission and g_currentMission.missionDynamicInfo
+    if g_server ~= nil and info ~= nil and info.isMultiplayer then
+        local event = M.emptyNew()
+        event.placeable = placeable
+        g_server:broadcastEvent(event, false, nil, placeable)
+    end
+    return true
 end
 
 function M.emptyNew()
@@ -37,7 +58,12 @@ end
 
 function M:readStream(streamId, connection)
     local placeable = NetworkUtil.readNodeObject(streamId)
-    if connection:getIsServer() or g_currentMission == nil then return end
+    if g_currentMission == nil then return end
+    if connection:getIsServer() then
+        local node = getResetNode(placeable)
+        if node ~= nil and not placeable.isServer then playResetClick(placeable, node) end
+        return
+    end
     local players = g_currentMission.playerSystem
     local player = players ~= nil and players:getPlayerByConnection(connection) or nil
     requestServer(placeable, player)

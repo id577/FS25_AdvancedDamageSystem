@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Verify station refill access against the real workshop site and input routing.
 g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 AdvancedDamageSystem = {}

@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Native bottom context arbitration and ADS icon ownership. The gameplay
 -- callbacks remain unchanged; explanations keep using the ADS hint panel.
 unpack = table.unpack or unpack
@@ -178,7 +179,7 @@ adsHandTools.getGunGrease = function() return 120, 400, "original" end
 local translations = {
     ads_hint_grease_reload = "Load cartridge: %s",
     ads_hint_grease_reload_box = "(box: %d)",
-    ads_hint_grease_reload_discard = "(discard %d g)"
+    ads_hint_grease_reload_discard = "(discard %s %s)", ads_unit_gram_short = "g"
 }
 g_i18n.getText = function(_, key) return translations[key] or key end
 local tool = {["spec_ADS.adsHandTools"] = {toolKind = "greaseGun", isActive = true}}

@@ -1,11 +1,15 @@
 -- Exercise the dialog's real selection callbacks with lightweight GIANTS controls.
+dofile("scripts/ADS_Units.lua")
 g_currentModDirectory = ""
 function Class(t) return {__index = t} end
 MessageDialog = {new = function(_, mt) return setmetatable({}, mt) end}
+local labels = {
+    ads_station_refill_rate = "Price/%s", ads_station_refill_add = "Add, %s",
+    ads_ws_liters_unit = "L", ads_unit_gal = "gal"
+}
 g_i18n = {
-    getText = function(_, k) return k end,
+    getText = function(_, k) return labels[k] or k end,
     formatMoney = function(_, v) return tostring(v) end,
-    formatVolume = function(_, v) return tostring(v) end,
 }
 ADS_Utils = {
     getTierBadge = function(kind, tier) assert(kind == "consumable") return tier end,
@@ -98,7 +102,8 @@ d:onSelectionChanged()
 assert(d.quotedTotal == 15 and not d.buyButton.disabled)
 assert(d.grade1.qualityBadge.tier == "premium" and d.rate1.value == "5")
 d:onClickFillAll()
-assert(tonumber(d.volumeText.value) == 920.25)
+assert(d.volumeText.value == "920.25 unit_literShort")
+assert(d.rateTitle.value == "Price/L" and d.addTitle.value == "Add, L")
 d:onClickBuy()
 confirm(false)
 assert(not submitted)
@@ -126,3 +131,22 @@ assert(d.wasteContents1.value == "oil" and d.wasteLevel1.value == "45.0 / 80 uni
 atDealer = false
 dialog.show(station)
 assert(not d.wasteSection.visible and d.dialogElement.size[2] == 536)
+
+-- Each gallon system changes labels and rates while the selected order stays in litres.
+ADS_Config.HUD = {UNIT_SYSTEM = 2}
+dialog.show(station)
+assert(d.rateTitle.value == "Price/gal" and d.wasteRateTitle.value == "Price/gal" and d.addTitle.value == "Add, gal")
+assert(d.quantity2.labels[2] == "0.066")
+d.grade1:setState(2)
+d:onClickFillAll()
+assert(math.abs(tonumber(d.rate1.value) - 5 * 3.785411784) < 0.00001)
+assert(d.quotedTotal == 3001.25 and d.order[2].liters == 1 and d.order[5].liters == 800)
+assert(d.volumeText.value == "243.1 gal")
+
+ADS_Config.HUD.UNIT_SYSTEM = 3
+dialog.show(station)
+d.grade1:setState(2)
+d:onClickFillAll()
+assert(math.abs(tonumber(d.rate1.value) - 5 * 4.54609) < 0.00001)
+assert(d.quotedTotal == 3001.25 and d.order[2].liters == 1 and d.order[5].liters == 800)
+assert(d.volumeText.value == "202.43 gal")

@@ -358,7 +358,8 @@ function M:onDraw()
     end
     local fillType = g_fillTypeManager:getFillTypeByIndex(fillTypeIndex)
     g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"),
-        fillType ~= nil and fillType.title or "?", liters, capacity))
+        fillType ~= nil and fillType.title or "?", ADS_Units.number(liters, "l", 1), ADS_Units.number(capacity, "l", 0),
+        ADS_Units.label("l", g_i18n:getText("unit_literShort"))))
 end
 
 -- ==========================================================

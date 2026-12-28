@@ -128,9 +128,10 @@ local function checkStart(d)
     assert(left + button.size[1] <= d.dialogElement.size[1] - 26, "Start extends beyond the footer")
     assert(bottom >= 0 and bottom + button.size[2] <= d.dialogFrame.position[2])
 end
-local inherited = {canConfigure = true, vehicleLifespan = 200, consumablesWearMultiplier = 0.5}
+local inherited = {canConfigure = true, vehicleLifespan = 200, consumablesWearMultiplier = 0.5, adminOfferId = 7}
 assert(ADS_WelcomeDialog.show(receive, target, inherited))
 local d = g_gui.dialog
+assert(d.initializeNote.text == string.format(translations.ads_welcome_initialize_admin, 5))
 checkStart(d)
 assert(d.preset2.selected and not d.preset1.selected and d.vehicleLifespan == 100)
 assert(d.consumablesWearMultiplier == 1 and d.presetService2.text:find("5", 1, true))
@@ -143,6 +144,7 @@ checkStart(d)
 assert(not ADS_WelcomeDialog.show(nil, nil, {}), "Reopening an active dialog must not overwrite its callback")
 assert(d.preset2.selected and not d.preset3.selected)
 assert(not d.manualPane.visible and d.presetPane.visible and d.initializeNote.visible)
+assert(d.initializeNote.text == translations.ads_welcome_initialize and d.adminOfferId == nil)
 assert(d.autostartPane.visible and not d.disableAutostart)
 assert(d.autostartOption.texts[d.autostartOption.state] == translations.ads_ws_option_no)
 assert(d.dialogElement.size[2] == compactHeight + d.autostartPane.size[2])

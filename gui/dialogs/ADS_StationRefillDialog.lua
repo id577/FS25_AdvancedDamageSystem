@@ -20,6 +20,11 @@ local function money(value)
     return g_i18n:formatMoney(value, 2, true, true)
 end
 
+local function formatLevel(row)
+    return string.format("%s / %s", ADS_Units.number(row.level, "l", 1),
+        ADS_Units.format(row.capacity, "l", g_i18n:getText("unit_literShort"), 0))
+end
+
 function M.register()
     M.pending = false
     local dialog = MessageDialog.new(nil, dialogMt)
@@ -43,6 +48,12 @@ function M.show(station)
     dialog.station, dialog.rows = station, rows
     dialog.stationName:setText(station:getFullName())
     dialog.hint:setText(string.format(text("hint"), math.floor(ADS_Config.FIELD_SERVICE_SKID.REFILL_MARKUP * 100 + 0.5)))
+    local isMetric = ADS_Units.isMetric()
+    local unit = ADS_Units.label("l", g_i18n:getText("ads_ws_liters_unit"))
+    local rateTitle = string.format(text("rate"), unit)
+    dialog.rateTitle:setText(rateTitle)
+    dialog.wasteRateTitle:setText(rateTitle)
+    dialog.addTitle:setText(string.format(text("add"), unit))
     dialog.settingOptions = true
     for slot, row in ipairs(rows) do
         local labels = {}
@@ -58,12 +69,13 @@ function M.show(station)
         row.max = #labels > 0 and math.ceil(row.room) or 0
         local amounts = {"0"}
         for n = 1, row.max do
-            amounts[n + 1] = n > row.room and string.format("%.2f", row.room) or tostring(n)
+            local decimals = isMetric and (n > row.room and 2 or 0) or 3
+            amounts[n + 1] = ADS_Units.number(math.min(n, row.room), "l", decimals, not isMetric)
         end
         quantity:setTexts(amounts)
         quantity:setState(1)
         quantity:setDisabled(row.max == 0)
-        dialog["level" .. slot]:setText(string.format("%.1f / %d %s", row.level, row.capacity, g_i18n:getText("unit_literShort")))
+        dialog["level" .. slot]:setText(formatLevel(row))
     end
     dialog.settingOptions = false
     dialog:onSelectionChanged()
@@ -95,14 +107,14 @@ function M:onSelectionChanged()
         local delivered = math.min(liters, row.room)
         local price = option ~= nil and delivered * option.price or 0
         order[slot] = {fillType = option and option.fillType or FillType.UNKNOWN, liters = liters}
-        self["rate" .. slot]:setText(option and money(option.price) or "-")
+        self["rate" .. slot]:setText(option and money(ADS_Units.convert(option.price, "price/l")) or "-")
         self["cost" .. slot]:setText(money(price))
         total = total + price
         volume = volume + delivered
     end
     self.order, self.quotedTotal = order, total
     self.total:setText(money(total))
-    self.volumeText:setText(g_i18n:formatVolume(volume, 2))
+    self.volumeText:setText(ADS_Units.format(volume, "l", g_i18n:getText("unit_literShort"), 2, true))
     self.buyButton:setDisabled(total <= 0 or M.pending == true)
 end
 
@@ -159,7 +171,7 @@ function M:updateWaste()
         if row.quote ~= nil then contents, rate, settlement = ADS_UsedFluids.getStationQuoteLabels(row.quote) end
         self["wasteContents" .. tank]:setText(contents)
         self["wasteRate" .. tank]:setText(rate)
-        self["wasteLevel" .. tank]:setText(string.format("%.1f / %d %s", row.level, row.capacity, g_i18n:getText("unit_literShort")))
+        self["wasteLevel" .. tank]:setText(formatLevel(row))
         self["wasteSettlement" .. tank]:setText(settlement)
         self["wasteButton" .. tank]:setDisabled(row.quote == nil or M.pending == true)
     end

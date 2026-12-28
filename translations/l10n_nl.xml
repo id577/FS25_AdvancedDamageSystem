@@ -39,13 +39,34 @@
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
         <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
-        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
-        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
-        <text name="ads_hudFuelUnit_label" text="Eenheden voor brandstofverbruik"/>
-        <text name="ads_hudFuelUnit_tooltip" text="Eenheden voor het huidige en gemiddelde verbruik."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
-        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
+        <text name="ads_units_label" text="Eenhedenstelsel"/>
+        <text name="ads_units_metric" text="Metrisch"/>
+        <text name="ads_units_us" text="Amerikaans"/>
+        <text name="ads_units_imperial" text="Brits"/>
+        <text name="ads_units_tooltip" text="Eenheden voor volume, druk, gewicht, afstand en verbruik in ADS. Snelheid en temperatuur volgen de spelinstellingen."/>
+        <text name="ads_hudFuelUnit_label" text="Brandstofverbruik"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Toon het huidige en gemiddelde verbruik per uur of de afstand per hoeveelheid brandstof."/>
+        <text name="ads_unit_kg_ha" text="kg/ha"/>
+        <text name="ads_unit_km_100kg" text="km/100 kg"/>
+        <text name="ads_unit_lb_ac" text="lb/ac"/>
+        <text name="ads_unit_mi_lb" text="mi/lb"/>
+        <text name="ads_unit_gal" text="gal"/>
+        <text name="ads_unit_gal_hour" text="gal/h"/>
+        <text name="ads_unit_gpm" text="GPM"/>
+        <text name="ads_unit_gal_acre" text="gal/ac"/>
+        <text name="ads_unit_psi" text="psi"/>
+        <text name="ads_unit_lb" text="lb"/>
+        <text name="ads_unit_lb_hour" text="lb/h"/>
+        <text name="ads_unit_oz" text="oz"/>
+        <text name="ads_unit_fl_oz" text="fl oz"/>
+        <text name="ads_unit_ft" text="ft"/>
+        <text name="ads_unit_in" text="in"/>
+        <text name="ads_hud_fuel_acre_short" text="/AC"/>
+        <text name="ads_unit_m" text="m"/>
+        <text name="ads_unit_cm" text="cm"/>
+        <text name="ads_unit_kg_hour" text="kg/h"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_component_track_tensioner" text="Rupsspanners"/>
         <text name="ads_component_assembly_track_running_gear" text="Rupsonderstel"/>
@@ -254,6 +275,14 @@
         <text name="ads_parts_error_serverOnly" text="Alleen de server kan onderdelen verkopen."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
+        <text name="input_ADS_GUN_LOCK" text="Lock dispensing trigger"/>
+        <text name="ads_gun_hud_idle" text="Alt +"/>
+        <text name="ads_gun_rate_per_second" text="%s %s/s"/>
+        <text name="ads_gun_hud_wheel" text="Debiet regelen"/>
+        <text name="ads_gun_flow" text="Debiet"/>
+        <text name="ads_gun_hud_controls" text="Trekker vergrendelen"/>
+        <text name="ads_gun_hud_locked" text="VERGRENDELD"/>
+        <text name="ads_gun_hud_stop" text="Stoppen"/>
         <text name="input_ADS_FIELD_INSPECTION" text="Voertuiginspectie"/>
         <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Interactiepunten tonen/verbergen"/>
         <text name="ads_service_points_show" text="Interactiepunten tonen"/>
@@ -439,9 +468,11 @@
         <text name="ads_ingame_menu_inv_loc_mounted" text="Op aanhanger / voertuig"/>
         <text name="ads_ingame_menu_inv_loc_mounted_name" text="Op: %s"/>
         <text name="ads_ingame_menu_inv_loc_connected" text="Aangesloten / in gebruik"/>
+        <text name="ads_ingame_menu_inv_loc_installed" text="Geïnstalleerd"/>
+        <text name="ads_ingame_menu_inv_boxed" text="In doos"/>
         <text name="ads_ingame_menu_inv_loc_storage" text="Opslag: %s"/>
         <text name="ads_ingame_menu_inv_loc_ground" text="Op de grond"/>
-        <text name="ads_ingame_menu_inv_loc_ground_dist" text="Op de grond · %d m"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="Op de grond · %s"/>
         <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d plaatsen"/>
         <text name="ads_ingame_menu_inv_detail_empty" text="Leeg"/>
         <text name="ads_ingame_menu_inv_pcs" text="st."/>
@@ -454,7 +485,6 @@
         <text name="ads_inv_header_purpose" text="Doel"/>
         <text name="ads_inv_header_contents" text="Inhoud"/>
         <text name="ads_inv_header_distance" text="Afstand"/>
-        <text name="ads_inv_distance" text="%d m"/>
         <text name="ads_inv_to_shop" text="Naar winkel"/>
         <text name="ads_inv_note_sale" text="bij verkoop"/>
         <text name="ads_inv_note_disposal" text="afvoer"/>
@@ -478,6 +508,8 @@
         <text name="ads_inv_purpose_lubrication" text="Smering"/>
         <text name="ads_inv_purpose_cleaning" text="Reiniging"/>
         <text name="ads_inv_purpose_electrics" text="Elektra"/>
+        <text name="ads_inv_purpose_heating" text="Verwarming"/>
+        <text name="ads_inv_purpose_temperature" text="Temperatuur"/>
         <text name="ads_inv_purpose_fluids" text="Vloeistoffen"/>
         <text name="ads_inv_purpose_lifting" text="Heffen"/>
         <text name="ads_inv_fact_places" text="Locaties"/>
@@ -614,6 +646,7 @@
         <text name="ads_inv_electricity_no_charge" text="Facturering uitgeschakeld"/>
         <text name="finance_adsElectricityCosts" text="Stroomkosten"/>
         <text name="ads_electricityExpense" text="Stroomkosten"/>
+        <text name="ads_electricityBill" text="- %s (Elektriciteit · %s kWh)"/>
         <text name="ads_electricityDualRate_label" text="Dag- en nachttarief"/>
         <text name="ads_electricityDualRate_tooltip" text="Gebruikt verschillende prijzen overdag en ’s nachts. Bij één tarief geldt de dagprijs dag en nacht."/>
         <text name="ads_electricityDayPrice_label" text="Dagtarief (per kWh)"/>
@@ -1657,7 +1690,7 @@
         <text name="ads_own_storage_grease" text="Smeervet"/>
         <text name="ads_own_storage_pieces" text="%d st."/>
         <text name="ads_own_storage_reserved" text="gereserveerd: %d"/>
-        <text name="ads_own_storage_empty" text="Niets binnen %d m van de werkplaats"/>
+        <text name="ads_own_storage_empty" text="Niets binnen %s van de werkplaats"/>
         <text name="ads_own_storage_no_site" text="Het voertuig staat niet in de werkplaatszone"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_unit_horsepower" text="pk"/>
@@ -2235,6 +2268,7 @@
         <text name="ads_welcome_frequency_custom" text="Aangepast"/>
         <text name="ads_welcome_real_hours" text="Echte draaiuren, ongeacht de tijdschaal in het spel."/>
         <text name="ads_welcome_initialize" text="Bij de start houdt ADS rekening met de bestaande draaiuren van je machines. De opgebouwde slijtage blijft behouden als je de instellingen later wijzigt."/>
+        <text name="ads_welcome_initialize_admin" text="Gedeelde instellingen. De staat blijft behouden na onderhoud of meer dan %d echte minuten gebruik met ADS."/>
         <text name="ads_welcome_lifespan_detail" text="Voor een gangbaar onderdeel bij zorgvuldig gebruik"/>
         <text name="ads_welcome_consumables" text="Slijtage van verbruiksartikelen"/>
         <text name="ads_welcome_service_detail" text="Basisonderhoudsinterval — %s"/>
@@ -2335,8 +2369,8 @@
         <text name="ads_tutorial_chassis_vibration_message" text="Ho, rustig aan! Hard rijden over ruw terrein verslijt de vering van je %s snel. ADS houdt de gemiddelde veerweg en snelheid bij: roekeloos arcaderijden leidt tot extra slijtage.&#10;&#10;Bovendien schaden die trillingen ook andere systemen — vooral hydrauliek en elektronica. Rij soepel en doe het rustig aan."/>
         <text name="ads_tutorial_steering_title" text="Sturen bij stilstand"/>
         <text name="ads_tutorial_steering_message" text="Je kunt beter niet sturen terwijl je stilstaat. Dat versnelt de slijtage van het stuurmechanisme en van de aangedreven vooras, als je machine die heeft.&#10;&#10;Rij gewoon een klein beetje, dan draaien de wielen veel makkelijker."/>
-        <text name="ads_tutorial_cranking_title" text="Vaak starten"/>
-        <text name="ads_tutorial_cranking_message" text="Het lijkt erop dat je de motor te vaak start. Bij elke start gaat er een zeer hoge stroom door de startmotor, wat de slijtage versnelt.&#10;&#10;Probeer de startmotor niet te vaak te gebruiken en zet de motor niet uit alsof de machine een start-stopsysteem heeft."/>
+        <text name="ads_tutorial_cranking_title" text="Slijtage van de startmotor"/>
+        <text name="ads_tutorial_cranking_message" text="Als je lang doorstart of meerdere keren kort na elkaar probeert te starten, slijt de startmotor veel sneller.&#10;&#10;Laat de startmotor afkoelen voordat je het opnieuw probeert. Gebruik bij een koude motor de voorverwarming als die beschikbaar is."/>
         <text name="ads_tutorial_alternator_load_title" text="Dynamo zwaar belast"/>
         <text name="ads_tutorial_alternator_load_message" text="Een diep ontladen accu lijkt de dynamo tot het uiterste te laten werken, vooral bij lage toerentallen. Dit versnelt de slijtage van de dynamo.&#10;&#10;Verhoog het motortoerental een beetje om de belasting te verminderen. Beter nog: laad de accu op met een Mobiele starthulp."/>
         <text name="ads_tutorial_hard_start_title" text="Moeilijk starten"/>
@@ -2406,9 +2440,10 @@
         <text name="ads_oiler_refilling" text="Oliekan vullen…"/>
         <text name="ads_oiler_full" text="De oliekan is vol"/>
         <text name="ads_oiler_empty" text="De oliekan is leeg. Richt op een fles kettingolie om hem te vullen."/>
-        <text name="ads_oiler_reloaded" text="Oliekan gevuld tot %d ml"/>
+        <text name="ads_oiler_reloaded" text="Oliekan gevuld tot %s %s"/>
         <text name="ads_oiler_ready" text="Oliekan plaatsen"/>
-        <text name="ads_chain_oil_hand_service" text="Neem de oliekan met hendel in de hand, richt op een losse fles kettingolie en vul de oliekan. Richt dan op het servicepunt en houd de bediening voor het oliën ingedrukt."/>
+        <text name="ads_oiler_stop_drive" text="Stop de kettingaandrijving"/>
+        <text name="ads_chain_oil_hand_service" text="Stop de kettingaandrijving. De motor mag blijven draaien. Pak de oliekan met hendel of een losse fles kettingolie, richt op het andere voorwerp en kies ‘Oliekan vullen’. Om de ketting te oliën, pak je de oliekan, richt je op het smeerpunt van de ketting en houd je de knop ‘Ketting oliën’ ingedrukt."/>
         <text name="ads_chain_oil_service" text="Vult de olie op de ketting aan. Regelmatig oliën beperkt de slijtage van de ketting en de aangedreven onderdelen."/>
         <text name="ads_chain_oil_level" text="Toont de resterende hoeveelheid olie op de ketting volgens de laatste bevestigde inspectie of onderhoudsbeurt."/>
         <text name="ads_chain_oil_state_lubricated" text="Er zit genoeg olie op de ketting."/>
@@ -2575,19 +2610,22 @@
         <text name="ads_sd_paint_lower" text="Onderkant opbouw"/>
         <text name="ads_sd_paint_upper" text="Bovenkant en rolluiken"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Werkplaatsopbouw voor pick-up"/>
+        <text name="ads_wb600_roofRack" text="Imperiaal"/>
+        <text name="ads_wb600_roofRackColor" text="Kleur imperiaal"/>
         <text name="ads_sd_workshop_function" text="Afneembare werkplaatsopbouw voor pick-ups met RMCBed- of AR Frame-koppeling, voor reparatie en onderhoud op het veld."/>
         <text name="ads_sd_tools_store" text="Opbergen in TOOLS (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Haak laten zakken"/>
         <text name="ads_sd_hook_raise" text="Haak optillen"/>
         <text name="ads_sd_stow" text="Schuif eerst het plateau in, sluit het TOOLS-rolluik en klap de kraan in."/>
+        <text name="ads_sd_stow_no_crane" text="Schuif eerst het plateau in en sluit het TOOLS-rolluik."/>
         <text name="ads_daily_function" text="Mobiele werkplaats met vierwielaandrijving voor reparatie, onderhoud en bijtanken op locatie."/>
         <text name="input_ADS_STATION_REFILL" text="Vloeistoffen bijvullen"/>
         <text name="ads_station_refill_title" text="Vloeistoffen bijvullen"/>
         <text name="ads_station_refill_fluid" text="Vloeistof"/>
         <text name="ads_station_refill_grade" text="Merk"/>
-        <text name="ads_station_refill_rate" text="Prijs/l"/>
+        <text name="ads_station_refill_rate" text="Prijs/%s"/>
         <text name="ads_station_refill_level" text="In de tank"/>
-        <text name="ads_station_refill_add" text="Bijvullen, l"/>
+        <text name="ads_station_refill_add" text="Bijvullen, %s"/>
         <text name="ads_station_refill_cost" text="Kosten"/>
         <text name="ads_station_refill_all" text="Alles vullen"/>
         <text name="ads_station_refill_total" text="Totaal"/>
@@ -2642,7 +2680,7 @@
         <text name="ads_impact_wrench_name" text="Snoerloze slagsleutel"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Snoerloze slagsleutel"/>
         <text name="ads_charger_cables_range_warning" text="De kabels zijn te kort! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Te ver van de acculader (maximaal %g m)"/>
+        <text name="ads_charger_cables_too_far" text="Te ver van de acculader (maximaal %s %s)"/>
         <text name="ads_skid_gun_motor_oil" text="Motoroliepistool"/>
         <text name="ads_skid_gun_utto" text="UTTO-oliepistool"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Hydrauliekoliepistool"/>
@@ -2654,6 +2692,7 @@
         <text name="ads_skid_lights_off" text="Werklampen uitschakelen"/>
         <text name="ads_skid_crane_deploy" text="Kraan uitklappen"/>
         <text name="ads_skid_crane_fold" text="Kraan inklappen"/>
+        <text name="ads_skid_lift_blocked" text="Klap de kraan van de SU-400 in, maak de spanbanden los en trek de vorken terug voordat je de unit optilt."/>
         <text name="ads_daily_supports_blocked" text="De kraanstempels hebben onvoldoende steun. Parkeer op een vlakke ondergrond."/>
         <text name="ads_skid_gun_refueling" text="Bezig met tanken…"/>
         <text name="ads_oil_gun_name" text="Tappistool"/>
@@ -2681,7 +2720,7 @@
         <text name="ads_drain_pan_pour" text="In vat gieten"/>
         <text name="ads_waste_pump_progress_oil" text="Afgewerkte olie pompen…"/>
         <text name="ads_waste_pump_progress_coolant" text="Gebruikte koelvloeistof of mengsel pompen…"/>
-        <text name="ads_waste_pump_target" text="Vat %d · %.1f / %.0f l"/>
+        <text name="ads_waste_pump_target" text="Vat %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="De opvangbak is leeg"/>
         <text name="ads_waste_pump_full" text="Dit vat is vol"/>
         <text name="ads_waste_drum_fresh_fluid" text="In dit vat zit verse vloeistof"/>
@@ -2692,11 +2731,11 @@
         <text name="ads_skid_waste_suction_coolant" text="Gebruikte koelvloeistof of mengsel opzuigen"/>
         <text name="ads_skid_waste_source_empty" text="De bronbak is leeg"/>
         <text name="ads_skid_waste_tank_full" text="De afvalvloeistoftank is vol"/>
-        <text name="ads_skid_waste_target" text="Afvalvloeistoftank · %.1f / %.0f l"/>
+        <text name="ads_skid_waste_target" text="Afvalvloeistoftank · %s / %s %s"/>
         <text name="ads_filltype_used_oil" text="Afgewerkte olie"/>
         <text name="ads_filltype_used_coolant" text="Afgewerkte vloeistoffen"/>
         <text name="ads_used_fluids_no_spot_title" text="Geen plek voor een vat"/>
-        <text name="ads_used_fluids_no_spot_confirm" text="Geen vrije plek voor een vat afgewerkte vloeistoffen bij het voertuig (5 m). Toch aftappen? De vloeistof gaat verloren!"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="Geen vrije plek voor een vat afgewerkte vloeistoffen bij het voertuig (%s). Toch aftappen? De vloeistof gaat verloren!"/>
         <text name="ads_used_fluids_pickup_action" text="Dealer bellen voor ophalen"/>
         <text name="ads_used_fluids_deliver_action" text="Onderdelen verkopen en gebruikte vloeistoffen inleveren"/>
         <text name="ads_used_fluids_pickup_title" text="Ophalen door dealer"/>
@@ -2800,12 +2839,12 @@
         <text name="ads_lubrication_point_work_unit" text="Werkeenheid"/>
         <text name="ads_grease_gun_point_full" text="%s: volledig ingevet"/>
         <text name="ads_grease_gun_empty" text="Vetspuit is leeg: plaats een patroon"/>
-        <text name="ads_grease_gun_hud_level" text="Vet in spuit: %d / %d g (%s)"/>
-        <text name="ads_grease_gun_reloaded" text="Patroon geplaatst: %s, %d g"/>
+        <text name="ads_grease_gun_hud_level" text="Vet in spuit: %s / %s %s (%s)"/>
+        <text name="ads_grease_gun_reloaded" text="Patroon geplaatst: %s, %s %s"/>
         <text name="ads_grease_gun_reload_in_progress" text="Patroon plaatsen: %s"/>
         <text name="ads_grease_gun_reload_cancelled" text="Patroon plaatsen geannuleerd"/>
         <text name="ads_hint_grease_reload" text="Patroon plaatsen: %s"/>
-        <text name="ads_hint_grease_reload_discard" text="(%d g in de spuit gaat verloren)"/>
+        <text name="ads_hint_grease_reload_discard" text="(%s %s in de spuit gaat verloren)"/>
         <text name="ads_grease_box_cartridges" text="Patronen"/>
         <text name="ads_hint_grease_reload_box" text="(in doos: %d)"/>
         <text name="ads_grease_gun_full" text="De vetspuit is al vol"/>
@@ -2849,6 +2888,19 @@
         <text name="ads_roomHeater_m15_name" text="ADS M15 draagbare elektrische ventilatorkachel"/>
         <text name="ads_roomHeater_m60_name" text="ADS M60 industriële elektrische ventilatorkachel"/>
         <text name="ads_roomHeater_m60_function" text="Verrijdbare elektrische ventilatorkachel om gesloten ruimten te verwarmen."/>
+        <text name="ads_roomHeater_controls" text="Bediening van de kachel"/>
+        <text name="ads_roomHeater_pack" text="Demonteren en inpakken"/>
+        <text name="ads_roomHeater_packBlocked" text="Kan de verwarming niet demonteren. Controleer je rechten en maak ruimte voor de doos."/>
+        <text name="ads_roomHeater_steps" text="LMB +   RMB −"/>
+        <text name="ads_roomHeater_timer" text="Dagelijkse timer"/>
+        <text name="ads_roomHeater_enableTimer" text="Timer inschakelen"/>
+        <text name="ads_roomHeater_disableTimer" text="Timer uitschakelen"/>
+        <text name="ads_roomHeater_startHour" text="Inschakeltijd"/>
+        <text name="ads_roomHeater_stopHour" text="Uitschakeltijd"/>
+        <text name="ads_roomHeater_from" text="Van"/>
+        <text name="ads_roomHeater_until" text="Tot"/>
+        <text name="ads_roomHeater_allDay" text="De hele dag"/>
+        <text name="ads_roomHeater_waitTimer" text="Wacht op inschakeltijd"/>
         <text name="ads_roomHeater_turnOn" text="Kachel aanzetten"/>
         <text name="ads_roomHeater_turnOff" text="Kachel uitzetten"/>
         <text name="ads_roomHeater_changeMode" text="Verwarmingsstand wijzigen"/>
@@ -2907,21 +2959,21 @@
         <text name="ads_jumper_cables_player_too_far" text="Ga dichter bij het voertuig staan"/>
         <text name="ads_jumper_cables_both_already_connected" text="Startkabels zijn al aangesloten op %s en %s"/>
         <text name="ads_jumper_cables_disconnected" text="Startkabels losgekoppeld van %s"/>
-        <text name="ads_jumper_cables_auto_disconnected" text="Startkabels losgekoppeld omdat een van de voertuigen begon te rijden"/>
+        <text name="ads_jumper_cables_auto_disconnected" text="De kabels zijn losgeraakt omdat de afstand groter is dan de kabellengte."/>
         <text name="ads_jumper_cables_is_too_far" text="%s staat te ver van %s"/>
         <text name="ads_canister_take_in_hand" text="Jerrycan oppakken"/>
         <text name="ads_canister_put_down" text="Jerrycan neerzetten"/>
-        <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
-        <text name="ads_activity_amount_grams" text="%d / %d g"/>
-        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
+        <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
+        <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Vetspuit: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Vetspuit leeg"/>
-        <text name="ads_activity_source_canister" text="Jerrycan %.0f l"/>
-        <text name="ads_activity_source_dispenser" text="Vat %.0f l"/>
-        <text name="ads_activity_source_drain_cart" text="Opvangbak %.0f l"/>
-        <text name="ads_activity_source_drain_pan" text="Opvangbak %.0f l"/>
-        <text name="ads_activity_source_grams" text="%d g"/>
-        <text name="ads_activity_source_liters" text="%.1f l"/>
+        <text name="ads_activity_source_canister" text="Jerrycan %s %s"/>
+        <text name="ads_activity_source_dispenser" text="Vat %s %s"/>
+        <text name="ads_activity_source_drain_cart" text="Opvangbak %s %s"/>
+        <text name="ads_activity_source_drain_pan" text="Opvangbak %s %s"/>
+        <text name="ads_activity_source_grams" text="%s %s"/>
+        <text name="ads_activity_source_liters" text="%s %s"/>
         <text name="ads_canister_unavailable" text="Deze jerrycan kan nu niet worden opgepakt"/>
         <text name="ads_canister_hands_full" text="Je draagt te veel om de jerrycan op te pakken"/>
         <text name="ads_canister_pour_empty" text="De jerrycan is leeg"/>
@@ -2995,7 +3047,7 @@
         <text name="ads_self_repair_stop_zone" text="je bent van het voertuig weggelopen"/>
         <text name="ads_self_repair_stop_wrench" text="de slagmoersleutel is opgeborgen"/>
         <text name="ads_self_repair_stop_vehicle" text="je bent in een voertuig gestapt"/>
-        <text name="ads_self_repair_stop_part" text="het onderdeel ligt verder dan %d m van het voertuig"/>
+        <text name="ads_self_repair_stop_part" text="het onderdeel ligt verder dan %s van het voertuig"/>
         <text name="ads_self_repair_stop_busy" text="een andere speler werkt er al aan"/>
         <text name="ads_self_repair_stop_lost" text="het onderdeel is kwijt — koop hetzelfde in het menu PARTS"/>
         <text name="ads_self_repair_stop_outside" text="het voertuig heeft de werkplaats verlaten"/>
@@ -3562,7 +3614,7 @@
         <text name="ads_tractor_jack_lower" text="Krik laten zakken en losmaken" />
         <text name="ads_tractor_jack_pump" text="Krik pompen" />
         <text name="ads_tractor_jack_anchor" text="Krik vastzetten" />
-        <text name="ads_tractor_jack_fit_adapter" text="Krikverlengstuk plaatsen (+20 cm)" />
+        <text name="ads_tractor_jack_fit_adapter" text="Krikverlengstuk plaatsen (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Krikverlengstuk verwijderen" />
         <text name="ads_vehicle_toolbox" text="Gereedschapskist"/>
         <text name="ads_vehicle_toolbox_title" text="Gereedschapskist: %d / %d"/>
@@ -3892,13 +3944,13 @@
         <text name="ads_tutorial_cold_start_title" text="Koude start"/>
         <text name="ads_tutorial_cold_start_message" text="De motor is afgekoeld. Hoe kouder hij is, hoe langer de startmotor draait: die slijt sneller en maakt de accu leeg. Bij vorst slijten de brandstofpomp en de injectoren door koude brandstof.&#10;&#10;De ingebouwde voorverwarming, indien aanwezig, maakt starten makkelijker. Houd R ingedrukt en wacht tot GEREED verschijnt.&#10;&#10;Zo los je problemen met koud starten volledig op:&#10;• een motorblokverwarmer: laat hem in de werkplaats inbouwen en sluit hem bij het parkeren aan op een stopcontact;&#10;• een verwarmde garage."/>
         <text name="ads_tutorial_equipment_power_title" text="Apparatuur heeft stroom nodig"/>
-        <text name="ads_tutorial_equipment_power_message" text="De compressor, de pompen van de vloeistofdispenser en de verrijdbare opvangbak en draagbare kachels hebben een stopcontact nodig. Pak de stekker van de behuizing en sluit hem aan. De kabel is 8 m lang.&#10;&#10;De lader MC-60 werkt ook op zijn eigen accu, maar die loopt leeg. Laad hem op via een stopcontact.&#10;&#10;Wandstopcontacten en stroomzuilen koop je in de winkel. Gebruik op het veld de dieselgenerator: die heeft twee stopcontacten en levert 7 kW. Bij overbelasting schakelt hij uit, dus sluit zware kachels aan op een gewoon stopcontact."/>
+        <text name="ads_tutorial_equipment_power_message" text="De compressor, de pompen van de vloeistofdispenser en de verrijdbare opvangbak en draagbare kachels hebben een stopcontact nodig. Pak de stekker van de behuizing en sluit hem aan. De kabel is %s lang.&#10;&#10;De lader MC-60 werkt ook op zijn eigen accu, maar die loopt leeg. Laad hem op via een stopcontact.&#10;&#10;Wandstopcontacten en stroomzuilen koop je in de winkel. Gebruik op het veld de dieselgenerator: die heeft twee stopcontacten en levert 7 kW. Bij overbelasting schakelt hij uit, dus sluit zware kachels aan op een gewoon stopcontact."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Vaten en jerrycans"/>
-        <text name="ads_tutorial_drums_and_canisters_message" text="Vloeistoffen in vaten kopen is handig voor een groot machinepark. Zet de handpomp LP-200 op een vat en vul er jerrycans mee. Een aangebroken jerrycan neemt alleen dezelfde vloeistof van dezelfde kwaliteit aan.&#10;&#10;Verplaats een vol vat met de vatenkar DT-200. Een bijna leeg vat, tot 60 kg, kun je in de handen dragen.&#10;&#10;Gooi lege vaten en jerrycans niet weg: er kan elke verse servicevloeistof of afgewerkte vloeistof in."/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Vloeistoffen in vaten kopen is handig voor een groot machinepark. Zet de handpomp LP-200 op een vat en vul er jerrycans mee. Een aangebroken jerrycan neemt alleen dezelfde vloeistof van dezelfde kwaliteit aan.&#10;&#10;Verplaats een vol vat met de vatenkar DT-200. Een bijna leeg vat, tot %s, kun je in de handen dragen.&#10;&#10;Gooi lege vaten en jerrycans niet weg: er kan elke verse servicevloeistof of afgewerkte vloeistof in."/>
         <text name="ads_tutorial_tool_storage_title" text="Gereedschap opbergen"/>
         <text name="ads_tutorial_tool_storage_message" text="Waar laat je je spullen? Een zelfrijdende machine heeft een gereedschapskist met 4–8 plaatsen. Breng je voorwerp naar de markering om het op te bergen. Pak het met lege handen via het radiale menu. Neem de FS-620-koffer mee naar het veld. De SC-341 biedt plek voor 8 gereedschappen en 8 materialen, ook grote onderdelendozen. Sluit de lade voor verplaatsing. Draag hem leeg of duw hem geladen."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Mobiele werkplaats"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="Reparatie nodig op het veld? Parkeer de IVECO Daily, SU-400 of WB-600 binnen 20 m van de machine voor onderhoud of reparatie. Klap de kraan uit voor zware onderdelen. Aan boord zijn vloeistoffen, perslucht, startkabels, stroom en opslagruimte. Vul olie en koelvloeistof bij uit vaten of via het stationsmenu bij de dealer of je werkplaats. Tank diesel bij een tankstation. De dealer leegt de afvaltanks."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Reparatie nodig op het veld? Parkeer de IVECO Daily, SU-400 of WB-600 binnen %s van de machine voor onderhoud of reparatie. Kies voor zware onderdelen een werkplaats met kraan en klap de kraan uit. Aan boord zijn vloeistoffen, perslucht, startkabels, stroom en opslagruimte. Vul olie en koelvloeistof bij uit vaten of via het stationsmenu bij de dealer of je werkplaats. Tank diesel bij een tankstation. De dealer leegt de afvaltanks. Richt het vulpistool van een andere mobiele werkplaats op de juiste vulopening om vloeistof over te pompen."/>
         <text name="ads_tutorial_seeder_components_title" text="Onderdelen van de zaaimachine"/>
         <text name="ads_tutorial_seeder_components_message" text="Bij een zaaimachine slijten de zaaikouters, zaai-elementen, het doseersysteem, de aandrijving daarvan, de ventilator en de zaadtoevoer. Welke onderdelen er zijn, hangt af van het model.&#10;&#10;Slijtage en storingen verhogen het zaadverbruik en laten ongezaaide stroken achter; een ernstige storing stopt het zaaien. Als de zaaikouters of zaai-elementen volledig uitvallen, stopt ook de helper. Houd je aan de werksnelheid, vermijd stenen en smeer de servicepunten op tijd, en olie de aandrijfketting, als die er is, met de oliekan."/>
         <text name="ads_tutorial_header_components_title" text="Onderdelen van het maaibord"/>

@@ -7,6 +7,8 @@
 -- The held FC20 refuels vehicles at the service nozzle's fuel point and
 -- fills generators and service stations. A standing FC20 can take diesel
 -- at a fuel station on foot. The native LoadTrigger owns payment and transfer.
+-- Station guns share slot validation and material accounting with canisters.
+-- Red diesel stays confined to compatible station tanks.
 -- The LP-200 shares physical tool pickup and parking. ADS_BarrelPallet
 -- owns its sockets and ADS_VehicleToolBox retains the mounted item. Refills
 -- move the selected drum's fluid and proportional purchase cost by FillUnit.
@@ -647,6 +649,11 @@ end
 function M.isGreaseCartridgeItem(vehicle)
     local definition = getShopVehicleDefinition(vehicle)
     return definition ~= nil and definition.greaseCartridge == true and definition.cartridgeCount == 1
+end
+
+function M.isLeverOilerItem(vehicle)
+    local definition = getToolItemDefinition(vehicle)
+    return definition ~= nil and definition.carryPose == "LEVER_OILER_HAND"
 end
 
 function M.isChainOilBottle(vehicle)
@@ -2826,7 +2833,7 @@ local function getGeneratorFiller(target, index)
 end
 
 --- Fill unit behind the index of a pour target.
-local function getPourUnit(target, index)
+function M.getPourUnit(target, index)
     return isStationTank(target, index) and ADS_FieldServiceSkid.getSlotTank(target, index) or index
 end
 
@@ -2871,9 +2878,18 @@ function M.getDrumPourTextKey(target, index)
     return isRefillable(target) and "ads_drum_pump_fill" or "ads_drain_pan_pour"
 end
 
+-- Red diesel is available to compatible station tanks only. Keep the
+-- ordinary canister and generator content registry unchanged.
+function M.getPourContentInfo(fillType, target, index)
+    if fillType ~= nil and fillType == FillType.RED_DIESEL and isStationTank(target, index) then
+        return DIESEL_CONTENT
+    end
+    return M.getContentInfo(fillType)
+end
+
 --- Text key of the reason why this fluid cannot go into the drum, or nil.
 function M.getDrumPourBlockKey(fillType, pallet, index, player, tolerance)
-    if not M.canReachPourTarget(pallet, index, player, tolerance) or M.getContentInfo(fillType) == nil then
+    if not M.canReachPourTarget(pallet, index, player, tolerance) or M.getPourContentInfo(fillType, pallet, index) == nil then
         return FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_NO_VEHICLE]
     end
     local room, isOtherFluid = M.getPourRoom(pallet, index, fillType)
@@ -2903,7 +2919,7 @@ end
 function M.pourIntoDrum(source, sourceUnit, fillType, pallet, index, liters, sourceLiters)
     liters = math.min(liters, (M.getPourRoom(pallet, index, fillType)))
     if liters <= 0 then return 0 end
-    local palletFarmId, sourceFarmId, unit = pallet:getOwnerFarmId(), source:getOwnerFarmId(), getPourUnit(pallet, index)
+    local palletFarmId, sourceFarmId, unit = pallet:getOwnerFarmId(), source:getOwnerFarmId(), M.getPourUnit(pallet, index)
     local added = pallet:addFillUnitFillLevel(palletFarmId, unit, liters, fillType, ToolType.UNDEFINED, nil) or 0
     if added <= 0 then return 0 end
     local delta = source:addFillUnitFillLevel(sourceFarmId, sourceUnit, -added, fillType, ToolType.UNDEFINED, nil)
@@ -2937,7 +2953,7 @@ function M.refreshDrumPourDisplay(spec)
     local target = spec.pourVehicle
     if isRefillable(target) or isStationTank(target, spec.pourDrumIndex)
         or getGeneratorFiller(target, spec.pourDrumIndex) ~= nil then
-        local unit = getPourUnit(target, spec.pourDrumIndex)
+        local unit = M.getPourUnit(target, spec.pourDrumIndex)
         spec.pourCapacity = target:getFillUnitCapacity(unit)
         spec.pourLevel = target:getFillUnitFillLevel(unit) / spec.pourCapacity
         return

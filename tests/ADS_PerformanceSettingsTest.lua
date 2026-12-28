@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Exercises settings UI callbacks, save/load, network symmetry and every
 -- supported combination of main and passive intervals in the real scheduler.
 local checks = 0
@@ -78,6 +79,7 @@ end
 -- Only presentation elements are mocked; page construction and access rules run.
 local function option()
     return {
+        setTexts = function(self, texts) self.texts = texts end,
         setState = function(self, value) self.state = value end,
         setIsChecked = function(self, value) self.checked = value end,
         setDisabled = function(self, value) self.disabled = value end

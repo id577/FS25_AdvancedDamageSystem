@@ -8,6 +8,8 @@
 -- That flash is local, silent and never reaches the server. The server removes
 -- the cold-start state as soon as the stored heat covers its entire delay.
 -- Only the server keeps the heat and electrical samples.
+-- Remote drivers request a cycle even with a flat battery. Only the server
+-- knows whether jumper cables or a mobile charger can supply the heater.
 -- Timing is in mission milliseconds (independent of calendar acceleration).
 -- The electrical solve supplies loaded voltage. Once power is off, cooling
 -- is evaluated lazily on the next request or crank, with no parked timer.
@@ -68,6 +70,7 @@ local function powerWarning(vehicle, spec)
     if ADS_Electrical.areBatteryTerminalsDisconnected(vehicle) then
         return "ads_battery_terminals_disconnected_warning"
     end
+    if not vehicle.isServer then return nil end
     if spec.externalPowerConnection ~= nil and ADS_Electrical.hasExternalStartPower(vehicle) then return nil end
     if not ADS_Consumables.isConsumableInstalled(vehicle, "battery") then
         return "ads_jumper_cables_no_battery"
@@ -134,9 +137,11 @@ end
 function M.start(vehicle)
     if not vehicle.isServer then return false end
     ADS_Thermal.flushParked(vehicle)
-    if not M.canStart(vehicle) then return false end
+    local allowed, warning = M.canStart(vehicle)
+    if not allowed then return false, warning end
     AdvancedDamageSystem.flushInactiveSimulation(vehicle)
-    if not M.canStart(vehicle) then return false end
+    allowed, warning = M.canStart(vehicle)
+    if not allowed then return false, warning end
 
     local spec = vehicle.spec_AdvancedDamageSystem
     local now = nowMs()

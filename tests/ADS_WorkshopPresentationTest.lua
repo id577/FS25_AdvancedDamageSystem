@@ -317,6 +317,7 @@ ADS_Consumables = {
     end
 }
 
+dofile("scripts/ADS_Units.lua")
 dofile("gui/elements/ADS_VehicleSummaryTooltip.lua")
 dofile("gui/dialogs/ADS_MaintenanceLogDialog.lua")
 dofile("gui/elements/ADS_ConsumableTooltip.lua")

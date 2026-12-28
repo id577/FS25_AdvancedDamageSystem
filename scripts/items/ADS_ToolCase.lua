@@ -414,7 +414,9 @@ function M.getMenuOptions(case, player)
     local spec = case[SPEC]
     local options = ADS_VehicleToolBox.getMenuOptions(case, player)
     for i, item in pairs(spec ~= nil and spec.guns or {}) do
-        local rawAmount = string.format(g_i18n:getText("ads_activity_source_grams"), math.floor(item.grams + 0.5))
+        local amountText = ADS_Units.isMetric() and tostring(math.floor(item.grams + 0.5)) or ADS_Units.number(item.grams, "g", 0)
+        local rawAmount = string.format(g_i18n:getText("ads_activity_source_grams"),
+            amountText, ADS_Units.label("g", g_i18n:getText("ads_unit_gram_short")))
         local tier = item.grams > 0 and ADS_Consumables.GREASE_FILL_TYPES[item.fillType] or nil
         local amount = rawAmount
         if tier ~= nil then

@@ -146,8 +146,9 @@ local function addFuel(context, section)
     local fillUnitIndex = consumer ~= nil and consumer.fillUnitIndex or nil
     local fillUnit = fillUnitIndex ~= nil and vehicle.getFillUnitByIndex ~= nil
         and vehicle:getFillUnitByIndex(fillUnitIndex) or nil
-    local unit = fillUnit ~= nil and fillUnit.unitText or nil
-    if unit == nil or unit == "" then unit = getText("ads_vs_unit_l") end
+    local fillType = consumer ~= nil and consumer.fillType or nil
+    local isElectric = fillType == FillType.ELECTRICCHARGE
+    local isMethane = FillType.METHANE ~= nil and fillType == FillType.METHANE
 
     local parts, mark = {}, nil
     if context.isManaged then
@@ -156,14 +157,21 @@ local function addFuel(context, section)
         if fuel ~= nil and fuel ~= "unknown" then parts[1] = getText("ads_vs_value_" .. fuel) end
     end
     if fillUnit ~= nil and (tonumber(fillUnit.capacity) or 0) > 0 then
-        parts[#parts + 1] = g_i18n:formatNumber(fillUnit.capacity, 0) .. " " .. unit
+        local unit = fillUnit.unitText
+        if unit == nil or unit == "" then
+            unit = getText(isElectric and "unit_kw" or (isMethane and "ads_vs_unit_kg" or "ads_vs_unit_l"))
+        end
+        local capacity = isElectric and (g_i18n:formatNumber(fillUnit.capacity, 0) .. " " .. unit)
+            or ADS_Units.format(fillUnit.capacity, isMethane and "kg" or "l", unit, 0)
+        parts[#parts + 1] = capacity
     end
     addRow(section, getText("ads_hub_fuel"), table.concat(parts, " · "), mark)
-    -- Electric machines count energy, not litres per hour.
-    if usage > 0 and consumer.fillType ~= FillType.ELECTRICCHARGE then
+    if usage > 0 and not isElectric then
         local tuning = getTuningValue(context, "FUEL_CONSUMPTION_MODIFIER")
+        local usageUnit = isMethane and "kg/h" or "l/h"
+        local metricLabel = not isMethane and getText("ads_hud_fuel_unit_hour") or nil
         addRow(section, getText("ads_hub_full_load_consumption"),
-            formatAmount(usage * (1 + tuning), "ads_hud_fuel_unit_hour"), tuning ~= 0 and "tuning" or nil)
+            ADS_Units.format(usage * (1 + tuning), usageUnit, metricLabel, 0), tuning ~= 0 and "tuning" or nil)
     end
 end
 
@@ -214,7 +222,7 @@ end
 
 local function getMass(vehicle)
     local mass = vehicle.getDefaultMass ~= nil and tonumber(vehicle:getDefaultMass()) or 0
-    return mass > 0 and formatAmount(mass * 1000, "ads_vs_unit_kg") or nil
+    return mass > 0 and ADS_Units.format(mass * 1000, "kg", getText("ads_vs_unit_kg"), 0) or nil
 end
 
 local function getTyres(vehicle)
@@ -340,6 +348,18 @@ local IMPLEMENT_SECTIONS = {
     {tab = "hydraulics", column = 3}, {tab = "fluids", column = 3}
 }
 
+local function getWorkingWidth(storeItem, vehicle)
+    local width = storeItem.specs.workingWidth
+    if not ADS_Units.isMetric() and type(width) == "table" and type(width.width) == "number" then
+        local maximum = ADS_Units.format(width.width, "m", nil, 1)
+        if type(width.minWidth) == "number" and width.minWidth ~= width.width then
+            return ADS_Units.number(width.minWidth, "m", 1) .. "–" .. maximum
+        end
+        return maximum
+    end
+    return Vehicle.getSpecValueWorkingWidth(storeItem, vehicle)
+end
+
 local function buildImplementColumns(context, icons)
     local vehicle = context.vehicle
     local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
@@ -347,7 +367,7 @@ local function buildImplementColumns(context, icons)
     local brand = newSection("ads_hub_section_brand", icons.general)
     if storeItem ~= nil then
         if storeItem.specs == nil then StoreItemUtil.loadSpecsFromXML(storeItem) end
-        addRow(general, getText("ads_hub_working_width"), Vehicle.getSpecValueWorkingWidth(storeItem, vehicle))
+        addRow(general, getText("ads_hub_working_width"), getWorkingWidth(storeItem, vehicle))
         addRow(general, getText("ads_hub_needed_power"), PowerConsumer.getSpecValueNeededPower(storeItem, vehicle))
         addRow(general, getText("ads_hub_working_speed"), Vehicle.getSpecValueSpeedLimit(storeItem, vehicle))
     end

@@ -1017,7 +1017,7 @@ end
 
 -- dt only schedules reads. Sleep, midnight and changes in game speed are
 -- already included in the clock. Never add real time or multiply by timeScale.
-local function updateHeat(probe, dt)
+local function updateHeat(probe, dt, at)
     local heat = probe.heat
     local cfg = ADS_Config.ROOM_PROBE.HEAT
     if dt then
@@ -1028,7 +1028,9 @@ local function updateHeat(probe, dt)
         -- An explicit flush already includes the partial interval.
         heat.elapsed = 0
     end
-    local previous, now = heat.lastGameMs, M.gameTimeMs()
+    local now = at or M.gameTimeMs()
+    if heat.live and not at and ADS_WallHeater then ADS_WallHeater.advanceSchedule(now) end
+    local previous = heat.lastGameMs
     heat.lastGameMs = now
     if heat.live then
         local outside = ADS_Thermal.getEnvironmentTemperature()
@@ -1061,8 +1063,8 @@ local function updateHeat(probe, dt)
     end
 end
 
-function M.flushHeat(site)
-    if site.heat.links then updateHeat(site) end
+function M.flushHeat(site, at)
+    if site.heat.links then updateHeat(site, nil, at) end
 end
 
 function M.refreshHeatLoss(site)

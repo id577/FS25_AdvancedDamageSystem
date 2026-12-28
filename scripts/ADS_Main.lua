@@ -15,6 +15,7 @@ local modName = g_currentModName
 
 source(modDirectory .. "scripts/ADS_Config.lua")
 source(modDirectory .. "scripts/ADS_Utils.lua")
+source(modDirectory .. "scripts/ADS_Units.lua")
 source(modDirectory .. "scripts/core/ADS_Audio.lua")
 source(modDirectory .. "scripts/ADS_RoomProbe.lua")
 source(modDirectory .. "scripts/core/ADS_Electricity.lua")
@@ -116,6 +117,7 @@ source(modDirectory .. "scripts/events/ADS_OperationSoundEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ConsumableActionEvent.lua")
 source(modDirectory .. "scripts/events/ADS_PartsPurchaseEvent.lua")
 source(modDirectory .. "scripts/events/ADS_SettingsSyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_InitialSetupEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ElectricitySyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_VehicleSetupEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ServicePointOverridesEvent.lua")
@@ -547,6 +549,9 @@ function M:mouseEvent(posX, posY, isDown, isUp, button)
     local hud = M.hud
 
     if hud ~= nil then
+        if button == Input.MOUSE_BUTTON_RIGHT and (isDown or isUp) then
+            ADS_ServicePointHud.onHeaterRightClick(isDown, isUp)
+        end
         ADS_DebugPanel.onMouseEvent(hud, posX, posY, isDown, isUp, button)
     end
 end
@@ -584,8 +589,11 @@ end
 -- Attach requests reach this function directly on the server, without running
 -- the client's isAttachAllowed check. Savegame restoration uses attachImplement.
 function M.attachImplementFromInfo(vehicle, superFunc, info)
-    if vehicle.isServer and info ~= nil and hasAttachedWorkOrder(info.attachable) then
-        return false
+    if vehicle.isServer and info ~= nil then
+        local object = info.attachable
+        if hasAttachedWorkOrder(object) or (object ~= nil and object.adsCanLiftSkid ~= nil and not object:adsCanLiftSkid()) then
+            return false
+        end
     end
     return superFunc(vehicle, info)
 end
@@ -1278,6 +1286,8 @@ end
 -- ==========================================================
 
 function M:update(dt)
+    local setup = g_currentMission ~= nil and g_currentMission.adsInitialSetup or nil
+    if setup ~= nil and setup.dedicated then ADS_InitialSetupEvent.updateServer(setup, dt) end
     ADS_Canisters.updateFillTypeWarning()
     if g_client ~= nil and ADS_FieldServiceSkid ~= nil then
         ADS_FieldServiceSkid.updateDriverAction()
@@ -1474,7 +1484,11 @@ function M:loadMap()
 end
 
 function M:deleteMap()
-    if g_currentMission ~= nil then g_currentMission.adsInitialSetup = nil end
+    if ADS_InitialSetupEvent ~= nil then ADS_InitialSetupEvent.detach() end
+    if g_currentMission ~= nil then
+        g_currentMission.adsInitialSetup, g_currentMission.adsWelcomeOffer, g_currentMission.adsSetupWasPending = nil, nil, nil
+        g_currentMission.adsSetupAwaitingSave, g_currentMission.adsSetupReplayRequired = nil, nil
+    end
     if ADS_PointEditor ~= nil then ADS_PointEditor.close() end
     M.vehicles = {}
     M.numVehicles = 0
@@ -1487,7 +1501,10 @@ function M:deleteMap()
     ADS_FieldDrain.reset()
     ADS_FieldFilters.reset()
     ADS_Config.unloadTutorialSettings()
-    if M.hud ~= nil then M.hud:releasePreheatLamp() end
+    if M.hud ~= nil then
+        M.hud:releasePreheatLamp()
+        M.hud:releaseGunControls()
+    end
     M.hud = nil
     workshopUpdateElapsed = nil
     if ADS_Workshop ~= nil and ADS_Workshop.detachMessageCenter ~= nil then
@@ -1586,6 +1603,14 @@ local function installHooks()
         function()
             log_dbg("Mission00.loadMission00Finished hook fired")
             ADS_Config.loadFromXMLFile()
+            -- The save directory may not have been available in loadMap.
+            local setup = g_currentMission.adsInitialSetup
+            if setup ~= nil and setup.waitForPath then
+                setup.waitForPath = nil
+                if ADS_Config.isFirstSetup() == false or (setup.restoredFleet and not g_currentMission.adsSetupWasPending) then
+                    g_currentMission.adsInitialSetup = nil
+                end
+            end
             if ADS_Electricity then ADS_Electricity.loadFromXMLFile() end
             ADS_VehicleSetup.loadPersistentState()
             -- The workshop state loads with the settings, before the first
@@ -1602,6 +1627,7 @@ local function installHooks()
         function(_, connection)
             if g_server ~= nil then
                 ADS_SettingsSyncEvent.synchronize(connection)
+                ADS_InitialSetupEvent.onClientReady(connection)
                 if ADS_WorkshopState ~= nil then
                     ADS_WorkshopState.synchronize(connection)
                 end

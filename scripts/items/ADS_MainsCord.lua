@@ -5,10 +5,10 @@
 --
 --  The player takes the plug from its cup on the appliance and puts it into
 --  an ADS power outlet (wall, post, Daily or generator). The outlet is busy meanwhile
---  (ADS_PowerOutlet.setAppliance). A generator connection allows both items
---  to move within cable reach and can stay attached with the power off.
---  With other supplies or a loose plug the appliance stays in place. The server
---  validates requests and stows the cord when either end becomes invalid.
+--  (ADS_PowerOutlet.setAppliance). Connected equipment and mobile supplies can
+--  move within cable reach. A supply can lose power while the plug stays in.
+--  The appliance stays in place while the plug is held. The server validates
+--  requests and stows the cord when either end goes out of reach or is removed.
 --  Appliances ask getIsPowered or getPoweredOutlet; an energized charger
 --  also recharges (ADS_MobileCharger.rechargeServer).
 --  A depleted generator can cover only part of the final recharge interval.
@@ -31,8 +31,8 @@
 --  always powered.
 --
 --  The connected outlet is saved and sent with its socket number on banks
---  and generators. Only generator outlets allow movement. A plug in the hand
---  lives in the session. Every client draws the plug and cord from that state.
+--  and generators. A plug in the hand lives in the session. Every client draws
+--  the plug and cord from that state.
 --  A joining client retries a busy endpoint until the old cord is released.
 -- ==========================================================
 
@@ -46,8 +46,6 @@ local MOD_DIRECTORY = g_currentModDirectory
 local PLUG_FILE = "objects/powerOutlets/powerPlug.i3d"
 local CORD_COLOR = { 0.03, 0.03, 0.03 }
 local CORD_LEAD_M = 0.03
--- A fixed supply's appliance stands still; this margin absorbs its settling.
-local CORD_MARGIN_M = 0.5
 
 -- Loaded appliances; the ones with the plug out of its cup; the plug's carrier;
 -- saved outlet IDs that wait for the mission start.
@@ -136,11 +134,12 @@ function M.getOutlet(vehicle)
     return spec ~= nil and spec.outlet or nil
 end
 
---- A generator can keep the cord connected after switching off. A connection
---- to a wall, post or Daily remains the indication of power at those outlets.
+--- Mobile outlets can lose power without releasing the plug.
 function M.getPoweredOutlet(vehicle)
     local outlet = M.getOutlet(vehicle)
-    if outlet ~= nil and (not ADS_PowerOutlet.isGeneratorSocket(outlet) or ADS_PowerOutlet.getIsPowered(outlet)) then
+    if outlet == nil then return end
+    local state = outlet.adsPowerOutlet
+    if (state.mobile == nil and state.generator == nil) or ADS_PowerOutlet.getIsPowered(outlet) then
         return outlet
     end
 end
@@ -159,8 +158,7 @@ end
 function M.blocksMovement(vehicle)
     if not M.getIsOut(vehicle) then return false end
     local spec = vehicle[SPEC]
-    if spec.outlet ~= nil then return not ADS_PowerOutlet.isGeneratorSocket(spec.outlet) end
-    return spec.pendingSlot == nil or spec.pendingBank == true
+    return spec.holder ~= nil or (spec.pendingId ~= nil and not spec.pendingIsOutlet)
 end
 
 --- An appliance that works only on mains can run now.
@@ -282,6 +280,7 @@ function M.flushCharge(vehicle, now, fallbackHours)
     local previous = spec.chargeSince
     now = now or (ADS_RoomProbe and ADS_RoomProbe.gameTimeMs())
     local outlet = M.getPoweredOutlet(vehicle)
+    if spec.mobileSupply == false then outlet = nil end
     local requested = now
     if outlet and now and previous and now > previous and ADS_DieselGenerator then
         now = ADS_DieselGenerator.settlePowerUntil(outlet, now)
@@ -306,7 +305,10 @@ function M.setEnds(vehicle, holder, outlet, pendingId, pendingIsOutlet, pendingS
             if outlet then ADS_DieselGenerator.settlePowerUntil(outlet, nil, true) end
         end
         if previousOutlet ~= nil then
-            if vehicle.adsWallHeater then ADS_WallHeater.flushElectricity(vehicle) end
+            if vehicle.adsWallHeater then
+                ADS_WallHeater.flushElectricity(vehicle)
+                ADS_WallHeater.resetGeneratorMeter(vehicle)
+            end
             M.flushCharge(vehicle)
             if ADS_Electricity then ADS_Electricity.disconnect(vehicle) end
         elseif vehicle[CHARGER_SPEC] then
@@ -322,6 +324,10 @@ function M.setEnds(vehicle, holder, outlet, pendingId, pendingIsOutlet, pendingS
         if previousOutlet ~= nil then ADS_PowerOutlet.setAppliance(previousOutlet, nil, vehicle) end
         if outlet ~= nil then ADS_PowerOutlet.setAppliance(outlet, vehicle) end
         if vehicle.isServer then
+            spec.mobileSupply = nil
+            if outlet and outlet.adsPowerOutlet.mobile then
+                spec.mobileSupply = ADS_PowerOutlet.getIsPowered(outlet)
+            end
             local grid = outlet and ADS_Electricity and ADS_Electricity.connect(vehicle, outlet)
             if vehicle[CHARGER_SPEC] then
                 spec.chargeSince = outlet and ADS_RoomProbe and ADS_RoomProbe.gameTimeMs()
@@ -430,9 +436,7 @@ end
 
 local function canKeepPlugged(vehicle, outlet, node)
     if not hasNode(node) then return false end
-    local length = config().CABLE_LENGTH_M
-    if not ADS_PowerOutlet.isGeneratorSocket(outlet) then length = length + CORD_MARGIN_M end
-    return ADS_PowerOutlet.canFeedAppliance(outlet, vehicle, node, length, true)
+    return ADS_PowerOutlet.canFeedAppliance(outlet, vehicle, node, config().CABLE_LENGTH_M, true)
 end
 
 local function isCordValid(vehicle, spec)
@@ -535,6 +539,21 @@ local function restoreConnection(vehicle, saved)
     end
 end
 
+local function updateMobileSupply(vehicle, spec, now)
+    if spec.mobileSupply == nil then return false end
+    local powered = ADS_PowerOutlet.getIsPowered(spec.outlet)
+    if spec.mobileSupply == powered then return false end
+    spec.mobileSupply = powered
+    if vehicle[CHARGER_SPEC] ~= nil then
+        -- Begin the next charging interval at the first powered sample.
+        spec.chargeSince = now
+    elseif powered then
+        M.onSupplyRestored(vehicle)
+    end
+    vehicle:raiseActive()
+    return true
+end
+
 --- Central update (ADS_Main, before the cables): moves the carried plugs every
 --- frame; on a timer checks the ends of every cord that is out and feeds the
 --- plugged-in appliances in mission time.
@@ -566,10 +585,13 @@ function M.update(dt)
             end
         elseif not M.isPowerRequired() or not isCordValid(vehicle, spec) then
             setEndsServer(vehicle, nil, nil)
-        elseif vehicle[CHARGER_SPEC] ~= nil then
-            M.flushCharge(vehicle, now, fallbackHours)
-        elseif ADS_Electricity then
-            ADS_Electricity.checkDeadline(vehicle, now)
+        else
+            local supplyChanged = updateMobileSupply(vehicle, spec, now)
+            if vehicle[CHARGER_SPEC] ~= nil then
+                if not supplyChanged then M.flushCharge(vehicle, now, fallbackHours) end
+            elseif ADS_Electricity then
+                ADS_Electricity.checkDeadline(vehicle, now)
+            end
         end
     end
 end

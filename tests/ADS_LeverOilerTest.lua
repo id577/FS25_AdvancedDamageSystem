@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Physical chain service: actual reload callbacks, server checks, chain
 -- state and the animation driven by confirmed doses on a listen client.
 g_currentModName, g_currentModDirectory = "ADS", "/mod/"
@@ -9,11 +10,11 @@ g_fillTypeManager = {
     getFillTypeNameByIndex = function(_, id) return id == 12 and "ADS_GREASE_PREMIUM" or "ADS_CHAIN_OIL" end
 }
 AdvancedDamageSystem = {getVehicleCapability = function() return false end}
-ADS_ImplementState = {isTractorFrontLoader = function() return false end, isFrontHopperModel = function() return false end,
-    hasMechanicalSeedMeterDrive = function(caps) return caps.mechanical end}
+ADS_Headers = {getCombine = function(header) return header.combine end}
 ADS_ServicePoints = {canAccess = function() return true end, isLubricationPointWithinReach = function() return true end}
 dofile("scripts/ADS_Config.lua")
 ADS_Config.DEBUG = false
+dofile("scripts/core/ADS_ImplementState.lua")
 dofile("scripts/core/ADS_Consumables.lua")
 dofile("scripts/items/ADS_Canisters.lua")
 dofile("scripts/items/ADS_HandTools.lua")
@@ -114,8 +115,22 @@ assert(not H.applyGreaseServer(greaseGun,vehicle,chain,connection))
 assert(not H.reloadGreaseServer(greaseGun,bottle,connection))
 assert(C.addGrease(vehicle,{chain},10,"PREMIUM")==0 and state.level==0.75)
 target=nil
-ADS_ServicePointHud={getGreaseTarget=function() return vehicle,chain end}
+local denied = 0
+ADS_ServicePointHud={getGreaseTarget=function() return vehicle,chain end, playDenied=function() denied=denied+1 end}
+-- A stationary cutter with no crop flow still runs. Reject both the local
+-- action and a direct remote request before touching the reservoir.
+vehicle.combine = {getIsMotorStarted=function() return true end}
+vehicle.getIsTurnedOn = function(self) return self.driveOn end
+vehicle.driveOn = true
 spec.actionHintTimer=math.huge
+H.onActionCallback(tool,nil,1)
+assert(denied==1 and spec.greaseUse==nil and spec.serverGreaseUse==nil)
+assert(not H.setGreaseGunActiveServer(tool,true,vehicle,chain,connection))
+assert(not H.applyGreaseServer(tool,vehicle,chain,connection))
+near(reservoir.ml,300)
+near(state.level,0.75)
+H.onActionCallback(tool,nil,0)
+vehicle.driveOn = false
 H.onActionCallback(tool,nil,1)
 local cadence=ADS_Config.HAND_TOOLS.GREASE_USE
 H.onUpdate(tool,cadence.CONNECT_MS-1)
@@ -125,7 +140,16 @@ near(reservoir.ml,296)
 near(state.level,0.75+4/pointCapacity)
 H.onUpdate(tool,ADS_Config.HAND_TOOLS.GREASE_STROKE_ANIMATION.PRESS_DURATION_MS/2)
 assert(poses[4].r[3]>0 and poses[5].t[2]>0.105977)
-H.onUpdate(tool,4*cadence.STROKE_INTERVAL_MS)
+-- Restarting between strokes ends the session without a second dose.
+vehicle.driveOn = true
+H.onUpdate(tool,cadence.STROKE_INTERVAL_MS)
+assert(spec.serverGreaseUse==nil)
+near(reservoir.ml,296)
+near(state.level,0.75+4/pointCapacity)
+H.onActionCallback(tool,nil,0)
+vehicle.driveOn = false
+H.onActionCallback(tool,nil,1)
+H.onUpdate(tool,cadence.CONNECT_MS+4*cadence.STROKE_INTERVAL_MS)
 near(state.level,1)
 near(reservoir.ml,300-0.25*pointCapacity)
 assert(not H.applyGreaseServer(tool,vehicle,chain,connection))
@@ -139,11 +163,187 @@ assert(H.reloadGreaseServer(tool,bottle,connection))
 assert(bottle.isDeleted and reservoir.ml==remaining)
 local caps = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities
 caps.header=nil
-caps.mechanical=true
+caps.seeding={meterDrive="mechanical"}
+local operating = {hasWorkContact=true, sowingAreaActive=true, speedRatio=0.5}
+vehicle.spec_AdvancedDamageSystemImplement.operatingState = operating
 state.level=0
+local oilBefore = reservoir.ml
+assert(not H.applyGreaseServer(tool,vehicle,chain,connection))
+caps.seeding.isFrontHopper = true
+operating.hopperMeterActive = true
+assert(not H.applyGreaseServer(tool,vehicle,chain,connection))
+near(state.level,0)
+near(reservoir.ml,oilBefore)
+operating.hopperMeterActive = false
+assert(not ADS_ImplementState.isChainDriveActive(vehicle))
+caps.seeding.isFrontHopper = false
+operating.speedRatio = 0
 assert(H.applyGreaseServer(tool,vehicle,chain,connection))
 near(state.level,4/pointCapacity)
-caps.mechanical=false
+caps.seeding.meterDrive="electric"
 local before=reservoir.ml
 assert(not H.applyGreaseServer(tool,vehicle,chain,connection))
 near(reservoir.ml,before)
+
+-- The other direction uses the same timed pose, with the loose oiler as
+-- the ray target. Its held bottle must never behave like a grease gun.
+local loose = container("leverOiler", 300, 0)
+local held = container("chainOil", 500, 500)
+loose.i3dMappings.visual = 10
+poses[10], poses[11] = {visible=true}, {visible=true}
+local grip = {vehicle=held}
+local proxy = {isServer=true, isClient=true, configFileName="/mod/objects/chainService/chainOilHand.xml",
+    getCanisterVehicle=function() return held end, getCarryingPlayer=tool.getCarryingPlayer,
+    getIsHeld=function() return true end, raiseActive=function() end, getNextDirtyFlag=tool.getNextDirtyFlag,
+    [ADS_Canisters.HAND_TOOL_SPEC_NAME]=grip, adsCarryVisual=11, components={}, i3dMappings={carryGrip=1},
+    reloadGreaseServer=H.reloadGreaseServer, applyGreaseReloadResult=H.applyGreaseReloadResult,
+    getIsSynchronized=function() return true end}
+H.onLoad(proxy)
+H.onPostLoad(proxy)
+H.onHeldStart(proxy)
+assert(not H.isGreaseGun(proxy) and not H.isLeverOiler(proxy))
+caps.seeding.meterDrive="mechanical"
+assert(not H.applyGreaseServer(proxy,vehicle,chain,connection))
+assert(not proxy:reloadGreaseServer(held,connection))
+assert(not proxy:reloadGreaseServer(container("chainOilBox10",5000,5000),connection))
+assert(not proxy:reloadGreaseServer(loose,{}))
+allowed=false
+assert(not proxy:reloadGreaseServer(loose,connection))
+allowed, distance=true,10
+assert(not proxy:reloadGreaseServer(loose,connection))
+distance=1
+grip.isReleased=true
+assert(not proxy:reloadGreaseServer(loose,connection))
+grip.isReleased=false
+held.oil=12
+assert(not proxy:reloadGreaseServer(loose,connection))
+held.oil=11
+target=loose
+g_currentMission.nodeToObject[1]=loose
+function overlapSphere(_,_,_,_,_,receiver) receiver:onOverlap(1) end
+function createTransformGroup() poses[12]={}; return 12 end
+function clone(n)
+    assert(n==7 or n==10)
+    local id = n==7 and 8 or 13
+    poses[id]={}
+    return id
+end
+function link(parent, child)
+    assert((parent==1 and child==12) or (parent==12 and child==13) or (parent==13 and child==8))
+end
+function delete(n)
+    assert(n==8 or n==12)
+    if n==12 then poses[13]=nil end
+    poses[n]=nil
+end
+local function startPour()
+    proxy[key].actionHintTimer=0
+    H.onUpdate(proxy,0)
+    local item,title,_,blocked,_,_,oil=H.getGreaseReloadPoint(proxy)
+    assert(item==loose and title=="ads_oiler_refill" and not blocked and oil)
+    H.onActionCallback(proxy,nil,1)
+    H.onActionCallback(proxy,nil,0)
+    H.onUpdate(proxy,duration/2)
+    assert(not poses[10].visible and not poses[11].visible and poses[13].visible)
+    assert(poses[8].visible and poses[3].t[2]>0 and not poses[9].visible)
+end
+local function restored()
+    assert(poses[10].visible and poses[11].visible and not poses[8] and not poses[12] and not poses[13])
+end
+startPour()
+target=nil
+H.onUpdate(proxy,duration/2)
+restored()
+near(held.ml,500)
+near(loose.ml,0)
+target=loose
+startPour()
+H.onUpdate(proxy,duration/2)
+restored()
+near(held.ml,200)
+near(loose.ml,300)
+assert(not grip.isReleased and not held.isDeleted)
+H.onUpdate(proxy,0)
+assert(select(4,H.getGreaseReloadPoint(proxy)) and not proxy:reloadGreaseServer(loose,connection))
+local line
+g_currentMission.addExtraPrintText=function(_,text) line=text end
+H.onDraw(proxy)
+assert(line:find("ads_filltype_chain_oil",1,true) and line:find("200 / 500",1,true))
+
+-- The owner sends one existing reload event, the server rechecks the
+-- remaining room at completion and only the owner gets the result.
+Class=function(class) return {__index=class} end
+Event={new=function(mt) return setmetatable({},mt) end}
+InitEventClass=function() end
+dofile("scripts/events/ADS_HandToolSyncEvent.lua")
+local request, reply
+connection.getIsServer=function() return false end
+connection.sendEvent=function(_,event) assert(not reply); reply=event end
+local server={getIsServer=function() return true end,sendEvent=function(_,event) assert(not request); request=event end}
+g_client={getServerConnection=function() return server end}
+
+-- A remote owner can have an idle estimate while the server sees the
+-- mechanical drive running. One detach also explains the refusal to the owner.
+local response, warning
+g_server={broadcastEvent=function(_,event) assert(not response); response=event end}
+tool.getIsSynchronized=proxy.getIsSynchronized
+tool.setGreaseGunActiveServer=H.setGreaseGunActiveServer
+tool.applyGreaseUseState=H.applyGreaseUseState
+operating.speedRatio=0.5
+local levelBefore, mlBefore=state.level, reservoir.ml
+ADS_HandToolSyncEvent.new(tool,"greaseStart:"..chain,vehicle):run(connection)
+assert(response and response.state=="oilerDriveActive" and spec.serverGreaseUse==nil)
+near(state.level,levelBefore)
+near(reservoir.ml,mlBefore)
+g_server=nil
+tool.isServer=false
+ADS_Utils={isHeadlessServer=function() return false end}
+function g_currentMission:showBlinkingWarning(text) warning=text end
+g_localPlayer={}
+response:run(server)
+assert(warning==nil)
+g_localPlayer=player
+tool:applyGreaseUseState(true,vehicle)
+response:run(server)
+assert(warning=="ads_oiler_stop_drive" and spec.greaseUse.phase=="detaching")
+operating.speedRatio=0
+proxy.isServer=false
+loose.ml=25
+startPour()
+H.onUpdate(proxy,duration/2)
+assert(request and request.state=="reload" and request.targetVehicle==loose)
+near(held.ml,200)
+near(loose.ml,25)
+loose.ml=260
+proxy.isServer=true
+request:run(connection)
+assert(reply.state=="reloadAccepted" and not reply.targetVehicle)
+near(held.ml,160)
+near(loose.ml,300)
+proxy.isServer=false
+reply:run(server)
+H.onUpdate(proxy,1)
+restored()
+
+-- Last partial bottle ends its proxy, never the oiler. The owner can
+-- lose the grip between receiving the reply and the next update.
+request,reply=nil,nil
+loose.ml=0
+g_server={}
+local pending
+function g_currentMission:addUpdateable(runner) pending=runner end
+function proxy:delete() self.isDeleted=true end
+startPour()
+H.onUpdate(proxy,duration/2)
+proxy.isServer=true
+request:run(connection)
+assert(held.isDeleted and not proxy.isDeleted and grip.isReleased)
+proxy.isServer=false
+reply:run(server)
+function g_currentMission:showBlinkingWarning(text) assert(text~="ads_oiler_cancelled") end
+H.onHeldEnd(proxy)
+pending:update(1)
+restored()
+assert(held.isDeleted and proxy.isDeleted and grip.isReleased)
+near(loose.ml,160)
+assert(not loose.isDeleted)

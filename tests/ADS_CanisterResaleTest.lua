@@ -1,4 +1,5 @@
 -- Real canister/pallet valuation, dealer catalog, registration and authoritative sale.
+dofile("scripts/ADS_Units.lua")
 g_currentModName, g_currentModDirectory = "ADS_TEST", "/mod/"
 math.clamp = function(v, lo, hi) return math.min(math.max(v, lo), hi) end
 MathUtil = {round = function(v) return math.floor(v + 0.5) end,

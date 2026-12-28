@@ -11,6 +11,11 @@
 --   * parts       - spare parts boxes and model-bound filters (oil, fuel,
 --                   hydraulic)
 --
+-- Portable equipment and delivery boxes are vehicles. Once mounted, the
+-- equipment is listed from the farm's placeables and managed in construction.
+-- Construction previews and the placement wrappers of portable heaters
+-- never become separate inventory entries.
+--
 -- A pump mounted on a drum is connected at the pallet position.
 -- Drum pallets are named and grouped by their contents, not by the fluid they
 -- were bought with; pallets with different fluids or empty drums stand alone.
@@ -50,6 +55,7 @@ M.LOCATION = {
     SKID = "skid",
     PARTS_PALLET = "partsPallet",
     MOUNTED = "mounted",
+    INSTALLED = "installed",
     CONNECTED = "connected",
     STORAGE = "storage"
 }
@@ -103,6 +109,7 @@ local TOOL_ICONS = {
     oildraincart = "images/icons/inventory/fluidDrainCart.dds",
     mobilecharger = "images/icons/inventory/mobileCharger.dds",
     fieldserviceskid = "images/icons/inventory/fieldServiceStation.dds",
+    superdutyworkshop = "images/icons/inventory/fieldServiceStation.dds",
     ivecodaily = "images/icons/inventory/ivecoDaily.dds",
     triwallpallet = "images/icons/inventory/partsPallet.dds",
     servicecart = "images/icons/inventory/serviceCart.dds"
@@ -122,6 +129,34 @@ local TOOL_TYPE_NAMES = {
     adsFieldServiceSkid = true
 }
 
+-- A placeable must never pass the vehicle sale or reset checks. Keep the
+-- physical shop items separate from their installed counterparts.
+local EQUIPMENT = {
+    ["objects/roomheaters/m03.xml"] = "portable",
+    ["objects/roomheaters/m15.xml"] = "portable",
+    ["objects/roomheaters/m60.xml"] = "portable",
+    ["objects/roomheaters/w03_delivery.xml"] = "box",
+    ["objects/roomheaters/w15_delivery.xml"] = "box",
+    ["objects/roomheaters/w60_delivery.xml"] = "box",
+    ["objects/thermometers/t10box.xml"] = "box",
+    ["objects/thermometers/t20mbox.xml"] = "box",
+    ["objects/electricitymeter/em100box.xml"] = "box",
+    ["objects/poweroutlets/walloutletbox.xml"] = "box",
+    ["objects/poweroutlets/powerpostbox.xml"] = "box",
+    ["objects/roomheaters/w03.xml"] = "installed",
+    ["objects/roomheaters/w15.xml"] = "installed",
+    ["objects/roomheaters/w60.xml"] = "installed",
+    ["objects/thermometers/t10.xml"] = "installed",
+    ["objects/thermometers/t20m.xml"] = "installed",
+    ["objects/electricitymeter/em100.xml"] = "installed",
+    ["objects/poweroutlets/walloutlet.xml"] = "installed",
+    ["objects/poweroutlets/walloutlet3.xml"] = "installed",
+    ["objects/poweroutlets/walloutlet5.xml"] = "installed",
+    ["objects/poweroutlets/powerpost.xml"] = "installed",
+    ["objects/poweroutlets/powerpost3.xml"] = "installed",
+    ["objects/poweroutlets/powerpost5.xml"] = "installed"
+}
+
 -- What a tool is for, by its file or its object folder (ads_inv_purpose_*).
 local TOOL_PURPOSES = {
     [LEVER_OILER] = "lubrication",
@@ -132,7 +167,12 @@ local TOOL_PURPOSES = {
     servicecart = "storage",
     triwallpallet = "storage",
     fieldserviceskid = "service",
+    superdutyworkshop = "service",
     ivecodaily = "service",
+    roomheaters = "heating",
+    thermometers = "temperature",
+    electricitymeter = "electrics",
+    poweroutlets = "electrics",
     greasegun = "lubrication",
     airgun = "cleaning",
     airblower = "cleaning",
@@ -521,7 +561,8 @@ function M.classifyConfigFilename(filename)
         return M.CATEGORY.PARTS
     end
 
-    if TOOL_ICONS[subpath] ~= nil or TOOL_ICONS[getObjectFolder(subpath)] ~= nil then
+    if EQUIPMENT[subpath] == "portable" or EQUIPMENT[subpath] == "box"
+        or TOOL_ICONS[subpath] ~= nil or TOOL_ICONS[getObjectFolder(subpath)] ~= nil then
         return M.CATEGORY.TOOLS
     end
 
@@ -533,7 +574,7 @@ function M.classifyConfigFilename(filename)
 end
 
 function M.classifyVehicle(vehicle)
-    if vehicle == nil or vehicle.isDeleted or vehicle.isDeleting then
+    if vehicle == nil or vehicle.isDeleted or vehicle.isDeleting or vehicle.markedForDeletion then
         return nil
     end
     if VehiclePropertyState ~= nil and vehicle.propertyState == VehiclePropertyState.SHOP_CONFIG then
@@ -545,7 +586,7 @@ function M.classifyVehicle(vehicle)
     end
 
     local subpath = extractObjectSubpath(vehicle.configFileName)
-    if subpath == nil then
+    if subpath == nil or EQUIPMENT[subpath] == "installed" then
         return nil
     end
 
@@ -739,6 +780,8 @@ function M.formatLocationText(locInfo, hideDistance)
                 locInfo.mountName)
         end
         return getTextSafe("ads_ingame_menu_inv_loc_mounted", "On trailer / vehicle")
+    elseif loc == M.LOCATION.INSTALLED then
+        return getTextSafe("ads_ingame_menu_inv_loc_installed", "Installed")
     elseif loc == M.LOCATION.CONNECTED then
         return getTextSafe("ads_ingame_menu_inv_loc_connected", "Connected / in use")
     elseif loc == M.LOCATION.STORAGE then
@@ -747,8 +790,8 @@ function M.formatLocationText(locInfo, hideDistance)
     end
 
     if locInfo.distance ~= nil and not hideDistance then
-        return string.format(getTextSafe("ads_ingame_menu_inv_loc_ground_dist", "On ground · %d m"),
-            math.floor(locInfo.distance + 0.5))
+        return string.format(getTextSafe("ads_ingame_menu_inv_loc_ground_dist", "On ground · %s"),
+            ADS_Units.format(locInfo.distance, "m", nil, 0))
     end
     return getTextSafe("ads_ingame_menu_inv_loc_ground", "On ground")
 end
@@ -970,8 +1013,18 @@ end
 --                     DISPLAY METADATA
 -- ==========================================================
 
+-- Unlike TOOL_ICONS, these folders include construction-only entries.
+-- Only the specific models listed in EQUIPMENT are inventory items.
+local EQUIPMENT_ICONS = {
+    roomheaters = "images/icons/service/portableEquipment/roomHeater.dds",
+    thermometers = "images/icons/inventory/thermometer.dds",
+    electricitymeter = "images/icons/service/portableEquipment/em100Mount.dds",
+    poweroutlets = "images/icons/service/powerPlug.dds"
+}
+
 local function resolveToolIcon(subpath)
-    local iconRel = TOOL_ICONS[subpath] or TOOL_ICONS[getObjectFolder(subpath)]
+    local folder = getObjectFolder(subpath)
+    local iconRel = TOOL_ICONS[subpath] or TOOL_ICONS[folder] or EQUIPMENT_ICONS[folder]
     local iconPath = resolveIconPath(iconRel)
     if iconPath ~= nil and iconRel == ICON_TOOL_CASE then
         for slot, filename in ipairs(ADS_Canisters.CASE_TOOL_ITEMS) do
@@ -1079,6 +1132,10 @@ local function inferConsumableGroupFromSubpath(subpath)
 end
 
 local function getVehicleIcon(vehicle, category, subpath, storeImage)
+    local iconPath = resolveIconPath(CONSUMABLE_ICON_OVERRIDES[subpath])
+    if iconPath ~= nil then
+        return iconPath
+    end
     if category == M.CATEGORY.TOOLS then
         return resolveToolIcon(subpath)
     end
@@ -1143,6 +1200,15 @@ local function getVehicleIcon(vehicle, category, subpath, storeImage)
     end
 end
 
+-- Outlet packages share one XML per housing. The selected socket count
+-- determines the model shown on the card, but the box still owns the price.
+local function getBoxModel(vehicle)
+    local box = vehicle.adsInstallationBox
+    if box ~= nil and box.count ~= nil and box.path ~= nil then
+        return getStoreItem(box.path .. ".xml")
+    end
+end
+
 --- Icon of an ADS item as the inventory shows it, and the tile of an atlas icon.
 function M.getItemIcon(vehicle)
     local category = M.classifyVehicle(vehicle)
@@ -1150,11 +1216,8 @@ function M.getItemIcon(vehicle)
         return nil
     end
     local subpath = extractObjectSubpath(vehicle.configFileName) or ""
-    local iconPath = resolveIconPath(CONSUMABLE_ICON_OVERRIDES[subpath])
-    if iconPath ~= nil then
-        return iconPath
-    end
-    local storeImage = category ~= M.CATEGORY.PARTS and getStoreImage(getStoreItem(vehicle.configFileName)) or nil
+    local storeImage = category ~= M.CATEGORY.PARTS
+        and getStoreImage(getBoxModel(vehicle) or getStoreItem(vehicle.configFileName)) or nil
     return getVehicleIcon(vehicle, category, subpath, storeImage)
 end
 
@@ -1303,19 +1366,22 @@ local function makeConsumableGroupMeta(groupKey, fallbackName, fallbackIcon, qua
     return info
 end
 
+local function formatLiters(value, decimals)
+    return ADS_Units.format(value, "l", getTextSafe("unit_literShort", "l"), decimals)
+end
+
 local function buildConsumableMeta(vehicle, subpath, fallbackIcon)
     local name = vehicle.getFullName ~= nil and vehicle:getFullName() or (vehicle.getName ~= nil and vehicle:getName()) or ""
     local classText = "-"
     local classColor = nil
     local qtyText = "1"
     local badgeList = {}
-    local litersUnit = getTextSafe("unit_literShort", "l")
 
     -- The stock overview counts bottles, including individual bottles taken from a box.
     if CHAIN_OIL_PACKS[subpath] then
         local slots = CHAIN_OIL_PACKS[subpath]
         local count = slots == 1 and 1 or ADS_GreaseBox.getBottleCount(vehicle)
-        qtyText = slots == 1 and string.format("%d %s", vehicle:getFillUnitFillLevel(1), getTextSafe("ads_unit_ml_short", "ml"))
+        qtyText = slots == 1 and ADS_Units.format(vehicle:getFillUnitFillLevel(1), "ml", getTextSafe("ads_unit_ml_short", "ml"), 0)
             or string.format("%d / %d", count, slots)
         return name, classText, classColor, qtyText, badgeList, makeConsumableGroupMeta("chainOil", name, fallbackIcon, count)
     end
@@ -1326,7 +1392,7 @@ local function buildConsumableMeta(vehicle, subpath, fallbackIcon)
         if fillType ~= nil then
             name = getTextSafe(ADS_Canisters.TITLE_KEY, "Canister")
             local liters = tonumber(level) or 0
-            qtyText = string.format("%.1f / %.0f %s", liters, tonumber(capacity) or 0, litersUnit)
+            qtyText = string.format("%s / %s", ADS_Units.number(liters, "l", 1), formatLiters(capacity, 0))
             if isEmpty then
                 return name, classText, classColor, qtyText, badgeList,
                     makeConsumableGroupMeta(nil, name, fallbackIcon, 1)
@@ -1392,7 +1458,7 @@ local function buildConsumableMeta(vehicle, subpath, fallbackIcon)
                 -- Canister pallet
                 local packSpec = vehicle.spec_adsConsumablePack or getSpec(vehicle, "adsConsumablePack")
                 local litersPerItem = (packSpec ~= nil and packSpec.litersPerItem) or 10
-                qtyText = string.format("%d × %.0f %s", count, litersPerItem, litersUnit)
+                qtyText = string.format("%d × %s", count, formatLiters(litersPerItem, 0))
                 groupQty = count * litersPerItem
             end
         else
@@ -1458,7 +1524,7 @@ local function buildConsumableMeta(vehicle, subpath, fallbackIcon)
             end
             groupKey = (info ~= nil and info.consumableKey) or inferConsumableGroupFromSubpath(subpath)
         end
-        qtyText = string.format("%.0f %s (%d)", totalLiters, litersUnit, drumCount)
+        qtyText = string.format("%s (%d)", formatLiters(totalLiters, 0), drumCount)
         -- Groups without a fluid count pallets, not litres.
         local isCounted = hasDrums(vehicle) and groupKey == nil
         local groupMeta = makeConsumableGroupMeta(groupKey, name, fallbackIcon, isCounted and 1 or totalLiters)
@@ -1506,7 +1572,7 @@ local function buildConsumableMeta(vehicle, subpath, fallbackIcon)
             end
         end
         local grams = vehicle.getFillUnitFillLevel ~= nil and tonumber(vehicle:getFillUnitFillLevel(1)) or 400
-        qtyText = string.format("%.0f %s", grams or 400, getTextSafe("ads_unit_gram_short", "g"))
+        qtyText = ADS_Units.format(grams or 400, "g", getTextSafe("ads_unit_gram_short", "g"), 0)
         local count = ((grams or 400) > 0.001) and 1 or 0
         local groupMeta = makeConsumableGroupMeta("grease", name, fallbackIcon, count)
         return name, classText, classColor, qtyText, badgeList, groupMeta
@@ -1540,11 +1606,6 @@ end
 local function getToolPurposeText(subpath)
     local purpose = TOOL_PURPOSES[subpath] or TOOL_PURPOSES[getObjectFolder(subpath) or ""]
     return purpose ~= nil and getTextSafe("ads_inv_purpose_" .. purpose, purpose) or "-"
-end
-
-local function formatAmount(value)
-    local rounded = math.floor(value * 10 + 0.5) / 10
-    return string.format(rounded == math.floor(rounded) and "%d" or "%.1f", rounded)
 end
 
 local function getToolFluid(vehicle)
@@ -1591,14 +1652,16 @@ local function buildToolContents(vehicle, subpath)
     local capacity = tonumber(vehicle.getFillUnitCapacity ~= nil and vehicle:getFillUnitCapacity(1) or 0) or 0
     local unitText = isOiler and getTextSafe("ads_unit_ml_short", "ml")
         or isGreaseGun and getTextSafe("ads_unit_gram_short", "g") or getTextSafe("unit_literShort", "l")
+    local unitKind = isOiler and "ml" or isGreaseGun and "g" or "l"
     local contents = { unit = isOiler and "ml" or isGreaseGun and "grams" or "liters", used = level, capacity = capacity }
     if level > 0.05 and not isGreaseGun and not isOiler then
         contents.fluidKey, contents.fluidName = getToolFluid(vehicle)
     end
     if capacity > 0 and capacity < math.huge then
-        contents.text = string.format("%s / %s %s", formatAmount(level), formatAmount(capacity), unitText)
+        contents.text = string.format("%s / %s", ADS_Units.number(level, unitKind, 1, true),
+            ADS_Units.format(capacity, unitKind, unitText, 1, true))
     elseif level > 0.05 then
-        contents.text = string.format("%s %s", formatAmount(level), unitText)
+        contents.text = ADS_Units.format(level, unitKind, unitText, 1, true)
     else
         contents.text = getTextSafe("ads_ingame_menu_inv_detail_empty", "Empty")
     end
@@ -1664,15 +1727,24 @@ local function applyPartVehicle(entry, part, ownedModels)
     entry.quantityUnit = "pcs"
 end
 
+local function getToolDetail(subpath, contents)
+    if contents ~= nil then return contents.text end
+    if EQUIPMENT[subpath] == "box" then
+        return getTextSafe("ads_ingame_menu_inv_boxed", "Boxed")
+    end
+    return "-"
+end
+
 local function buildVehicleEntry(vehicle, category, referencePlayer, ownedModels)
     local locInfo = M.getLocationInfo(vehicle, referencePlayer)
-    local storeItem = getStoreItem(vehicle.configFileName)
+    local boxModel = getBoxModel(vehicle)
+    local storeItem = boxModel or getStoreItem(vehicle.configFileName)
     local quote = M.getSellQuote(vehicle, referencePlayer, locInfo)
     local sellPrice = quote ~= nil and quote.payout or 0
     local farmId = vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
     local subpath = extractObjectSubpath(vehicle.configFileName) or ""
     local storeImage = category ~= M.CATEGORY.PARTS and getStoreImage(storeItem) or nil
-    local iconPath, iconTile = M.getItemIcon(vehicle)
+    local iconPath, iconTile = getVehicleIcon(vehicle, category, subpath, storeImage)
 
     local entry = {
         object = vehicle,
@@ -1698,11 +1770,11 @@ local function buildVehicleEntry(vehicle, category, referencePlayer, ownedModels
     }
 
     if category == M.CATEGORY.TOOLS then
-        entry.name = vehicle.getFullName ~= nil and vehicle:getFullName()
+        entry.name = (boxModel ~= nil and boxModel.name) or (vehicle.getFullName ~= nil and vehicle:getFullName())
             or (vehicle.getName ~= nil and vehicle:getName()) or ""
         entry.purposeText = getToolPurposeText(subpath)
         entry.contents = buildToolContents(vehicle, subpath)
-        entry.detailText = entry.contents ~= nil and entry.contents.text or "-"
+        entry.detailText = getToolDetail(subpath, entry.contents)
     elseif category == M.CATEGORY.CONSUMABLES then
         local name, classText, classColor, qtyText, badgeList, groupMeta = buildConsumableMeta(vehicle, subpath, iconPath)
         entry.name = name
@@ -1744,48 +1816,44 @@ local function buildVehicleEntry(vehicle, category, referencePlayer, ownedModels
     return entry
 end
 
-local function buildStorageEntry(storageObject, placeable, category, referencePlayer, ownedModels)
-    local xmlFilename = storageObject.getXMLFilename ~= nil and storageObject:getXMLFilename() or nil
-    if xmlFilename == nil then
-        return nil
-    end
-
-    local storeItem = getStoreItem(xmlFilename)
-    local parsed = parseStoredItemStateXml(storageObject.adsItemState)
+-- Installed devices and warehouse contents share a fixed map position.
+-- Neither is a vehicle that can be sold or reset through this page.
+local function buildPlaceableEntry(placeable, category, referencePlayer, ownedModels, xmlFilename, storageObject)
+    local stored = storageObject ~= nil
+    local storeItem = (not stored and placeable.storeItem) or getStoreItem(xmlFilename)
     local placeableName = placeable.getName ~= nil and placeable:getName()
         or (placeable.storeItem ~= nil and placeable.storeItem.name)
-        or getTextSafe("ads_ingame_menu_inv_storage_default", "Pallet storage")
     local sx, _, sz = getVehiclePosition(placeable)
     local px, _, pz = getPlayerWorldPosition(referencePlayer)
     local locInfo = {
-        location = M.LOCATION.STORAGE,
-        storageName = placeableName,
+        location = stored and M.LOCATION.STORAGE or M.LOCATION.INSTALLED,
+        storageName = stored and (placeableName or getTextSafe("ads_ingame_menu_inv_storage_default", "Pallet storage")) or nil,
         worldX = sx,
         worldZ = sz,
         distance = getHorizontalDistance(px, pz, sx, sz)
     }
 
-    local baseName = storeItem ~= nil and storeItem.name or xmlFilename
+    local baseName = (not stored and placeableName) or (storeItem ~= nil and storeItem.name) or xmlFilename
     local subpath = extractObjectSubpath(xmlFilename) or ""
     local iconOverride = resolveIconPath(CONSUMABLE_ICON_OVERRIDES[subpath])
     local storeImage = category ~= M.CATEGORY.PARTS and getStoreImage(storeItem) or nil
 
     local entry = {
-        object = nil,
-        uniqueId = "storage:" .. tostring(placeable.uniqueId or placeable) .. ":" .. tostring(xmlFilename),
+        object = not stored and placeable or nil,
+        uniqueId = locInfo.location .. ":" .. tostring(placeable.uniqueId or placeable) .. ":" .. xmlFilename,
         category = category,
-        isStorage = true,
+        isStorage = stored,
         storeItem = storeItem,
         imageFilename = storeImage,
         locationInfo = locInfo,
-        location = M.LOCATION.STORAGE,
+        location = locInfo.location,
         locationText = M.formatLocationText(locInfo),
         placeText = getPlaceText(locInfo),
         functionText = getFunctionText(storeItem),
         worldX = sx,
         worldZ = sz,
         distance = locInfo.distance,
-        sellPrice = 0,
+        sellPrice = not stored and placeable.getSellPrice ~= nil and placeable:getSellPrice() or 0,
         isDisposal = false,
         canTeleport = false,
         canSell = false
@@ -1795,7 +1863,7 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
         entry.iconFilename, entry.iconTile = resolveToolIcon(subpath)
         entry.name = baseName
         entry.purposeText = getToolPurposeText(subpath)
-        entry.detailText = "-"
+        entry.detailText = getToolDetail(subpath)
     elseif category == M.CATEGORY.CONSUMABLES then
         local inferredKey, litersPerItem, defaultCount = inferConsumableGroupFromSubpath(subpath)
         local level, fluid, groupIcon
@@ -1849,6 +1917,7 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
             entry.classText = tierBadge.text
             entry.classColor = tierBadge.color
         end
+        local parsed = parseStoredItemStateXml(storageObject.adsItemState)
         local packCount = parsed.pack ~= nil and parsed.pack.remainingCount or nil
         local count = packCount or defaultCount or 1
         if inferredKey == "chainOil" and defaultCount > 1 then
@@ -1858,20 +1927,18 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
         local quantityValue = count
         if level ~= nil then
             local capacity = litersPerItem or 10
-            local litersUnit = getTextSafe("unit_literShort", "l")
             entry.contents = { unit = "liters", used = level, capacity = capacity }
             if isEmptyCanister then
-                entry.quantityText = string.format("0 / %d %s", capacity, litersUnit)
+                entry.quantityText = string.format("0 / %s", formatLiters(capacity, 0))
             else
-                entry.quantityText = string.format("%.1f / %.0f %s", level, capacity, litersUnit)
+                entry.quantityText = string.format("%s / %s", ADS_Units.number(level, "l", 1), formatLiters(capacity, 0))
                 quantityValue = level
             end
         elseif drumLiters ~= nil then
-            entry.quantityText = string.format("%.0f %s", drumLiters, getTextSafe("unit_literShort", "l"))
+            entry.quantityText = formatLiters(drumLiters, 0)
             quantityValue = inferredKey ~= nil and drumLiters or 1
         elseif litersPerItem ~= nil then
-            local litersUnit = getTextSafe("unit_literShort", "l")
-            entry.quantityText = string.format("%d × %.0f %s", count, litersPerItem, litersUnit)
+            entry.quantityText = string.format("%d × %s", count, formatLiters(litersPerItem, 0))
             quantityValue = count * litersPerItem
         elseif packCount ~= nil then
             entry.quantityText = string.format("%d %s", packCount, getTextSafe("ads_ingame_menu_inv_pcs", "pcs"))
@@ -1884,7 +1951,7 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
         entry.quantityValue = quantityValue
         entry.quantityUnit = groupInfo.quantityUnit
     elseif category == M.CATEGORY.PARTS then
-        local part = parsed.part or {}
+        local part = parseStoredItemStateXml(storageObject.adsItemState).part or {}
         local def = ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil
             and part.componentId ~= nil and ADS_Components.getComponentDefinition(part.componentId) or nil
         local partName = def ~= nil and def.name ~= nil and getTextSafe(def.name, baseName) or baseName
@@ -1941,16 +2008,22 @@ function M.collectItems(farmId, referencePlayer)
     local placeables = mission.placeableSystem ~= nil and mission.placeableSystem.placeables or nil
     if placeables ~= nil then
         for _, placeable in pairs(placeables) do
-            if placeable ~= nil and not placeable.isDeleted and isVehicleOwnedByFarm(placeable, farmId)
-                and placeable.spec_objectStorage ~= nil and placeable.spec_objectStorage.storedObjects ~= nil then
-                for _, storedObject in ipairs(placeable.spec_objectStorage.storedObjects) do
-                    local xmlFilename = storedObject ~= nil and storedObject.getXMLFilename ~= nil
-                        and storedObject:getXMLFilename() or nil
-                    local category = M.classifyConfigFilename(xmlFilename)
-                    if category ~= nil and result[category] ~= nil then
-                        local entry = buildStorageEntry(storedObject, placeable, category, referencePlayer, ownedModels)
-                        if entry ~= nil then
-                            table.insert(result[category], entry)
+            if isVehicleOwnedByFarm(placeable, farmId) and not placeable.isDeleting and not placeable.markedForDeletion
+                and not (PlaceablePropertyState ~= nil and placeable.propertyState == PlaceablePropertyState.CONSTRUCTION_PREVIEW) then
+                local filename = placeable.configFileName
+                if EQUIPMENT[extractObjectSubpath(filename)] == "installed"
+                    and (access == nil or access.canPlayerAccess == nil or access:canPlayerAccess(placeable, referencePlayer) ~= false) then
+                    table.insert(result.tools, buildPlaceableEntry(placeable, M.CATEGORY.TOOLS, referencePlayer, ownedModels, filename))
+                end
+                local storage = placeable.spec_objectStorage
+                if storage ~= nil and storage.storedObjects ~= nil then
+                    for _, storedObject in ipairs(storage.storedObjects) do
+                        local xmlFilename = storedObject ~= nil and storedObject.getXMLFilename ~= nil
+                            and storedObject:getXMLFilename() or nil
+                        local category = M.classifyConfigFilename(xmlFilename)
+                        if category ~= nil and result[category] ~= nil then
+                            table.insert(result[category], buildPlaceableEntry(placeable, category, referencePlayer,
+                                ownedModels, xmlFilename, storedObject))
                         end
                     end
                 end
@@ -2252,8 +2325,10 @@ end
 
 -- Tools and equipment without the IVECO Daily, which is a real vehicle.
 local function isEquipment(vehicle)
-    return M.classifyVehicle(vehicle) == M.CATEGORY.TOOLS
-        and getObjectFolder(extractObjectSubpath(vehicle.configFileName) or "") ~= "ivecodaily"
+    if M.classifyVehicle(vehicle) ~= M.CATEGORY.TOOLS then return false end
+    local subpath = extractObjectSubpath(vehicle.configFileName)
+    -- Lease and wear migration only concerns the original service equipment.
+    return EQUIPMENT[subpath] == nil and getObjectFolder(subpath or "") ~= "ivecodaily"
 end
 
 -- The same XML switch that offers the lease in the shop, so a lease the player

@@ -267,7 +267,7 @@ end
 
 local function formatDistance(row)
     return row.distance ~= nil
-        and string.format(g_i18n:getText("ads_inv_distance"), math.floor(row.distance + 0.5)) or "-"
+        and ADS_Units.format(row.distance, "m", nil, 0) or "-"
 end
 
 local function formatLiters(liters)
@@ -433,14 +433,14 @@ function M.sortRows(rows, column, ascending)
 end
 
 function M.formatGroupQuantity(value, unit)
+    if unit == "liters" then
+        return ADS_Units.format(value, "l", getTextSafe("unit_literShort", "l"), 1, true)
+    end
     local rounded = math.floor((tonumber(value) or 0) * 10 + 0.5) / 10
     local numberText = (rounded == math.floor(rounded))
         and string.format("%d", rounded)
         or string.format("%.1f", rounded)
-    local unitText = (unit == "liters")
-        and getTextSafe("unit_literShort", "l")
-        or getTextSafe("ads_ingame_menu_inv_pcs", "pcs")
-    return string.format("%s %s", numberText, unitText)
+    return string.format("%s %s", numberText, getTextSafe("ads_ingame_menu_inv_pcs", "pcs"))
 end
 
 -- Parts nobody can tell apart: same kind, class, state and price. The nearest

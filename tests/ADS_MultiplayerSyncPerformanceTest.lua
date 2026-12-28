@@ -594,6 +594,58 @@ do
     ADS_Config.DEBUG = prevDebug
 end
 
+-- Crossing the shutdown threshold inside one sync bucket must reach existing
+-- clients. A full stream must also preserve the same engine permission on join.
+do
+    local P = ADS_VehiclePerformance
+    local stop = P.ConditionRegistry.OVERHEAT_PROTECTION.effects[2].activationProgress
+    local function replica(server)
+        return {
+            isServer = server, dirty = 0,
+            spec_AdvancedDamageSystem = {
+                activeBreakdowns = {}, components = {}, debugEffects = {}, adsDirtyFlag_breakdowns = 4
+            },
+            raiseDirtyFlags = function(self, flag) self.dirty = flag end,
+            getIsADSExcluded = function() return false end,
+            isUnderService = function() return false end,
+            reconcileEffectLifecycle = function() end
+        }
+    end
+    local function canRun(v)
+        return P.getCanMotorRun(v, function() return true end)
+    end
+    local host, client = replica(true), replica(false)
+    host.spec_AdvancedDamageSystem.activeBreakdowns.OVERHEAT_PROTECTION = {breakdownProgress = stop - 0.0004}
+    P.initializeSyncState(host)
+    local function join(peer)
+        resetStream()
+        P.writeStream(host, streamBuffer)
+        P.readStream(peer, streamBuffer)
+        equal(canRun(peer), canRun(host), "joining client sees the same overheat protection")
+    end
+    local function update(progress, expectedUpdate)
+        host.dirty = 0
+        P.setBreakdownProgress(host, "OVERHEAT_PROTECTION", progress)
+        P.markDirty(host)
+        resetStream()
+        P.writeUpdateStream(host, streamBuffer, host.dirty)
+        equal(#streamBuffer, expectedUpdate and 2 or 1, "overheat update fields at " .. progress)
+        P.readUpdateStream(client, streamBuffer)
+        equal(canRun(host), progress < stop, "server engine permission at " .. progress)
+        equal(canRun(client), canRun(host), "client engine permission at " .. progress)
+    end
+    join(client)
+    update(stop - 0.0003, false)
+    update(stop + 0.0004, true)
+    update(stop + 0.0002, false)
+    update(stop - 0.00001, true)
+    join(replica(false))
+    update(stop, true)
+    join(replica(false))
+    update(stop - 0.0004, true)
+    update(stop - 0.0004, false)
+end
+
 -- 5. ADS_VehiclePerformance: syncDisableAiWorkers & recalculateAndApplyIndicators fast-paths
 do
     local P = ADS_VehiclePerformance

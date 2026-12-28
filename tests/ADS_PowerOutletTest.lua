@@ -97,10 +97,12 @@ player.rootNode.x = 8
 assert(M.request(daily, "connect", vehicle) and connected(vehicle) == daily)
 daily.speed = 5
 M.update(250)
-assert(connected(vehicle) == nil and not M.activeOutlets[daily])
+assert(connected(vehicle) == nil and M.getConnectedOutlet(vehicle) == daily)
 player.rootNode.x = 1
 assert(not M.request(daily, "take"))
 daily.speed = 0
+M.update(250)
+assert(connected(vehicle) == daily and M.request(daily, "disconnect", vehicle, true))
 assert(M.request(daily, "take"))
 M.onDelete(daily)
 assert(M.getHeldOutlet(player) == nil and not M.outlets[daily])
@@ -126,7 +128,8 @@ assert(saved == "bed#vehicleUniqueId=vehicle-a")
 bed.carrierSpeed = 5
 M.update(250)
 assert(not M.getIsPowered(bed) and connected(vehicle) == nil)
-assert(not M.canFeedAppliance(bed, vehicle, player.rootNode, 20, true))
+assert(M.getConnectedOutlet(vehicle) == bed and M.canFeedAppliance(bed, vehicle, player.rootNode, 20, true))
+assert(not M.canFeedAppliance(bed, vehicle, player.rootNode, 20, false))
 M.onDelete(bed)
 player.rootNode.x, player.rootNode.z = 1, nil
 
@@ -350,9 +353,16 @@ assert(M.request(a, "disconnect", vehicle, true) and connected(vehicle) == nil)
 connect()
 vehicle.running = true
 M.update(250)
-assert(connected(vehicle) == nil and not M.activeOutlets[a], "started engine releases the lead")
-vehicle.running = false
-connect()
+assert(connected(vehicle) == nil and M.getConnectedOutlet(vehicle) == a, "starting stops heat only")
+local beforeMotion = a.dirty
+vehicle.running, vehicle.speed = false, 5
+M.update(250)
+assert(connected(vehicle) == nil and M.getConnectedOutlet(vehicle) == a)
+vehicle.speed = 0
+M.update(250)
+assert(connected(vehicle) == a and a.dirty == beforeMotion, "resuming heat needs no cable update")
+vehicle.speed = 3
+M.update(250)
 
 -- Save the permanent ID only. Player hands and network IDs belong to one session.
 XMLValueType = {STRING = "string"}
@@ -375,6 +385,7 @@ local function save(placeable)
     return xml.id
 end
 local savedId = save(a)
+vehicle.speed = 0
 assert(savedId == "vehicle-a" and savedId ~= vehicle.id)
 M.onDelete(a)
 assert(connected(vehicle) == nil and not M.activeOutlets[a] and not M.outlets[a])
@@ -415,7 +426,7 @@ tractor.getLastSpeed, tractor.getIsMotorStarted = vehicle.getLastSpeed, vehicle.
 g_localPlayer = nil
 g_currentMission.vehicleSystem = {getVehicleByUniqueId = function(_, id)
     lookups = lookups + 1
-    if id == tractor:getUniqueId() then return tractor end
+    if id == tractor:getUniqueId() and not tractor.unregistered then return tractor end
 end}
 g_currentMission.isMissionStarted = true
 pending[restored](restored)
@@ -434,14 +445,38 @@ player.rootNode.x = 1
 assert(M.requestServer(restored, player, "disconnect", tractor) and save(restored) == nil)
 assert(M.requestServer(restored, player, "take") and save(restored) == nil, "do not persist a loose lead")
 assert(M.requestServer(restored, player, "return"))
-assert(not M.activeOutlets[load("missing")], "never substitute a nearby tractor")
+local missing = load("missing")
+assert(not M.isFree(missing) and save(missing) == "missing")
+for i = 1, ADS_Config.ENGINE_BLOCK_HEATER.RESTORE_RETRIES do M.update(250) end
+assert(M.isFree(missing) and not M.activeOutlets[missing] and save(missing) == nil)
+local count = lookups
+M.update(250)
+assert(lookups == count, "stop looking for a removed vehicle")
 tractor.rootNode.x = 21
 assert(not M.activeOutlets[load(savedId)], "moved beyond cable length")
-tractor.rootNode.x, tractor.hasHeater = 7, false
-assert(not M.activeOutlets[load(savedId)], "heater removed")
+tractor.rootNode.x, tractor.unregistered = 7, true
+local late = load(savedId)
+assert(not M.isFree(late) and save(late) == savedId and late.dirty == 0)
+tractor.unregistered, tractor.spec_AdvancedDamageSystem.adsLoadDeferred = nil, true
+M.update(250)
+assert(M.getConnectedOutlet(tractor) == nil and not M.isFree(late))
+tractor.spec_AdvancedDamageSystem.adsLoadDeferred, tractor.hasHeater = nil, false
+M.update(250)
+assert(not M.isFree(late) and save(late) == savedId and late.dirty == 0)
 tractor.hasHeater, tractor.running = true, true
-assert(not M.activeOutlets[load(savedId)], "running engine")
+M.update(250)
+assert(M.getConnectedOutlet(tractor) == late and connected(tractor) == nil and save(late) == savedId)
 tractor.running = false
+M.update(250)
+assert(connected(tractor) == late and late.dirty == 1)
+M.onDelete(late)
+tractor.speed = 2
+local rolling = load(savedId)
+assert(M.getConnectedOutlet(tractor) == rolling and connected(tractor) == nil)
+tractor.speed = 0
+M.update(250)
+assert(connected(tractor) == rolling)
+M.onDelete(rolling)
 ADS_Config.ENGINE_BLOCK_HEATER.ENABLED = false
 assert(not M.activeOutlets[load(savedId)] and connected(tractor) == nil)
 ADS_Config.ENGINE_BLOCK_HEATER.ENABLED = true

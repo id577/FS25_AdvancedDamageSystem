@@ -1,4 +1,5 @@
 -- On-foot access, farm authorization, site storage and a vehicle-free dialog.
+dofile("scripts/ADS_Units.lua")
 local assertions = 0
 local function equal(actual, expected, message)
     assertions = assertions + 1
@@ -47,7 +48,7 @@ ADS_Utils = {deepCopy = table.deepCopy, updateMoneyBoxLayout = function() end,
 ADS_Maintenance = {ADDITIONAL_WORKS_FEATURE = "additionalWorks",
     getVehicleSpec = function(vehicle) return vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil end}
 g_i18n = {
-    getText = function(_, key) return key end,
+    getText = function(_, key) return key == "ads_unit_m" and "m" or key end,
     hasText = function() return false end,
     formatMoney = function(_, value) return tostring(value) end
 }

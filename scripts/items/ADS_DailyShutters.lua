@@ -2,9 +2,13 @@
 -- Both use compact station markers and yield to an open storage wheel.
 -- Each vehicle owns its points and interlocks. Native AnimatedVehicle handles
 -- interpolation and positional sounds, including when the truck is parked.
+-- WB-600 design9 defaults to the installed crane. Without it, both control slots remain reserved.
 -- The cargo tray and winch require their shutter or crane to be deployed.
 -- Cargo joints act on the Daily chassis or WB-600 body and follow the sliding tray.
+-- The optional WB-600 roof rack adds fixed-deck belts to its native belt set.
 -- The Daily restores the tray at its saved pose while native belts reload.
+-- The Daily's rear LED arrays share tail and brake inputs. Clients use
+-- the native light mask for stop contrast and for blinkers on late join.
 -- The WB-600 tool shutter and drawer share one reversible animation.
 -- Its bay lights follow the fully open shutters under the work light group.
 -- Its number plate lamps receive a local dirt mask once the shared lights load.
@@ -273,10 +277,26 @@ function M.registerOverwrittenFunctions(vehicleType)
     if vehicleType.name == BED_TYPE then
         SpecializationUtil.registerOverwrittenFunction(vehicleType, "isAttachAllowed", M.checkBedClearance)
         SpecializationUtil.registerOverwrittenFunction(vehicleType, "isDetachAllowed", M.checkBedClearance)
+        SpecializationUtil.registerOverwrittenFunction(vehicleType, "setTensionBeltsActive", M.setBedTensionBeltsActive)
     end
     if vehicleType.name == BED_TYPE or vehicleType.name == MOD .. ".adsDailyService" then
         SpecializationUtil.registerOverwrittenFunction(vehicleType, "lockTensionBeltObject", M.lockCargoBeltObject)
     end
+end
+
+-- Native belt locking receives the joint actor but not the selected belt.
+-- Per-belt visual links identify the fixed rack, whose joint frame stays on
+-- the WB-600 body while the tray is moving.
+function M:setBedTensionBeltsActive(superFunc, isActive, beltId, ...)
+    local belt = beltId ~= nil and self.spec_tensionBelts.sortedBelts[beltId] or nil
+    if beltId ~= nil and belt == nil then return end
+    if not self.isServer or not isActive or belt == nil or belt.linkNode == nil then
+        return superFunc(self, isActive, beltId, ...)
+    end
+    local spec = self[SPEC]
+    spec.mountingRoofCargo = true
+    superFunc(self, isActive, beltId, ...)
+    spec.mountingRoofCargo = nil
 end
 
 -- Belted boxes still collide with the tray. Both the contact and the joint
@@ -284,7 +304,7 @@ end
 -- FS25 creates the joint frame on that body and refreshes it when the
 -- link node moves. Parent just the frame to the tray, preserving its pose.
 function M:lockCargoBeltObject(superFunc, objectId, joints, isDynamic, jointNode, object)
-    if not self.isServer or not isDynamic or joints[objectId] ~= nil then
+    if not self.isServer or not isDynamic or joints[objectId] ~= nil or self[SPEC].mountingRoofCargo then
         return superFunc(self, objectId, joints, isDynamic, jointNode, object)
     end
     superFunc(self, objectId, joints, isDynamic, jointNode, object)
@@ -335,8 +355,8 @@ function M:checkBedClearance(superFunc, ...)
     local allowed, reason, show = superFunc(self, ...)
     if not allowed then return allowed, reason, show end
     local points = self[SPEC].points
-    if points ~= nil and (isOut(points[CARGO_POINT]) or isOut(points[TOOL_SHUTTER]) or isOut(points[CRANE])) then
-        return false, g_i18n:getText("ads_sd_stow"), true
+    if points ~= nil and (isOut(points[CARGO_POINT]) or isOut(points[TOOL_SHUTTER]) or (points[CRANE] and isOut(points[CRANE]))) then
+        return false, g_i18n:getText(points[CRANE] and "ads_sd_stow" or "ads_sd_stow_no_crane"), true
     end
     return allowed, reason, show
 end
@@ -352,11 +372,21 @@ end
 -- Native belt selection uses distance alone, so it would offer a ratchet
 -- through the closed shutter. Let the game handle selection once accessible.
 function M:getIsPlayerInTensionBeltsRange(superFunc)
-    local points = self[SPEC].points
-    if not points or not points[TOOLS_BAY].open or not isPointReady(points[CARGO_POINT]) then
-        return false, nil
+    local spec = self[SPEC]
+    local points = spec.points
+    if points ~= nil and points[TOOLS_BAY].open and isPointReady(points[CARGO_POINT]) then
+        return superFunc(self)
     end
-    return superFunc(self)
+    if spec.roofBelts == nil then return false, nil end
+
+    -- Check only the accessible rack belts using the native distance and
+    -- permission checks. Leave the full belt set available to the vehicle.
+    local belts = self.spec_tensionBelts
+    local allBelts = belts.singleBelts
+    belts.singleBelts = spec.roofBelts
+    local inRange, belt = superFunc(self)
+    belts.singleBelts = allBelts
+    return inRange, belt
 end
 
 local function getBlockTextKey(point)
@@ -581,6 +611,8 @@ function M.registerEventListeners(vehicleType)
     end
     if vehicleType.name == BED_TYPE then
         SpecializationUtil.registerEventListener(vehicleType, "onFinishAnimation", M)
+    elseif vehicleType.name == MOD .. ".adsDailyService" then
+        SpecializationUtil.registerEventListener(vehicleType, "onLightsTypesMaskChanged", M)
     end
 end
 
@@ -593,10 +625,20 @@ function M:onLoad()
     local anchor = I3DUtil.indexToObject(self.components, outlet, self.i3dMappings)
     if anchor ~= nil and anchor ~= 0 then ADS_PowerOutlet.mountOnDaily(self, anchor, DIR, spec.isBed) end
     if spec.isBed then
+        local belts = self.spec_tensionBelts
+        if belts ~= nil and belts.sortedBelts ~= nil then
+            for _, belt in ipairs(belts.sortedBelts) do
+                if belt.linkNode ~= nil then
+                    spec.roofBelts = spec.roofBelts or {}
+                    spec.roofBelts[belt] = belt
+                end
+            end
+        end
         local bayLights = self.isClient and not ADS_Utils.isHeadlessServer() and {} or nil
         spec.bayLights = bayLights
+        local hasCrane = self.configurations == nil or self.configurations.design9 ~= 2
         for i, definition in ipairs(BED_POINTS) do
-            if definition then
+            if definition and (hasCrane or (i ~= CRANE and i ~= WINCH)) then
                 local node = I3DUtil.indexToObject(self.components, definition.name .. "Point", self.i3dMappings)
                 local p = {node = node, name = definition.name, truck = self, index = i, open = false,
                     layout = definition, stow = definition.stow}
@@ -807,6 +849,42 @@ end
 local GLASS_PARAM = "scratches_dirt_snow_wetness"
 local SECTORS = 6
 
+-- FS25 merges tail and brake on this mesh and normally doubles its output
+-- with both inputs. Keep the daytime stop intensity at night, with the
+-- tail alone at a tenth of that level. Lights already handles off and day.
+function M:onLightsTypesMaskChanged(mask)
+    if not self.isClient or ADS_Utils.isHeadlessServer() then return end
+    local lights = self.spec_lights
+    if lights.turnLightState ~= Lights.TURNLIGHT_OFF then
+        -- A graphics profile change reapplies the mask without toggling the
+        -- turn switch. Keep the native blink curve on the visible sources.
+        lights.activeTurnLightSetup = self:getUseHighProfile() and lights.realLights.high or lights.realLights.low
+    end
+    if bit32.band(mask, lights.maxLightStateMask) == 0 then return end
+
+    local rear = lights.staticLights.brakeLights[1]
+    if rear ~= nil and self:getIsLightActive(rear) then
+        local braking = bit32.band(mask, 2 ^ lights.additionalLightTypes.brakeLight) ~= 0
+        rear:setState(true, braking and 1 or 0.1)
+    end
+end
+
+-- Lights streams the mask but sends the turn switch only on changes.
+-- Restore it locally so a joining client pulses the spill and any trailer.
+local function restoreTurnLights(vehicle)
+    local lights = vehicle.spec_lights
+    local mask, types = lights.lightsTypesMask, lights.additionalLightTypes
+    local state = Lights.TURNLIGHT_OFF
+    if bit32.band(mask, 2 ^ types.turnLightAny) ~= 0 then
+        state = Lights.TURNLIGHT_HAZARD
+    elseif bit32.band(mask, 2 ^ types.turnLightLeft) ~= 0 then
+        state = Lights.TURNLIGHT_LEFT
+    elseif bit32.band(mask, 2 ^ types.turnLightRight) ~= 0 then
+        state = Lights.TURNLIGHT_RIGHT
+    end
+    if state ~= lights.turnLightState then vehicle:setTurnLightState(state, true, true) end
+end
+
 -- The stock plate lamp has no dirt in its gloss map and no material slots
 -- for SharedLight's XML overrides. Keep the native light shader and signals.
 local function applyPlateLampMask(node, filename)
@@ -903,7 +981,7 @@ function M:onUpdateTick(dt)
     if spec.isBed then
         -- Reel in before folding. A short drive still completes the sequence
         -- if the driver stops while the hook is coming back up.
-        if self.isServer and spec.points[CRANE].open then
+        if self.isServer and spec.points[CRANE] and spec.points[CRANE].open then
             if spec.autoFold or math.abs(self:getLastSpeed(true)) > 0.5 then
                 local winch = spec.points[WINCH]
                 spec.autoFold = true
@@ -977,8 +1055,18 @@ function M:onDelete()
 end
 
 function M:onPostLoad(savegame)
+    local spec = self[SPEC]
+    local belts = self.spec_tensionBelts
+    if spec.isBed and belts ~= nil and belts.beltsToLoad ~= nil then
+        -- Reconfiguring the body can carry over saved states from a rack
+        -- that was just removed. The tray belt indices remain valid.
+        local pending = belts.beltsToLoad
+        for i = #pending, 1, -1 do
+            if belts.sortedBelts[pending[i]] == nil then table.remove(pending, i) end
+        end
+    end
     if not self.isServer or savegame == nil or savegame.resetVehicles then return end
-    local spec, xml = self[SPEC], savegame.xmlFile
+    local xml = savegame.xmlFile
     local key = savegame.key .. "." .. MOD .. ".adsDailyShutters"
     if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.loadFromXMLFile(self, xml, key, false) end
     local legacy = not spec.isBed and not xml:hasProperty(key)
@@ -1040,6 +1128,9 @@ function M:onWriteStream(streamId, connection)
 end
 
 function M:onReadStream(streamId, connection)
+    if self.isClient and not self.isServer and not self[SPEC].isBed and self.spec_lights ~= nil then
+        restoreTurnLights(self)
+    end
     for _, p in ipairs(self[SPEC].points) do
         local open = streamReadBool(streamId)
         local pos = streamReadUIntN(streamId, 8) / 255

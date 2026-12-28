@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Waste pump targeting, server ownership, fluid conservation and lease expiry.
 g_currentModName, g_currentModDirectory = "ADS", ""
 dofile("scripts/ADS_Config.lua")
@@ -11,7 +12,7 @@ FillType, ToolType = {UNKNOWN = 0}, {UNDEFINED = 1}
 CollisionFlag = {STATIC_OBJECT = 1, BUILDING = 2, TREE = 4, VEHICLE = 8, VEHICLE_FORK = 16,
     DYNAMIC_OBJECT = 32, TERRAIN = 64, ROAD = 128}
 g_fillTypeManager = {getFillTypeIndexByName = function(_, name) return name == "ADS_USED_OIL" and oil or fluids end}
-g_i18n = {getText = function(_, key) return key == "ads_waste_pump_target" and "Drum %d %.1f/%.0f" or key end}
+g_i18n = {getText = function(_, key) return key == "ads_waste_pump_target" and "Drum %d %s/%s %s" or key end}
 ADS_OilBarrels = {GUN_SPEC = gunSpec}
 ADS_PushCart = {getGunCarrier = function(tool) return tool.spec_tethered ~= nil and tool.spec_tethered.attachedHolder.parent or nil end}
 g_time = 0
@@ -111,14 +112,14 @@ SpeedMeterDisplay = {draw = function() end}
 Utils = {appendedFunction = function(fn) return fn end, overwrittenFunction = function(fn) return fn end}
 ADS_Canisters = {getLocalPourDisplay = function() return nil end}
 ADS_OilBarrels.getLocalPourDisplay = function() return nil end
-local texts = {ads_activity_amount_liters = "%.2f / %.0f", ads_activity_source_liters = "%.2f",
-    ads_activity_source_drain_cart = "Cart %.0f"}
+local texts = {ads_activity_amount_liters = "%s / %s %s", ads_activity_source_liters = "%s %s",
+    ads_activity_source_drain_cart = "Cart %s %s", ads_vs_unit_l = "L"}
 g_i18n.getText = function(_, key) return texts[key] or key end
 dofile("gui/hud/ADS_Hud.lua")
 local hud = {drawActivityPanel = function(self, title, level, _, marks, _, details)
     assert(title == "ads_waste_pump_progress_coolant" and not marks and level == 100.25 / 200)
-    assert(details.valueText == "100.25 / 200" and details.source.label == "Cart 65")
-    assert(details.source.valueText == "4.75" and details.source.fraction == 4.75 / 65)
+    assert(details.valueText == string.format("%.1f / 200.0 L", 100.25) and details.source.label == "Cart 65 L")
+    assert(details.source.valueText == "4.8 L" and details.source.fraction == 4.75 / 65)
     self.panelDrawn = true
 end}
 ADS_Main = {hud = hud}
@@ -134,7 +135,7 @@ assert(hud.panelDrawn)
 ADS_Hud.showHandActionContext("Drum 2", nil, 1, "Pump", true)
 ADS_Hud.showHandActionContext("Another tool", nil, 1, "Use")
 assert(promptCalls == 1, "the native waste pump hint survives the active panel")
-g_i18n.getText = function(_, key) return key == "ads_waste_pump_target" and "Drum %d %.1f/%.0f" or key end
+g_i18n.getText = function(_, key) return key == "ads_waste_pump_target" and "Drum %d %s/%s %s" or key end
 
 aimed = first
 pump.updatePumpClient(gun, cart)
@@ -331,7 +332,7 @@ g_currentMission.getNodeObject = function(_, node)
 end
 local text = g_i18n.getText
 function g_i18n:getText(key)
-    if key == "ads_skid_waste_target" then return "Tank %.1f/%.0f L" end
+    if key == "ads_skid_waste_target" then return "Tank %s/%s %s" end
     return text(self, key)
 end
 

@@ -4,6 +4,7 @@
 -- Collects wear, breakdown frequency, optional manual start and tutorial preferences.
 -- First setup starts on Standard. The caller keeps the actual loaded settings
 -- for comparison on confirmation. Personal greetings show the current values.
+-- Dedicated admin offers explain the shared scope and keep an ID for revocation.
 -- Back navigates out of the guide and manual settings, then confirms on the main page.
 ADS_WelcomeDialog = ADS_WelcomeDialog or {}
 local M = ADS_WelcomeDialog
@@ -147,6 +148,7 @@ function M.show(callback, callbackTarget, options)
     dialog.callback = callback
     dialog.callbackTarget = callbackTarget
     dialog.canConfigure = options.canConfigure == true
+    dialog.adminOfferId = options.adminOfferId
     local wear = dialog.canConfigure and ADS_Config.WELCOME.PRESETS[ADS_Config.WELCOME.DEFAULT_PRESET_INDEX] or options
     dialog.vehicleLifespan = wear.vehicleLifespan or ADS_Config.COMPONENTS.VEHICLE_LIFESPAN
     dialog.consumablesWearMultiplier = wear.consumablesWearMultiplier or ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER
@@ -207,6 +209,8 @@ function M:onOpen()
     end
 
     if self.canConfigure then
+        self.initializeNote:setText(self.adminOfferId ~= nil
+            and string.format(text("initialize_admin"), ADS_Config.WELCOME.RUNTIME_GRACE_MINUTES) or text("initialize"))
         ADS_SettingsPage:generateAllSteps()
         local steps = ADS_SettingsPage.steps
         self.lifespanValues = setOptionValues(self.lifespanOption, steps.vehicleLifespan.values,

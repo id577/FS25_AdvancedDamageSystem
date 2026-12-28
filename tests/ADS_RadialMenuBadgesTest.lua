@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Radial menu badges for stored parts/consumables (tool case, vehicle toolbox,
 -- service station locker) and impact wrench component zones.
 g_currentModName, g_currentModDirectory = "ADS_TEST", "mods/ADS_TEST/"
@@ -36,7 +37,7 @@ g_i18n = {
             ads_vehicle_toolbox_empty_slot = "Empty slot %d of %d",
             ads_canister_title = "Canister",
             ads_vehicle_toolbox_canister = "%s, %s of %s",
-            ads_activity_source_grams = "%d g",
+            ads_activity_source_grams = "%s %s", ads_unit_gram_short = "g", unit_literShort = "l",
             ads_ws_consumable_motor_oil = "Engine oil",
             ads_ws_quality_lizard = "Lizard",
             ads_ws_quality_original = "Original",

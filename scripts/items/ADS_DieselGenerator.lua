@@ -503,22 +503,26 @@ function M:showInfo(superFunc, box)
     end
     local burning = spec.phase == RUNNING or spec.phase == STARTING
     local ratedKW = ADS_Config.DIESEL_GENERATOR.RATED_KW
-    if info.watts ~= spec.loadWatts or info.burning ~= burning or info.ratedKW ~= ratedKW then
+    local unitSystem = ADS_Units.getSystem()
+    local unitsChanged = info.unitSystem ~= unitSystem
+    info.unitSystem = unitSystem
+    if unitsChanged or info.watts ~= spec.loadWatts or info.burning ~= burning or info.ratedKW ~= ratedKW then
         info.watts, info.burning, info.ratedKW = spec.loadWatts, burning, ratedKW
         local loadKW = spec.loadWatts / 1000
         info.rate = M.getFuelRateLph(burning, loadKW)
         local power = string.format("%.2f / %.2f", loadKW, ratedKW):gsub("%.", g_i18n.decimalSeparator or ".")
         info.loadText = power .. " " .. g_i18n:getText("ads_unit_kilowatt")
-        info.rateText = g_i18n:formatNumber(info.rate, 2) .. " " .. g_i18n:getText("ads_hud_fuel_unit_hour")
+        local rateUnit = g_i18n:getText("ads_hud_fuel_unit_hour")
+        info.rateText = ADS_Units.isMetric() and (g_i18n:formatNumber(info.rate, 2) .. " " .. rateUnit)
+            or ADS_Units.format(info.rate, "l/h", rateUnit, 2)
     end
     local liters = self:getFillUnitFillLevel(1)
-    if info.liters ~= liters then
+    if unitsChanged or info.liters ~= liters then
         info.liters, info.networkLiters = liters, ADS_Utils.toFloat32(liters)
         local amount = centiliters(info.networkLiters)
-        if info.amount ~= amount then
+        if unitsChanged or info.amount ~= amount then
             info.amount = amount
-            info.fuelText = string.format("%d%s%02d %s", math.floor(amount / 100), g_i18n.decimalSeparator or ".",
-                amount % 100, g_i18n:getText("unit_literShort"))
+            info.fuelText = ADS_Units.format(amount / 100, "l", g_i18n:getText("unit_literShort"), 2)
         end
     end
     local minutes = remainingMinutes(info.networkLiters, info.rate)

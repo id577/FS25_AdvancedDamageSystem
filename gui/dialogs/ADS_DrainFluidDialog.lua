@@ -42,7 +42,7 @@ local function getVehicleName(vehicle)
 end
 
 local function formatLiters(value)
-    return string.format("%.1f %s", tonumber(value) or 0, g_i18n:getText("ads_ws_liters_unit"))
+    return ADS_Units.format(value, "l", g_i18n:getText("ads_ws_liters_unit"), 1)
 end
 
 local function getVolumeStep(liters)
@@ -220,7 +220,9 @@ function ADS_DrainFluidDialog:onClickDrain()
             if yes and vehicle ~= nil and not vehicle.isDeleted then
                 drain()
             end
-        end, nil, g_i18n:getText("ads_used_fluids_no_spot_confirm"), g_i18n:getText("ads_used_fluids_no_spot_title"))
+        end, nil, string.format(g_i18n:getText("ads_used_fluids_no_spot_confirm"),
+            ADS_Units.format(ADS_Config.USED_FLUIDS.SPAWN_DISTANCE, "m", nil, 0)),
+            g_i18n:getText("ads_used_fluids_no_spot_title"))
         return
     end
     drain()

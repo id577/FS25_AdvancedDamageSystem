@@ -4,6 +4,7 @@
 -- Inventory and nearby meters share one poll per farm member. The server replies only to
 -- the requesting member and only when its acknowledged snapshot differs.
 -- Repeating an unacknowledged snapshot needs no subscription or timer.
+-- Paid bills are separate one-shot events, independent of display polling.
 
 ADS_ElectricitySyncEvent = ADS_ElectricitySyncEvent or {}
 local M = ADS_ElectricitySyncEvent
@@ -12,6 +13,7 @@ InitEventClass(M, "ADS_ElectricitySyncEvent")
 
 local serverPolls = setmetatable({}, {__mode = "k"})
 local clientPoll = {nextRequestAt = 0, requestId = 0, revision = 0}
+local lastBillMonth = {}
 
 local function isFarmId(farmId)
     return type(farmId) == "number" and farmId > 0 and farmId ~= FarmManager.SPECTATOR_FARM_ID
@@ -29,6 +31,7 @@ end
 function M.reset()
     serverPolls = setmetatable({}, {__mode = "k"})
     clientPoll = {nextRequestAt = 0, requestId = 0, revision = 0}
+    lastBillMonth = {}
 end
 
 -- Discard delayed replies even if the same farm ID is reused while both displays
@@ -157,5 +160,66 @@ function M:readStream(streamId, connection)
         and farmId == poll.farmId and farmId == getLocalFarmId()
         and requestId >= poll.firstRequestId and requestId <= poll.requestId and requestId > poll.appliedRequestId then
         poll.appliedRequestId, poll.revision, poll.reading = requestId, revision, reading
+    end
+end
+
+-- ==========================================================
+--                 MONTHLY PAYMENT NOTIFICATION
+-- ==========================================================
+
+ADS_ElectricityBillEvent = ADS_ElectricityBillEvent or {}
+local M = ADS_ElectricityBillEvent
+local eventMt = Class(M, Event)
+InitEventClass(M, "ADS_ElectricityBillEvent")
+
+function M.emptyNew()
+    return Event.new(eventMt)
+end
+
+local function displayValue(value, money)
+    -- A short tool run can cost less than the smallest displayed unit.
+    local hundredths = math.floor(value * 100 + 0.5)
+    local decimals = hundredths % 100 == 0 and hundredths > 0 and 0 or 2
+    local rounded = math.max(1, hundredths) / 100
+    local text = money and g_i18n:formatMoney(rounded, decimals, true) or g_i18n:formatNumber(rounded, decimals)
+    return hundredths == 0 and "< " .. text or text
+end
+
+local function showBill(event)
+    if ADS_Utils.isHeadlessServer() or getLocalFarmId() ~= event.farmId then return end
+    -- The server closes skipped months in order. Never replay a bill, even
+    -- after a farm switch, and keep identical charges in different months.
+    local last = lastBillMonth[event.farmId]
+    if last ~= nil and event.month <= last then return end
+    lastBillMonth[event.farmId] = event.month
+    local text = string.format(g_i18n:getText("ads_electricityBill"),
+        displayValue(event.amount, true), displayValue(event.kWh, false))
+    g_currentMission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_CRITICAL, text)
+end
+
+function M.send(farmId, month, amount, kWh)
+    if g_server == nil or not isFarmId(farmId) then return end
+    local event = M.emptyNew()
+    event.farmId, event.month = farmId, month
+    event.amount, event.kWh = ADS_Utils.toFloat32(amount), ADS_Utils.toFloat32(kWh)
+    -- Remote farm members only. A listen host or solo player takes the local path.
+    g_currentMission:broadcastEventToFarm(event, farmId, false)
+    showBill(event)
+end
+
+function M:writeStream(streamId, connection)
+    streamWriteUIntN(streamId, self.farmId, FarmManager.FARM_ID_SEND_NUM_BITS)
+    streamWriteUInt32(streamId, self.month)
+    streamWriteFloat32(streamId, self.amount)
+    streamWriteFloat32(streamId, self.kWh)
+end
+
+function M:readStream(streamId, connection)
+    self.farmId = streamReadUIntN(streamId, FarmManager.FARM_ID_SEND_NUM_BITS)
+    self.month = streamReadUInt32(streamId)
+    self.amount = streamReadFloat32(streamId)
+    self.kWh = streamReadFloat32(streamId)
+    if g_server == nil and connection:getIsServer() and connection == getServerConnection() then
+        showBill(self)
     end
 end

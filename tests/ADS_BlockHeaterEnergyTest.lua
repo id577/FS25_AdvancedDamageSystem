@@ -205,7 +205,9 @@ do
     advanceMinutes(30)
     near(grid.getReadings()[4].kWh, 1, "disconnected vehicle must not bill a laboratory supply")
     outlet.update(config.CHECK_INTERVAL_MS)
-    near(grid.getReadings()[4].kw, 0, "automatic cable release")
+    near(grid.getReadings()[4].kw, 0, "a different heat source cannot draw from the socket")
+    assert(outlet.getConnectedOutlet(vehicle) == socket)
+    outlet.onDelete(socket)
 
     local function restoreAt(hour, temperature)
         grid.reset()
@@ -229,8 +231,7 @@ do
     near(slept.nightKWh, 3.0, "nighttime contains only hold")
     near(slept.kWh, 4.4, "splitting a sleeping interval preserves total energy")
     near(spec.rawEngineTemperature, 40, "splitting energy preserves the engine temperature")
-    assert(thermal.disconnectEngineBlockHeater(vehicle, socket))
-    outlet.update(config.CHECK_INTERVAL_MS)
+    outlet.onDelete(socket)
 
     -- Hold duty changes with ambient over the whole parked step.
     restoreAt(6, 40)
@@ -239,8 +240,7 @@ do
     local warming = grid.getReadings()[4]
     near(warming.nightKWh, 0.2625, "hold uses colder early air before 07:00")
     near(warming.dayKWh, 0.1875, "hold uses warmer later air after 07:00")
-    assert(thermal.disconnectEngineBlockHeater(vehicle, socket))
-    outlet.update(config.CHECK_INTERVAL_MS)
+    outlet.onDelete(socket)
 
     -- Exactly the same overnight warm-up on the last day of the month.
     -- Full-power heating is all on the old bill, only hold remains after midnight.
@@ -253,10 +253,17 @@ do
     MoneyType = {register = function(stat) return stat end}
     g_farmManager = {getFarmById = function(_, id) return id == 4 and {} end}
     function g_currentMission:addMoney(amount, id, kind, add, show)
-        assert(id == 4 and kind == "adsElectricityCosts" and add and show)
+        assert(id == 4 and kind == "adsElectricityCosts" and add == false and show == false)
         near(-amount, 0.31, "warm-up and hold before midnight")
         payments = payments + 1
     end
+    local notices = 0
+    ADS_ElectricityBillEvent = {send = function(id, month, amount, kWh)
+        assert(id == 4 and month == 17)
+        near(amount, 0.31, "heater bill")
+        near(kWh, slept.kWh - 2.4, "only heating before midnight goes on this bill")
+        notices = notices + 1
+    end}
     grid.loadMap()
     grid.startMission()
     environment.currentPeriod = 6
@@ -265,12 +272,11 @@ do
     grid.onCalendarChanged()
     grid.onCalendarChanged()
     local morning = grid.getReadings()[4]
-    assert(payments == 1)
+    assert(payments == 1 and notices == 1)
     near(morning.lifetimeKWh, slept.kWh, "month rollover preserves the full overnight energy")
     near(morning.kWh, 2.4, "hold after midnight")
     near(morning.cost, 0.27, "night and day hold after midnight")
-    assert(thermal.disconnectEngineBlockHeater(vehicle, socket))
-    outlet.update(config.CHECK_INTERVAL_MS)
+    outlet.onDelete(socket)
 
     -- FS25 sets isDeleting before onPreDelete. Sell between two thermal
     -- ticks, while the tractor still has valid native components.

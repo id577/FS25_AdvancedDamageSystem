@@ -209,7 +209,12 @@ local function formatPercent(value, allowAboveUnit)
     return string.format("%d%%", math.floor(number * 100 + 0.5))
 end
 
-local function formatPairValue(currentValue, nominalValue, unit)
+-- Historical measurements use the units of the player reading the report.
+function M.formatPairValue(currentValue, nominalValue, unit, unitKind)
+    if unitKind ~= nil and not ADS_Units.isMetric() then
+        return ADS_Units.format(currentValue, unitKind, unit, 0) .. " / "
+            .. ADS_Units.format(nominalValue, unitKind, unit, 0)
+    end
     local unitText = unit ~= nil and unit ~= "" and (" " .. unit) or ""
     return string.format("%d%s / %d%s",
         math.floor((tonumber(currentValue) or 0) + 0.5),
@@ -597,9 +602,12 @@ local function buildWorkRow(vehicle, entry)
     local workTypeKey = PROCEDURE_NAME_KEYS[entry.procedureType]
     if workTypeKey == nil then return nil end
     local workTypeText = getText(workTypeKey, entry.procedureType)
-    if entry.isManualService == true and (tonumber(entry.liters) or 0) > 0 then
-        workTypeText = string.format("%s%s%.1f %s", workTypeText, LOG_TEXT_SEPARATOR,
-            entry.liters, getText("ads_ws_liters_unit", "l"))
+    local liters = tonumber(entry.liters) or 0
+    if entry.isManualService == true and liters > 0 then
+        local unit = getText("ads_ws_liters_unit", "l")
+        local quantity = ADS_Units.isMetric() and string.format("%.1f %s", liters, unit)
+            or ADS_Units.format(liters, "l", unit, 1)
+        workTypeText = workTypeText .. LOG_TEXT_SEPARATOR .. quantity
     end
     if entry.procedureType == "orderCharges" then
         return {
@@ -1572,10 +1580,10 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical, a
         local hydraulics = estimateWorkPerformance ~= nil
             and estimateWorkPerformance(vehicle, activeEffects) or nil
         local isMeasured = not strictHistorical or hasEffectSnapshot
-        local function addHydraulicPair(specKey, nominal, ratio, unit)
+        local function addHydraulicPair(specKey, nominal, ratio, unit, unitKind)
             ratio = isMeasured and ratio or nil
             add({key = specKey, kind = "pair", currentValue = ratio ~= nil and nominal * ratio or nil,
-                nominalValue = nominal, ratio = ratio, unit = unit,
+                nominalValue = nominal, ratio = ratio, unit = unit, unitKind = unitKind,
                 stdVisible = false, group = GROUP_HYDRAULICS})
         end
         local function addLiftSpec(specKey, ratio, symptoms)
@@ -1597,9 +1605,9 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical, a
         end
         if hydraulics ~= nil then
             addHydraulicPair("ads_report_system_condition_pump_flow", hydraulics.nominalFlow,
-                hydraulics.flowRatio, getText("ads_vs_unit_lpm", "l/min"))
+                hydraulics.flowRatio, getText("ads_vs_unit_lpm", "l/min"), "l/min")
             addHydraulicPair("ads_report_system_condition_hydraulic_pressure", hydraulics.nominalPressure,
-                hydraulics.pressureRatio, getText("ads_vs_unit_bar", "bar"))
+                hydraulics.pressureRatio, getText("ads_vs_unit_bar", "bar"), "bar")
             if hydraulics.hitchRatio ~= nil then
                 addLiftSpec("ads_report_system_condition_hitch", hydraulics.hitchRatio, {
                     {"HYDRAULIC_HOLD_DRIFT_EFFECT", "ads_report_hydraulic_drift"}
@@ -1867,7 +1875,7 @@ local function buildVehicleSpecRows(vehicle, entry)
                 end
                 value = table.concat(parts, "; ")
             elseif spec.kind == "pair" and spec.currentValue ~= nil and spec.nominalValue ~= nil then
-                value = formatPairValue(spec.currentValue, spec.nominalValue, spec.unit)
+                value = M.formatPairValue(spec.currentValue, spec.nominalValue, spec.unit, spec.unitKind)
                 local labels = {}
                 for _, textKey in ipairs(spec.textKeys or {}) do
                     labels[#labels + 1] = getText(textKey, textKey)

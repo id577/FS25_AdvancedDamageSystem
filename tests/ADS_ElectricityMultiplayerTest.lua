@@ -33,7 +33,7 @@ local env = {currentYear = 1, currentPeriod = 1, daysPerPeriod = 1, currentDayIn
     currentDay = 1, currentMonotonicDay = 1, dayTime = 20 * hour}
 mission.environment = env
 function mission:addMoney(amount, id, kind, addChange, show)
-    assert(kind == "adsElectricityCosts" and addChange and show)
+    assert(kind == "adsElectricityCosts" and addChange == false and show == false)
     assert(bills[id] == nil, "only one charge for each farm")
     bills[id] = -amount
 end
@@ -50,6 +50,39 @@ for id = 1, 2 do
 end
 
 local requests, replies, clients = 0, 0, {}
+local function attachHud(machine, label)
+    local messages = {}
+    machine.FSBaseMission = {INGAME_NOTIFICATION_CRITICAL = 3}
+    machine.g_i18n = {
+        getText = function(_, key)
+            assert(key == "ads_electricityBill")
+            return label
+        end,
+        formatMoney = function(_, value, dp, symbol)
+            assert(symbol)
+            return string.format("%." .. dp .. "f $", value)
+        end,
+        formatNumber = function(_, value, dp) return string.format("%." .. dp .. "f", value) end
+    }
+    function machine.g_currentMission:addIngameNotification(kind, message)
+        assert(kind == 3)
+        messages[#messages + 1] = message
+    end
+    return messages
+end
+
+local packets = {}
+function mission:broadcastEventToFarm(event, id, sendLocal)
+    assert(sendLocal == false and id == event.farmId, "listen host must not receive the network copy")
+    local wire = {}
+    event:writeStream(wire, {getIsServer = function() return false end})
+    assert(#wire == 4 and wire[1] == id)
+    packets[#packets + 1] = wire
+    for _, client in ipairs(clients) do
+        if players[client.downstream].farmId == id then client.receiveBill(wire) end
+    end
+end
+
 local function transmit(event, target, receiver, sender)
     local stream = {}
     event:writeStream(stream, target)
@@ -64,6 +97,13 @@ local function join(id)
     client.g_localPlayer = {farmId = id}
     client.g_currentMission.getFarmId = function() return client.g_localPlayer.farmId end
     client.g_client = {getServerConnection = function() return upstream end}
+    client.downstream = downstream
+    client.messages = attachHud(client, #clients < 4 and "- %s (Electricity · %s kWh)" or "- %s (Электричество · %s кВт·ч)")
+    function client.receiveBill(packet, sender)
+        local stream = {unpack(packet)}
+        client.ADS_ElectricityBillEvent.emptyNew():readStream(stream, sender or upstream)
+        assert(#stream == 0)
+    end
     function upstream:sendEvent(event)
         requests = requests + 1
         transmit(event, self, server, downstream)
@@ -107,9 +147,54 @@ server.g_time = 3000
 for _ = 1, 4 do grid.onCalendarChanged() end
 near(bills[1], 0.50)
 near(bills[2], 1.00)
+assert(#packets == 2, "one notification per charged farm, independent of display polling")
+for i, client in ipairs(clients) do
+    local id = client.g_localPlayer.farmId
+    local amount = id == 1 and "0.50 $" or "1 $"
+    local label = i <= 4 and "Electricity · %d kWh" or "Электричество · %d кВт·ч"
+    assert(client.messages[1] == "- " .. amount .. " (" .. string.format(label, 4 * id) .. ")")
+    for _, packet in ipairs(packets) do client.receiveBill(packet) end
+    assert(#client.messages == 1, "discard duplicate and foreign farm notifications")
+end
 for _, client in ipairs(clients) do
     client.ADS_ElectricitySyncEvent.invalidateReading()
     poll(client, 0, 7, 11)
 end
 assert(samples == 8 and requests == 24 and replies == 16, "one settlement and one new display sample")
+
+-- A late joiner gets current readings only. Never accept a client-originated
+-- notification, a stale server connection, or mail for a farm just left.
+join(1)
+local late = clients[9]
+poll(late, 0, 7, 11)
+local first = packets[1][1] == 1 and packets[1] or packets[2]
+late.receiveBill(first, late.downstream)
+late.receiveBill(first, {getIsServer = function() return true end})
+late.g_localPlayer.farmId = 2
+late.receiveBill(first)
+assert(#late.messages == 0)
+late.g_localPlayer.farmId = 1
+
+-- Listen host and connected clients. Two equal bills in consecutive months
+-- are distinct, including for a player who never opened any display.
+server.g_dedicatedServer = nil
+mission.getFarmId = function() return 1 end
+local host = attachHud(server, "- %s (Electricity · %s kWh)")
+server.ADS_ElectricityBillEvent.send(2, 14, 125, 750)
+assert(#host == 0)
+server.ADS_ElectricityBillEvent.send(1, 14, 125, 750)
+server.ADS_ElectricityBillEvent.send(1, 15, 125, 750)
+assert(#host == 2 and host[1] == "- 125 $ (Electricity · 750 kWh)" and host[1] == host[2])
+assert(#late.messages == 2 and late.messages[1] == "- 125 $ (Электричество · 750 кВт·ч)")
+late.receiveBill(packets[#packets])
+assert(#late.messages == 2)
+local spoof = {1, 16, 5, 25}
+server.ADS_ElectricityBillEvent.emptyNew():readStream(spoof, late.downstream)
+assert(#spoof == 0 and #host == 2)
+
+-- A fresh map can reuse old farm and month numbers.
+grid.reset()
+clients = {}
+server.ADS_ElectricityBillEvent.send(1, 14, 0.0003, 0.003)
+assert(host[3] == "- < 0.01 $ (Electricity · < 0.01 kWh)")
 print("ADS_ElectricityMultiplayerTest: PASS")

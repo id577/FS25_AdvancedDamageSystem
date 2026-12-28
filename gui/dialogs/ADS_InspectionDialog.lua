@@ -330,7 +330,8 @@ end
 
 local function getFluidVolumeText(vehicle, fluidKey)
     local _, capacity, level = ADS_Consumables.getFluidRoomLiters(vehicle, fluidKey)
-    return string.format("%.1f / %.1f %s", capacity * level, capacity, g_i18n:getText("ads_ws_liters_unit"))
+    return string.format("%s / %s", ADS_Units.number(capacity * level, "l", 1),
+        ADS_Units.format(capacity, "l", g_i18n:getText("ads_ws_liters_unit"), 1))
 end
 
 local function getConsumableTierBadge(consumables, consumableKey)

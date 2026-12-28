@@ -39,13 +39,34 @@
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
         <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
-        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
-        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
-        <text name="ads_hudFuelUnit_label" text="연료 소비 단위"/>
-        <text name="ads_hudFuelUnit_tooltip" text="현재 및 평균 연료 소비량의 단위입니다."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
-        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
+        <text name="ads_units_label" text="측정 단위 체계"/>
+        <text name="ads_units_metric" text="미터법"/>
+        <text name="ads_units_us" text="미국식"/>
+        <text name="ads_units_imperial" text="영국식"/>
+        <text name="ads_units_tooltip" text="ADS의 부피, 압력, 무게, 거리 및 연료 소비 단위입니다. 속도와 온도는 게임 설정을 따릅니다."/>
+        <text name="ads_hudFuelUnit_label" text="연료 소비 표시"/>
+        <text name="ads_hudFuelUnit_tooltip" text="순간 및 평균 연료 소비량을 시간당 소비량 또는 연료량당 주행 거리로 표시합니다."/>
+        <text name="ads_unit_kg_ha" text="kg/ha"/>
+        <text name="ads_unit_km_100kg" text="km/100 kg"/>
+        <text name="ads_unit_lb_ac" text="lb/ac"/>
+        <text name="ads_unit_mi_lb" text="mi/lb"/>
+        <text name="ads_unit_gal" text="gal"/>
+        <text name="ads_unit_gal_hour" text="gal/h"/>
+        <text name="ads_unit_gpm" text="GPM"/>
+        <text name="ads_unit_gal_acre" text="gal/ac"/>
+        <text name="ads_unit_psi" text="psi"/>
+        <text name="ads_unit_lb" text="lb"/>
+        <text name="ads_unit_lb_hour" text="lb/h"/>
+        <text name="ads_unit_oz" text="oz"/>
+        <text name="ads_unit_fl_oz" text="fl oz"/>
+        <text name="ads_unit_ft" text="ft"/>
+        <text name="ads_unit_in" text="in"/>
+        <text name="ads_hud_fuel_acre_short" text="/AC"/>
+        <text name="ads_unit_m" text="m"/>
+        <text name="ads_unit_cm" text="cm"/>
+        <text name="ads_unit_kg_hour" text="kg/h"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_component_track_tensioner" text="궤도 장력 조절기"/>
         <text name="ads_component_assembly_track_running_gear" text="궤도 주행 장치"/>
@@ -254,6 +275,14 @@
         <text name="ads_parts_error_serverOnly" text="부품은 서버만 판매할 수 있습니다."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
+        <text name="input_ADS_GUN_LOCK" text="Lock dispensing trigger"/>
+        <text name="ads_gun_hud_idle" text="Alt +"/>
+        <text name="ads_gun_rate_per_second" text="%s %s/s"/>
+        <text name="ads_gun_hud_wheel" text="유량 조절"/>
+        <text name="ads_gun_flow" text="유량"/>
+        <text name="ads_gun_hud_controls" text="방아쇠 고정"/>
+        <text name="ads_gun_hud_locked" text="고정됨"/>
+        <text name="ads_gun_hud_stop" text="중지"/>
         <text name="input_ADS_FIELD_INSPECTION" text="차량 점검"/>
         <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="상호작용 지점 표시/숨기기"/>
         <text name="ads_service_points_show" text="상호작용 지점 표시"/>
@@ -439,9 +468,11 @@
         <text name="ads_ingame_menu_inv_loc_mounted" text="트레일러 / 차량에 장착됨"/>
         <text name="ads_ingame_menu_inv_loc_mounted_name" text="장착 위치: %s"/>
         <text name="ads_ingame_menu_inv_loc_connected" text="연결됨 / 사용 중"/>
+        <text name="ads_ingame_menu_inv_loc_installed" text="설치됨"/>
+        <text name="ads_ingame_menu_inv_boxed" text="포장 상태"/>
         <text name="ads_ingame_menu_inv_loc_storage" text="보관소: %s"/>
         <text name="ads_ingame_menu_inv_loc_ground" text="바닥에 놓여 있음"/>
-        <text name="ads_ingame_menu_inv_loc_ground_dist" text="바닥에 놓여 있음 · %d m"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="바닥에 놓여 있음 · %s"/>
         <text name="ads_ingame_menu_inv_detail_slots" text="사용 중인 슬롯: %d/%d"/>
         <text name="ads_ingame_menu_inv_detail_empty" text="비어 있음"/>
         <text name="ads_ingame_menu_inv_pcs" text="개"/>
@@ -454,7 +485,6 @@
         <text name="ads_inv_header_purpose" text="용도"/>
         <text name="ads_inv_header_contents" text="내용물"/>
         <text name="ads_inv_header_distance" text="거리"/>
-        <text name="ads_inv_distance" text="%d m"/>
         <text name="ads_inv_to_shop" text="상점으로"/>
         <text name="ads_inv_note_sale" text="판매 시"/>
         <text name="ads_inv_note_disposal" text="폐기"/>
@@ -478,6 +508,8 @@
         <text name="ads_inv_purpose_lubrication" text="윤활"/>
         <text name="ads_inv_purpose_cleaning" text="청소"/>
         <text name="ads_inv_purpose_electrics" text="전기"/>
+        <text name="ads_inv_purpose_heating" text="난방"/>
+        <text name="ads_inv_purpose_temperature" text="온도"/>
         <text name="ads_inv_purpose_fluids" text="유체"/>
         <text name="ads_inv_purpose_lifting" text="리프팅"/>
         <text name="ads_inv_fact_places" text="장소"/>
@@ -614,6 +646,7 @@
         <text name="ads_inv_electricity_no_charge" text="요금 청구 꺼짐"/>
         <text name="finance_adsElectricityCosts" text="전기 요금 지출"/>
         <text name="ads_electricityExpense" text="전기 요금 지출"/>
+        <text name="ads_electricityBill" text="- %s (전기 · %s kWh)"/>
         <text name="ads_electricityDualRate_label" text="주간 및 야간 요금제"/>
         <text name="ads_electricityDualRate_tooltip" text="낮과 밤에 다른 단가를 적용합니다. 단일 요금제에서는 하루 종일 주간 단가가 적용됩니다."/>
         <text name="ads_electricityDayPrice_label" text="주간 요금(kWh당)"/>
@@ -1657,7 +1690,7 @@
         <text name="ads_own_storage_grease" text="그리스"/>
         <text name="ads_own_storage_pieces" text="%d개"/>
         <text name="ads_own_storage_reserved" text="예약됨: %d"/>
-        <text name="ads_own_storage_empty" text="정비소 %d m 이내에 아무것도 없습니다"/>
+        <text name="ads_own_storage_empty" text="정비소 %s 이내에 아무것도 없습니다"/>
         <text name="ads_own_storage_no_site" text="차량이 정비소 구역에 없습니다"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_unit_horsepower" text="마력"/>
@@ -2235,6 +2268,7 @@
         <text name="ads_welcome_frequency_custom" text="사용자 설정"/>
         <text name="ads_welcome_real_hours" text="장비 가동 시간은 게임 내 시간 배속과 관계없이 실제 시간으로 계산됩니다."/>
         <text name="ads_welcome_initialize" text="ADS는 시작 시 장비의 기존 가동 시간을 반영합니다. 나중에 설정을 바꿔도 누적 마모는 유지됩니다."/>
+        <text name="ads_welcome_initialize_admin" text="설정은 모두에게 적용됩니다. 정비를 받았거나 ADS로 실제 시간 %d분 넘게 사용한 장비는 상태가 유지됩니다."/>
         <text name="ads_welcome_lifespan_detail" text="일반 부품을 조심스럽게 사용할 때의 기준"/>
         <text name="ads_welcome_consumables" text="소모품 마모"/>
         <text name="ads_welcome_service_detail" text="기본 정비 주기 — %s"/>
@@ -2335,8 +2369,8 @@
         <text name="ads_tutorial_chassis_vibration_message" text="잠깐, 속도를 줄이세요. 거친 지형을 빠르게 달리면 %s 차량의 서스펜션이 금방 닳아버립니다. ADS는 평균 서스펜션 스트로크와 속도를 모니터링합니다. 무모한 아케이드식 주행은 마모를 증가시킵니다.&#10;&#10;게다가 이런 진동은 유압계와 전기계통 같은 다른 시스템에도 해를 줍니다. 부드럽고 차분하게 운전하세요."/>
         <text name="ads_tutorial_steering_title" text="정지 상태 조향"/>
         <text name="ads_tutorial_steering_message" text="정지 상태에서는 가급적 조향하지 않는 것이 좋습니다. 이때 조향기어, 파워스티어링 시스템, 앞차축 부품에 큰 부담이 걸리며, 그 결과 하부 주행계의 마모가 증가합니다.&#10;&#10;조금만 움직이기 시작해도 바퀴는 훨씬 쉽게 돌아갑니다."/>
-        <text name="ads_tutorial_cranking_title" text="잦은 시동"/>
-        <text name="ads_tutorial_cranking_message" text="엔진을 너무 자주 시동 거는 것 같습니다. 엔진을 시동할 때마다 스타터에는 매우 높은 전류가 흐르며, 이로 인해 스타터 마모가 빨라집니다.&#10;&#10;스타터를 너무 자주 돌리지 말고, 차량에 스타트-스톱 시스템이 달린 것처럼 엔진을 계속 껐다 켰다 하지 마세요."/>
+        <text name="ads_tutorial_cranking_title" text="스타터 마모"/>
+        <text name="ads_tutorial_cranking_message" text="스타터를 오래 돌리거나 짧은 간격으로 여러 번 시동을 걸면 스타터가 훨씬 빨리 마모됩니다.&#10;&#10;다시 시도하기 전에 스타터를 식히세요. 추운 날에는 차량에 예열 기능이 있으면 먼저 예열하세요."/>
         <text name="ads_tutorial_alternator_load_title" text="발전기 과부하 상태"/>
         <text name="ads_tutorial_alternator_load_message" text="깊이 방전된 배터리로 인해 발전기가 한계 근처에서 작동하는 것으로 보이며, 특히 저속에서 그렇습니다. 이는 발전기 마모를 가속합니다.&#10;&#10;엔진 속도를 조금 올려 부하를 줄이세요. 더 좋은 방법은 휴대용 시동 보조기로 배터리를 충전하는 것입니다."/>
         <text name="ads_tutorial_hard_start_title" text="시동 어려움"/>
@@ -2406,9 +2440,10 @@
         <text name="ads_oiler_refilling" text="오일 주입기 채우는 중"/>
         <text name="ads_oiler_full" text="오일 주입기가 가득 찼습니다"/>
         <text name="ads_oiler_empty" text="오일 주입기가 비었습니다. 체인 오일 병을 조준하여 채우세요."/>
-        <text name="ads_oiler_reloaded" text="오일 주입기에 %d ml 저장됨"/>
+        <text name="ads_oiler_reloaded" text="오일 주입기에 %s %s 저장됨"/>
         <text name="ads_oiler_ready" text="오일 주입기 위치 조정 중"/>
-        <text name="ads_chain_oil_hand_service" text="레버식 오일 주입기를 들고 상자에서 꺼낸 체인 오일 병을 조준해 채우세요. 그런 다음 정비 지점을 조준하고 오일 주입 버튼을 누르고 계세요."/>
+        <text name="ads_oiler_stop_drive" text="체인 구동을 멈추세요"/>
+        <text name="ads_chain_oil_hand_service" text="체인 구동을 멈추세요. 엔진은 켜 두어도 됩니다. 레버식 오일 주입기나 상자에서 꺼낸 체인 오일 병을 들고 다른 쪽 물건을 조준한 뒤 ‘오일 주입기 채우기’를 선택하세요. 체인에 오일을 주입하려면 주입기를 들고 체인의 윤활 지점을 조준한 뒤 ‘체인에 오일 주입’ 버튼을 길게 누르세요."/>
         <text name="ads_chain_oil_service" text="체인 오일을 보충합니다. 정기적으로 오일을 주입하면 체인과 체인이 구동하는 부품의 마모를 줄일 수 있습니다."/>
         <text name="ads_chain_oil_level" text="마지막으로 확인한 점검 또는 정비를 기준으로 체인에 남아 있는 오일을 표시합니다."/>
         <text name="ads_chain_oil_state_lubricated" text="체인에 오일이 충분합니다."/>
@@ -2575,19 +2610,22 @@
         <text name="ads_sd_paint_lower" text="차체 하부"/>
         <text name="ads_sd_paint_upper" text="차체 상부 및 셔터"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 픽업용 정비 모듈"/>
+        <text name="ads_wb600_roofRack" text="루프 랙"/>
+        <text name="ads_wb600_roofRackColor" text="루프 랙 색상"/>
         <text name="ads_sd_workshop_function" text="RMCBed 또는 AR Frame 마운트가 있는 픽업에 장착하는 탈착식 정비 모듈로, 현장에서 장비를 수리하고 정비할 수 있습니다."/>
         <text name="ads_sd_tools_store" text="TOOLS에 넣기 (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="후크 내리기"/>
         <text name="ads_sd_hook_raise" text="후크 올리기"/>
         <text name="ads_sd_stow" text="먼저 적재판을 넣고 TOOLS 셔터를 닫은 후 크레인을 접으세요."/>
+        <text name="ads_sd_stow_no_crane" text="먼저 적재판을 넣고 TOOLS 셔터를 닫으세요."/>
         <text name="ads_daily_function" text="현장 수리, 정비, 급유에 사용하는 사륜구동 이동식 정비 차량입니다."/>
         <text name="input_ADS_STATION_REFILL" text="액체 보충"/>
         <text name="ads_station_refill_title" text="액체 보충"/>
         <text name="ads_station_refill_fluid" text="액체"/>
         <text name="ads_station_refill_grade" text="브랜드"/>
-        <text name="ads_station_refill_rate" text="리터당 가격"/>
+        <text name="ads_station_refill_rate" text="%s당 가격"/>
         <text name="ads_station_refill_level" text="탱크 잔량"/>
-        <text name="ads_station_refill_add" text="보충량(L)"/>
+        <text name="ads_station_refill_add" text="보충량(%s)"/>
         <text name="ads_station_refill_cost" text="비용"/>
         <text name="ads_station_refill_all" text="모두 채우기"/>
         <text name="ads_station_refill_total" text="합계"/>
@@ -2642,7 +2680,7 @@
         <text name="ads_impact_wrench_name" text="충전식 임팩트 렌치"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 충전식 임팩트 렌치"/>
         <text name="ads_charger_cables_range_warning" text="케이블이 너무 짧습니다! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="충전기에서 너무 멉니다 (최대 %g m)"/>
+        <text name="ads_charger_cables_too_far" text="충전기에서 너무 멉니다 (최대 %s %s)"/>
         <text name="ads_skid_gun_motor_oil" text="엔진 오일 주입기"/>
         <text name="ads_skid_gun_utto" text="UTTO 오일 주입기"/>
         <text name="ads_skid_gun_hydraulic_oil" text="유압유 주입기"/>
@@ -2654,6 +2692,7 @@
         <text name="ads_skid_lights_off" text="작업등 끄기"/>
         <text name="ads_skid_crane_deploy" text="크레인 펼치기"/>
         <text name="ads_skid_crane_fold" text="크레인 접기"/>
+        <text name="ads_skid_lift_blocked" text="들어 올리기 전에 SU-400의 크레인을 접고 고정 끈을 푼 다음 포크를 빼세요."/>
         <text name="ads_daily_supports_blocked" text="크레인 지지대가 지면에 안정적으로 닿지 않습니다. 평지에 주차하세요."/>
         <text name="ads_skid_gun_refueling" text="주유 중…"/>
         <text name="ads_oil_gun_name" text="분배건"/>
@@ -2681,7 +2720,7 @@
         <text name="ads_drain_pan_pour" text="드럼에 붓기"/>
         <text name="ads_waste_pump_progress_oil" text="폐유를 옮기는 중…"/>
         <text name="ads_waste_pump_progress_coolant" text="폐냉각수 또는 혼합 폐액을 옮기는 중…"/>
-        <text name="ads_waste_pump_target" text="드럼 %d · %.1f / %.0f L"/>
+        <text name="ads_waste_pump_target" text="드럼 %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="폐액 받이가 비어 있습니다"/>
         <text name="ads_waste_pump_full" text="이 드럼이 가득 찼습니다"/>
         <text name="ads_waste_drum_fresh_fluid" text="이 드럼에는 새 액체가 들어 있습니다"/>
@@ -2692,11 +2731,11 @@
         <text name="ads_skid_waste_suction_coolant" text="폐냉각수 또는 혼합 폐액 흡입"/>
         <text name="ads_skid_waste_source_empty" text="원래 용기가 비어 있습니다"/>
         <text name="ads_skid_waste_tank_full" text="폐액 탱크가 가득 찼습니다"/>
-        <text name="ads_skid_waste_target" text="폐액 탱크 · %.1f / %.0f L"/>
+        <text name="ads_skid_waste_target" text="폐액 탱크 · %s / %s %s"/>
         <text name="ads_filltype_used_oil" text="폐유"/>
         <text name="ads_filltype_used_coolant" text="폐액"/>
         <text name="ads_used_fluids_no_spot_title" text="드럼을 놓을 자리 없음"/>
-        <text name="ads_used_fluids_no_spot_confirm" text="차량 근처(5 m)에 폐유체 드럼을 놓을 빈 자리가 없습니다. 그래도 배출하시겠습니까? 유체가 손실됩니다!"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="차량 근처(%s)에 폐유체 드럼을 놓을 빈 자리가 없습니다. 그래도 배출하시겠습니까? 유체가 손실됩니다!"/>
         <text name="ads_used_fluids_pickup_action" text="딜러에게 수거 요청"/>
         <text name="ads_used_fluids_deliver_action" text="부품 판매 및 폐액 인계"/>
         <text name="ads_used_fluids_pickup_title" text="딜러 수거"/>
@@ -2800,12 +2839,12 @@
         <text name="ads_lubrication_point_work_unit" text="작업 장치"/>
         <text name="ads_grease_gun_point_full" text="%s: 완전히 그리스 주입됨"/>
         <text name="ads_grease_gun_empty" text="그리스건이 비어 있습니다: 카트리지를 넣으세요"/>
-        <text name="ads_grease_gun_hud_level" text="그리스건 내 그리스: %d / %d g (%s)"/>
-        <text name="ads_grease_gun_reloaded" text="카트리지 장착됨: %s, %d g"/>
+        <text name="ads_grease_gun_hud_level" text="그리스건 내 그리스: %s / %s %s (%s)"/>
+        <text name="ads_grease_gun_reloaded" text="카트리지 장착됨: %s, %s %s"/>
         <text name="ads_grease_gun_reload_in_progress" text="카트리지 장착 중: %s"/>
         <text name="ads_grease_gun_reload_cancelled" text="카트리지 장착 취소됨"/>
         <text name="ads_hint_grease_reload" text="카트리지 장착: %s"/>
-        <text name="ads_hint_grease_reload_discard" text="(그리스건에 남은 %d g은(는) 사라집니다)"/>
+        <text name="ads_hint_grease_reload_discard" text="(그리스건에 남은 %s %s은(는) 사라집니다)"/>
         <text name="ads_grease_box_cartridges" text="카트리지"/>
         <text name="ads_hint_grease_reload_box" text="(상자에 %d개)"/>
         <text name="ads_grease_gun_full" text="그리스건이 이미 가득 찼습니다"/>
@@ -2849,6 +2888,19 @@
         <text name="ads_roomHeater_m15_name" text="ADS M15 휴대용 전기 온풍기"/>
         <text name="ads_roomHeater_m60_name" text="ADS M60 산업용 전기 온풍기"/>
         <text name="ads_roomHeater_m60_function" text="밀폐된 공간을 난방하는 바퀴 달린 전기 온풍기입니다."/>
+        <text name="ads_roomHeater_controls" text="히터 제어"/>
+        <text name="ads_roomHeater_pack" text="분리 후 포장"/>
+        <text name="ads_roomHeater_packBlocked" text="난방기를 분리할 수 없습니다. 권한을 확인하고 상자를 놓을 공간을 확보하세요."/>
+        <text name="ads_roomHeater_steps" text="좌클릭 +   우클릭 −"/>
+        <text name="ads_roomHeater_timer" text="일일 타이머"/>
+        <text name="ads_roomHeater_enableTimer" text="타이머 켜기"/>
+        <text name="ads_roomHeater_disableTimer" text="타이머 끄기"/>
+        <text name="ads_roomHeater_startHour" text="켜지는 시각"/>
+        <text name="ads_roomHeater_stopHour" text="꺼지는 시각"/>
+        <text name="ads_roomHeater_from" text="시작"/>
+        <text name="ads_roomHeater_until" text="종료"/>
+        <text name="ads_roomHeater_allDay" text="하루 종일"/>
+        <text name="ads_roomHeater_waitTimer" text="예약 시간 대기 중"/>
         <text name="ads_roomHeater_turnOn" text="난방기 켜기"/>
         <text name="ads_roomHeater_turnOff" text="난방기 끄기"/>
         <text name="ads_roomHeater_changeMode" text="난방 모드 변경"/>
@@ -2907,21 +2959,21 @@
         <text name="ads_jumper_cables_player_too_far" text="차량에 더 가까이 다가가세요"/>
         <text name="ads_jumper_cables_both_already_connected" text="점프 케이블이 이미 %s와(과) %s에 연결되어 있습니다"/>
         <text name="ads_jumper_cables_disconnected" text="점프 케이블이 %s에서 분리되었습니다"/>
-        <text name="ads_jumper_cables_auto_disconnected" text="한 차량이 움직이기 시작하여 점프 케이블이 자동으로 분리되었습니다"/>
+        <text name="ads_jumper_cables_auto_disconnected" text="거리가 케이블 길이를 초과하여 케이블이 분리되었습니다."/>
         <text name="ads_jumper_cables_is_too_far" text="%s와(과) %s 사이가 너무 멉니다"/>
         <text name="ads_canister_take_in_hand" text="캐니스터 들기"/>
         <text name="ads_canister_put_down" text="캐니스터 내려놓기"/>
-        <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
-        <text name="ads_activity_amount_grams" text="%d / %d g"/>
-        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
+        <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
+        <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="그리스 건: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="그리스 건이 비었습니다"/>
-        <text name="ads_activity_source_canister" text="캐니스터 %.0f l"/>
-        <text name="ads_activity_source_dispenser" text="드럼 %.0f l"/>
-        <text name="ads_activity_source_drain_cart" text="폐액 받이 %.0f L"/>
-        <text name="ads_activity_source_drain_pan" text="배출 받이 %.0f L"/>
-        <text name="ads_activity_source_grams" text="%d g"/>
-        <text name="ads_activity_source_liters" text="%.1f l"/>
+        <text name="ads_activity_source_canister" text="캐니스터 %s %s"/>
+        <text name="ads_activity_source_dispenser" text="드럼 %s %s"/>
+        <text name="ads_activity_source_drain_cart" text="폐액 받이 %s %s"/>
+        <text name="ads_activity_source_drain_pan" text="배출 받이 %s %s"/>
+        <text name="ads_activity_source_grams" text="%s %s"/>
+        <text name="ads_activity_source_liters" text="%s %s"/>
         <text name="ads_canister_unavailable" text="이 캐니스터는 지금 집을 수 없습니다"/>
         <text name="ads_canister_hands_full" text="너무 많이 들고 있어 캐니스터를 집을 수 없습니다"/>
         <text name="ads_canister_pour_empty" text="캐니스터가 비어 있습니다"/>
@@ -2995,7 +3047,7 @@
         <text name="ads_self_repair_stop_zone" text="차량에서 멀어졌습니다"/>
         <text name="ads_self_repair_stop_wrench" text="임팩트 렌치를 내려놓았습니다"/>
         <text name="ads_self_repair_stop_vehicle" text="차량에 탑승했습니다"/>
-        <text name="ads_self_repair_stop_part" text="부품이 차량에서 %d m보다 멀리 있습니다"/>
+        <text name="ads_self_repair_stop_part" text="부품이 차량에서 %s보다 멀리 있습니다"/>
         <text name="ads_self_repair_stop_busy" text="다른 플레이어가 이미 작업 중입니다"/>
         <text name="ads_self_repair_stop_lost" text="부품을 잃어버렸습니다 — PARTS 메뉴에서 같은 부품을 구매하세요"/>
         <text name="ads_self_repair_stop_outside" text="차량이 정비소를 떠났습니다"/>
@@ -3562,7 +3614,7 @@
         <text name="ads_tractor_jack_lower" text="잭 내리고 고정 해제" />
         <text name="ads_tractor_jack_pump" text="잭 펌프 작동" />
         <text name="ads_tractor_jack_anchor" text="잭 고정" />
-        <text name="ads_tractor_jack_fit_adapter" text="잭 연장 받침대 장착 (+20 cm)" />
+        <text name="ads_tractor_jack_fit_adapter" text="잭 연장 받침대 장착 (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="잭 연장 받침대 제거" />
         <text name="ads_vehicle_toolbox" text="공구함"/>
         <text name="ads_vehicle_toolbox_title" text="공구함: %d / %d"/>
@@ -3892,13 +3944,13 @@
         <text name="ads_tutorial_cold_start_title" text="냉간 시동"/>
         <text name="ads_tutorial_cold_start_message" text="엔진이 식었습니다. 차가울수록 시동 모터가 오래 돌아 더 빨리 마모되고 배터리가 방전됩니다. 영하에서는 차가운 연료가 연료 펌프와 인젝터를 마모시킵니다.&#10;&#10;기본 예열 장치가 있으면 시동이 쉬워집니다. R 키를 누른 채 준비 완료 표시를 기다리세요.&#10;&#10;냉간 시동 문제를 완전히 없애려면:&#10;• 엔진 블록 히터: 정비소에서 장착하고 주차 중에 콘센트에 연결하세요.&#10;• 난방이 되는 차고."/>
         <text name="ads_tutorial_equipment_power_title" text="장비에 전원이 필요합니다"/>
-        <text name="ads_tutorial_equipment_power_message" text="공기 압축기, 유체 분배기와 이동식 폐액 받이의 펌프, 이동식 히터에는 콘센트가 필요합니다. 본체의 플러그를 잡아 연결하세요. 전선 길이는 8 m입니다.&#10;&#10;MC-60 충전기는 자체 배터리로도 작동하지만 방전됩니다. 콘센트에서 충전하세요.&#10;&#10;벽면 콘센트와 전원 기둥은 상점에서 판매합니다. 현장에서는 디젤 발전기를 사용하세요. 콘센트 2개와 7 kW 출력을 제공합니다. 과부하 시 꺼지므로 고출력 히터는 일반 콘센트에 연결하세요."/>
+        <text name="ads_tutorial_equipment_power_message" text="공기 압축기, 유체 분배기와 이동식 폐액 받이의 펌프, 이동식 히터에는 콘센트가 필요합니다. 본체의 플러그를 잡아 연결하세요. 전선 길이는 %s입니다.&#10;&#10;MC-60 충전기는 자체 배터리로도 작동하지만 방전됩니다. 콘센트에서 충전하세요.&#10;&#10;벽면 콘센트와 전원 기둥은 상점에서 판매합니다. 현장에서는 디젤 발전기를 사용하세요. 콘센트 2개와 7 kW 출력을 제공합니다. 과부하 시 꺼지므로 고출력 히터는 일반 콘센트에 연결하세요."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="드럼과 캐니스터"/>
-        <text name="ads_tutorial_drums_and_canisters_message" text="장비가 많다면 유체를 드럼으로 사는 것이 편리합니다. 드럼에 LP-200 수동 펌프를 달고 캐니스터를 채우세요. 일부 남아 있는 캐니스터에는 같은 품질의 같은 유체만 추가할 수 있습니다.&#10;&#10;가득 찬 드럼은 DT-200 드럼 운반 카트로 옮기세요. 거의 빈 드럼은 60 kg까지 손으로 들 수 있습니다.&#10;&#10;빈 용기를 버리지 마세요. 캐니스터와 드럼에는 어떤 새 정비 유체나 폐액도 담을 수 있습니다."/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="장비가 많다면 유체를 드럼으로 사는 것이 편리합니다. 드럼에 LP-200 수동 펌프를 달고 캐니스터를 채우세요. 일부 남아 있는 캐니스터에는 같은 품질의 같은 유체만 추가할 수 있습니다.&#10;&#10;가득 찬 드럼은 DT-200 드럼 운반 카트로 옮기세요. 거의 빈 드럼은 %s까지 손으로 들 수 있습니다.&#10;&#10;빈 용기를 버리지 마세요. 캐니스터와 드럼에는 어떤 새 정비 유체나 폐액도 담을 수 있습니다."/>
         <text name="ads_tutorial_tool_storage_title" text="공구 보관"/>
         <text name="ads_tutorial_tool_storage_message" text="자주식 장비의 4–8칸 공구함을 활용해 보세요. 물건을 들고 공구함 표시로 가서 넣으세요. 꺼낼 때는 빈손으로 원형 메뉴를 여세요. 현장에는 FS-620 공구 가방을 가져가세요. SC-341 카트에는 공구 8칸과 대형 부품 상자도 넣을 수 있는 자재 8칸이 있습니다. 서랍을 닫고 이동하세요. 비었으면 들고, 짐을 실었으면 미세요."/>
         <text name="ads_tutorial_mobile_workshop_title" text="이동식 정비소"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="현장에서 정비나 수리가 필요한가요? 장비에서 20 m 이내에 IVECO Daily, SU-400 또는 WB-600을 세우세요. 무거운 부품에는 크레인을 펼치세요. 차량에는 액체류, 압축 공기, 점프 케이블, 콘센트와 보관 공간이 있습니다. 오일과 냉각수는 드럼에서 채우거나 딜러 또는 내 정비소의 스테이션 메뉴에서 보충하세요. 경유는 주유소에서 넣고 폐액 탱크는 딜러에게 맡기세요."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="현장에서 정비나 수리가 필요한가요? 장비에서 %s 이내에 IVECO Daily, SU-400 또는 WB-600을 세우세요. 무거운 부품을 다룰 때는 크레인이 장착된 정비소를 선택하고 크레인을 펼치세요. 차량에는 액체류, 압축 공기, 점프 케이블, 콘센트와 보관 공간이 있습니다. 오일과 냉각수는 드럼에서 채우거나 딜러 또는 내 정비소의 스테이션 메뉴에서 보충하세요. 경유는 주유소에서 넣고 폐액 탱크는 딜러에게 맡기세요. 다른 이동식 정비소의 주유건을 해당 주입구에 겨누면 액체를 옮길 수 있습니다."/>
         <text name="ads_tutorial_seeder_components_title" text="파종기 부품"/>
         <text name="ads_tutorial_seeder_components_message" text="파종기에서는 골타기 날, 파종 유닛, 종자 계량 장치와 그 구동부, 팬, 종자 공급 장치가 마모됩니다. 부품 구성은 모델에 따라 다릅니다.&#10;&#10;마모와 고장은 종자 소모를 늘리고 파종되지 않은 줄을 남기며, 심각한 고장은 파종을 멈춥니다. 골타기 날이나 파종 유닛이 완전히 고장 나면 고용 작업자도 멈춥니다. 작업 속도를 지키고 돌을 피하며, 정비 지점에 제때 윤활하세요. 구동 체인이 있다면 레버식 오일 주입기를 사용하세요."/>
         <text name="ads_tutorial_header_components_title" text="헤더 부품"/>

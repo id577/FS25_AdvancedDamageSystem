@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Reload presentation follows the existing timed request, without moving
 -- resources early; all cancellation paths restore the gun and hide the prop.
 -- Run: python tests/run_tests.py ADS_GreaseGunReloadTest.lua

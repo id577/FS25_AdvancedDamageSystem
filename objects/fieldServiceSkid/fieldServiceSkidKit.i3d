@@ -7,12 +7,20 @@
 
   <Files>
     <File fileId="1" filename="cranePalette.dds"/>
+    <File fileId="91" filename="../superDutyWorkshop/textures/workshopWeatherShader.xml"/>
+    <File fileId="92" filename="skidSurface.dds"/>
   </Files>
 
 
   <Materials>
-    <Material name="ADS_mobileWorkshop" materialId="1" specularColor="0.588235 1 0.301961">
-      <Texture fileId="1"/>
+    <Material name="ADS_mobileWorkshop" materialId="1" specularColor="0.46 1 0.32" customShaderId="91" customShaderVariation="skidEquipment">
+      <Texture fileId="1" />
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.422" />
+      <CustomParameter name="wearResponse" value="0.49 0.59" />
+      <CustomParameter name="skidFinish" value="0.68 0.185" />
     </Material>
   </Materials>
 

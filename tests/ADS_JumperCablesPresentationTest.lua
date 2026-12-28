@@ -256,6 +256,17 @@ M.disconnectVehiclePower(b)
 assert(pairClears == 1 and leads[key].connectedVehicleA == nil and leads[key].connectedVehicleB == nil)
 assert(a.spec_AdvancedDamageSystem.externalPowerConnection == nil and b.spec_AdvancedDamageSystem.externalPowerConnection == nil)
 
+-- A range release from the electrical solve clears both clamp visuals on every peer.
+assert(M.handleJumperCablesActionServer(leads, "jumperInteract", a))
+assert(M.handleJumperCablesActionServer(leads, "jumperInteract", b))
+ADS_Electrical.clearExternalPowerConnection(b, a)
+local beforeRangeRelease = #updates
+M.onJumperPairOutOfRange(b, a)
+assert(leads[key].connectedVehicleA == nil and leads[key].connectedVehicleB == nil)
+assert(#updates == beforeRangeRelease + 1 and updates[#updates].state == "jumperAutoDisconnected")
+M.onJumperPairOutOfRange(a, b)
+assert(#updates == beforeRangeRelease + 1, "an already released tool sends no duplicate cable state")
+
 getWorldTranslation = function(id) return localToWorld(id, 0, 0, 0) end
 MathUtil = {vector3Length = function(x, y, z) return math.sqrt(x*x + y*y + z*z) end}
 local charger = vehicle(12)

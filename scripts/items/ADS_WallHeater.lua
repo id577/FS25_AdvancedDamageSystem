@@ -6,8 +6,8 @@
 -- ADS_RoomDiagnosticEvent reads a consistent published snapshot. Compact
 -- readings are self-describing even if a previous reply was lost.
 -- Expose saved room anchors while their appliance still awaits installation.
--- The switch clicks on confirmed input. The server thermostat drives the
--- impellers, blower loop and heat output even with an open gate.
+-- Controls click on confirmed input. The server thermostat and daily timer
+-- drive the impellers, blower loop and heat output even with an open gate.
 -- Unresolved rooms use outdoor air and report the reason at the switch.
 -- Fan and outdoor loads are constant between state changes. The room
 -- solver meters appliances assigned to thermostat stages.
@@ -17,9 +17,11 @@ local M = ADS_WallHeater
 M.instances = {}
 M.restoring = {}
 local pending, running, outdoors = {}, {}, {}
+local scheduled, scheduleHour = {}, nil
 local layoutRevision = 0
 local outdoorMs = 0
 local NO_ROOM, ROOM_LIMIT = "ads_roomHeater_noRoom", "ads_roomHeater_roomLimit"
+local HOUR_MS, HOURS_PER_DAY = 3600000, 24
 
 -- ==========================================================
 --                     PLACEABLE LIFECYCLE
@@ -45,6 +47,9 @@ function M.registerSavegameXMLPaths(schema, basePath)
     schema:register(XMLValueType.BOOL, basePath .. "#enabled", "Heater switch", false)
     schema:register(XMLValueType.INT, basePath .. "#mode", "Fan, half or full power")
     schema:register(XMLValueType.INT, basePath .. "#target", "Thermostat setting (C)")
+    schema:register(XMLValueType.BOOL, basePath .. "#timerEnabled", "Daily timer switch", false)
+    schema:register(XMLValueType.INT, basePath .. "#startHour", "Daily timer start hour")
+    schema:register(XMLValueType.INT, basePath .. "#stopHour", "Daily timer stop hour")
     schema:register(XMLValueType.BOOL, basePath .. "#satisfied", "Waiting for thermostat restart")
     for _, name in ipairs({"x", "y", "z", "temperature"}) do
         schema:register(XMLValueType.FLOAT, basePath .. ".bay(?)#" .. name, "Saved room " .. name)
@@ -71,6 +76,8 @@ function M.init(self, path, portable)
         power = self.xmlFile:getValue(path .. "#powerKW", 0), enabled = false,
         portable = portable, supplied = not portable, outlet = node("outlet"), thermostat = node("thermostat"),
         mode = 3, target = ADS_Config.ROOM_PROBE.HEAT.TARGET_C, satisfied = false,
+        timerEnabled = false, startHour = ADS_Config.ROOM_PROBE.HEAT.TIMER_START_HOUR,
+        stopHour = ADS_Config.ROOM_PROBE.HEAT.TIMER_STOP_HOUR, scheduleOpen = true,
         soundId = self.xmlFile:getValue(path .. "#soundId"),
         switch = node("control") or self.rootNode, fan = node("fan"), secondFan = node("secondFan"),
         working = false, output = 0, flag = self:getNextDirtyFlag()
@@ -82,40 +89,96 @@ function M.selectedPower(state)
     return state.mode == 2 and state.power * 0.5 or state.power
 end
 
-local function connected(state)
+local function hasSupply(state)
     return state.enabled and (not state.portable or state.supplied)
+end
+
+local function withinHours(state, hour)
+    return (hour - state.startHour) % HOURS_PER_DAY < (state.stopHour - state.startHour) % HOURS_PER_DAY
+end
+
+function M.isInSchedule(state)
+    if not state.timerEnabled or state.startHour == state.stopHour then return true end
+    local now = ADS_RoomProbe.gameTimeMs()
+    return now ~= nil and withinHours(state, now / HOUR_MS)
+end
+
+local function connected(state)
+    return hasSupply(state) and state.scheduleOpen ~= false
+end
+
+function M.getHeatingPower(state)
+    return connected(state) and M.selectedPower(state) or 0
+end
+
+local function elapsedScheduleHours(at, span)
+    return math.floor(at / HOURS_PER_DAY) * span + math.min(at % HOURS_PER_DAY, span)
+end
+
+local function scheduleFraction(state, hours, now)
+    if not state.timerEnabled or state.startHour == state.stopHour or not now then return 1 end
+    local span = (state.stopHour - state.startHour) % HOURS_PER_DAY
+    local finish = now / HOUR_MS - state.startHour
+    return math.max(0, math.min(1, (elapsedScheduleHours(finish, span) - elapsedScheduleHours(finish - hours, span)) / hours))
 end
 
 function M.getLoadKW(self, hours)
     local state = self.adsWallHeater
-    if not state or not connected(state) then return 0 end
-    if state.mode == 1 then return ADS_Config.ROOM_PROBE.HEAT.FAN_KW[state.power] or 0 end
+    if not state or not hasSupply(state) then return 0 end
+    if hours and hours > 0 then M.advanceSchedule() end
+    local open = connected(state)
+    if state.mode == 1 then
+        local fan = ADS_Config.ROOM_PROBE.HEAT.FAN_KW[state.power] or 0
+        if hours and hours > 0 and state.timerEnabled then
+            return open and fan or 0, fan * scheduleFraction(state, hours, ADS_RoomProbe.gameTimeMs())
+        end
+        return open and fan or 0
+    end
     local power, source = M.selectedPower(state), state.source
     local stage = source and source.stage
-    if not stage then return state.working and power or 0 end
-    if hours and hours > 0 then
-        -- Sleep can cross many thermostat cycles in one generator tick.
-        -- Read the shared clock once and meter each socket independently.
+    if hours and hours > 0 and source and (stage or source.unreadKWh) then
+        -- Sleep can cross thermostat stages and scheduled-off intervals in one
+        -- generator tick. Keep the energy from stages replaced during that tick.
         ADS_RoomProbe.flushHeat(source.site)
-        local total = stage.runHours or 0
-        local elapsed = total - source.meterHours
+        stage = source.stage
+        local total = stage and stage.runHours or 0
+        local kWh = (source.unreadKWh or 0) + power * (total - (source.meterHours or 0))
+        source.unreadKWh = nil
         source.meterHours = total
-        return stage.on and power or 0, power * math.min(1, elapsed / hours)
+        return open and stage and stage.on and power or 0, math.min(power, kWh / hours)
+    elseif stage then
+        return open and stage.on and power or 0
     end
-    return stage.on and power or 0
+    local load = open and state.working and power or 0
+    if hours and hours > 0 and state.timerEnabled and state.roomIssue then
+        local demand = not state.satisfied and power or 0
+        return load, demand * scheduleFraction(state, hours, ADS_RoomProbe.gameTimeMs())
+    end
+    return load
 end
 
 function M.flushElectricity(self)
     local state = self.adsWallHeater
     local source = state and state.source
     -- Settle the live solver before changing which supply receives the energy.
-    if self.isServer and source and source.stage then ADS_RoomProbe.flushHeat(source.site) end
+    if self.isServer then
+        M.advanceSchedule()
+        if source and (source.stage or state.timerEnabled) then ADS_RoomProbe.flushHeat(source.site) end
+    end
 end
 
-function M.syncElectricLoad(self)
+function M.resetGeneratorMeter(self)
+    local source = self.adsWallHeater.source
+    if source then
+        source.unreadKWh = nil
+        source.meterHours = source.stage and source.stage.runHours or 0
+    end
+end
+
+function M.syncElectricLoad(self, at)
     if not self.isServer or not ADS_Electricity then return end
     local source = self.adsWallHeater.source
-    if not source or not source.stage then ADS_Electricity.setLoad(self, M.getLoadKW(self)) end
+    if not source or not source.stage then ADS_Electricity.setLoad(self, M.getLoadKW(self), nil, at) end
 end
 
 local function queue(self)
@@ -149,12 +212,25 @@ function M:onOwnerChanged()
     ADS_Electricity.ownerChanged(self)
 end
 
+local function trackSchedule(self)
+    local state = self.adsWallHeater
+    local timed = state.enabled and state.timerEnabled and state.startHour ~= state.stopHour
+    if timed and not next(scheduled) then
+        local now = ADS_RoomProbe.gameTimeMs()
+        scheduleHour = now and math.floor(now / HOUR_MS)
+    end
+    scheduled[self] = timed or nil
+    state.scheduleOpen = M.isInSchedule(state)
+end
+
 function M.activate(self)
     local state = self.adsWallHeater
+    if self.isServer then M.advanceSchedule() end
     if self.isServer and not state.portable and not M.instances[self] and ADS_Electricity then
         ADS_Electricity.connect(self, nil)
     end
     M.instances[self] = true
+    if self.isServer then trackSchedule(self) end
     if self.isServer and state.savedBays then M.restoring[self] = state.savedBays end
     if self.isServer and not state.portable and (state.enabled or state.savedBays) then
         -- All building collisions and animations must be ready before fitting.
@@ -166,7 +242,7 @@ end
 
 local function connect(self)
     local state = self.adsWallHeater
-    if not state.savedBays and (not connected(state) or state.mode == 1) then return end
+    if not state.savedBays and (not hasSupply(state) or state.mode == 1) then return end
     -- WallMount places local +Z into the selected side. Use the floor as
     -- the scanner datum, regardless of the authored control height.
     local x, y, z, outletY
@@ -248,7 +324,7 @@ function M.callsForHeat(air, target, wasRunning)
     return air <= target - ADS_Config.ROOM_PROBE.HEAT.HYSTERESIS_C
 end
 
-local function updateFan(self, air, stage)
+local function updateFan(self, air, stage, at)
     local state = self.adsWallHeater
     if not connected(state) then
         setWorking(self, false)
@@ -260,20 +336,20 @@ local function updateFan(self, air, stage)
         state.satisfied = not on
         setWorking(self, on)
     end
-    M.syncElectricLoad(self)
+    M.syncElectricLoad(self, at)
 end
 
 local function setRoomIssue(self, issue)
     local state = self.adsWallHeater
     if state.roomIssue == issue then return end
-    outdoors[self] = issue and true or nil
+    outdoors[self] = issue and connected(state) or nil
     state.roomIssue = issue
     if M.instances[self] then markDirty(self, state.flag) end
 end
 
 function M.useOutdoorAir(self, reason)
     local state = self.adsWallHeater
-    if not connected(state) or state.mode == 1 then return end
+    if not hasSupply(state) or state.mode == 1 then return end
     state.temperature, state.output = nil, 0
     setRoomIssue(self, reason and reason == ADS_RoomHeating.ROOM_LIMIT and ROOM_LIMIT or NO_ROOM)
     updateFan(self, ADS_Thermal.getEnvironmentTemperature())
@@ -310,21 +386,51 @@ if PlaceableSystem and Utils and Utils.appendedFunction then
     PlaceableSystem.removePlaceable = Utils.appendedFunction(PlaceableSystem.removePlaceable, onBuildingChanged)
 end
 
-local function refreshPower(self, reactivated)
+local function refreshPower(self, reactivated, at)
     local state = self.adsWallHeater
-    local kw = connected(state) and M.selectedPower(state) or 0
+    local kw = M.getHeatingPower(state)
+    local mayHeat = hasSupply(state) and state.mode ~= 1
     state.output = 0
-    if kw == 0 then setRoomIssue(self, nil) end
+    if not mayHeat then setRoomIssue(self, nil) end
     if state.source then
-        ADS_RoomHeating.setPower(state.source.id, kw, self)
-    elseif not outdoors[self] and (kw > 0 or state.savedBays) then
+        ADS_RoomHeating.setPower(state.source.id, kw, self, at)
+    elseif not state.roomIssue and (mayHeat or state.savedBays) then
         queue(self)
     end
     local source = state.source
     if reactivated and kw > 0 and (state.waitingFor or (source and not source.zone)) then retry(self) end
+    outdoors[self] = state.roomIssue and connected(state) or nil
     local air = source and source.zone and source.zone.temperature
     if not air and (state.portable or outdoors[self]) and connected(state) then air = ADS_Thermal.getEnvironmentTemperature() end
-    updateFan(self, air, source and source.stage)
+    updateFan(self, air, source and source.stage, at)
+end
+
+local function applyScheduleHour(hour, at)
+    for self in pairs(scheduled) do
+        local state = self.adsWallHeater
+        local open = withinHours(state, hour)
+        if state.scheduleOpen ~= open then
+            state.scheduleOpen = open
+            refreshPower(self, false, at)
+        end
+    end
+end
+
+function M.advanceSchedule(now)
+    if not next(scheduled) then return end
+    now = now or ADS_RoomProbe.gameTimeMs()
+    if not now then return end
+    local hour = math.floor(now / HOUR_MS)
+    local previous = scheduleHour
+    if previous == hour then return end
+    scheduleHour = hour
+    if previous and hour > previous then
+        -- Reuse the solver and meter at each boundary. Sleep may present
+        -- both ends of a heating interval in a single mission update.
+        for boundary = previous + 1, hour do applyScheduleHour(boundary, boundary * HOUR_MS) end
+    else
+        applyScheduleHour(hour, now)
+    end
 end
 
 local function cancelPending(self)
@@ -339,6 +445,7 @@ end
 
 function M.setSupply(self, supplied, moved)
     if not self.isServer or not M.instances[self] then return end
+    M.advanceSchedule()
     local state = self.adsWallHeater
     if moved then
         cancelPending(self)
@@ -348,6 +455,7 @@ function M.setSupply(self, supplied, moved)
         setWorking(self, false)
     end
     if state.supplied == supplied and not moved and not state.savedBays then return end
+    if supplied and not state.supplied then M.resetGeneratorMeter(self) end
     state.supplied = supplied
     if not supplied then cancelPending(self) end
     if moved then M.syncElectricLoad(self) else refreshPower(self, supplied) end
@@ -357,10 +465,17 @@ local function change(self, key, value)
     if not self or not self.isServer or not M.instances[self] then return false end
     local state = self.adsWallHeater
     if state[key] == value then return false end
+    M.advanceSchedule()
     local reactivated = not state.enabled or state.mode == 1
-    state[key], state.satisfied = value, false
+    local timerControl = key == "timerEnabled" or key == "startHour" or key == "stopHour"
+    local wasOpen = state.scheduleOpen
+    state[key] = value
+    if timerControl or key == "enabled" then trackSchedule(self) end
     if state.portable and key == "enabled" then ADS_PortableHeater.refresh(self) end
-    refreshPower(self, reactivated)
+    if not timerControl or state.scheduleOpen ~= wasOpen then
+        state.satisfied = false
+        refreshPower(self, reactivated)
+    end
     markDirty(self, state.flag)
     click(self)
     return true
@@ -384,11 +499,27 @@ function M.setTarget(self, value)
     return validTarget(value) and change(self, "target", value)
 end
 
+local function validHour(value)
+    return type(value) == "number" and value >= 0 and value < HOURS_PER_DAY and value % 1 == 0
+end
+
+function M.setTimerEnabled(self, enabled)
+    return type(enabled) == "boolean" and change(self, "timerEnabled", enabled)
+end
+
+function M.setStartHour(self, value)
+    return validHour(value) and change(self, "startHour", value)
+end
+
+function M.setStopHour(self, value)
+    return validHour(value) and change(self, "stopHour", value)
+end
+
 function M.releaseSource(self)
     local state = self.adsWallHeater
     local site = state.source and state.source.site
     state.source, state.temperature, state.output = nil, nil, 0
-    if connected(state) and state.mode ~= 1 and site and site.invalid then
+    if hasSupply(state) and state.mode ~= 1 and site and site.invalid then
         M.useOutdoorAir(self)
         -- Demolition and replacement may both precede this update.
         local building = site.building
@@ -404,6 +535,8 @@ end
 function M:onDelete()
     M.restoring[self] = nil
     if not M.instances[self] then return end
+    if self.isServer then M.advanceSchedule() end
+    scheduled[self] = nil
     M.instances[self], pending[self], running[self] = nil, nil, nil
     if self.isServer and g_messageCenter then g_messageCenter:unsubscribe(MessageType.CURRENT_MISSION_START, self) end
     local state = self.adsWallHeater
@@ -419,6 +552,7 @@ function M:onDelete()
 end
 
 function M.update(dt)
+    M.advanceSchedule()
     if ADS_PortableHeater then ADS_PortableHeater.update(dt) end
     if next(outdoors) then
         outdoorMs = outdoorMs + dt
@@ -478,6 +612,9 @@ function M:saveToXMLFile(xmlFile, key)
     xmlFile:setValue(key .. "#enabled", state.enabled)
     xmlFile:setValue(key .. "#mode", state.mode)
     xmlFile:setValue(key .. "#target", state.target)
+    xmlFile:setValue(key .. "#timerEnabled", state.timerEnabled)
+    xmlFile:setValue(key .. "#startHour", state.startHour)
+    xmlFile:setValue(key .. "#stopHour", state.stopHour)
     local site = state.source and state.source.site
     if site then ADS_RoomProbe.flushHeat(site) end
     local satisfied = state.satisfied
@@ -508,6 +645,10 @@ function M:loadFromXMLFile(xmlFile, key, reset)
     state.mode = (mode == 1 or mode == 2) and mode or 3
     local target = xmlFile:getValue(key .. "#target")
     state.target = validTarget(target) and target or ADS_Config.ROOM_PROBE.HEAT.TARGET_C
+    local start, stop = xmlFile:getValue(key .. "#startHour"), xmlFile:getValue(key .. "#stopHour")
+    state.timerEnabled = xmlFile:getValue(key .. "#timerEnabled", false)
+    state.startHour = validHour(start) and start or ADS_Config.ROOM_PROBE.HEAT.TIMER_START_HOUR
+    state.stopHour = validHour(stop) and stop or ADS_Config.ROOM_PROBE.HEAT.TIMER_STOP_HOUR
     state.satisfied = xmlFile:getValue(key .. "#satisfied", false)
     for i = 0, ADS_Config.ROOM_PROBE.MAX_ROOMS - 1 do
         local path = string.format("%s.bay(%d)", key, i)
@@ -715,19 +856,24 @@ end
 
 local function writeState(self, streamId)
     local state = self.adsWallHeater
+    local cfg = ADS_Config.ROOM_PROBE.HEAT
     streamWriteBool(streamId, state.enabled)
     streamWriteUIntN(streamId, state.mode or 3, 2)
     -- Targets are 5, 10, ... 30 C. The two unused codes immediately
     -- below each target carry its room issue without shifting the stream.
     local offset = state.roomIssue == NO_ROOM and 1 or state.roomIssue == ROOM_LIMIT and 2 or 0
-    streamWriteUIntN(streamId, (state.target or ADS_Config.ROOM_PROBE.HEAT.TARGET_C) - offset, 5)
+    streamWriteUIntN(streamId, (state.target or cfg.TARGET_C) - offset, 5)
     streamWriteBool(streamId, state.working)
+    streamWriteBool(streamId, state.timerEnabled == true)
+    streamWriteUIntN(streamId, state.startHour or cfg.TIMER_START_HOUR, 5)
+    streamWriteUIntN(streamId, state.stopHour or cfg.TIMER_STOP_HOUR, 5)
     streamWriteBool(streamId, false) -- preserve the original snapshot presence bit
 end
 
 local function readState(self, streamId, layout, initial)
     local state = self.adsWallHeater
     local old, mode, target = state.enabled, state.mode, state.target
+    local timerEnabled, startHour, stopHour = state.timerEnabled, state.startHour, state.stopHour
     state.enabled = streamReadBool(streamId)
     state.mode = streamReadUIntN(streamId, 2)
     local code = streamReadUIntN(streamId, 5)
@@ -736,7 +882,10 @@ local function readState(self, streamId, layout, initial)
     state.target = code + offset
     state.roomIssue = offset == 1 and NO_ROOM or offset == 2 and ROOM_LIMIT or nil
     setWorking(self, streamReadBool(streamId))
-    if not initial and (old ~= state.enabled or mode ~= state.mode or target ~= state.target) then click(self) end
+    state.timerEnabled = streamReadBool(streamId)
+    state.startHour, state.stopHour = streamReadUIntN(streamId, 5), streamReadUIntN(streamId, 5)
+    if not initial and (old ~= state.enabled or mode ~= state.mode or target ~= state.target
+            or timerEnabled ~= state.timerEnabled or startHour ~= state.startHour or stopHour ~= state.stopHour) then click(self) end
     if streamReadBool(streamId) then
         -- Drain an older sender's inline snapshot without retaining it.
         M.readSnapshot(streamId, nil, layout, streamReadUIntN(streamId, 16))

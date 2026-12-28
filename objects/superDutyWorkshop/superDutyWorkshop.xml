@@ -7,7 +7,7 @@
             <function>$l10n_ads_sd_workshop_function</function>
         </functions>
         <image>images/pictures/store/superDutyWorkshop.dds</image>
-        <price>29900</price>
+        <price>26000</price>
         <lifetime>600</lifetime>
         <rotation>0</rotation>
         <brand>LIZARD</brand>
@@ -24,6 +24,18 @@
         </components>
         <schemaOverlay attacherJointPosition="0 0" name="IMPLEMENT"/>
     </base>
+    <!-- Legacy bodies have no design9 selection and keep their original crane and total price. -->
+    <design9Configurations title="$l10n_ads_daily_crane">
+        <design9Configuration name="$l10n_ads_daily_crane_standard" saveId="standard" price="3900" isDefault="true"/>
+        <design9Configuration name="$l10n_ads_daily_crane_none" saveId="none" price="0">
+            <objectChange node="workshopCraneAssembly" visibilityActive="false" visibilityInactive="true"/>
+            <objectChange node="workshopCranePoint" visibilityActive="false" visibilityInactive="true"/>
+            <objectChange node="workshopCraneWinchPoint" visibilityActive="false" visibilityInactive="true"/>
+            <objectChange node="workshopCraneMastCollision" compoundChildActive="false" compoundChildInactive="true"/>
+            <objectChange node="workshopCraneBoomCollision" compoundChildActive="false" compoundChildInactive="true"/>
+            <objectChange node="workshopCraneTipCollision" compoundChildActive="false" compoundChildInactive="true"/>
+        </design9Configuration>
+    </design9Configurations>
     <baseColorConfigurations title="$l10n_ads_sd_paint_lower" useDefaultColors="true">
         <baseColorConfiguration materialTemplateName="VOLVO_RED1"/>
         <baseColorConfiguration materialTemplateName="VOLVO_BLACK1"/>
@@ -50,6 +62,23 @@
         <designColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
         <material materialSlotName="adsWorkshopCanopy" materialTemplateUseColorOnly="true"/>
     </designColorConfigurations>
+    <designColor2Configurations title="$l10n_ads_wb600_roofRackColor">
+        <designColor2Configuration name="$l10n_ads_tool_color_graphite" color="0.04 0.052 0.064" saveId="GRAPHITE" isDefault="true"/>
+        <designColor2Configuration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY"/>
+        <designColor2Configuration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE"/>
+        <designColor2Configuration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD"/>
+        <designColor2Configuration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE"/>
+        <designColor2Configuration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND"/>
+        <designColor2Configuration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK"/>
+        <designColor2Configuration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER"/>
+        <designColor2Configuration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL"/>
+        <designColor2Configuration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS"/>
+        <designColor2Configuration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER"/>
+        <designColor2Configuration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM"/>
+        <designColor2Configuration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE"/>
+        <designColor2Configuration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
+        <material materialSlotName="adsRoofRackPaint" materialTemplateUseColorOnly="true"/>
+    </designColor2Configurations>
     <!-- Feet touch down at 2/3 of the support stroke. The last 420 mm lift the detached body.
          On pickup, the feet retract before the coupling closes over 2 seconds. -->
     <attachable>
@@ -131,13 +160,33 @@
         </beaconLightConfigurations>
     </lights>
     <tensionBelts>
-        <tensionBeltsConfigurations>
-            <tensionBeltsConfiguration>
+        <tensionBeltsConfigurations title="$l10n_ads_wb600_roofRack" isYesNoOption="true">
+            <tensionBeltsConfiguration name="$l10n_configuration_valueNo" saveId="1" isDefault="true">
                 <tensionBelts linkNode="cargoDeck" jointNode="0&gt;" interactionBaseNode="cargoDeck" activationTrigger="cargoBeltTrigger" interactionRadius="0.8" defaultOffset="0" defaultOffsetSide="0.22" defaultHeight="0.51" width="0.045" ratchetPosition="0.14">
                     <tensionBelt startNode="cargoBelt1Start" endNode="cargoBelt1End"/>
                     <tensionBelt startNode="cargoBelt2Start" endNode="cargoBelt2End"/>
                     <tensionBelt startNode="cargoBelt3Start" endNode="cargoBelt3End"/>
                     <tensionBelt startNode="cargoBelt4Start" endNode="cargoBelt4End"/>
+                    <sounds>
+                        <addBelt template="beltOpen"/>
+                        <removeBelt template="beltClose"/>
+                    </sounds>
+                </tensionBelts>
+            </tensionBeltsConfiguration>
+            <tensionBeltsConfiguration name="$l10n_configuration_valueYes" saveId="roofRack" price="650">
+                <objectChange node="roofRack" visibilityActive="true" visibilityInactive="false"/>
+                <objectChange node="roofRackCollision" compoundChildActive="true" compoundChildInactive="false"/>
+                <objectChange node="roofRackBeltTrigger" rigidBodyTypeActive="Kinematic" rigidBodyTypeInactive="None"/>
+                <objectChange node="cargoBeltTrigger" rigidBodyTypeActive="None" rigidBodyTypeInactive="Kinematic"/>
+                <tensionBelts linkNode="cargoDeck" jointNode="0&gt;" interactionBaseNode="cargoDeck" activationTrigger="roofRackBeltTrigger" interactionRadius="0.8" defaultOffset="0" defaultOffsetSide="0.22" defaultHeight="0.51" width="0.045" ratchetPosition="0.14">
+                    <!-- Keep the tray belt indices stable across both configurations. -->
+                    <tensionBelt startNode="cargoBelt1Start" endNode="cargoBelt1End"/>
+                    <tensionBelt startNode="cargoBelt2Start" endNode="cargoBelt2End"/>
+                    <tensionBelt startNode="cargoBelt3Start" endNode="cargoBelt3End"/>
+                    <tensionBelt startNode="cargoBelt4Start" endNode="cargoBelt4End" offsetRight="0.22"/>
+                    <tensionBelt startNode="roofRackBelt1Start" endNode="roofRackBelt1End" linkNode="roofRackDeck" offsetLeft="0.42" offsetRight="0.42" height="1.25"/>
+                    <tensionBelt startNode="roofRackBelt2Start" endNode="roofRackBelt2End" linkNode="roofRackDeck" offsetLeft="0.42" offsetRight="0.42" height="1.25"/>
+                    <tensionBelt startNode="roofRackBelt3Start" endNode="roofRackBelt3End" linkNode="roofRackDeck" offsetLeft="0.42" offsetRight="0.42" height="1.25"/>
                     <sounds>
                         <addBelt template="beltOpen"/>
                         <removeBelt template="beltClose"/>
@@ -3474,6 +3523,16 @@
         <i3dMapping id="workshopArea" node="0&gt;32"/>
         <i3dMapping id="cargoDeck" node="0&gt;2|1|3"/>
         <i3dMapping id="cargoBeltTrigger" node="0&gt;2|1|3|10"/>
+        <i3dMapping id="roofRack" node="0&gt;96"/>
+        <i3dMapping id="roofRackCollision" node="0&gt;97"/>
+        <i3dMapping id="roofRackBeltTrigger" node="0&gt;98"/>
+        <i3dMapping id="roofRackDeck" node="0&gt;99"/>
+        <i3dMapping id="roofRackBelt1Start" node="0&gt;99|0"/>
+        <i3dMapping id="roofRackBelt1End" node="0&gt;99|0|0"/>
+        <i3dMapping id="roofRackBelt2Start" node="0&gt;99|1"/>
+        <i3dMapping id="roofRackBelt2End" node="0&gt;99|1|0"/>
+        <i3dMapping id="roofRackBelt3Start" node="0&gt;99|2"/>
+        <i3dMapping id="roofRackBelt3End" node="0&gt;99|2|0"/>
         <i3dMapping id="lampTailLeft" node="0&gt;33"/>
         <i3dMapping id="lampTailRight" node="0&gt;34"/>
         <i3dMapping id="lampBrakeLeft" node="0&gt;35"/>
@@ -3611,6 +3670,10 @@
         <i3dMapping id="workshopAnimFluidsLamella19" node="0&gt;11|5|1|0|17"/>
         <i3dMapping id="workshopAnimFluidsLamella20" node="0&gt;11|5|1|0|18"/>
         <i3dMapping id="workshopAnimFluidsLamella21" node="0&gt;11|5|1|0|19"/>
+        <i3dMapping id="workshopCraneAssembly" node="0&gt;7"/>
+        <i3dMapping id="workshopCraneMastCollision" node="0&gt;7|0|0|0|2"/>
+        <i3dMapping id="workshopCraneBoomCollision" node="0&gt;7|0|0|0|0|1"/>
+        <i3dMapping id="workshopCraneTipCollision" node="0&gt;7|0|0|0|0|0|1"/>
         <i3dMapping id="workshopAnimSkidcranemast" node="0&gt;7|0|0|0"/>
         <i3dMapping id="workshopAnimSkidcraneboom" node="0&gt;7|0|0|0|0"/>
         <i3dMapping id="workshopAnimSkidcranetip" node="0&gt;7|0|0|0|0|0"/>

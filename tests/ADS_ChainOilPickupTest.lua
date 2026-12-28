@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Exercise shop pricing, carry poses and the server's two asynchronous pickup loads.
 g_currentModName, g_currentModDirectory = "ADS", "/mod/"
 g_server = {}
@@ -140,7 +141,7 @@ function setTranslation(node, x, y, z) if node == 200 then pose.translation = {x
 function setRotation(node, x, y, z) assert(node == 200); pose.rotation = {x, y, z} end
 function clone(node) assert(node == 100); return 400 end
 canisters.applyCarryVisuals(bottle, { isClient = true }, 300)
-assert(pose.translation[2] == -0.08 and pose.rotation[2] == 0 and visibility[400])
+assert(pose.translation[2] == -0.08 and pose.rotation[2] == math.rad(90) and visibility[400], "carry the bottle neck forward like the larger cans")
 canisters.applyCarryVisuals(oiler, { isClient = true }, 300)
 assert(pose.translation[2] == -0.076 and pose.translation[3] == 0.086 and pose.rotation[2] == math.rad(-90))
 
@@ -166,6 +167,17 @@ lateProxy.getIsHeld = function() return true end
 lateOiler.getFillUnitCapacity = function() return 300 end
 adsCanisterHandTool.onDraw(lateProxy)
 assert(hint:find("0 / 300", 1, true))
+local getText = g_i18n.getText
+function g_i18n:getText(key)
+    return key == "ads_unit_fl_oz" and "fl oz" or getText(self, key)
+end
+ADS_Config.HUD.UNIT_SYSTEM = 2
+adsCanisterHandTool.onDraw(lateProxy)
+assert(hint:find("0.00 / 10.1 fl oz", 1, true))
+ADS_Config.HUD.UNIT_SYSTEM = 3
+adsCanisterHandTool.onDraw(lateProxy)
+assert(hint:find("0.00 / 10.6 fl oz", 1, true))
+ADS_Config.HUD.UNIT_SYSTEM = 1
 
 local box = makeBox(10, 5000)
 targeted = box

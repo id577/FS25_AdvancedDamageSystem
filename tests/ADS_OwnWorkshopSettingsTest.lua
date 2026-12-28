@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Adjustable workshop costs, instant dependent upgrades and settings round trips.
 local assertions = 0
 local function equal(actual, expected)
@@ -392,6 +393,7 @@ local function control(_, _, callback)
     return {callback = callback,
         setDisabled = function(self, value) self.disabled = value end,
         setIsChecked = function(self, value) self.checked = value end,
+        setTexts = function(self, texts) self.texts = texts end,
         setState = function(self, value) self.state = value end}
 end
 settingsPage.addBinaryOption = control

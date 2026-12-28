@@ -20,7 +20,7 @@
         <financeCategory>OTHER</financeCategory>
         <shopHeight>0.25</shopHeight>
         <storeIconRendering>
-            <settings cameraXRot="-25" cameraYRot="35"/>
+            <settings cameraXRot="-20" cameraYRot="40"/>
         </storeIconRendering>
     </storeData>
 

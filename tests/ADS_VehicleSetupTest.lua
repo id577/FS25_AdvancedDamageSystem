@@ -389,6 +389,7 @@ equal(roundTrip(E.newResult(S.RESULTS.ENGINE_RUNNING)).result, S.RESULTS.ENGINE_
 Class = function(class) return {__index = class} end
 MessageDialog = {new = function(_, mt) return setmetatable({}, mt) end}
 g_currentModDirectory = ""
+dofile("scripts/ADS_Units.lua")
 dofile("gui/dialogs/ADS_VehicleSetupDialog.lua")
 local D = ADS_VehicleSetupDialog
 local function makeCell()

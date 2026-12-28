@@ -1766,9 +1766,12 @@ local function getPalletInfoLines(vehicle)
         return {}
     end
     local gradeIndex, quality = ADS_ConsumablePack.getSelection(vehicle)
-    local size = spec.litersPerItem ~= nil
-        and string.format("%g %s", spec.litersPerItem, g_i18n:getText("unit_literShort"))
-        or ADS_Canisters.GRADE_BY_DESIGN_CONFIG[gradeIndex] or "-"
+    local size = ADS_Canisters.GRADE_BY_DESIGN_CONFIG[gradeIndex] or "-"
+    if spec.litersPerItem ~= nil then
+        local unit = g_i18n:getText("unit_literShort")
+        size = ADS_Units.isMetric() and string.format("%g %s", spec.litersPerItem, unit)
+            or ADS_Units.format(spec.litersPerItem, "l", unit, 1)
+    end
     return {
         { title = g_i18n:getText("ads_part_info_size"), value = size },
         { title = g_i18n:getText("ads_part_info_quality"),

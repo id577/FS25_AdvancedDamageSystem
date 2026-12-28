@@ -1,4 +1,5 @@
 -- Consumable help follows the hovered field, current row and vehicle capabilities.
+dofile("scripts/ADS_Units.lua")
 -- Run: python tests/run_tests.py ADS_InspectionFluidTooltipTest.lua
 local checks = 0
 local function check(value, message)

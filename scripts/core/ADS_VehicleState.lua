@@ -2915,6 +2915,33 @@ local function getActiveFuelWorkWidth(vehicle)
     return width
 end
 
+local function getFuelConsumer(motorizedSpec)
+    local fuelConsumer = nil
+
+    if motorizedSpec.consumersByFillTypeName ~= nil then
+        fuelConsumer = motorizedSpec.consumersByFillTypeName["DIESEL"]
+            or motorizedSpec.consumersByFillTypeName["RED_DIESEL"]
+            or motorizedSpec.consumersByFillTypeName["METHANE"]
+            or motorizedSpec.consumersByFillTypeName["ELECTRICCHARGE"]
+    end
+
+    if fuelConsumer == nil and motorizedSpec.consumers ~= nil then
+        for _, consumer in pairs(motorizedSpec.consumers) do
+            if consumer ~= nil and consumer.fillType ~= nil then
+                if consumer.fillType == FillType.DIESEL
+                or consumer.fillType == FillType.RED_DIESEL
+                or consumer.fillType == FillType.METHANE
+                or consumer.fillType == FillType.ELECTRICCHARGE then
+                    fuelConsumer = consumer
+                    break
+                end
+            end
+        end
+    end
+
+    return fuelConsumer
+end
+
 function M.updateFuelReadings(vehicle, dt)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or not vehicle.isClient or vehicle.spec_motorized == nil then
@@ -2925,6 +2952,10 @@ function M.updateFuelReadings(vehicle, dt)
         readings = createFuelReadings()
         spec.fuelReadings = readings
     end
+    -- Native methane consumption is in kg/h. Use the same consumer as the
+    -- vehicle card, including after a motor configuration change.
+    local consumer = getFuelConsumer(vehicle.spec_motorized)
+    readings.byMass = consumer ~= nil and FillType.METHANE ~= nil and consumer.fillType == FillType.METHANE
     readings.hasSample = true
     readings.perHectare = nil
     readings.currentKmPerLiter = nil
@@ -2971,7 +3002,7 @@ function M.updateFuelReadings(vehicle, dt)
             end
         end
         readings.average = readings.usageIntegral / readings.duration
-        -- Both integrals cover the same samples, so their ratio is km/l.
+        -- Both integrals cover the same samples, giving km/l or km/kg.
         readings.averageKmPerLiter = readings.speedIntegral > 0
             and readings.speedIntegral / readings.usageIntegral or nil
     end
@@ -3049,29 +3080,7 @@ function M.getFullLoadFuelUsage(vehicle)
         return 0
     end
 
-    local fuelConsumer = nil
-
-    if motorizedSpec.consumersByFillTypeName ~= nil then
-        fuelConsumer = motorizedSpec.consumersByFillTypeName["DIESEL"]
-            or motorizedSpec.consumersByFillTypeName["RED_DIESEL"]
-            or motorizedSpec.consumersByFillTypeName["METHANE"]
-            or motorizedSpec.consumersByFillTypeName["ELECTRICCHARGE"]
-    end
-
-    if fuelConsumer == nil and motorizedSpec.consumers ~= nil then
-        for _, consumer in pairs(motorizedSpec.consumers) do
-            if consumer ~= nil and consumer.fillType ~= nil then
-                if consumer.fillType == FillType.DIESEL
-                or consumer.fillType == FillType.RED_DIESEL
-                or consumer.fillType == FillType.METHANE
-                or consumer.fillType == FillType.ELECTRICCHARGE then
-                    fuelConsumer = consumer
-                    break
-                end
-            end
-        end
-    end
-
+    local fuelConsumer = getFuelConsumer(motorizedSpec)
     local baseFuelUsageLh = 0
     if fuelConsumer ~= nil and fuelConsumer.usage ~= nil then
         if fuelConsumer.permanentConsumption then

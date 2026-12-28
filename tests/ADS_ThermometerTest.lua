@@ -17,7 +17,7 @@ g_server = {}
 g_currentMission = {isMissionStarted = false}
 PlaceablePropertyState = {CONSTRUCTION_PREVIEW = "preview"}
 ADS_Thermal = {getEnvironmentTemperature = function() outdoorQueries = outdoorQueries + 1 return outside end}
-ADS_WallHeater = {hasPendingConnections = function() return pendingHeaters end}
+ADS_WallHeater = {hasPendingConnections = function() return pendingHeaters end, advanceSchedule = function() end}
 
 ADS_RoomProbe = {
     gameTimeMs = function() return gameTime end,

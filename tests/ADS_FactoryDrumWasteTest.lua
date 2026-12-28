@@ -1,4 +1,5 @@
 -- Used fluids in emptied factory drums: labels, saves, late join, carrying, handover and resale.
+dofile("scripts/ADS_Units.lua")
 local world = dofile("tests/ADS_DrumFixture.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/items/ADS_UsedFluids.lua")

@@ -10,6 +10,7 @@
 -- intervals first, so previous costs never depend on the current price.
 -- ads_electricity.xml stores lifetime kWh, unsettled months and the last
 -- closed month. The base game's finances own the paid expense history.
+-- One farm notification carries the paid amount and the closed month's kWh.
 -- Inventory and nearby wall meters share a read-only farm snapshot.
 -- Settle room air before vehicle thermostats. Display reads wait for
 -- saved rooms without postponing a mandatory accounting boundary.
@@ -177,10 +178,10 @@ local function settle(entry, now)
 end
 
 --- A zero load closes the previous interval, even for a sub-tick trigger press.
-function M.setLoad(consumer, kw, deadline)
+function M.setLoad(consumer, kw, deadline, at)
     local entry = connections[consumer]
     if entry == nil or (entry.kw == kw and entry.deadline == deadline) then return end
-    local now = ADS_RoomProbe.gameTimeMs()
+    local now = at or ADS_RoomProbe.gameTimeMs()
     if entry.kw > 0 then settle(entry, now) end
     entry.kw, entry.deadline, entry.since, entry.realTime = kw, deadline, now, g_time
 end
@@ -331,10 +332,14 @@ local function closeMonths(id, farm, current)
         if amount > 0 then
             -- Keep an unpaid month intact if the world is not ready yet.
             if not moneyType or not g_farmManager or not g_farmManager:getFarmById(id) then return end
-            -- addMoney updates the balance, finance stat and native HUD once.
-            g_currentMission:addMoney(-amount, id, moneyType, true, true)
+            -- Keep the native balance and finance entry, but never queue a
+            -- second, amount-only notification in the game's money ledger.
+            g_currentMission:addMoney(-amount, id, moneyType, false, false)
         end
         farm.months[month] = nil
+        if amount > 0 then
+            ADS_ElectricityBillEvent.send(id, month, amount, row.dayKWh + row.nightKWh)
+        end
     end
     farm.closedThrough = current - 1
 end

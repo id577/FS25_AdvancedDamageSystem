@@ -1,4 +1,5 @@
 -- Purchased drums stay independent in the pallet, its labels and the dealer quote.
+dofile("scripts/ADS_Units.lua")
 g_currentModName, g_currentModDirectory = "ADS_TEST", "/mod/"
 VehiclePropertyState = {OWNED = 1, SHOP_CONFIG = 2}
 FillType = {UNKNOWN = 0}

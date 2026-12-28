@@ -133,17 +133,24 @@
         </ackermannSteeringConfigurations>
     </wheels>
     <lights>
+        <!-- F adds front fog lamps, then the service lights. High beam uses the native separate action. -->
         <states>
             <state lightTypes="0"/>
-            <state lightTypes="0 3"/>
-            <state lightTypes="0 1"/>
             <state lightTypes="0 2"/>
+            <state lightTypes="0 2 1"/>
         </states>
         <realLights>
             <low>
-                <reverseLight node="reverseLightBasic" hasShadows="false"/>
-                <light node="dailyFrontLightLeftBasic" lightTypes="0" hasShadows="false"/>
-                <light node="dailyFrontLightRightBasic" lightTypes="0" hasShadows="false"/>
+                <turnLightLeft node="turnLightFrontLeftBasic" hasShadows="false"/>
+                <turnLightRight node="turnLightFrontRightBasic" hasShadows="false"/>
+                <turnLightLeft node="turnLightRearLeftBasic" hasShadows="false"/>
+                <turnLightRight node="turnLightRearRightBasic" hasShadows="false"/>
+                <brakeLight node="brakeLightLeftBasic" hasShadows="false"/>
+                <brakeLight node="brakeLightRightBasic" hasShadows="false"/>
+                <reverseLight node="reverseLightBasic" hasShadows="false" iesProfile="$data/shared/ies/backLight.ies" useLightScattering="false"/>
+                <reverseLight node="reverseLightRightBasic" hasShadows="false" iesProfile="$data/shared/ies/backLight.ies" useLightScattering="false"/>
+                <light node="dailyFrontLightLeftBasic" lightTypes="0 3" hasShadows="false"/>
+                <light node="dailyFrontLightRightBasic" lightTypes="0 3" hasShadows="false"/>
                 <light node="dailyHighBeamLeftBasic" lightTypes="3" hasShadows="false"/>
                 <light node="dailyHighBeamRightBasic" lightTypes="3" hasShadows="false"/>
                 <light node="fogLeftBasic" lightTypes="2" hasShadows="false"/>
@@ -156,11 +163,18 @@
                 <light node="roofExpeditionRoadBasic" lightTypes="3" hasShadows="false"/>
             </low>
             <high>
-                <brakeLight node="brakeLightLeft"/>
-                <brakeLight node="brakeLightRight"/>
-                <reverseLight node="reverseLight"/>
-                <light node="dailyFrontLightLeftFull" lightTypes="0" hasShadows="false" iesProfile="$data/shared/ies/frontLight.ies"/>
-                <light node="dailyFrontLightRightFull" lightTypes="0" hasShadows="false" iesProfile="$data/shared/ies/frontLight.ies"/>
+                <turnLightLeft node="turnLightFrontLeft" hasShadows="false"/>
+                <turnLightRight node="turnLightFrontRight" hasShadows="false"/>
+                <turnLightLeft node="turnLightMirrorLeft" hasShadows="false"/>
+                <turnLightRight node="turnLightMirrorRight" hasShadows="false"/>
+                <turnLightLeft node="turnLightRearLeft" hasShadows="false"/>
+                <turnLightRight node="turnLightRearRight" hasShadows="false"/>
+                <brakeLight node="brakeLightLeft" hasShadows="false"/>
+                <brakeLight node="brakeLightRight" hasShadows="false"/>
+                <reverseLight node="reverseLight" hasShadows="false" iesProfile="$data/shared/ies/backLight.ies" useLightScattering="false"/>
+                <reverseLight node="reverseLightRight" hasShadows="false" iesProfile="$data/shared/ies/backLight.ies" useLightScattering="false"/>
+                <light node="dailyFrontLightLeftFull" lightTypes="0 3" hasShadows="false" iesProfile="$data/shared/ies/frontLight.ies"/>
+                <light node="dailyFrontLightRightFull" lightTypes="0 3" hasShadows="false" iesProfile="$data/shared/ies/frontLight.ies"/>
                 <light node="dailyHighBeamLeftFull" lightTypes="3" hasShadows="false" iesProfile="$data/shared/ies/highBeam.ies"/>
                 <light node="dailyHighBeamRightFull" lightTypes="3" hasShadows="false" iesProfile="$data/shared/ies/highBeam.ies"/>
                 <light node="fogLeftFull" lightTypes="2" hasShadows="false"/>
@@ -180,19 +194,19 @@
         <defaultLights>
             <defaultLight node="taskStrip" toggleVisibility="true" lightTypes="1"/>
             <defaultLight node="taskFront" toggleVisibility="true" lightTypes="1"/>
-            <defaultLight node="lowBeamOptics" lightTypes="0" intensity="10"/>
+            <defaultLight node="lowBeamOptics" lightTypes="0 3" intensity="10"/>
             <defaultLight node="highBeamOptics" lightTypes="3" intensity="12"/>
             <defaultLight node="fogOptics" lightTypes="2" intensity="7"/>
-            <defaultLight node="roofClearance" lightTypes="0 1 3" intensity="4.5" uvSlotIndex="2"/>
-            <defaultLight node="markers" lightTypes="0 1 3" intensity="3.2"/>
-            <defaultLight node="tagLights" lightTypes="0 1 3" intensity="2.4"/>
-            <!-- All driving light states include type 0. FS25 merges the brake input on this same mesh. -->
-            <defaultLight node="rearBrakes" lightTypes="0" intensity="6"/>
-            <defaultLight node="guardSpotHaloLeft" lightTypes="0" intensity="4"/>
+            <defaultLight node="roofClearance" lightTypes="0 1 2 3" intensity="4.5" uvSlotIndex="2"/>
+            <defaultLight node="markers" lightTypes="0 1 2 3" intensity="3.2"/>
+            <defaultLight node="tagLights" lightTypes="0 1 2 3" intensity="2.4"/>
+            <!-- Direct light shortcuts can omit type 0. FS25 merges the brake input on this same mesh. -->
+            <defaultLight node="rearBrakes" lightTypes="0 1 2 3" intensity="3.2"/>
+            <defaultLight node="guardSpotHaloLeft" lightTypes="0 2 3" intensity="4"/>
             <defaultLight node="guardSpotBeamLeft" lightTypes="3" intensity="14"/>
-            <defaultLight node="guardSpotHaloRight" lightTypes="0" intensity="4"/>
+            <defaultLight node="guardSpotHaloRight" lightTypes="0 2 3" intensity="4"/>
             <defaultLight node="guardSpotBeamRight" lightTypes="3" intensity="14"/>
-            <defaultLight node="guardBarHalo" lightTypes="0" intensity="4"/>
+            <defaultLight node="guardBarHalo" lightTypes="0 2 3" intensity="4"/>
             <defaultLight node="guardBarBeam" lightTypes="3" intensity="14"/>
             <defaultLight node="roofSlimBeam" lightTypes="3" intensity="14"/>
             <defaultLight node="roofTwinBeam" lightTypes="3" intensity="14"/>
@@ -203,28 +217,35 @@
             <defaultLight node="roofRoundBeam4" lightTypes="3" intensity="14"/>
         </defaultLights>
         <brakeLights>
-            <brakeLight node="rearBrakes" intensity="6"/>
+            <brakeLight node="rearBrakes" intensity="3.2"/>
         </brakeLights>
         <reverseLights>
-            <reverseLight node="reverseLeft" intensity="12"/>
-            <reverseLight node="reverseRight" intensity="12"/>
+            <reverseLight node="reverseLeft" intensity="1.12"/>
+            <reverseLight node="reverseRight" intensity="1.12"/>
         </reverseLights>
         <turnLights>
-            <turnLightLeft node="frontSignalLeft" intensity="14" uvSlotIndex="2"/>
-            <turnLightLeft node="mirrorSignalLeft" intensity="12" uvSlotIndex="2"/>
-            <turnLightLeft node="signalLeft" intensity="14" uvSlotIndex="2"/>
-            <turnLightRight node="frontSignalRight" intensity="14" uvSlotIndex="2"/>
-            <turnLightRight node="mirrorSignalRight" intensity="12" uvSlotIndex="2"/>
-            <turnLightRight node="signalRight" intensity="14" uvSlotIndex="2"/>
+            <turnLightLeft node="frontSignalLeft" intensity="1.68" uvSlotIndex="2"/>
+            <turnLightLeft node="mirrorSignalLeft" intensity="1.52" uvSlotIndex="2"/>
+            <turnLightLeft node="signalLeft" intensity="1.78" uvSlotIndex="2"/>
+            <turnLightRight node="frontSignalRight" intensity="1.68" uvSlotIndex="2"/>
+            <turnLightRight node="mirrorSignalRight" intensity="1.52" uvSlotIndex="2"/>
+            <turnLightRight node="signalRight" intensity="1.78" uvSlotIndex="2"/>
             <turnLightLeft node="ic25Left" intensity="1.4" uvSlotIndex="2"/>
             <turnLightRight node="ic25Right" intensity="1.4" uvSlotIndex="2"/>
         </turnLights>
         <beaconLights>
+            <!-- All groups share a 2*pi/7 s cycle. A half-cycle offset alternates sides, with the guard lights gated by guardStrobes. -->
             <beaconLight realLight="dailyFlashRearLeft">
-                <staticLight node="roofBeaconRearLeft" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
+                <staticLight node="roofBeaconRearLeft" intensity="12" multiBlink="true" multiBlinkParameters="2 5 49 0"/>
             </beaconLight>
             <beaconLight realLight="dailyFlashRearRight">
-                <staticLight node="roofBeaconRearRight" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
+                <staticLight node="roofBeaconRearRight" intensity="12" multiBlink="true" multiBlinkParameters="2 5 49 21.99114858"/>
+            </beaconLight>
+            <beaconLight realLight="dailyFlashGuardLeft">
+                <staticLight node="guardFlashLensLeft" intensity="2.1" multiBlink="true" multiBlinkParameters="2 5 49 0"/>
+            </beaconLight>
+            <beaconLight realLight="dailyFlashGuardRight">
+                <staticLight node="guardFlashLensRight" intensity="2.1" multiBlink="true" multiBlinkParameters="2 5 49 21.99114858"/>
             </beaconLight>
         </beaconLights>
         <beaconLightConfigurations title="$l10n_ads_daily_beacons">
@@ -242,12 +263,10 @@
                 <objectChange node="roofBeaconBarLeft" visibilityActive="false"/>
                 <objectChange node="roofBeaconBarRight" visibilityActive="false"/>
                 <beaconLight realLight="dailyFlashBarLeft">
-                    <staticLight node="beaconClassicLeft" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
-                    <staticLight node="guardFlashLensLeft" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
+                    <staticLight node="beaconClassicLeft" intensity="14" multiBlink="true" multiBlinkParameters="1 2 21 0"/>
                 </beaconLight>
                 <beaconLight realLight="dailyFlashBarRight">
-                    <staticLight node="beaconClassicRight" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
-                    <staticLight node="guardFlashLensRight" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
+                    <staticLight node="beaconClassicRight" intensity="14" multiBlink="true" multiBlinkParameters="1 2 21 9.42477796"/>
                 </beaconLight>
             </beaconLightConfiguration>
             <beaconLightConfiguration name="$l10n_ads_daily_beacons_standard" saveId="standard" price="500" isDefault="true">
@@ -264,12 +283,10 @@
                 <objectChange node="roofBeaconBarLeft" visibilityActive="true"/>
                 <objectChange node="roofBeaconBarRight" visibilityActive="true"/>
                 <beaconLight realLight="dailyFlashBarLeft">
-                    <staticLight node="roofBeaconBarLeft" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
-                    <staticLight node="guardFlashLensLeft" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
+                    <staticLight node="roofBeaconBarLeft" intensity="15" multiBlink="true" multiBlinkParameters="2 5 49 0"/>
                 </beaconLight>
                 <beaconLight realLight="dailyFlashBarRight">
-                    <staticLight node="roofBeaconBarRight" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
-                    <staticLight node="guardFlashLensRight" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
+                    <staticLight node="roofBeaconBarRight" intensity="15" multiBlink="true" multiBlinkParameters="2 5 49 21.99114858"/>
                 </beaconLight>
             </beaconLightConfiguration>
             <beaconLightConfiguration name="$l10n_ads_daily_beacons_professional" saveId="professional" price="1250">
@@ -286,12 +303,10 @@
                 <objectChange node="roofBeaconBarLeft" visibilityActive="false"/>
                 <objectChange node="roofBeaconBarRight" visibilityActive="false"/>
                 <beaconLight realLight="dailyFlashBarLeft">
-                    <staticLight node="beaconProfessionalLeft" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
-                    <staticLight node="guardFlashLensLeft" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
+                    <staticLight node="beaconProfessionalLeft" intensity="16" multiBlink="true" multiBlinkParameters="3 6 63 0"/>
                 </beaconLight>
                 <beaconLight realLight="dailyFlashBarRight">
-                    <staticLight node="beaconProfessionalRight" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
-                    <staticLight node="guardFlashLensRight" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
+                    <staticLight node="beaconProfessionalRight" intensity="16" multiBlink="true" multiBlinkParameters="3 6 63 28.27433388"/>
                 </beaconLight>
             </beaconLightConfiguration>
         </beaconLightConfigurations>
@@ -299,7 +314,7 @@
             <dashboard displayType="ROT" valueType="turnLight" node="indicatorLever" minRot="0 4 -7" maxRot="0 -4 7" doInterpolation="true"/>
             <dashboard displayType="EMITTER" valueType="lightState" node="ic25Low" groups="DAILY_IGNITION" lightTypes="0" intensity="1.3" disabledIntensity="0" excludedLightTypes="3"/>
             <dashboard displayType="EMITTER" valueType="lightState" node="ic25High" groups="DAILY_IGNITION" lightTypes="3" intensity="1.3" disabledIntensity="0"/>
-            <dashboard displayType="EMITTER" valueType="lightState" node="ic25Work" groups="DAILY_IGNITION" lightTypes="1" intensity="1.3" disabledIntensity="0"/>
+            <dashboard displayType="EMITTER" valueType="lightState" node="ic25Work" groups="DAILY_IGNITION" lightTypes="1 2" intensity="1.3" disabledIntensity="0"/>
             <dashboard displayType="EMITTER" valueType="beaconLight" node="ic25Beacon" groups="DAILY_IGNITION" intensity="1.1" disabledIntensity="0"/>
         </dashboards>
     </lights>
@@ -560,7 +575,7 @@
         </groups>
         <default>
             <dashboard displayType="EMITTER" node="runningFront" intensity="3.4" disabledIntensity="0" groups="DAILY_IGNITION"/>
-            <dashboard displayType="EMITTER" node="runningRear" intensity="2.5" disabledIntensity="0" groups="DAILY_IGNITION"/>
+            <dashboard displayType="EMITTER" node="runningRear" intensity="1.1" disabledIntensity="0" groups="DAILY_IGNITION"/>
             <dashboard displayType="EMITTER" node="dashboardScreens" intensity="0.9" disabledIntensity="0" groups="DAILY_IGNITION"/>
             <dashboard displayType="EMITTER" node="dashboardSwitchPrint" intensity="0.65" disabledIntensity="0" groups="DAILY_IGNITION"/>
             <dashboard displayType="EMITTER" node="dashboardAmber" intensity="0.7" disabledIntensity="0" groups="DAILY_IGNITION"/>
@@ -1346,6 +1361,20 @@
         <i3dMapping id="fogRightBasic" node="0&gt;2|13"/>
         <i3dMapping id="fogLeftFull" node="0&gt;2|14"/>
         <i3dMapping id="fogRightFull" node="0&gt;2|15"/>
+        <i3dMapping id="turnLightFrontLeftBasic" node="0&gt;2|16"/>
+        <i3dMapping id="turnLightFrontRightBasic" node="0&gt;2|17"/>
+        <i3dMapping id="turnLightRearLeftBasic" node="0&gt;2|18"/>
+        <i3dMapping id="turnLightRearRightBasic" node="0&gt;2|19"/>
+        <i3dMapping id="brakeLightLeftBasic" node="0&gt;2|20"/>
+        <i3dMapping id="brakeLightRightBasic" node="0&gt;2|21"/>
+        <i3dMapping id="reverseLightRightBasic" node="0&gt;2|22"/>
+        <i3dMapping id="turnLightFrontLeft" node="0&gt;2|23"/>
+        <i3dMapping id="turnLightFrontRight" node="0&gt;2|24"/>
+        <i3dMapping id="turnLightMirrorLeft" node="0&gt;2|25"/>
+        <i3dMapping id="turnLightMirrorRight" node="0&gt;2|26"/>
+        <i3dMapping id="turnLightRearLeft" node="0&gt;2|27"/>
+        <i3dMapping id="turnLightRearRight" node="0&gt;2|28"/>
+        <i3dMapping id="reverseLightRight" node="0&gt;2|29"/>
         <i3dMapping id="highBeamOptics" node="0&gt;6|40"/>
         <i3dMapping id="roofClearance" node="0&gt;6|63"/>
         <i3dMapping id="markers" node="0&gt;6|54"/>
@@ -1589,6 +1618,8 @@
         <i3dMapping id="guardFlashLensLeft" node="0&gt;38|2|1"/>
         <i3dMapping id="guardFlashCaseRight" node="0&gt;38|2|2"/>
         <i3dMapping id="guardFlashLensRight" node="0&gt;38|2|3"/>
+        <i3dMapping id="dailyFlashGuardLeft" node="0&gt;38|2|4"/>
+        <i3dMapping id="dailyFlashGuardRight" node="0&gt;38|2|5"/>
         <i3dMapping id="roofLighting" node="0&gt;39"/>
         <i3dMapping id="roofSlim" node="0&gt;39|0"/>
         <i3dMapping id="roofSlimCase" node="0&gt;39|0|0"/>

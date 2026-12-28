@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Exercises production profile persistence and tutorial callbacks with an
 -- in-memory XML filesystem. No game launch or multiplayer connection needed.
 local assertions = 0
@@ -263,6 +264,7 @@ local function widget()
         setDisabled = function(self, v) self.disabled = v end,
         setIsChecked = function(self, v) self.checked = v end,
         getIsChecked = function(self) return self.checked end,
+        setTexts = function(self, texts) self.texts = texts end,
         setState = function(self, v) self.state = v end,
         getDescendantById = function() return nil end,
         invalidateLayout = function() end
@@ -297,7 +299,7 @@ end
 local personalControls = {
     ads_tutorialMode = true, ads_tutorialResetTips = true,
     ads_hudBackgroundOpacity = true, ads_hudHideEngineLoad = true, ads_hudFuelUnit = true,
-    ads_hudShowLightSymbols = true
+    ads_hudUnitSystem = true, ads_hudShowLightSymbols = true
 }
 for _, role in ipairs({
     {"singleplayer", false, true, true, false, true},
@@ -364,7 +366,15 @@ pageModule:onResetSettingsClicked()
 equal(confirmation, nil, "ordinary player cannot open shared reset")
 pageModule:onHudHideEngineLoadChanged(2)
 equal(hudSaves, 1, "ordinary MP player saves personal HUD settings")
-equal(settingsSends, sendsBefore, "HUD toggle sends no shared event")
+pageModule:onHudFuelUnitChanged(2)
+pageModule:onHudUnitSystemChanged(2)
+equal(page.ads_hudFuelUnit.texts[1], "ads_unit_gal_hour", "hourly choice follows gallons")
+equal(page.ads_hudFuelUnit.texts[2], "ads_hud_fuel_unit_mpg", "distance choice follows gallons")
+equal(page.ads_hudFuelUnit.state, 2, "system change retains distance mode")
+pageModule:onHudUnitSystemChanged(1)
+equal(page.ads_hudFuelUnit.texts[2], "ads_hud_fuel_unit_km_per_100l", "switching back restores metric")
+equal(settingsSends, sendsBefore, "HUD preferences send no shared event")
+equal(pageModule.ads_hasPendingSettingsChange, false, "local units leave the shared session clean")
 
 -- A personal edit must not overwrite a server update received while the page is open.
 openPage(true, true, false, true)

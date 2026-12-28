@@ -1184,6 +1184,61 @@ equal(reinitializedCount, 2, "reinitializedCount counts tractor and supported im
 equal(busyCount, 0, "busyCount is 0")
 equal(skippedCount, 0, "excluded implement does not increment skippedCount")
 
+-- A dedicated autosave may fall in the middle of a short transport.
+-- Use the native operating flag even while stationary, but ignore scaled
+-- readings on the display and never count the intervening parked period.
+do
+    local tool = isoImplement
+    local spec = tool.spec_AdvancedDamageSystemImplement
+    spec.currentState, spec.plannedState = AdvancedDamageSystem.STATUS.READY, AdvancedDamageSystem.STATUS.READY
+    local setup = {dedicated = true, vehicles = {[tool] = {seed = 123, damageAmount = 0.1, implementRuntimeMs = 0}}}
+    g_currentMission.adsInitialSetup = setup
+    local function step(ms, operating)
+        tool.getIsOperating = function() return operating end
+        g_currentMission.time = g_currentMission.time + ms
+        AdvancedDamageSystemImplement.updateScheduledSimulation(tool, ms)
+    end
+    step(180000, true)
+    tool.operatingTime = 180000 * 120
+    local xml, key = createXmlStorage(), "vehicles.vehicle(0).ADSImplement"
+    tool:saveToXMLFile(xml, "vehicles.vehicle(0).AdvancedDamageSystemImplement")
+    equal(xml.values[key .. "#pendingSetupRuntimeMs"], 180000, "active autosave carries three real minutes")
+    setup.vehicles = {}
+    g_currentMission.adsSetupWasPending = true
+    ADS_UsedVehicles.loadState(tool, xml, key)
+    equal(setup.vehicles[tool].implementRuntimeMs, 180000, "reload works without a native meter in XML")
+    step(900000, false)
+    equal(setup.vehicles[tool].implementRuntimeMs, 180000, "parked time does not consume allowance")
+    step(120000, true)
+    equal(setup.vehicles[tool].implementRuntimeMs, 300000, "five cumulative minutes inclusive")
+    step(1, true)
+    equal(setup.vehicles[tool], nil, "one millisecond over five minutes protects implement")
+
+    local oldFinite, oldChange = AdvancedDamageSystem.isFiniteNumber, ADS_SettingsChangeEvent
+    AdvancedDamageSystem.isFiniteNumber = function(v) return type(v) == "number" and math.abs(v) < math.huge end
+    ADS_SettingsChangeEvent = {commit = function() end}
+    local replayed = 0
+    ADS_UsedVehicles.reinitializeVehicle = function(v)
+        equal(v, tool, "only the pending implement is replayed")
+        replayed = replayed + 1
+    end
+    local function confirm(operating)
+        g_currentMission.adsInitialSetup, g_currentMission.adsSetupWasPending = setup, true
+        ADS_UsedVehicles.loadState(tool, xml, key)
+        step(120000, true)
+        if not operating then step(250, false) end
+        ADS_UsedVehicles.finishInitialSetup(setup,
+            {vehicleLifespan = 220, consumablesWearMultiplier = 0.5},
+            {vehicleLifespan = 100, consumablesWearMultiplier = 1})
+    end
+    confirm(true)
+    equal(replayed, 0, "active implement is never rebuilt during use")
+    confirm(false)
+    equal(replayed, 1, "parked implement is eligible at exactly five minutes")
+    ADS_UsedVehicles.reinitializeVehicle = savedReinitializeVehicle
+    AdvancedDamageSystem.isFiniteNumber, ADS_SettingsChangeEvent = oldFinite, oldChange
+end
+
 -- ==========================================================
 -- 7. UNSUPPORTED IMPLEMENT ISOLATION (VANILLA BEHAVIOR)
 -- ==========================================================

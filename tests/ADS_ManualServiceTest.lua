@@ -80,6 +80,7 @@ dofile("scripts/items/ADS_ConsumablePack.lua")
 dofile("scripts/items/ADS_OilDispenser.lua")
 dofile("scripts/items/ADS_BarrelPallet.lua")
 dofile("scripts/events/ADS_LogEntrySyncEvent.lua")
+dofile("scripts/ADS_Units.lua")
 dofile("gui/dialogs/ADS_MaintenanceLogDialog.lua")
 
 local M, material = ADS_Maintenance, ADS_ServiceMaterial
@@ -277,6 +278,19 @@ equal(#dialog.vehicleSpecRows, 0, "manual receipt has no performance snapshot")
 equal(#dialog.workSections[1].items, 4, "manual receipt lists only its three works and total")
 equal(dialog.selectedEntry.conditionData, nil, "manual receipt has no report state")
 assert(workshop.conditionData ~= nil, "workshop snapshot remains intact")
+
+do
+    local log = ADS_MaintenanceLogDialog
+    local hud = ADS_Config.HUD
+    ADS_Config.HUD = {UNIT_SYSTEM = 2}
+    local row = log.buildWorkRow(farmVehicle, coolantEntry)
+    assert(row.workType:find("0.26", 1, true) and row.workType:find("ads_unit_gal", 1, true),
+        "historical manual volume follows the reader's preference")
+    equal(coolantEntry.liters, 1, "historical entry retains liters")
+    equal(log.formatPairValue(100, 200, "bar", "bar"), "1450 ads_unit_psi / 2901 ads_unit_psi",
+        "current and nominal pressure use the same presentation unit")
+    ADS_Config.HUD = hud
+end
 
 -- Exercise the real works tab builder without unrelated vehicle-spec UI.
 local buildWorkSections

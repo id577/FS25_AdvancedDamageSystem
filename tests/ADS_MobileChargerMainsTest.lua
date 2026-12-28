@@ -644,6 +644,46 @@ do
     charger.spec_handToolHolders, gameTimeMs = nil, nil
 end
 
+-- Moving a service truck or closing its bay interrupts power without unplugging.
+do
+    local daily = newOutlet(6, "daily")
+    daily.adsPowerOutlet.mobile = daily
+    daily.getLastSpeed = function(self) return self.speed or 0 end
+    daily.adsGetIsDailyServiceBayOpen = function(self) return not self.closed end
+    player.rootNode.x = 1
+    assert(Cord.request(charger, "take"))
+    player.rootNode.x = 5
+    gameTimeMs, spec.chargeAh = 0, 0
+    assert(Cord.request(charger, "plug", daily))
+    local dirty = charger.dirty
+
+    daily.adsPowerOutlet.node.x, daily.speed = 7, 5
+    gameTimeMs = 900000
+    Cord.update(250)
+    assert(Cord.getOutlet(charger) == daily and Cord.getPoweredOutlet(charger) == nil)
+    assert(charger.dirty == dirty and spec.chargeAh == 0)
+
+    daily.speed, daily.closed = 0, true
+    gameTimeMs = 1800000
+    Cord.update(250)
+    assert(Cord.getOutlet(charger) == daily and Cord.getPoweredOutlet(charger) == nil)
+    assert(charger.dirty == dirty and spec.chargeAh == 0)
+
+    daily.closed = false
+    gameTimeMs = 2700000
+    Cord.update(250)
+    assert(Cord.getPoweredOutlet(charger) == daily and spec.chargeAh == 0)
+    gameTimeMs = 3600000
+    Cord.update(250)
+    near(spec.chargeAh, C.MOBILE_CHARGER_MAINS_CURRENT_A * 0.25, 1e-9, "charging resumes with restored power")
+
+    daily.adsPowerOutlet.node.x, daily.speed = 8.01, 5
+    Cord.update(250)
+    assert(Cord.getOutlet(charger) == nil and Outlet.isFree(daily))
+    Outlet.onDelete(daily)
+    gameTimeMs = nil
+end
+
 local doomed = newOutlet(6, "doomed")
 plugIn(doomed)
 Outlet.onDelete(doomed)
@@ -683,7 +723,20 @@ player.rootNode.x = 6
 assert(Cord.request(compressor, "plug", outlet) and Cord.getIsPowered(compressor))
 Cord.update(1000)
 assert(Cord.getOutlet(compressor) == outlet, "stays connected")
-assert(not Cord.getCanBePickedUp(compressor, function() return true end))
+assert(Cord.getCanBePickedUp(compressor, function() return true end))
+assert(Cord.getIsEnterable(compressor, function() return true end))
+local compressorCord = compressor[CORD_SPEC].cordOutlet
+compressorCord.x = -2
+Cord.update(250)
+assert(Cord.getOutlet(compressor) == outlet and Cord.getIsPowered(compressor), "the full 8 m is usable")
+compressorCord.x = -2.01
+Cord.update(250)
+assert(Outlet.isFree(outlet) and not Cord.getIsPowered(compressor), "over 8 m disconnects from a fixed outlet")
+compressorCord.x = 0
+player.rootNode.x = 1
+assert(Cord.request(compressor, "take"))
+player.rootNode.x = 6
+assert(Cord.request(compressor, "plug", outlet))
 assert(Cord.request(compressor, "unplug", outlet) and not Cord.getIsPowered(compressor))
 assert(Cord.getIsPowered({}) and Cord.getIsPowered(nil), "anything without the cord needs no outlet")
 Cord.onDelete(compressor)

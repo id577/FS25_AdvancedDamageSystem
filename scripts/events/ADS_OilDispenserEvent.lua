@@ -3,6 +3,7 @@ local ADS_OilDispenserEvent_mt = Class(ADS_OilDispenserEvent, Event)
 
 InitEventClass(ADS_OilDispenserEvent, "ADS_OilDispenserEvent")
 
+-- FLOW_STEP changes the current pour only. Starts include the selected step.
 -- Client -> server: BARREL_TRANSFER (drum pallet <-> trolley; the chosen place,
 -- 0 for the automatic choice), DRUM_HAND (light drum: take it from this place
 -- into the hands, or put the held one there), DRUM_GROUND (set the trolley's
@@ -13,6 +14,7 @@ InitEventClass(ADS_OilDispenserEvent, "ADS_OilDispenserEvent")
 -- ADS_UsedFluids). The confirmed quote signature is checked by the server.
 -- Server -> client: FEEDBACK (requesting connection).
 ADS_OilDispenserEvent.ACTION = {
+    FLOW_STEP = 0,
     BARREL_TRANSFER = 1,
     POUR_REQUEST = 2,
     FEEDBACK = 3,
@@ -59,11 +61,16 @@ function ADS_OilDispenserEvent:writeStream(streamId, connection)
         streamWriteFloat32(streamId, self.x)
         streamWriteFloat32(streamId, self.z)
 
+    elseif self.action == ACTION.FLOW_STEP then
+        NetworkUtil.writeNodeObject(streamId, self.handTool)
+        streamWriteUIntN(streamId, self.flowStep, 4)
+
     elseif self.action == ACTION.POUR_REQUEST then
         NetworkUtil.writeNodeObject(streamId, self.handTool)
         if streamWriteBool(streamId, self.isStart == true) then
             NetworkUtil.writeNodeObject(streamId, self.vehicle)
             streamWriteUIntN(streamId, self.drumIndex or 0, 3)
+            streamWriteUIntN(streamId, self.flowStep or 0, 4)
         end
 
     elseif self.action == ACTION.FEEDBACK then
@@ -105,6 +112,10 @@ function ADS_OilDispenserEvent:readStream(streamId, connection)
         self.x = streamReadFloat32(streamId)
         self.z = streamReadFloat32(streamId)
 
+    elseif self.action == ACTION.FLOW_STEP then
+        self.handTool = NetworkUtil.readNodeObject(streamId)
+        self.flowStep = streamReadUIntN(streamId, 4)
+
     elseif self.action == ACTION.POUR_REQUEST then
         self.handTool = NetworkUtil.readNodeObject(streamId)
         self.isStart = streamReadBool(streamId)
@@ -112,6 +123,7 @@ function ADS_OilDispenserEvent:readStream(streamId, connection)
             self.vehicle = NetworkUtil.readNodeObject(streamId)
             local drumIndex = streamReadUIntN(streamId, 3)
             self.drumIndex = drumIndex > 0 and drumIndex or nil
+            self.flowStep = streamReadUIntN(streamId, 4)
         end
 
     elseif self.action == ACTION.FEEDBACK then
@@ -168,12 +180,14 @@ function ADS_OilDispenserEvent:run(connection)
             else
                 ADS_UsedFluids.pickupServer(self.pallet, connection, self.quoteSignature, self.selection)
             end
+        elseif self.action == ACTION.FLOW_STEP then
+            ADS_OilBarrels.setGunFlowServer(player, self.handTool, self.flowStep)
         elseif self.action == ACTION.POUR_REQUEST then
             if not ADS_OilBarrels.isGun(self.handTool) or self.handTool:getCarryingPlayer() ~= player then
                 return
             end
             if self.isStart then
-                ADS_OilBarrels.startGunPourServer(player, self.handTool, self.vehicle, connection, self.drumIndex)
+                ADS_OilBarrels.startGunPourServer(player, self.handTool, self.vehicle, connection, self.drumIndex, self.flowStep)
             else
                 ADS_OilBarrels.stopGunPourServer(self.handTool, nil)
             end
@@ -250,7 +264,13 @@ function ADS_OilDispenserEvent.sendUsedFluidsRequest(pallet, isDelivery, quoteSi
 end
 
 
-function ADS_OilDispenserEvent.sendPourRequest(handTool, vehicle, isStart, drumIndex)
+function ADS_OilDispenserEvent.sendFlowStep(handTool, step)
+    local event = ADS_OilDispenserEvent.new(ACTION.FLOW_STEP)
+    event.handTool, event.flowStep = handTool, step
+    g_client:getServerConnection():sendEvent(event)
+end
+
+function ADS_OilDispenserEvent.sendPourRequest(handTool, vehicle, isStart, drumIndex, flowStep)
     if g_client == nil then
         return
     end
@@ -258,7 +278,7 @@ function ADS_OilDispenserEvent.sendPourRequest(handTool, vehicle, isStart, drumI
     local event = ADS_OilDispenserEvent.new(ACTION.POUR_REQUEST)
     event.handTool = handTool
     event.vehicle = vehicle
-    event.drumIndex = drumIndex
+    event.drumIndex, event.flowStep = drumIndex, flowStep
     event.isStart = isStart
     g_client:getServerConnection():sendEvent(event)
 end

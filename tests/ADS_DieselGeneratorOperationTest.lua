@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- FC20 -> DG7500, including native tank volume, the host, a late joiner
 -- and a dedicated server. Use the actual canister and outlet specializations.
 local world = dofile("tests/ADS_DrumFixture.lua")
@@ -109,13 +110,20 @@ local panelType, formats = {}, 0
 SpecializationUtil = {registerOverwrittenFunction = function(t, name, fn) t[name] = fn end}
 DG.registerOverwrittenFunctions(panelType)
 local units = {ads_unit_kilowatt = "kW", ads_hud_fuel_unit_hour = "l/h", unit_literShort = "l",
-    ads_ws_hours_unit = "h", ads_ws_minutes_unit = "min", ads_hud_fuel_unavailable = "—"}
+    ads_ws_hours_unit = "h", ads_ws_minutes_unit = "min", ads_hud_fuel_unavailable = "—",
+    ads_unit_gal = "gal", ads_unit_gal_hour = "gal/h"}
 g_i18n.decimalSeparator = ","
 function g_i18n:getText(id) return units[id] or id end
 function g_i18n:formatNumber(number, precision)
     formats = formats + 1
     assert(precision == 2)
     return (string.format("%.2f", number):gsub("%.", ","))
+end
+local formatNumber = ADS_Units.number
+function ADS_Units.number(number, kind, precision)
+    formats = formats + 1
+    assert(precision == 2)
+    return formatNumber(number, kind, precision)
 end
 local getFillType = g_fillTypeManager.getFillTypeByIndex
 function g_fillTypeManager:getFillTypeByIndex(index)
@@ -282,6 +290,12 @@ panel(joiner, "0,00 / 7,00 kW", "0,50 l/h", "~ 36 h")
 local previousFormats = formats
 panel(joiner, "0,00 / 7,00 kW", "0,50 l/h", "~ 36 h")
 assert(formats == previousFormats, "no numeric reformatting on an unchanged frame")
+ADS_Config.HUD.UNIT_SYSTEM = 2
+panel(joiner, "0,00 / 7,00 kW", "0,13 gal/h", "~ 36 h", "4,76 gal")
+ADS_Config.HUD.UNIT_SYSTEM = 3
+panel(joiner, "0,00 / 7,00 kW", "0,11 gal/h", "~ 36 h", "3,96 gal")
+ADS_Config.HUD.UNIT_SYSTEM = 1
+panel(joiner, "0,00 / 7,00 kW", "0,50 l/h", "~ 36 h", "18,00 l")
 
 -- Sleep advances game time independently of frame dt. The consumption timer
 -- keeps its remainder; no generator state is sent for ordinary fuel changes.

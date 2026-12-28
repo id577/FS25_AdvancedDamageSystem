@@ -8,7 +8,9 @@ local M = ADS_OilGunHandTool
 
 -- Dispensing gun of the oil dispenser trolley. The vanilla "tethered" and
 -- "storable" specializations keep it on the trolley's hose; this one adds
--- pouring the drum's fluid into ADS vehicles (hold the trigger). The rules and
+-- pouring the drum's fluid into ADS vehicles (hold to pour, secondary click to latch,
+-- primary click to stop). Only the operator hears the latch click.
+-- Flow is replicated for observers. The rules and
 -- the server transfer live in ADS_OilBarrels (ADS_OilDispenser.lua).
 -- An active vehicle pour refreshes its update stream on join, even at
 -- a constant level during overflow.
@@ -29,7 +31,7 @@ local M = ADS_OilGunHandTool
 -- Configurable stations can set the short straight lead at their hose guides.
 -- The LCD on the gun counts the litres poured while the gun is held (the
 -- trolley's pump box display shows the drum's remaining litres, ADS_OilBarrels
--- LITRE METER); the trigger is pulled while pouring (OIL_METER.TRIGGER_*). In
+-- LITRE METER); the trigger, stream and sound follow the selected flow. In
 -- first person the gun is turned so its LCD faces the camera (OIL_METER.HOLD_*).
 -- The dispenser's held hose is gated by HAND_TOOLS.OIL_GUN_HOSE.ENABLED.
 -- The drain cart uses the same tool and effects. Its pump moves waste into
@@ -52,6 +54,9 @@ local POUR_SOUND_IDS = {
 -- Dispenser pump loop of the trolley, played under the fluid sound while the
 -- gun pours (canisters pour by hand and have no pump).
 local PUMP_SOUND_ID = "tool.oilDispenser.pump"
+local PUMP_PITCH_PER_FLOW = 0.2
+local PUMP_GAIN_PER_FLOW = 0.3
+local FLUID_PITCH_PER_FLOW = 0.12
 
 local POUR_LOOP_ACTIVE = { active = true, loops = 0 }
 local POUR_LOOP_STOP = { active = false }
@@ -284,7 +289,7 @@ end
 
 local function updateMeter(handTool, dt, cart)
     local spec = getSpec(handTool)
-    if not handTool.isClient then
+    if not handTool.isClient or ADS_Utils.isHeadlessServer() then
         return
     end
     local trolley = cart == nil and ADS_OilBarrels.getGunTrolley(handTool) or nil
@@ -318,8 +323,12 @@ local function updateMeter(handTool, dt, cart)
     if trigger ~= nil then
         local config = ADS_Config.HAND_TOOLS.OIL_METER
         local pulled = spec.isPouring or (spec.pourRequested and isLocalOwner(handTool))
+        local target = pulled and 1 or 0
+        if pulled and cart == nil and not spec.isWastePickup then
+            target = ADS_OilBarrels.getGunFlowFactor(handTool) / ADS_OilBarrels.getGunMaxFlowFactor()
+        end
         local step = dt / math.max(config.TRIGGER_MS, 1)
-        local progress = math.clamp(trigger.progress + (pulled and step or -step), 0, 1)
+        local progress = trigger.progress + math.clamp(target - trigger.progress, -step, step)
         if progress ~= trigger.progress then
             trigger.progress = progress
             setRotation(trigger.node, trigger.rx + math.rad(config.TRIGGER_DEGREES) * progress, trigger.ry, trigger.rz)
@@ -430,41 +439,51 @@ local function updatePourStream(handTool, dt)
     local key = spec.pourConsumableKey or spec.pourStream.activeKey
     local isFlowing = spec.isPouring and handTool:getIsHeld() and not spec.wasteTaking and spec.bungSocket == nil
         and spec.pourAnimation.progress >= config.STREAM_START_PROGRESS
+    local flowFactor = isFlowing and ADS_OilBarrels.getGunFlowFactor(handTool) or nil
     if adsCanisterHandTool.updatePourStream(spec.pourStream, isFlowing, key, config.STREAM_RADIUS[key or ""],
-        config.EXIT_SPEED, dt) then
+        config.EXIT_SPEED, dt, nil, nil, nil, flowFactor) then
         handTool:raiseActive()
     end
 end
 
 -- Keeps one looped sample in sync with the streamed pour state.
-local function syncPourLoop(handTool, spec, field, soundId)
-    if soundId == spec[field] then
-        if soundId ~= nil then
-            ADS_Audio.updateLoop(handTool, soundId, POUR_LOOP_ACTIVE)
-        end
+local function syncPourLoop(handTool, spec, field, soundId, flowFactor, isPump)
+    local previousId = spec[field]
+    if previousId ~= nil and previousId ~= soundId then
+        ADS_Audio.updateLoop(handTool, previousId, POUR_LOOP_STOP)
+    end
+    spec[field] = soundId
+    if soundId == nil then
+        return
+    end
+    if soundId == previousId and flowFactor == spec.pourSoundFlowFactor then
+        ADS_Audio.updateLoop(handTool, soundId, POUR_LOOP_ACTIVE)
         return
     end
 
-    if spec[field] ~= nil then
-        ADS_Audio.updateLoop(handTool, spec[field], POUR_LOOP_STOP)
-    end
-    spec[field] = soundId
-    if soundId ~= nil then
-        ADS_Audio.updateLoop(handTool, soundId, POUR_LOOP_ACTIVE)
-    end
+    local delta = flowFactor - 1
+    ADS_Audio.updateLoop(handTool, soundId, {
+        active = true,
+        loops = 0,
+        pitch = delta * (isPump and PUMP_PITCH_PER_FLOW or FLUID_PITCH_PER_FLOW),
+        volumeScale = isPump and (1 + delta * PUMP_GAIN_PER_FLOW) or math.sqrt(flowFactor)
+    })
 end
 
 local function updatePourSound(handTool)
     local spec = getSpec(handTool)
-    if spec == nil or ADS_Audio == nil or ADS_Audio.updateLoop == nil then
+    if spec == nil or not handTool.isClient or ADS_Utils.isHeadlessServer()
+        or ADS_Audio == nil or ADS_Audio.updateLoop == nil then
         return
     end
 
     -- The pump loop and the fluid loop are independent samples and play
     -- on top of each other for the whole pour.
-    syncPourLoop(handTool, spec, "pumpSoundId", spec.isPouring and PUMP_SOUND_ID or nil)
+    local flowFactor = spec.isPouring and ADS_OilBarrels.getGunFlowFactor(handTool) or 1
+    syncPourLoop(handTool, spec, "pumpSoundId", spec.isPouring and PUMP_SOUND_ID or nil, flowFactor, true)
     syncPourLoop(handTool, spec, "pourSoundId",
-        spec.isPouring and not spec.wasteTaking and POUR_SOUND_IDS[spec.pourConsumableKey or ""] or nil)
+        spec.isPouring and not spec.wasteTaking and POUR_SOUND_IDS[spec.pourConsumableKey or ""] or nil, flowFactor, false)
+    spec.pourSoundFlowFactor = flowFactor
 end
 
 -- Throttled refresh of the hint text while the gun is in the owner's hands;
@@ -493,8 +512,9 @@ end
 function M:onLoad(xmlFile, baseDirectory)
     local spec = self[SPEC_NAME] or {}
     self[SPEC_NAME] = spec
+    local hasPresentation = self.isClient and not ADS_Utils.isHeadlessServer()
     spec.isWastePickup = self.i3dMappings ~= nil and self.i3dMappings.wasteWand ~= nil
-    if spec.isWastePickup and self.isClient then
+    if spec.isWastePickup and hasPresentation then
         spec.wasteVisual = I3DUtil.indexToObject(self.components, "wasteWand", self.i3dMappings)
         setHoseVisibility(spec.wasteVisual, self:getIsHeld())
     end
@@ -523,7 +543,7 @@ function M:onLoad(xmlFile, baseDirectory)
     spec.hose = nil
     spec.hoseAttempted = false
     spec.hoseEndNode = nil
-    if self.isClient and self.components ~= nil and self.i3dMappings ~= nil
+    if hasPresentation and self.components ~= nil and self.i3dMappings ~= nil
         and self.i3dMappings.hoseEnd ~= nil then
         local node = I3DUtil.indexToObject(self.components, "hoseEnd", self.i3dMappings)
         if node ~= nil and node ~= 0 then
@@ -541,7 +561,7 @@ function M:onLoad(xmlFile, baseDirectory)
     -- LCD (shapes below "gunDisplay") and the trigger lever, clients only
     spec.meter, spec.trigger = nil, nil
     spec.meterLiters, spec.meterPouring, spec.meterStart = 0, false, nil
-    if self.isClient and self.components ~= nil and self.i3dMappings ~= nil then
+    if hasPresentation and self.components ~= nil and self.i3dMappings ~= nil then
         if self.i3dMappings.gunDisplay ~= nil then
             spec.meter = ADS_OilBarrels.collectMeter(I3DUtil.indexToObject(self.components, "gunDisplay", self.i3dMappings))
         end
@@ -555,7 +575,7 @@ function M:onLoad(xmlFile, baseDirectory)
     end
 
     spec.pourAnimation = nil
-    if self.isClient and self.components ~= nil and self.i3dMappings ~= nil
+    if hasPresentation and self.components ~= nil and self.i3dMappings ~= nil
         and self.i3dMappings.pourPivot ~= nil then
         local node = I3DUtil.indexToObject(self.components, "pourPivot", self.i3dMappings)
         if node ~= nil and node ~= 0 then
@@ -584,7 +604,7 @@ function M:onLoad(xmlFile, baseDirectory)
             I3DUtil.indexToObject(self.components, "pourSpout", self.i3dMappings))
     end
 
-    if ADS_Audio ~= nil and ADS_Audio.loadToolSamples ~= nil then
+    if hasPresentation and ADS_Audio ~= nil and ADS_Audio.loadToolSamples ~= nil then
         -- The gun pours like a canister (same fluid sounds) but also runs the
         -- dispenser pump loop, so it loads both tool kinds.
         self.adsAudioToolKind = {canister = true, oilGun = true}
@@ -638,6 +658,7 @@ function M:onHeldEnd()
     -- Hung back on the trolley, snapped back by the hose, or the player entered a vehicle.
     local spec = getSpec(self)
     spec.actionHintText, spec.actionNoticeText = nil, nil
+    spec.triggerLocked, spec.flowDisplayMs, spec.flowKey = false, nil, nil
     spec.tetheredReturnMs = 0
     setHoseVisibility(spec.wasteVisual, false)
     deleteHose(self)
@@ -695,6 +716,7 @@ function M:onWriteUpdateStream(streamId, connection, dirtyMask)
         if streamWriteBool(streamId, spec.isPouring == true) then
             if spec.isWastePickup then streamWriteBool(streamId, spec.wasteTaking == true) end
             streamWriteUIntN(streamId, getConsumableKeyIndex(spec.pourConsumableKey), CONSUMABLE_KEY_BITS)
+            if not spec.isWastePickup then streamWriteUIntN(streamId, spec.flowStep or 0, 4) end
             streamWriteFloat32(streamId, spec.pourLevel or 0)
             streamWriteFloat32(streamId, spec.pourCapacity or 0)
             ADS_DrumBung.writeTarget(streamId, spec)
@@ -713,6 +735,7 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
         if spec.isPouring then
             spec.wasteTaking = spec.isWastePickup and streamReadBool(streamId) or nil
             spec.pourConsumableKey = CONSUMABLE_KEYS[streamReadUIntN(streamId, CONSUMABLE_KEY_BITS)]
+            if not spec.isWastePickup then spec.flowStep = streamReadUIntN(streamId, 4) end
             spec.pourLevel = streamReadFloat32(streamId)
             spec.pourCapacity = streamReadFloat32(streamId)
             ADS_DrumBung.readTarget(streamId, spec)
@@ -749,6 +772,10 @@ function M:onRegisterActionEvents()
         nil
     )
 
+    if InputAction.ADS_GUN_LOCK ~= nil and not spec.isWastePickup and getCarryCart(self) == nil then
+        local _, lockId = self:addActionEvent(InputAction.ADS_GUN_LOCK, self, M.onLockAction, false, true, false, true)
+        if lockId ~= nil then g_inputBinding:setActionEventTextVisibility(lockId, false) end
+    end
     spec.pourActionEventId = pourEventId
     if pourEventId ~= nil then
         g_inputBinding:setActionEventTextPriority(pourEventId, GS_PRIO_VERY_HIGH)
@@ -762,11 +789,23 @@ function M:onRegisterActionEvents()
     end
 end
 
+function M:onLockAction(actionName, inputValue)
+    local spec = getSpec(self)
+    if inputValue > 0 and spec.pourRequested and not spec.triggerLocked then
+        spec.triggerLocked = true
+        if self.isClient and not ADS_Utils.isHeadlessServer() and isLocalOwner(self) then
+            ADS_Audio.play(self, "tool.oilDispenser.triggerLock")
+        end
+    end
+end
+
 function M:onPourAction(actionName, inputValue)
     local cart = getCarryCart(self)
     if cart ~= nil or getSpec(self).isWastePickup then
         if inputValue > 0 then ADS_OilDrainCart.requestPumpStart(self, cart)
         else ADS_OilDrainCart.requestPumpStop(self) end
+    elseif getSpec(self).triggerLocked then
+        if inputValue > 0 then ADS_OilBarrels.requestGunPourStop(self) end
     elseif inputValue > 0 then
         ADS_OilBarrels.requestGunPourStart(self)
     else
@@ -794,7 +833,7 @@ function M:onUpdate(dt)
                 end
             end
         else
-            ADS_OilBarrels.updateGunPourClient(self)
+            ADS_OilBarrels.updateGunPourClient(self, dt)
             updateActionHint(self, dt)
         end
     end
@@ -845,7 +884,8 @@ function M:onDraw()
         if station ~= nil then
             local _, amount, maxAmount = ADS_OilDrainCart.getWasteFluid(station, tank)
             g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"),
-                self.typeDesc, amount, maxAmount))
+                self.typeDesc, ADS_Units.number(amount, "l", 1), ADS_Units.number(maxAmount, "l", 0),
+                ADS_Units.label("l", g_i18n:getText("unit_literShort"))))
         end
         return
     elseif cart ~= nil then
@@ -865,7 +905,8 @@ function M:onDraw()
     local fillType = fillTypeIndex ~= nil and g_fillTypeManager:getFillTypeByIndex(fillTypeIndex) or nil
     local title = fillType ~= nil and fillType.title or "?"
     g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"), title,
-        liters, capacity))
+        ADS_Units.number(liters, "l", 1), ADS_Units.number(capacity, "l", 0),
+        ADS_Units.label("l", g_i18n:getText("unit_literShort"))))
 end
 
 -- ==========================================================

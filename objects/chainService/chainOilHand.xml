@@ -1,4 +1,4 @@
-<handTool type="adsPartHand" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+<handTool type="adsGreaseGunHand" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
     <storeData>
         <name>$l10n_ads_part_hand_name</name>
         <image>images/icons/mod/icon_ads.dds</image>
@@ -14,7 +14,7 @@
     </storeData>
 
     <base canBeDropped="false" canBeSaved="false" canCrouch="true" walkMultiplier="1" runMultiplier="1">
-        <filename>objects/greaseCartridge/greaseCartridgeHand.i3d</filename>
+        <filename>objects/chainService/leverOilerHand.i3d</filename>
         <typeDesc>$l10n_ads_chain_oil_bottle_name</typeDesc>
         <graphics node="graphics" lockFirstPerson="true"/>
         <handNode node="handNode"/>
@@ -22,9 +22,10 @@
     </base>
 
     <i3dMappings>
-        <i3dMapping id="firstPersonNode" node="0&gt;0"/>
+        <i3dMapping id="firstPersonNode" node="0&gt;3"/>
         <i3dMapping id="graphics" node="0&gt;1"/>
         <i3dMapping id="carryGrip" node="0&gt;1|0"/>
         <i3dMapping id="handNode" node="0&gt;2"/>
+        <i3dMapping id="raycastNode" node="0&gt;2|0"/>
     </i3dMappings>
 </handTool>

@@ -15,6 +15,7 @@
 -- Keep seeded scans and apply only the first saved reading for each bay.
 -- Rejected appliances can still draw power outside the room simulation.
 -- A source entering the room solver closes its constant electrical load.
+-- Keep rooms assigned to armed timers between daily heating periods.
 -- Changes to outdoor heat loss also apply to residual rooms without a heater.
 -- Unknown animation checks share the building scanner's round-robin budget.
 ADS_RoomHeating = ADS_RoomHeating or {}
@@ -111,7 +112,7 @@ function M.findThermometerZone(x, y, z)
     return nil, nil, pending
 end
 
-local function addStage(zone, source)
+local function addStage(zone, source, at)
     local state = source.owner and source.owner.adsWallHeater
     local target = state and state.target or ADS_Config.ROOM_PROBE.HEAT.TARGET_C
     zone.stages = zone.stages or {}
@@ -125,14 +126,14 @@ local function addStage(zone, source)
             on = ADS_WallHeater.callsForHeat(zone.temperature, target, running)})
     end
     if source.owner and not source.stage and ADS_Electricity then
-        ADS_Electricity.setLoad(source.owner, 0)
+        ADS_Electricity.setLoad(source.owner, 0, nil, at)
     end
     source.stage = stages[i]
-    source.meterHours = 0
+    source.meterHours, source.meterPower = 0, source.power
     source.stage.power = source.stage.power + source.power
 end
 
-local function totalPower(site)
+local function totalPower(site, at)
     local heat = site.heat
     heat.layoutChanged, heat.carrier = true, nil
     heat.power, heat.output, heat.dirty, heat.forecastDirty = 0, 0, true, true
@@ -143,10 +144,17 @@ local function totalPower(site)
         if source.zone then source.zone.power = source.zone.power + source.power end
     end
     for _, source in ipairs(heat.sources) do
+        if source.owner and source.owner.adsWallHeater.portable and source.stage and ADS_MainsCord then
+            local outlet = ADS_MainsCord.getOutlet(source.owner)
+            if outlet and outlet.adsPowerOutlet and outlet.adsPowerOutlet.generator then
+                local elapsed = (source.stage.runHours or 0) - source.meterHours
+                if elapsed > 0 then source.unreadKWh = (source.unreadKWh or 0) + elapsed * source.meterPower end
+            end
+        end
         if heat.carrier and source.zone and source.power > 0 then
-            addStage(source.zone, source)
+            addStage(source.zone, source, at)
         else
-            source.stage = nil
+            source.stage, source.meterHours = nil, 0
         end
     end
 end
@@ -258,8 +266,7 @@ function M.install(x, y, z, power, owner, outletY)
     if owner then
         local state = owner.adsWallHeater
         state.source = source
-        source.power = state.enabled and (not state.portable or state.supplied)
-            and ADS_WallHeater.selectedPower(state) or 0
+        source.power = ADS_WallHeater.getHeatingPower(state)
         if state.savedBays then
             restore(site, state.savedBays)
             state.savedBays = nil
@@ -276,14 +283,14 @@ function M.getHeater(id)
     return sources[id]
 end
 
-function M.setPower(id, power, owner)
+function M.setPower(id, power, owner, at)
     local source = sources[id]
     if not g_server or not source or source.owner ~= owner or not finite(power) or power < 0 or power > 1000 then return false end
     if owner and source.power == power and (power == 0 or
             (source.stage and source.stage.target == owner.adsWallHeater.target)) then return true end
-    scanner.flushHeat(source.site)
+    scanner.flushHeat(source.site, at)
     source.power = power
-    totalPower(source.site)
+    totalPower(source.site, at)
     return true
 end
 
@@ -562,6 +569,8 @@ local function canRetire(site)
     if heat.power > 0 or site.savedBays then return false end
     for _, source in ipairs(heat.sources) do
         if not source.owner then return false end
+        local state = source.owner.adsWallHeater
+        if state.enabled and state.timerEnabled and state.mode ~= 1 and (not state.portable or state.supplied) then return false end
     end
     for _, zone in ipairs(heat.zones) do
         if math.abs(zone.temperature - heat.outside) > ADS_Config.ROOM_PROBE.HEAT.RETIRE_DELTA_C then return false end

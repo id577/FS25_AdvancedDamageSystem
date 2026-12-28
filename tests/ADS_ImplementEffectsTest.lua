@@ -2442,6 +2442,13 @@ do
             "server rejects an attach request during the detached loader's order")
         loader.spec_AdvancedDamageSystemImplement.workOrder.status = orderStatus.CANCELLED
         equal(ADS_Main.attachImplementFromInfo(carrier, nativeAction, info), true, "cancellation releases the loader")
+        local ready = false
+        local skid = {adsCanLiftSkid = function() return ready end}
+        equal(ADS_Main.attachImplementFromInfo(carrier, nativeAction, {attachable = skid}), false,
+            "server rejects a stale hook request after the skid has been strapped down")
+        ready = true
+        equal(ADS_Main.attachImplementFromInfo(carrier, nativeAction, {attachable = skid}), true,
+            "server forwards the free skid to the native hook")
     end
     tool:adsImplementUpdate(1000, false)
     equal(mobileOrder.procedures[1].remainingTime, mobileOrder.procedures[1].duration, "work waits before arrival")

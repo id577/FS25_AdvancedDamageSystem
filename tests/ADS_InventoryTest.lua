@@ -2,6 +2,7 @@
 -- collection, ground-only tool teleportation, discounted remote sale and
 -- ADS_InventoryActionEvent read/write stream symmetry.
 
+dofile("scripts/ADS_Units.lua")
 g_currentModName = "ADS_TEST"
 g_currentModDirectory = "/mod/"
 
@@ -290,6 +291,7 @@ ADS_UsedFluids = {
 
 dofile("scripts/core/ADS_Inventory.lua")
 dofile("scripts/events/ADS_InventoryActionEvent.lua")
+dofile("gui/pages/ADS_InventoryPage.lua")
 
 local SPEC_PREFIX = "spec_ADS_TEST."
 local nextVehicleId = 0
@@ -455,6 +457,105 @@ g_currentMission = {
 }
 g_localPlayer = player1
 g_server = {}
+
+-- A shop purchase and the mounted device live in different mission systems.
+-- Only the box / portable heater may use the inventory's vehicle actions.
+do
+    local mission, inv = g_currentMission, ADS_Inventory
+    local oldVehicles, oldPlaceables = mission.vehicleSystem.vehicles, mission.placeableSystem.placeables
+    local oldAccess, oldStates = mission.accessHandler, PlaceablePropertyState
+    local vehicles, placeables = {}, {}
+    mission.vehicleSystem.vehicles, mission.placeableSystem.placeables = vehicles, placeables
+    mission.accessHandler = { canPlayerAccess = function(_, object) return not object.denied end }
+    PlaceablePropertyState = { CONSTRUCTION_PREVIEW = 42 }
+    local root = "/mod/objects/"
+    for _, model in ipairs({
+        "roomHeaters/m03", "roomHeaters/m15", "roomHeaters/m60",
+        "roomHeaters/w03_delivery", "roomHeaters/w15_delivery", "roomHeaters/w60_delivery",
+        "thermometers/t10Box", "thermometers/t20mBox", "electricityMeter/em100Box",
+        "powerOutlets/wallOutletBox", "powerOutlets/powerPostBox"
+    }) do
+        table.insert(vehicles, makeVehicle({ xml = root .. model .. ".xml", name = model, sellPrice = 100 }))
+    end
+    vehicles[10].adsInstallationBox = { count = 5, path = root .. "powerOutlets/wallOutlet5" }
+    vehicles[11].adsInstallationBox = { count = 3, path = root .. "powerOutlets/powerPost3" }
+    local function install(model)
+        local device = {
+            configFileName = root .. model .. ".xml", ownerFarmId = 1, uniqueId = "device_" .. (#placeables + 1),
+            rootNode = {x = 13, z = 14}, getName = function() return model end,
+            getSellPrice = function() return 75, false end
+        }
+        table.insert(placeables, device)
+        return device
+    end
+    for _, model in ipairs({
+        "roomHeaters/w03", "roomHeaters/w15", "roomHeaters/w60",
+        "thermometers/t10", "thermometers/t20m", "electricityMeter/em100",
+        "powerOutlets/wallOutlet", "powerOutlets/wallOutlet3", "powerOutlets/wallOutlet5",
+        "powerOutlets/powerPost", "powerOutlets/powerPost3", "powerOutlets/powerPost5"
+    }) do
+        install(model)
+    end
+    install("roomHeaters/m03_placeable")
+    install("thermometers/t10").ownerFarmId = 2
+    install("thermometers/t10").denied = true
+    install("thermometers/t10").isDeleted = true
+    install("thermometers/t10").propertyState = PlaceablePropertyState.CONSTRUCTION_PREVIEW
+    install("thermometers/t10").configFileName = "/other/objects/thermometers/t10.xml"
+    local function collect()
+        local result = inv.collectItems(1, player1)
+        assert(#result.consumables == 0 and #result.parts == 0)
+        local byObject = {}
+        local displayed = ADS_InventoryPage.buildToolRows(result, {}, "name", true)
+        assert(#displayed == #result.tools and inv.buildSummary(result).count == #displayed)
+        for _, row in ipairs(displayed) do
+            assert(row.purposeText ~= "-" and row.imageFilename ~= nil)
+            assert(row.iconFilename:find("/images/icons/") and not row.iconFilename:find("workshop_repair"))
+            assert(not byObject[row.object], "Duplicate equipment row")
+            byObject[row.object] = row
+        end
+        return byObject, #result.tools
+    end
+    local rows, count = collect()
+    assert(count == 23)
+    for index, object in ipairs(vehicles) do
+        local row = rows[object]
+        assert(row.canTeleport and row.canSell and row.location == inv.LOCATION.GROUND)
+        assert(row.detailText == (index <= 3 and "-" or "Boxed"))
+        if object.adsInstallationBox then
+            local path = object.adsInstallationBox.path .. ".xml"
+            assert(row.name == "Store:" .. path and row.imageFilename == path .. ".dds")
+        end
+    end
+    for index = 1, 12 do
+        local object = placeables[index]
+        local row = rows[object]
+        assert(row.placeText == "Installed" and row.location == inv.LOCATION.INSTALLED and not row.isStorage)
+        assert(row.distance == 5 and row.sellPrice == 75 and row.name == object:getName())
+        assert(not row.canSell and not row.canTeleport and not inv.canSell(object, 1, player1) and not inv.canTeleport(object, 1))
+        assert(not inv.sellItemServer(object, 1, 101, true) and not inv.resetToolToStoreServer(object, 1))
+    end
+    local portablePrice = inv.getSellQuote(vehicles[1], player1).payout
+    assert(inv.buildSummary(inv.collectItems(1, player1)).value == 11 * portablePrice + 12 * 75)
+    vehicles[9].markedForDeletion = true
+    local meter = install("electricityMeter/em100")
+    rows, count = collect()
+    assert(count == 23 and rows[meter] and not rows[vehicles[9]])
+    local warehouse = install("shed")
+    warehouse.spec_objectStorage = { storedObjects = {
+        { getXMLFilename = function() return vehicles[9].configFileName end }
+    } }
+    local inStorage = false
+    for _, row in ipairs(inv.collectItems(1, player1).tools) do
+        if row.isStorage then
+            inStorage = row.detailText == "Boxed" and not row.canSell and not row.canTeleport
+                and row.iconFilename == rows[meter].iconFilename
+        end
+    end
+    assert(inStorage, "A stored meter box retains its icon and storage restrictions")
+    mission.vehicleSystem.vehicles, mission.placeableSystem.placeables = oldVehicles, oldPlaceables
+    mission.accessHandler, PlaceablePropertyState = oldAccess, oldStates
+end
 
 local collected = ADS_Inventory.collectItems(1, player1)
 assert(#collected.tools == 9, "Expected 9 tools/equipment, got " .. #collected.tools)
@@ -832,7 +933,6 @@ assert(canister.isDeleted == true, "Farm manager SELL event executed on server")
 -- ==========================================================
 -- 6. INVENTORY COLUMN SORTING
 -- ==========================================================
-dofile("gui/pages/ADS_InventoryPage.lua")
 
 -- Deliver both legs of a real quote exchange separately. Change the price
 -- after the player accepts but before the server receives the message.

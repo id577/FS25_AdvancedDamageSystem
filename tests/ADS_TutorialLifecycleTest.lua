@@ -330,6 +330,35 @@ do
     tick()
     equal(ADS_WelcomeDialog.INSTANCE.canConfigure, false, "personal welcome has no fleet controls")
     equal(ADS_WelcomeDialog.INSTANCE.offerManualStart, false, "personal welcome cannot change game options")
+    fresh("NEEDS_REPAIR")
+    local oldEvent = ADS_InitialSetupEvent
+    local offer = {id = 42, offerManualStart = true, systemStressGlobalMultiplier = 0.5}
+    ADS_Config.TUTORIAL.MODE = false
+    g_currentMission.adsWelcomeOffer = offer
+    ADS_InitialSetupEvent = {confirm = function(received, selection)
+        equal(received, offer, "reply belongs to the active server offer")
+        submitted = selection
+        g_currentMission.adsWelcomeOffer = nil
+    end}
+    menuOpen = true
+    tick()
+    equal(shows, 0, "admin can finish logging in before setup")
+    menuOpen = false
+    tick()
+    local adminDialog = ADS_WelcomeDialog.INSTANCE
+    equal(adminDialog.canConfigure, true, "admin can configure despite local history and disabled tips")
+    equal(adminDialog.adminOfferId, 42, "dedicated information shown only for the recipient")
+    equal(adminDialog.systemStressGlobalMultiplier, 0.5, "admin starts with server frequency")
+    equal(adminDialog.offerManualStart, true, "server decides availability of manual starting")
+    equal(#pauses, 0, "admin setup never pauses multiplayer")
+    adminDialog.close = adminDialog.onClose
+    adminDialog:onClickAutostart(2)
+    adminDialog:onClickBack()
+    equal(submitted.disableAutostart, true, "Esc sends admin edits to server")
+    equal(submitted.vehicleLifespan, 100, "admin Esc confirms Standard")
+    tick()
+    equal(shows, 1, "no second welcome after confirmation")
+    ADS_InitialSetupEvent = oldEvent
     ADS_UsedVehicles, fileExists = oldUsed, oldExists
 end
 

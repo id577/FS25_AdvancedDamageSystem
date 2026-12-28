@@ -1512,7 +1512,24 @@ end
 --                         HOOK REGISTRATION
 -- ==========================================================
 
+-- Keep the camera and remapped tool cycling from consuming a dispensing
+-- detent. Keyboard, controller and ordinary on-foot zoom remain untouched.
+local function filterGunWheel(component, superFunc, action, value, state, analog, mouse, ...)
+    if mouse and component.player == g_localPlayer and g_localPlayer ~= nil and ADS_OilBarrels ~= nil
+        and (Input.isMouseButtonPressed(Input.MOUSE_BUTTON_WHEEL_UP)
+            or Input.isMouseButtonPressed(Input.MOUSE_BUTTON_WHEEL_DOWN))
+        and ADS_OilBarrels.ownsGunWheel(g_localPlayer:getHeldHandTool()) then
+        return
+    end
+    return superFunc(component, action, value, state, analog, mouse, ...)
+end
+
 local function installHooks()
+    for _, name in ipairs({"onInputZoomInOut", "onInputCycleHandTool"}) do
+        if PlayerInputComponent[name] ~= nil then
+            PlayerInputComponent[name] = Utils.overwrittenFunction(PlayerInputComponent[name], filterGunWheel)
+        end
+    end
     PlayerInputComponent.update = Utils.overwrittenFunction(
         PlayerInputComponent.update,
         adsOnPlayerInputComponentUpdate

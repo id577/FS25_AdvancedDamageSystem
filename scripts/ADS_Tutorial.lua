@@ -10,7 +10,8 @@
 -- tool box advice scans vehicles, and only while a storable item is in the hands.
 -- Missing presentation waits for readiness; an unexpected failure suspends only
 -- this module until the next map. Dialog callbacks cannot cross map sessions.
--- The first local host setup is independent of personal tutorial progress.
+-- Host setup and a dedicated server's targeted admin offer are independent
+-- of personal tutorial progress. The server alone can finalize either.
 -- Wear settings and the stress multiplier are independent choices.
 ADS_Tutorial = ADS_Tutorial or {}
 
@@ -151,7 +152,8 @@ end
 local function suspendAfterError(self, detail)
     if self.isSuspended then return end
     self.isSuspended = true
-    if g_currentMission ~= nil then g_currentMission.adsInitialSetup = nil end
+    local setup = g_currentMission ~= nil and g_currentMission.adsInitialSetup or nil
+    if setup ~= nil and not setup.dedicated then g_currentMission.adsInitialSetup = nil end
     clearVehicleTracking(self)
     self.player = nil
     local message = "[ADS_TUTORIAL] Tutorial disabled for this map after an error: "
@@ -224,7 +226,7 @@ end
 -- A console preview has no completion callback, so even Start discards the draft.
 function M:previewWelcome()
     if not self.isMapLoaded or self.welcomeOpen or not isPresentationReady() or isMenuOpen()
-            or g_currentMission.adsInitialSetup ~= nil then return false end
+            or g_currentMission.adsInitialSetup ~= nil or g_currentMission.adsWelcomeOffer ~= nil then return false end
     local options = getWelcomeOptions(false)
     options.canConfigure, options.offerManualStart = true, true
     return ADS_WelcomeDialog.show(nil, nil, options)
@@ -233,11 +235,17 @@ end
 local function showWelcome(self, doPause, downtime)
     local mission = g_currentMission
     local setup = mission ~= nil and mission.adsInitialSetup or nil
-    if self.welcomeOpen or not isPresentationReady() or (setup == nil and not isNotificationReady()) or isMenuOpen()
+    local offer = mission ~= nil and mission.adsWelcomeOffer or nil
+    if self.welcomeOpen or not isPresentationReady() or (setup == nil and offer == nil and not isNotificationReady()) or isMenuOpen()
         or ADS_WelcomeDialog == nil or ADS_WelcomeDialog.show == nil then
         return false
     end
     local options = getWelcomeOptions(setup ~= nil)
+    if offer ~= nil then
+        options.canConfigure, options.adminOfferId = true, offer.id
+        options.offerManualStart = offer.offerManualStart
+        options.systemStressGlobalMultiplier = offer.systemStressGlobalMultiplier
+    end
     doPause = doPause == true and mission.missionDynamicInfo ~= nil
         and mission.missionDynamicInfo.isMultiplayer == false
     local sessionToken = self.sessionToken
@@ -260,7 +268,11 @@ local function showWelcome(self, doPause, downtime)
         self.welcomeOpen = false
         local callbackOk, detail = pcall(function()
             if doPause then setPause(false) end
-            if setup ~= nil then ADS_UsedVehicles.finishInitialSetup(setup, selection, options) end
+            if offer ~= nil then
+                ADS_InitialSetupEvent.confirm(offer, selection)
+            elseif setup ~= nil then
+                ADS_UsedVehicles.finishInitialSetup(setup, selection, options)
+            end
             local tipsEnabled = not disableTutorial
             if disableTutorial ~= nil and tipsEnabled ~= ADS_Config.TUTORIAL.MODE then
                 ADS_Config.setTutorialMode(tipsEnabled)
@@ -690,7 +702,15 @@ local EQUIPMENT_MESSAGES = {
 }
 
 local function showEquipmentMessage(self, entry)
-    showTutorialNotification(g_i18n:getText(entry.textKey .. "_message"), 0,
+    local message = g_i18n:getText(entry.textKey .. "_message")
+    if entry.messageId == "MOBILE_WORKSHOP" then
+        message = string.format(message, ADS_Units.format(ADS_Config.FIELD_SERVICE_SKID.WORKSHOP_RADIUS, "m"))
+    elseif entry.messageId == "EQUIPMENT_POWER" then
+        message = string.format(message, ADS_Units.format(ADS_Config.HAND_TOOLS.MAINS_CORD.CABLE_LENGTH_M, "m"))
+    elseif entry.messageId == "DRUMS_AND_CANISTERS" then
+        message = string.format(message, ADS_Units.format(ADS_Config.HAND_TOOLS.DRUM_HAND.MAX_MASS_KG, "kg"))
+    end
+    showTutorialNotification(message, 0,
         g_i18n:getText(entry.textKey .. "_title"), true)
     ADS_Config.TUTORIAL.MESSAGES[entry.messageId] = true
     finishTutorialMessage(self)
@@ -749,7 +769,8 @@ local function updateTutorial(self, dt)
 
     -- One setup per new save even if this player already dismissed all tips
     -- on another map. The server has already initialized usable defaults.
-    if isLocalClient and mission.adsInitialSetup ~= nil then
+    if isLocalClient and (mission.adsInitialSetup ~= nil or mission.adsWelcomeOffer ~= nil) then
+        if mission.adsInitialSetup ~= nil and mission.adsInitialSetup.dedicated then return end
         if self.welcomeOpen then return end
         self.timer = self.timer + dt
         if self.timer >= ADS_Config.TUTORIAL.UPDATE_DELAY then
@@ -757,7 +778,7 @@ local function updateTutorial(self, dt)
             if not isPresentationReady() or isMenuOpen() then return end
             -- When loadMap ran before missionInfo, the save path is only
             -- known now. Never recreate a setup cancelled by a restored fleet.
-            if ADS_Config.isFirstSetup() == false then
+            if mission.adsWelcomeOffer == nil and ADS_Config.isFirstSetup() == false then
                 mission.adsInitialSetup = nil
             else
                 showWelcome(self, true, 5000)

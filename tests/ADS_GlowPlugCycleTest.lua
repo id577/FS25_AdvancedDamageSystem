@@ -438,3 +438,79 @@ assert(not G.start(v))
 s.components.glowPlugSet.installed = true
 v.isServer = false
 assert(not G.start(v))
+
+-- A remote driver receives the electrical readings but not the donor link.
+-- Round-trip the driver's request, the server phase and a private refusal.
+do
+    Class = function(class) return {__index = class} end
+    Event = {new = function(mt) return setmetatable({}, mt) end}
+    InitEventClass = function() end
+    local function read(t) return table.remove(t, 1) end
+    NetworkUtil = {writeNodeObject = table.insert, readNodeObject = read}
+    streamWriteBool, streamWriteString, streamWriteFloat32 = table.insert, table.insert, table.insert
+    streamReadBool, streamReadString, streamReadFloat32 = read, read, read
+    dofile("scripts/events/ADS_GlowPlugEvent.lua")
+    local server = {getIsServer = function() return true end}
+    local driver = {getIsServer = function() return false end}
+    g_currentMission.userManager = {getUserIdByConnection = function(_, c) if c == driver then return 1 end end}
+    g_client = {getServerConnection = function() return server end}
+    entityExists = function() return true end
+    getWorldTranslation = function(node) return node, 0, 0 end
+    MathUtil = {vector3Length = function(x, y, z) return math.sqrt(x*x + y*y + z*z) end}
+    for _, make in ipairs({tractor, grid}) do
+        local host, hs = make(-12)
+        local peer, ps = make(-12)
+        local donor, ds = tractor(-12)
+        host.rootNode, donor.rootNode = 1, 2
+        host.spec_enterable = {controllerUserId = 1}
+        host.getIsControlled = function() return true end
+        host.getIsSynchronized = function() return true end
+        peer.getIsSynchronized = host.getIsSynchronized
+        peer.getIsEnteredForInput = function() return true end
+        peer.isServer, peer.isClient = false, true
+        hs.batterySoc = 0
+        assert(E.establishExternalPowerConnection(host, donor))
+        local stream = {}
+        E.writeStream(host, stream)
+        E.readStream(peer, stream)
+        assert(#stream == 0 and ps.batterySoc == 0 and ps.externalPowerConnection == nil)
+        local request, reply, warning
+        local function deliver(event, target, from, to)
+            local packet = {}
+            event:writeStream(packet, to)
+            packet[1] = target
+            event.emptyNew():readStream(packet, from)
+            assert(#packet == 0)
+        end
+        function server:sendEvent(event) request = event end
+        function driver:sendEvent(event) reply = event end
+        function g_currentMission:showBlinkingWarning(key) warning = key end
+        local function submit()
+            request, reply, warning = nil, nil, nil
+            assert(G.request(peer) and request and not warning, "ask the server before reporting a dead battery")
+            g_server = {broadcastEvent = function(_, event)
+                assert(event.active ~= nil, "only phase transitions may be broadcast")
+                deliver(event, peer, server, driver)
+            end}
+            deliver(request, host, driver, server)
+        end
+        hs.batteryTerminalsDisconnected = true
+        assert(not G.start(host), "a donor cannot bypass disconnected terminals")
+        hs.batteryTerminalsDisconnected = false
+        submit()
+        assert(G.isActive(host) and G.isActive(peer) and not reply)
+        ds.batterySoc = 0
+        advance(host, 250)
+        assert(not G.isActive(host) and not G.isActive(peer), "loss of donor power cuts heating")
+        g_server = nil
+        submit()
+        assert(reply and not G.isActive(host))
+        g_server = nil
+        deliver(reply, peer, server, driver)
+        assert(warning == "ads_breakdowns_dead_battery_message" and not G.isActive(peer))
+        warning = nil
+        peer.getIsEnteredForInput = function() return false end
+        deliver(reply, peer, server, driver)
+        assert(not warning, "ignore a delayed refusal after the driver leaves")
+    end
+end

@@ -44,6 +44,15 @@ local function vehicle()
 end
 
 local v = vehicle()
+FillType = {METHANE = 5, DIESEL = 6}
+v.spec_motorized.consumersByFillTypeName = {METHANE = {fillType = FillType.METHANE}}
+M.updateFuelReadings(v, 500)
+assert(v.spec_AdvancedDamageSystem.fuelReadings.byMass, "methane usage is measured by mass")
+v.spec_motorized.consumersByFillTypeName.METHANE = nil
+v.spec_motorized.consumersByFillTypeName.DIESEL = {fillType = FillType.DIESEL}
+M.updateFuelReadings(v, 500)
+assert(not v.spec_AdvancedDamageSystem.fuelReadings.byMass, "motor change restores volume units")
+v = vehicle()
 v.spec_AdvancedDamageSystem._fuelUsageRaw = 0
 M.updateFuelReadings(v, 500)
 assert(v.spec_AdvancedDamageSystem.fuelReadings.average == nil,

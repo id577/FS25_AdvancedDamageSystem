@@ -4,6 +4,7 @@
 -- drums, full canisters; an empty canister stays; the purchase cost
 -- moves with the material.
 -- Run with: python tests/run_tests.py ADS_StockMaterialsTest.lua
+dofile("scripts/ADS_Units.lua")
 
 local function equal(actual, expected, message)
     if actual ~= expected then

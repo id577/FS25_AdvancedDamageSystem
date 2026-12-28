@@ -136,7 +136,10 @@ check("mixed-temperature jumper transfer", function()
     assert(E.setLabOverride(cold, "batteryTempC", -20))
     A.updateScheduledSimulation(warm, 250)
     A.updateScheduledSimulation(cold, 250)
+    g_currentMission.adsInitialSetup = {vehicles = {[warm] = {}, [cold] = {}}}
     assert(E.establishExternalPowerConnection(warm, cold))
+    assert(next(g_currentMission.adsInitialSetup.vehicles) == nil, "both connected batteries are protected from setup")
+    g_currentMission.adsInitialSetup = nil
     for i = 1, 240 do
         at(i * 250)
         A.updateScheduledSimulation(warm, 250)
@@ -146,6 +149,36 @@ check("mixed-temperature jumper transfer", function()
     assert(E.clearExternalPowerConnection(warm, cold))
     assert(E.setLabOverride(cold, "batteryTempC", 25))
     close(warmSpec.batteryChargeAh + coldSpec.batteryChargeAh, referenceAh, "available charge after warming")
+end)
+
+check("jumper pair releases only beyond its configured reach", function()
+    local receiver, receiverSpec = make(0.1, 1)
+    local donor, donorSpec = make(0.9, 2)
+    local limit = ADS_Config.HAND_TOOLS.JUMPER_CABLES_MAX_CONNECTION_DISTANCE
+    local releases = 0
+    adsHandTools = {
+        onJumperPairOutOfRange = function(first, second)
+            assert(first == receiver and second == donor)
+            assert(receiverSpec.externalPowerConnection == nil and donorSpec.externalPowerConnection == nil)
+            releases = releases + 1
+        end
+    }
+
+    assert(E.establishExternalPowerConnection(receiver, donor))
+    donor.mode = MotorState.ON
+    receiver.getLastSpeed = function() return 5 end
+    donor.getLastSpeed = function() return 8 end
+    donor.rootNode = receiver.rootNode + limit
+    at(250)
+    E.updateBatteryChargingModel(receiver, 250)
+    assert(receiverSpec.externalPowerConnection == donor and donorSpec.externalPowerConnection == receiver)
+    assert(releases == 0, "a running engine and movement within reach keep both leads connected")
+
+    donor.rootNode = receiver.rootNode + limit + 0.01
+    at(500)
+    E.updateBatteryChargingModel(receiver, 250)
+    assert(releases == 1, "an overextended pair releases once")
+    adsHandTools = nil
 end)
 
 check("cold alternator charging and warm discharge", function()
@@ -254,7 +287,10 @@ check("mobile charger releases the starter immediately", function()
     local vehicle = make(0)
     local charger = {}
     A.updateScheduledSimulation(vehicle, 250)
+    g_currentMission.adsInitialSetup = {vehicles = {[vehicle] = {}}}
     assert(E.establishMobileChargerConnection(vehicle, charger))
+    assert(not g_currentMission.adsInitialSetup.vehicles[vehicle], "charging protects a briefly used machine")
+    g_currentMission.adsInitialSetup = nil
     assert(E.getConsumerVoltage(vehicle, "STARTER") > 0)
     at(10)
     assert(E.clearMobileChargerConnection(vehicle, charger))

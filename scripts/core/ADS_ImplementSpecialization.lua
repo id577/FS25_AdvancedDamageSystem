@@ -15,6 +15,8 @@
 -- owns field changes and charges each material once at the end of the tick.
 -- The active sample interval also bounds the stony ground sampled for seeders.
 -- Fastener loosening follows the current calculation of implement factors.
+-- Pending first handovers count real use once per server sample, including
+-- transport and powered operation without movement.
 -- Combined implements process soil and seed areas independently, with shared
 -- protections for components used by both operations.
 -- Parked tillage implements use the shared roof probe
@@ -1403,6 +1405,8 @@ function M.updateScheduledSimulation(vehicle, initialDt)
         return
     end
 
+    local sampleDt = schedule ~= nil and now >= schedule.lastSampleTime
+        and (now - schedule.lastSampleTime) or initialDt
     local frontLoader = ADS_ImplementState.isTractorFrontLoader(vehicle)
     local inactive
     if frontLoader then
@@ -1415,12 +1419,20 @@ function M.updateScheduledSimulation(vehicle, initialDt)
     else
         -- Sample hitch and operating state even between slow ticks so wake-ups stay prompt.
         ADS_ImplementState.updateHitchContext(vehicle)
-        local sampleDt = schedule ~= nil and now >= schedule.lastSampleTime
-            and (now - schedule.lastSampleTime) or initialDt
         ADS_ImplementState.updateOperatingState(vehicle, now, sampleDt)
         inactive = ADS_ImplementState.isSimulationInactive(vehicle)
             and (ADS_Maintenance == nil or ADS_Maintenance.getVehicleSpec(vehicle) == nil
                 or not ADS_Maintenance.isUnderService(vehicle))
+    end
+    -- Sample before the parked simulation flush. Its accumulated idle time
+    -- must not be attributed to the first movement after waking up.
+    local setup = g_currentMission ~= nil and g_currentMission.adsInitialSetup or nil
+    local inputs = setup ~= nil and setup.vehicles[vehicle] or nil
+    if inputs ~= nil and inputs.implementRuntimeMs ~= nil and ADS_ImplementState.isOperatingForSetup(vehicle) then
+        inputs.implementRuntimeMs = inputs.implementRuntimeMs + math.max(sampleDt or 0, 0)
+        if inputs.implementRuntimeMs > ADS_Config.WELCOME.RUNTIME_GRACE_MINUTES * 60000 then
+            setup.vehicles[vehicle] = nil
+        end
     end
     local isUnderRoof = ADS_VehicleState ~= nil and ADS_VehicleState.isUnderRoof ~= nil
         and (frontLoader or ADS_ImplementState.isSupportedImplement(vehicle))

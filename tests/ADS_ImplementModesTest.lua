@@ -514,7 +514,9 @@ akp.speedFalse = 2.0
 akp.chainLowered = true
 akp.lowered = true
 akp.lastSpeedQueries = {}
+g_currentMission.adsInitialSetup = {vehicles = {[akp] = {implementRuntimeMs = 0}}}
 advanceAndTick(akp, ADS_Config.MAIN.UPDATE_DELAY)
+equal(g_currentMission.adsInitialSetup.vehicles[akp] ~= nil, true, "stationary implement still eligible for setup")
 equal(akp.lastSpeedQueries[#akp.lastSpeedQueries], true,
     "implement speed query passes onlyIfMoved=true")
 local akpState = AdvancedDamageSystemImplement.getOperatingState(akp)
@@ -535,6 +537,8 @@ akpArea.lastProcessingTime = 0
 fieldDataByCoord["10:20"] = { isOnField = false, groundType = 0 }
 advanceAndTick(akp, ADS_Config.MAIN.UPDATE_DELAY)
 equal(akpState.operatingMode, "TRANSPORT", "driving lifted enters TRANSPORT")
+equal(g_currentMission.adsInitialSetup.vehicles[akp].implementRuntimeMs, ADS_Config.MAIN.UPDATE_DELAY,
+    "transport counts real time even without a native hour meter")
 equal(akpState.componentWearMode, "idle", "driving lifted has idle wear mode")
 equal(akpState.isMoving, true, "driving lifted marks isMoving")
 equal(akpState.hasWorkContact, false, "driving lifted has no work contact")
@@ -547,7 +551,12 @@ akpArea.mockActive = true
 akpArea.mockProcessing = false
 fieldDataByCoord["10:20"] = { isOnField = true, groundType = 1 }
 akpArea.lastProcessingTime = missionTime + ADS_Config.MAIN.UPDATE_DELAY - 100
+akp.getIsOperating = function() return true end
 advanceAndTick(akp, ADS_Config.MAIN.UPDATE_DELAY)
+equal(g_currentMission.adsInitialSetup.vehicles[akp].implementRuntimeMs, 2 * ADS_Config.MAIN.UPDATE_DELAY,
+    "simultaneous work contact, movement and native operation count only once")
+akp.getIsOperating = nil
+g_currentMission.adsInitialSetup = nil
 equal(akpState.operatingMode, "WORK_CONTACT", "first pass on field enters WORK_CONTACT")
 equal(akpState.componentWearMode, "active", "first pass on field has active wear mode")
 equal(akpState.hasWorkContact, true, "first pass sets hasWorkContact")

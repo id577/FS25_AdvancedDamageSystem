@@ -20,7 +20,7 @@ end
 MessageDialog = {new = function(_, mt) return setmetatable({}, mt) end,
     onOpen = function() end, onClose = function() end, update = function() end}
 MathUtil = {round = function(value) return math.floor(value + 0.5) end}
-FillType = {DIESEL = 1, ELECTRICCHARGE = 2}
+FillType = {DIESEL = 1, ELECTRICCHARGE = 2, METHANE = 3}
 getNormalizedScreenValues = function(x, y) return x, y end
 g_i18n = {
     hasText = function() return true end,
@@ -61,8 +61,9 @@ ADS_VehiclePerformance = {
     getEngineTorqueScale = function(effect) return 1 + effect.value end,
     getTunedMaximumSpeed = function(_, speed) return speed * (1 + (tuning.speed or 0)) end
 }
+local fuelType = FillType.DIESEL
 ADS_VehicleState = {getFullLoadFuelUsage = function()
-    return 28, {fillUnitIndex = 1, fillType = FillType.DIESEL}
+    return 28, {fillUnitIndex = 1, fillType = fuelType}
 end}
 ADS_Utils = {formatReliability = function() return "budget" end, formatMaintainability = function() return "high" end,
     getDistanceToVehicleBounds = function(vehicle) return vehicle.distance end}
@@ -99,6 +100,7 @@ ADS_VehicleSetup = {
 }
 values["tillage.profile"], values["hydraulics.motorFlowLpm"] = {"plow", "store"}, {0, "default"}
 
+dofile("scripts/ADS_Units.lua")
 dofile("gui/dialogs/ADS_VehicleSetupDialog.lua")
 dofile("gui/dialogs/ADS_VehicleHubDialog.lua")
 local M = ADS_VehicleHubDialog
@@ -206,6 +208,38 @@ rows, titles = collect(M.buildColumns(plow))
 equal(rows.ads_hub_working_width.value, "3 m", "implement width")
 equal(rows.ads_vs_field_tillage_profile.value, "ads_vs_value_plow", "implement construction")
 equal(titles.ads_vs_tab_hydraulics, nil, "a zero flow is no drive")
+
+do
+    ADS_Config.HUD = {UNIT_SYSTEM = 2}
+    local tractor = newTractor()
+    rows = collect(M.buildColumns(tractor))
+    equal(rows.ads_hub_fuel.value, "ads_vs_value_diesel · 21.1 ads_unit_gal", "diesel tank in US gallons")
+    equal(rows.ads_hub_full_load_consumption.value, "7.40 ads_unit_gal_hour", "diesel rated consumption in US gallons")
+    equal(rows.ads_hub_weight.value, "6393 ads_unit_lb", "vehicle mass in pounds")
+
+    fuelType = FillType.METHANE
+    values["engine.fuelType"] = {"methane", "store"}
+    tractor.getFillUnitByIndex = function() return {capacity = 80, unitText = "kg"} end
+    rows = collect(M.buildColumns(tractor))
+    equal(rows.ads_hub_fuel.value, "ads_vs_value_methane · 176 ads_unit_lb", "methane tank in pounds")
+    equal(rows.ads_hub_full_load_consumption.value, "62 ads_unit_lb_hour", "methane rated consumption in pounds per hour")
+
+    fuelType = FillType.ELECTRICCHARGE
+    values["engine.fuelType"] = {"electric", "store"}
+    tractor.getFillUnitByIndex = function() return {capacity = 80, unitText = "kWh"} end
+    rows = collect(M.buildColumns(tractor))
+    equal(rows.ads_hub_fuel.value, "ads_vs_value_electric · 80 kWh", "electric capacity keeps its native units")
+    equal(rows.ads_hub_full_load_consumption, nil, "electric vehicles omit the rated fuel row")
+
+    local getItem = g_storeManager.getItemByXMLFilename
+    g_storeManager.getItemByXMLFilename = function() return {specs = {workingWidth = {minWidth = 3, width = 6}}} end
+    rows = collect(M.buildColumns(plow))
+    equal(rows.ads_hub_working_width.value, "9.8–19.7 ads_unit_ft", "implement width range in feet")
+    g_storeManager.getItemByXMLFilename = getItem
+
+    values["engine.fuelType"], fuelType = {"diesel", "store"}, FillType.DIESEL
+    ADS_Config.HUD = nil
+end
 
 -- ==========================================================
 --                          BUTTONS

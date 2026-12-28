@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Shared case slots, the radial interaction and saved grease guns from older versions.
 g_currentModName, g_currentModDirectory = "ADS_TEST", "mods/ADS_TEST/"
 HandToolHands = {onDraw = function(hands) hands.spec_hands.crosshair:render() end}
@@ -33,7 +34,7 @@ g_i18n = {getText = function(_, text)
         ads_canister_title = "Canister",
         ads_vehicle_toolbox_take = "Take: %s",
         ads_vehicle_toolbox_empty_slot = "Empty slot %d of %d",
-        ads_activity_source_grams = "%d g",
+        ads_activity_source_grams = "%s %s", ads_unit_gram_short = "g", unit_literShort = "l",
         ads_grease_type_short_premium = "Bearing"
     }
     return labels[text] or text

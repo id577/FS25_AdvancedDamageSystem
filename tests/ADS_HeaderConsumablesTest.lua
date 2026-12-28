@@ -390,8 +390,12 @@ do
     M.loadImplementState(refilled, xml, "legacy")
     local chain = M.getConsumableState(refilled, chainKey)
     local expectedLevel = chain.level + 1 / M.getChainOilCapacityMl(refilled)
+    g_currentMission = {adsInitialSetup = {vehicles = {[refilled] = {implementRuntimeMs = 100}}}}
     assert(M.addGrease(refilled, {chainKey}, 1, "LIZARD") == 0)
+    assert(g_currentMission.adsInitialSetup.vehicles[refilled], "rejected service does not count")
     near(M.addChainOil(refilled, 1), 1)
+    assert(not g_currentMission.adsInitialSetup.vehicles[refilled], "chain oil service blocks replay")
+    g_currentMission = nil
     near(chain.level, expectedLevel)
     near(chain.lastReplacementOperatingHours, 12.5)
     near(measureLoss(refilled, reference, {}), dryLoss)

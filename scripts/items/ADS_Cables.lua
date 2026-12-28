@@ -23,6 +23,7 @@
 -- Charger, unedited block heater and jumper leads share a cached underbody anchor per connection.
 -- Only the nominal clip offset is shared with server-side cable length checks.
 -- Visuals are client side: nothing is saved or synchronized.
+-- ads_reelTest lays a separate, temporary rope along the player's footsteps.
 
 ADS_Cables = ADS_Cables or {}
 
@@ -546,6 +547,137 @@ local function drawCurveSpan(node, span, kind)
 end
 
 -- ==========================================================
+--                 WALKED CABLE PROTOTYPE
+-- ==========================================================
+
+local trail
+local TRAIL_COLOR = {1, 0.16, 0.008}
+
+local function clearTrail()
+    if trail == nil then return end
+    for _, node in ipairs(trail.nodes) do
+        if entityExists(node) then delete(node) end
+    end
+    trail = nil
+    if #cables == 0 then releaseAsset() end
+end
+
+local function walkingPosition()
+    local player = g_localPlayer
+    if player == nil or player.rootNode == nil or player:getIsInVehicle() then return nil end
+    return getWorldTranslation(player.rootNode)
+end
+
+local function trailFloor(x, y, z)
+    local floor = probeFloor(x, y, z)
+    if floor ~= -math.huge then return floor + 0.012 end
+end
+
+-- Only the newest joint changes when the next sample arrives. Keep vertical
+-- tangents flat so a bend cannot dip below both supporting heights.
+local function drawTrailSpan(i)
+    local points = trail.points
+    local a, b = points[i], points[i+1]
+    local p, q = points[i-1] or a, points[i+2] or b
+    local dx, dz = b.x-a.x, b.z-a.z
+    local function tangent(u, v)
+        local x, z = (v.x-u.x)*0.5, (v.z-u.z)*0.5
+        local size = math.sqrt(x*x + z*z)
+        if size < 0.001 then return dx, dz end
+        local scale = math.min(1, math.sqrt(dx*dx + dz*dz)/size)
+        return x*scale, z*scale
+    end
+    local tx, tz = tangent(p, b)
+    local ux, uz = tangent(a, q)
+    setHoseSpan(trail.span, a.x,a.y,a.z, b.x,b.y,b.z, tx,0,tz, ux,0,uz)
+    drawCurveSpan(trail.nodes[i], trail.span, M.KIND.ROPE)
+end
+
+local function updateTrail(dt, drop)
+    local points = trail.points
+    if trail.mode == "rewind" then
+        local remaining = points[#points].used - dt * 0.004
+        if remaining <= 0 then clearTrail(); return end
+        while points[#points-1].used >= remaining do
+            delete(table.remove(trail.nodes))
+            table.remove(points)
+        end
+        local a, b = points[#points-1], points[#points]
+        local t = (remaining-a.used)/(b.used-a.used)
+        b.x, b.y, b.z = a.x+(b.x-a.x)*t, a.y+(b.y-a.y)*t, a.z+(b.z-a.z)*t
+        b.used = remaining
+        drawTrailSpan(#points-1)
+        return
+    end
+    if trail.mode ~= "walk" then return end
+    local x, y, z = walkingPosition()
+    if x == nil then trail.mode = "stop"; return end
+    local step = config().SEGMENT_LENGTH
+    while true do
+        local a = points[#points]
+        local dx, dz = x-a.x, z-a.z
+        local distance = math.sqrt(dx*dx + dz*dz)
+        if distance > 4 then
+            trail.mode = "stop"
+            print("ADS: Reel stopped after a position jump.")
+            return
+        end
+        if distance < 0.01 or (not drop and distance < math.min(step, trail.limit-a.used)) then return end
+        local scale = math.min(1, step/distance)
+        dx, dz = dx*scale, dz*scale
+        local floor = trailFloor(a.x+dx, y, a.z+dz)
+        if floor == nil then trail.mode = "stop"; return end
+        local dy = floor-a.y
+        local length = MathUtil.vector3Length(dx, dy, dz)
+        local used = math.min(trail.limit, a.used+length)
+        local t = (used-a.used)/length
+        local node = createShape(M.KIND.ROPE, TRAIL_COLOR, 1.6, 1)
+        if node == nil then clearTrail(); print("ADS: Reel mesh unavailable."); return end
+        local i = #points
+        trail.nodes[i] = node
+        points[i+1] = {x=a.x+dx*t, y=a.y+dy*t, z=a.z+dz*t, used=used}
+        if i > 1 then drawTrailSpan(i-1) end
+        drawTrailSpan(i)
+        if trail.limit-used < 0.001 then
+            trail.mode = "stop"
+            print("ADS: Reel fully extended.")
+            return
+        end
+    end
+end
+
+function M.reelTest(action, limit)
+    if action == "off" then clearTrail(); return "ADS: Reel removed." end
+    if action == "start" then
+        local x, y, z = walkingPosition()
+        local floor = x and trailFloor(x, y, z)
+        if floor == nil then return "ADS: Stand on the ground on foot." end
+        clearTrail()
+        trail = {mode="walk", limit=limit, nodes={}, span={}, points={{x=x, y=floor, z=z, used=0}}}
+    elseif trail == nil then
+        return "ADS: Start with ads_reelTest start [meters]."
+    elseif action == "stop" then
+        if trail.mode == "walk" then updateTrail(0, true) end
+        if trail == nil then return "ADS: Reel unavailable." end
+        trail.mode = "stop"
+    elseif action == "resume" then
+        local x, y, z = walkingPosition()
+        local tip = trail.points[#trail.points]
+        if trail.limit-tip.used < 0.001 then return "ADS: Reel fully extended." end
+        if x == nil or (x-tip.x)^2 + (z-tip.z)^2 > 0.5^2 or math.abs(y-tip.y) > 2 then
+            return "ADS: Stand within 0.5 m of the free end."
+        end
+        trail.mode = "walk"
+    elseif action == "rewind" then
+        trail.mode = "rewind"
+    elseif action ~= "status" then
+        return "ADS: Use ads_reelTest start|stop|resume|rewind|status|off."
+    end
+    local used = trail.points[#trail.points].used
+    return string.format("ADS: Reel %s, %.2f / %.2f m, %.2f m left.", trail.mode, used, trail.limit, trail.limit-used)
+end
+
+-- ==========================================================
 --                     RETRACTABLE HOSE
 -- ==========================================================
 
@@ -917,7 +1049,7 @@ function M.deleteCable(cable)
             table.remove(cables, i)
         end
     end
-    if #cables == 0 then
+    if #cables == 0 and trail == nil then
         releaseAsset()
     end
 end
@@ -931,6 +1063,7 @@ end
 --- detaches from them. Costs nothing while no cable exists; floor raycasts run
 --- on the CABLES.FLOOR_PROBE_INTERVAL timer only.
 function M.update(dt)
+    if trail ~= nil and trail.mode ~= "stop" then updateTrail(dt) end
     if #cables == 0 then
         return
     end
@@ -974,6 +1107,7 @@ function M.update(dt)
 end
 
 function M.deleteAll()
+    clearTrail()
     for i = #cables, 1, -1 do
         M.deleteCable(cables[i])
     end

@@ -1434,7 +1434,9 @@ local function formatSignedMoney(amount, decimals)
 end
 
 local function formatRate(rate)
-    local text = g_i18n:formatMoney(math.abs(rate), 2, true, false) .. "/" .. g_i18n:getText("ads_ws_liters_unit")
+    local amount = ADS_Units.convert(math.abs(rate), "price/l")
+    local text = g_i18n:formatMoney(amount, 2, true, false)
+        .. "/" .. ADS_Units.label("l", g_i18n:getText("ads_ws_liters_unit"))
     if rate > 0 then
         return "+" .. text
     elseif rate < 0 then
@@ -1444,8 +1446,8 @@ local function formatRate(rate)
 end
 
 local function formatWasteVolume(stream, liters, nameKeys)
-    return string.format("%s: %.1f %s", g_i18n:getText((nameKeys or STREAM_NAME_KEYS)[stream]), liters,
-        g_i18n:getText("ads_ws_liters_unit"))
+    return string.format("%s: %s", g_i18n:getText((nameKeys or STREAM_NAME_KEYS)[stream]),
+        ADS_Units.format(liters, "l", g_i18n:getText("ads_ws_liters_unit"), 1))
 end
 
 -- The tank rows name coolant: "used fluids" would not tell it from oil.
@@ -1525,8 +1527,8 @@ local function buildCatalogRows(quote)
                 if string.sub(name, -#suffix) ~= suffix then name = name .. suffix end
             end
             if (info.count or 1) > 1 then name = name .. " x" .. tostring(info.count) end
-            local detail = info.isCanister and string.format("%.1f / %.1f %s", info.liters, info.capacity,
-                g_i18n:getText("ads_ws_liters_unit")) or ""
+            local detail = info.isCanister and string.format("%s / %s", ADS_Units.number(info.liters, "l", 1),
+                ADS_Units.format(info.capacity, "l", g_i18n:getText("ads_ws_liters_unit"), 1)) or ""
             table.insert(rows, {object = part, kind = "parts", icon = getItemIcon(part),
                 name = name, detail = detail, price = formatSignedMoney(line.amount)})
         elseif line.wastePallet ~= nil then

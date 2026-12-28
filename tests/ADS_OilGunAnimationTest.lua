@@ -1,9 +1,11 @@
 -- Oil gun client pose: confirmed pours, smooth reversals, bounded pump
--- motion, remote return, lifecycle cleanup and the unchanged typed protocol.
+-- motion, remote return, lifecycle cleanup and typed flow synchronization.
 -- Run: python tests/run_tests.py ADS_OilGunAnimationTest.lua
 
 g_currentModName = "ADS"
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+function math.clamp(value, min, max) return math.max(min, math.min(value, max)) end
 local config = ADS_Config.HAND_TOOLS.OIL_GUN_POUR_ANIMATION
 -- Isolate the pour pose from the camera-only idle hold adjustment.
 local hold = ADS_Config.HAND_TOOLS.OIL_METER
@@ -29,6 +31,12 @@ g_localPlayer = player
 ADS_OilBarrels = {
     getGunTrolley = function() return nil end,
     getGunFluid = function() return nil, 0 end,
+    getGunFlowFactor = function(tool)
+        local context = tool[specName]
+        local step = not context.isWastePickup and context.flowStep or 0
+        return (ADS_Config.HAND_TOOLS.OIL_GUN_FLOW_STEPS[step] or 100) / 100
+    end,
+    getGunMaxFlowFactor = function() return 1.25 end,
     showMeter = function() end,
     updateGunPourClient = function() end,
     updateGunPourServer = function() end,
@@ -40,6 +48,8 @@ local pumpId = "tool.oilDispenser.pump"
 ADS_Audio = { updateLoop = function(tool, id, options)
     tool.sounds = tool.sounds or {}
     tool.sounds[id] = options.active
+    tool.soundOptions = tool.soundOptions or {}
+    if options.pitch ~= nil then tool.soundOptions[id] = options end
 end }
 g_currentModDirectory = g_currentModDirectory or ""
 dofile("scripts/items/ADS_DrumBung.lua")
@@ -68,7 +78,7 @@ local function newTool(isClient, isLocal, isWastePickup)
     return tool, tool[specName], node
 end
 
--- The stream fixture preserves both types and the consumable-index bit count.
+-- The stream fixture checks field types and integer widths.
 local tokens, cursor = {}, 1
 local function write(kind, value, bits)
     tokens[#tokens + 1] = { kind = kind, value = value, bits = bits }
@@ -89,18 +99,19 @@ function streamReadFloat32() return read("float") end
 bit32 = { btest = function(mask, flag) return mask == flag end }
 local serverConnection = { getIsServer = function() return true end }
 local clientConnection = { getIsServer = function() return false end }
-local function feedPour(tool, pouring, keyIndex)
+local function feedPour(tool, pouring, keyIndex, flowStep)
     tokens, cursor = {}, 1
     write("bool", true)
     write("bool", pouring)
     if pouring then
         write("uint", keyIndex or 1, 3)
+        write("uint", flowStep or 0, 4)
         write("float", 3)
         write("float", 10)
         write("bool", false) -- a vehicle, no drum
     end
     M.onReadUpdateStream(tool, 1, 0, serverConnection)
-    assert(cursor == #tokens + 1, "reader consumes exactly the existing payload")
+    assert(cursor == #tokens + 1, "reader consumes the active gun payload exactly")
 end
 local function near(actual, expected, message)
     assert(math.abs(actual - expected) < 1e-9, message)
@@ -212,6 +223,12 @@ tool.isServer = false
 
 local dedicated, dedicatedSpec = newTool(false)
 assert(dedicatedSpec.pourAnimation == nil, "dedicated servers create no animation state")
+g_isDedicatedServer = true
+local headless, headlessSpec = newTool(true, false)
+feedPour(headless, true)
+assert(headlessSpec.pourAnimation == nil and headless.sounds == nil,
+    "headless instances tagged as clients do not create or start gun effects")
+g_isDedicatedServer = nil
 local missing = { isClient = true, components = {}, i3dMappings = {},
     getNextDirtyFlag = function() return 1 end }
 M.onLoad(missing)
@@ -220,12 +237,15 @@ assert(missing[specName].pourAnimation == nil, "missing optional pivots are safe
 -- Animation adds nothing to the dirty update; its last bit tells a drum from a vehicle.
 for index, key in ipairs({ "motorOil", "transmissionHydraulicOil", "coolant", "hydraulicOil" }) do
     spec.isPouring, spec.pourConsumableKey = true, key
+    spec.flowStep = index
     spec.pourLevel, spec.pourCapacity = 3, 10
     tokens, cursor = {}, 1
     M.onWriteUpdateStream(tool, 1, clientConnection, spec.dirtyFlag)
-    assert(#tokens == 6 and tokens[6].value == false and tokens[3].value == index and tokens[3].bits == 3, "existing pour wire format")
+    assert(#tokens == 7 and tokens[7].value == false and tokens[3].value == index and tokens[3].bits == 3
+        and tokens[4].value == index and tokens[4].bits == 4, "active supply gun wire format includes the selected flow")
     M.onReadUpdateStream(remote, 1, 0, serverConnection)
-    assert(cursor == #tokens + 1 and remoteSpec.pourConsumableKey == key, "consumable stream symmetry")
+    assert(cursor == #tokens + 1 and remoteSpec.pourConsumableKey == key and remoteSpec.flowStep == index,
+        "active supply gun synchronization preserves the consumable and the selected flow")
 end
 for _, dirty in ipairs({ 0, spec.dirtyFlag }) do
     spec.isPouring = false
@@ -258,7 +278,9 @@ ADS_OilDrainCart = { updatePumpClient = function() end }
 adsCanisterHandTool = {
     createPourStream = function() return {} end,
     resetPourStream = function(stream) stream.flowing = false end,
-    updatePourStream = function(stream, flowing) stream.flowing = flowing == true end
+    updatePourStream = function(stream, flowing, _, _, _, _, _, _, _, factor)
+        stream.flowing, stream.flowFactor = flowing == true, factor
+    end
 }
 local wand, wandSpec, wandNode = newTool(true, true, true)
 local dispenser, _, dispenserNode = newTool()
@@ -300,4 +322,35 @@ for _, fraction in ipairs({ 0.5, 0.5 }) do
     end
 end
 assert(wandSpec.pourStream.flowing == true, "discharge renders the outgoing stream")
+
+-- Confirmed flow changes are reflected in the presentation of a remote gun.
+local adjustable, adjustableSpec = newTool(true, false)
+local triggerNode = nextNode + 1
+poses[triggerNode] = { rotation = { unpack(restR) } }
+adjustableSpec.trigger = { node = triggerNode, rx = restR[1], ry = restR[2], rz = restR[3], progress = 0 }
+adjustableSpec.pourStream = {}
+feedPour(adjustable, true, nil, 1)
+local animationDt = math.max(config.RAISE_DURATION_MS, hold.TRIGGER_MS)
+M.onUpdate(adjustable, animationDt)
+local fullAngle = math.rad(hold.TRIGGER_DEGREES)
+near(poses[triggerNode].rotation[1], restR[1] + fullAngle * 0.1 / 1.25, "low flow partly opens the trigger")
+near(adjustableSpec.pourStream.flowFactor, 0.1, "the rendered stream receives the confirmed low flow")
+local fluidId = "tool.canister.pourOil"
+assert(adjustable.soundOptions[pumpId].pitch < 0 and adjustable.soundOptions[fluidId].volumeScale < 1,
+    "low flow lowers the pump pitch and liquid sound level")
+
+feedPour(adjustable, true, nil, #ADS_Config.HAND_TOOLS.OIL_GUN_FLOW_STEPS)
+M.onUpdate(adjustable, animationDt)
+near(poses[triggerNode].rotation[1], restR[1] + fullAngle, "maximum flow opens the trigger to its modeled limit")
+near(adjustableSpec.pourStream.flowFactor, 1.25, "the existing stream responds to a change during the pour")
+assert(adjustable.soundOptions[pumpId].pitch > 0 and adjustable.soundOptions[fluidId].volumeScale > 1,
+    "higher flow raises the pump pitch and liquid sound level")
+
+feedPour(adjustable, true, nil, 9)
+M.onUpdate(adjustable, animationDt)
+near(adjustable.soundOptions[pumpId].pitch, 0, "returning to normal flow restores the original pump pitch")
+near(adjustable.soundOptions[fluidId].volumeScale, 1, "returning to normal flow restores the original liquid volume")
+feedPour(adjustable, false)
+M.onUpdate(adjustable, animationDt)
+near(poses[triggerNode].rotation[1], restR[1], "the trigger releases completely when the pour stops")
 print("ADS_OilGunAnimationTest: PASS")

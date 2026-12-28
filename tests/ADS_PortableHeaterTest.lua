@@ -38,7 +38,9 @@ SpecializationUtil = {
 }
 
 ADS_Thermal = {getEnvironmentTemperature = function() return 5 end}
-ADS_RoomProbe = {refreshRemote = function() end, flushHeat = function() end}
+local hour = 22
+ADS_RoomProbe = {refreshRemote = function() end, flushHeat = function() end,
+    gameTimeMs = function() return hour * 3600000 end}
 ADS_RoomHeating = {}
 function ADS_RoomHeating.install(x, y, z, power, owner)
     local state = owner.adsWallHeater
@@ -78,6 +80,7 @@ local MOVE = ADS_Config.ROOM_PROBE.HEAT.PORTABLE_MOVE_M
 Portable.initSpecialization()
 assert(Vehicle.xmlSchema["vehicle.roomHeater#outlet"] == XMLValueType.NODE_INDEX)
 assert(Vehicle.xmlSchemaSavegame["vehicles.vehicle(?).ADS_TEST.adsPortableHeater#enabled"] == XMLValueType.BOOL)
+assert(Vehicle.xmlSchemaSavegame["vehicles.vehicle(?).ADS_TEST.adsPortableHeater#timerEnabled"] == XMLValueType.BOOL)
 local events = {}
 Portable.registerEventListeners(events)
 
@@ -173,14 +176,18 @@ bit32 = {btest = function(mask, flag) return math.floor(mask / flag) % 2 == 1 en
 events.onWriteStream(heater, stream, server)
 events.onReadStream(client, stream, remote)
 assert(#stream == 0 and stream.cursor == nil)
+assert(Shared.setStartHour(heater, 22) and Shared.setStopHour(heater, 2) and Shared.setTimerEnabled(heater, true))
 events.onWriteStream(heater, stream, remote)
 events.onReadStream(client, stream, server)
 assert(stream.cursor == #stream and client.adsWallHeater.enabled == heater.adsWallHeater.enabled)
+assert(client.adsWallHeater.timerEnabled and client.adsWallHeater.startHour == 22 and client.adsWallHeater.stopHour == 2)
 assert(Shared.setMode(heater, 2))
+heater.dirty = nil
+assert(Shared.setStopHour(heater, 3) and heater.dirty == heater.adsWallHeater.flag)
 local update = {}
 events.onWriteUpdateStream(heater, update, remote, heater.dirty)
 events.onReadUpdateStream(client, update, 100, server)
-assert(update.cursor == #update and client.adsWallHeater.mode == 2)
+assert(update.cursor == #update and client.adsWallHeater.mode == 2 and client.adsWallHeater.stopHour == 3)
 assert(Shared.setMode(heater, 3))
 events.onDelete(client)
 
@@ -197,6 +204,11 @@ Portable.update(STEP)
 Shared.update(0)
 assert(state.supplied and state.working and state.roomIssue == "ads_roomHeater_noRoom")
 assert(not state.source and state.output == 0 and Outlet.getLoadKW(socket) == RATING_KW)
+hour = 27
+Shared.update(0)
+assert(state.enabled and state.supplied and not state.working and Outlet.getLoadKW(socket) == 0,
+    "the portable heater stops at the overnight boundary without unplugging")
+assert(Shared.setTimerEnabled(heater, false) and state.working and Outlet.getLoadKW(socket) == RATING_KW)
 assert(Shared.setMode(heater, 2) and Outlet.getLoadKW(socket) == RATING_KW / 2)
 assert(Shared.setTarget(heater, 5) and not state.working and Outlet.getLoadKW(socket) == 0)
 assert(Shared.setTarget(heater, 15) and state.working and not Shared.hasPendingConnections())

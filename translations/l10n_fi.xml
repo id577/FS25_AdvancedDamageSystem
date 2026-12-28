@@ -39,13 +39,34 @@
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
         <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
-        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
-        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
-        <text name="ads_hudFuelUnit_label" text="Polttoaineenkulutuksen yksiköt"/>
-        <text name="ads_hudFuelUnit_tooltip" text="Hetkellisen ja keskimääräisen kulutuksen yksiköt."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
-        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
+        <text name="ads_units_label" text="Mittajärjestelmä"/>
+        <text name="ads_units_metric" text="Metrinen"/>
+        <text name="ads_units_us" text="Yhdysvaltalainen"/>
+        <text name="ads_units_imperial" text="Brittiläinen"/>
+        <text name="ads_units_tooltip" text="ADS:n tilavuuden, paineen, massan, etäisyyden ja kulutuksen yksiköt. Nopeus ja lämpötila noudattavat pelin asetuksia."/>
+        <text name="ads_hudFuelUnit_label" text="Polttoaineen kulutus"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Näytä hetkellinen ja keskimääräinen tuntikulutus tai ajomatka polttoainemäärää kohti."/>
+        <text name="ads_unit_kg_ha" text="kg/ha"/>
+        <text name="ads_unit_km_100kg" text="km/100 kg"/>
+        <text name="ads_unit_lb_ac" text="lb/ac"/>
+        <text name="ads_unit_mi_lb" text="mi/lb"/>
+        <text name="ads_unit_gal" text="gal"/>
+        <text name="ads_unit_gal_hour" text="gal/h"/>
+        <text name="ads_unit_gpm" text="GPM"/>
+        <text name="ads_unit_gal_acre" text="gal/ac"/>
+        <text name="ads_unit_psi" text="psi"/>
+        <text name="ads_unit_lb" text="lb"/>
+        <text name="ads_unit_lb_hour" text="lb/h"/>
+        <text name="ads_unit_oz" text="oz"/>
+        <text name="ads_unit_fl_oz" text="fl oz"/>
+        <text name="ads_unit_ft" text="ft"/>
+        <text name="ads_unit_in" text="in"/>
+        <text name="ads_hud_fuel_acre_short" text="/AC"/>
+        <text name="ads_unit_m" text="m"/>
+        <text name="ads_unit_cm" text="cm"/>
+        <text name="ads_unit_kg_hour" text="kg/h"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_component_track_tensioner" text="Telakiristimet"/>
         <text name="ads_component_assembly_track_running_gear" text="Tela-alusta"/>
@@ -254,6 +275,14 @@
         <text name="ads_parts_error_serverOnly" text="Vain palvelin voi myydä varaosia."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
+        <text name="input_ADS_GUN_LOCK" text="Lock dispensing trigger"/>
+        <text name="ads_gun_hud_idle" text="Alt +"/>
+        <text name="ads_gun_rate_per_second" text="%s %s/s"/>
+        <text name="ads_gun_hud_wheel" text="Säädä virtausta"/>
+        <text name="ads_gun_flow" text="Virtaus"/>
+        <text name="ads_gun_hud_controls" text="Lukitse liipaisin"/>
+        <text name="ads_gun_hud_locked" text="LUKITTU"/>
+        <text name="ads_gun_hud_stop" text="Pysäytä"/>
         <text name="input_ADS_FIELD_INSPECTION" text="Ajoneuvon tarkastus"/>
         <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Näytä/piilota vuorovaikutuspisteet"/>
         <text name="ads_service_points_show" text="Näytä vuorovaikutuspisteet"/>
@@ -439,9 +468,11 @@
         <text name="ads_ingame_menu_inv_loc_mounted" text="Perävaunussa tai ajoneuvossa"/>
         <text name="ads_ingame_menu_inv_loc_mounted_name" text="Ajoneuvo tai perävaunu: %s"/>
         <text name="ads_ingame_menu_inv_loc_connected" text="Kytketty / käytössä"/>
+        <text name="ads_ingame_menu_inv_loc_installed" text="Asennettu"/>
+        <text name="ads_ingame_menu_inv_boxed" text="Pakkauksessa"/>
         <text name="ads_ingame_menu_inv_loc_storage" text="Varasto: %s"/>
         <text name="ads_ingame_menu_inv_loc_ground" text="Maassa"/>
-        <text name="ads_ingame_menu_inv_loc_ground_dist" text="Maassa · %d m"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="Maassa · %s"/>
         <text name="ads_ingame_menu_inv_detail_slots" text="Paikat: %d/%d"/>
         <text name="ads_ingame_menu_inv_detail_empty" text="Tyhjä"/>
         <text name="ads_ingame_menu_inv_pcs" text="kpl"/>
@@ -454,7 +485,6 @@
         <text name="ads_inv_header_purpose" text="Käyttö"/>
         <text name="ads_inv_header_contents" text="Sisältö"/>
         <text name="ads_inv_header_distance" text="Etäisyys"/>
-        <text name="ads_inv_distance" text="%d m"/>
         <text name="ads_inv_to_shop" text="Kauppaan"/>
         <text name="ads_inv_note_sale" text="myytäessä"/>
         <text name="ads_inv_note_disposal" text="hävitys"/>
@@ -478,6 +508,8 @@
         <text name="ads_inv_purpose_lubrication" text="Voitelu"/>
         <text name="ads_inv_purpose_cleaning" text="Puhdistus"/>
         <text name="ads_inv_purpose_electrics" text="Sähkö"/>
+        <text name="ads_inv_purpose_heating" text="Lämmitys"/>
+        <text name="ads_inv_purpose_temperature" text="Lämpötila"/>
         <text name="ads_inv_purpose_fluids" text="Nesteet"/>
         <text name="ads_inv_purpose_lifting" text="Nosto"/>
         <text name="ads_inv_fact_places" text="Sijainnit"/>
@@ -614,6 +646,7 @@
         <text name="ads_inv_electricity_no_charge" text="Laskutus pois käytöstä"/>
         <text name="finance_adsElectricityCosts" text="Sähkökulut"/>
         <text name="ads_electricityExpense" text="Sähkökulut"/>
+        <text name="ads_electricityBill" text="- %s (Sähkö · %s kWh)"/>
         <text name="ads_electricityDualRate_label" text="Päivä- ja yötariffi"/>
         <text name="ads_electricityDualRate_tooltip" text="Käyttää eri hintoja päivällä ja yöllä. Yhden tariffin tilassa päivähinta on voimassa vuorokauden ympäri."/>
         <text name="ads_electricityDayPrice_label" text="Päivätariffi (per kWh)"/>
@@ -1657,7 +1690,7 @@
         <text name="ads_own_storage_grease" text="Voitelurasva"/>
         <text name="ads_own_storage_pieces" text="%d kpl"/>
         <text name="ads_own_storage_reserved" text="varattu: %d"/>
-        <text name="ads_own_storage_empty" text="Korjaamon %d m säteellä ei ole mitään"/>
+        <text name="ads_own_storage_empty" text="Korjaamon %s säteellä ei ole mitään"/>
         <text name="ads_own_storage_no_site" text="Ajoneuvo ei ole korjaamon alueella"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_unit_horsepower" text="hv"/>
@@ -2235,6 +2268,7 @@
         <text name="ads_welcome_frequency_custom" text="Mukautettu"/>
         <text name="ads_welcome_real_hours" text="Käyttötunnit kertyvät reaaliajassa pelin aikakertoimesta riippumatta."/>
         <text name="ads_welcome_initialize" text="Käynnistyessään ADS huomioi koneidesi aiemmat käyttötunnit. Aiempi kuluma säilyy, vaikka muuttaisit asetuksia myöhemmin."/>
+        <text name="ads_welcome_initialize_admin" text="Yhteiset asetukset. Kunto säilyy huollon tai yli %d minuutin todellisen käytön jälkeen ADS:n kanssa."/>
         <text name="ads_welcome_lifespan_detail" text="Tyypilliselle osalle huolellisessa käytössä"/>
         <text name="ads_welcome_consumables" text="Kulutustarvikkeiden kuluminen"/>
         <text name="ads_welcome_service_detail" text="Perushuoltoväli — %s"/>
@@ -2335,8 +2369,8 @@
         <text name="ads_tutorial_chassis_vibration_message" text="Hidasta! Nopea ajaminen epätasaisessa maastossa kuluttaa %s:n jousituksen nopeasti. ADS seuraa keskimääräistä jousitusta ja nopeutta: huolimaton arcade-tyylinen ajaminen johtaa lisääntyneeseen kulumiseen.&#10;&#10;Lisäksi nuo tärinät vahingoittavat muita järjestelmiä — erityisesti hydrauliikkaa ja sähköjärjestelmää. Aja tasaisesti ja rauhallisesti."/>
         <text name="ads_tutorial_steering_title" text="Ohjaaminen paikallaan"/>
         <text name="ads_tutorial_steering_message" text="On parasta olla ohjaamatta paikallaan seisottaessa. Tämä kuormittaa voimakkaasti ohjauskoneistoa, ohjaustehostinjärjestelmää ja etuakselin komponentteja, mikä lisää alustaan kulumista.&#10;&#10;Liikahda edes hieman eteenpäin, niin pyörät kääntyvät paljon helpommin."/>
-        <text name="ads_tutorial_cranking_title" text="Toistuva käynnistäminen"/>
-        <text name="ads_tutorial_cranking_message" text="Näyttää siltä, että käynnistät moottoria liian usein. Jokainen moottorin käynnistys lähettää erittäin suuren virran käynnistimen läpi, mikä kiihdyttää sen kulumista.&#10;&#10;Yritä olla käyttämättä käynnistintä liian usein äläkä sammuta moottoria ikään kuin koneessa olisi käynnistys-pysäytys-järjestelmä."/>
+        <text name="ads_tutorial_cranking_title" text="Käynnistysmoottorin kuluminen"/>
+        <text name="ads_tutorial_cranking_message" text="Pitkä käynnistysyritys tai useat yritykset lyhyin välein kuluttavat käynnistysmoottoria huomattavasti tavallista nopeammin.&#10;&#10;Anna käynnistysmoottorin jäähtyä ennen uutta yritystä. Jos moottori on kylmä, käytä esilämmitystä, jos mahdollista."/>
         <text name="ads_tutorial_alternator_load_title" text="Laturi suuressa kuormassa"/>
         <text name="ads_tutorial_alternator_load_message" text="Syvästi purkautunut akku näyttää pakottavan laturin työskentelemään lähellä rajaansa, erityisesti matalilla kierroksilla. Tämä nopeuttaa laturin kulumista.&#10;&#10;Nosta moottorin kierroksia hieman kuorman vähentämiseksi. Vielä parempi: lataa akku käynnistysavustimella."/>
         <text name="ads_tutorial_hard_start_title" text="Vaikea käynnistys"/>
@@ -2406,9 +2440,10 @@
         <text name="ads_oiler_refilling" text="Täytetään öljykannua"/>
         <text name="ads_oiler_full" text="Öljykannu on täynnä"/>
         <text name="ads_oiler_empty" text="Öljykannu on tyhjä. Täytä se tähtäämällä ketjuöljypulloon."/>
-        <text name="ads_oiler_reloaded" text="Öljykannu täytetty, %d ml"/>
+        <text name="ads_oiler_reloaded" text="Öljykannu täytetty, %s %s"/>
         <text name="ads_oiler_ready" text="Asetetaan öljykannua paikalleen"/>
-        <text name="ads_chain_oil_hand_service" text="Ota vipuöljykannu käteen, tähtää irralliseen ketjuöljypulloon ja täytä kannu. Tähtää sitten huoltokohtaan ja pidä öljyystoiminnon painiketta pohjassa."/>
+        <text name="ads_oiler_stop_drive" text="Pysäytä ketjukäyttö"/>
+        <text name="ads_chain_oil_hand_service" text="Pysäytä ketjukäyttö. Moottorin voi jättää käyntiin. Ota käteen vipuöljykannu tai irrallinen ketjuöljypullo, tähtää toiseen esineeseen ja valitse ”Täytä öljykannu”. Öljyä ketju ottamalla öljykannu käteen, tähtäämällä ketjun voitelukohtaan ja pitämällä ”Öljyä ketju” -painiketta pohjassa."/>
         <text name="ads_chain_oil_service" text="Lisää öljyä ketjuun. Säännöllinen öljyäminen vähentää ketjun ja sen käyttämien osien kulumista."/>
         <text name="ads_chain_oil_level" text="Näyttää ketjussa jäljellä olevan öljyn viimeisimmän vahvistetun tarkastuksen tai huollon perusteella."/>
         <text name="ads_chain_oil_state_lubricated" text="Ketjussa on riittävästi öljyä."/>
@@ -2575,19 +2610,22 @@
         <text name="ads_sd_paint_lower" text="Korin alaosa"/>
         <text name="ads_sd_paint_upper" text="Korin yläosa ja rullaovet"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Huoltokori avolava-autoon"/>
+        <text name="ads_wb600_roofRack" text="Kattoteline"/>
+        <text name="ads_wb600_roofRackColor" text="Kattotelineen väri"/>
         <text name="ads_sd_workshop_function" text="RMCBed- tai AR Frame -kiinnityksellä varustettuun avolava-autoon asennettava irrotettava korjaamokori koneiden korjaukseen ja huoltoon pellolla."/>
         <text name="ads_sd_tools_store" text="Laita TOOLS-lokeroon (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Laske koukku"/>
         <text name="ads_sd_hook_raise" text="Nosta koukku"/>
         <text name="ads_sd_stow" text="Työnnä ensin kuormataso sisään, sulje TOOLS-rullaovi ja taita nosturi."/>
+        <text name="ads_sd_stow_no_crane" text="Työnnä ensin kuormataso sisään ja sulje TOOLS-rullaovi."/>
         <text name="ads_daily_function" text="Nelivetoinen liikkuva korjaamo koneiden korjaukseen, huoltoon ja tankkaukseen paikan päällä."/>
         <text name="input_ADS_STATION_REFILL" text="Täydennä varastot"/>
         <text name="ads_station_refill_title" text="Täydennä varastot"/>
         <text name="ads_station_refill_fluid" text="Neste"/>
         <text name="ads_station_refill_grade" text="Merkki"/>
-        <text name="ads_station_refill_rate" text="Hinta/l"/>
+        <text name="ads_station_refill_rate" text="Hinta/%s"/>
         <text name="ads_station_refill_level" text="Säiliössä"/>
-        <text name="ads_station_refill_add" text="Lisää, l"/>
+        <text name="ads_station_refill_add" text="Lisää, %s"/>
         <text name="ads_station_refill_cost" text="Hinta"/>
         <text name="ads_station_refill_all" text="Täytä kaikki"/>
         <text name="ads_station_refill_total" text="Yhteensä"/>
@@ -2642,7 +2680,7 @@
         <text name="ads_impact_wrench_name" text="Akkukäyttöinen iskuruuvinväännin"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Akkukäyttöinen iskuruuvinväännin"/>
         <text name="ads_charger_cables_range_warning" text="Johtovet ovat liian lyhyet! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Liian kaukana laturista (enintään %g m)"/>
+        <text name="ads_charger_cables_too_far" text="Liian kaukana laturista (enintään %s %s)"/>
         <text name="ads_skid_gun_motor_oil" text="Moottoriöljypistooli"/>
         <text name="ads_skid_gun_utto" text="UTTO-öljypistooli"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Hydrauliöljypistooli"/>
@@ -2654,6 +2692,7 @@
         <text name="ads_skid_lights_off" text="Sammuta työvalot"/>
         <text name="ads_skid_crane_deploy" text="Avaa nosturi"/>
         <text name="ads_skid_crane_fold" text="Taita nosturi"/>
+        <text name="ads_skid_lift_blocked" text="Taita SU-400:n nosturi, irrota kuormaliinat ja vedä haarukat pois ennen nostoa."/>
         <text name="ads_daily_supports_blocked" text="Nosturin tukijalat eivät saa tukea. Pysäköi tasaiselle alustalle."/>
         <text name="ads_skid_gun_refueling" text="Tankataan…"/>
         <text name="ads_oil_gun_name" text="Jakelupistooli"/>
@@ -2681,7 +2720,7 @@
         <text name="ads_drain_pan_pour" text="Kaada tynnyriin"/>
         <text name="ads_waste_pump_progress_oil" text="Pumpataan jäteöljyä…"/>
         <text name="ads_waste_pump_progress_coolant" text="Pumpataan käytettyä jäähdytysnestettä tai seosta…"/>
-        <text name="ads_waste_pump_target" text="Tynnyri %d · %.1f / %.0f l"/>
+        <text name="ads_waste_pump_target" text="Tynnyri %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="Valutusallas on tyhjä"/>
         <text name="ads_waste_pump_full" text="Tämä tynnyri on täynnä"/>
         <text name="ads_waste_drum_fresh_fluid" text="Tässä tynnyrissä on tuoretta nestettä"/>
@@ -2692,11 +2731,11 @@
         <text name="ads_skid_waste_suction_coolant" text="Ime käytettyä jäähdytysnestettä tai seosta"/>
         <text name="ads_skid_waste_source_empty" text="Lähdeastia on tyhjä"/>
         <text name="ads_skid_waste_tank_full" text="Jätesäiliö on täynnä"/>
-        <text name="ads_skid_waste_target" text="Jätesäiliö · %.1f / %.0f l"/>
+        <text name="ads_skid_waste_target" text="Jätesäiliö · %s / %s %s"/>
         <text name="ads_filltype_used_oil" text="Jäteöljy"/>
         <text name="ads_filltype_used_coolant" text="Käytetyt nesteet"/>
         <text name="ads_used_fluids_no_spot_title" text="Ei tilaa tynnyrille"/>
-        <text name="ads_used_fluids_no_spot_confirm" text="Ajoneuvon lähellä (5 m) ei ole vapaata paikkaa jätenestetynnyrille. Lasketaanko silti? Neste menetetään!"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="Ajoneuvon lähellä (%s) ei ole vapaata paikkaa jätenestetynnyrille. Lasketaanko silti? Neste menetetään!"/>
         <text name="ads_used_fluids_pickup_action" text="Kutsu jälleenmyyjä noutamaan"/>
         <text name="ads_used_fluids_deliver_action" text="Myy osat ja luovuta käytetyt nesteet"/>
         <text name="ads_used_fluids_pickup_title" text="Jälleenmyyjän nouto"/>
@@ -2800,12 +2839,12 @@
         <text name="ads_lubrication_point_work_unit" text="Työkone"/>
         <text name="ads_grease_gun_point_full" text="%s: täysin rasvattu"/>
         <text name="ads_grease_gun_empty" text="Rasvaprässi on tyhjä: lataa patruuna"/>
-        <text name="ads_grease_gun_hud_level" text="Rasva prässissä: %d / %d g (%s)"/>
-        <text name="ads_grease_gun_reloaded" text="Patruuna ladattu: %s, %d g"/>
+        <text name="ads_grease_gun_hud_level" text="Rasva prässissä: %s / %s %s (%s)"/>
+        <text name="ads_grease_gun_reloaded" text="Patruuna ladattu: %s, %s %s"/>
         <text name="ads_grease_gun_reload_in_progress" text="Ladataan patruunaa: %s"/>
         <text name="ads_grease_gun_reload_cancelled" text="Patruunan lataus peruutettu"/>
         <text name="ads_hint_grease_reload" text="Lataa patruuna: %s"/>
-        <text name="ads_hint_grease_reload_discard" text="(%d g prässissä olevaa häviää)"/>
+        <text name="ads_hint_grease_reload_discard" text="(%s %s prässissä olevaa häviää)"/>
         <text name="ads_grease_box_cartridges" text="Patruunat"/>
         <text name="ads_hint_grease_reload_box" text="(laatikossa: %d)"/>
         <text name="ads_grease_gun_full" text="Rasvaprässi on jo täynnä"/>
@@ -2849,6 +2888,19 @@
         <text name="ads_roomHeater_m15_name" text="ADS M15 Kannettava sähkölämpöpuhallin"/>
         <text name="ads_roomHeater_m60_name" text="ADS M60 Teollisuuskäyttöön tarkoitettu sähkölämpöpuhallin"/>
         <text name="ads_roomHeater_m60_function" text="Pyörillä varustettu sähkökäyttöinen lämpöpuhallin suljettujen tilojen lämmittämiseen."/>
+        <text name="ads_roomHeater_controls" text="Lämmittimen säätimet"/>
+        <text name="ads_roomHeater_pack" text="Irrota ja pakkaa"/>
+        <text name="ads_roomHeater_packBlocked" text="Lämmittimen irrotus epäonnistui. Tarkista käyttöoikeutesi ja tee tilaa laatikolle."/>
+        <text name="ads_roomHeater_steps" text="Vasen +   Oikea −"/>
+        <text name="ads_roomHeater_timer" text="Päivittäinen ajastin"/>
+        <text name="ads_roomHeater_enableTimer" text="Ota ajastin käyttöön"/>
+        <text name="ads_roomHeater_disableTimer" text="Poista ajastin käytöstä"/>
+        <text name="ads_roomHeater_startHour" text="Käynnistysaika"/>
+        <text name="ads_roomHeater_stopHour" text="Sammutusaika"/>
+        <text name="ads_roomHeater_from" text="Alku"/>
+        <text name="ads_roomHeater_until" text="Loppu"/>
+        <text name="ads_roomHeater_allDay" text="Koko päivän"/>
+        <text name="ads_roomHeater_waitTimer" text="Odottaa käynnistysaikaa"/>
         <text name="ads_roomHeater_turnOn" text="Käynnistä lämmitin"/>
         <text name="ads_roomHeater_turnOff" text="Sammuta lämmitin"/>
         <text name="ads_roomHeater_changeMode" text="Vaihda lämmitystilaa"/>
@@ -2907,21 +2959,21 @@
         <text name="ads_jumper_cables_player_too_far" text="Siirry lähemmäs ajoneuvoa"/>
         <text name="ads_jumper_cables_both_already_connected" text="Käynnistyskaapelit on jo yhdistetty kohteisiin %s ja %s"/>
         <text name="ads_jumper_cables_disconnected" text="Käynnistyskaapelit irrotettu kohteesta %s"/>
-        <text name="ads_jumper_cables_auto_disconnected" text="Käynnistyskaapelit irrotettu, koska yksi ajoneuvoista alkoi liikkua"/>
+        <text name="ads_jumper_cables_auto_disconnected" text="Kaapelit irtosivat, koska niiden pituus ei riittänyt."/>
         <text name="ads_jumper_cables_is_too_far" text="%s on liian kaukana kohteesta %s"/>
         <text name="ads_canister_take_in_hand" text="Ota kanisteri käteen"/>
         <text name="ads_canister_put_down" text="Laske kanisteri"/>
-        <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
-        <text name="ads_activity_amount_grams" text="%d / %d g"/>
-        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
+        <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
+        <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Rasvapuristin: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Rasvapuristin on tyhjä"/>
-        <text name="ads_activity_source_canister" text="Kanisteri %.0f l"/>
-        <text name="ads_activity_source_dispenser" text="Tynnyri %.0f l"/>
-        <text name="ads_activity_source_drain_cart" text="Valutusallas %.0f l"/>
-        <text name="ads_activity_source_drain_pan" text="Valutusastia %.0f l"/>
-        <text name="ads_activity_source_grams" text="%d g"/>
-        <text name="ads_activity_source_liters" text="%.1f l"/>
+        <text name="ads_activity_source_canister" text="Kanisteri %s %s"/>
+        <text name="ads_activity_source_dispenser" text="Tynnyri %s %s"/>
+        <text name="ads_activity_source_drain_cart" text="Valutusallas %s %s"/>
+        <text name="ads_activity_source_drain_pan" text="Valutusastia %s %s"/>
+        <text name="ads_activity_source_grams" text="%s %s"/>
+        <text name="ads_activity_source_liters" text="%s %s"/>
         <text name="ads_canister_unavailable" text="Tätä kanisteria ei voi juuri nyt ottaa"/>
         <text name="ads_canister_hands_full" text="Kannat liikaa ottaaksesi kanisterin"/>
         <text name="ads_canister_pour_empty" text="Kanisteri on tyhjä"/>
@@ -2995,7 +3047,7 @@
         <text name="ads_self_repair_stop_zone" text="siirryit pois ajoneuvon luota"/>
         <text name="ads_self_repair_stop_wrench" text="iskuväännin laitettiin pois"/>
         <text name="ads_self_repair_stop_vehicle" text="nousit ajoneuvoon"/>
-        <text name="ads_self_repair_stop_part" text="varaosa on yli %d m päässä ajoneuvosta"/>
+        <text name="ads_self_repair_stop_part" text="varaosa on yli %s päässä ajoneuvosta"/>
         <text name="ads_self_repair_stop_busy" text="toinen pelaaja työskentelee jo sen parissa"/>
         <text name="ads_self_repair_stop_lost" text="varaosa on kadonnut — osta samanlainen PARTS-valikosta"/>
         <text name="ads_self_repair_stop_outside" text="ajoneuvo poistui korjaamosta"/>
@@ -3562,7 +3614,7 @@
         <text name="ads_tractor_jack_lower" text="Laske ja vapauta nostin" />
         <text name="ads_tractor_jack_pump" text="Pumppaa nostinta" />
         <text name="ads_tractor_jack_anchor" text="Lukitse nostin" />
-        <text name="ads_tractor_jack_fit_adapter" text="Asenna tunkin jatke (+20 cm)" />
+        <text name="ads_tractor_jack_fit_adapter" text="Asenna tunkin jatke (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Irrota tunkin jatke" />
         <text name="ads_vehicle_toolbox" text="Työkalulaatikko"/>
         <text name="ads_vehicle_toolbox_title" text="Työkalulaatikko: %d / %d"/>
@@ -3892,13 +3944,13 @@
         <text name="ads_tutorial_cold_start_title" text="Kylmäkäynnistys"/>
         <text name="ads_tutorial_cold_start_message" text="Moottori on jäähtynyt. Mitä kylmempi se on, sitä pidempään käynnistin pyörii: se kuluu nopeammin ja tyhjentää akkua. Pakkasella kylmä polttoaine kuluttaa polttoainepumppua ja suuttimia.&#10;&#10;Tehdasasenteinen esilämmitys, jos sellainen on, helpottaa käynnistystä. Pidä R pohjassa ja odota, että näkyviin tulee VALMIS.&#10;&#10;Kylmäkäynnistyksen ongelmat poistaa kokonaan:&#10;• lohkolämmitin: asennuta se korjaamolla ja kytke pistorasiaan pysäköidessäsi;&#10;• lämmitetty talli."/>
         <text name="ads_tutorial_equipment_power_title" text="Laitteet tarvitsevat virtaa"/>
-        <text name="ads_tutorial_equipment_power_message" text="Kompressori, nesteiden jakelulaitteen ja siirrettävän valutusaltaan pumput sekä siirrettävät lämmittimet tarvitsevat pistorasian. Ota pistoke kotelosta ja kytke se. Johdon pituus on 8 m.&#10;&#10;MC-60-laturi toimii myös omalla akullaan, mutta se tyhjenee. Lataa se pistorasiasta.&#10;&#10;Seinäpistorasioita ja pylväitä myydään kaupassa. Käytä pellolla dieselgeneraattoria: siinä on kaksi pistorasiaa ja tehoa 7 kW. Ylikuormitettuna se sammuu, joten kytke tehokkaat lämmittimet tavalliseen pistorasiaan."/>
+        <text name="ads_tutorial_equipment_power_message" text="Kompressori, nesteiden jakelulaitteen ja siirrettävän valutusaltaan pumput sekä siirrettävät lämmittimet tarvitsevat pistorasian. Ota pistoke kotelosta ja kytke se. Johdon pituus on %s.&#10;&#10;MC-60-laturi toimii myös omalla akullaan, mutta se tyhjenee. Lataa se pistorasiasta.&#10;&#10;Seinäpistorasioita ja pylväitä myydään kaupassa. Käytä pellolla dieselgeneraattoria: siinä on kaksi pistorasiaa ja tehoa 7 kW. Ylikuormitettuna se sammuu, joten kytke tehokkaat lämmittimet tavalliseen pistorasiaan."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Tynnyrit ja kanisterit"/>
-        <text name="ads_tutorial_drums_and_canisters_message" text="Nesteet kannattaa ostaa tynnyreissä, jos kalustoa on paljon. Asenna tynnyriin LP-200-käsipumppu ja täytä siitä kanistereita. Vajaaseen kanisteriin voi lisätä vain samaa nestettä samaa laatua.&#10;&#10;Siirrä täysi tynnyri DT-200-kärryllä. Lähes tyhjän, enintään 60 kg, voi kantaa käsissä.&#10;&#10;Älä heitä tyhjiä astioita pois: kanistereihin ja tynnyreihin voi kaataa mitä tahansa uutta huoltonestettä tai jätenesteitä."/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Nesteet kannattaa ostaa tynnyreissä, jos kalustoa on paljon. Asenna tynnyriin LP-200-käsipumppu ja täytä siitä kanistereita. Vajaaseen kanisteriin voi lisätä vain samaa nestettä samaa laatua.&#10;&#10;Siirrä täysi tynnyri DT-200-kärryllä. Lähes tyhjän, enintään %s, voi kantaa käsissä.&#10;&#10;Älä heitä tyhjiä astioita pois: kanistereihin ja tynnyreihin voi kaataa mitä tahansa uutta huoltonestettä tai jätenesteitä."/>
         <text name="ads_tutorial_tool_storage_title" text="Työkalujen säilytys"/>
         <text name="ads_tutorial_tool_storage_message" text="Tarvitsetko paikan työkaluille? Itsekulkevan koneen työkalulaatikossa on 4–8 paikkaa. Vie esine laatikon merkille. Ota se tyhjin käsin valintakehästä. Vie FS-620-salkku pellolle. SC-341-kärryssä on 8 paikkaa työkaluille ja 8 tarvikkeille, myös isoille varaosalaatikoille. Sulje laatikko ennen siirtämistä. Kanna kärryä tyhjänä tai työnnä kuormattuna."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Liikkuva korjaamo"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="Tarvitaanko korjausta suoraan pellolla? Pysäköi IVECO Daily, SU-400 tai WB-600 enintään 20 m:n päähän koneesta huoltoa tai korjausta varten. Avaa nosturi raskaille osille. Mukana on nesteitä, paineilmaa, käynnistyskaapelit, sähköä ja säilytystilaa. Täydennä öljyt ja jäähdytysneste tynnyreistä tai aseman valikosta jälleenmyyjällä tai omalla korjaamolla. Tankkaa diesel huoltoasemalla. Jälleenmyyjä tyhjentää jätesäiliöt."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Tarvitaanko korjausta suoraan pellolla? Pysäköi IVECO Daily, SU-400 tai WB-600 enintään %s:n päähän koneesta huoltoa tai korjausta varten. Valitse raskaita osia varten nosturilla varustettu korjaamo ja avaa nosturi. Mukana on nesteitä, paineilmaa, käynnistyskaapelit, sähköä ja säilytystilaa. Täydennä öljyt ja jäähdytysneste tynnyreistä tai aseman valikosta jälleenmyyjällä tai omalla korjaamolla. Tankkaa diesel huoltoasemalla. Jälleenmyyjä tyhjentää jätesäiliöt. Siirrä nesteitä suuntaamalla toisen liikkuvan korjaamon pistooli oikeaan täyttöaukkoon."/>
         <text name="ads_tutorial_seeder_components_title" text="Kylvökoneen osat"/>
         <text name="ads_tutorial_seeder_components_message" text="Kylvökoneessa kuluvat vantaat, kylvöyksiköt, syöttölaite, sen voimansiirto, puhallin ja siemensyöttö. Osat riippuvat mallista.&#10;&#10;Kuluminen ja viat lisäävät siementen kulutusta ja jättävät kylvämättömiä kaistoja, ja vakava vika pysäyttää kylvön. Jos vantaat tai kylvöyksiköt rikkoutuvat kokonaan, myös apulainen pysähtyy. Noudata työnopeutta, vältä kiviä ja rasvaa huoltokohteet ajoissa, ja öljyä mahdollinen käyttöketju vipuöljykannulla."/>
         <text name="ads_tutorial_header_components_title" text="Leikkuupöydän osat"/>

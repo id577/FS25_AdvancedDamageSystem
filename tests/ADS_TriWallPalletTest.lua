@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Tri-wall parts pallet: two separate compartments in one ADS_VehicleToolBox
 -- storage, the wheel of the player's side, saving beyond one wheel of slots.
 g_currentModName, g_currentModDirectory = "ADS_TEST", "mods/ADS_TEST/"

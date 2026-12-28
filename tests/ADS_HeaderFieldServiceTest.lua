@@ -1,5 +1,6 @@
 -- Field service through the actual client request and server handlers. Only
 -- engine objects, loose item spawning and the stream transport are simulated.
+dofile("scripts/ADS_Units.lua")
 math.clamp = function(v, lo, hi) return math.min(math.max(v, lo), hi) end
 source, addModEventListener, addConsoleCommand = dofile, function() end, function() end
 g_currentModDirectory, g_currentModName, g_time = "", "ADS", 0

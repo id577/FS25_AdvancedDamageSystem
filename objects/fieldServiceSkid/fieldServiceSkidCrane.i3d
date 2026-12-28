@@ -8,17 +8,30 @@
   <Files>
     <File fileId="1" filename="craneFinish.dds"/>
     <File fileId="2" filename="../superDutyWorkshop/textures/workshopWeatherShader.xml"/>
+    <File fileId="92" filename="skidSurface.dds"/>
   </Files>
 
 
   <Materials>
-    <Material name="ADS_crane_powderCoat" materialId="1" specularColor="0.588235 1 0.301961">
-      <Texture fileId="1"/>
+    <Material name="ADS_crane_powderCoat" materialId="1" specularColor="0.49 1 0.42" customShaderId="2" customShaderVariation="skidCrane">
+      <Texture fileId="1" />
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.61" />
+      <CustomParameter name="wearResponse" value="0.65 0.78" />
+      <CustomParameter name="skidFinish" value="0.77 0.24" />
     </Material>
-    <Material name="ADS_handHoist" materialId="2" customShaderId="2" customShaderVariation="hoist" specularColor="0.588235 1 0.301961">
-      <Texture fileId="1"/>
-      <CustomParameter name="handChainTravel" value="0 0 0 0"/>
-      <CustomParameter name="prevHandChainTravel" value="0 0 0 0"/>
+    <Material name="ADS_handHoist" materialId="2" customShaderId="2" customShaderVariation="skidHoist" specularColor="0.49 1 0.42">
+      <Texture fileId="1" />
+      <CustomParameter name="handChainTravel" value="0 0 0 0" />
+      <CustomParameter name="prevHandChainTravel" value="0 0 0 0" />
+      <Custommap name="skidSurface" fileId="92" />
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0" />
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08" />
+      <CustomParameter name="soilResponse" value="0.61" />
+      <CustomParameter name="wearResponse" value="0.65 0.78" />
+      <CustomParameter name="skidFinish" value="0.77 0.24" />
     </Material>
   </Materials>
 

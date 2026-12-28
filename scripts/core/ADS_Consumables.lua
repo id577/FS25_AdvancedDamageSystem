@@ -1,6 +1,6 @@
 -- The carrier owns separate grease for its rear linkage and external PTO shafts.
--- A change to a fresh handover retires its welcome replay before another
--- player can lose a fluid transfer, filter or grease stroke on a listen host.
+-- Service protects a fresh handover immediately, even during a batched pour.
+-- Ordinary wear can still sync during the welcome runtime allowance.
 -- Hand installation and staff installation share the part transfer. Only the
 -- owning running order may fit an issued stock part during workshop service.
 -- A pre-split save seeds both points from the same mixture and service hours.
@@ -571,6 +571,12 @@ end
 -- (fluids, grease, parts, blowing out) waits; inspections stay possible.
 local function isContractWorkLocked(vehicle)
     return ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(vehicle)
+end
+
+local function protectServiceFromSetup(vehicle)
+    if vehicle ~= nil and g_currentMission ~= nil and g_currentMission.adsInitialSetup ~= nil then
+        g_currentMission.adsInitialSetup.vehicles[vehicle] = nil
+    end
 end
 
 local function canRaiseDirtyFlag(vehicle, spec)
@@ -2448,7 +2454,10 @@ function M.addFluidVolume(vehicle, consumableKey, liters, tier, skipDirty)
     end
 
     updateDerivedOilState(vehicle)
-    if not skipDirty then
+    if skipDirty then
+        -- The server can confirm setup before the next batched pour sync.
+        protectServiceFromSetup(vehicle)
+    else
         M.raiseDirty(vehicle)
     end
     return addedLiters
@@ -2975,6 +2984,8 @@ function M.tightenFasteners(vehicle, consumableKey, deltaLevel, options)
     end
     if options == nil or options.deferDirty ~= true then
         M.raiseDirty(vehicle)
+    else
+        protectServiceFromSetup(vehicle)
     end
     return true
 end
@@ -4133,12 +4144,7 @@ function M.initializeImplementSyncState(vehicle)
     end
 end
 
-function M.raiseDirty(vehicle)
-    -- A player may already have drained or filled this machine while the host
-    -- was choosing wear settings. Never replay its provisional service history.
-    if vehicle ~= nil and g_currentMission ~= nil and g_currentMission.adsInitialSetup ~= nil then
-        g_currentMission.adsInitialSetup.vehicles[vehicle] = nil
-    end
+local function syncConsumables(vehicle)
     if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
         local implSpec = vehicle.spec_AdvancedDamageSystemImplement
         if not canRaiseDirtyFlag(vehicle, implSpec) then
@@ -4158,6 +4164,11 @@ function M.raiseDirty(vehicle)
     vehicle:raiseDirtyFlags(spec.adsDirtyFlag_consumables)
     M.initializeSyncState(vehicle)
     return true
+end
+
+function M.raiseDirty(vehicle)
+    protectServiceFromSetup(vehicle)
+    return syncConsumables(vehicle)
 end
 
 local function greaseShareChanged(a, b, level)
@@ -4211,9 +4222,11 @@ function M.markImplementDirty(vehicle)
     local syncState = consumables._lastSync or {}
     for _, consumableKey in ipairs(getImplementLubricationKeys(vehicle)) do
         local state = consumables[consumableKey]
-        if implementLevelChanged(consumableKey, syncState[consumableKey .. "Level"], state.level, vehicle)
-            or syncReplacementHoursChanged(syncState[consumableKey .. "ReplacementHours"], state.lastReplacementOperatingHours) then
+        if syncReplacementHoursChanged(syncState[consumableKey .. "ReplacementHours"], state.lastReplacementOperatingHours) then
             return M.raiseDirty(vehicle)
+        end
+        if implementLevelChanged(consumableKey, syncState[consumableKey .. "Level"], state.level, vehicle) then
+            return syncConsumables(vehicle)
         end
         if consumableKey ~= "implementChainLubrication" then
             local shares = state.greaseShares or {}
@@ -4225,12 +4238,13 @@ function M.markImplementDirty(vehicle)
         end
     end
     local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
-    if implementLevelChanged(M.IMPLEMENT_FASTENERS_KEY, syncState[M.IMPLEMENT_FASTENERS_KEY .. "Level"], fastenersState.level, vehicle)
-        or syncReplacementHoursChanged(
-            syncState[M.IMPLEMENT_FASTENERS_KEY .. "ReplacementHours"],
-            fastenersState.lastReplacementOperatingHours
-        ) then
+    if syncReplacementHoursChanged(syncState[M.IMPLEMENT_FASTENERS_KEY .. "ReplacementHours"],
+            fastenersState.lastReplacementOperatingHours) then
         return M.raiseDirty(vehicle)
+    end
+    if implementLevelChanged(M.IMPLEMENT_FASTENERS_KEY, syncState[M.IMPLEMENT_FASTENERS_KEY .. "Level"],
+            fastenersState.level, vehicle) then
+        return syncConsumables(vehicle)
     end
     if getHeaderProfile(spec) ~= nil then
         for _, key in ipairs(headerConsumableKeys) do
@@ -4242,10 +4256,11 @@ function M.markImplementDirty(vehicle)
                     local previous, current = last[id], state[id]
                     if id == "level" then
                         if (previous == 0) ~= (current == 0) or fluidLevelChanged(previous, current) then
-                            return M.raiseDirty(vehicle)
+                            return syncConsumables(vehicle)
                         end
                     elseif (field[5] == 0 and syncFloatChanged(previous, current, M.SYNC_EPSILON))
                         or (field[5] ~= 0 and previous ~= current) then
+                        if id == "quality" or id == "clogging" then return syncConsumables(vehicle) end
                         return M.raiseDirty(vehicle)
                     end
                 end
@@ -4283,9 +4298,8 @@ function M.markDirty(vehicle)
             if (state == nil) ~= (saved == nil) then return M.raiseDirty(vehicle) end
             if state then
                 local a, b = saved.level, state.level
-                if greaseLevelChanged(a, b) or saved.hours ~= state.lastReplacementOperatingHours then
-                    return M.raiseDirty(vehicle)
-                end
+                if saved.hours ~= state.lastReplacementOperatingHours then return M.raiseDirty(vehicle) end
+                if greaseLevelChanged(a, b) then return syncConsumables(vehicle) end
                 for _, name in ipairs(M.GREASE_TYPES) do
                     if saved[name] ~= state.greaseShares[name] then return M.raiseDirty(vehicle) end
                 end
@@ -4376,7 +4390,7 @@ function M.markDirty(vehicle)
             M.SYNC_EPSILON
         )
         or syncState.hydraulicOilFilterTier ~= consumables.hydraulicOilFilter.tier then
-        return M.raiseDirty(vehicle)
+        return syncConsumables(vehicle)
     end
 
     for _, consumableKey in ipairs(MANUAL_FLUID_KEYS) do
@@ -8251,6 +8265,7 @@ function M.addChainOil(vehicle, ml)
     local added = math.min(math.max(ml, 0), (1 - level) * capacity)
     if added > 0 then
         state.level = math.min(1, level + added / capacity)
+        protectServiceFromSetup(vehicle)
     end
     return added, state.level
 end
@@ -8361,6 +8376,7 @@ function M.addGrease(vehicle, keys, grams, tier)
         end
     end
 
+    if usedGrams > 0 then protectServiceFromSetup(vehicle) end
     return usedGrams, M.getLubricationLevel(vehicle, keys)
 end
 

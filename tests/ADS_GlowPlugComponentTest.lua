@@ -1,4 +1,4 @@
--- Diesel applicability, cycle wear, additive stress, failure progression,
+-- Diesel cold-start wear, preheater applicability, cycle wear, additive stress, failure progression,
 -- save/stream compatibility and replacement-only workshop service.
 local function equal(actual, expected, message)
     assert(actual == expected, message .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
@@ -82,10 +82,44 @@ local function plugs(v)
     return C.getComponentState(v, componentId)
 end
 
+-- Compare identical operating time to isolate the extra wear from cold fuel.
+do
+    local function runForOneMinute(temperature)
+        local tractor = vehicle(FillType.DIESEL)
+        local spec = tractor.spec_AdvancedDamageSystem
+        spec.components = {highPressureFuelPump = part(1), injectorSet = part(1)}
+        spec.fuelState = {temperature = temperature, level = 0.5}
+        tractor.isRunning = true
+        tick(tractor, 60000)
+        return spec.components
+    end
+    local warm, cold = runForOneMinute(0), runForOneMinute(-15)
+    near(warm.highPressureFuelPump.resource - cold.highPressureFuelPump.resource, 4 / (95 * 60),
+        "cold fuel adds four minutes of pump wear per minute at full load")
+    near(warm.injectorSet.resource - cold.injectorSet.resource, 3 / (85 * 60),
+        "cold fuel adds three minutes of injector wear per minute at full load")
+end
+
+do
+    local tractor = vehicle(FillType.DIESEL)
+    local spec = tractor.spec_AdvancedDamageSystem
+    local starter = part(1)
+    spec.components = {starterMotor = starter}
+    spec.isUnderRoof, spec.isCranking = true, true
+    F.recordEvent(tractor, "starterAttempt", 1)
+    for i = 1, 20 do tick(tractor, 250) end
+    near(starter.resource, 1 - 1 / 300, "five seconds cost one ordinary attempt")
+    near(starter.stress, 0, "a short attempt adds no cranking stress")
+    for i = 21, 90 do tick(tractor, 250) end
+    local loss = 1 - starter.resource
+    assert(loss > 0.007 and loss < 0.008, "22.5 seconds cost just over two ordinary attempts")
+    assert(starter.stress > 0.04, "prolonged cranking stresses the starter")
+end
+
 local v = vehicle(FillType.DIESEL)
 C.reconcileInstalledComponents(v)
 equal(C.isComponentInstalled(v, componentId), true, "native diesel with a manual gearbox has glow plugs")
-equal(C.getComponentNominalLifeCycles(componentId), 100, "nominal life is displayed in cycles")
+equal(C.getComponentNominalLifeCycles(componentId), 200, "nominal life is displayed in cycles")
 equal(C.getComponentNominalLifeHours(componentId), nil, "nominal life has no hourly estimate")
 equal(C.ASSEMBLIES_BY_ID[definition.assemblyId].id, "coldStart", "component belongs to cold starting")
 for _, fuel in ipairs({FillType.PETROL, FillType.METHANE, FillType.ELECTRICCHARGE, 99}) do
@@ -115,7 +149,7 @@ F.recordEventImpact(v, "glowOverheat", 0.5)
 tick(v, 250, true)
 near(plugs(v).resource, 1, "parked time does not consume newly queued events")
 tick(v, 250)
-near(plugs(v).resource, 0.99, "one heating cycle uses one percent of nominal resource")
+near(plugs(v).resource, 1 - 1 / 200, "one heating cycle uses half a percent of nominal resource")
 near(plugs(v).stressHistory.glowOverheat, 0.5 * config.OVERHEAT_STRESS, "overheating is attributed as event stress")
 tick(v, 250)
 near(plugs(v).totalStress, 0.5 * config.OVERHEAT_STRESS, "event stress is consumed once")
@@ -128,7 +162,7 @@ injector.resource = 0.125
 v.isRunning = true
 tick(v, hour)
 near(F.get(v, "glowInjectorStress"), 0.125, "injector wear stress rises quadratically above 75% wear")
-near(plugs(v).resource, 0.99, "injector stress does not consume a glow cycle")
+near(plugs(v).resource, 1 - 1 / 200, "injector stress does not consume a glow cycle")
 near(plugs(v).stressHistory.glowInjectorStress, 0.125 * config.INJECTOR_STRESS_MULTIPLIER / 100,
     "injector stress is attributed separately from overheating")
 injector.resource = 1
@@ -142,7 +176,7 @@ injector.stress = 0
 
 v.isRunning = false
 plugs(v).stress = 0
-F.recordEvent(v, "glowCycle", 99)
+F.recordEvent(v, "glowCycle", 199)
 tick(v, 250)
 near(plugs(v).resource, 0, "remaining cycles exhaust the component")
 near(v:getActiveBreakdowns()[failureId].breakdownProgress, 1, "exhaustion creates a terminal failure")
@@ -234,7 +268,7 @@ local function heater(v)
     return C.getComponentState(v, intakeId)
 end
 equal(heater(redDiesel), nil, "diesels still need an explicit intake heater declaration")
-equal(C.getComponentNominalLifeCycles(intakeId), 150, "heater lifetime is expressed in cycles")
+equal(C.getComponentNominalLifeCycles(intakeId), 300, "heater lifetime is expressed in cycles")
 equal(C.getComponentNominalLifeHours(intakeId), nil, "heater has no hourly lifetime")
 
 local factoryHeater = vehicle(FillType.DIESEL)
@@ -281,7 +315,7 @@ F.recordEventImpact(intake, "intakeOverheat", 0.5)
 F.recordEvent(intake, "glowCycle", 1)
 F.recordEventImpact(intake, "glowOverheat", 0.5)
 tick(intake, 250)
-near(heater(intake).resource, 1 - 1 / 150, "heater counts only its own cycles")
+near(heater(intake).resource, 1 - 1 / 300, "heater counts only its own cycles")
 near(heater(intake).totalStress, 0.5 * intakeConfig.OVERHEAT_STRESS, "heater counts only its own overheating")
 near(heater(intake).stressHistory.intakeOverheat, 0.5 * intakeConfig.OVERHEAT_STRESS, "overheating is attributed to the heater")
 tick(intake, 250)
@@ -298,9 +332,9 @@ near(heater(client).resource, heater(intake).resource, "a joining client receive
 equal(plugs(client), nil, "component stream replaces the previous setup")
 equal(#stream, 0, "the stream remains symmetric for a heater")
 
-F.recordEvent(intake, "intakeHeatCycle", 149)
+F.recordEvent(intake, "intakeHeatCycle", 299)
 tick(intake, 250)
-near(heater(intake).resource, 0, "heater exhausts after 150 heating cycles")
+near(heater(intake).resource, 0, "heater exhausts after 300 heating cycles")
 near(intake:getActiveBreakdowns()[intakeFault].breakdownProgress, 1, "heater exhausts with its dedicated terminal fault")
 local heaterReplacement = {targetId = intakeId, type = M.PROCEDURE_TYPES.REPLACE_COMPONENT}
 equal(repair.validate(intake, heaterReplacement), false, "heater repair is blocked")

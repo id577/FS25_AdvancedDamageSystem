@@ -563,7 +563,7 @@
       <Texture fileId="76"/>
       <CustomParameter name="lightControl" value="0"/>
       <CustomParameter name="baseColor" value="0.32 0.004 0.008 0"/>
-      <CustomParameter name="emitColor" value="1 0.012 0.004 1"/>
+      <CustomParameter name="emitColor" value="1 0.018 0.004 1"/>
     </Material>
     <Material name="dailyReverseLED" materialId="81" specularColor="0.78 1 0.16" customShaderId="47" customShaderVariation="staticLight">
       <Texture fileId="76"/>
@@ -1560,22 +1560,36 @@
         <TransformGroup name="rearCameraRaycast" translation="0 1.75 -5.3" nodeId="214"/>
       </TransformGroup>
       <TransformGroup name="lights" nodeId="215">
-        <Light name="reverseLight" translation="0 0.82 -5.48" rotation="-12 0 0" clipDistance="50" nodeId="216" type="spot" color="0.88 0.9 1" emitDiffuse="true" emitSpecular="true" range="7" coneAngle="100" dropOff="3"/>
-        <Light name="brakeLightLeft" translation="1 0.92 -5.465" rotation="-16 0 0" clipDistance="50" nodeId="217" type="spot" color="1 0.06 0.03" emitDiffuse="true" emitSpecular="true" range="2" coneAngle="110" dropOff="3"/>
-        <Light name="brakeLightRight" translation="-1 0.92 -5.465" rotation="-16 0 0" clipDistance="50" nodeId="218" type="spot" color="1 0.06 0.03" emitDiffuse="true" emitSpecular="true" range="2" coneAngle="110" dropOff="3"/>
-        <Light name="dailyFrontLightLeftBasic" translation="0.822 1.355 0.5695" rotation="166 -2 180" clipDistance="90" nodeId="219" type="spot" color="0.89 0.91 1" emitDiffuse="true" emitSpecular="true" range="31" coneAngle="72" dropOff="3"/>
-        <Light name="dailyFrontLightRightBasic" translation="-0.822 1.355 0.5695" rotation="166 2 180" clipDistance="90" nodeId="220" type="spot" color="0.89 0.91 1" emitDiffuse="true" emitSpecular="true" range="31" coneAngle="72" dropOff="3"/>
-        <Light name="dailyHighBeamLeftBasic" translation="0.688 1.315 0.713" rotation="175 -0.4 180" clipDistance="90" nodeId="221" type="spot" color="0.89 0.91 1" emitDiffuse="true" emitSpecular="true" range="60" coneAngle="39" dropOff="2.5"/>
-        <Light name="dailyHighBeamRightBasic" translation="-0.688 1.315 0.713" rotation="175 0.4 180" clipDistance="90" nodeId="222" type="spot" color="0.89 0.91 1" emitDiffuse="true" emitSpecular="true" range="60" coneAngle="39" dropOff="2.5"/>
-        <Light name="dailyFrontLightLeftFull" translation="0.822 1.355 0.5695" rotation="166 -2 180" clipDistance="90" nodeId="223" type="spot" color="0.89 0.91 1" emitDiffuse="true" emitSpecular="true" range="31" coneAngle="72" dropOff="3"/>
-        <Light name="dailyFrontLightRightFull" translation="-0.822 1.355 0.5695" rotation="166 2 180" clipDistance="90" nodeId="224" type="spot" color="0.89 0.91 1" emitDiffuse="true" emitSpecular="true" range="31" coneAngle="72" dropOff="3"/>
-        <Light name="dailyHighBeamLeftFull" translation="0.688 1.315 0.713" rotation="175 -0.4 180" clipDistance="90" nodeId="225" type="spot" color="0.89 0.91 1" emitDiffuse="true" emitSpecular="true" range="60" coneAngle="39" dropOff="2.5"/>
-        <Light name="dailyHighBeamRightFull" translation="-0.688 1.315 0.713" rotation="175 0.4 180" clipDistance="90" nodeId="226" type="spot" color="0.89 0.91 1" emitDiffuse="true" emitSpecular="true" range="60" coneAngle="39" dropOff="2.5"/>
-        <Light name="reverseLightBasic" translation="0 0.82 -5.48" rotation="-12 0 0" clipDistance="50" nodeId="440" type="spot" color="0.88 0.9 1" emitDiffuse="true" emitSpecular="true" range="7" coneAngle="100" dropOff="3"/>
-        <Light name="fogLeftBasic" translation="0.76 0.85 0.84" rotation="168 -14 180" clipDistance="50" nodeId="443" type="spot" color="0.8 0.75 0.66" emitDiffuse="true" emitSpecular="true" range="12" coneAngle="88" dropOff="3"/>
-        <Light name="fogRightBasic" translation="-0.76 0.85 0.84" rotation="168 14 180" clipDistance="50" nodeId="444" type="spot" color="0.8 0.75 0.66" emitDiffuse="true" emitSpecular="true" range="12" coneAngle="88" dropOff="3"/>
-        <Light name="fogLeftFull" translation="0.76 0.85 0.84" rotation="168 -14 180" clipDistance="50" nodeId="445" type="spot" color="0.8 0.75 0.66" emitDiffuse="true" emitSpecular="true" range="12" coneAngle="88" dropOff="3"/>
-        <Light name="fogRightFull" translation="-0.76 0.85 0.84" rotation="168 14 180" clipDistance="50" nodeId="446" type="spot" color="0.8 0.75 0.66" emitDiffuse="true" emitSpecular="true" range="12" coneAngle="88" dropOff="3"/>
+        <Light name="reverseLight" translation="1 0.902 -5.4" rotation="-20 5 0" clipDistance="50" nodeId="216" type="spot" color="0.62 0.65 0.68" emitDiffuse="true" emitSpecular="true" range="9" coneAngle="116" dropOff="2.25"/>
+        <Light name="brakeLightLeft" translation="1 0.948 -5.38" rotation="-20 -8 0" clipDistance="50" nodeId="217" type="spot" color="0.77 0.018 0.006" emitDiffuse="true" emitSpecular="true" range="3.3" coneAngle="118" dropOff="3"/>
+        <Light name="brakeLightRight" translation="-1 0.948 -5.38" rotation="-20 8 0" clipDistance="50" nodeId="218" type="spot" color="0.77 0.018 0.006" emitDiffuse="true" emitSpecular="true" range="3.3" coneAngle="118" dropOff="3"/>
+        <Light name="dailyFrontLightLeftBasic" translation="0.822 1.355 0.5695" rotation="168 0.6 180" clipDistance="90" nodeId="219" type="spot" color="0.86 0.87 0.91" emitDiffuse="true" emitSpecular="true" range="35" coneAngle="58" dropOff="3.1"/>
+        <Light name="dailyFrontLightRightBasic" translation="-0.822 1.355 0.5695" rotation="170.5 5.5 180" clipDistance="90" nodeId="220" type="spot" color="0.86 0.87 0.91" emitDiffuse="true" emitSpecular="true" range="42" coneAngle="65" dropOff="3"/>
+        <Light name="dailyHighBeamLeftBasic" translation="0.688 1.315 0.713" rotation="176 -0.75 180" clipDistance="105" nodeId="221" type="spot" color="0.81 0.84 0.92" emitDiffuse="true" emitSpecular="true" range="82" coneAngle="32" dropOff="2.4"/>
+        <Light name="dailyHighBeamRightBasic" translation="-0.688 1.315 0.713" rotation="176 0.75 180" clipDistance="105" nodeId="222" type="spot" color="0.81 0.84 0.92" emitDiffuse="true" emitSpecular="true" range="82" coneAngle="32" dropOff="2.4"/>
+        <Light name="dailyFrontLightLeftFull" translation="0.822 1.355 0.5695" rotation="168 0.6 180" clipDistance="90" nodeId="223" type="spot" color="0.86 0.87 0.91" emitDiffuse="true" emitSpecular="true" range="35" coneAngle="58" dropOff="3.1"/>
+        <Light name="dailyFrontLightRightFull" translation="-0.822 1.355 0.5695" rotation="170.5 5.5 180" clipDistance="90" nodeId="224" type="spot" color="0.86 0.87 0.91" emitDiffuse="true" emitSpecular="true" range="42" coneAngle="65" dropOff="3"/>
+        <Light name="dailyHighBeamLeftFull" translation="0.688 1.315 0.713" rotation="176 -0.75 180" clipDistance="105" nodeId="225" type="spot" color="0.81 0.84 0.92" emitDiffuse="true" emitSpecular="true" range="82" coneAngle="32" dropOff="2.4"/>
+        <Light name="dailyHighBeamRightFull" translation="-0.688 1.315 0.713" rotation="176 0.75 180" clipDistance="105" nodeId="226" type="spot" color="0.81 0.84 0.92" emitDiffuse="true" emitSpecular="true" range="82" coneAngle="32" dropOff="2.4"/>
+        <Light name="reverseLightBasic" translation="1 0.902 -5.4" rotation="-20 5 0" clipDistance="50" nodeId="440" type="spot" color="0.62 0.65 0.68" emitDiffuse="true" emitSpecular="true" range="9" coneAngle="116" dropOff="2.25"/>
+        <Light name="fogLeftBasic" translation="0.76 0.85 0.84" rotation="170 -21 180" clipDistance="50" nodeId="443" type="spot" color="0.95 0.825 0.65" emitDiffuse="true" emitSpecular="true" range="18" coneAngle="103" dropOff="2.4"/>
+        <Light name="fogRightBasic" translation="-0.76 0.85 0.84" rotation="170 21 180" clipDistance="50" nodeId="444" type="spot" color="0.95 0.825 0.65" emitDiffuse="true" emitSpecular="true" range="18" coneAngle="103" dropOff="2.4"/>
+        <Light name="fogLeftFull" translation="0.76 0.85 0.84" rotation="170 -21 180" clipDistance="50" nodeId="445" type="spot" color="0.95 0.825 0.65" emitDiffuse="true" emitSpecular="true" range="18" coneAngle="103" dropOff="2.4"/>
+        <Light name="fogRightFull" translation="-0.76 0.85 0.84" rotation="170 21 180" clipDistance="50" nodeId="446" type="spot" color="0.95 0.825 0.65" emitDiffuse="true" emitSpecular="true" range="18" coneAngle="103" dropOff="2.4"/>
+        <Light name="turnLightFrontLeftBasic" translation="0.886 0.794 0.797" rotation="163 -30 180" clipDistance="50" nodeId="921" type="spot" color="0.45 0.136 0.004" emitDiffuse="true" emitSpecular="true" range="4.2" coneAngle="120" dropOff="3"/>
+        <Light name="turnLightFrontRightBasic" translation="-0.886 0.794 0.797" rotation="163 30 180" clipDistance="50" nodeId="922" type="spot" color="0.45 0.136 0.004" emitDiffuse="true" emitSpecular="true" range="4.2" coneAngle="120" dropOff="3"/>
+        <Light name="turnLightRearLeftBasic" translation="1.006 0.968 -5.338" rotation="-17 -22 0" clipDistance="50" nodeId="923" type="spot" color="0.49 0.15 0.003" emitDiffuse="true" emitSpecular="true" range="4" coneAngle="118" dropOff="3.2"/>
+        <Light name="turnLightRearRightBasic" translation="-1.006 0.968 -5.338" rotation="-17 22 0" clipDistance="50" nodeId="924" type="spot" color="0.49 0.15 0.003" emitDiffuse="true" emitSpecular="true" range="4" coneAngle="118" dropOff="3.2"/>
+        <Light name="brakeLightLeftBasic" translation="1 0.948 -5.38" rotation="-20 -8 0" clipDistance="50" nodeId="925" type="spot" color="0.77 0.018 0.006" emitDiffuse="true" emitSpecular="true" range="3.3" coneAngle="118" dropOff="3"/>
+        <Light name="brakeLightRightBasic" translation="-1 0.948 -5.38" rotation="-20 8 0" clipDistance="50" nodeId="926" type="spot" color="0.77 0.018 0.006" emitDiffuse="true" emitSpecular="true" range="3.3" coneAngle="118" dropOff="3"/>
+        <Light name="reverseLightRightBasic" translation="-1 0.902 -5.4" rotation="-20 -5 0" clipDistance="50" nodeId="927" type="spot" color="0.62 0.65 0.68" emitDiffuse="true" emitSpecular="true" range="9" coneAngle="116" dropOff="2.25"/>
+        <Light name="turnLightFrontLeft" translation="0.886 0.794 0.797" rotation="163 -30 180" clipDistance="50" nodeId="928" type="spot" color="0.45 0.136 0.004" emitDiffuse="true" emitSpecular="true" range="4.2" coneAngle="120" dropOff="3"/>
+        <Light name="turnLightFrontRight" translation="-0.886 0.794 0.797" rotation="163 30 180" clipDistance="50" nodeId="929" type="spot" color="0.45 0.136 0.004" emitDiffuse="true" emitSpecular="true" range="4.2" coneAngle="120" dropOff="3"/>
+        <Light name="turnLightMirrorLeft" translation="1.22 1.655 -0.116" rotation="162 -77 180" clipDistance="50" nodeId="930" type="spot" color="0.16 0.05 0.001" emitDiffuse="true" emitSpecular="true" range="2.6" coneAngle="114" dropOff="3"/>
+        <Light name="turnLightMirrorRight" translation="-1.22 1.655 -0.116" rotation="162 77 180" clipDistance="50" nodeId="931" type="spot" color="0.16 0.05 0.001" emitDiffuse="true" emitSpecular="true" range="2.6" coneAngle="114" dropOff="3"/>
+        <Light name="turnLightRearLeft" translation="1.006 0.968 -5.338" rotation="-17 -22 0" clipDistance="50" nodeId="932" type="spot" color="0.49 0.15 0.003" emitDiffuse="true" emitSpecular="true" range="4" coneAngle="118" dropOff="3.2"/>
+        <Light name="turnLightRearRight" translation="-1.006 0.968 -5.338" rotation="-17 22 0" clipDistance="50" nodeId="933" type="spot" color="0.49 0.15 0.003" emitDiffuse="true" emitSpecular="true" range="4" coneAngle="118" dropOff="3.2"/>
+        <Light name="reverseLightRight" translation="-1 0.902 -5.4" rotation="-20 -5 0" clipDistance="50" nodeId="934" type="spot" color="0.62 0.65 0.68" emitDiffuse="true" emitSpecular="true" range="9" coneAngle="116" dropOff="2.25"/>
       </TransformGroup>
       <TransformGroup name="exitPoint" translation="1.55 0 -0.73" nodeId="227"/>
       <TransformGroup name="steeringColumnPivot" translation="0.481 1.643 -0.586" rotation="-59.0362 0 0" nodeId="228">
@@ -1659,6 +1673,7 @@
             <Light name="dailyWorkRight" translation="-1.115 2.44 -3.37" rotation="-47 90 0" clipDistance="65" nodeId="293" type="spot" color="0.82 0.9 1" emitDiffuse="true" emitSpecular="true" range="7" coneAngle="109" dropOff="2"/>
             <Shape name="stationStripsOnMesh" shapeId="19" clipDistance="300" nodeId="294" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="36"/>
             <Shape name="stationStripsOn_2Mesh" shapeId="20" clipDistance="300" nodeId="295" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="36"/>
+            <Light name="dailyWorkFront" translation="0 2.612 -0.28" rotation="166 0 180" clipDistance="65" nodeId="918" type="spot" color="0.74 0.81 0.9" emitDiffuse="true" emitSpecular="true" range="18" coneAngle="68" dropOff="2.8"/>
           </TransformGroup>
           <TransformGroup name="skidRearLightOff" nodeId="296">
             <Shape name="lockerLampOffMesh" shapeId="20" clipDistance="300" nodeId="297" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="33"/>
@@ -1838,10 +1853,10 @@
           <TransformGroup name="ic25MediaClock" translation="0.105937 1.7169 -0.41698" rotation="169 0 -180" nodeId="426"/>
           <TransformGroup name="ic25MediaOutside" translation="-0.09028 1.7169 -0.41698" rotation="169 0 -180" nodeId="427"/>
         </TransformGroup>
-        <Light name="dailyFlashBarLeft" translation="0.526 2.637 -0.897" rotation="-151 24 0" visibility="false" clipDistance="65" nodeId="428" type="spot" color="1 0.365 0.018" emitDiffuse="true" emitSpecular="true" range="7.5" coneAngle="115" dropOff="4"/>
-        <Light name="dailyFlashRearLeft" translation="0.854 2.613 -5.297" rotation="-29 -24 0" visibility="false" clipDistance="65" nodeId="429" type="spot" color="1 0.365 0.018" emitDiffuse="true" emitSpecular="true" range="7.5" coneAngle="115" dropOff="4"/>
-        <Light name="dailyFlashBarRight" translation="-0.526 2.637 -0.897" rotation="-151 -24 0" visibility="false" clipDistance="65" nodeId="430" type="spot" color="1 0.365 0.018" emitDiffuse="true" emitSpecular="true" range="7.5" coneAngle="115" dropOff="4"/>
-        <Light name="dailyFlashRearRight" translation="-0.854 2.613 -5.297" rotation="-29 24 0" visibility="false" clipDistance="65" nodeId="431" type="spot" color="1 0.365 0.018" emitDiffuse="true" emitSpecular="true" range="7.5" coneAngle="115" dropOff="4"/>
+        <Light name="dailyFlashBarLeft" translation="0.54 2.62 -0.91" rotation="-178 55 0" visibility="false" clipDistance="65" nodeId="428" type="spot" color="1 0.32 0.008" emitDiffuse="true" emitSpecular="true" range="9.2" coneAngle="108" dropOff="3.8"/>
+        <Light name="dailyFlashRearLeft" translation="0.84 2.59 -5.287" rotation="-18 -34 0" visibility="false" clipDistance="65" nodeId="429" type="spot" color="0.9 0.29 0.007" emitDiffuse="true" emitSpecular="true" range="8.4" coneAngle="128" dropOff="4.3"/>
+        <Light name="dailyFlashBarRight" translation="-0.54 2.62 -0.91" rotation="-178 -55 0" visibility="false" clipDistance="65" nodeId="430" type="spot" color="1 0.32 0.008" emitDiffuse="true" emitSpecular="true" range="9.2" coneAngle="108" dropOff="3.8"/>
+        <Light name="dailyFlashRearRight" translation="-0.84 2.59 -5.287" rotation="-18 34 0" visibility="false" clipDistance="65" nodeId="431" type="spot" color="0.9 0.29 0.007" emitDiffuse="true" emitSpecular="true" range="8.4" coneAngle="128" dropOff="4.3"/>
         <Shape name="reverseLeft" translation="0 -0.07 -0.002" shapeId="101" clipDistance="300" nodeId="441" castsShadows="false" receiveShadows="true" doubleSided="true" materialIds="81"/>
         <Shape name="reverseRight" translation="0 -0.07 -0.002" shapeId="102" clipDistance="300" nodeId="442" castsShadows="false" receiveShadows="true" doubleSided="true" materialIds="81"/>
         <Shape name="liveryTrimAccent" nodeId="817" shapeId="189" materialIds="71" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true"/>
@@ -2033,42 +2048,44 @@
           <Shape name="guardSpotCaseRight" nodeId="744" shapeId="163" materialIds="48,52" translation="-0.181 0 0" clipDistance="130" castsShadows="true" receiveShadows="true"/>
           <Shape name="guardSpotHaloRight" nodeId="745" shapeId="164" materialIds="69" translation="-0.181 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
           <Shape name="guardSpotBeamRight" nodeId="746" shapeId="165" materialIds="69" translation="-0.181 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
-          <Light name="guardSpotRoadBasic" nodeId="752" translation="0 0.128 0.14" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="78" coneAngle="27" dropOff="2.5"/>
-          <Light name="guardSpotRoadFull" nodeId="753" translation="0 0.128 0.14" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="78" coneAngle="27" dropOff="2.5"/>
+          <Light name="guardSpotRoadBasic" nodeId="752" translation="0 0.128 0.14" rotation="177.7 0 180" clipDistance="115" type="spot" color="0.56 0.63 0.75" emitDiffuse="true" emitSpecular="true" range="94" coneAngle="22" dropOff="2.1"/>
+          <Light name="guardSpotRoadFull" nodeId="753" translation="0 0.128 0.14" rotation="177.7 0 180" clipDistance="115" type="spot" color="0.56 0.63 0.75" emitDiffuse="true" emitSpecular="true" range="94" coneAngle="22" dropOff="2.1"/>
         </TransformGroup>
         <TransformGroup name="guardLinear" nodeId="737" visibility="false">
           <Shape name="guardBarCase" nodeId="749" shapeId="166" materialIds="48,52" translation="0 0 0" clipDistance="130" castsShadows="true" receiveShadows="true"/>
           <Shape name="guardBarBeam" nodeId="750" shapeId="167" materialIds="69" translation="0 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
           <Shape name="guardBarHalo" nodeId="751" shapeId="168" materialIds="69" translation="0 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
-          <Light name="guardBarRoadBasic" nodeId="754" translation="0 0.086 0.13" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="64" coneAngle="48" dropOff="2.5"/>
-          <Light name="guardBarRoadFull" nodeId="755" translation="0 0.086 0.13" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="64" coneAngle="48" dropOff="2.5"/>
+          <Light name="guardBarRoadBasic" nodeId="754" translation="0 0.086 0.13" rotation="175.5 0 180" clipDistance="100" type="spot" color="0.63 0.71 0.84" emitDiffuse="true" emitSpecular="true" range="69" coneAngle="52" dropOff="2.8"/>
+          <Light name="guardBarRoadFull" nodeId="755" translation="0 0.086 0.13" rotation="175.5 0 180" clipDistance="100" type="spot" color="0.63 0.71 0.84" emitDiffuse="true" emitSpecular="true" range="69" coneAngle="52" dropOff="2.8"/>
         </TransformGroup>
         <TransformGroup name="guardStrobes" nodeId="738" visibility="false">
           <Shape name="guardFlashCaseLeft" nodeId="742" shapeId="169" materialIds="48,52" translation="0.34 0 -0.008" clipDistance="130" castsShadows="true" receiveShadows="true"/>
           <Shape name="guardFlashLensLeft" nodeId="743" shapeId="170" materialIds="35" translation="0.34 0 -0.008" clipDistance="130" castsShadows="false" receiveShadows="true"/>
           <Shape name="guardFlashCaseRight" nodeId="747" shapeId="169" materialIds="48,52" translation="-0.34 0 -0.008" clipDistance="130" castsShadows="true" receiveShadows="true"/>
           <Shape name="guardFlashLensRight" nodeId="748" shapeId="170" materialIds="35" translation="-0.34 0 -0.008" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Light name="dailyFlashGuardLeft" translation="0.34 0 0.071" rotation="170 -10 180" visibility="false" clipDistance="50" nodeId="919" type="spot" color="0.88 0.256 0.005" emitDiffuse="true" emitSpecular="true" range="5.8" coneAngle="84" dropOff="3.8"/>
+          <Light name="dailyFlashGuardRight" translation="-0.34 0 0.071" rotation="170 10 180" visibility="false" clipDistance="50" nodeId="920" type="spot" color="0.88 0.256 0.005" emitDiffuse="true" emitSpecular="true" range="5.8" coneAngle="84" dropOff="3.8"/>
         </TransformGroup>
       </TransformGroup>
       <TransformGroup name="roofLighting" nodeId="756">
         <TransformGroup name="roofSlim" nodeId="757" visibility="false">
           <Shape name="roofSlimCase" nodeId="758" shapeId="171" materialIds="48,52" translation="0 0 0" clipDistance="130" castsShadows="true" receiveShadows="true"/>
           <Shape name="roofSlimBeam" nodeId="759" shapeId="172" materialIds="105" translation="0 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
-          <Light name="roofSlimRoadBasic" nodeId="760" translation="0 2.479 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="78" coneAngle="36" dropOff="2.5"/>
-          <Light name="roofSlimRoadFull" nodeId="761" translation="0 2.479 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="78" coneAngle="36" dropOff="2.5"/>
+          <Light name="roofSlimRoadBasic" nodeId="760" translation="0 2.479 -0.454" rotation="175.5 0 180" clipDistance="100" type="spot" color="0.53 0.6 0.72" emitDiffuse="true" emitSpecular="true" range="82" coneAngle="32" dropOff="2.5"/>
+          <Light name="roofSlimRoadFull" nodeId="761" translation="0 2.479 -0.454" rotation="175.5 0 180" clipDistance="100" type="spot" color="0.53 0.6 0.72" emitDiffuse="true" emitSpecular="true" range="82" coneAngle="32" dropOff="2.5"/>
         </TransformGroup>
         <TransformGroup name="roofTwin" nodeId="762" visibility="false">
           <Shape name="roofTwinCase" nodeId="763" shapeId="173" materialIds="48,52" translation="0 0 0" clipDistance="130" castsShadows="true" receiveShadows="true"/>
           <Shape name="roofTwinBeam" nodeId="764" shapeId="174" materialIds="105" translation="0 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
-          <Light name="roofTwinRoadBasic" nodeId="765" translation="0 2.528 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="76" coneAngle="42" dropOff="2.5"/>
-          <Light name="roofTwinRoadFull" nodeId="766" translation="0 2.528 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="76" coneAngle="42" dropOff="2.5"/>
+          <Light name="roofTwinRoadBasic" nodeId="765" translation="0 2.528 -0.454" rotation="175 0 180" clipDistance="105" type="spot" color="0.61 0.69 0.82" emitDiffuse="true" emitSpecular="true" range="86" coneAngle="40" dropOff="2.3"/>
+          <Light name="roofTwinRoadFull" nodeId="766" translation="0 2.528 -0.454" rotation="175 0 180" clipDistance="105" type="spot" color="0.61 0.69 0.82" emitDiffuse="true" emitSpecular="true" range="86" coneAngle="40" dropOff="2.3"/>
         </TransformGroup>
         <TransformGroup name="roofHeavyDuty" nodeId="767" visibility="false">
           <Shape name="roofHeavyDutyCase" nodeId="768" shapeId="175" materialIds="48,52" translation="0 0 0" clipDistance="130" castsShadows="true" receiveShadows="true"/>
           <Shape name="roofHeavyDutyBeam" nodeId="769" shapeId="177" materialIds="105" translation="0 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
           <Shape name="roofHeavyDutyAccent" nodeId="770" shapeId="176" materialIds="71" translation="0 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
-          <Light name="roofHeavyDutyRoadBasic" nodeId="771" translation="0 2.502 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="82" coneAngle="44" dropOff="2.5"/>
-          <Light name="roofHeavyDutyRoadFull" nodeId="772" translation="0 2.502 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="82" coneAngle="44" dropOff="2.5"/>
+          <Light name="roofHeavyDutyRoadBasic" nodeId="771" translation="0 2.502 -0.454" rotation="174.7 0 180" clipDistance="110" type="spot" color="0.7 0.78 0.92" emitDiffuse="true" emitSpecular="true" range="90" coneAngle="48" dropOff="2.4"/>
+          <Light name="roofHeavyDutyRoadFull" nodeId="772" translation="0 2.502 -0.454" rotation="174.7 0 180" clipDistance="110" type="spot" color="0.7 0.78 0.92" emitDiffuse="true" emitSpecular="true" range="90" coneAngle="48" dropOff="2.4"/>
         </TransformGroup>
         <TransformGroup name="roofExpedition" nodeId="773" visibility="false">
           <Shape name="roofLowRail" nodeId="774" shapeId="178" materialIds="48" translation="0 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
@@ -2080,8 +2097,8 @@
           <Shape name="roofRoundBeam3" nodeId="780" shapeId="180" materialIds="105" translation="0.135 2.487 -0.496" clipDistance="130" castsShadows="false" receiveShadows="true"/>
           <Shape name="roofRoundCase4" nodeId="781" shapeId="179" materialIds="48,52" translation="0.405 2.487 -0.496" clipDistance="130" castsShadows="true" receiveShadows="true"/>
           <Shape name="roofRoundBeam4" nodeId="782" shapeId="180" materialIds="105" translation="0.405 2.487 -0.496" clipDistance="130" castsShadows="false" receiveShadows="true"/>
-          <Light name="roofExpeditionRoadBasic" nodeId="783" translation="0 2.487 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="92" coneAngle="28" dropOff="2.5"/>
-          <Light name="roofExpeditionRoadFull" nodeId="784" translation="0 2.487 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="92" coneAngle="28" dropOff="2.5"/>
+          <Light name="roofExpeditionRoadBasic" nodeId="783" translation="0 2.487 -0.454" rotation="177 0 180" clipDistance="125" type="spot" color="0.65 0.73 0.88" emitDiffuse="true" emitSpecular="true" range="106" coneAngle="25" dropOff="2.15"/>
+          <Light name="roofExpeditionRoadFull" nodeId="784" translation="0 2.487 -0.454" rotation="177 0 180" clipDistance="125" type="spot" color="0.65 0.73 0.88" emitDiffuse="true" emitSpecular="true" range="106" coneAngle="25" dropOff="2.15"/>
         </TransformGroup>
       </TransformGroup>
       <TransformGroup name="dailySunVisor" nodeId="785" visibility="false">

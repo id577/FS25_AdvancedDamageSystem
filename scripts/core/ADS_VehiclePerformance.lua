@@ -23,6 +23,7 @@ local M = ADS_VehiclePerformance
 -- Combined implements resolve soil and seed effects from the same cached contributions.
 -- Controllable implements take over hitch height during native smooth attachment.
 -- Component failures reaching or leaving 100% sync even within the last progress bucket.
+-- Overheat shutdown and recovery sync even within one progress bucket.
 -- Header skip periods and missed row counts also sync at their exact transitions.
 -- Test Lab previews use the same aggregation and limits for a component or consumable
 -- without updating the vehicle's live effects, handlers or cache.
@@ -139,8 +140,11 @@ local function serializeForDirtyCheck(breakdowns, header)
             1.0
         )
         local terminal = breakdown.componentId ~= nil and breakdownProgress == 1.0
-        -- Rounding a progress bucket must not postpone a visible strip or finding.
-        if id:sub(1, 7) == "HEADER_" then
+        -- Include discrete transitions in the signature before rounding progress.
+        if id == "OVERHEAT_PROTECTION"
+            and breakdownProgress >= ADS_Config.RUNTIME_STATES.OVERHEAT_PROTECTION.ENGINE_STOP_PROGRESS then
+            id = "OVERHEAT_PROTECTION/stop"
+        elseif id:sub(1, 7) == "HEADER_" then
             local stage = (breakdownProgress >= ADS_Config.COMPONENTS.HEADER.STRIP_THRESHOLD and 1 or 0)
                 + (breakdownProgress >= 0.15 and 2 or 0) + (breakdownProgress >= 0.40 and 4 or 0)
             id = id .. "/" .. stage
@@ -2583,8 +2587,8 @@ M.ConditionRegistry = {
         },
         {
             id = "ENGINE_FAILURE",
-            startProgress = 0.75,
-            activationProgress = 0.75,
+            startProgress = ADS_Config.RUNTIME_STATES.OVERHEAT_PROTECTION.ENGINE_STOP_PROGRESS,
+            activationProgress = ADS_Config.RUNTIME_STATES.OVERHEAT_PROTECTION.ENGINE_STOP_PROGRESS,
             curve = "quadratic",
             parameters = {
                 value = { min = 1.0, max = 1.0 },

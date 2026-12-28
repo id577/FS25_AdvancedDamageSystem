@@ -201,4 +201,17 @@ assert(sync.getFarmReading(2).kw == 1.75, "a different player switching farms do
 sync:invalidateReading()
 assert(sync.getFarmReading(2) == nil, "at the start of a month the prior bill should no longer be shown")
 
+-- A bill is a one-shot event. It does not depend on a request or acknowledge
+-- a reading. Check the actual stream widths and order even on a discarded bill.
+local bill = ADS_ElectricityBillEvent.emptyNew()
+bill.farmId, bill.month, bill.amount, bill.kWh = 1, 257, 12.35, 105.75
+local wire = {}
+bill:writeStream(wire, toClient)
+assert(#wire == 4 and wire[1][2] == FarmManager.FARM_ID_SEND_NUM_BITS and wire[2][2] == 32)
+assert(wire[3][2] == "float32" and wire[4][2] == "float32")
+local received = ADS_ElectricityBillEvent.emptyNew()
+received:readStream(wire, toServer)
+assert(wire.cursor == #wire and received.farmId == 1 and received.month == 257)
+assert(received.amount == ADS_Utils.toFloat32(12.35) and received.kWh == 105.75)
+
 print("ADS_ElectricitySyncTest: PASS")

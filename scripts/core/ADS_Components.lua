@@ -9,6 +9,8 @@ local M = ADS_Components
 -- Piston, valve train and turbo wear raise oil consumption independently
 -- before wear causes visible exhaust smoke or loss of torque.
 -- Severe pump, injector and starter wear prolongs every manual start.
+-- Cold fuel adds load-dependent wear and stress to the pump and injectors.
+-- Long or closely repeated cranking adds wear and stress beyond the per-start cost.
 -- Starter current draw increases earlier and feeds the loaded voltage model.
 -- Drills share the implement frame, soil tools and hydraulics. Only pneumatic
 -- field drills have a separate distribution component. Front hoppers own only
@@ -1680,7 +1682,7 @@ M.REGISTRY = {
                 stressMultiplier = 14.00,
                 wearFactors = {
                     lowFuelStarvation = 3.20,
-                    coldFuel = 8.00,
+                    coldFuel = ADS_Config.FACTORS.COLD_FUEL.PUMP_WEAR_MULTIPLIER,
                     highFuelDemand = 1.27,
                     fuelFilterRestriction = 4.00
                 },
@@ -1756,7 +1758,7 @@ M.REGISTRY = {
                 stressMultiplier = 10.00,
                 wearFactors = {
                     lowFuelStarvation = 1.00,
-                    coldFuel = 6.00,
+                    coldFuel = ADS_Config.FACTORS.COLD_FUEL.INJECTOR_WEAR_MULTIPLIER,
                     engineDeposits = 0.64,
                     highFuelDemand = 0.90
                 },

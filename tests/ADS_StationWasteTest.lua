@@ -1,6 +1,7 @@
 -- At a dealer the restocking menu shows both waste tanks of a station and empties
 -- them one at a time: dealer areas only, at the drum delivery prices, and only what
 -- the player confirmed.
+dofile("scripts/ADS_Units.lua")
 g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 FillType = {UNKNOWN = 0, DIESEL = 9}
 ToolType = {UNDEFINED = 1}
@@ -114,6 +115,12 @@ assert(dialog.wasteContents1.text == "ads_filltype_used_oil:%s" and dialog.waste
 assert(dialog.wasteLevel1.text:find("80.0 / 80", 1, true) and dialog.wasteLevel2.text:find("40.0 / 80", 1, true))
 assert(dialog.wasteSettlement1.text == "+8" and dialog.wasteSettlement2.text == "-12")
 assert(not dialog.wasteButton1.disabled and not dialog.wasteButton2.disabled)
+ADS_Config.HUD.UNIT_SYSTEM = 2
+dialog:updateWaste()
+assert(dialog.wasteLevel1.text == "21.1 / 21.1 ads_unit_gal:%s")
+assert(math.abs(tonumber(dialog.wasteRate1.text:match("^([%+%.%d]+)")) - 0.1 * 3.785411784) < 0.00001)
+assert(dialog.wasteSettlement1.text == "+8" and dialog.wasteSettlement2.text == "-12")
+ADS_Config.HUD.UNIT_SYSTEM = 1
 siteType, g_time = "own", 100
 dialog:update(1)
 assert(not dialog.wasteButton1.disabled, "refreshed at intervals")

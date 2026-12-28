@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Exercise the tariff settings through UI, XML, and the shared admin events.
 local function equal(actual, expected, message)
     assert(actual == expected, message .. ": expected " .. tostring(expected) .. ", got " .. tostring(actual))
@@ -68,6 +69,7 @@ equal(tariffs.NIGHT_START_HOUR, 21, "night starts at 21:00")
 
 local function option()
     return {
+        setTexts = function(self, texts) self.texts = texts end,
         setState = function(self, value) self.state = value end,
         setIsChecked = function(self, value) self.checked = value end,
         setDisabled = function(self, value) self.disabled = value end

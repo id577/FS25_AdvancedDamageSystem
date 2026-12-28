@@ -218,7 +218,7 @@ assert(M.getControlKey(server, player, true) == "ads_oil_drain_cart_take_gun")
 ADS_MainsCord = {blocksMovement = function(vehicle) return vehicle == server end}
 assert(M.getControlKey(server, player, false) == nil and M.getControlKey(server, player, true) == "ads_oil_drain_cart_take_gun")
 M.requestServer(server, player, false)
-assert(not M.getIsMoving(server), "a cart on a fixed mains lead does not roll")
+assert(not M.getIsMoving(server), "the cart stays still while the player holds its plug")
 ADS_MainsCord = nil
 M.activateControlPoint(server, player, true, "ads_oil_drain_cart_insert")
 assert(holder.docked == gun, "the gun point rejects a stale or mismatched label")

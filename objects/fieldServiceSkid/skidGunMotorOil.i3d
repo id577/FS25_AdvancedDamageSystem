@@ -12,23 +12,23 @@
   <Materials>
     <Material name="ads_meter_lit" materialId="3" diffuseColor="0.8 0.45 0.06 1" emissiveColor="1 0.55 0.08 1" specularColor="0.8 1 0">
     </Material>
-    <Material name="ADS | Factory white markings" materialId="200" diffuseColor="0.78 0.82 0.84 1" specularColor="0.49 1 0" />
-    <Material name="ADS | Bead blasted alloy" materialId="201" diffuseColor="0.35 0.39 0.43 1" specularColor="0.65 1 0.76" />
+    <Material name="ADS | Factory white markings" materialId="200" diffuseColor="0.78 0.82 0.84 1" specularColor="0.41 1 0" />
+    <Material name="ADS | Bead blasted alloy" materialId="201" diffuseColor="0.35 0.39 0.43 1" specularColor="0.53 1 0.76" />
     <Material name="ADS | Cast alloy" materialId="202" customShaderId="30">
       <CustomParameter name="colorScale" value="0.038 0.049 0.057" />
-      <CustomParameter name="smoothnessScale" value="0.63" />
-      <CustomParameter name="metalnessScale" value="0.48" />
+      <CustomParameter name="smoothnessScale" value="0.52" />
+      <CustomParameter name="metalnessScale" value="0.29" />
       <Custommap name="detailDiffuse" fileId="31" />
       <Custommap name="detailNormal" fileId="32" />
       <Custommap name="detailSpecular" fileId="33" />
     </Material>
-    <Material name="ADS | Trigger alloy" materialId="209" diffuseColor="0.08 0.1 0.128 1" specularColor="0.63 1 0.48" />
+    <Material name="ADS | Trigger alloy" materialId="209" diffuseColor="0.08 0.1 0.128 1" specularColor="0.565 1 0.48" />
     <Material name="ADS | Drawn stainless steel" materialId="203" diffuseColor="0.44 0.48 0.51 1" specularColor="0.65 1 0.89" />
-    <Material name="ADS | Satin graphite polymer" materialId="204" diffuseColor="0.021 0.027 0.026 1" specularColor="0.54 1 0" />
-    <Material name="ADS | Smoked display window" materialId="205" diffuseColor="0.012 0.018 0.02 1" specularColor="0.65 1 0" />
-    <Material name="ADS | Safety red" materialId="206" diffuseColor="0.54 0.024 0.017 1" specularColor="0.65 1 0" />
-    <Material name="ADS | Overmolded rubber" materialId="207" diffuseColor="0.009 0.011 0.014 1" specularColor="0.33 1 0" />
-    <Material name="ADS | Seals and apertures" materialId="208" diffuseColor="0.006 0.009 0.013 1" specularColor="0.45 1 0" />
+    <Material name="ADS | Satin graphite polymer" materialId="204" diffuseColor="0.021 0.027 0.026 1" specularColor="0.41 1 0" />
+    <Material name="ADS | Smoked display window" materialId="205" diffuseColor="0.012 0.018 0.02 1" specularColor="0.79 1 0" />
+    <Material name="ADS | Safety red" materialId="206" diffuseColor="0.54 0.024 0.017 1" specularColor="0.46 1 0" />
+    <Material name="ADS | Overmolded rubber" materialId="207" diffuseColor="0.009 0.011 0.014 1" specularColor="0.28 1 0" />
+    <Material name="ADS | Seals and apertures" materialId="208" diffuseColor="0.006 0.009 0.013 1" specularColor="0.32 1 0" />
   </Materials>
   <Shapes externalShapesFile="../oilDispenser/oilGun.i3d.shapes">
   </Shapes>

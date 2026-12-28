@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- The hint, server refusal and connection lifetime share the configured range.
 g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 dofile("scripts/ADS_Config.lua")
@@ -28,8 +29,8 @@ g_localPlayer = player
 local warnings = {}
 g_currentMission = { showBlinkingWarning = function(_, text) warnings[#warnings + 1] = text end }
 g_i18n = { getText = function(_, name)
-    return ({ ads_charger_cables_too_far = "Too far from charger (max %g m)",
-        ads_hint_jumper_connect = "Connect %s", ads_hint_jumper_disconnect = "Disconnect %s" })[name] or name
+    return ({ ads_charger_cables_too_far = "Too far from charger (max %s %s)", ads_unit_m = "m",
+        ads_unit_ft = "ft", ads_hint_jumper_connect = "Connect %s", ads_hint_jumper_disconnect = "Disconnect %s" })[name] or name
 end }
 raycastAll = function(_, _, _, _, _, _, _, _, object)
     object[key].raycastVehicle = vehicle
@@ -62,14 +63,31 @@ assert(context == nil and notice == "Too far from charger (max 8 m)", "out-of-ra
 tool.isServer = true
 assert(not M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle), "server rejects distances over the limit")
 assert(warnings[#warnings] == notice and establishes == 0, "server feedback matches the range notice")
+ADS_Config.HUD.UNIT_SYSTEM = 2
+hint()
+assert(context == nil and notice == "Too far from charger (max 26.2 ft)")
+tool.isServer = true
+assert(not M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle) and warnings[#warnings] == notice)
+ADS_Config.HUD.UNIT_SYSTEM = 1
 positions[2][1] = 8
 hint()
 assert(context == "Connect CLAAS" and notice == nil, "exactly eight metres allows connection")
 tool.isServer = true
 assert(M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle) and establishes == 1, "server accepts the same boundary")
+vehicle.getLastSpeed = function() return 5 end
+source.getLastSpeed = function() return 5 end
+vehicle.getIsMotorStarted = function() return true end
+M.onUpdate(tool, 200)
+assert(toolSpec.connectedVehicleA == vehicle and vehicle.spec_AdvancedDamageSystem.externalPowerConnection ~= nil,
+    "movement and a running engine preserve a charger connection at its range limit")
 positions[2][1] = 8.01
 hint()
 assert(context == "Disconnect CLAAS", "connected target retains the disconnect hint")
+tool.isServer = true
+M.onUpdate(tool, 200)
+assert(toolSpec.connectedVehicleA == nil and vehicle.spec_AdvancedDamageSystem.externalPowerConnection == nil,
+    "the server clears both charger states beyond the limit")
+assert(warnings[#warnings] == "ads_jumper_cables_auto_disconnected")
 
 -- An updated config changes both hint and server validation, without a
 -- hardcoded eight-metre threshold in either consumer.

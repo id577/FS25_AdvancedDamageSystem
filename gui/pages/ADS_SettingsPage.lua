@@ -459,6 +459,14 @@ function M:onFocusSettingsLockedIcon(icon)
     end
 end
 
+local function fuelModeTexts()
+    local texts = {}
+    for index, kind in ipairs(ADS_Config.HUD_FUEL_MODES) do
+        texts[index] = ADS_Units.label(kind)
+    end
+    return texts
+end
+
 function M:initializeSettingsPageControls(targetPage)
     local page = targetPage
     if page == nil or page.ads_initSettingsMenuDone then
@@ -947,10 +955,17 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_hudHideEngineLoad_label"),
         g_i18n:getText("ads_hudHideEngineLoad_tooltip")
     )
+    page.ads_hudUnitSystem = M:addMultiTextOption(
+        page,
+        "onHudUnitSystemChanged",
+        M.steps.hudUnitSystem,
+        g_i18n:getText("ads_units_label"),
+        g_i18n:getText("ads_units_tooltip")
+    )
     page.ads_hudFuelUnit = M:addMultiTextOption(
         page,
         "onHudFuelUnitChanged",
-        M.steps.hudFuelUnit,
+        fuelModeTexts(),
         g_i18n:getText("ads_hudFuelUnit_label"),
         g_i18n:getText("ads_hudFuelUnit_tooltip")
     )
@@ -1125,7 +1140,9 @@ function M:updateADSSettings(currentPage)
     end
     setIndex(currentPage.ads_hudBackgroundOpacity, steps.hudBackgroundOpacity.values, ADS_Config.HUD.BACKGROUND_OPACITY_BOOST)
     currentPage.ads_hudHideEngineLoad:setIsChecked(ADS_Config.HUD.HIDE_ENGINE_LOAD == true, false, false)
-    currentPage.ads_hudFuelUnit:setState(ADS_Config.HUD.FUEL_UNIT)
+    currentPage.ads_hudUnitSystem:setState(ADS_Config.HUD.UNIT_SYSTEM)
+    currentPage.ads_hudFuelUnit:setTexts(fuelModeTexts())
+    currentPage.ads_hudFuelUnit:setState(ADS_Config.HUD.FUEL_MODE)
     currentPage.ads_hudShowLightSymbols:setIsChecked(ADS_Config.HUD.SHOW_LIGHT_SYMBOLS == true, false, false)
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
     setIndex(currentPage.ads_workshopCloseHour, steps.hours.values, pending.closeHour)
@@ -1591,9 +1608,15 @@ function M:onHudHideEngineLoadChanged(state)
     applyHudPreferences({ HIDE_ENGINE_LOAD = (state == BinaryOptionElement.STATE_RIGHT) })
 end
 
+function M:onHudUnitSystemChanged(state)
+    if ADS_Config.HUD_UNIT_SYSTEMS[state] == nil or state == ADS_Config.HUD.UNIT_SYSTEM then return end
+    applyHudPreferences({ UNIT_SYSTEM = state })
+    refreshCurrentSettingsPage()
+end
+
 function M:onHudFuelUnitChanged(state)
-    if ADS_Config.HUD_FUEL_UNITS[state] ~= nil then
-        applyHudPreferences({ FUEL_UNIT = state })
+    if ADS_Config.HUD_FUEL_MODES[state] ~= nil then
+        applyHudPreferences({ FUEL_MODE = state })
     end
 end
 
@@ -1967,9 +1990,9 @@ function M:generateAllSteps()
         self.steps.hudBackgroundOpacity = data
     end
 
-    self.steps.hudFuelUnit = {}
-    for index, unit in ipairs(ADS_Config.HUD_FUEL_UNITS) do
-        self.steps.hudFuelUnit[index] = g_i18n:getText(unit.settingKey or unit.unitKey)
+    self.steps.hudUnitSystem = {}
+    for index, key in ipairs(ADS_Config.HUD_UNIT_SYSTEMS) do
+        self.steps.hudUnitSystem[index] = g_i18n:getText(key)
     end
 
     self.steps.generated = true

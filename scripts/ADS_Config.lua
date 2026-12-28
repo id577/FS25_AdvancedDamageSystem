@@ -49,6 +49,8 @@ ADS_Config = {
             TARGET_MAX_C = 30,
             TARGET_STEP_C = 5,
             HYSTERESIS_C = 1,
+            TIMER_START_HOUR = 5,
+            TIMER_STOP_HOUR = 8,
             PORTABLE_UPDATE_MS = 250,
             PORTABLE_MOVE_M = 0.25,
             -- Blower-only electrical load by nominal heater size (kW).
@@ -1408,13 +1410,15 @@ ADS_Config = {
         STARTER_ESTIMATED_CYCLES_PER_OPERATING_HOUR = 3.0,
         STARTER_NOMINAL_LIFE = 0.75,
         STARTER_STRESS_MULTIPLIER = 11.20,
-        STARTER_CRANKING_WEAR_MULTIPLIER = 8.0,
+        -- Extra wear above the safe cranking duration. At full intensity,
+        -- 11.25 seconds of cranking cost as much resource as one more start.
+        STARTER_CRANKING_WEAR_MULTIPLIER = 80.0,
         STRESS_RECOVERY_DELAY_SECONDS = 5.0,
         STRESS_RECOVERY_RATE = 0.0,
         -- One set per diesel engine. Durations and cooling use real seconds.
         GLOW_PLUGS = {
             HOLD_DURATION = 1000, -- Driver input in milliseconds, independent of the heating cycle.
-            CYCLES_AT_DEFAULT_LIFESPAN = 100,
+            CYCLES_AT_DEFAULT_LIFESPAN = 200,
             OVERHEAT_STRESS = 0.04,
             INJECTOR_WEAR_START = 0.75,
             INJECTOR_WEAR_MAX_INTENSITY = 0.50,
@@ -1449,7 +1453,7 @@ ADS_Config = {
         },
         -- Intake grid heater. READY heat retention and cooling use real seconds.
         INTAKE_HEATER = {
-            CYCLES_AT_DEFAULT_LIFESPAN = 150,
+            CYCLES_AT_DEFAULT_LIFESPAN = 300,
             OVERHEAT_STRESS = 0.04,
             BREAKDOWN_PROGRESS_PER_CYCLE = 0.02,
             REPLACEMENT_LABOR_HOURS = 0.75,
@@ -1988,6 +1992,8 @@ ADS_Config = {
         },
 
         COLD_FUEL = {
+            PUMP_WEAR_MULTIPLIER = 4.0,
+            INJECTOR_WEAR_MULTIPLIER = 3.0,
             TEMPERATURE_THRESHOLD = 0.0,
             FULL_EFFECT_TEMPERATURE = -15.0,
             ENGINE_HEAT_TRANSFER = 0.25,
@@ -2599,6 +2605,7 @@ ADS_Config = {
             ACTIVATION_TEMPERATURE = 105,
             DEACTIVATION_TEMPERATURE = 100,
             TEMPERATURE_SPAN = 25,
+            ENGINE_STOP_PROGRESS = 0.75,
             HOLD_PROGRESS = 0.05
         },
         LOW_ENGINE_LUBRICATION = {
@@ -5477,6 +5484,7 @@ ADS_Config = {
         HOLD_W_PER_DEGREE = 7.5,
         CABLE_LENGTH_M = 20,
         REACH_M = 2.5,
+        RESTORE_RETRIES = 20, -- Allow five seconds for saved vehicles and equipment at the default interval.
         CHECK_INTERVAL_MS = 250
     },
 
@@ -6129,7 +6137,8 @@ ADS_Config = {
         -- the rear handle, with its spout pointing forward in hand.
         CHAIN_OIL_BOTTLE_HAND = {
             OFFSET = {0, -0.08, 0},
-            ROTATION = {0, 0, 0}
+            -- Like the larger cans, the neck leads along grip +Z.
+            ROTATION = {0, 90, 0}
         },
         LEVER_OILER_HAND = {
             STROKE_ML = 4,
@@ -6301,10 +6310,10 @@ ADS_Config = {
                 CANISTER = {SPOUT_PITCH = -50, HEIGHT = 0.10, SIDE = 65},
                 GUN = {SPOUT_PITCH = -65, HEIGHT = -0.02, SIDE = 50}
             },
-            -- A canister over a tank filler of a service station; less to the side,
-            -- because the fillers stand in a row.
+            -- Keep the nozzle nearly level at the station's rear panel.
             FILLER = {
-                CANISTER = {SPOUT_PITCH = -50, HEIGHT = 0.08, SIDE = 35}
+                CANISTER = {SPOUT_PITCH = -50, HEIGHT = 0.08, SIDE = 35},
+                GUN = {SPOUT_PITCH = -15, HEIGHT = -0.02, SIDE = 0}
             },
             STREAM_DEPTH = 0.07     -- m the liquid falls on below the rim, so that its end is out of sight
         },
@@ -6406,6 +6415,9 @@ ADS_Config = {
 
         -- Dispensing gun of the oil dispenser trolley: pump rate per fluid
         -- (l/s). Reach and vehicle distance follow the canister values above.
+        OIL_GUN_FLOW_STEPS = {10, 15, 20, 25, 35, 50, 65, 80, 100, 125}, -- % of nominal, up to 15 network steps
+        OIL_GUN_FLOW_DISPLAY_MS = 2000,
+        OIL_GUN_REQUEST_TIMEOUT_MS = 5000,
         OIL_GUN_POUR_LITERS_PER_SECOND = {
             gearOil = 1.5,
             motorOil = 1.5,
@@ -6450,7 +6462,7 @@ ADS_Config = {
         -- Litre meters: drum litres on the oil dispenser's pump box, poured litres on the gun LCD.
         -- The trolley display stays lit AWAKE_MS after the gun or the drum
         -- level last changed; LOW lights below LOW_LITERS in the drum. The gun
-        -- trigger turns TRIGGER_DEGREES about its pin in TRIGGER_MS while
+        -- trigger turns up to TRIGGER_DEGREES about its pin in TRIGGER_MS while
         -- pouring (flip the sign if it moves away from the grip). In first person
         -- the gun is turned about its grip by HOLD_PITCH (negative: nozzle up), HOLD_YAW
         -- and HOLD_ROLL so the LCD on its cover faces the camera, and moved by
@@ -6788,6 +6800,8 @@ ADS_Config = {
     -- Wear presets change only lifespan and consumables. The separate
     -- frequency selector uses the normal component stress multiplier.
     WELCOME = {
+        RUNTIME_GRACE_MINUTES = 5, -- cumulative real engine or implement use since the first handover
+        ADMIN_CHECK_INTERVAL = 1000, -- ms, only while a dedicated server awaits confirmation
         DEFAULT_PRESET_INDEX = 2, -- Standard for the first-run draft, independent of other saves.
         PRESETS = {
             { vehicleLifespan = 200, consumablesWearMultiplier = 0.5 },
@@ -6940,16 +6954,8 @@ ADS_Config.sharedSettingsDirectory = "modSettings/FS25_AdvancedDamageSystem/"
 -- Personal presentation preferences live in the player's own profile
 -- (hudSettings.xml next to the shared settings).
 -- Indices are stored in the local HUD profile.
-local litersPerImperialGallon = 4.54609
-local litersPerUSGallon = 3.785411784
-ADS_Config.HUD_FUEL_UNITS = {
-    {unitKey = "ads_hud_fuel_unit_hour"},
-    {unitKey = "ads_hud_fuel_unit_mpg", settingKey = "ads_hud_fuel_unit_mpg_imp",
-        factor = litersPerImperialGallon / 1.609344, areaFactor = 1 / litersPerImperialGallon},
-    {unitKey = "ads_hud_fuel_unit_mpg", settingKey = "ads_hud_fuel_unit_mpg_us",
-        factor = litersPerUSGallon / 1.609344, areaFactor = 1 / litersPerUSGallon},
-    {unitKey = "ads_hud_fuel_unit_km_per_100l", factor = 100}
-}
+ADS_Config.HUD_UNIT_SYSTEMS = {"ads_units_metric", "ads_units_us", "ads_units_imperial"}
+ADS_Config.HUD_FUEL_MODES = {"l/h", "km/l"}
 
 ADS_Config.HUD = {
     -- Extra passes of the speedometer background: 0 is vanilla, every whole
@@ -6960,7 +6966,8 @@ ADS_Config.HUD = {
     THROTTLE_HIGHLIGHT_MS = 2000,
     THROTTLE_WARNING_DURATION_MS = 4000,
     THROTTLE_WARNING_COOLDOWN_MS = 10000,
-    FUEL_UNIT = 1,
+    UNIT_SYSTEM = 1,
+    FUEL_MODE = 1,
     -- Light symbol band (turn signals, beams, work lights, beacon) left of the
     -- instrument arc.
     SHOW_LIGHT_SYMBOLS = false,
@@ -7305,6 +7312,7 @@ end
 -- A shared profile supplies defaults for another map. Only the settings
 -- document inside this save (even an unreadable one) identifies a prior run.
 function ADS_Config.isFirstSetup()
+    if g_currentMission ~= nil and g_currentMission.adsSetupWasPending then return true end
     local path = getSavegameSettingsFilePath()
     if path == nil then return nil end -- loadMap can precede missionInfo.
     return not fileExists(path)
@@ -7314,7 +7322,7 @@ local function canSaveSettings()
     return g_currentMission ~= nil and g_currentMission:getIsServer()
 end
 
-local function writeSettingsDocument(fileName, storageExposure)
+local function writeSettingsDocument(fileName, storageExposure, pendingSetup, replayPending)
     traceSettingsOperation("write", fileName)
     local document = createXMLFile(CONFIG_XML_ROOT, fileName, CONFIG_XML_ROOT)
     if document == nil or document == 0 then
@@ -7332,6 +7340,11 @@ local function writeSettingsDocument(fileName, storageExposure)
         setXMLValue(document, CONFIG_XML_ROOT .. "." .. field.xmlKey, field.valueType, value)
     end
 
+    -- This belongs to one save, never to the profile shared between maps.
+    if pendingSetup then
+        setXMLBool(document, CONFIG_XML_ROOT .. ".initialSetupPending", true)
+        if replayPending then setXMLBool(document, CONFIG_XML_ROOT .. ".initialSetupReplayRequired", true) end
+    end
     if storageExposure ~= nil then
         setXMLFloat(document, CONFIG_XML_ROOT .. ".batteryStorageExposure", storageExposure)
     end
@@ -7372,9 +7385,17 @@ function ADS_Config.saveToXMLFile(savingWorld)
     if savingWorld == true and ADS_Electrical ~= nil and ADS_Electrical.getStorageExposure ~= nil then
         exposure = ADS_Electrical.getStorageExposure() or exposure
     end
-    local savegameWritten = writeSettingsDocument(savegamePath, exposure)
+    -- Settings edits write this file immediately, before the next world
+    -- save writes the fleet and native auto-start option. Keep the old
+    -- world's setup pending until those changes have been saved together.
+    local setup = g_currentMission.adsInitialSetup
+    local pending = (setup ~= nil and setup.dedicated)
+        or (savingWorld ~= true and g_currentMission.adsSetupAwaitingSave)
+    local savegameWritten = writeSettingsDocument(savegamePath, exposure, pending, g_currentMission.adsSetupReplayRequired)
     if savegameWritten and savingWorld == true then
         g_currentMission.adsSavedStorageExposure = exposure
+        g_currentMission.adsSetupAwaitingSave = nil
+        if not pending then g_currentMission.adsSetupReplayRequired = nil end
     end
     -- Always attempt the shared write, even if the savegame file cannot be created.
     local sharedWritten = ADS_Config.saveSharedSettingsToXMLFile()
@@ -7388,7 +7409,8 @@ end
 local HUD_PERSISTENCE_FIELDS = {
     { xmlKey = "backgroundOpacityBoost", valueType = "float", key = "BACKGROUND_OPACITY_BOOST" },
     { xmlKey = "hideEngineLoad", valueType = "bool", key = "HIDE_ENGINE_LOAD" },
-    { xmlKey = "fuelUnit", valueType = "float", key = "FUEL_UNIT", validValues = ADS_Config.HUD_FUEL_UNITS },
+    { xmlKey = "unitSystem", valueType = "float", key = "UNIT_SYSTEM", validValues = ADS_Config.HUD_UNIT_SYSTEMS },
+    { xmlKey = "fuelMode", valueType = "float", key = "FUEL_MODE", validValues = ADS_Config.HUD_FUEL_MODES },
     { xmlKey = "showLightSymbols", valueType = "bool", key = "SHOW_LIGHT_SYMBOLS" },
     { xmlKey = "readingsReplaceUnlitLamps", valueType = "bool", key = "READINGS_REPLACE_UNLIT_LAMPS" },
     { xmlKey = "showServicePoints", valueType = "bool", key = "SHOW_SERVICE_POINTS" },
@@ -7432,6 +7454,13 @@ function ADS_Config.loadHudSettings()
     local xmlFile = loadXMLFile("adsHudSettings", fileName)
     if xmlFile == nil or xmlFile == 0 then
         return
+    end
+
+    -- Old profiles had one combined choice: l/h, UK mpg, US mpg or km/100 l.
+    local legacy = getXMLValue(xmlFile, "adsHudSettings.fuelUnit", "float")
+    if legacy == 2 or legacy == 3 or legacy == 4 then
+        ADS_Config.HUD.UNIT_SYSTEM = legacy == 2 and 3 or legacy == 3 and 2 or 1
+        ADS_Config.HUD.FUEL_MODE = 2
     end
 
     for _, field in ipairs(HUD_PERSISTENCE_FIELDS) do
@@ -7641,6 +7670,11 @@ local function readSettingsDocument(fileName, isSavegame)
         loadPersistentConfigField(document, CONFIG_XML_ROOT, CONFIG_PERSISTENCE_FIELDS[index])
     end
 
+    if isSavegame and canSaveSettings() then
+        g_currentMission.adsSetupWasPending = getXMLBool(document, CONFIG_XML_ROOT .. ".initialSetupPending") == true
+        g_currentMission.adsSetupReplayRequired = g_currentMission.adsSetupWasPending
+            and getXMLBool(document, CONFIG_XML_ROOT .. ".initialSetupReplayRequired") == true
+    end
     if isSavegame and canSaveSettings() and ADS_Electrical ~= nil and ADS_Electrical.setStorageExposure ~= nil then
         local exposure = getXMLFloat(document, CONFIG_XML_ROOT .. ".batteryStorageExposure") or 0
         g_currentMission.adsSavedStorageExposure = exposure

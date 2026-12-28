@@ -8,6 +8,7 @@
 -- model; Apply sends changes since opening, "Defaults" clears the original
 -- overrides and Back discards the draft. A value set
 -- back to its default is no player value. Components can only be removed.
+-- Unit preferences affect choice labels. Drafts and exports use metric values.
 -- Exports contain the applied model values from the active profile.
 -- The first opening on this profile explains that this is a one-time
 -- correction, not a game mechanic (HUD.VEHICLE_SETUP_WARNING_SEEN).
@@ -121,17 +122,27 @@ end
 local function formatNumber(field, value)
     local step = field.step or 1
     local decimals = step < 0.1 and 2 or (step < 1 and 1 or 0)
+    local unit = field.unit
+    if unit ~= nil and unit ~= "rpm" and not ADS_Units.isMetric() then
+        -- Adjacent choices must remain distinct after converting to gallons.
+        if unit == "l/min" or unit == "l" then decimals = math.max(decimals, 1) end
+        return ADS_Units.format(value, unit, getText(UNIT_KEYS[unit], unit), decimals)
+    end
     local text = string.format("%." .. decimals .. "f", value)
-    if field.unit ~= nil then text = text .. " " .. getText(UNIT_KEYS[field.unit], field.unit) end
+    if unit ~= nil then text = text .. " " .. getText(UNIT_KEYS[unit], unit) end
     return text
 end
 
--- "18 % (1930 kg)": the share of the machine's current mass, with its load.
+-- Share of the machine's current mass, with its load.
 local function formatMassShare(value, vehicle)
     local text = string.format("%.0f %%", value * 100)
     local mass = vehicle ~= nil and vehicle.getTotalMass ~= nil and tonumber(vehicle:getTotalMass(true)) or 0
     if mass <= 0 then return text end
-    return string.format("%s (%.0f %s)", text, roundToStep(value * mass * 1000, 10), getText(UNIT_KEYS.kg, "kg"))
+    local kilograms = roundToStep(value * mass * 1000, 10)
+    local unit = getText(UNIT_KEYS.kg, "kg")
+    local massText = ADS_Units.isMetric() and string.format("%.0f %s", kilograms, unit)
+        or ADS_Units.format(kilograms, "kg", unit, 0)
+    return text .. " (" .. massText .. ")"
 end
 
 local function formatValue(field, value, vehicle)

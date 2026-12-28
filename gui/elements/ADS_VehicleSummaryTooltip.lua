@@ -199,8 +199,8 @@ end
 local function updateHydraulicCharacteristics(vehicle, dialog, details)
     local pump = ADS_Hydraulic.resolvePump(vehicle)
     local sources = pump.sources
-    local flow = formatSpec(pump.maxFlow, g_i18n:getText("ads_vs_unit_lpm"))
-    local pressure = formatSpec(pump.relief, g_i18n:getText("ads_vs_unit_bar"))
+    local flow = ADS_Units.format(pump.maxFlow, "l/min", g_i18n:getText("ads_vs_unit_lpm"), 0)
+    local pressure = ADS_Units.format(pump.relief, "bar", g_i18n:getText("ads_vs_unit_bar"), 0)
     local pumpType = g_i18n:getText("ads_vs_value_" .. pump.type)
     dialog.summaryPumpValue:setText(markEstimate(pumpType, sources.type) .. " · " .. markEstimate(flow, sources.maxFlow))
     dialog.summaryReliefValue:setText(markEstimate(pressure, sources.relief))
@@ -229,7 +229,7 @@ local function updateHydraulicCharacteristics(vehicle, dialog, details)
     local liftValues, liftLines = {}, {}
     for _, lift in ipairs(LIFT_CHARACTERISTICS) do
         if supportsLift[lift.side] or (lift.side == "boom" and hasBoom) then
-            local capacity = formatSpec(pump[lift.key], g_i18n:getText("ads_vs_unit_kg"))
+            local capacity = ADS_Units.format(pump[lift.key], "kg", g_i18n:getText("ads_vs_unit_kg"), 0)
             liftValues[#liftValues + 1] = g_i18n:getText(lift.shortLabel) .. " " .. markEstimate(capacity, sources[lift.key])
             addDetail(liftLines, "ads_vs_field_hydraulics_" .. lift.field, capacity, sources[lift.key])
         end

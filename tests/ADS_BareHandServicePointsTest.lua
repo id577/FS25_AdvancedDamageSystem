@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Bare hands use nil from getHeldHandTool, not the native hands object.
 -- Run: python tests/run_tests.py ADS_BareHandServicePointsTest.lua
 g_currentModDirectory, g_currentModName, g_time, g_screenAspectRatio = "", "ADS_TEST", 0, 16/9
@@ -127,7 +128,7 @@ setTextBold = function() end
 drawFilledRect = function() end -- pill buttons (Back, Stow in Vehicle Toolbox)
 dofile("gui/hud/ADS_ServicePointHud.lua")
 assert(ADS_ServicePointHud.getPointIconPath("implementChainLubrication") ==
-    "images/icons/service/consumables/chainOil.dds", "chain service uses the oil bottle icon")
+    "images/icons/service/consumables/oilChain.dds", "chain service shows an oiler over a chain")
 dofile("scripts/input/ADS_PlayerInput.lua")
 local input = {player = player}
 PlayerInputComponent.registerActionEvents(input)
@@ -2188,7 +2189,7 @@ do
     power.onDelete(bank)
     hud.clear(true)
 
-    -- Room heaters expose power, mode and target at distinct aim positions.
+    -- One switch opens the heater and timer wheels.
     do
         local fahrenheit = false
         GameSettings = {SETTING = {USE_FAHRENHEIT = "useFahrenheit"}}
@@ -2212,6 +2213,12 @@ do
         end, selectedPower = function(state)
             return state.power * (state.mode - 1) / 2
         end}
+        local state = heater.adsWallHeater
+        state.startHour, state.stopHour, state.timerEnabled = 23, 8, false
+        ADS_WallHeater.setTimerEnabled = function(_, value) state.timerEnabled = value; return true end
+        ADS_WallHeater.setStartHour = function(_, value) state.startHour = value; return true end
+        ADS_WallHeater.setStopHour = function(_, value) state.stopHour = value; return true end
+        ADS_WallHeater.isInSchedule = function() return false end
         local oldTranslation, oldWorldToLocal = getWorldTranslation, worldToLocal
         getWorldTranslation = function(node)
             if node == 212 or node == 217 then return -1, 3, 0 end
@@ -2225,99 +2232,144 @@ do
 
         local oldProjection, oldGetText = project, g_i18n.getText
         local diameter = hud.getStationMarkerDiameter()
-        local half = diameter * 0.65
-        local height = half * math.sqrt(3)
-        local baseY = -height * 0.5
-        local aimedY
+        local aimedY, baseY = 3, 0
         project = function(x, y) return 0.5 + (x - aimedX) * 0.15, 0.5 + (y - aimedY) * 0.15, 0.5 end
         g_i18n.getText = function(_, key)
             return key == "ads_roomHeater_status" and "%s  ·  %s (%.3g kW)  ·  %+d °%s" or key
         end
-        local function aimHeater(column, y)
-            aimedX = -1 + column * half / (0.15 * g_screenAspectRatio)
-            aimedY = 3 + (y or baseY + (column == 0 and height or 0)) / 0.15
+        local function aimHeater(dx, dy)
+            aimedX = -1 + dx / (0.15 * g_screenAspectRatio)
+            aimedY = 3 + (baseY + (dy or 0)) / 0.15
             hud.updatePickupPoints(player)
             return hud.getWorldControlFocus(player, true)
         end
-        local point = aimHeater(0)
-        assert(point ~= nil and point.item == heater and point.kind == "wallHeater"
-            and point.label == "ads_roomHeater_turnOn")
-        local function checkLevels(lit, target, fan)
-            rendered, texts, bars = {}, {}, {}
-            hud.draw()
-            local count, bright = 0, 0
-            local cx, cy = project(-1, 3)
-            cx, cy = cx - half / g_screenAspectRatio, cy + baseY
-            for _, bar in ipairs(bars) do
-                local dx = math.abs(bar.x + bar.width * 0.5 - cx) * g_screenAspectRatio
-                local dy = math.abs(bar.y + bar.height * 0.5 - cy)
-                if dx < diameter * 0.5 and dy < diameter * 0.5 then
-                    local cornerX = dx + bar.width * g_screenAspectRatio * 0.5
-                    local cornerY = dy + bar.height * 0.5
-                    assert(cornerX^2 + cornerY^2 < (diameter * 0.35)^2, "heater bars need clearance from the ring")
-                    count = count + 1
-                    if bar.alpha == 1 then bright = bright + 1 end
-                end
-            end
-            assert(count == (fan and 0 or 4) and bright == lit, "incorrect heater level")
-            assert(texts[target .. "°"] and findRendered("generatorSwitch.dds"))
-            assert((findRendered("coolingFanDrive.dds") ~= nil) == (fan == true))
-            assert(not findRendered("thermostat.dds"))
-        end
-        checkLevels(0, 15)
-        fahrenheit = true
-        checkLevels(0, 59)
-        assert(texts["ads_roomHeater_off  ·  ads_roomHeater_full (3 kW)  ·  +59 °F"])
-        fahrenheit = false
-        checkLevels(0, 15)
-        assert(texts["ads_roomHeater_off  ·  ads_roomHeater_full (3 kW)  ·  +15 °C"])
         local function clickHeater(control)
             hud.activateWorldControl(player, control, control.label, nil, nil, control.expected)
+            g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
         end
+        local function rightClickHeater()
+            hud.onHeaterRightClick(true, false)
+            hud.onHeaterRightClick(false, true)
+        end
+        local function drawHeater()
+            rendered, texts, bars = {}, {}, {}
+            hud.draw()
+        end
+        local r = 0.092
+        local point = aimHeater(0)
+        assert(point and point.kind == "wallHeater" and point.label == "ads_roomHeater_controls")
+        rightClickHeater()
+        assert(aimHeater(0).label == "ads_roomHeater_controls")
+        drawHeater()
+        assert(findRendered("roomHeater.dds") and not findRendered("coolingFanDrive.dds"))
+        assert(not findRendered("generatorSwitch.dds"))
+        assert(not findRendered("servicePointWheel.dds") and not texts["15°"])
+        assert(texts["ads_roomHeater_off  ·  ads_roomHeater_full (3 kW)  ·  +15 °C"])
         wall = true
         clickHeater(point)
-        assert(not heater.adsWallHeater.enabled, "an obstacle appearing during the click blocks the switch")
         wall = false
+        assert(aimHeater(0).label == "ads_roomHeater_controls", "an obstacle during the click blocks opening")
         clickHeater(point)
-        assert(heater.adsWallHeater.enabled)
-        assert(aimHeater(0).label == "ads_roomHeater_turnOff")
-        checkLevels(4, 15)
+        assert(not state.enabled and aimHeater(0).label == "ads_vs_button_close")
+        drawHeater()
+        assert(findRendered("servicePointWheel.dds") and findRendered("workshop_collapse.dds"))
+        assert(findRendered("generatorSwitch.dds") and findRendered("workshop_work_time.dds") and texts["15°"])
+        fahrenheit = true
+        drawHeater()
+        assert(texts["59°"] and texts["ads_roomHeater_off  ·  ads_roomHeater_full (3 kW)  ·  +59 °F"])
+        fahrenheit = false
+        point = aimHeater(0, r)
+        assert(point.label == "ads_roomHeater_turnOn")
+        rightClickHeater()
+        assert(not state.enabled)
+        clickHeater(point)
+        assert(state.enabled and aimHeater(0, r).label == "ads_roomHeater_turnOff")
         for _, issue in ipairs({"ads_roomHeater_noRoom", "ads_roomHeater_roomLimit"}) do
-            heater.adsWallHeater.roomIssue = issue
-            texts = {}
-            hud.draw()
+            state.roomIssue = issue
+            drawHeater()
             assert(texts[issue .. "  ·  ads_roomHeater_full (3 kW)  ·  +15 °C"])
         end
-        heater.adsWallHeater.roomIssue = nil
-        heater.adsWallHeater.mode = 1
-        checkLevels(0, 15, true)
-        heater.adsWallHeater.enabled = false
-        checkLevels(0, 15)
-        heater.adsWallHeater.enabled = true
-        heater.adsWallHeater.mode = 3
-        point = aimHeater(-1)
+        state.roomIssue = nil
+        point = aimHeater(-r)
         assert(point.label == "ads_roomHeater_changeMode")
         local previousMode = point.expected
-        heater.adsWallHeater.mode = 2
-        checkLevels(2, 15)
+        state.mode = 2
         hud.activateWorldControl(player, point, point.label, nil, nil, previousMode)
-        assert(heater.adsWallHeater.mode == 2, "release does not cycle a setting changed during the press")
+        assert(state.mode == 2, "release does not cycle a setting changed during the press")
         clickHeater(point)
-        assert(heater.adsWallHeater.mode == 3)
-        point = aimHeater(1)
+        assert(state.mode == 3)
+        clickHeater(aimHeater(-r))
+        drawHeater()
+        assert(state.mode == 1 and findRendered("coolingFanDrive.dds"))
+        rightClickHeater()
+        assert(state.mode == 3, "reverse wraps from fan to full power")
+        point = aimHeater(r * math.sin(2*math.pi/5), r * math.cos(2*math.pi/5))
         assert(point.label == "ads_roomHeater_changeTarget")
         clickHeater(point)
-        assert(heater.adsWallHeater.target == 20)
-        checkLevels(4, 20)
-        assert(math.abs(texts["20°"].x - 0.5) < 1e-6, "thermostat drawing matches its aim position")
+        drawHeater()
+        assert(state.target == 20 and math.abs(texts["20°"].x - 0.5) < 1e-6)
+        rightClickHeater()
+        assert(state.target == 15)
+        clickHeater(aimHeater(r))
         local aspect = g_screenAspectRatio
         g_screenAspectRatio = 21/9
-        assert(aimHeater(-1).label == "ads_roomHeater_changeMode")
-        assert(aimHeater(1).label == "ads_roomHeater_changeTarget")
+        assert(aimHeater(-r).label == "ads_roomHeater_changeMode")
+        assert(aimHeater(r).label == "ads_roomHeater_changeTarget")
         g_screenAspectRatio = aspect
+        point = aimHeater(0.59*r, -0.81*r)
+        assert(point.label == "ads_roomHeater_timer")
+        clickHeater(point)
+        assert(aimHeater(0).label == "button_back")
+        rightClickHeater()
+        assert(aimHeater(0).label == "button_back")
+        drawHeater()
+        assert(texts["23:00"] and texts["08:00"] and not texts["20°"])
+        clickHeater(aimHeater(-r, -r/2))
+        assert(state.startHour == 0 and state.stopHour == 8)
+        rightClickHeater()
+        assert(state.startHour == 23, "right click reverses the midnight transition")
+        hud.onHeaterRightClick(true, false)
+        aimHeater(r, -r/2)
+        hud.onHeaterRightClick(false, true)
+        assert(state.startHour == 23 and state.stopHour == 8, "switching sectors cancels a right click")
+        hud.onHeaterRightClick(true, false)
+        state.stopHour = 10
+        hud.onHeaterRightClick(false, true)
+        assert(state.stopHour == 10, "a remote update cancels the observed step")
+        rightClickHeater()
+        rightClickHeater()
+        assert(state.stopHour == 8)
+        clickHeater(aimHeater(r, -r/2))
+        assert(state.stopHour == 9)
+        clickHeater(aimHeater(0, r))
+        assert(state.timerEnabled and aimHeater(0, r).label == "ads_roomHeater_disableTimer")
+        clickHeater(aimHeater(0))
+        assert(aimHeater(0).label == "ads_vs_button_close")
+        drawHeater()
+        assert(texts["ads_roomHeater_waitTimer  ·  ads_roomHeater_full (3 kW)  ·  +20 °C"])
+        clickHeater(aimHeater(0))
+        assert(aimHeater(0).label == "ads_roomHeater_controls")
+        clickHeater(aimHeater(0))
+        assert(aimHeater(0.2) == nil and aimHeater(0).label == "ads_roomHeater_controls", "looking away closes the wheel")
 
-        -- Even when the tiny unit's plug projects onto the switch, the plug
-        -- and the three heater controls have separate aim areas.
+        local oldDelivery, packed = ADS_HeaterDelivery, 0
+        ADS_HeaterDelivery = {packServer = function(item, who)
+            assert(item == heater and who == player)
+            packed = packed + 1
+            return true
+        end}
+        clickHeater(aimHeater(0))
+        clickHeater(aimHeater(0.59*r, -0.81*r))
+        clickHeater(aimHeater(0))
+        point = aimHeater(-0.59*r, -0.81*r)
+        assert(#point.page == 5 and point.label == "ads_roomHeater_pack")
+        rightClickHeater()
+        assert(packed == 0)
+        clickHeater(point)
+        assert(packed == 1 and aimHeater(0).label == "ads_roomHeater_controls")
+        ADS_HeaterDelivery = oldDelivery
+
+        -- The portable plug remains separate from the shared marker.
         heater.adsWallHeater.portable = true
         local oldCord = ADS_MainsCord
         local plugTaken = false
@@ -2329,9 +2381,7 @@ do
         assert(aimHeater(0, 0) == nil and hud.getPickupFocus(player) == heater)
         assert(hud.takeAtPickupPoint(player) and plugTaken)
         baseY = diameter * 1.20
-        assert(aimHeater(0).label == "ads_roomHeater_turnOff")
-        assert(aimHeater(-1).label == "ads_roomHeater_changeMode")
-        assert(aimHeater(1).label == "ads_roomHeater_changeTarget")
+        assert(aimHeater(0).label == "ads_roomHeater_controls")
         texts = {}
         hud.draw()
         assert(texts["ads_roomHeater_noPower  ·  ads_roomHeater_full (3 kW)  ·  +20 °C"])
@@ -2339,6 +2389,9 @@ do
         texts = {}
         hud.draw()
         assert(texts["ads_roomHeater_noPower  ·  ads_roomHeater_full (3 kW)  ·  +20 °C"])
+        clickHeater(aimHeater(0))
+        assert(aimHeater(0, -r).label == "ads_roomHeater_timer" and not hud.getPickupFocus(player))
+        assert(#aimHeater(0).page == 4 and aimHeater(-0.59*r, -0.81*r).label == "ads_roomHeater_timer")
         local held = player.currentHandTool
         player.currentHandTool = {}
         hud.updatePickupPoints(player)

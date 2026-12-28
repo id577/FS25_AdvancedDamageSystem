@@ -13,6 +13,9 @@
                    defaultValue="0 0 0 0" description="Hand chain travel in metres"/>
         <Parameter name="prevHandChainTravel" target="prevHandChainTravel" type="float4" group="chain"
                    defaultValue="0 0 0 0" description="Previous hand chain travel in metres"/>
+        <Parameter name="colorScale" target="colorScale" type="float3" group="skidPaint" defaultValue="1 1 1"/>
+        <Parameter name="skidFinish" target="skidFinish" type="float2" group="skid" defaultValue="0.5 0.15"
+                   description="Surface grain and permanent contact polish"/>
     </Parameters>
     <UvUsages>
         <UvUsage textureName="workshopWeatherMask" uvType="uv0" uvScale="1.0"/>
@@ -24,6 +27,7 @@
                  defaultFilename="$data/shared/detailLibrary/nonMetallic/dirt_diffuse.png"/>
         <Texture name="roadMask" group="road" defaultColorProfile="linearRGB"
                  defaultFilename="$data/shared/default_alpha.png"/>
+        <Texture name="skidSurface" group="skid" defaultColorProfile="linearRGB" defaultFilename="$data/shared/default_alpha.png"/>
     </Textures>
     <VertexAttributes>
         <VertexAttribute name="uv1" group="road"/>
@@ -41,6 +45,15 @@
             </UvUsages>
             <![CDATA[
 #define SU_ROAD_MASK
+            ]]>
+        </Variation>
+        <Variation name="rackPaint" groups="base road skidPaint">
+            <UvUsages>
+                <UvUsage textureName="roadMask" uvType="uv1" uvScale="1.0"/>
+            </UvUsages>
+            <![CDATA[
+#define SU_ROAD_MASK
+#define SU_PAINT
             ]]>
         </Variation>
         <Variation name="surface" groups="base road">
@@ -66,13 +79,48 @@
 #define SU_ROAD_MASK
             ]]>
         </Variation>
+        <!-- SU-400 uses metre-space projections. Preserve UV0 on labels, palette meshes and hand links. -->
+        <Variation name="skid" groups="base skid">
+            <![CDATA[
+#define SU_SKID
+            ]]>
+        </Variation>
+        <Variation name="skidPaint" groups="base skid skidPaint">
+            <![CDATA[
+#define SU_SKID
+#define SU_PAINT
+            ]]>
+        </Variation>
+        <Variation name="skidEquipment" groups="base skid">
+            <![CDATA[
+#define SU_SKID
+#define SU_EQUIPMENT
+            ]]>
+        </Variation>
+        <Variation name="skidCrane" groups="base skid">
+            <![CDATA[
+#define SU_SKID
+#define SU_LOCAL
+#define SU_EQUIPMENT
+            ]]>
+        </Variation>
+        <Variation name="skidHoist" groups="base skid chain">
+            <![CDATA[
+#define SU_SKID
+#define SU_LOCAL
+#define SU_EQUIPMENT
+#define SU_HAND_CHAIN
+            ]]>
+        </Variation>
     </Variations>
     <LodLevel startDistance="0">
         <CodeInjections>
             <CodeInjection position="VS_OUTPUT"><![CDATA[
-#if defined(SU_ROAD_MASK)
+#if defined(SU_ROAD_MASK) || defined(SU_SKID)
     float3 soilPosition : TEXCOORDn;
     float3 soilNormal : TEXCOORDn;
+#endif
+#if defined(SU_ROAD_MASK)
     float2 roadUV : TEXCOORDn;
 #endif
             ]]></CodeInjection>
@@ -81,6 +129,9 @@
     Out.soilPosition = 3.0 * In.position.xyz;
     Out.soilNormal = normalize(In.normal.xyz);
     Out.roadUV = convertDefaultTexCoords(In, object, In.texCoords1.xy);
+#elif defined(SU_SKID)
+    Out.soilPosition = In.position.xyz;
+    Out.soilNormal = normalize(In.normal.xyz);
 #endif
             ]]></CodeInjection>
             <CodeInjection position="OBJECT_PARAMETERS"><![CDATA[
@@ -88,6 +139,12 @@
     float3 dirtColor;
     float soilResponse;
     float2 wearResponse;
+#if defined(SU_SKID)
+    float2 skidFinish;
+#endif
+#if defined(SU_PAINT)
+    float3 colorScale;
+#endif
 #if defined(SU_HAND_CHAIN)
     float4 handChainTravel;
     float4 prevHandChainTravel;
@@ -146,12 +203,65 @@
     float4 gWorkshopWeather;
     float gWorkshopMetal;
     float gSoilDetail;
+#if defined(SU_SKID)
+    float gSkidGrain;
+#endif
             ]]></CodeInjection>
             <CodeInjection position="START_FS"><![CDATA[
     globals.gWorkshopWeather = float4(0.0, 0.0, 0.0, 0.0);
     globals.gWorkshopMetal = object.wearResponse.y;
     globals.gSoilDetail = 1.0;
     float4 exposure = saturate(object.scratches_dirt_snow_wetness);
+#if defined(SU_SKID)
+    // R abrasion, G brushed finish and contact shadows, B splash deposition.
+    // The atlas has 12 texels of overscan around each view. Blending the three
+    // projections keeps the finish continuous over radiused tank shoulders.
+    float3 p = In.vs.soilPosition;
+    float3 axis = abs(In.vs.soilNormal);
+    float2 tile = axis.x > axis.y ? (axis.x > axis.z ? p.zy : p.xy) : (axis.y > axis.z ? p.zx : p.xy);
+    float topFacing = saturate((In.vs.worldNormal.y - 0.24) * 1.32);
+#if defined(SU_LOCAL)
+    // The crane sections move independently in their own local frames.
+    float2 st = abs(frac(tile * float2(1.05, 0.87) + 0.27) * 2.0 - 1.0);
+    float3 surfaceMask = tex2DSample(skidSurface, standardMaterialSampler,
+        (float2(1548.0, 1396.0) + st * float2(488.0, -616.0)) / 2048.0).rgb;
+    float shelter = 0.87;
+#else
+    float3 uvw = saturate((p + float3(0.82, 0.03, 1.09)) / float3(1.64, 1.34, 2.24));
+    float v = (1.0 - uvw.y) * 616.0;
+    float u = uvw.z * 1000.0;
+    float2 sideUV = float2(12.0 + u + (p.x > 0.0 ? 1024.0 : 0.0), 2036.0 - v);
+    float2 endUV = float2(12.0 + uvw.x * 744.0 + (p.z < 0.0 ? 768.0 : 0.0), 1396.0 - v);
+    float2 lidUV = float2(12.0 + u + (In.vs.soilNormal.y < 0.0 ? 1024.0 : 0.0), 12.0 + uvw.x * 744.0);
+    float3 w = axis * axis;
+    w *= w;
+    w /= max(0.0001, w.x + w.y + w.z);
+    float3 surfaceMask = tex2DSample(skidSurface, standardMaterialSampler, sideUV / 2048.0).rgb * w.x
+                       + tex2DSample(skidSurface, standardMaterialSampler, lidUV / 2048.0).rgb * w.y
+                       + tex2DSample(skidSurface, standardMaterialSampler, endUV / 2048.0).rgb * w.z;
+    // Open frame catches road grit. Suppress the projection on hidden shelves,
+    // the back of the reels, and the undersides of elevated crossmembers.
+    float outside = max(smoothstep(0.47, 0.69, abs(p.x)), smoothstep(0.59, 0.90, abs(p.z)));
+    float shelter = max(outside, max(smoothstep(0.92, 1.09, p.y), 1.0 - smoothstep(0.37, 0.62, p.y)));
+    shelter = lerp(0.18, 1.0, shelter);
+    float belly = 1.0 - smoothstep(0.10, 0.49, p.y);
+    surfaceMask.b = lerp(surfaceMask.b, 0.15 + 0.24 * surfaceMask.b, saturate(-In.vs.soilNormal.y) * (1.0 - belly));
+    surfaceMask.b = max(surfaceMask.b, belly * (0.25 + 0.38 * surfaceMask.g));
+#endif
+    float wear = min(exposure.x, 0.95);
+    float abrasion = saturate((surfaceMask.r - (1.0 - wear)) * 20.0) * smoothstep(0.06, 0.72, surfaceMask.r);
+    float rub = smoothstep(0.32, 0.92, surfaceMask.r) * object.skidFinish.y;
+    globals.gWorkshopWeather.x = max(abrasion, rub) * object.wearResponse.x * shelter;
+    globals.gSkidGrain = (surfaceMask.g - 0.55) * object.skidFinish.x;
+    float loadMask = surfaceMask.b * shelter;
+    float soilWeight = saturate(loadMask * exposure.y + 0.81 * max(loadMask + exposure.y - 1.0, 0.0));
+    globals.gWorkshopWeather.y = soilWeight * object.soilResponse * (0.76 + 0.24 * surfaceMask.b);
+    if (exposure.y > 0.0) {
+        globals.gSoilDetail = tex2DSample(dirtDiffuse, standardMaterialSampler, tile * 3.0).r;
+    }
+    globals.gWorkshopWeather.z = topFacing * exposure.z * exposure.z * object.soilResponse * shelter * 0.73;
+    globals.gWorkshopWeather.w = exposure.w * (0.45 + 0.44 * topFacing) * shelter;
+#else
     if (dot(exposure, float4(1.0, 1.0, 1.0, 1.0)) > 0.0) {
         float topFacing = saturate((In.vs.worldNormal.y - 0.24) * 1.32);
         float wear = min(exposure.x, 0.95);
@@ -181,6 +291,7 @@
         globals.gWorkshopWeather.w = exposure.w * (0.48 + 0.30 * topFacing) * lerp(0.82, 1.0, finish.b);
 #endif
     }
+#endif
             ]]></CodeInjection>
             <CodeInjection position="ALPHA_FS"><![CDATA[
 #if defined(ALPHA_BLENDED) && defined(SU_DIRECT_SURFACE)
@@ -194,6 +305,16 @@
 #endif
             ]]></CodeInjection>
             <CodeInjection position="POST_DIFFUSE_COLOR_FS"><![CDATA[
+#if defined(SU_PAINT)
+    diffuseColor *= object.colorScale;
+#endif
+#if defined(SU_SKID)
+    diffuseColor *= 1.0 + 0.59 * globals.gSkidGrain;
+#endif
+#if defined(SU_EQUIPMENT)
+    // The common atlas includes rubber leads and black plastic as well as painted metal.
+    globals.gWorkshopMetal *= smoothstep(0.022, 0.11, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
+#endif
     // Rub marks dull plastic and translucent lenses. Only metal parts reveal bright substrate.
     float3 scuffColor = lerp(diffuseColor * 0.78 + float3(0.061, 0.060, 0.056), float3(0.62, 0.60, 0.55), globals.gWorkshopMetal);
     float3 diluteSoil = object.dirtColor * globals.gSoilDetail * (1.0 - 0.42 * globals.gWorkshopWeather.w);
@@ -203,6 +324,12 @@
     diffuseColor = lerp(diffuseColor, float3(0.73, 0.77, 0.83), globals.gWorkshopWeather.z);
             ]]></CodeInjection>
             <CodeInjection position="POST_GLOSS_COLOR_FS"><![CDATA[
+#if defined(SU_SKID)
+    roughness = clamp(roughness - globals.gSkidGrain * 0.43, 0.13, 0.95);
+#endif
+#if defined(SU_EQUIPMENT)
+    metalness *= saturate(globals.gWorkshopMetal * 1.4);
+#endif
     roughness = lerp(roughness, lerp(0.66, 0.34, globals.gWorkshopMetal), globals.gWorkshopWeather.x);
     roughness = lerp(roughness, 0.91 - 0.15 * globals.gSoilDetail, globals.gWorkshopWeather.y);
     roughness *= 1.0 - (0.59 - 0.16 * globals.gWorkshopWeather.y) * globals.gWorkshopWeather.w;

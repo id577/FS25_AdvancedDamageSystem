@@ -181,7 +181,13 @@ function ADS_Utils.serializeBreakdowns(breakdownsTable, preservePrecision)
         local breakdownProgress = math.clamp(tonumber(breakdown.breakdownProgress) or 0.0, 0.0, 1.0)
         -- Rounding to 1 would disable repair before the failure is terminal.
         local nearTerminal = componentId ~= "" and breakdownProgress >= 0.99995 and breakdownProgress < 1
-        local format = (preservePrecision or nearTerminal) and "v4,%s,%d,%d,%s,%.17g" or "v4,%s,%d,%d,%s,%.4f"
+        -- Four decimals can round a running engine up to the shutdown threshold.
+        local exact = preservePrecision or nearTerminal
+        if id == "OVERHEAT_PROTECTION" then
+            local stop = ADS_Config.RUNTIME_STATES.OVERHEAT_PROTECTION.ENGINE_STOP_PROGRESS
+            exact = exact or (breakdownProgress >= stop - 0.00005 and breakdownProgress < stop)
+        end
+        local format = exact and "v4,%s,%d,%d,%s,%.17g" or "v4,%s,%d,%d,%s,%.4f"
         local system = string.format(format, id, visible, selected, componentId, breakdownProgress)
         table.insert(parts, system)
     end

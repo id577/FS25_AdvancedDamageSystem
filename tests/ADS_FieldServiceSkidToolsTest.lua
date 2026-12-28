@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- The holder and FillUnit APIs stand in for the native vehicle and player.
 g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 local function noop() end
@@ -10,10 +11,27 @@ Utils = {
     end
 }
 local nativeToggles = 0
-LoadTrigger = {loadTriggerCallback = noop, toggleLoading = function() nativeToggles = nativeToggles + 1 end}
+LoadTrigger = {loadTriggerCallback = function(trigger, _, actor, enter, leave)
+    if trigger.nativeOverlap then trigger:nativeOverlap(actor, enter, leave) end
+end, toggleLoading = function() nativeToggles = nativeToggles + 1 end}
+function LoadTrigger:getIsFillableObjectAvailable()
+    self.selectionCalls = self.selectionCalls + 1
+    for _, data in pairs(self.fillableObjects) do
+        if not data.lastWasFilled and self.eligible[data.object] and data.fillUnitIndex ~= self.fullIndex then
+            self.validFillableObject = data.object
+            self.validFillableFillUnitIndex = data.fillUnitIndex
+            return true
+        end
+    end
+    return false
+end
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
+TensionBelts = {
+    registerOverwrittenFunctions = noop,
+    getIsPlayerInTensionBeltsRange = function(self) return self.inRange, self.nearest end
+}
 dofile("scripts/items/ADS_FieldServiceSkid.lua")
 dofile("scripts/items/ADS_OilDispenser.lua")
 dofile("scripts/items/ADS_BarrelPallet.lua")
@@ -190,7 +208,7 @@ assert(leads.outlets.pos == "skidCablesStart" and leads.outlets.neg == "skidCabl
 ADS_VehicleToolBox = {MAX_SLOTS = 16}
 assert(Skid.getStorageSlotCount() == 12)
 assert(Skid.getMaterialLiters(station) == 100, "material allocation excludes diesel")
-assert(Skid.getGunPoint(motorGun, station) == nil, "a station gun cannot refill stations")
+assert(Skid.getGunPoint(motorGun, station) == nil, "a station gun cannot refill its own supply")
 
 -- A held canister gets the filler of its fluid with the tank's slot.
 do
@@ -258,6 +276,124 @@ assert(not Skid.transferHolderTool(station, player, 1, true))
 local distantPoints, distantFocus = Skid.getHolderPoints(player, station)
 assert(#distantPoints == 8 and distantFocus == nil, "holders and switch have display positions outside action reach")
 position.player[3] = 0
+
+-- FS25 publishes its shared joint only after notifying the mounted pallet.
+do
+    local calls = {}
+    local skid = {isServer = true, typeName = "ADS_TEST.adsFieldServiceSkid",
+        [specKey] = {craneProgress = 0}, raiseActive = noop, getTensionBeltNodeId = function() return 42 end}
+    local joints = {}
+    local carrier = {spec_tensionBelts = {objectsToJoint = joints}}
+    local old = {}
+    for _, name in ipairs({"setJointTranslationLimitSpring", "setJointRotationLimitSpring",
+            "setJointTranslationLimit", "setJointRotationLimit"}) do
+        local key = name
+        old[key] = _G[key] or false
+        _G[key] = function(id, axis, a, b, c)
+            assert(id == 71 and axis >= 0 and axis <= 2)
+            if key:find("Spring") then assert(a == 0 and b == 0)
+            else assert(a == true and b == 0 and c == 0) end
+            assert(not calls[key .. axis], "only configure each axis once")
+            calls[key .. axis] = true
+        end
+    end
+    Skid.onDynamicMountTypeChanged(skid, 1, carrier)
+    joints[42] = {object = skid, jointIndex = 71}
+    Skid.onUpdate(skid, 16)
+    Skid.onUpdate(skid, 16)
+    Skid.onDynamicMountTypeChanged(skid, 0, nil)
+    Skid.onDynamicMountTypeChanged(skid, 1, carrier)
+    Skid.onDynamicMountTypeChanged(skid, 0, nil)
+    Skid.onUpdate(skid, 16)
+    skid.isServer = false
+    Skid.onDynamicMountTypeChanged(skid, 1, carrier)
+    Skid.onUpdate(skid, 16)
+    for key, original in pairs(old) do
+        for axis = 0, 2 do assert(calls[key .. axis], key) end
+        _G[key] = original or nil
+    end
+end
+
+-- A pickup scans four metres above the bed, including the rack and loose cargo.
+do
+    local oldUtil, oldLocal, oldDir, oldTranslation = SpecializationUtil, localToLocal, worldDirectionToLocal, getTranslation
+    SpecializationUtil = {registerOverwrittenFunction = function(t, name, fn)
+        t[name] = Utils.overwrittenFunction(t[name], fn)
+    end}
+    function localToLocal(node, deck) return worldToLocal(deck, getWorldTranslation(node)) end
+    function worldDirectionToLocal(_, x, y, z) return x, y, z end
+    function getTranslation(node) return 0, 0, node end
+    position.deck = {2, 2, 3}
+    position[41], position[42], position[43] = {2, 0.775, 3}, {2.3, 1.999, 3.2}, {2, 0.775, 4.3}
+    local function vehicle(name)
+        local v = {name = name, typeName = name, inRange = true, nearest = "native",
+            spec_tensionBelts = {objectsToJoint = {}, hasTensionBelts = true}, [specKey] = {},
+            supportedFuels = {[FillType.DIESEL] = true}, isClient = false,
+            getIsPlayerInTensionBeltsRange = TensionBelts.getIsPlayerInTensionBeltsRange,
+            tensionBeltActivationTriggerCallback = function(self, inside) self.spec_tensionBelts.isPlayerInTrigger = inside end,
+            getObjectToMount = function(self, candidates)
+                local found, count = {}, 0
+                for id, object in pairs(candidates) do
+                    found[id] = {physics = id, object = object}
+                    count = count + 1
+                end
+                return found, count
+            end}
+        TensionBelts.registerOverwrittenFunctions(v)
+        return setmetatable(v, {__index = station})
+    end
+    local pickup, skid = vehicle("pickup2017"), vehicle("ADS_TEST.adsFieldServiceSkid")
+    local box, ordinary = {}, {}
+    local cargo = {[41] = skid, [42] = box, [43] = ordinary}
+    local roof = skid.spec_tensionBelts
+    roof.linkNode, roof.sortedBelts = "deck", {{startNode = .355}, {startNode = .025}, {startNode = -.465}}
+    Skid.onLoad(skid)
+    local lower, n = pickup:getObjectToMount(cargo)
+    assert(n == 2 and lower[41] and lower[43] and not lower[42], "carrier fastened first")
+    local upper, m = skid:getObjectToMount({[42] = box, [43] = pickup})
+    assert(m == 1 and upper[42] and not upper[43], "the rack cannot fasten its carrier")
+    roof.objectsToJoint[42] = upper[42]
+    assert(select(2, pickup:getObjectToMount({[42] = box})) == 0, "upper belt first, carrier belt misses skid")
+    skid.isClient, skid.tensionMountObject = true, pickup
+    skid:tensionBeltActivationTriggerCallback(true)
+    for _, belt in ipairs(roof.sortedBelts) do
+        player.getLookRay = function() return 3.25, 1.7, 3 + belt.startNode, -0.9, 0.44, 0 end
+        assert(not pickup:getIsPlayerInTensionBeltsRange())
+        assert(select(2, skid:getIsPlayerInTensionBeltsRange()) == belt)
+    end
+    skid.inRange = false
+    assert(not pickup:getIsPlayerInTensionBeltsRange() and not skid:getIsPlayerInTensionBeltsRange(),
+        "an unreachable rack must not redirect a click to a lower strap")
+    skid.inRange = true
+    local oldDedicated = g_isDedicatedServer
+    g_isDedicatedServer = true
+    player.getLookRay = function() error("headless server must not query local aim") end
+    assert(pickup:getIsPlayerInTensionBeltsRange())
+    assert(select(2, pickup:getObjectToMount(cargo)) == 2)
+    g_isDedicatedServer = oldDedicated
+    player.getLookRay = function() return 3.25, 1.7, 3, -0.8, -0.6, 0 end
+    assert(pickup:getIsPlayerInTensionBeltsRange() and not skid:getIsPlayerInTensionBeltsRange())
+    skid:tensionBeltActivationTriggerCallback(false)
+    local oldMountable = MountableObject
+    MountableObject = {MOUNT_TYPE_NONE = 0}
+    skid.dynamicMountType = 1
+    assert(not Skid.canLiftSkid(skid))
+    skid.tensionMountObject, skid.dynamicMountType = nil, 0
+    Skid.onDynamicMountTypeChanged(skid, 0, nil)
+    assert(Skid.canLiftSkid(skid) and roof.objectsToJoint[42].object == box)
+    skid.getAttacherVehicle = function() return "hook" end
+    assert(not Skid.getSkidSupportsTensionBelts(skid, function() return true end))
+    assert(select(2, pickup:getObjectToMount({[42] = box})) == 0, "box remains with the suspended skid")
+    MountableObject = oldMountable
+    local oldCharger, oldBox = ADS_MobileCharger, ADS_VehicleToolBox
+    ADS_VehicleToolBox = nil
+    ADS_MobileCharger, skid.isClient = {removeCables = noop}, false
+    Skid.onDelete(skid)
+    ADS_MobileCharger, ADS_VehicleToolBox = oldCharger, oldBox
+    assert(select(2, pickup:getObjectToMount({[42] = box})) == 1, "deleting the skid releases its deck region")
+    player.getLookRay = nil
+    SpecializationUtil, localToLocal, worldDirectionToLocal, getTranslation = oldUtil, oldLocal, oldDir, oldTranslation
+end
 
 -- A stopped remote pallet needs more Vehicle:update calls to settle its smoothed speed.
 do
@@ -390,6 +526,35 @@ do
 
     position.player = {-1.35, 0, -0.712}
     player.targeter = {getLastLookRay = function() return -1.35, 2.45, -0.712, 1, 0, 0 end}
+    do
+        local previousMountable, oldType = MountableObject, station.typeName
+        MountableObject = {MOUNT_TYPE_NONE = 0, MOUNT_TYPE_DYNAMIC = 1}
+        station.typeName = g_currentModName .. ".adsFieldServiceSkid"
+        station.adsCanLiftSkid = Skid.canLiftSkid
+        local hook
+        station.getAttacherVehicle = function() return hook end
+        local function nativeAllowed() return true end
+        station.dynamicMountType = MountableObject.MOUNT_TYPE_DYNAMIC
+        local allowed, reason = Skid.isSkidLiftAllowed(station, nativeAllowed, 1, {})
+        assert(not allowed and reason == "ads_skid_lift_blocked", "release the existing mount first")
+        station.dynamicMountType = MountableObject.MOUNT_TYPE_NONE
+        station[specKey].craneProgress = 0.1
+        assert(not station:adsCanLiftSkid(), "the boom must finish folding")
+        station[specKey].craneProgress = 0
+        station[specKey].craneDeployed = true
+        assert(not station:adsCanLiftSkid(), "deployment already requested")
+        station[specKey].craneDeployed = false
+        assert(Skid.isSkidLiftAllowed(station, nativeAllowed, 1, {}))
+        allowed, reason = Skid.isSkidLiftAllowed(station, function() return false, "farm" end, 2, {})
+        assert(not allowed and reason == "farm", "preserve native access checks")
+        hook = {}
+        assert(not Skid.getSkidSupportsTensionBelts(station, nativeAllowed))
+        assert(not Skid.isWorkshopActive(station) and not Skid.setCraneServer(station, player, true))
+        hook = nil
+        assert(Skid.getSkidSupportsTensionBelts(station, nativeAllowed) and Skid.isWorkshopActive(station))
+        station.typeName, MountableObject = oldType, previousMountable
+        station.adsCanLiftSkid, station.dynamicMountType, station.getAttacherVehicle = nil, nil, nil
+    end
     local _, point = Skid.getHolderPoints(player, station)
     assert(point.craneDeployed == false and point.title == "ads_skid_crane_deploy"
         and point.distance > ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH, "switch is aimed from below a tall pickup bed")
@@ -528,6 +693,80 @@ assert(not Oil.startGunPourServer(player, dieselGun, station), "cannot fuel the 
 running = true
 assert(not Oil.startGunPourServer(player, dieselGun, tractor) and feedback == Oil.GUN_FEEDBACK.ENGINE_RUNNING)
 running = false
+do
+    dofile("scripts/items/ADS_OilGunHandTool.lua")
+    local Tool, spec = ADS_OilGunHandTool, dieselGun[Oil.GUN_SPEC]
+    local oldInput, oldBinding, oldComponent = Input, g_inputBinding, PlayerInputComponent
+    local oldTarget, oldHud = ADS_Canisters.findPourTarget, ADS_ServicePointHud
+    local alt, wheel, target = false, 1, tractor
+    Input = {KEY_lalt = 3, MOUSE_BUTTON_WHEEL_UP = 1, MOUSE_BUTTON_WHEEL_DOWN = -1,
+        isKeyPressed = function() return alt end, isMouseButtonPressed = function(key) return wheel == key end}
+    PlayerInputComponent = {INPUT_CONTEXT_NAME = "player"}
+    g_inputBinding = {getContextName = function() return "player" end}
+    ADS_Canisters.findPourTarget = function() return target end
+    ADS_ServicePointHud = nil
+    dieselGun.getIsHeld = function() return true end
+    dieselGun.getIsActiveForInput = dieselGun.getIsHeld
+    Oil.updateGunPourClient(dieselGun, 10)
+    assert(Oil.getGunFlowHud(dieselGun) == nil, "plain wheel is free before starting")
+    alt = true
+    Oil.updateGunPourClient(dieselGun, 10)
+    local percent, rate, locked, visible = Oil.getGunFlowHud(dieselGun)
+    assert(percent == 125 and rate == 5 and not locked and visible)
+    alt, wheel = false, 0
+    Oil.updateGunPourClient(dieselGun, 2000)
+    assert(Oil.getGunFlowHud(dieselGun) == nil, "preset panel expires")
+    local oldAudio, oldClient, clicks = ADS_Audio, dieselGun.isClient, 0
+    dieselGun.isClient = true
+    ADS_Audio = {play = function(owner, id)
+        assert(owner == dieselGun and id == "tool.oilDispenser.triggerLock")
+        clicks = clicks + 1
+    end}
+    Tool.onLockAction(dieselGun, nil, 1)
+    assert(clicks == 0, "no latch sound before starting")
+    Tool.onPourAction(dieselGun, nil, 1)
+    Tool.onLockAction(dieselGun, nil, 1)
+    Tool.onLockAction(dieselGun, nil, 1)
+    Tool.onPourAction(dieselGun, nil, 0)
+    assert(clicks == 1, "one click per latch, no repeats on held input or release")
+    ADS_Audio, dieselGun.isClient = oldAudio, oldClient
+    assert(spec.triggerLocked and spec.isPouring and Oil.getGunFlowFactor(dieselGun) == 1.25)
+    Oil.updateGunPourServer(dieselGun, 50)
+    Oil.setGunFlowServer({}, dieselGun, 1)
+    Oil.setGunFlowServer(player, dieselGun, 15)
+    assert(Oil.getGunFlowFactor(dieselGun) == 1.25, "wrong player and out-of-range steps rejected")
+    wheel = -1
+    Oil.updateGunPourClient(dieselGun, 10)
+    assert(Oil.getGunFlowFactor(dieselGun) == 1)
+    Oil.updateGunPourServer(dieselGun, 50)
+    assert(math.abs(fuel - 44.45) < 0.00001, "a split station tick uses both rates")
+    for i = 1, 15 do Oil.updateGunPourClient(dieselGun, 10) end
+    assert(Oil.getGunFlowFactor(dieselGun) == 0.1)
+    Tool.onPourAction(dieselGun, nil, 1)
+    assert(not spec.isPouring and not spec.triggerLocked, "next primary press stops")
+    Tool.onPourAction(dieselGun, nil, 0)
+    Tool.onPourAction(dieselGun, nil, 1)
+    Tool.onLockAction(dieselGun, nil, 1)
+    target = nil
+    Oil.updateGunPourClient(dieselGun, 10)
+    assert(not spec.pourRequested and not spec.isPouring and not spec.triggerLocked, "aim loss releases latch")
+    target = tractor
+    local oldServer, oldEvent = g_server, ADS_OilDispenserEvent
+    local sent = 0
+    g_server, ADS_OilDispenserEvent = nil, {sendPourRequest = function(_, _, start)
+        sent = sent + 1
+        assert(start == (sent == 1))
+    end}
+    Tool.onPourAction(dieselGun, nil, 1)
+    Tool.onLockAction(dieselGun, nil, 1)
+    Oil.updateGunPourClient(dieselGun, ADS_Config.HAND_TOOLS.OIL_GUN_REQUEST_TIMEOUT_MS)
+    assert(sent == 2 and not spec.pourRequested and not spec.triggerLocked, "unconfirmed latch cannot stick")
+    g_server, ADS_OilDispenserEvent = oldServer, oldEvent
+    fuel, levels[5] = 44, 7
+    dieselGun.getIsHeld, dieselGun.getIsActiveForInput = nil, nil
+    ADS_Canisters.findPourTarget, ADS_ServicePointHud = oldTarget, oldHud
+    Input, g_inputBinding, PlayerInputComponent = oldInput, oldBinding, oldComponent
+end
 assert(Oil.startGunPourServer(player, dieselGun, tractor))
 assert(Oil.getLocalPourDisplay().targetIsTank, "diesel uses a plain fill bar")
 Oil.updateGunPourServer(dieselGun, 1000)
@@ -536,6 +775,22 @@ Oil.updateGunPourServer(dieselGun, 5000)
 assert(fuel == 50 and levels[5] == 1 and levels[1] == 10, "transfer stops at the recipient capacity")
 assert(not dieselGun[Oil.GUN_SPEC].isPouring and feedback == Oil.GUN_FEEDBACK.REACHED_MAX)
 assert(Skid.pourDiesel(station, 5, tractor, 2, 1) == 0 and levels[5] == 1, "rejected fuel goes back to the station")
+
+do
+    for _, choice in ipairs({{}, {design9 = 2, tensionBelts = 2}}) do
+        local skid = setmetatable({
+            [specKey] = {}, isClient = false, typeName = g_currentModName .. ".adsFieldServiceSkid",
+            configurations = choice, supportedFuels = {[FillType.DIESEL] = true}
+        }, {__index = station})
+        Skid.onLoad(skid)
+        if choice.design9 == nil then
+            assert(skid[specKey].craneSwitch ~= nil, "legacy SU-400 keeps its crane")
+        else
+            assert(skid[specKey].craneSwitch == nil and not Skid.setCraneServer(skid, player, true),
+                "the rack alone must not enable crane controls")
+        end
+    end
+end
 
 -- Exercise the same load and pour paths with the optional fill type registered.
 local redDiesel = 3
@@ -575,6 +830,167 @@ local entry = redTrigger.fillableObjects.skidDieselFillRoot
 assert(entry.object == redSkid and entry.fillUnitIndex == 5, "an empty carried skid registers at a red-only trigger")
 LoadTrigger.loadTriggerCallback(redTrigger, 1, 2, false, true)
 assert(next(redTrigger.fillableObjects) == nil, "leaving the trigger removes the skid")
+
+-- Fastening inside the pump precedes the carrier's mounted-object lookup.
+do
+    local originalLookup, originalUtil = g_currentMission.getNodeObject, SpecializationUtil
+    local mount
+    SpecializationUtil = {registerEventListener = function(_, event, owner)
+        if event == "onDynamicMountTypeChanged" then mount = owner[event] end
+    end}
+    Skid.registerEventListeners({name = "ADS_TEST.adsFieldServiceSkid"})
+    SpecializationUtil = originalUtil
+    local pickup = {getRootVehicle = carrier.getRootVehicle, getHasObjectMounted = function() return false end}
+    local inlet = "skidDieselFillRoot"
+    local pump = {fillableObjects = {}, source = redTrigger.source, selectionCalls = 0, eligible = {[redSkid] = true}}
+    function pump:nativeOverlap(node, enter)
+        local obj = node == inlet and redSkid or pickup
+        self.fillableObjects[node] = enter and {object = obj, fillUnitIndex = obj == pickup and 1 or 5} or nil
+    end
+    g_currentMission.getNodeObject = function() return pickup end
+    local function cross(id, inside)
+        LoadTrigger.loadTriggerCallback(pump, 1, id, inside, not inside, false, id == "actor" and inlet or id)
+    end
+    cross("truck", true)
+    assert(not pump.fillableObjects[inlet])
+    mount(redSkid, 1, pickup)
+    local tank = assert(pump.fillableObjects[inlet])
+    local nativeDriver = function() return true end
+    redSkid.getDynamicMountObject = function() return pickup end
+    pickup.getLastSpeed = function() return 8 end
+    assert(not Skid.getAllowLoadTriggerActivation(redSkid, nativeDriver))
+    pickup.getLastSpeed = function() return 0 end
+    access = false
+    assert(not Skid.getAllowLoadTriggerActivation(redSkid, nativeDriver))
+    access = true
+    assert(Skid.getAllowLoadTriggerActivation(redSkid, nativeDriver))
+    redSkid.getDynamicMountObject = nil
+    tank.lastWasFilled = true
+    assert(LoadTrigger.getIsFillableObjectAvailable(pump) and pump.validFillableObject == redSkid)
+    cross("actor", true)
+    mount(redSkid, 0, nil)
+    assert(pump.fillableObjects[inlet] == tank, "direct contact survives unfastening")
+    mount(redSkid, 1, pickup)
+    cross("actor", false)
+    assert(pump.fillableObjects[inlet] == tank, "belt contact survives losing the direct contact")
+    mount(redSkid, 0, nil)
+    assert(not pump.fillableObjects[inlet], "unfastening removes the last contact")
+    cross("truck", false)
+    local daily = {[specKey] = {isDaily = true}, rootNode = "other", getLastSpeed = station.getLastSpeed}
+    local oldPosition = position.player
+    position.player = position.other
+    assert(Skid.getAllowLoadTriggerActivation(daily, function() return false end), "Daily on foot")
+    position.player = {0, 0, 15}
+    assert(not Skid.getAllowLoadTriggerActivation(daily, function() return false end))
+    position.player = oldPosition
+    pump.eligible = {[daily] = true}
+    for _, index in ipairs({1, 6}) do
+        pump.fullIndex = 7 - index
+        pump.fillableObjects = {last = {object = daily, fillUnitIndex = index, lastWasFilled = true},
+            full = {object = daily, fillUnitIndex = pump.fullIndex}}
+        assert(LoadTrigger.getIsFillableObjectAvailable(pump) and pump.validFillableFillUnitIndex == index)
+    end
+    g_currentMission.getNodeObject = originalLookup
+end
+
+-- WB-600 is an attached implement, never mounted cargo. A pump can see
+-- the pickup, the exact filler on the compound body, or both in either order.
+do
+    local oldUtil, oldLookup, oldPosition = SpecializationUtil, g_currentMission.getNodeObject, position.player
+    local hooks = {}
+    SpecializationUtil = {
+        registerOverwrittenFunction = function(_, name, fn) hooks[name] = fn end,
+        registerEventListener = function(_, name, owner) hooks[name] = owner[name] end
+    }
+    local bodyType = {name = g_currentModName .. ".adsSuperDutyWorkshop"}
+    Skid.registerOverwrittenFunctions(bodyType)
+    Skid.registerEventListeners(bodyType)
+    SpecializationUtil = oldUtil
+    assert(hooks.getCanBePickedUp == nil and hooks.onPreDetach)
+    local pickup = {getRootVehicle = carrier.getRootVehicle, getHasObjectMounted = function() return false end}
+    local listeners = 0
+    local bed = setmetatable({
+        [specKey] = {isBed = true, fuelFillUnitIndex = 5, fuelFillRootNode = "bedInlet"},
+        spec_handToolHolders = {handToolHolders = {}}, rootNode = "other", rootVehicle = pickup,
+        addDeleteListener = function() listeners = listeners + 1 end,
+        removeDeleteListener = function() listeners = listeners - 1 end
+    }, {__index = redSkid})
+    ADS_ServiceFluids.onRegistered(bed)
+    g_currentMission.getNodeObject = function(_, id) return id == "body" and bed or pickup end
+    local pump = {
+        fillableObjects = {}, source = {getSupportedFillTypes = function() return {[FillType.DIESEL] = true} end},
+        nativeOverlap = function(self, node, enter, leave)
+            if node ~= "bedInlet" then return end
+            if enter then
+                self.fillableObjects[node] = {object = bed, fillUnitIndex = 5}
+                bed:addDeleteListener(self)
+            elseif leave then
+                self.fillableObjects[node] = nil
+                bed:removeDeleteListener(self)
+            end
+        end,
+        setIsLoading = function(self, state) self.isLoading = state end
+    }
+    local function cross(id, inside)
+        LoadTrigger.loadTriggerCallback(pump, 1, id, inside, not inside, false, id == "body" and "bedInlet" or id)
+    end
+    local function allowed() return hooks.getAllowLoadTriggerActivation(bed, function() return false end) end
+    assert(hooks.getAllowLoadTriggerActivation(bed, function() return true end), "pickup driver")
+    cross("pickup", true)
+    local tank = pump.fillableObjects.bedInlet
+    assert(tank.object == bed and tank.fillUnitIndex == 5)
+    cross("body", true)
+    cross("pickup", false)
+    assert(pump.fillableObjects.bedInlet == tank and listeners == 1)
+    cross("body", false)
+    assert(listeners == 0 and next(pump.fillableObjects) == nil)
+    cross("body", true)
+    cross("pickup", true)
+    cross("body", false)
+    assert(listeners == 1 and pump.fillableObjects.bedInlet)
+    pump.isLoading, pump.currentFillableObject, pump.validFillableObject = true, bed, bed
+    hooks.onPreDetach(bed)
+    assert(not pump.isLoading and not pump.validFillableObject and listeners == 0)
+    bed.rootVehicle = bed
+    cross("pickup", true)
+    assert(next(pump.fillableObjects) == nil, "nearby pickup cannot register a detached bed")
+    cross("body", true)
+    position.player = position.other
+    assert(pump.fillableObjects.bedInlet and allowed(), "detached body, player beside filler")
+    -- Partial fill followed by coupling without either vehicle leaving the pump.
+    local partial = pump.fillableObjects.bedInlet
+    partial.lastWasFilled = true
+    pump.fillableObjects.pickup = {object = pickup, fillUnitIndex = 1}
+    bed.rootVehicle = pickup
+    hooks.onRootVehicleChanged(bed, pickup)
+    assert(allowed() and listeners == 1, "attached body still accepts the player on foot")
+    pump.selectionCalls, pump.eligible = 0, {[bed] = true}
+    assert(LoadTrigger.getIsFillableObjectAvailable(pump) and pump.validFillableObject == bed)
+    assert(pump.selectionCalls == 2 and partial.lastWasFilled, "full pickup must not block a partial refill")
+    pump.eligible[pickup] = true
+    assert(LoadTrigger.getIsFillableObjectAvailable(pump) and pump.validFillableObject == pickup)
+    assert(pump.selectionCalls == 3, "the native choice wins without a retry")
+    pump.eligible = {}
+    assert(not LoadTrigger.getIsFillableObjectAvailable(pump), "retry cannot bypass eligibility")
+    cross("body", false)
+    assert(pump.fillableObjects.bedInlet == partial, "pickup contact survives lowering the body")
+    hooks.onPreDetach(bed)
+    assert(listeners == 0 and not pump.fillableObjects.bedInlet)
+    hooks.onRootVehicleChanged(bed, pickup)
+    assert(pump.fillableObjects.bedInlet and listeners == 1, "reattach without a new pickup entry")
+    hooks.onPreDetach(bed)
+    bed.rootVehicle, pump.fillableObjects.pickup = bed, nil
+    cross("body", true)
+    access = false
+    assert(not allowed())
+    access, position.player = true, {0, 0, 15}
+    assert(not allowed())
+    cross("body", false)
+    ADS_ServiceFluids.onDelete(bed)
+    cross("body", true)
+    assert(listeners == 0 and next(pump.fillableObjects) == nil, "deleted inlet no longer redirects hits")
+    g_currentMission.getNodeObject, position.player = oldLookup, oldPosition
+end
 
 diesel.parent = redSkid
 fuel, levels[5], fillTypes[5] = 40, 7, redDiesel
@@ -672,6 +1088,32 @@ do
     assert(hud.getSkidGunPoint(fc20, false) == nil, "empty FC20")
     ADS_Canisters.getHeldPourFluid = function() return 11, 5 end
     assert(hud.getSkidGunPoint(fc20, false) == nil, "reused canister of oil")
+
+    -- The optional rack belongs to the same compound actor as the SU-400.
+    -- Its raycast hit still lets a canister select the filler underneath it.
+    local oldParent, oldRoot = getParent, station.rootNode
+    local oldPlayerPosition, oldTargeter = position.player, player.targeter
+    local oldRaycast, oldNodeLookup = raycastAll, g_currentMission.getNodeObject
+    station.rootNode, direct = "stationRoot", "roofRackCollision"
+    position.player = {0, 0, 0}
+    player.targeter = originalTargeter
+    g_currentMission.getNodeObject = function(_, node)
+        if node == station.rootNode then return station end
+    end
+    getParent = function(node) return node == "roofRackCollision" and station.rootNode or 0 end
+    raycastAll = function(_, _, _, _, _, _, _, callback, probe)
+        probe[callback](probe, station.rootNode)
+    end
+    ADS_Canisters.getHeldContentKey = function() return "uttoOil" end
+    ADS_Canisters.getHeldPourFluid = function() return fillTypes[2], 5 end
+    g_time = g_time + ADS_Config.SERVICE_POINTS.LOOK_INTERVAL_MS
+    selected, slot = hud.getPourTarget(fc20)
+    assert(selected == station and slot == 2, "the rack still allows aiming at the SU-400 tank")
+
+    getParent, station.rootNode = oldParent, oldRoot
+    position.player, player.targeter = oldPlayerPosition, oldTargeter
+    direct = combine.rootNode
+    raycastAll, g_currentMission.getNodeObject = oldRaycast, oldNodeLookup
     ADS_Canisters.isCanisterHandTool, ADS_Canisters.getHeldContentKey = nil, nil
     ADS_Canisters.getHeldPourFluid = previousFluid
     held, engineFuel = dieselGun, redDiesel
@@ -712,7 +1154,7 @@ ADS_Canisters.pourIntoVehicle = function(_, supply, index, fillType, target, amo
     used = used + amount
     supply:addFillUnitFillLevel(1, index, -amount, fillType)
 end
-assert(not Oil.startGunPourServer(player, motorGun, station), "oil cannot be poured back into any station")
+assert(not Oil.startGunPourServer(player, motorGun, station), "oil cannot be poured back into its source")
 assert(Oil.startGunPourServer(player, motorGun, tractor))
 assert(not Oil.getLocalPourDisplay().targetIsTank, "vehicle maintenance keeps its fluid marks")
 motorGun[Oil.GUN_SPEC].pourHudTargetIsTank = true

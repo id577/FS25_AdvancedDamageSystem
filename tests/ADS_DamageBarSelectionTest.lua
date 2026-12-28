@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Run against the supplied DamageBarSelection source, in either load order.
 -- Check selection mode, real wear, the appended draw and shared fuel/DEF bars.
 unpack = table.unpack or unpack

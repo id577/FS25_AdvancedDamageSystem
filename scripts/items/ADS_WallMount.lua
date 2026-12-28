@@ -9,8 +9,7 @@
 -- Server-side controls can reuse the same sight check at their own node.
 -- Installation and cabinet controls use the player's replicated crouch pose.
 -- Saves and multiplayer replicas use the native placeable pose.
--- The housing color is a native color configuration as well. Unpacking
--- carries it over from the carton by its save ID.
+-- Packing and unpacking transfer the housing color by its native save ID.
 -- ==========================================================
 
 ADS_WallMount = ADS_WallMount or {}
@@ -316,22 +315,24 @@ local function applyPaint(placeable)
     material:apply(placeable.rootNode, slotName, true)
 end
 
---- Selects the carton's color for the placeable that replaces it. Must run
---- before the placeable loads. Saving and streaming are native from there.
-function M.copyPaint(package, storeItem, data)
-    local colors = storeItem.configurations and storeItem.configurations.color
-    local packedId = package.configurations and package.configurations.baseColor
-    if colors == nil or packedId == nil then return end
-    local saveId = ConfigurationUtil.getSaveIdByConfigId(package.configFileName, "baseColor", packedId)
+--- Match the source color before loading the replacement. Native vehicles
+--- and placeables use different configuration names and may order colors differently.
+function M.copyPaint(source, storeItem, data)
+    local from, to = "baseColor", "color"
+    if source.adsWallMount then from, to = to, from end
+    local colors = storeItem.configurations and storeItem.configurations[to]
+    local selected = source.configurations and source.configurations[from]
+    if colors == nil or selected == nil then return end
+    local saveId = ConfigurationUtil.getSaveIdByConfigId(source.configFileName, from, selected)
     for _, color in ipairs(colors) do
         if color.saveId == saveId then
-            data:setConfigurations({color = color.index})
-            data:setBoughtConfigurations({color = {[color.index] = true}})
+            data:setConfigurations({[to] = color.index})
+            data:setBoughtConfigurations({[to] = {[color.index] = true}})
             -- Only a custom color from another mod carries its own values.
-            local custom = package.configurationData and package.configurationData.baseColor
-            custom = custom and custom[packedId]
+            local custom = source.configurationData and source.configurationData[from]
+            custom = custom and custom[selected]
             if custom ~= nil then
-                data:setConfigurationData({color = {[color.index] = table.clone(custom, math.huge)}})
+                data:setConfigurationData({[to] = {[color.index] = table.clone(custom, math.huge)}})
             end
             return
         end

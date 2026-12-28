@@ -1,5 +1,6 @@
 -- Residual prices, shared dealer/outside handover, G actions, discounted pickup and
 -- server validation. Run: node tmp/lua-check/run-lua.js tests/ADS_PartsResaleTest.lua
+dofile("scripts/ADS_Units.lua")
 local checks = 0
 local function equal(actual, expected, message)
     checks = checks + 1

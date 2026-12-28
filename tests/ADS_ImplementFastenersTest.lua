@@ -824,7 +824,15 @@ near(ADS_Consumables.getConsumableState(remoteImpl, "implementFasteners").level,
 near(ADS_Consumables.getConsumableState(remoteImpl, "implementFasteners").lastReplacementOperatingHours, 42.5,
     "initial stream syncs implementFasteners.lastReplacementOperatingHours")
 
+g_currentMission.adsInitialSetup = {vehicles = {[simImpl] = {implementRuntimeMs = 250}}}
+ADS_Consumables.initializeImplementSyncState(simImpl)
+ADS_Consumables.getConsumableState(simImpl, "implementFasteners").level = 0.27
+check(ADS_Consumables.markImplementDirty(simImpl), "loosened fasteners still sync")
+check(g_currentMission.adsInitialSetup.vehicles[simImpl] ~= nil, "normal loosening is not service")
+ADS_Consumables.getConsumableState(simImpl, "implementFasteners").level = 0.37
 ADS_Consumables.tightenFasteners(simImpl, "implementFasteners", 0.25)
+equal(g_currentMission.adsInitialSetup.vehicles[simImpl], nil, "manual tightening blocks welcome replay immediately")
+g_currentMission.adsInitialSetup = nil
 local updateStream = makeStream()
 local s2cConn = {getIsServer = function() return false end}
 local c2sConn = {getIsServer = function() return true end}

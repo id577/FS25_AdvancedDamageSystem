@@ -851,10 +851,12 @@ local function formatStockQuantity(kind, amount)
     if kind == M.STOCK_KINDS.PACK then
         return string.format(g_i18n:getText("ads_own_storage_pieces"), amount)
     end
-    local unit = kind == M.STOCK_KINDS.GREASE and "ads_unit_gram_short"
-        or (kind == M.STOCK_KINDS.CHAIN_OIL and "ads_unit_ml_short" or "ads_ws_liters_unit")
-    local number = string.format("%.2f", amount):gsub("0+$", ""):gsub("%.$", "")
-    return number .. " " .. g_i18n:getText(unit)
+    if kind == M.STOCK_KINDS.GREASE then
+        return ADS_Units.format(amount, "g", g_i18n:getText("ads_unit_gram_short"), 2, true)
+    elseif kind == M.STOCK_KINDS.CHAIN_OIL then
+        return ADS_Units.format(amount, "ml", g_i18n:getText("ads_unit_ml_short"), 2, true)
+    end
+    return ADS_Units.format(amount, "l", g_i18n:getText("ads_ws_liters_unit"), 2, true)
 end
 
 function M.formatStockShortage(snapshot)
@@ -2413,7 +2415,7 @@ function M.getStopReasonText(reason, vehicle)
     end
     local text = g_i18n:getText(key)
     if reason == M.STOP_REASONS.PART then
-        text = string.format(text, math.floor(M.getPartsRadius(vehicle) + 0.5))
+        text = string.format(text, ADS_Units.format(M.getPartsRadius(vehicle), "m", nil, 0))
     end
     return text
 end

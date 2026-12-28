@@ -5,6 +5,9 @@
 -- Preheating retains its independent status lamp while the key is off.
 -- The engine cell pairs measured load with the driver's pedal setting.
 -- The separate adjustment bar remains available even without a load display.
+-- Local units apply only to the numbers and captions. Hydraulic rings,
+-- warnings and the rolling fuel average keep their native scale.
+-- Dispensing guns keep the latch state beside the title and bound controls below the gauges.
 -- Tall notifications shift up to keep the close prompt above the HUD margin.
 ADS_Hud = {}
 ADS_Hud.modDirectory = g_currentModDirectory
@@ -634,6 +637,12 @@ function ADS_Hud:releasePreheatLamp()
     self.preheatSignalStart, self.preheatToneIndex = nil, nil
 end
 
+function ADS_Hud:releaseGunControls()
+    if self.gunGlyph ~= nil then self.gunGlyph:delete() end
+    if self.gunSprites ~= nil then self.gunSprites:delete() end
+    self.gunGlyph, self.gunSprites = nil, nil
+end
+
 function ADS_Hud:setVehicle(vehicle)
     ADS_DebugPanel.onVehicleChanged(self, vehicle)
     if self.vehicle ~= vehicle then
@@ -1004,7 +1013,8 @@ end
 function ADS_Hud:getActivityIcon(iconName)
     local icon = self.activityIcons[iconName]
     if icon == nil then
-        icon = Overlay.new(self.modDirectory .. ACTIVITY_ICON_DIRECTORY .. iconName, 0, 0, 0, 0)
+        local path = string.sub(iconName, 1, 7) == "images/" and iconName or ACTIVITY_ICON_DIRECTORY .. iconName
+        icon = Overlay.new(self.modDirectory .. path, 0, 0, 0, 0)
         self.activityIcons[iconName] = icon
     end
     return icon
@@ -1039,6 +1049,83 @@ local function fitActivityTitle(hud, text, size, maximumWidth)
     return shortenedText .. "...", size
 end
 
+-- The wheel is polled directly, so it has no action binding. Use the
+-- combined native mouse symbol when available. Atlas cells 1..3 cover
+-- missing glyphs, cell 4 is the status padlock.
+local gunSpriteUVs = {}
+local function drawGunSprite(hud, cell, x, y, w, h, color)
+    if hud.gunSprites == nil then
+        hud.gunSprites = Overlay.new(hud.modDirectory .. "images/textures/ui/gunControls.png", 0, 0, 0, 0)
+    end
+    if gunSpriteUVs[cell] == nil then
+        gunSpriteUVs[cell] = GuiUtils.getUVs({(cell - 1) * 64, 0, 64, 64}, {256, 64})
+    end
+    local sprite = hud.gunSprites
+    sprite:setUVs(gunSpriteUVs[cell])
+    sprite:setPosition(x, y)
+    sprite:setDimension(w, h)
+    sprite:setColor(unpack(color))
+    sprite:render()
+end
+
+local function getGunGlyph(hud, locked, w, h)
+    if not g_inputDisplayManager or not InputGlyphElement or not InputAction then return nil end
+    local action = locked and InputAction.ACTIVATE_HANDTOOL or InputAction.ADS_GUN_LOCK
+    if action == nil then return nil end
+    local mode = g_inputBinding:getInputHelpMode()
+    local glyph = hud.gunGlyph
+    if glyph == nil or glyph.baseWidth ~= w or glyph.baseHeight ~= h then
+        if glyph ~= nil then glyph:delete() end
+        glyph = InputGlyphElement.new(g_inputDisplayManager, w, h)
+        hud.gunGlyph, hud.gunGlyphAction = glyph, nil
+    end
+    if hud.gunGlyphAction ~= action or hud.gunGlyphMode ~= mode then
+        glyph:setAction(action, nil, nil, false)
+        hud.gunGlyphAction, hud.gunGlyphMode = action, mode
+    end
+    if glyph:getGlyphWidth() > 0 then return glyph end
+end
+
+local GUN_WHITE = {1, 1, 1, 1}
+local GUN_BADGE_BG = {0.24, 0.32, 0.015, 0.55}
+local function drawGunControl(hud, gun, wheel, centerX, centerY, width)
+    local w, h = hud:scalePixelToScreenWidth(23), hud:scalePixelToScreenHeight(23)
+    local gap = hud:scalePixelToScreenWidth(5)
+    local glyph = not wheel and getGunGlyph(hud, gun.locked, w, h) or nil
+    local iconWidth = glyph and glyph:getGlyphWidth() or w
+    local label = wheel and gun.wheelText or gun.actionText
+    local text, size = fitActivityTitle(hud, label, hud:scalePixelToScreenHeight(12), width - iconWidth - gap)
+    local modifier = gun.modifier
+    local prefixWidth = modifier and getTextWidth(size, modifier) + gap or 0
+    local x = centerX - (prefixWidth + iconWidth + gap + getTextWidth(size, text)) * 0.5
+    if modifier then
+        renderText(x, centerY, size, modifier)
+        x = x + prefixWidth
+    end
+    local y = centerY - h * 0.5
+    local symbols = wheel and g_inputDisplayManager and g_inputDisplayManager.controllerSymbols
+    local symbol = symbols and symbols.mouse_MOUSE_BUTTON_WHEEL_UPmouse_MOUSE_BUTTON_WHEEL_DOWN
+    -- The footer already centers the entire icon/label pair. Render the
+    -- bound buttons in that slot without InputGlyphElement's own alignment.
+    local buttons = glyph and glyph.hasButtonOverlays and glyph.buttonOverlays[hud.gunGlyphAction]
+    if buttons and #buttons == 1 and buttons[1].renderCustom then
+        buttons[1]:renderCustom(x, y, iconWidth, h, 1, 1, 1, 1)
+    elseif glyph then
+        glyph.isLeftAligned = true
+        local offsetX, offsetY = glyph:getPositionOffset()
+        glyph:setPosition(x - offsetX, y - offsetY)
+        glyph:draw()
+    elseif symbol and symbol.overlay and symbol.overlay.renderCustom then
+        symbol.overlay:renderCustom(x, y, w, h, 1, 1, 1, 1)
+    else
+        drawGunSprite(hud, wheel and 3 or gun.locked and 2 or 1, x, y, w, h, GUN_WHITE)
+    end
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+    setTextColor(1, 1, 1, 1)
+    renderText(x + iconWidth + gap, centerY, size, text)
+end
+
 --- fillColor (optional): colour of the filled track, game green by default.
 --- details (optional) for refills, every field optional:
 ---   valueText       replaces the percentage in the header ("32 / 40 g")
@@ -1070,9 +1157,17 @@ function ADS_Hud:drawActivityPanel(titleText, progress, iconName, showFluidMarks
     local hasLegend = details.legend ~= nil and #details.legend > 0
     local labelHeight = (showFluidMarks or hasLegend) and self:scalePixelToScreenHeight(12) or 0
     local source = details.source
+    local gun = details.gun
+    local controls = gun ~= nil and gun.actionText ~= nil
+    -- Keep equal space above and below the source row. The flow gauge
+    -- expands above the divider so the two controls stay anchored.
+    local gunGap = controls and self:scalePixelToScreenHeight(10) or 0
+    local gunHintHeight = gun ~= nil and self:scalePixelToScreenHeight(controls and 30 or 24) + gunGap or 0
+    local gunFlowHeight = gun ~= nil and not gun.hideFlow and self:scalePixelToScreenHeight(30) * gun.expansion or 0
+    local gunHeight = gunHintHeight + gunFlowHeight
     local sourceTrackHeight = self:scalePixelToScreenHeight(4)
-    local sourceHeight = source ~= nil and self:scalePixelToScreenHeight(12) or 0
-    local sourceGap = source ~= nil and self:scalePixelToScreenHeight(6) or 0
+    local sourceHeight = source ~= nil and self:scalePixelToScreenHeight(controls and 14 or 12) or 0
+    local sourceGap = source ~= nil and (controls and gunGap or self:scalePixelToScreenHeight(6)) or 0
     local minMarkPosition, maxMarkPosition = nil, nil
     local getPosition = function(value)
         return math.clamp(value, 0, 1)
@@ -1092,17 +1187,26 @@ function ADS_Hud:drawActivityPanel(titleText, progress, iconName, showFluidMarks
     setTextBold(true)
     local percentTextWidth = getTextWidth(percentTextSize, percentText)
     setTextBold(false)
-    local maximumTitleWidth = trackMaxWidth - iconSizeX - iconTextGap - percentGap - percentTextWidth
+    local badgeText, badgeSize, badgeWidth = nil, nil, 0
+    if controls and gun.locked then
+        setTextBold(true)
+        badgeText, badgeSize = fitActivityTitle(self, gun.badgeText, smallTextSize, self:scalePixelToScreenWidth(98))
+        badgeWidth = getTextWidth(badgeSize, badgeText) + self:scalePixelToScreenWidth(29)
+        setTextBold(false)
+    end
+    local badgeSpace = badgeWidth > 0 and badgeWidth + iconTextGap or 0
+    local maximumTitleWidth = trackMaxWidth - iconSizeX - iconTextGap - percentGap - percentTextWidth - badgeSpace
     titleText, textSize = fitActivityTitle(self, titleText, textSize, maximumTitleWidth)
     local titleWidth = getTextWidth(textSize, titleText)
     local headerWidth = iconSizeX + iconTextGap + titleWidth + percentGap + percentTextWidth
-    local trackWidth = math.max(trackMinWidth, headerWidth)
+    local trackWidth = math.max(trackMinWidth, headerWidth + badgeSpace)
     local backgroundWidth = trackWidth + paddingX * 2
-    local backgroundHeight = paddingY * 2 + iconSizeY + rowGap + trackHeight + labelHeight + sourceGap + sourceHeight
+    local backgroundHeight = paddingY * 2 + iconSizeY + rowGap + trackHeight + labelHeight + sourceGap + sourceHeight + gunHeight
     local backgroundX = 0.5 - backgroundWidth * 0.5
     local backgroundY = (g_hudAnchorBottom or 0.02) + self:scalePixelToScreenHeight(90)
     local contentX = backgroundX + paddingX
-    local sourceY = backgroundY + paddingY
+    local gunY = backgroundY + paddingY
+    local sourceY = gunY + gunHeight
     local labelY = sourceY + sourceHeight + sourceGap
     local trackY = labelY + labelHeight
     local headerY = trackY + trackHeight + rowGap
@@ -1121,6 +1225,18 @@ function ADS_Hud:drawActivityPanel(titleText, progress, iconName, showFluidMarks
     setTextColor(1, 1, 1, 1)
     renderText(contentX + iconSizeX + iconTextGap, headerY + iconSizeY * 0.5, textSize, titleText)
 
+    if badgeText ~= nil then
+        local x = contentX + iconSizeX + iconTextGap * 2 + titleWidth
+        local y = headerY + iconSizeY * 0.5
+        local half = self:scalePixelToScreenHeight(8)
+        self:drawPanelBackground(self.panelBackgroundRounded, x, y - half, badgeWidth, half * 2, GUN_BADGE_BG)
+        drawGunSprite(self, 4, x + self:scalePixelToScreenWidth(5), y - self:scalePixelToScreenHeight(6),
+            self:scalePixelToScreenWidth(12), self:scalePixelToScreenHeight(12), ADS_Hud.COLOR_GAME_GREEN)
+        setTextBold(true)
+        setTextColor(unpack(ADS_Hud.COLOR_GAME_GREEN))
+        renderText(x + self:scalePixelToScreenWidth(21), y, badgeSize, badgeText)
+        setTextColor(1, 1, 1, 1)
+    end
     setTextAlignment(RenderText.ALIGN_RIGHT)
     setTextBold(true)
     renderText(contentX + trackWidth, headerY + iconSizeY * 0.5, percentTextSize, percentText)
@@ -1213,6 +1329,37 @@ function ADS_Hud:drawActivityPanel(titleText, progress, iconName, showFluidMarks
         end
     end
 
+    if gun ~= nil then
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+        setTextColor(0.8, 0.8, 0.8, 1)
+        if controls then
+            local lineX, lineY = self:scalePixelToScreenWidth(1), self:scalePixelToScreenHeight(1)
+            local dividerY = gunY + gunHintHeight - gunGap - lineY
+            local centerY = (backgroundY + dividerY) * 0.5
+            local halfWidth = trackWidth * 0.5
+            drawFilledRect(contentX, dividerY, trackWidth, lineY, 1, 1, 1, 0.24)
+            drawFilledRect(contentX + halfWidth, centerY - lineY * 9, lineX, lineY * 18, 1, 1, 1, 0.28)
+            local available = halfWidth - self:scalePixelToScreenWidth(10)
+            drawGunControl(self, gun, false, contentX + halfWidth * 0.5, centerY, available)
+            drawGunControl(self, gun, true, contentX + halfWidth * 1.5, centerY, available)
+        elseif gun.modifier then
+            drawGunControl(self, gun, true, contentX + trackWidth * 0.5, gunY + gunHintHeight * 0.5, trackWidth)
+        end
+        local flowY = gunY + gunHintHeight
+        if not gun.hideFlow and gun.expansion > 0.75 then
+            local flowText = string.format("%d%%  ·  %s", math.floor(gun.percent + 0.5), gun.rateText)
+            renderText(contentX, flowY + gunFlowHeight - self:scalePixelToScreenHeight(7), smallTextSize,
+                g_i18n:getText("ads_gun_flow"))
+            setTextAlignment(RenderText.ALIGN_RIGHT)
+            renderText(contentX + trackWidth, flowY + gunFlowHeight - self:scalePixelToScreenHeight(7), smallTextSize, flowText)
+            local barY = flowY
+            drawFilledRect(contentX, barY, trackWidth, sourceTrackHeight, 0.16, 0.16, 0.16, 0.9)
+            drawFilledRect(contentX, barY, trackWidth * math.clamp(gun.percent / gun.maximum, 0, 1), sourceTrackHeight,
+                unpack(ADS_Hud.COLOR_GAME_GREEN))
+        end
+    end
+
     setTextBold(false)
     setTextAlignment(RenderText.ALIGN_LEFT)
     setTextColor(1, 1, 1, 1)
@@ -1295,10 +1442,11 @@ end
 local function buildGreaseDetails(display)
     local pointGrams = math.max(tonumber(display.pointGrams) or 0, 0)
     if display.isChainOil then
-        local ml = g_i18n:getText("ads_unit_ml_short")
+        local ml = ADS_Units.label("ml")
         local color = ADS_Hud.GREASE_TYPE_COLORS.ORIGINAL
         return {
-            valueText = string.format("%.0f / %.0f %s", display.level * pointGrams, pointGrams, ml),
+            valueText = string.format("%s / %s %s", ADS_Units.number(display.level * pointGrams, "ml"),
+                ADS_Units.number(pointGrams, "ml"), ml),
             segments = {{amount = display.level, color = color}},
             legend = {{color = color, text = g_i18n:getText("ads_filltype_chain_oil")}},
             highlightFrom = display.levelBefore,
@@ -1306,7 +1454,7 @@ local function buildGreaseDetails(display)
             source = {
                 label = g_i18n:getText("ads_lever_oiler_name"),
                 fraction = display.gunCapacity > 0 and display.gunGrams / display.gunCapacity or 0,
-                valueText = string.format("%.0f %s", display.gunGrams, ml),
+                valueText = ADS_Units.format(display.gunGrams, "ml"),
                 color = color
             }
         }
@@ -1344,7 +1492,7 @@ local function buildGreaseDetails(display)
 
     return {
         valueText = string.format(g_i18n:getText("ads_activity_amount_grams"),
-            math.floor(display.level * pointGrams + 0.5), math.floor(pointGrams + 0.5)),
+            ADS_Units.number(display.level * pointGrams, "g"), ADS_Units.number(pointGrams, "g"), ADS_Units.label("g")),
         segments = segments,
         legend = legend,
         highlightFrom = display.levelBefore,
@@ -1352,7 +1500,7 @@ local function buildGreaseDetails(display)
         source = {
             label = gunLabel,
             fraction = gunCapacity > 0 and gunGrams / gunCapacity or 0,
-            valueText = string.format(g_i18n:getText("ads_activity_source_grams"), math.floor(gunGrams + 0.5)),
+            valueText = string.format(g_i18n:getText("ads_activity_source_grams"), ADS_Units.number(gunGrams, "g"), ADS_Units.label("g")),
             color = gunColor
         }
     }
@@ -1365,7 +1513,7 @@ local function buildPourDetails(display)
         and ADS_InspectionDialog.getDipstickBarColor ~= nil and ADS_InspectionDialog.getDipstickBarColor(display.level) or nil
     local details = {
         valueText = string.format(g_i18n:getText("ads_activity_amount_liters"),
-            display.level * capacity, capacity),
+            ADS_Units.number(display.level * capacity, "l", 1), ADS_Units.number(capacity, "l", 1), ADS_Units.label("l")),
         fillColor = fillColor
     }
 
@@ -1374,9 +1522,10 @@ local function buildPourDetails(display)
     if labelKey ~= nil and sourceCapacity > 0 then
         local sourceLiters = math.max(tonumber(display.sourceLiters) or 0, 0)
         details.source = {
-            label = string.format(g_i18n:getText(labelKey), sourceCapacity),
+            label = string.format(g_i18n:getText(labelKey), ADS_Units.number(sourceCapacity, "l"), ADS_Units.label("l")),
             fraction = sourceLiters / sourceCapacity,
-            valueText = string.format(g_i18n:getText("ads_activity_source_liters"), sourceLiters),
+            valueText = string.format(g_i18n:getText("ads_activity_source_liters"),
+                ADS_Units.number(sourceLiters, "l", 1), ADS_Units.label("l")),
             color = POUR_SOURCE_COLORS[display.consumableKey]
         }
     end
@@ -1399,7 +1548,8 @@ local function getDrumFillDisplay(previous)
         return nil
     end
 
-    if previous ~= nil and previous.isDrumFill and previous.item == item and previous.pallet == pallet
+    if previous ~= nil and previous.isDrumFill and previous.unitSystem == ADS_Units.getSystem()
+        and previous.item == item and previous.pallet == pallet
         and previous.fillType == fillType and previous.liters == liters and previous.capacity == capacity
         and previous.drumLiters == drumLiters and previous.drumCapacity == drumCapacity then
         return previous
@@ -1416,13 +1566,15 @@ local function getDrumFillDisplay(previous)
                 or g_fillTypeManager:getFillTypeTitleByIndex(fillType),
             labelWidth = 210,
             fraction = drumLiters / drumCapacity,
-            valueText = string.format(g_i18n:getText("ads_activity_source_liters"), drumLiters),
+            valueText = string.format(g_i18n:getText("ads_activity_source_liters"),
+                ADS_Units.number(drumLiters, "l", 1), ADS_Units.label("l")),
             color = color
         }
     end
 
     return {
         isDrumFill = true,
+        unitSystem = ADS_Units.getSystem(),
         item = item,
         pallet = pallet,
         fillType = fillType,
@@ -1433,7 +1585,8 @@ local function getDrumFillDisplay(previous)
         level = liters / capacity,
         title = g_i18n:getText("ads_drum_pump_progress"),
         details = {
-            valueText = string.format(g_i18n:getText("ads_activity_amount_liters"), liters, capacity),
+            valueText = string.format(g_i18n:getText("ads_activity_amount_liters"),
+                ADS_Units.number(liters, "l", 1), ADS_Units.number(capacity, "l", 1), ADS_Units.label("l")),
             fillColor = color,
             source = source
         }
@@ -1446,9 +1599,18 @@ function ADS_Hud:drawCanisterPour()
     end
 
     local now = g_time or 0
+    local player = g_localPlayer
+    local held = player ~= nil and (player.getHeldHandTool ~= nil and player:getHeldHandTool() or player.currentHandTool) or nil
+    local percent, rate, locked, showAdjustment
+    if ADS_OilBarrels ~= nil and ADS_OilBarrels.getGunFlowHud ~= nil then
+        percent, rate, locked, showAdjustment = ADS_OilBarrels.getGunFlowHud(held)
+    end
+    if percent == nil then self.gunGlyphAction = nil end
+    local gunPour
     local display = getDrumFillDisplay(self.canisterPourDisplayCache) or ADS_Canisters.getLocalPourDisplay()
     if display == nil and ADS_OilBarrels ~= nil then
-        display = ADS_OilBarrels.getLocalPourDisplay()
+        gunPour = ADS_OilBarrels.getLocalPourDisplay()
+        display = gunPour
     end
     if display == nil and ADS_OilDrainCart ~= nil then
         display = ADS_OilDrainCart.getLocalPourDisplay()
@@ -1470,16 +1632,48 @@ function ADS_Hud:drawCanisterPour()
         return
     end
 
+    local maximum = percent ~= nil and ADS_OilBarrels.getGunMaxFlowFactor() * 100 or 100
+    if percent ~= nil and (self.gunRate ~= rate or self.gunUnitSystem ~= ADS_Units.getSystem()) then
+        self.gunRate, self.gunUnitSystem = rate, ADS_Units.getSystem()
+        self.gunRateText = string.format(g_i18n:getText("ads_gun_rate_per_second"),
+            ADS_Units.number(rate, "l", 2), ADS_Units.label("l"))
+    end
+    local previousTime = self.gunFlowHudTime or now
+    local elapsed = math.max(now - previousTime, 0)
+    self.gunFlowHudTime = now
+    local targetExpansion = percent ~= nil and showAdjustment and 1 or 0
+    local expansion = self.gunFlowHudExpansion or 0
+    local step = elapsed / 180
+    if targetExpansion > expansion then
+        expansion = math.min(targetExpansion, expansion + step)
+    else
+        expansion = math.max(targetExpansion, expansion - step)
+    end
+    self.gunFlowHudExpansion = expansion
+
     display = self.canisterPourDisplayCache
-    if display == nil or now >= self.canisterPourDisplayEndTime then
+    if display == nil or now >= self.canisterPourDisplayEndTime or (gunPour == nil and showAdjustment) then
         self.canisterPourDisplayCache = nil
+        if percent ~= nil and expansion > 0 then
+            local details = {
+                valueText = string.format("%d%%  ·  %s", math.floor(percent + 0.5), self.gunRateText),
+                gun = {modifier = g_i18n:getText("ads_gun_hud_idle"), wheelText = g_i18n:getText("ads_gun_hud_wheel"),
+                    hideFlow = true, expansion = expansion}
+            }
+            self:drawActivityPanel(g_i18n:getText("ads_gun_flow"), percent / maximum, ACTIVITY_TOP_UP_ICON, false, nil, details)
+        end
         return
     end
 
-    -- Details are built once per new display table, not every frame.
+    -- A paused pour may resume with the same display table after a settings change.
+    if not display.isDrumFill and display.unitSystem ~= ADS_Units.getSystem() then
+        display.unitSystem = ADS_Units.getSystem()
+        display.details = nil
+    end
     if display.isLubrication then
         display.details = display.details or buildGreaseDetails(display)
-        self:drawActivityPanel(display.title, display.level, ACTIVITY_LUBRICATION_ICON, false, nil, display.details)
+        local icon = display.isChainOil and adsHandTools.CHAIN_ACTIVITY_ICON or ACTIVITY_LUBRICATION_ICON
+        self:drawActivityPanel(display.title, display.level, icon, false, nil, display.details)
         return
     end
 
@@ -1490,6 +1684,19 @@ function ADS_Hud:drawCanisterPour()
     end
 
     display.details = display.details or buildPourDetails(display)
+    if gunPour ~= nil and percent ~= nil then
+        local gun = self.gunPanel or {}
+        self.gunPanel = gun
+        gun.locked = locked
+        gun.actionText = g_i18n:getText(locked and "ads_gun_hud_stop" or "ads_gun_hud_controls")
+        gun.wheelText = g_i18n:getText("ads_gun_hud_wheel")
+        gun.badgeText = locked and g_i18n:getText("ads_gun_hud_locked") or nil
+        gun.percent, gun.maximum, gun.rateText = percent, maximum, self.gunRateText
+        gun.expansion = expansion
+        display.details.gun = gun
+    else
+        display.details.gun = nil
+    end
     local isWastePump = WASTE_POUR_SOURCES[display.sourceKind or ""] == true
     local titleKey = isWastePump and (display.consumableKey == "motorOil" and "ads_waste_pump_progress_oil" or "ads_waste_pump_progress_coolant")
         or POUR_ACTIVITY_TITLE_KEYS[display.consumableKey] or "ads_canister_pour"
@@ -1592,8 +1799,8 @@ function ADS_Hud.setHandActionHint(text, iconPath, textColor)
     hud.handActionHintEndTime = (g_time or 0) + HAND_ACTION_HINT_LIFETIME_MS
 end
 
--- Hint icons are cached per path next to the activity icons; keys never clash
--- because activity icons are plain file names without a directory.
+-- Hint and activity panels share overlays for the same mod-relative path.
+-- Workshop icons also accept a plain file name.
 function ADS_Hud:getModIcon(relativePath)
     local icon = self.activityIcons[relativePath]
     if icon == nil then
@@ -2604,7 +2811,7 @@ function ADS_Hud:drawDashboardCaptions(posX, posY, tempSign, readings)
         -- A printed zero is a reading; only missing text leaves a bare dot.
         if reading.text ~= nil then
             local indicator = reading.indicator
-            local text = arc.captionTexts[indicator.name]
+            local text = reading.caption or arc.captionTexts[indicator.name]
             if text == "celsius" and tempSign == "°F" then text = "fahrenheit" end
             renderText(posX + indicator.captionOffsetX, posY + indicator.captionOffsetY,
                 self.indicatorCaptionTextSize, text)
@@ -3094,10 +3301,22 @@ function ADS_Hud:drawDashboard()
             if lostPower or (isMotorOff and (id == "engine" or arc.withRing[id])) then
                 reading.value, reading.color, reading.alpha = 0, white, arc.unavailableAlpha
             end
+            -- Convert after smoothing, warning and ring calculations. Demand and
+            -- maximum must share the same scale during the startup sweep too.
+            if arc.withRing[id] and not ADS_Units.isMetric() then
+                local isFlow = id == "hydraulicFlow"
+                local factor = ADS_Units.convert(1, isFlow and "l/min" or "bar")
+                reading.caption = isFlow and "GPM" or "psi"
+                reading.value = reading.value * factor
+                if reading.maxValue ~= nil then reading.maxValue = reading.maxValue * factor end
+                if reading.demand ~= nil then reading.demand = reading.demand * factor end
+            end
             local decimals = reading.decimals
             local width = reading.indicator.textWidth
             if reading.maxValue ~= nil then
-                reading.maxText = " / " .. g_i18n:formatNumber(reading.maxValue, 0)
+                -- Four-digit psi readings fit the gauge without a thousands separator.
+                reading.maxText = " / " .. (reading.caption ~= nil and string.format("%.0f", reading.maxValue)
+                    or g_i18n:formatNumber(reading.maxValue, 0))
                 -- The narrow cell cannot hold a tenth beside the maximum;
                 -- keep it only for small flows, where it still matters.
                 if math.abs(reading.value) >= 10 then decimals = 0 end
@@ -3107,7 +3326,8 @@ function ADS_Hud:drawDashboard()
             if reading.maxText ~= nil then
                 width = width - self:getDashboardMaxReserve(reading.indicator, reading.maxText)
             end
-            local text = reading.name == "hydraulicFlow" and formatDashboardFlow(reading.value, decimals)
+            local text = reading.caption ~= nil and decimals == 0 and string.format("%.0f", reading.value)
+                or reading.name == "hydraulicFlow" and formatDashboardFlow(reading.value, decimals)
                 or g_i18n:formatNumber(reading.value, decimals)
             reading.text = text .. reading.unit
             reading.textSize = getDashboardTextSize(reading.indicator, reading.text,
@@ -3462,28 +3682,35 @@ local FUEL_READING_ROWS = {
 }
 
 local function getFuelReadingRows(hud, readings)
-    local unit = ADS_Config.HUD_FUEL_UNITS[ADS_Config.HUD.FUEL_UNIT] or ADS_Config.HUD_FUEL_UNITS[1]
+    local system, mode = ADS_Units.getSystem(), ADS_Config.HUD.FUEL_MODE
+    local byMass = readings ~= nil and readings.byMass == true
     local rows = hud.fuelReadingRows
-    if rows == nil or hud.fuelReadingUnit ~= unit then
+    if rows == nil or hud.fuelReadingSystem ~= system or hud.fuelReadingMode ~= mode or hud.fuelReadingByMass ~= byMass then
         rows = {}
         for index, definition in ipairs(FUEL_READING_ROWS) do
-            local field, factor, unitKey = definition.field, 1, unit.unitKey
+            local field, labelKey = definition.field, definition.labelKey
+            local kind = ADS_Config.HUD_FUEL_MODES[mode]
             if definition.distanceField == nil then
-                factor = unit.areaFactor or 1
-                unitKey = unit.areaFactor ~= nil and "ads_hud_fuel_unit_gal_per_hectare" or "ads_hud_fuel_unit_hectare"
-            elseif unit.factor ~= nil then
+                kind = byMass and "kg/ha" or "l/ha"
+                if not ADS_Units.isMetric() then labelKey = "ads_hud_fuel_acre_short" end
+            elseif kind == "km/l" then
                 field = definition.distanceField
-                factor = unit.factor
+                if byMass then kind = "km/kg" end
+            elseif byMass then
+                kind = "kg/h"
             end
             rows[index] = {
                 field = field,
-                factor = factor,
-                label = g_i18n:getText(definition.labelKey),
-                unit = g_i18n:getText(unitKey)
+                factor = ADS_Units.convert(1, kind),
+                decimals = kind == "l/ha" and not ADS_Units.isMetric() and 2 or 1,
+                label = g_i18n:getText(labelKey),
+                unit = ADS_Units.label(kind)
             }
         end
         hud.fuelReadingRows = rows
-        hud.fuelReadingUnit = unit
+        hud.fuelReadingSystem = system
+        hud.fuelReadingMode = mode
+        hud.fuelReadingByMass = byMass
         hud.fuelReadingUnavailableText = g_i18n:getText("ads_hud_fuel_unavailable")
     end
 
@@ -3491,7 +3718,7 @@ local function getFuelReadingRows(hud, readings)
         local number = readings ~= nil and readings[row.field] or nil
         if row.value == nil or number ~= row.number then
             row.number = number
-            row.value = number ~= nil and g_i18n:formatNumber(number * row.factor, 1)
+            row.value = number ~= nil and g_i18n:formatNumber(number * row.factor, row.decimals)
                 or hud.fuelReadingUnavailableText
         end
     end

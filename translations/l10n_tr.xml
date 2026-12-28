@@ -39,13 +39,34 @@
         <text name="ads_hud_fuel_hectare_short" text="/HA"/>
         <text name="ads_hud_fuel_unit_hour" text="l/h"/>
         <text name="ads_hud_fuel_unit_mpg" text="mpg"/>
-        <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
-        <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
-        <text name="ads_hudFuelUnit_label" text="Yakıt tüketimi birimleri"/>
-        <text name="ads_hudFuelUnit_tooltip" text="Anlık ve ortalama tüketimin birimleri."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
-        <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
+        <text name="ads_units_label" text="Ölçü sistemi"/>
+        <text name="ads_units_metric" text="Metrik"/>
+        <text name="ads_units_us" text="Amerikan"/>
+        <text name="ads_units_imperial" text="İngiliz"/>
+        <text name="ads_units_tooltip" text="ADS hacim, basınç, ağırlık, mesafe ve tüketim birimleri. Hız ve sıcaklık oyun ayarlarına bağlıdır."/>
+        <text name="ads_hudFuelUnit_label" text="Yakıt tüketimi"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Anlık ve ortalama saatlik tüketimi veya yakıt hacmi başına gidilen mesafeyi göster."/>
+        <text name="ads_unit_kg_ha" text="kg/ha"/>
+        <text name="ads_unit_km_100kg" text="km/100 kg"/>
+        <text name="ads_unit_lb_ac" text="lb/ac"/>
+        <text name="ads_unit_mi_lb" text="mi/lb"/>
+        <text name="ads_unit_gal" text="gal"/>
+        <text name="ads_unit_gal_hour" text="gal/h"/>
+        <text name="ads_unit_gpm" text="GPM"/>
+        <text name="ads_unit_gal_acre" text="gal/ac"/>
+        <text name="ads_unit_psi" text="psi"/>
+        <text name="ads_unit_lb" text="lb"/>
+        <text name="ads_unit_lb_hour" text="lb/h"/>
+        <text name="ads_unit_oz" text="oz"/>
+        <text name="ads_unit_fl_oz" text="fl oz"/>
+        <text name="ads_unit_ft" text="ft"/>
+        <text name="ads_unit_in" text="in"/>
+        <text name="ads_hud_fuel_acre_short" text="/AC"/>
+        <text name="ads_unit_m" text="m"/>
+        <text name="ads_unit_cm" text="cm"/>
+        <text name="ads_unit_kg_hour" text="kg/h"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
         <text name="ads_component_track_tensioner" text="Palet gergileri"/>
         <text name="ads_component_assembly_track_running_gear" text="Paletli yürüyüş takımı"/>
@@ -254,6 +275,14 @@
         <text name="ads_parts_error_serverOnly" text="Parçaları yalnızca sunucu satabilir."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
+        <text name="input_ADS_GUN_LOCK" text="Lock dispensing trigger"/>
+        <text name="ads_gun_hud_idle" text="Alt +"/>
+        <text name="ads_gun_rate_per_second" text="%s %s/s"/>
+        <text name="ads_gun_hud_wheel" text="Debiyi ayarla"/>
+        <text name="ads_gun_flow" text="Debi"/>
+        <text name="ads_gun_hud_controls" text="Tetiği kilitle"/>
+        <text name="ads_gun_hud_locked" text="KİLİTLİ"/>
+        <text name="ads_gun_hud_stop" text="Durdur"/>
         <text name="input_ADS_FIELD_INSPECTION" text="Araç muayenesi"/>
         <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Etkileşim noktalarını göster/gizle"/>
         <text name="ads_service_points_show" text="Etkileşim noktalarını göster"/>
@@ -439,9 +468,11 @@
         <text name="ads_ingame_menu_inv_loc_mounted" text="Römorkta / araçta"/>
         <text name="ads_ingame_menu_inv_loc_mounted_name" text="Üzerinde: %s"/>
         <text name="ads_ingame_menu_inv_loc_connected" text="Bağlı / kullanılıyor"/>
+        <text name="ads_ingame_menu_inv_loc_installed" text="Kurulu"/>
+        <text name="ads_ingame_menu_inv_boxed" text="Kutuda"/>
         <text name="ads_ingame_menu_inv_loc_storage" text="Depo: %s"/>
         <text name="ads_ingame_menu_inv_loc_ground" text="Yerde"/>
-        <text name="ads_ingame_menu_inv_loc_ground_dist" text="Yerde · %d m"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="Yerde · %s"/>
         <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d yuva"/>
         <text name="ads_ingame_menu_inv_detail_empty" text="Boş"/>
         <text name="ads_ingame_menu_inv_pcs" text="adet"/>
@@ -454,7 +485,6 @@
         <text name="ads_inv_header_purpose" text="Kullanım"/>
         <text name="ads_inv_header_contents" text="İçerik"/>
         <text name="ads_inv_header_distance" text="Mesafe"/>
-        <text name="ads_inv_distance" text="%d m"/>
         <text name="ads_inv_to_shop" text="Mağazaya"/>
         <text name="ads_inv_note_sale" text="satışta"/>
         <text name="ads_inv_note_disposal" text="bertaraf"/>
@@ -478,6 +508,8 @@
         <text name="ads_inv_purpose_lubrication" text="Yağlama"/>
         <text name="ads_inv_purpose_cleaning" text="Temizlik"/>
         <text name="ads_inv_purpose_electrics" text="Elektrik"/>
+        <text name="ads_inv_purpose_heating" text="Isıtma"/>
+        <text name="ads_inv_purpose_temperature" text="Sıcaklık"/>
         <text name="ads_inv_purpose_fluids" text="Sıvılar"/>
         <text name="ads_inv_purpose_lifting" text="Kaldırma"/>
         <text name="ads_inv_fact_places" text="Yerler"/>
@@ -614,6 +646,7 @@
         <text name="ads_inv_electricity_no_charge" text="Faturalandırma kapalı"/>
         <text name="finance_adsElectricityCosts" text="Elektrik giderleri"/>
         <text name="ads_electricityExpense" text="Elektrik giderleri"/>
+        <text name="ads_electricityBill" text="- %s (Elektrik · %s kWh)"/>
         <text name="ads_electricityDualRate_label" text="Gündüz ve gece tarifeleri"/>
         <text name="ads_electricityDualRate_tooltip" text="Gündüz ve gece farklı fiyatlar uygular. Tek tarifede gündüz fiyatı günün her saati geçerlidir."/>
         <text name="ads_electricityDayPrice_label" text="Gündüz tarifesi (kWh başına)"/>
@@ -1657,7 +1690,7 @@
         <text name="ads_own_storage_grease" text="Gres yağı"/>
         <text name="ads_own_storage_pieces" text="%d adet"/>
         <text name="ads_own_storage_reserved" text="ayrılmış: %d"/>
-        <text name="ads_own_storage_empty" text="Atölyenin %d m çevresinde hiçbir şey yok"/>
+        <text name="ads_own_storage_empty" text="Atölyenin %s çevresinde hiçbir şey yok"/>
         <text name="ads_own_storage_no_site" text="Araç atölye alanında değil"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_unit_horsepower" text="bg"/>
@@ -2235,6 +2268,7 @@
         <text name="ads_welcome_frequency_custom" text="Özel"/>
         <text name="ads_welcome_real_hours" text="Gerçek çalışma saatleri oyundaki zaman hızından bağımsızdır."/>
         <text name="ads_welcome_initialize" text="ADS başlarken makinelerin mevcut çalışma saatlerini hesaba katar. Ayarları sonradan değiştirirseniz birikmiş aşınma korunur."/>
+        <text name="ads_welcome_initialize_admin" text="Ayarlar ortak. Bakım gören veya ADS ile %d gerçek dakikadan uzun kullanılan ekipmanın durumu korunur."/>
         <text name="ads_welcome_lifespan_detail" text="Dikkatli kullanımda tipik bir parça için"/>
         <text name="ads_welcome_consumables" text="Sarf malzemelerinin aşınması"/>
         <text name="ads_welcome_service_detail" text="Temel bakım aralığı — %s"/>
@@ -2335,8 +2369,8 @@
         <text name="ads_tutorial_chassis_vibration_message" text="Hey, biraz yavaşla! Engebeli arazide hızlı sürmek, %s’nizin süspansiyonunu çabucak yıpratır. ADS ortalama süspansiyon strokunu ve hızı izler: pervasız, arcade tarzı sürüş aşınmayı artırır.&#10;&#10;Üstelik bu titreşimler diğer sistemlere de zarar verir — özellikle hidrolik ve elektrik sistemlerine. Yumuşak sürün ve acele etmeyin."/>
         <text name="ads_tutorial_steering_title" text="Dururken Direksiyon Kullanımı"/>
         <text name="ads_tutorial_steering_message" text="Araç dururken direksiyonu çevirmemek en iyisidir. Bu durum, direksiyon mekanizmasına, hidrolik direksiyon sistemine ve ön aks bileşenlerine aşırı yük bindirir ve bu da şasi sistemindeki aşınmayı artırır.&#10;&#10;En azından biraz hareket etmeye başladığınızda, tekerlekler çok daha kolay dönecektir."/>
-        <text name="ads_tutorial_cranking_title" text="Sık Marş Verme"/>
-        <text name="ads_tutorial_cranking_message" text="Görünüşe göre motoru çok sık çalıştırıyorsunuz. Her motor çalıştırma işlemi marş motorundan çok yüksek bir akım geçmesine neden olur ve bu da onun daha hızlı aşınmasına yol açar.&#10;&#10;Marş motorunu çok sık çalıştırmamaya özen gösterin ve sanki araçta bir start-stop sistemi varmış gibi motoru kapatmayın."/>
+        <text name="ads_tutorial_cranking_title" text="Marş motoru aşınması"/>
+        <text name="ads_tutorial_cranking_message" text="Uzun süre marşa basmak veya kısa aralıklarla tekrar tekrar marşa basmak marş motorunu çok daha hızlı aşındırır.&#10;&#10;Tekrar denemeden önce marş motorunun soğumasını bekleyin. Motor soğuksa ve araçta ön ısıtma varsa bu özelliği kullanın."/>
         <text name="ads_tutorial_alternator_load_title" text="Alternatör Ağır Yük Altında"/>
         <text name="ads_tutorial_alternator_load_message" text="Derin deşarj olmuş bir akü, alternatörü sınırında çalıştırmaya yol açıyor gibi; özellikle düşük devirlerde. Bu onun aşınmasını hızlandırır.&#10;&#10;Yükü azaltmak için motor devrini biraz artırın. Daha da iyisi: aküyü bir marş yardımıyla yeniden şarj edin."/>
         <text name="ads_tutorial_hard_start_title" text="Zor Başlangıç"/>
@@ -2406,9 +2440,10 @@
         <text name="ads_oiler_refilling" text="Yağdanlık dolduruluyor"/>
         <text name="ads_oiler_full" text="Yağdanlık dolu"/>
         <text name="ads_oiler_empty" text="Yağdanlık boş. Doldurmak için bir zincir yağı şişesine nişan alın."/>
-        <text name="ads_oiler_reloaded" text="Yağdanlık %d ml seviyesine kadar dolduruldu"/>
+        <text name="ads_oiler_reloaded" text="Yağdanlık %s %s seviyesine kadar dolduruldu"/>
         <text name="ads_oiler_ready" text="Yağdanlık konumlandırılıyor"/>
-        <text name="ads_chain_oil_hand_service" text="Kollu yağdanlığı elinize alın, kutu dışındaki bir zincir yağı şişesine nişan alıp doldurun. Ardından servis noktasına nişan alın ve yağlama düğmesini basılı tutun."/>
+        <text name="ads_oiler_stop_drive" text="Zincir tahrikini durdurun"/>
+        <text name="ads_chain_oil_hand_service" text="Zincir tahrikini durdurun. Motor çalışmaya devam edebilir. Kollu yağdanlığı veya kutudan çıkarılmış bir zincir yağı şişesini elinize alın, diğer nesneye nişan alın ve “Yağdanlığı doldur” seçeneğini kullanın. Zinciri yağlamak için yağdanlığı elinize alın, zincirin yağlama noktasına nişan alın ve “Zinciri yağla” düğmesini basılı tutun."/>
         <text name="ads_chain_oil_service" text="Zincirin yağını tamamlar. Düzenli yağlama, zincirin ve tahrik ettiği parçaların aşınmasını azaltır."/>
         <text name="ads_chain_oil_level" text="Son doğrulanmış kontrol veya bakıma göre zincirde kalan yağı gösterir."/>
         <text name="ads_chain_oil_state_lubricated" text="Zincirde yeterli yağ var."/>
@@ -2575,19 +2610,22 @@
         <text name="ads_sd_paint_lower" text="Alt gövde"/>
         <text name="ads_sd_paint_upper" text="Üst gövde ve kepenkler"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Pikap Atölye Kasası"/>
+        <text name="ads_wb600_roofRack" text="Tavan bagajı"/>
+        <text name="ads_wb600_roofRackColor" text="Tavan bagajı rengi"/>
         <text name="ads_sd_workshop_function" text="RMCBed veya AR Frame bağlantılı pikaplar için sökülebilir atölye kasası. Makinelerin sahada onarılmasını ve bakımını sağlar."/>
         <text name="ads_sd_tools_store" text="TOOLS bölmesine koy (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Kancayı indir"/>
         <text name="ads_sd_hook_raise" text="Kancayı kaldır"/>
         <text name="ads_sd_stow" text="Önce tablayı içeri itin, TOOLS kepengini kapatın ve vinci katlayın."/>
+        <text name="ads_sd_stow_no_crane" text="Önce tablayı içeri itin ve TOOLS kepengini kapatın."/>
         <text name="ads_daily_function" text="Makinelerin sahada onarımı, bakımı ve yakıt ikmali için dört çeker mobil atölye."/>
         <text name="input_ADS_STATION_REFILL" text="Sıvı stoklarını yenile"/>
         <text name="ads_station_refill_title" text="Sıvı stoklarını yenile"/>
         <text name="ads_station_refill_fluid" text="Sıvı"/>
         <text name="ads_station_refill_grade" text="Marka"/>
-        <text name="ads_station_refill_rate" text="Fiyat/l"/>
+        <text name="ads_station_refill_rate" text="Fiyat/%s"/>
         <text name="ads_station_refill_level" text="Depoda"/>
-        <text name="ads_station_refill_add" text="Ekle, L"/>
+        <text name="ads_station_refill_add" text="Ekle, %s"/>
         <text name="ads_station_refill_cost" text="Maliyet"/>
         <text name="ads_station_refill_all" text="Tümünü doldur"/>
         <text name="ads_station_refill_total" text="Toplam"/>
@@ -2642,7 +2680,7 @@
         <text name="ads_impact_wrench_name" text="Akülü darbeli somun sıkma"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Akülü darbeli somun sıkma"/>
         <text name="ads_charger_cables_range_warning" text="Kabolar çok kısa! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Şarj cihazından çok uzakta (en fazla %g m)"/>
+        <text name="ads_charger_cables_too_far" text="Şarj cihazından çok uzakta (en fazla %s %s)"/>
         <text name="ads_skid_gun_motor_oil" text="Motor yağı tabancası"/>
         <text name="ads_skid_gun_utto" text="UTTO yağı tabancası"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Hidrolik yağ tabancası"/>
@@ -2654,6 +2692,7 @@
         <text name="ads_skid_lights_off" text="Çalışma lambalarını kapat"/>
         <text name="ads_skid_crane_deploy" text="Vinci aç"/>
         <text name="ads_skid_crane_fold" text="Vinci katla"/>
+        <text name="ads_skid_lift_blocked" text="Kaldırmadan önce SU-400 vincini katlayın, kayışları çözün ve çatalları çekin."/>
         <text name="ads_daily_supports_blocked" text="Vinç ayakları yere sağlam basmıyor. Düz bir zemine park edin."/>
         <text name="ads_skid_gun_refueling" text="Yakıt dolduruluyor…"/>
         <text name="ads_oil_gun_name" text="Dağıtım Tabancası"/>
@@ -2681,7 +2720,7 @@
         <text name="ads_drain_pan_pour" text="Varile boşalt"/>
         <text name="ads_waste_pump_progress_oil" text="Atık yağ pompalanıyor…"/>
         <text name="ads_waste_pump_progress_coolant" text="Atık soğutma sıvısı veya karışım pompalanıyor…"/>
-        <text name="ads_waste_pump_target" text="Varil %d · %.1f / %.0f L"/>
+        <text name="ads_waste_pump_target" text="Varil %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="Tahliye teknesi boş"/>
         <text name="ads_waste_pump_full" text="Bu varil dolu"/>
         <text name="ads_waste_drum_fresh_fluid" text="Bu varilde temiz sıvı var"/>
@@ -2692,11 +2731,11 @@
         <text name="ads_skid_waste_suction_coolant" text="Atık soğutma sıvısı veya karışımı çek"/>
         <text name="ads_skid_waste_source_empty" text="Kaynak kabı boş"/>
         <text name="ads_skid_waste_tank_full" text="Atık sıvı deposu dolu"/>
-        <text name="ads_skid_waste_target" text="Atık sıvı deposu · %.1f / %.0f L"/>
+        <text name="ads_skid_waste_target" text="Atık sıvı deposu · %s / %s %s"/>
         <text name="ads_filltype_used_oil" text="Atık yağ"/>
         <text name="ads_filltype_used_coolant" text="Atık sıvılar"/>
         <text name="ads_used_fluids_no_spot_title" text="Varil için yer yok"/>
-        <text name="ads_used_fluids_no_spot_confirm" text="Aracın yakınında (5 m) atık sıvı varili için boş yer yok. Yine de boşaltılsın mı? Sıvı kaybolacak!"/>
+        <text name="ads_used_fluids_no_spot_confirm" text="Aracın yakınında (%s) atık sıvı varili için boş yer yok. Yine de boşaltılsın mı? Sıvı kaybolacak!"/>
         <text name="ads_used_fluids_pickup_action" text="Teslim almaya bayiyi çağır"/>
         <text name="ads_used_fluids_deliver_action" text="Parçaları sat ve kullanılmış sıvıları teslim et"/>
         <text name="ads_used_fluids_pickup_title" text="Bayi teslim alımı"/>
@@ -2800,12 +2839,12 @@
         <text name="ads_lubrication_point_work_unit" text="İş ünitesi"/>
         <text name="ads_grease_gun_point_full" text="%s: tamamen greslendi"/>
         <text name="ads_grease_gun_empty" text="Gres tabancası boş: kartuş takın"/>
-        <text name="ads_grease_gun_hud_level" text="Tabancadaki gres: %d / %d g (%s)"/>
-        <text name="ads_grease_gun_reloaded" text="Kartuş takıldı: %s, %d g"/>
+        <text name="ads_grease_gun_hud_level" text="Tabancadaki gres: %s / %s %s (%s)"/>
+        <text name="ads_grease_gun_reloaded" text="Kartuş takıldı: %s, %s %s"/>
         <text name="ads_grease_gun_reload_in_progress" text="Kartuş takılıyor: %s"/>
         <text name="ads_grease_gun_reload_cancelled" text="Kartuş takma iptal edildi"/>
         <text name="ads_hint_grease_reload" text="Kartuş tak: %s"/>
-        <text name="ads_hint_grease_reload_discard" text="(tabancada kalan %d g kaybolacak)"/>
+        <text name="ads_hint_grease_reload_discard" text="(tabancada kalan %s %s kaybolacak)"/>
         <text name="ads_grease_box_cartridges" text="Kartuşlar"/>
         <text name="ads_hint_grease_reload_box" text="(kutuda: %d)"/>
         <text name="ads_grease_gun_full" text="Gres tabancası zaten dolu"/>
@@ -2849,6 +2888,19 @@
         <text name="ads_roomHeater_m15_name" text="ADS M15 taşınabilir elektrikli fanlı ısıtıcı"/>
         <text name="ads_roomHeater_m60_name" text="ADS M60 endüstriyel elektrikli fanlı ısıtıcı"/>
         <text name="ads_roomHeater_m60_function" text="Kapalı alanları ısıtmak için tekerlekli elektrikli fanlı ısıtıcı."/>
+        <text name="ads_roomHeater_controls" text="Isıtıcı kontrolleri"/>
+        <text name="ads_roomHeater_pack" text="Sök ve paketle"/>
+        <text name="ads_roomHeater_packBlocked" text="Isıtıcı sökülemedi. Yetkilerini kontrol et ve kutu için yer aç."/>
+        <text name="ads_roomHeater_steps" text="Sol tık +   Sağ tık −"/>
+        <text name="ads_roomHeater_timer" text="Günlük zamanlayıcı"/>
+        <text name="ads_roomHeater_enableTimer" text="Zamanlayıcıyı aç"/>
+        <text name="ads_roomHeater_disableTimer" text="Zamanlayıcıyı kapat"/>
+        <text name="ads_roomHeater_startHour" text="Açılış saati"/>
+        <text name="ads_roomHeater_stopHour" text="Kapanış saati"/>
+        <text name="ads_roomHeater_from" text="Başla"/>
+        <text name="ads_roomHeater_until" text="Bitir"/>
+        <text name="ads_roomHeater_allDay" text="Tüm gün"/>
+        <text name="ads_roomHeater_waitTimer" text="Açılış saati bekleniyor"/>
         <text name="ads_roomHeater_turnOn" text="Isıtıcıyı aç"/>
         <text name="ads_roomHeater_turnOff" text="Isıtıcıyı kapat"/>
         <text name="ads_roomHeater_changeMode" text="Isıtma modunu değiştir"/>
@@ -2907,21 +2959,21 @@
         <text name="ads_jumper_cables_player_too_far" text="Araca daha fazla yaklaşın"/>
         <text name="ads_jumper_cables_both_already_connected" text="Akü kabloları %s ve %s'ye zaten bağlı"/>
         <text name="ads_jumper_cables_disconnected" text="%s'den akü bağlantı kabloları çıkarıldı"/>
-        <text name="ads_jumper_cables_auto_disconnected" text="Araçlardan biri hareket etmeye başladığı için akü kablo bağlantıları kesildi"/>
+        <text name="ads_jumper_cables_auto_disconnected" text="Mesafe kablo uzunluğunu aştığı için kablolar ayrıldı."/>
         <text name="ads_jumper_cables_is_too_far" text="%s, %s’den çok uzakta"/>
         <text name="ads_canister_take_in_hand" text="Bidonu ele al"/>
         <text name="ads_canister_put_down" text="Bidonu bırak"/>
-        <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
-        <text name="ads_activity_amount_grams" text="%d / %d g"/>
-        <text name="ads_activity_amount_liters" text="%.1f / %.1f l"/>
+        <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
+        <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Gres tabancası: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Gres tabancası boş"/>
-        <text name="ads_activity_source_canister" text="%.0f l bidon"/>
-        <text name="ads_activity_source_dispenser" text="%.0f l varil"/>
-        <text name="ads_activity_source_drain_cart" text="Tahliye teknesi %.0f L"/>
-        <text name="ads_activity_source_drain_pan" text="Boşaltma tavası %.0f L"/>
-        <text name="ads_activity_source_grams" text="%d g"/>
-        <text name="ads_activity_source_liters" text="%.1f l"/>
+        <text name="ads_activity_source_canister" text="%s %s bidon"/>
+        <text name="ads_activity_source_dispenser" text="%s %s varil"/>
+        <text name="ads_activity_source_drain_cart" text="Tahliye teknesi %s %s"/>
+        <text name="ads_activity_source_drain_pan" text="Boşaltma tavası %s %s"/>
+        <text name="ads_activity_source_grams" text="%s %s"/>
+        <text name="ads_activity_source_liters" text="%s %s"/>
         <text name="ads_canister_unavailable" text="Bu bidon şu anda alınamıyor"/>
         <text name="ads_canister_hands_full" text="Bidonu almak için fazla çok şey taşıyorsunuz"/>
         <text name="ads_canister_pour_empty" text="Bidon boş"/>
@@ -2995,7 +3047,7 @@
         <text name="ads_self_repair_stop_zone" text="araçtan uzaklaştın"/>
         <text name="ads_self_repair_stop_wrench" text="darbeli somun sıkma bırakıldı"/>
         <text name="ads_self_repair_stop_vehicle" text="bir araca bindin"/>
-        <text name="ads_self_repair_stop_part" text="yedek parça araçtan %d m'den daha uzakta"/>
+        <text name="ads_self_repair_stop_part" text="yedek parça araçtan %s'den daha uzakta"/>
         <text name="ads_self_repair_stop_busy" text="başka bir oyuncu zaten üzerinde çalışıyor"/>
         <text name="ads_self_repair_stop_lost" text="yedek parça kayboldu — PARTS menüsünden aynısını satın al"/>
         <text name="ads_self_repair_stop_outside" text="araç atölyeden çıktı"/>
@@ -3562,7 +3614,7 @@
         <text name="ads_tractor_jack_lower" text="Krikoyu indir ve serbest bırak" />
         <text name="ads_tractor_jack_pump" text="Krikoyu pompala" />
         <text name="ads_tractor_jack_anchor" text="Krikoyu sabitle" />
-        <text name="ads_tractor_jack_fit_adapter" text="Kriko uzatmasını tak (+20 cm)" />
+        <text name="ads_tractor_jack_fit_adapter" text="Kriko uzatmasını tak (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Kriko uzatmasını çıkar" />
         <text name="ads_vehicle_toolbox" text="Alet kutusu"/>
         <text name="ads_vehicle_toolbox_title" text="Alet kutusu: %d / %d"/>
@@ -3892,13 +3944,13 @@
         <text name="ads_tutorial_cold_start_title" text="Soğuk çalıştırma"/>
         <text name="ads_tutorial_cold_start_message" text="Motor soğudu. Ne kadar soğuksa marş motoru o kadar uzun döner: daha hızlı aşınır ve aküyü boşaltır. Donda soğuk yakıt, yakıt pompasını ve enjektörleri aşındırır.&#10;&#10;Varsa yerleşik ön ısıtma çalıştırmayı kolaylaştırır. R tuşunu basılı tutun ve HAZIR yazısını bekleyin.&#10;&#10;Soğuk çalıştırma sorunlarını tamamen gidermek için:&#10;• motor bloğu ısıtıcısı: atölyede taktırın ve park ederken prize bağlayın;&#10;• ısıtmalı garaj."/>
         <text name="ads_tutorial_equipment_power_title" text="Ekipman elektrik ister"/>
-        <text name="ads_tutorial_equipment_power_message" text="Kompresör, sıvı dağıtıcısının ve boşaltma arabasının pompaları ile taşınabilir ısıtıcılar priz ister. Fişi gövdeden alıp takın. Kablo 8 m uzunluğundadır.&#10;&#10;MC-60 şarj cihazı kendi aküsüyle de çalışır, ancak akü boşalır. Prizden şarj edin.&#10;&#10;Duvar prizleri ve direkler mağazada satılır. Tarlada dizel jeneratörü kullanın: iki prizi ve 7 kW gücü vardır. Aşırı yükte kapanır, bu yüzden güçlü ısıtıcıları normal prize bağlayın."/>
+        <text name="ads_tutorial_equipment_power_message" text="Kompresör, sıvı dağıtıcısının ve boşaltma arabasının pompaları ile taşınabilir ısıtıcılar priz ister. Fişi gövdeden alıp takın. Kablo %s uzunluğundadır.&#10;&#10;MC-60 şarj cihazı kendi aküsüyle de çalışır, ancak akü boşalır. Prizden şarj edin.&#10;&#10;Duvar prizleri ve direkler mağazada satılır. Tarlada dizel jeneratörü kullanın: iki prizi ve 7 kW gücü vardır. Aşırı yükte kapanır, bu yüzden güçlü ısıtıcıları normal prize bağlayın."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Variller ve bidonlar"/>
-        <text name="ads_tutorial_drums_and_canisters_message" text="Büyük bir filo için sıvıları varille almak kullanışlıdır. Varile LP-200 el pompasını takın ve bidonları ondan doldurun. Yarım bidona yalnızca aynı kalitede aynı sıvı eklenebilir.&#10;&#10;Dolu varili DT-200 arabasıyla taşıyın. Neredeyse boş olanı, 60 kg’a kadar, elinizde taşıyabilirsiniz.&#10;&#10;Boş kapları atmayın: bidonlara ve varillere her türlü yeni servis sıvısı veya atık sıvı konabilir."/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Büyük bir filo için sıvıları varille almak kullanışlıdır. Varile LP-200 el pompasını takın ve bidonları ondan doldurun. Yarım bidona yalnızca aynı kalitede aynı sıvı eklenebilir.&#10;&#10;Dolu varili DT-200 arabasıyla taşıyın. Neredeyse boş olanı, %s’a kadar, elinizde taşıyabilirsiniz.&#10;&#10;Boş kapları atmayın: bidonlara ve varillere her türlü yeni servis sıvısı veya atık sıvı konabilir."/>
         <text name="ads_tutorial_tool_storage_title" text="Aletler nerede saklanır"/>
         <text name="ads_tutorial_tool_storage_message" text="Kendi yürür makinelerde 4–8 gözlü alet kutusu olduğunu biliyor muydunuz? Eşyayı kutunun işaretine götürüp içine koyun. Geri almak için elleriniz boşken dairesel menüyü kullanın. FS-620 çantasını tarlaya götürün. SC-341’in aletler için 8, büyük parça kutuları dahil malzeme için 8 gözü var. Hareket ettirmeden önce çekmeceyi kapatın. Arabayı boşken taşıyın, yüklüyken itin."/>
         <text name="ads_tutorial_mobile_workshop_title" text="Mobil atölye"/>
-        <text name="ads_tutorial_mobile_workshop_message" text="Tarlada bakım veya onarım mı lazım? IVECO Daily, SU-400 ya da WB-600’ü makineye en çok 20 m uzaklıkta park edin. Ağır parçalar için vinci açın. Araçta sıvılar, basınçlı hava, akü kablosu, priz ve depolama alanı var. Yağ ve soğutma sıvısını varilden ya da bayide veya kendi atölyenizde istasyon menüsünden doldurun. Dizeli akaryakıt istasyonundan alın. Atık depolarını bayi boşaltır."/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Tarlada bakım veya onarım mı lazım? IVECO Daily, SU-400 ya da WB-600’ü makineye en çok %s uzaklıkta park edin. Ağır parçalar için vinçli bir atölye seçin ve vinci açın. Araçta sıvılar, basınçlı hava, akü kablosu, priz ve depolama alanı var. Yağ ve soğutma sıvısını varilden ya da bayide veya kendi atölyenizde istasyon menüsünden doldurun. Dizeli akaryakıt istasyonundan alın. Atık depolarını bayi boşaltır. Sıvı aktarmak için başka bir mobil atölyenin tabancasını uygun dolum ağzına doğrultun."/>
         <text name="ads_tutorial_seeder_components_title" text="Mibzer parçaları"/>
         <text name="ads_tutorial_seeder_components_message" text="Mibzerde ekim ayakları, ekim üniteleri, tohum dozaj ünitesi, onun tahriki, fan ve tohum iletimi aşınır. Parçalar modele göre değişir.&#10;&#10;Aşınma ve arızalar tohum tüketimini artırır ve ekilmemiş şeritler bırakır; ciddi arıza ekimi durdurur. Ekim ayakları veya ekim üniteleri tamamen arızalanırsa yardımcı da durur. Çalışma hızına uyun, taşlardan kaçının ve servis noktalarını zamanında yağlayın. Tahrik zinciri varsa kollu yağdanlık kullanın."/>
         <text name="ads_tutorial_header_components_title" text="Tabla parçaları"/>

@@ -402,7 +402,7 @@ for i, socket in ipairs(sockets) do
         assert(not Cord.requestServer(item, player, "plug", sockets[1]))
         plug.appliance, plug.action, plug.outlet = item, "plug", socket
         deliver(plug, remote)
-        assert(Cord.blocksMovement(item) and Cord.getPoweredOutlet(item) == socket)
+        assert(not Cord.blocksMovement(item) and Cord.getPoweredOutlet(item) == socket)
     end
     assert(not Outlet.isFree(socket) and not Outlet.requestServer(socket, player, "take"))
 end
@@ -412,9 +412,9 @@ assert(rechargeCalls == before + 3 and panel.dirtyCount == 4, "only heater lead 
 for i, socket in ipairs(sockets) do
     assert(Outlet.getLoadKW(socket) == (machines[i] and 1.5 or 0.6))
 end
-appliances[5].rootNode.x = getWorldTranslation(sockets[5].adsPowerOutlet.node) + cordLength + 0.2
+appliances[5].rootNode.x = getWorldTranslation(sockets[5].adsPowerOutlet.node) + cordLength - 0.1
 updateConnections()
-assert(Cord.getOutlet(appliances[5]) == sockets[5], "settling margin remains for fixed outlets")
+assert(Cord.getOutlet(appliances[5]) == sockets[5], "a fixed outlet bank retains a plug within reach")
 appliances[5].rootNode.x = 0
 
 local initial, applianceStream = {}, {}
@@ -425,7 +425,7 @@ assert(#initial == 9 and applianceStream[3] == 0 and applianceStream[4] == 0
 byId[panel.id], byId[machines[3].id] = nil, nil
 local joining = appliance(65, false)
 Cord.onReadStream(joining, applianceStream, server)
-assert(Cord.blocksMovement(joining) and not Cord.getIsPowered(joining))
+assert(not Cord.blocksMovement(joining) and not Cord.getIsPowered(joining))
 local copy, other = bank(5, false)
 Outlet.onFinalizePlacement(copy)
 byId[machines[1].id] = vehicleWithHeater(61)
@@ -433,7 +433,7 @@ Outlet.onReadStream(copy, initial)
 assert(initial.index == #initial and other[3].adsPowerOutlet.pendingObjectId == 63)
 byId[panel.id], byId[63] = copy, vehicleWithHeater(63)
 updateConnections()
-assert(Cord.getOutlet(joining) == other[5] and Cord.blocksMovement(joining))
+assert(Cord.getOutlet(joining) == other[5] and not Cord.blocksMovement(joining))
 assert(other[3].adsPowerOutlet.vehicle == byId[63] and other[1].adsPowerOutlet.vehicle == byId[61])
 local joinedMachine = byId[machines[1].id]
 byId[panel.id], byId[machines[1].id] = panel, machines[1]
@@ -482,7 +482,8 @@ assert(Outlet.isFree(sockets[1]) and Outlet.isFree(sockets[2]) and machines[3].h
 assert(Cord.getOutlet(appliances[4]) == sockets[4] and Cord.getOutlet(appliances[5]) == sockets[5])
 machines[3].running = true
 updateConnections()
-assert(Outlet.isFree(sockets[3]) and Cord.getIsPowered(appliances[4]) and Cord.getIsPowered(appliances[5]))
+assert(Outlet.getConnectedOutlet(machines[3]) == sockets[3] and machines[3].heater == nil)
+assert(Cord.getIsPowered(appliances[4]) and Cord.getIsPowered(appliances[5]))
 Outlet.onDelete(panel)
 for _, item in pairs(appliances) do Cord.onDelete(item) end
 

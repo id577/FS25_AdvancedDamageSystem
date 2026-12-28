@@ -1,3 +1,4 @@
+dofile("scripts/ADS_Units.lua")
 -- Smoke dialog controls, pending-session integration, defaults and safe bounds.
 local checks = 0
 local function equal(actual, expected, message)

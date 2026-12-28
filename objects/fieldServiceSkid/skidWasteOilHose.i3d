@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
 <i3D name="skidWasteOilHose" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
   <Materials>
-    <Material name="adsWastePickupCircuit" materialId="3" diffuseColor="0.529412 0.25098 0.0235294 1" specularColor="0.611765 1 0.2">
+    <Material name="adsWastePickupCircuit" materialId="3" diffuseColor="0.529412 0.25098 0.0235294 1" specularColor="0.42 1 0.2">
     </Material>
     <Material name="adsWastePickupGrip" materialId="1" diffuseColor="0.0156863 0.0196078 0.0235294 1" specularColor="0.321569 1 0">
     </Material>
-    <Material name="adsWastePickupSteel" materialId="2" diffuseColor="0.380392 0.45098 0.490196 1" specularColor="0.639216 1 0.878431">
+    <Material name="adsWastePickupSteel" materialId="2" diffuseColor="0.380392 0.45098 0.490196 1" specularColor="0.55 1 0.878431">
     </Material>
   </Materials>
   <Shapes externalShapesFile="wastePickupWand.i3d.shapes">

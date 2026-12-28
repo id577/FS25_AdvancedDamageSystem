@@ -16,8 +16,9 @@
 -- Station holders and the Daily/SU-400 shutters share a compact marker and focus style.
 -- The FC20 and the service nozzle use the same fuel marker on vehicles.
 -- Outlet banks show the selected socket number and fit markers between adjacent sockets.
--- Heater controls share a projected triangle. The lower markers show
--- ventilation or heat level and the target temperature even without focus.
+-- One heater marker opens a wheel for power, mode, temperature and a nested
+-- timer. The primary action steps forward and a right click steps back.
+-- The selected unit owns the reticle until the wheel closes.
 -- The T-20M uses the ADS reset arrow for its minimum and maximum readings.
 -- The EM-100 keeps its button markers below the LCD and follows the swinging latch.
 -- Only the area under the reticle affects input.
@@ -177,7 +178,7 @@ local CASE_MARKER_DIAMETER, CASE_WHEEL_DIAMETER, CASE_WHEEL_RADIUS = 0.055, 0.26
 local CASE_SECTOR_INNER, CASE_SECTOR_OUTER = 55 / MASK_SIZE, 120 / MASK_SIZE
 local caseWheel, caseIcons, wheelLayouts = {}, {}, {}
 -- Outlet markers share pickup occlusion and the primary hands action.
-local pickup = {}
+local pickup = {oilerRefillIcon = ICON_DIRECTORY .. "oilerRefill.dds"}
 pickup.jackIcons = {
     ads_tractor_jack_anchor = "images/icons/service/jack/anchor.dds",
     ads_tractor_jack_lower = "images/icons/service/jack/lower.dds",
@@ -269,7 +270,7 @@ local points = {
     implementJointLubrication = {title = "ads_lubrication_point_implement_joints", inspectionPoint = true},
     implementBearingLubrication = {title = "ads_lubrication_point_implement_bearings", inspectionPoint = true},
     implementChainLubrication = {title = "ads_lubrication_point_seed_chain", inspectionPoint = true,
-        icon = ICON_DIRECTORY .. "chainOil.dds"},
+        icon = ICON_DIRECTORY .. "oilChain.dds"},
     implementFasteners = {title = "ads_fasteners_point_implement", label = "ads_service_point_tighten_fasteners",
         inspectionPoint = true},
     -- The machine's compressed-air outlet for the shop blow gun (ADS_ServicePoints.getAirSupplyOffset).
@@ -1260,9 +1261,13 @@ local function getPointBlockKey(target, player, key)
     if pourFluidKey ~= nil then return ADS_Canisters.getPourPointBlockKey(serviceTool, target, player) end
     if usingPart then return ADS_Canisters.getInstallPointBlockKey(target, player, key, serviceTool) end
     if usingGrease then
+        local owner = points[key].greaseVehicle or target
+        if key == "implementChainLubrication" and ADS_ImplementState.isChainDriveActive(owner) then
+            return "ads_oiler_stop_drive"
+        end
         -- Full of the gun's grease; a full point holding other grease still takes strokes.
         local _, _, tier = adsHandTools.getGunGrease(serviceTool)
-        if not ADS_Consumables.canAcceptGrease(points[key].greaseVehicle or target, getGreaseKeys(key), tier) then
+        if not ADS_Consumables.canAcceptGrease(owner, getGreaseKeys(key), tier) then
             return GREASE_POINT_FULL
         end
         return
@@ -1907,9 +1912,7 @@ function wrench.buildInstallOptions(candidates, installState, sectionIcon)
             conditionText = g_i18n:getText("ads_ws_component_status_defect")
             conditionColor = wrench.CRITICAL_COLOR
         end
-        local unitShort = g_i18n:getText("unit_mShort")
-        if unitShort == nil or unitShort == "" or unitShort == "unit_mShort" then unitShort = "m" end
-        local distText = string.format("%.1f %s", tonumber(candidate.distance) or 0, unitShort)
+        local distText = ADS_Units.format(tonumber(candidate.distance) or 0, "m", nil, 1)
         local newText = g_i18n:getText("ads_wrench_part_new")
         local usedText = g_i18n:getText("ads_wrench_part_used")
         local stateBadge = {
@@ -3240,7 +3243,7 @@ end
 function pointLook.getFillerPoint(target, gun)
     local supply = ADS_FieldServiceSkid.getGunPoint(gun, target)
     -- A service truck can have both a supply tank and its own engine tank.
-    if supply ~= nil and (supply.aimed or supply.fillType ~= FillType.DIESEL) then return supply end
+    if supply ~= nil and (supply.aimed or supply.slot ~= 5) then return supply end
     local engine = ADS_FieldServiceSkid.getDieselPoint(gun, target)
     if engine ~= nil and engine.aimed then return engine end
     return supply or engine
@@ -3289,7 +3292,7 @@ function M.getSkidGunPoint(handTool, aimOnly)
 end
 
 --- Vehicle under the crosshair that takes the held fluid; for a drum the
---- pallet and the drum's place, for a canister at a service station the
+--- pallet and the drum's place, for a canister or gun at a service station the
 --- station and the tank's slot.
 function M.getPourTarget(handTool)
     if g_gui == nil or not g_gui:getIsGuiVisible() then
@@ -4074,7 +4077,7 @@ function M.getDrainForecast(point)
     if status == "spill" then return g_i18n:getText("ads_drain_forecast_spill") end
     if status == "noRoom" then
         return string.format(g_i18n:getText("ads_drain_forecast_no_room"),
-            g_i18n:formatVolume(room, 0), g_i18n:formatVolume(liters, 0))
+            ADS_Units.volume(room, 0), ADS_Units.volume(liters, 0))
     end
     if status == "cart" then
         local ok = ADS_ConsumableTooltip ~= nil and ADS_ConsumableTooltip.COLORS ~= nil
@@ -4587,6 +4590,15 @@ local function drawCase()
 end
 
 -- One sector per slot; empty slots stay visible, dimmed, with their number.
+local function drawBackHub(x, y, scale, progress, detailAlpha, back)
+    local hub = 0.036 * scale
+    drawCentered(background, x, y, hub, back and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND, 0.97 * progress)
+    drawCentered(outline, x, y, hub, back and MARKER_ACCENT_AIMED or CREAM, progress)
+    local icon, size = getPathIcon(BACK_ICON), hub * 0.5
+    icon:setRotation(BACK_ICON_ROTATION, size / g_screenAspectRatio * 0.5, size * 0.5)
+    drawCentered(icon, x, y, size, CREAM, detailAlpha)
+end
+
 local function drawBoxWheel(point)
     local options = boxWheel.options or {}
     local count = #options
@@ -4604,12 +4616,8 @@ local function drawBoxWheel(point)
         drawStorageSlot(option, i, sx, sy, scale, detailAlpha * opacity)
     end
     -- The hub: a "Back" button, lit while aimed.
-    local hub, back = 0.036 * scale, boxWheel.back == true
-    drawCentered(background, x, y, hub, back and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND, 0.97 * progress)
-    drawCentered(outline, x, y, hub, back and MARKER_ACCENT_AIMED or CREAM, progress)
-    local icon, size = getPathIcon(BACK_ICON), hub * 0.5
-    icon:setRotation(BACK_ICON_ROTATION, size / g_screenAspectRatio * 0.5, size * 0.5)
-    drawCentered(icon, x, y, size, CREAM, detailAlpha)
+    local back = boxWheel.back == true
+    drawBackHub(x, y, scale, progress, detailAlpha, back)
     if detailAlpha > 0 then
         local selected = boxWheel.choice ~= nil and options[boxWheel.choice] or nil
         local text = selected ~= nil and (selected.wheelText or selected.text)
@@ -5705,13 +5713,11 @@ function pickup.drawMarker(x, y, icon, title, notice, blocked, progress, diamete
     drawLabel(x, y + direction * offset, title, 1, 0.017, notice, not blocked and CREAM or nil, direction > 0)
 end
 
-function pickup.drawGreaseReload(source, title, notice, blocked, progress)
+function pickup.drawGreaseReload(source, icon, title, notice, blocked, progress)
     if source.isDeleted or source.rootNode == nil or source.rootNode == 0 then return end
     local wx, wy, wz = getWorldTranslation(source.rootNode)
     local x, y, depth = project(wx, wy, wz)
     if x <= 0 or x >= 1 or y <= 0 or y >= 1 or depth < 0 or depth > 1 then return end
-    local icon = ADS_Canisters ~= nil and ADS_Canisters.isChainOilBottle ~= nil and ADS_Canisters.isChainOilBottle(source)
-        and "images/icons/service/consumables/chainOil.dds" or GREASE_RELOAD_ICON
     pickup.drawMarker(x, y, getPathIcon(icon), title, notice, blocked, progress)
 end
 
@@ -5843,106 +5849,198 @@ function pickup.meterPosition(point, x, y)
     return x, y
 end
 
-pickup.heaterControls = {
-    POWER = {column = 0, icon = "images/icons/service/portableEquipment/generatorSwitch.dds"},
-    MODE = {column = -1, icon = "images/icons/service/components/coolingFanDrive.dds"},
-    TARGET = {column = 1}
-}
+-- The switch is the physical anchor for both pages. Menu names are resolved
+-- on use because the control event is loaded after this HUD.
+pickup.heaterMain = {"POWER", "MODE", "schedule", "TARGET"}
+pickup.wallHeaterMain = {"POWER", "MODE", "PACK", "schedule", "TARGET"}
+pickup.heaterTimer = {"TIMER", "START", "STOP"}
 pickup.heaterModeKeys = {"ads_roomHeater_fan", "ads_roomHeater_half", "ads_roomHeater_full"}
-pickup.heaterKeys = setmetatable({}, {__mode = "k"})
+pickup.heaterIcon = "images/icons/service/portableEquipment/roomHeater.dds"
+pickup.heaterFan = "images/icons/service/components/coolingFanDrive.dds"
+pickup.heaterSwitch = "images/icons/service/portableEquipment/generatorSwitch.dds"
+pickup.heaterClock = "images/icons/workshop/workshop_work_time.dds"
+pickup.heaterHours = {}
+for hour = 0, 23 do pickup.heaterHours[hour] = string.format("%02d:00", hour) end
 
-function pickup.addHeaterControls(item)
-    local event = ADS_WallHeaterEvent
-    local anchor = event.getControlNode(item)
-    if anchor == nil then return end
-    local keys = pickup.heaterKeys[item]
-    for name, control in pairs(pickup.heaterControls) do
-        local action = event.ACTION[name]
-        local label, node = event.getControlKey(item, pickup.player, action)
-        if label ~= nil then
-            if keys == nil then
-                keys = {{}, {}, {}}
-                pickup.heaterKeys[item] = keys
-            end
-            local key = keys[action]
-            pickup.addControl(key, item, "wallHeater", node, control.icon)
-            local point = pickup.points[key]
-            point.heaterAction, point.heaterAnchor, point.heaterColumn = action, anchor, control.column
-        end
-    end
+function pickup.addHeaterControl(item)
+    local node = ADS_WallHeaterEvent.getAccessibleNode(item, pickup.player)
+    if node then pickup.addControl(item.adsWallHeater, item, "wallHeater", node, pickup.heaterIcon) end
 end
 
--- Use the same equilateral triangle for aiming and rendering. Shift the
--- entire group clear of the detachable plug, keeping the caption opposite it.
+-- Keep the switch clear of the portable cord even when viewed end-on.
 function pickup.heaterPosition(point, sx, sy)
-    local diameter = point.diameter
-    local half = diameter * 0.65
-    local height = half * math.sqrt(3)
-    local bottom = sy - height * 0.5
-    local above = bottom < 0.12
     if point.item.adsWallHeater.portable and ADS_MainsCord ~= nil then
         local node = ADS_MainsCord.getPlugPoint(point.item)
         local plug = pickup.points[node]
         if plug ~= nil and plug.appliance == point.item then
             local px, py = pointLook.project(nil, getWorldTranslation(node))
-            local clearance = (diameter + (plug.diameter or CASE_MARKER_DIAMETER)) * 0.5 + diameter * 0.20
-            if px ~= nil and math.abs(px - sx) * g_screenAspectRatio < half + clearance then
-                if py > bottom - clearance and py < bottom + height + clearance then
-                    -- Keep a stable side when the switch and plug nearly coincide.
-                    above = py + clearance + height < 0.88
-                    bottom = above and py + clearance or py - clearance - height
-                elseif py <= bottom and bottom - py < 0.14 and bottom + height < 0.88 then
-                    above = true
-                end
+            local gap = (point.diameter + plug.diameter) * 0.6
+            if px ~= nil and math.abs(px - sx) * g_screenAspectRatio < gap and math.abs(py - sy) < gap then
+                return sx, py + (py < 0.82 and gap or -gap)
             end
         end
     end
-    local x = sx + point.heaterColumn * half / g_screenAspectRatio
-    local y = point.heaterColumn == 0 and bottom + height or bottom
-    return x, y, above and bottom + height or bottom, above
+    return sx, sy
 end
 
-function pickup.drawHeaterControl(point, sx, sy, title)
-    local x, y, captionY, above = pickup.heaterPosition(point, sx, sy)
-    if x <= 0 or x >= 1 or y <= 0 or y >= 1 then return end
-    local diameter = point.diameter
-    local state = point.item.adsWallHeater
-    local focused = title ~= nil
-    pickup.drawMarkerBase(x, y, diameter, focused, false)
-    if point.heaterAction == ADS_WallHeaterEvent.ACTION.POWER then
-        drawCentered(getPathIcon(point.icon), x, y, diameter * 0.68, state.enabled and MARKER_ACCENT_AIMED or CREAM, 1)
-    elseif point.heaterAction == ADS_WallHeaterEvent.ACTION.MODE then
-        if state.enabled and state.mode == 1 then
-            drawCentered(getPathIcon(point.icon), x, y, diameter * 0.68, CREAM, 1)
-        else
-            -- Keep the selected heat level visible through thermostat pauses.
-            local lit = state.enabled and (state.mode - 1) * 2 or 0
-            local unit = diameter / g_screenAspectRatio
-            for i = 1, 4 do
-                drawFilledRect(x + ((i - 2.5) * 0.125 - 0.045) * unit, y - diameter * 0.18,
-                    unit * 0.09, diameter * (0.05 + i * 0.09), CREAM[1], CREAM[2], CREAM[3], i <= lit and 1 or 0.26)
-            end
-        end
+function pickup.aimHeater(point, radius, dx, dy)
+    local page = point.page
+    local progress = getWheelProgress(g_time - point.openedAt)
+    local diameter = CASE_WHEEL_DIAMETER * getWheelVisuals(progress)
+    local choice = progress > 0.2 and getWheelChoice(dx, dy, radius, diameter, #page) or nil
+    point.back = progress > 0.2 and radius < diameter * CASE_SECTOR_INNER
+    point.choice = choice
+    point.heaterAction, point.expected = nil, nil
+    if point.back then
+        point.label = page == pickup.heaterTimer and BACK_LABEL or "ads_vs_button_close"
+    elseif choice == nil then
+        point.label = page == pickup.heaterTimer and "ads_roomHeater_timer" or "ads_roomHeater_controls"
+    elseif page[choice] == "schedule" then
+        point.label = "ads_roomHeater_timer"
     else
+        local event = ADS_WallHeaterEvent
+        point.heaterAction = event.ACTION[page[choice]]
+        point.label, point.expected = event.getSetting(point.item.adsWallHeater, point.heaterAction)
+    end
+    updateMenuHover(point, point.item, point.back and "back" or choice)
+end
+
+function pickup.selectHeater(point, player, expected, reverse)
+    point.reverseAction = nil
+    if pickup.heaterWheel ~= point or (point.back and point.page == pickup.heaterTimer) then
+        pickup.heaterWheel = point
+        point.page = point.item.adsWallHeater.portable and pickup.heaterMain or pickup.wallHeaterMain
+    elseif point.back then
+        pickup.heaterWheel = nil
+    elseif point.page[point.choice] == "schedule" then
+        point.page = pickup.heaterTimer
+    elseif point.heaterAction then
+        local packing = point.heaterAction == ADS_WallHeaterEvent.ACTION.PACK
+        if expected ~= point.expected or not ADS_WallHeaterEvent.request(point.item, player, point.heaterAction, expected, reverse) then
+            if packing then ADS_HeaterDelivery.showDenied(true) else M.playDenied() end
+        elseif packing then
+            pickup.heaterWheel = nil
+        end
+        return
+    else
+        return
+    end
+    point.openedAt, point.choice, point.back, point.soundChoice = g_time, nil, false, nil
+    playMenuSound(pickup.heaterWheel and "open" or "select")
+end
+
+-- The bare-hands secondary action belongs to throwing. Listen only for a
+-- physical right click on a dial and validate both ends of the click.
+function M.onHeaterRightClick(isDown, isUp)
+    local wheel = pickup.heaterWheel
+    if not wheel or not g_localPlayer then return end
+    local point = M.getWorldControlFocus(g_localPlayer, true)
+    if point ~= wheel or not ADS_WallHeaterEvent.canStepBack(point.heaterAction) then
+        wheel.reverseAction = nil
+        return
+    end
+    if isDown then
+        wheel.reverseAction, wheel.reverseExpected = point.heaterAction, point.expected
+    elseif isUp then
+        local action = wheel.reverseAction
+        wheel.reverseAction = nil
+        if action == point.heaterAction then
+            pickup.selectHeater(point, g_localPlayer, wheel.reverseExpected, true)
+        end
+    end
+end
+
+function pickup.heaterText(x, y, text, size, alpha, color)
+    setTextAlignment(RenderText.ALIGN_CENTER)
+    setTextBold(true)
+    local width = getTextWidth(size, text) * g_screenAspectRatio
+    if width > size * 3 then size = size * 3 * size / width end
+    setTextColor(color[1], color[2], color[3], alpha)
+    renderText(x, y - size * 0.39, size, text)
+    setTextColor(1, 1, 1, 1)
+    setTextBold(false)
+    setTextAlignment(RenderText.ALIGN_LEFT)
+end
+
+function pickup.drawHeaterSetting(point, name, x, y, scale, alpha)
+    local state = point.item.adsWallHeater
+    local size = 0.036 * scale
+    if name == "MODE" and state.mode ~= 1 then
+        local unit = size / g_screenAspectRatio
+        for i = 1, 4 do
+            drawFilledRect(x + ((i - 2.5) * 0.2 - 0.07) * unit, y - size * 0.31,
+                unit * 0.14, size * (0.08 + i * 0.14), CREAM[1], CREAM[2], CREAM[3],
+                alpha * (i <= (state.mode - 1) * 2 and 1 or 0.26))
+        end
+    elseif name == "TARGET" then
         local target = ADS_Utils.getDisplayTemperature(state.target)
         if point.lastTarget ~= target then
             point.lastTarget, point.targetText = target, string.format("%d°", target)
         end
-        local size = diameter * 0.43
-        setTextBold(true)
-        local width = getTextWidth(size, point.targetText) * g_screenAspectRatio
-        if width > diameter * 0.68 then size = size * diameter * 0.68 / width end
-        setTextAlignment(RenderText.ALIGN_CENTER)
-        setTextColor(CREAM[1], CREAM[2], CREAM[3], 1)
-        renderText(x, y - size * 0.39, size, point.targetText)
-        setTextColor(1, 1, 1, 1)
-        setTextAlignment(RenderText.ALIGN_LEFT)
-        setTextBold(false)
+        pickup.heaterText(x, y, point.targetText, 0.022 * scale, alpha, CREAM)
+    elseif name == "START" or name == "STOP" then
+        local start = name == "START"
+        pickup.heaterText(x, y + 0.012 * scale, g_i18n:getText(start and "ads_roomHeater_from" or "ads_roomHeater_until"),
+            0.012 * scale, alpha, MARKER_ACCENT_AIMED)
+        pickup.heaterText(x, y - 0.006 * scale, pickup.heaterHours[start and state.startHour or state.stopHour],
+            0.016 * scale, alpha, CREAM)
+    elseif name == "MODE" then
+        drawCentered(getPathIcon(pickup.heaterFan), x, y, size, CREAM, alpha)
+    elseif name == "PACK" then
+        drawCentered(getPathIcon(WHEEL_ICON_DIRECTORY .. "removeComponent.dds"), x, y, size, CREAM, alpha)
+    else
+        local power = name == "POWER"
+        local on = power and state.enabled or (not power and state.timerEnabled)
+        local icon = power and pickup.heaterSwitch or pickup.heaterClock
+        drawCentered(getPathIcon(icon), x, y + 0.006 * scale, size * 0.8, on and MARKER_ACCENT_AIMED or CREAM, alpha)
+        pickup.heaterText(x, y - 0.015 * scale, g_i18n:getText(on and "ads_lab_on" or "ads_lab_off"),
+            0.012 * scale, alpha, CREAM)
     end
-    if focused then
-        local offset = diameter * 0.5 + 0.026
-        drawLabel(sx, captionY + (above and offset or -offset), title, 1, 0.017,
-            pickup.getHeaterStatus(point.item), CREAM, above)
+end
+
+function pickup.drawHeaterControl(point, sx, sy, title)
+    local x, y = pickup.heaterPosition(point, sx, sy)
+    local state = point.item.adsWallHeater
+    if pickup.heaterWheel ~= point then
+        pickup.drawMarkerBase(x, y, point.diameter, title ~= nil, false)
+        drawCentered(getPathIcon(point.icon), x, y, point.diameter * 0.68, state.enabled and MARKER_ACCENT_AIMED or CREAM, 1)
+        if title then
+            local above = y > sy or y < 0.12
+            drawLabel(x, y + (above and 0.046 or -0.046), title, 1, 0.017, pickup.getHeaterStatus(point.item), CREAM, above)
+        end
+        return
+    end
+    ensureMarkerOverlays()
+    local progress = getWheelProgress(g_time - point.openedAt)
+    local scale, alpha = getWheelVisuals(progress)
+    local page = point.page
+    local layout = getWheelLayout(#page)
+    for i, name in ipairs(page) do
+        local offset = layout[i]
+        drawSector(x, y, CASE_WHEEL_DIAMETER * scale, #page, i, point.choice == i, progress)
+        if alpha > 0 then
+            pickup.drawHeaterSetting(point, name, x + offset.x * CASE_WHEEL_RADIUS * scale / g_screenAspectRatio,
+                y + offset.y * CASE_WHEEL_RADIUS * scale, scale, alpha)
+        end
+    end
+    drawBackHub(x, y, scale, progress, alpha, point.back)
+    if alpha > 0 and title then
+        local status
+        if page == pickup.heaterTimer or page[point.choice] == "schedule" then
+            local range = state.startHour == state.stopHour and g_i18n:getText("ads_roomHeater_allDay")
+                or pickup.heaterHours[state.startHour] .. " – " .. pickup.heaterHours[state.stopHour]
+            local note = not state.timerEnabled and "ads_roomHeater_off"
+                or not state.enabled and "ads_roomHeater_turnOn" or "ads_roomHeater_on"
+            status = range .. "  ·  " .. g_i18n:getText(note)
+        else
+            status = pickup.getHeaterStatus(point.item)
+        end
+        local badges
+        if ADS_WallHeaterEvent.canStepBack(point.heaterAction) then
+            pickup.heaterStepHint = pickup.heaterStepHint or {{text = g_i18n:getText("ads_roomHeater_steps")}}
+            badges = pickup.heaterStepHint
+        end
+        drawLabel(x, y - CASE_WHEEL_RADIUS - 0.062, title, alpha, 0.016, status, CREAM, false, badges)
     end
 end
 
@@ -5953,6 +6051,8 @@ function pickup.getHeaterStatus(item)
         status = state.working and "ads_roomHeater_on" or "ads_roomHeater_idle"
         if state.portable and ADS_MainsCord ~= nil and not ADS_MainsCord.getIsPowered(item) then
             status = "ads_roomHeater_noPower"
+        elseif state.timerEnabled and not ADS_WallHeater.isInSchedule(state) then
+            status = "ads_roomHeater_waitTimer"
         elseif state.mode ~= 1 and state.roomIssue then
             status = state.roomIssue
         end
@@ -6019,9 +6119,11 @@ end
 
 -- "Action: contents" of a drum point, rebuilt only when it changes.
 function pickup.setDrumText(point, mode, fillType, liters)
-    liters = math.floor(liters + 0.5)
-    if point.text == nil or point.textMode ~= mode or point.textFillType ~= fillType or point.textLiters ~= liters then
-        point.textMode, point.textFillType, point.textLiters = mode, fillType, liters
+    local unitSystem = ADS_Units.getSystem()
+    if ADS_Units.isMetric() then liters = math.floor(liters + 0.5) end
+    if point.text == nil or point.textMode ~= mode or point.textFillType ~= fillType or point.textLiters ~= liters
+        or point.textUnitSystem ~= unitSystem then
+        point.textMode, point.textFillType, point.textLiters, point.textUnitSystem = mode, fillType, liters, unitSystem
         point.text = g_i18n:getText(point.label) .. ": " .. ADS_OilBarrels.getDrumText(fillType, liters)
     end
 end
@@ -6195,7 +6297,9 @@ function pickup.project(point, camera, recheck)
         elseif point.kind == "generator" then
             point.label = ADS_DieselGenerator.getControlKey(item, pickup.player)
         elseif point.kind == "wallHeater" then
-            point.label, point.node, point.expected = ADS_WallHeaterEvent.getControlKey(item, pickup.player, point.heaterAction)
+            local node = ADS_WallHeaterEvent.getAccessibleNode(item, pickup.player)
+            if not node then return end
+            point.node, point.label, point.expected = node, "ads_roomHeater_controls", nil
         elseif point.kind == "electricityMeter" then
             local label, node, expected, icon = ADS_ElectricityMeter.getControlKey(item, pickup.player, point.meterAction)
             if label == nil or node ~= point.node then return end
@@ -6248,15 +6352,11 @@ function pickup.project(point, camera, recheck)
         local height = item.size ~= nil and item.size.height or 0
         y = y + math.max(0.03, height * 0.5)
     end
-    local anchorX, anchorY, anchorZ = x, y, z
-    if point.heaterAnchor ~= nil and point.heaterAnchor ~= point.node then
-        anchorX, anchorY, anchorZ = getWorldTranslation(point.heaterAnchor)
-    end
-    local sx, sy, depth = project(anchorX, anchorY, anchorZ)
+    local sx, sy, depth = project(x, y, z)
     if sx <= 0 or sx >= 1 or sy <= 0 or sy >= 1 or depth < 0 or depth > 1 then return end
     if point.placement ~= nil then
         sy = pickup.boxMarkerY(point, sy)
-    elseif point.heaterAnchor ~= nil then
+    elseif point.kind == "wallHeater" then
         sx, sy = pickup.heaterPosition(point, sx, sy)
         if sx <= 0 or sx >= 1 or sy <= 0 or sy >= 1 then return end
     elseif point.meterAction ~= nil then
@@ -6269,9 +6369,15 @@ function pickup.project(point, camera, recheck)
         point.nextProbe = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
     end
     if point.occluded then return end
-    point.worldX, point.worldY, point.worldZ = anchorX, anchorY, anchorZ
+    point.worldX, point.worldY, point.worldZ = x, y, z
     point.x, point.y, point.depth, point.visible = sx, sy, depth, true
     local dx, dy = getCaseAim(sx, sy)
+    if pickup.heaterWheel == point then
+        local radius = math.sqrt(dx * dx + dy * dy)
+        if radius > CASE_WHEEL_DIAMETER * 0.55 then return end
+        pickup.aimHeater(point, radius, dx, dy)
+        return 0
+    end
     return dx * dx + dy * dy
 end
 
@@ -6290,6 +6396,7 @@ function pickup.consider(point, camera)
 end
 
 function M.clearPickupPoints()
+    pickup.heaterWheel = nil
     pickup.heldOutlet, pickup.heldTool = nil, nil
     pickup.leadVehicle, pickup.leadOutlet, pickup.leadAction = nil, nil, nil
     pickup.player, pickup.points, pickup.direct, pickup.focus, pickup.nextScan = nil, nil, nil, nil, nil
@@ -6414,7 +6521,7 @@ function M.updatePickupPoints(player, aimed, onlyCart)
             -- use the same controls independently of native carry or push.
             if held == nil and ADS_WallHeaterEvent ~= nil and ADS_WallHeater ~= nil then
                 for heater in pairs(ADS_WallHeater.instances) do
-                    pickup.addHeaterControls(heater)
+                    pickup.addHeaterControl(heater)
                 end
             end
             if held == nil and ADS_ThermometerResetEvent ~= nil and ADS_Thermometer ~= nil then
@@ -6433,6 +6540,16 @@ function M.updatePickupPoints(player, aimed, onlyCart)
         pickup.previous = nil
     end
     pickup.focus, pickup.visible = nil, false
+    -- Reserve the whole wheel, including the hub and gaps. Looking away,
+    -- losing reach or losing the switch on a rescan returns to normal pickup.
+    local wheel = pickup.heaterWheel
+    if wheel ~= nil then
+        if onlyCart == nil and pickup.points[wheel.control] == wheel and pickup.project(wheel, camera, false) then
+            pickup.focus, pickup.visible = wheel, true
+            return
+        end
+        pickup.heaterWheel = nil
+    end
     for _, point in pairs(pickup.points) do
         if onlyCart == nil or point.item == onlyCart then
             pickup.consider(point, camera)
@@ -6516,7 +6633,7 @@ function M.activateWorldControl(player, pressed, label, tool, returning, expecte
     elseif point.kind == "generator" then
         ADS_DieselGenerator.request(point.item, player, label)
     elseif point.kind == "wallHeater" then
-        ADS_WallHeaterEvent.request(point.item, player, point.heaterAction, expected)
+        pickup.selectHeater(point, player, expected)
     elseif point.kind == "electricityMeter" then
         if point.expected == expected and ADS_ElectricityMeterEvent.request(point.item, player, point.meterAction, expected) then
             pickup.nextScan = nil
@@ -6594,10 +6711,13 @@ function pickup.draw(point)
     local title = pickup.focus == point and (point.text or point.kind == "holder" and point.label or point.label ~= nil and g_i18n:getText(point.label)
         or ADS_Canisters.getTakeInHandText(point.item)) or nil
     if title ~= nil and (point.kind == "generator" or point.label == "ads_canister_fill_generator") then
-        title = string.format("%s  ·  %.1f / %.0f %s", title, point.item:getFillUnitFillLevel(1),
-            point.item:getFillUnitCapacity(1), g_i18n:getText("unit_literShort"))
+        title = string.format("%s  ·  %s / %s %s", title,
+            ADS_Units.number(point.item:getFillUnitFillLevel(1), "l", 1), ADS_Units.number(point.item:getFillUnitCapacity(1), "l", 0),
+            ADS_Units.label("l", g_i18n:getText("unit_literShort")))
+    elseif title ~= nil and point.label == "ads_tractor_jack_fit_adapter" then
+        title = string.format(title, ADS_Units.format(20, "cm", nil, 0))
     end
-    if point.heaterAnchor ~= nil then
+    if point.kind == "wallHeater" then
         return pickup.drawHeaterControl(point, x, y, title)
     end
     local diameter = point.diameter
@@ -6628,7 +6748,7 @@ function M.drawSkidGunPoint(point)
     drawMarker({
         x = point.sx, y = point.sy,
         skidFiller = true, aimed = point.aimed, fillType = point.fillType,
-        icon = (point.vehicle ~= nil or point.fillType == FillType.DIESEL) and M.getPointIconPath("diesel") or nil,
+        icon = (point.vehicle ~= nil or point.slot == 5) and M.getPointIconPath("diesel") or nil,
         title = point.vehicle ~= nil and "ads_skid_gun_refuel" or nil
     }, getOutlinePulse(M.skidFillerPulseStartedAt), M.skidFillerPulseStartedAt)
 end
@@ -6859,6 +6979,10 @@ function M.draw()
 end
 
 function pointLook.drawWorldPoints(player, held)
+    if pickup.heaterWheel and pickup.player == player and held == nil then
+        pickup.draw(pickup.heaterWheel)
+        return true
+    end
     local showCase, showDrain, showStore = getVisiblePoints(player, held)
     if wrench.isMiniGameActive() then
         if showDrain then drawPoints(false, true, false) end
@@ -6885,11 +7009,12 @@ function pointLook.drawWorldPoints(player, held)
     end
 
     if held ~= nil and adsHandTools ~= nil then
-        local source, title, notice, blocked, progress, nearby = adsHandTools.getGreaseReloadPoint(held)
+        local source, title, notice, blocked, progress, nearby, oil = adsHandTools.getGreaseReloadPoint(held)
+        local icon = oil and pickup.oilerRefillIcon or GREASE_RELOAD_ICON
         if nearby ~= nil then
-            for _, cartridge in ipairs(nearby) do pickup.drawGreaseReload(cartridge) end
+            for _, cartridge in ipairs(nearby) do pickup.drawGreaseReload(cartridge, icon) end
         end
-        if source ~= nil then pickup.drawGreaseReload(source, title, notice, blocked, progress) end
+        if source ~= nil then pickup.drawGreaseReload(source, icon, title, notice, blocked, progress) end
     end
 
     return showCase or showDrain or showStore or showPickup

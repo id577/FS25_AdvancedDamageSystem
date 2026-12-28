@@ -86,6 +86,10 @@ function ADS_HandToolSyncEvent:run(connection)
                 -- Vehicle air gun: the server checks access, reach and the machine's air.
                 tool:handleAirSupplyRequestServer(self.state, self.targetVehicle, connection)
             end
+        elseif (spec.toolKind == "greaseGun" or spec.toolKind == "chainOilBottle") and self.state == "reload" then
+            local accepted = tool:reloadGreaseServer(self.targetVehicle, connection)
+            -- No source reference: a successful reload can delete it.
+            connection:sendEvent(ADS_HandToolSyncEvent.new(tool, accepted and "reloadAccepted" or "reloadRejected"))
         elseif spec.toolKind == "greaseGun" then
             -- The server owns connection delay and dose timing; clients
             -- request only start/stop, never individual unpaced strokes.
@@ -95,10 +99,6 @@ function ADS_HandToolSyncEvent:run(connection)
                 tool:setGreaseGunActiveServer(true, self.targetVehicle, pointKey, connection)
             elseif self.state == "greaseStop" then
                 tool:setGreaseGunActiveServer(false, nil, nil, connection)
-            elseif self.state == "reload" then
-                local accepted = tool:reloadGreaseServer(self.targetVehicle, connection)
-                -- No source reference: a successful reload can delete it.
-                connection:sendEvent(ADS_HandToolSyncEvent.new(tool, accepted and "reloadAccepted" or "reloadRejected"))
             end
         end
 
@@ -112,9 +112,16 @@ function ADS_HandToolSyncEvent:run(connection)
         tool:applyAirSupplyState(self.state, self.targetVehicle)
     elseif spec.toolKind == "airBlower" and string.sub(self.state, 1, 17) == "airSupplyRefused:" then
         tool:showAirSupplyRefusal(string.sub(self.state, 18))
-    elseif spec.toolKind == "greaseGun" and (self.state == "greaseAttach" or self.state == "greaseDetach") then
+    elseif spec.toolKind == "greaseGun" and (self.state == "greaseAttach" or self.state == "greaseDetach"
+        or self.state == "oilerDriveActive") then
         tool:applyGreaseUseState(self.state == "greaseAttach", self.targetVehicle)
-    elseif spec.toolKind == "greaseGun" and (self.state == "reloadAccepted" or self.state == "reloadRejected") then
+        -- Meter activity is sampled on the server. Only the operator needs the reason.
+        if self.state == "oilerDriveActive" and tool.isClient and not ADS_Utils.isHeadlessServer()
+            and g_localPlayer ~= nil and tool:getCarryingPlayer() == g_localPlayer then
+            g_currentMission:showBlinkingWarning(g_i18n:getText("ads_oiler_stop_drive"), 2200)
+        end
+    elseif (spec.toolKind == "greaseGun" or spec.toolKind == "chainOilBottle")
+        and (self.state == "reloadAccepted" or self.state == "reloadRejected") then
         tool:applyGreaseReloadResult(self.state == "reloadAccepted")
     end
 end

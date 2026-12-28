@@ -6,7 +6,7 @@
             <function>$l10n_ads_field_service_skid_function</function>
         </functions>
         <image>objects/fieldServiceSkid/fieldServiceSkid.dds</image>
-        <price>24900</price>
+        <price>21000</price>
         <canBeSold>true</canBeSold>
         <lifetime>1000</lifetime>
         <dailyUpkeep>0</dailyUpkeep>
@@ -27,8 +27,39 @@
             <!-- Dry mass of the skid including the frame, crane and service equipment. -->
             <component centerOfMass="0 0.34 0" solverIterationCount="10" mass="450"/>
         </components>
+        <schemaOverlay attacherJointPosition="0 0" name="IMPLEMENT"/>
         <mapHotspot type="TOOL"/>
     </base>
+
+    <!-- A skid saved before design9 keeps its crane and original total price. -->
+    <design9Configurations title="$l10n_ads_daily_crane">
+        <design9Configuration name="$l10n_ads_daily_crane_standard" saveId="standard" price="3900" isDefault="true"/>
+        <design9Configuration name="$l10n_ads_daily_crane_none" saveId="none">
+            <objectChange node="skidCraneAssembly" visibilityActive="false" visibilityInactive="true"/>
+            <objectChange node="skidCraneSwitch" visibilityActive="false" visibilityInactive="true"/>
+        </design9Configuration>
+    </design9Configurations>
+
+    <attachable>
+        <inputAttacherJoints>
+            <inputAttacherJoint node="skidLiftJointForward" jointType="bigBag" lowerRotLimitScale="1 1 1" upperRotLimitScale="1 1 1" attachAngleLimitAxis="3" forceAllowDetachWhileLifted="true">
+                <objectChange node="skidLiftSling" visibilityActive="true" visibilityInactive="false"/>
+                <objectChange node="skidLiftFolded" visibilityActive="false" visibilityInactive="true"/>
+            </inputAttacherJoint>
+            <inputAttacherJoint node="skidLiftJointRearward" jointType="bigBag" lowerRotLimitScale="1 1 1" upperRotLimitScale="1 1 1" attachAngleLimitAxis="3" forceAllowDetachWhileLifted="true">
+                <objectChange node="skidLiftSling" visibilityActive="true" visibilityInactive="false"/>
+                <objectChange node="skidLiftFolded" visibilityActive="false" visibilityInactive="true"/>
+            </inputAttacherJoint>
+            <inputAttacherJoint node="skidLiftJointLeft" jointType="bigBag" lowerRotLimitScale="1 1 1" upperRotLimitScale="1 1 1" attachAngleLimitAxis="3" forceAllowDetachWhileLifted="true">
+                <objectChange node="skidLiftSling" visibilityActive="true" visibilityInactive="false"/>
+                <objectChange node="skidLiftFolded" visibilityActive="false" visibilityInactive="true"/>
+            </inputAttacherJoint>
+            <inputAttacherJoint node="skidLiftJointRight" jointType="bigBag" lowerRotLimitScale="1 1 1" upperRotLimitScale="1 1 1" attachAngleLimitAxis="3" forceAllowDetachWhileLifted="true">
+                <objectChange node="skidLiftSling" visibilityActive="true" visibilityInactive="false"/>
+                <objectChange node="skidLiftFolded" visibilityActive="false" visibilityInactive="true"/>
+            </inputAttacherJoint>
+        </inputAttacherJoints>
+    </attachable>
 
     <baseColorConfigurations title="$l10n_configuration_baseColor">
         <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="ADS_EQUIPMENT_GRAPHITE" saveId="GRAPHITE" isDefault="true"/>
@@ -47,6 +78,23 @@
         <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
         <material materialSlotName="adsServiceSkidPaint" materialTemplateUseColorOnly="true"/>
     </baseColorConfigurations>
+    <designColorConfigurations title="$l10n_ads_wb600_roofRackColor">
+        <designColorConfiguration name="$l10n_ads_tool_color_graphite" color="0.04 0.052 0.064" saveId="GRAPHITE" isDefault="true"/>
+        <designColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY"/>
+        <designColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE"/>
+        <designColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD"/>
+        <designColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE"/>
+        <designColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND"/>
+        <designColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK"/>
+        <designColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER"/>
+        <designColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL"/>
+        <designColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS"/>
+        <designColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER"/>
+        <designColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM"/>
+        <designColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE"/>
+        <designColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
+        <material materialSlotName="adsRoofRackPaint" materialTemplateUseColorOnly="true"/>
+    </designColorConfigurations>
 
     <handToolHolders>
         <handToolHolder>
@@ -128,6 +176,29 @@
         </fillUnitConfigurations>
     </fillUnit>
 
+    <tensionBelts>
+        <tensionBeltsConfigurations title="$l10n_ads_wb600_roofRack" isYesNoOption="true">
+            <tensionBeltsConfiguration name="$l10n_configuration_valueNo" saveId="1" isDefault="true"/>
+            <tensionBeltsConfiguration name="$l10n_configuration_valueYes" saveId="roofRack" price="650">
+                <objectChange node="roofRack" visibilityActive="true" visibilityInactive="false"/>
+                <objectChange node="roofRackCollision" compoundChildActive="true" compoundChildInactive="false"/>
+                <objectChange node="roofRackBeltTrigger" rigidBodyTypeActive="Kinematic" rigidBodyTypeInactive="None"/>
+                <size minHeight="1.262"/>
+                <tensionBelts linkNode="roofRackDeck" jointNode="0&gt;" interactionBaseNode="roofRackDeck" activationTrigger="roofRackBeltTrigger" interactionRadius="1.2" defaultOffset="0" defaultOffsetSide="0.42" defaultHeight="1.25" width="0.045" ratchetPosition="0.14">
+                    <!-- Each belt searches its share of the deck between the rack edges and the neighboring belt midpoints. -->
+                    <tensionBelt startNode="roofRackBelt1Start" endNode="roofRackBelt1End" offsetLeft="0.165" offsetRight="0.35"/>
+                    <tensionBelt startNode="roofRackBelt2Start" endNode="roofRackBelt2End" offsetLeft="0.245" offsetRight="0.165"/>
+                    <tensionBelt startNode="roofRackBelt3Start" endNode="roofRackBelt3End" offsetLeft="0.24" offsetRight="0.245"/>
+                    <sounds>
+                        <addBelt template="beltOpen"/>
+                        <removeBelt template="beltClose"/>
+                    </sounds>
+                </tensionBelts>
+            </tensionBeltsConfiguration>
+        </tensionBeltsConfigurations>
+    </tensionBelts>
+
+    <!-- A carrier's belts use the existing guides beneath the service equipment. -->
     <tensionBeltObject>
         <meshNodes>
             <meshNode node="beltCabinet"/>
@@ -181,6 +252,7 @@
         <i3dMapping id="skidSideLightsOff" node="0&gt;9|24"/>
         <i3dMapping id="skidWasteOilPort" node="0&gt;48"/>
         <i3dMapping id="skidWasteCoolantPort" node="0&gt;49"/>
+        <i3dMapping id="skidCraneAssembly" node="0&gt;50|0"/>
         <i3dMapping id="skidCraneSwitch" node="0&gt;51"/>
         <i3dMapping id="skidCraneMast" node="0&gt;50|0|0"/>
         <i3dMapping id="skidCraneBoom" node="0&gt;50|0|0|0"/>
@@ -193,6 +265,22 @@
         <i3dMapping id="skidCraneFeed3" node="0&gt;50|0|0|0|0|0|0|2"/>
         <i3dMapping id="skidCraneFeed4" node="0&gt;50|0|0|0|0|0|0|3"/>
         <i3dMapping id="skidCraneHook" node="0&gt;50|0|0|0|0|0|1"/>
+        <i3dMapping id="skidLiftJointForward" node="0&gt;60|0"/>
+        <i3dMapping id="skidLiftJointRearward" node="0&gt;60|1"/>
+        <i3dMapping id="skidLiftJointLeft" node="0&gt;60|5|0"/>
+        <i3dMapping id="skidLiftJointRight" node="0&gt;60|5|1"/>
+        <i3dMapping id="skidLiftSling" node="0&gt;60|2"/>
+        <i3dMapping id="skidLiftFolded" node="0&gt;60|3"/>
+        <i3dMapping id="roofRack" node="0&gt;61"/>
+        <i3dMapping id="roofRackCollision" node="0&gt;62"/>
+        <i3dMapping id="roofRackBeltTrigger" node="0&gt;63"/>
+        <i3dMapping id="roofRackDeck" node="0&gt;64"/>
+        <i3dMapping id="roofRackBelt1Start" node="0&gt;64|0"/>
+        <i3dMapping id="roofRackBelt1End" node="0&gt;64|0|0"/>
+        <i3dMapping id="roofRackBelt2Start" node="0&gt;64|1"/>
+        <i3dMapping id="roofRackBelt2End" node="0&gt;64|1|0"/>
+        <i3dMapping id="roofRackBelt3Start" node="0&gt;64|2"/>
+        <i3dMapping id="roofRackBelt3End" node="0&gt;64|2|0"/>
     </i3dMappings>
     <!-- ADS equipment does not wear: it has no repair -->
     <wearable wearDuration="0"/>

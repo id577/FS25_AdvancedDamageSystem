@@ -455,12 +455,15 @@ local function updatePumpHint(gun, cart, pallet, index)
             notice = g_i18n:getText("ads_waste_drum_fresh_fluid")
         elseif getPumpRoom(target, targetIndex, fillType) <= 0 then
             notice = g_i18n:getText(taking and "ads_skid_waste_tank_full" or "ads_waste_pump_full")
-        elseif taking then
-            action = string.format(g_i18n:getText("ads_skid_waste_target"), target:getFillUnitFillLevel(targetIndex),
-                target:getFillUnitCapacity(targetIndex))
         else
-            action = string.format(g_i18n:getText("ads_waste_pump_target"), index, target:getFillUnitFillLevel(targetIndex),
-                target:getFillUnitCapacity(targetIndex))
+            local level = ADS_Units.number(target:getFillUnitFillLevel(targetIndex), "l", 1)
+            local capacity = ADS_Units.number(target:getFillUnitCapacity(targetIndex), "l", 0)
+            local unit = ADS_Units.label("l", g_i18n:getText("unit_literShort"))
+            if taking then
+                action = string.format(g_i18n:getText("ads_skid_waste_target"), level, capacity, unit)
+            else
+                action = string.format(g_i18n:getText("ads_waste_pump_target"), index, level, capacity, unit)
+            end
         end
     elseif not spec.isWastePickup and cart ~= nil and cart:getFillUnitFillLevel(WASTE_FILL_UNIT) <= 0 then
         notice = g_i18n:getText("ads_waste_pump_empty")
