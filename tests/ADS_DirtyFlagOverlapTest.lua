@@ -95,27 +95,68 @@ for _ = 1, 30 do
     assert(update(toClient, client) == IDLE, "foreign flags resend no ADS state")
 end
 
--- One change is sent at once, repeated once and then stops.
+-- One change is sent at once. Overlapping flags do not bring it forward again.
 state.serviceIntervalHours = 77
 ADS_Maintenance.raiseDirty(server)
 assert(raised == 1 and update(toClient, client) > IDLE and received.serviceIntervalHours == 77)
-assert(update(toClient, client) == IDLE)
-g_time = g_time + 1500
-assert(update(toClient, client) > IDLE, "the change is repeated for a lost packet")
-g_time = g_time + 60000
-assert(update(toClient, client) == IDLE)
+for _ = 1, 30 do assert(update(toClient, client) == IDLE) end
 
--- A lost first packet is recovered by the repeat.
+-- Repeats slow down, so an unchanged vehicle costs very little.
+local repeats = 0
+for _ = 1, 3600 do
+    g_time = g_time + 1000
+    if update(toClient, client) > IDLE then repeats = repeats + 1 end
+end
+assert(repeats > 4 and repeats <= 20, "unexpected repeats in an hour: " .. repeats)
+
+-- A client that misses several packets in a row recovers without another
+-- change or a new connection, while the other client is up to date at once.
+join(toOther, other)
 state.serviceIntervalHours = 88
 ADS_Maintenance.raiseDirty(server)
-update(toClient, nil)
-assert(received.serviceIntervalHours == 77)
-g_time = g_time + 1500
-update(toClient, client)
-assert(received.serviceIntervalHours == 88)
+local lost = 0
+local recoveredAfter
+for second = 0, 600 do
+    update(toOther, other)
+    assert(other.spec_AdvancedDamageSystem.serviceIntervalHours == 88)
+    if lost < 3 then
+        if update(toClient, nil) > IDLE then lost = lost + 1 end
+        assert(received.serviceIntervalHours == 77)
+    else
+        update(toClient, client)
+        if received.serviceIntervalHours == 88 then recoveredAfter = second break end
+    end
+    g_time = g_time + 1000
+end
+assert(lost == 3 and recoveredAfter ~= nil and recoveredAfter <= 60,
+    "client did not recover from three lost packets")
 
--- Every connection is tracked on its own; without a join record it gets it all.
-assert(update(toOther, other) > IDLE and other.spec_AdvancedDamageSystem.serviceIntervalHours == 88)
+-- The server asks for the repeat itself; no other mod has to raise a flag.
+state.serviceIntervalHours = 99
+ADS_Maintenance.raiseDirty(server)
+update(toClient, nil)
+update(toOther, other)
+raised, g_time = 0, g_time + 1500
+for _, name in ipairs({"updateThermalSystems", "updateBatterySystems", "updateLubricationPoints",
+    "updateBreakdownSystems", "updateFactors", "updateComponents"}) do
+    server[name] = noop -- the simulation itself is not under test
+end
+for _, module in ipairs({ADS_VehicleState, ADS_Thermal, ADS_Electrical, ADS_Consumables,
+    ADS_Components, ADS_VehiclePerformance, ADS_Maintenance}) do
+    module.markDirty = noop
+end
+ADS_Leasing, ADS_ParkedLeaks = {refreshService = noop}, {updateServer = noop}
+ADS_Warranty, ADS_AIWorker = {refresh = noop}, {updateShift = noop}
+server:adsUpdate(250, {inactive = true})
+local afterFirst = raised
+server:adsUpdate(250, {inactive = true})
+assert(afterFirst > 0 and raised == afterFirst, "a due repeat is requested once")
+update(toClient, client)
+assert(received.serviceIntervalHours == 99)
+
+-- Without a join record a connection receives every group.
+toOther = {getIsServer = function() return false end}
+assert(update(toOther, other) > IDLE and other.spec_AdvancedDamageSystem.serviceIntervalHours == 99)
 join(toOther, other)
 assert(update(toOther, other) == IDLE)
-print("ADS dirty flag overlap: idle, change, repeat, loss and second client passed")
+print("ADS dirty flag overlap: idle, change, repeats, lost packets and second client passed")

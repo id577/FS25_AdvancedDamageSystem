@@ -932,7 +932,10 @@ end
 local SYNC_GROUPS = {
     "vehicleState", "thermal", "electrical", "consumables", "components", "breakdowns", "maintenance"
 }
-local SYNC_REPEAT_MS = 1500 -- every change is sent a second time in case the first packet was lost
+-- Update packets can be lost and are not acknowledged. Repeat the latest state
+-- of a changed group at growing intervals, then keep the last interval, so a
+-- client recovers even if it missed several packets in a row.
+local SYNC_REPEAT_DELAYS_MS = { 1500, 5000, 20000, 60000, 300000 }
 
 local function getSyncRecords(spec, connection)
     spec.adsSyncRecords = spec.adsSyncRecords or setmetatable({}, { __mode = "k" })
@@ -952,6 +955,7 @@ local function markFullStateSent(spec, connection)
     for group, record in pairs(getSyncRecords(spec, connection)) do
         record.revision = spec["adsSyncRevision_" .. group] or 0
         record.repeatAt = nil
+        record.repeatRaised = nil
     end
 end
 
@@ -961,12 +965,13 @@ local function getSyncMask(spec, group, connection)
     local revision = spec["adsSyncRevision_" .. group] or 0
     if record.revision < revision then
         record.revision = revision
-        record.repeatAt = g_time + SYNC_REPEAT_MS
+        record.repeatIndex = 1
     elseif record.repeatAt ~= nil and g_time >= record.repeatAt then
-        record.repeatAt = nil
+        record.repeatIndex = math.min(record.repeatIndex + 1, #SYNC_REPEAT_DELAYS_MS)
     else
         return 0
     end
+    record.repeatAt = g_time + SYNC_REPEAT_DELAYS_MS[record.repeatIndex]
     record.repeatRaised = nil
     return spec["adsDirtyFlag_" .. group]
 end
@@ -2192,8 +2197,8 @@ function AdvancedDamageSystem.getSimulationUpdateMode(vehicle)
     return "active", config.UPDATE_DELAY, 0
 end
 
---- Request the packet that carries a due repeat, once per change: a player who
---- has left never receives it.
+--- Request the packet that carries a due repeat. Raise only once until it is
+--- written: the record of a player who has left is never written again.
 local function raiseDueRepeats(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     for _, records in pairs(spec.adsSyncRecords or {}) do
