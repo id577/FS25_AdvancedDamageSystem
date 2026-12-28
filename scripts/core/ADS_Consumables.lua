@@ -4150,6 +4150,7 @@ local function syncConsumables(vehicle)
         if not canRaiseDirtyFlag(vehicle, implSpec) then
             return false
         end
+        implSpec.adsSyncRevision_consumables = (implSpec.adsSyncRevision_consumables or 0) + 1
         vehicle:raiseDirtyFlags(implSpec.adsDirtyFlag_consumables)
         M.initializeImplementSyncState(vehicle)
         notifyFrontLoaderGreaseChanged(vehicle)

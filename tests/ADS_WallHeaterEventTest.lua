@@ -55,7 +55,7 @@ ADS_WallHeater = {
     end
 }
 function NetworkUtil.writeNodeObject(stream, placeable)
-    assert(placeable == replica or placeable == heater)
+    assert(placeable == replica)
     NetworkUtil.writeNodeObjectId(stream, 21)
 end
 function NetworkUtil.readNodeObject(stream)
@@ -209,33 +209,10 @@ assert(switch.request(heater, player, action.TARGET, heat.TARGET_MAX_C))
 receive(world.toClient, 0, 0)
 assert(switches == 2 and heater.adsWallHeater.target == heat.TARGET_MIN_C)
 
-local packs, denied, reply = 0, 0, nil
-ADS_HeaterDelivery = {
-    packServer = function(unit, who, connection)
-        assert(unit == heater and who == player and connection == world.toClient)
-        packs = packs + 1
-        return packs == 1
-    end,
-    showDenied = function(pack) assert(pack); denied = denied + 1 end
-}
-world.toClient.sendEvent = function(_, event) reply = event end
-assert(not switch.request(replica, player, action.PACK, 0), "portable heaters cannot be repacked")
+-- A legacy radial menu must never dismantle an appliance without the wrench.
 heater.adsWallHeater.portable, replica.adsWallHeater.portable = false, false
 player.rootNode.z = 1
-replica.adsWallHeater.enabled = false
-assert(not switch.request(replica, player, action.PACK, 0, true))
-assert(switch.request(replica, player, action.PACK, 0))
-assert(packs == 0)
-receive(world.toClient, action.PACK, 128)
-receive(world.toClient, action.PACK, 1)
-assert(packs == 0, "reverse and stale requests never reach the loader")
-reply = nil
-receive(world.toClient)
-assert(packs == 1 and not reply)
-receive(world.toClient)
-assert(packs == 2 and reply and reply.action == action.PACK)
-local response = {}
-reply:writeStream(response, world.toClient)
-switch.emptyNew():readStream(response, world.toServer)
-assert(denied == 1 and packs == 2, "server refusal only gives feedback")
+assert(not switch.request(replica, player, 7, 0))
+receive(world.toClient, 7, 0)
+assert(not heater.adsWallHeater.enabled and switches == 2)
 print("ADS_WallHeaterEventTest: PASS")

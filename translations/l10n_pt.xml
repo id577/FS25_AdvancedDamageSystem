@@ -1931,11 +1931,11 @@
         <text name="ads_inspection_tip_grease_name_premium" text="Rolamentos"/>
         <text name="ads_inspection_tip_grease_type_lizard" text="Escolha equilibrada para vários pontos de lubrificação."/>
         <text name="ads_inspection_tip_grease_type_original" text="Para pinos, casquilhos, pivôs carregados e articulações de dobragem/reversão de alfaias; resiste à lavagem. Consome-se mais em mecanismos de rotação rápida."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="Para rolamentos, correntes, cardans e rolamentos de discos ou rolos de alfaias. Consome-se mais em articulações muito carregadas."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Para rolamentos, cardans e rolamentos de discos ou rolos de alfaias. Consome-se mais em articulações muito carregadas."/>
         <text name="ads_inspection_tip_grease_mixing" text="A massa nova mistura-se com a restante: as propriedades dependem da mistura e a etiqueta mostra o tipo dominante. Continuar a bombear num ponto cheio expulsa a massa antiga."/>
         <text name="ads_inspection_tip_grease_wear" text="O tipo afeta o consumo; o desgaste adicional surge quando falta massa."/>
         <text name="ads_inspection_tip_grease_not_applicable" text="Este veículo não utiliza este ponto de lubrificação."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protege rolamentos, correntes e peças móveis do conjunto de trabalho. Consome-se durante o uso; carga e humidade aceleram o consumo.&#10;Recomenda-se [g=PREMIUM]massa para rolamentos[/g] em mecanismos rápidos. A [g=LIZARD]universal[/g] exige manutenção mais frequente; a de [g=ORIGINAL]alta carga[/g] consome-se ainda mais aqui."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protege rolamentos e peças móveis do conjunto de trabalho. Consome-se durante o uso; carga e humidade aceleram o consumo.&#10;Recomenda-se [g=PREMIUM]massa para rolamentos[/g] em mecanismos rápidos. A [g=LIZARD]universal[/g] exige manutenção mais frequente; a de [g=ORIGINAL]alta carga[/g] consome-se ainda mais aqui."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Protege pivôs e articulações do eixo dianteiro e da direção. No campo consome-se mais depressa; a água arrasta-a.&#10;Recomenda-se [g=ORIGINAL]massa de alta carga (MoS2)[/g]. A [g=LIZARD]universal[/g] consome-se mais no campo; a de [g=PREMIUM]rolamentos[/g] é menos adequada a estas cargas e exige ainda mais reposições."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Protege pinos e casquilhos do braço e equipamento. Movimentos, cargas pesadas e chuva aceleram o consumo.&#10;Recomenda-se [g=ORIGINAL]massa de alta carga (MoS2)[/g]. A [g=LIZARD]universal[/g] exige mais reposições; a de [g=PREMIUM]rolamentos[/g] consome-se mais sob carga e é menos adequada a estas articulações."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="A massa lubrificante é consumida mais depressa ao levantar, transportar ou trabalhar com uma alfaia montada atrás. A chuva acelera a lavagem. A falta de massa acelera o desgaste do engate traseiro.&#10;A [g=ORIGINAL]massa de alta carga[/g] dura mais. A [g=LIZARD]massa universal[/g] também serve. A [g=PREMIUM]massa para rolamentos[/g] consome-se mais depressa."/>
@@ -2305,7 +2305,7 @@
         <text name="ads_tutorial_self_service_title" text="Automanutenção"/>
         <text name="ads_tutorial_self_service_message" text="Com as ferramentas certas, pode trocar o filtro de ar ou a bateria, lubrificar peças e repor fluidos por conta própria. Compre ferramentas e materiais na loja. Para acrescentar óleo, desligue o motor, aponte o bidão para o bocal assinalado e mantenha o botão «Verter» premido."/>
         <text name="ads_tutorial_grease_selection_title" text="Que massa lubrificante escolher?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Sabia que a massa universal serve para todos os pontos? A massa de alta carga (MoS2) é mais indicada para cargas elevadas e ambientes húmidos, como nos engates e eixos. Use massa para rolamentos em peças de rotação rápida, como as juntas do cardan da TDF. A alta velocidade, a massa MoS2 esgota-se mais depressa do que a universal. O mesmo acontece com a massa para rolamentos sob cargas de impacto. Para mudar de massa, continue a bombear no ponto cheio até a massa nova expulsar a antiga."/>
+        <text name="ads_tutorial_grease_selection_message" text="A massa universal é adequada para todos os pontos lubrificados com a pistola de graxa. A massa de alta carga (MoS2) é mais indicada para cargas elevadas e ambientes húmidos, como nos engates e eixos. Use massa para rolamentos em peças de rotação rápida, como as juntas do cardan da TDF. A alta velocidade, a massa MoS2 esgota-se mais depressa do que a universal. O mesmo acontece com a massa para rolamentos sob cargas de impacto. Para mudar de massa, continue a bombear no ponto cheio até a massa nova expulsar a antiga."/>
         <text name="ads_tutorial_part_tiers_title" text="Em que diferem as peças sobresselentes?"/>
         <text name="ads_tutorial_part_tiers_message" text="Para certos trabalhos, chegam as peças mais baratas. Usado custa menos, pode esconder defeitos e tolera mal cargas altas. Adaptável custa menos que Original, desgasta-se um pouco mais depressa e é mais sensível à carga. Original é equilibrado. Superior custa mais, dura mais sob carga elevada e tem menos defeitos. Raramente compensa em trabalhos leves."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Que consumíveis escolher?"/>
@@ -2419,7 +2419,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="Solavancos da alfaia em viagem"/>
         <text name="ads_tutorial_implement_vibration_message" text="Cuidado com a alfaia acoplada! Conduzir depressa por campos irregulares ou estradas esburacadas transmite fortes solavancos à alfaia e acelera o desgaste do chassis, cilindros hidráulicos e mangueiras.&#10;&#10;Abrande em terreno irregular — tanto a suspensão do trator como o equipamento durarão bastante mais."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="Alfaia precisa de lubrificação"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="O seu equipamento %s precisa de massa lubrificante nova. Sem ela, os componentes desgastam-se muito mais depressa.&#10;&#10;Mantenha R premido junto ao equipamento para verificar o nível e ver de que massa cada ponto precisa. Depois lubrifique-os."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="A alfaia %s precisa de lubrificação. Mantenha R premido junto à alfaia para verificar os pontos de lubrificação. As peças desgastam-se mais depressa quando trabalham a seco.&#10;&#10;Use a pistola de graxa nas articulações e nos rolamentos. Se uma corrente precisar de óleo, pare a transmissão por corrente e aplique óleo para correntes com a almotolia de alavanca."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Pistola de graxa"/>
@@ -2449,12 +2449,14 @@
         <text name="ads_chain_oil_state_lubricant_low" text="A quantidade de óleo está a baixar. Lubrifique a corrente em breve."/>
         <text name="ads_chain_oil_state_lubrication_required" text="Lubrifique a corrente antes de continuar a trabalhar. A falta de óleo acelera o desgaste."/>
         <text name="ads_chain_oil_state_unknown" text="Inspecione a corrente para verificar quanto óleo resta."/>
+        <text name="ads_oiler_no_bottle_access" text="Sem acesso a este frasco de óleo para correntes"/>
+        <text name="ads_oiler_no_oiler_access" text="Sem acesso a esta almotolia"/>
         <text name="ads_oiler_cancelled" text="Enchimento da almotolia cancelado"/>
         <text name="ads_ws_stock_shortage_ungraded" text="%s — Necessário: %s · Disponível: %s · Em falta: %s"/>
         <text name="ads_ws_tip_block_chain_oil" text="Esta corrente ainda tem óleo suficiente. Volte a lubrificá-la quando a quantidade de óleo baixar."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Cartucho de massa lubrificante 400 g"/>
-        <text name="ads_grease_cartridge_function" text="Cartuchos para a pistola de graxa. A massa universal serve para todos os pontos de lubrificação, a de alta carga para articulações muito solicitadas e a de rolamentos para componentes de alta rotação."/>
+        <text name="ads_grease_cartridge_function" text="Cartuchos para a pistola de graxa. A massa universal é adequada para o uso corrente, a de alta carga para articulações muito solicitadas e a de rolamentos para componentes de alta rotação."/>
         <text name="ads_grease_type_title" text="Tipo de massa lubrificante"/>
         <text name="ads_grease_type_lizard" text="Massa universal"/>
         <text name="ads_grease_type_original" text="Massa de alta carga (MoS2)"/>
@@ -2888,8 +2890,11 @@
         <text name="ads_roomHeater_m60_name" text="ADS M60 Termoventilador elétrico industrial"/>
         <text name="ads_roomHeater_m60_function" text="Termoventilador elétrico móvel para aquecer espaços fechados."/>
         <text name="ads_roomHeater_controls" text="Controlos do aquecedor"/>
-        <text name="ads_roomHeater_pack" text="Desmontar e embalar"/>
-        <text name="ads_roomHeater_packBlocked" text="Não foi possível desmontar o aquecedor. Verifica as permissões e liberta espaço para a caixa."/>
+        <text name="ads_wallMount_pack" text="Desmontar e embalar"/>
+        <text name="ads_wallMount_packing" text="A desmontar o equipamento"/>
+        <text name="ads_wallMount_installing" text="A instalar o equipamento"/>
+        <text name="ads_wallMount_packBlocked" text="Não foi possível desmontar o equipamento. Verifica as permissões e liberta espaço para a caixa."/>
+        <text name="ads_wallMount_connected" text="Primeiro, desliga todos os cabos das tomadas."/>
         <text name="ads_roomHeater_steps" text="Clique esq. +   Clique dir. −"/>
         <text name="ads_roomHeater_timer" text="Temporizador diário"/>
         <text name="ads_roomHeater_enableTimer" text="Ativar temporizador"/>
@@ -3942,6 +3947,8 @@
         <text name="ads_tutorial_implement_loose_fasteners_message" text="As ligações aparafusadas da sua alfaia %s soltaram-se devido ao trabalho e vibração em transporte. Abaixo de 50 %%, o desgaste da estrutura, órgãos e rolamentos aumenta rapidamente.&#10;&#10;Mantenha o botão esquerdo do rato premido com roquete (até 8 s) ou chave de impacto (até 4 s) junto à alfaia, ou envie para a oficina."/>
         <text name="ads_tutorial_cold_start_title" text="Arranque a frio"/>
         <text name="ads_tutorial_cold_start_message" text="O motor arrefeceu. Quanto mais frio estiver, mais tempo o motor de arranque roda: desgasta-se mais depressa e descarrega a bateria. Com geada, o combustível frio desgasta a bomba e os injetores.&#10;&#10;O pré-aquecimento de série, se existir, facilita o arranque. Mantenha R premido e espere que apareça PRONTO.&#10;&#10;Para eliminar por completo os problemas de arranque a frio:&#10;• um aquecedor do bloco do motor: instale-o na oficina e ligue-o a uma tomada ao estacionar;&#10;• uma garagem aquecida."/>
+        <text name="ads_tutorial_equipment_mounting_title" text="Montagem e desmontagem de equipamento"/>
+        <text name="ads_tutorial_equipment_mounting_message" text="Pega na chave de impacto e clica no marcador da caixa. Escolhe um ponto na parede ou, para um poste de tomadas, uma zona plana no chão. Clica novamente para iniciar a montagem.&#10;&#10;Para desmontar o equipamento, desliga os cabos e seleciona «%s» no próprio equipamento.&#10;&#10;Nos dois casos, fica por perto com a chave na mão até a barra encher."/>
         <text name="ads_tutorial_equipment_power_title" text="O equipamento precisa de corrente"/>
         <text name="ads_tutorial_equipment_power_message" text="O compressor, as bombas do distribuidor e do tabuleiro móvel e os aquecedores portáteis precisam de uma tomada. Pegue na ficha na carcaça e ligue-a. O cabo tem %s.&#10;&#10;O carregador MC-60 também funciona com a própria bateria, mas ela descarrega. Recarregue-a numa tomada.&#10;&#10;As tomadas de parede e os postes vendem-se na loja. No campo, use o gerador a gasóleo: tem duas tomadas e 7 kW. Em sobrecarga desliga-se, por isso ligue os aquecedores potentes a uma tomada normal."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Tambores e bidões"/>

@@ -3936,7 +3936,8 @@ end
 --                    ADS_SERVICE_MATERIAL
 -- ==========================================================
 -- The unallocated purchase cost belongs to a physical consumable, not its
--- hand proxy. Parts split it when extracted; fluids carry it between the
+-- hand proxy. Chain oil carries its cost from box to bottle to lever oiler.
+-- Parts split it when extracted; fluids carry it between the
 -- pallet and trolley. Using a material allocates its proportional cost once.
 -- A material bought outside the shop (a parts box from the parts menu) hands
 -- its purchase cost in through the loading parameter M.LOAD_PARAMETER.
@@ -4115,6 +4116,18 @@ function M:onLoadFinished(savegame)
     end
     if not self.isServer then return end
     if spec.legacyCanisterPrice ~= nil then
+        -- Older saves lack chain oil costs. Estimate only the remaining oil,
+        -- using the pack size where known and retail for loose or mixed oil.
+        local definition = getShopVehicleDefinition(self)
+        local count = definition ~= nil and definition.bottleCount or nil
+        if count ~= nil or ADS_Canisters.isLeverOilerItem(self) then
+            local pricing = ADS_Config.MAINTENANCE.CONSUMABLE_PRICING
+            local bottles = count or 1
+            local unitPrice = pricing.CHAIN_OIL_BOTTLES[bottles] / (bottles * pricing.CHAIN_OIL_BOTTLE_ML)
+            M.setCost(self, self:getFillUnitFillLevel(1) * unitPrice)
+            spec.legacyCanisterPrice = nil
+            return
+        end
         -- Legacy canisters could not be refilled: their saved purchase price
         -- and volume identify the unspent cost. Old parts and transferred drums
         -- have no reliable provenance and keep zero rather than being rebilled.

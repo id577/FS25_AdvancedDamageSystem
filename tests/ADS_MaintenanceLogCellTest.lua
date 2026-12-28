@@ -467,6 +467,21 @@ assertEqual(dialog.emptyDetailsText.visible, false, "a receipt with works is not
 assertEqual(dialog.selectedTab, 3, "the chosen tab is kept for the next visit")
 assertContains(dialog.visitTitle.text, "#ads_log_type_manual_service", "the receipt is named")
 
+-- A few cents for one stroke can be the entire service history.
+do
+    local formatMoney = g_i18n.formatMoney
+    g_i18n.formatMoney = function(_, amount, decimals) return string.format("%." .. (decimals or 0) .. "f", amount) end
+    vehicle.spec.maintenanceLog = {vehicle.spec.maintenanceLog[1], {type = "maintenance", procedureType = "lubricate",
+        targetId = "implementChainLubrication", isManualService = true, operatingHours = 46.2, date = date(4), price = 0.064}}
+    dialog:updateScreen()
+    assertEqual(dialog.totalCostValue.text, "0.06", "the header shows the cost of one stroke")
+    assertEqual(dialog.visitCost.text, "0.06", "the visit shows the oil cost")
+    assertEqual(dialog.worksTotalValue.text, "0.06", "the work total shows the oil cost")
+    assertEqual(dialog.costTipValue1.text, "0.06", "the cost split retains cents")
+    assertEqual(dialog.costTipShare1.text, "100%", "the entire expense is oil")
+    g_i18n.formatMoney = formatMoney
+end
+
 -- Before the first visit the card describes the initialization record.
 vehicle.spec.maintenanceLog = {vehicle.spec.maintenanceLog[1]}
 dialog:updateScreen()

@@ -87,9 +87,11 @@ function ADS_HandToolSyncEvent:run(connection)
                 tool:handleAirSupplyRequestServer(self.state, self.targetVehicle, connection)
             end
         elseif (spec.toolKind == "greaseGun" or spec.toolKind == "chainOilBottle") and self.state == "reload" then
-            local accepted = tool:reloadGreaseServer(self.targetVehicle, connection)
+            local accepted, reason = tool:reloadGreaseServer(self.targetVehicle, connection)
             -- No source reference: a successful reload can delete it.
-            connection:sendEvent(ADS_HandToolSyncEvent.new(tool, accepted and "reloadAccepted" or "reloadRejected"))
+            local result = accepted and "reloadAccepted" or "reloadRejected"
+            if not accepted and reason ~= nil then result = result .. ":" .. reason end
+            connection:sendEvent(ADS_HandToolSyncEvent.new(tool, result))
         elseif spec.toolKind == "greaseGun" then
             -- The server owns connection delay and dose timing; clients
             -- request only start/stop, never individual unpaced strokes.
@@ -120,9 +122,11 @@ function ADS_HandToolSyncEvent:run(connection)
             and g_localPlayer ~= nil and tool:getCarryingPlayer() == g_localPlayer then
             g_currentMission:showBlinkingWarning(g_i18n:getText("ads_oiler_stop_drive"), 2200)
         end
-    elseif (spec.toolKind == "greaseGun" or spec.toolKind == "chainOilBottle")
-        and (self.state == "reloadAccepted" or self.state == "reloadRejected") then
-        tool:applyGreaseReloadResult(self.state == "reloadAccepted")
+    elseif spec.toolKind == "greaseGun" or spec.toolKind == "chainOilBottle" then
+        local reason = string.match(self.state, "^reloadRejected:(ads_oiler_[%a_]+)$")
+        if self.state == "reloadAccepted" or self.state == "reloadRejected" or reason ~= nil then
+            tool:applyGreaseReloadResult(self.state == "reloadAccepted", reason)
+        end
     end
 end
 

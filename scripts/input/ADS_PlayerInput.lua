@@ -1,3 +1,6 @@
+-- Routes player actions to the equipped tool and the aimed service point.
+-- For appliance cartons the wrench opens the preview, then a separate press
+-- confirms the spot. Placement reserves primary input until installation ends.
 ADS_PlayerInput = ADS_PlayerInput or {}
 
 local M = ADS_PlayerInput
@@ -62,6 +65,7 @@ local RELEASE_TIMEOUT_MS = 200
 local adsWorkActionId = nil
 local adsWorkHandTool = nil
 local adsWorkTargetVehicle = nil
+local adsWallPlacementInput = false
 -- Held tool whose left click could not be registered because another event with
 -- the same action and trigger setup already holds it. The tool registers again
 -- once that event is gone instead of staying without input.
@@ -129,10 +133,22 @@ local function adsActivateCurrentObject(expectedActivatable)
     end
 end
 
-local function adsActivePlacement()
+function M.getActiveWallPlacement()
     if ADS_HeaterDelivery ~= nil and ADS_HeaterDelivery.isActive() then return ADS_HeaterDelivery end
     if ADS_InstallationBox ~= nil and ADS_InstallationBox.isActive() then return ADS_InstallationBox end
+end
+
+local function adsActiveDrumPlacement()
     if ADS_DrumPlacement ~= nil and ADS_DrumPlacement.isActive() then return ADS_DrumPlacement end
+end
+
+local function adsActivePlacement()
+    return M.getActiveWallPlacement() or adsActiveDrumPlacement()
+end
+
+local function adsActiveWallInstallation()
+    return ADS_WallMount ~= nil and ADS_WallMount.getActiveInstallation ~= nil
+        and ADS_WallMount.getActiveInstallation()
 end
 
 local function adsHasCaseAction(player)
@@ -461,7 +477,7 @@ local function adsOnHandsPrimaryAction(hands, originalCallback, actionName, inpu
         return
     end
     -- An active preview owns the press and consumes the matching release.
-    local placement = adsActivePlacement()
+    local placement = adsActiveDrumPlacement()
     if player == g_localPlayer and placement then
         if inputValue > 0 then
             adsPointPress = true
@@ -528,7 +544,7 @@ local function adsUpdateHandsAction(player)
         adsJackPressTarget, adsWorldControlPress = nil, nil
         return
     end
-    local placement = adsActivePlacement()
+    local placement = adsActiveDrumPlacement()
     if placement then
         g_inputBinding:setActionEventActive(adsChargerActionId, true)
         g_inputBinding:setActionEventText(adsChargerActionId, g_i18n:getText(placement.ACTION or "ads_barrel_ground_action"))
@@ -606,7 +622,7 @@ end
 -- The nearby trolley registers a separate native ACTIVATE_OBJECT action.
 -- It must yield both while aiming and through a grip change on the same press.
 function M.ownsDrumPumpInput()
-    if adsPumpPoint ~= nil or adsPumpKey ~= nil or adsActivePlacement() then return true end
+    if adsPumpPoint ~= nil or adsPumpKey ~= nil or adsActivePlacement() or adsActiveWallInstallation() then return true end
     -- Away from a socket the same shortcut puts the held pump down.
     local grip = adsCanisterHeldTool ~= nil and adsCanisterHeldTool[ADS_Canisters.HAND_TOOL_SPEC_NAME] or nil
     return grip ~= nil and (grip.isDrumPump == true or grip.pumpLabel ~= nil)
@@ -703,7 +719,7 @@ local function adsIsCtrlPressed()
 end
 
 local function adsOnInputCanisterGrip(inputComponent, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
-    if adsIsCtrlPressed() or adsIsServicePointsKeyConsumed(binding, inputValue)
+    if adsActiveWallInstallation() or adsIsCtrlPressed() or adsIsServicePointsKeyConsumed(binding, inputValue)
         or (not adsActivePlacement() and adsHasEquipmentAction(inputComponent.player)) then
         return
     end
@@ -741,7 +757,8 @@ end
 -- while its sale is available. The existing pallet scan owns the target.
 local function adsGetHandoverText(player)
     if not player.isControlled or player:getIsInVehicle() or adsActiveInspectionVehicle ~= nil
-        or adsSelfRepairPreparation ~= nil or ADS_OilBarrels == nil then return nil end
+        or adsSelfRepairPreparation ~= nil or ADS_OilBarrels == nil
+        or M.getActiveWallPlacement() or adsActiveWallInstallation() then return nil end
     return ADS_OilBarrels.getHandoverActionText(player)
 end
 
@@ -879,6 +896,19 @@ local function adsSetWorkAction(targetVehicle)
         elseif canUsePoint then
             g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(pointLabel))
         end
+        return
+    end
+    -- Placement confirmation belongs to the wrench. While it runs, the same
+    -- click cannot interact with another object or start work on a vehicle.
+    local placement = M.getActiveWallPlacement()
+    if placement or adsActiveWallInstallation() then
+        g_inputBinding:setActionEventActive(adsWorkActionId, true)
+        g_inputBinding:setActionEventTextVisibility(adsWorkActionId, placement ~= nil)
+        if placement then g_inputBinding:setActionEventText(adsWorkActionId, g_i18n:getText(placement.ACTION)) end
+        return
+    end
+    if ADS_WallMount ~= nil and ADS_WallMount.getActiveDismantle() then
+        g_inputBinding:setActionEventActive(adsWorkActionId, false)
         return
     end
     local working = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isLocalWorking()
@@ -1052,6 +1082,7 @@ local function adsOnHandToolRegisterActionEvents(handTool)
     end
 
     g_inputBinding:beginActionEventsModification(PlayerInputComponent.INPUT_CONTEXT_NAME)
+    local wallPress = false
     local success, eventId = handTool:addActionEvent(
         InputAction.ACTIVATE_HANDTOOL,
         handTool,
@@ -1067,6 +1098,22 @@ local function adsOnHandToolRegisterActionEvents(handTool)
                     ADS_ServicePointHud.startAction(player)
                 end
             elseif player ~= nil and player.inputComponent ~= nil then
+                -- A held press may only start the preview or confirm it.
+                -- Wait for release even if the click changed the active mode.
+                if wallPress then
+                    if inputValue <= 0 then wallPress = false end
+                    return
+                end
+                if adsActiveWallInstallation() then return end
+                local placement = M.getActiveWallPlacement()
+                if placement then
+                    if inputValue > 0 and player == g_localPlayer and player:getHeldHandTool() == tool then
+                        wallPress = true
+                        placement.confirm()
+                    end
+                    return
+                end
+                if ADS_WallMount ~= nil and ADS_WallMount.getActiveDismantle() then return end
                 if ADS_PlayerWorkshop.isMiniGameActive ~= nil and ADS_PlayerWorkshop.isMiniGameActive() then
                     -- Moving over a button while holding a bolt must still release the bolt.
                     if inputValue > 0 and ADS_ServicePointHud ~= nil and ADS_ServicePointHud.clickMiniGameAction ~= nil
@@ -1078,7 +1125,7 @@ local function adsOnHandToolRegisterActionEvents(handTool)
                 if inputValue > 0 and player:getHeldHandTool() == tool and ADS_ServicePointHud ~= nil
                     and ADS_ServicePointHud.getFocus() ~= nil
                     and not ADS_PlayerWorkshop.isLocalWorking() then
-                    ADS_ServicePointHud.startAction(player)
+                    wallPress = ADS_ServicePointHud.startAction(player) == true
                 else
                     adsOnInputSelfRepairWork(player.inputComponent, actionName, inputValue, callbackState, isAnalog)
                 end
@@ -1219,6 +1266,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
             adsChargerPressTarget, adsChargerTarget = nil, nil
             adsJackPressTarget, adsWorldControlPress, adsJackTarget, adsJackNextAimTime = nil, nil, nil, 0
             adsPointPress, adsHandsPickupPress = false, false
+            adsWallPlacementInput = false
             if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear(true) end
             adsClearCaseAction()
         end
@@ -1232,8 +1280,34 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         return
     end
 
-    adsSyncInspectionHandTool(inputComponent.player)
+    local player = inputComponent.player
+    adsSyncInspectionHandTool(player)
     adsUpdateServicePointsAction()
+    adsUpdateDoorHint(player)
+    local placing = M.getActiveWallPlacement()
+    if placing or adsActiveWallInstallation() then
+        if not adsWallPlacementInput then
+            adsWallPlacementInput = true
+            adsInspectionVehicle, adsJackTarget, adsJackNextAimTime = nil, nil, 0
+            adsSelfRepairScanElapsed = math.huge
+            adsSkidPressPoint, adsWorldControlPress = nil, nil
+            adsResetInspectionHoldState()
+            adsClearCaseAction()
+            if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear(true) end
+            if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(nil) end
+        end
+        if placing then
+            adsUpdateCanisterAction(player)
+        elseif adsCanisterActionId ~= nil then
+            g_inputBinding:setActionEventActive(adsCanisterActionId, false)
+        end
+        if adsInspectionActionId ~= nil then g_inputBinding:setActionEventActive(adsInspectionActionId, false) end
+        adsUpdateHandoverAction(player)
+        adsRetryWorkActionRegistration(player)
+        adsSetWorkAction(nil)
+        return
+    end
+    adsWallPlacementInput = false
     if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(inputComponent.player) end
     adsUpdateCaseAction(inputComponent.player)
     if ADS_TractorJack ~= nil and g_time >= adsJackNextAimTime then
@@ -1242,7 +1316,6 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     end
     adsUpdateCanisterAction(inputComponent.player)
     adsUpdateHandoverAction(inputComponent.player)
-    adsUpdateDoorHint(inputComponent.player)
 
     if adsInspectionConsumeUntilRelease and (g_time or 0) - adsInspectionLastHeldTime > RELEASE_TIMEOUT_MS then
         adsInspectionConsumeUntilRelease = false
@@ -1280,7 +1353,6 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     local previousVehicle = adsInspectionVehicle
     adsInspectionVehicle = nil
 
-    local player = inputComponent.player
     local wrench = nil
     if player.isControlled and not player:getIsInVehicle() then
         wrench = adsGetHeldWrench(player)
@@ -1392,6 +1464,7 @@ local function adsOnPlayerEnterVehicle(player)
     adsInputFrameSequence = adsKeySequence
     adsPumpPoint, adsPumpKey, adsCanisterHeldTool = nil, nil, nil
     if ADS_HeaterDelivery ~= nil then ADS_HeaterDelivery.cancel() end
+    if ADS_InstallationBox ~= nil then ADS_InstallationBox.cancel() end
     if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(nil) end
     adsChargerPressTarget, adsChargerTarget = nil, nil
     adsJackPressTarget, adsWorldControlPress, adsJackTarget, adsJackNextAimTime = nil, nil, nil, 0
@@ -1565,6 +1638,9 @@ local function installHooks()
                 if handTool.spec_hands == nil then
                     local function onToolPrimary(target, name, value, ...)
                         local player = handTool:getCarryingPlayer()
+                        if handTool == adsWorkHandTool and (M.getActiveWallPlacement() or adsActiveWallInstallation()) then
+                            return callback(target, name, value, ...)
+                        end
                         if adsOnSkidPrimary(player, value) or adsOnWorldControlPrimary(player, value, handTool) then return end
                         -- Let release callbacks finish any action started before the case was in focus.
                         if value <= 0 or not adsCaseOwnsPrimary(player) then
@@ -1577,9 +1653,6 @@ local function installHooks()
                 local shutterPressed = false
                 local function onPrimary(hands, name, value, ...)
                     local player = hands:getCarryingPlayer()
-                    if player == g_localPlayer and ADS_HeaterDelivery ~= nil and ADS_HeaterDelivery.isActive() then
-                        return adsOnHandsPrimaryAction(hands, callback, name, value, ...)
-                    end
                     if value > 0 then
                         shutterPressed = ADS_DailyShutters ~= nil and ADS_DailyShutters.useFocus(player)
                         if shutterPressed then return end

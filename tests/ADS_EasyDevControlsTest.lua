@@ -35,6 +35,7 @@ Utils = {
     end
 }
 
+dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_VehicleState.lua")
 dofile("scripts/compat/ADS_Compat.lua")
 dofile("scripts/compat/ADS_Compat_EasyDevControls.lua")

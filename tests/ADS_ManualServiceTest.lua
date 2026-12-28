@@ -838,4 +838,32 @@ do
     equal(blowOut.servicedConsumables, nil, "a blow-out confirms no reading")
 end
 
+-- Millilitre-sized chain-oil strokes retain their cost in the history and its totals.
+do
+    local chainVehicle = vehicle()
+    local chainKey = "implementChainLubrication"
+    local entry = M.recordManualService(chainVehicle, types.LUBRICATE, chainKey, nil, 0.032, nil, true, true)
+    equal(M.recordManualService(chainVehicle, types.LUBRICATE, chainKey, nil, 0.032, nil, true, true), entry,
+        "chain strokes merge into one line")
+    near(entry.price, 0.064, "merged chain oil cost")
+    local originalFormat = g_i18n.formatMoney
+    g_i18n.formatMoney = function(_, amount, decimals) return string.format("%." .. decimals .. "f", amount) end
+    equal(ADS_MaintenanceLogDialog.buildWorkRow(chainVehicle, entry).price, "0.06", "chain line shows cents")
+    local section = buildWorkSections(chainVehicle, entry)[1]
+    equal(section.hasChainOil, true, "visit identifies chain oil for total formatting")
+    near(section.totalCost, 0.064, "chain visit total")
+    local unrelated = {targetId = "motorOil", procedureType = types.TOP_UP_FLUID, price = 0.064}
+    equal(ADS_MaintenanceLogDialog.buildWorkRow(chainVehicle, unrelated).price, "0", "other lines retain their format")
+    local saved = memoryXML()
+    M.saveLog(chainVehicle, saved, "vehicle.ads")
+    local restored = vehicle()
+    M.loadLog(restored, saved, "vehicle.ads")
+    local restoredEntry = restored.spec_AdvancedDamageSystem.maintenanceLog[1]
+    near(restoredEntry.price, 0.064, "chain cost survives save and load")
+    local decoded = ADS_Utils.deserializeMaintenanceLogEntry(ADS_Utils.serializeMaintenanceLogEntry(entry))
+    near(decoded.price, 0.064, "chain cost survives synchronization")
+    equal(ADS_MaintenanceLogDialog.buildWorkRow(restored, restoredEntry).price, "0.06", "restored line shows cents")
+    g_i18n.formatMoney = originalFormat
+end
+
 print("ADS_ManualServiceTest: PASS")

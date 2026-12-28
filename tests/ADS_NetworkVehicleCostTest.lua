@@ -45,7 +45,7 @@ p.activeBreakdowns.OVERHEAT_PROTECTION = {breakdownProgress = 0.5}
 send("breakdowns", ADS_VehiclePerformance, 48)
 assert(q.activeBreakdowns.OVERHEAT_PROTECTION.breakdownProgress == 0.5)
 p.nextWorkOrderId = 3
-local maintenance = send("maintenance", M, 37500)
+local maintenance = send("maintenance", M, 110)
 assert(q.nextWorkOrderId == 3)
 
 -- A long detailed inspection history belongs in the join, never in progress.
@@ -60,7 +60,7 @@ F.report("Inspected tractor join, 100 records", long.bits, 1)
 assert(#q.maintenanceLog == 100 and q.maintenanceLog[100].id == 100)
 assert(long.bits < 1500000 * 8, "history join over budget")
 p.nextWorkOrderId = 102
-assert(send("maintenance", M, 37500) <= maintenance + 32, "update cost grew with history")
+assert(send("maintenance", M, 110) <= maintenance + 32, "update cost grew with history")
 assert(q.nextWorkOrderId == 102 and #q.maintenanceLog == 100)
 
 local function progress(interval)
@@ -93,8 +93,8 @@ local function progress(interval)
     F.report(("10s progress / %d ms / %d changes"):format(interval, changes), bits, 40)
     -- At 5 s cadence one scheduled retry fits between the two changes.
     local budgetedUpdates = changes + (interval == 5000 and 1 or 0)
-    assert(bits <= (budgetedUpdates * 38000 + 40) * 8, "progress traffic over budget")
-    F.target(diagnosticBytes == 0, ("%d ms progress resent %d B of unchanged diagnostics"):format(interval, diagnosticBytes))
+    assert(bits <= (budgetedUpdates * 370 + 40) * 8, "progress traffic over budget")
+    assert(diagnosticBytes == 0, "progress resent unchanged inspection results")
 end
 progress(1000)
 progress(5000)

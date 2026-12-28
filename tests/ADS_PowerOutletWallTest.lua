@@ -163,8 +163,10 @@ M.startPlacementCheck(preview, passthrough, 3.5, 0, 2, 0)
 assert(not M.getCanBePlacedAt(preview, allow, 3.5, 0, 2, 1))
 
 local heaterPreview = heater(true)
-assert(heaterPreview.adsPowerOutlet == nil and heaterType.events.onFinalizePlacement == nil,
-    "the wall heater uses only wall mounting")
+assert(heaterPreview.adsPowerOutlet == nil and heaterType.events.onFinalizePlacement == ADS_WallMount.onFinalizePlacement,
+    "the wall heater registers for dismantling without outlet logic")
+assert(outletType.events.onFinalizePlacement == ADS_WallMount.onFinalizePlacement
+    and outletType.events.onDelete == ADS_WallMount.onDelete, "outlets also register the mount lifecycle")
 assert(H.getIsAreaBlocked == nil and H.getHasOverlap == nil, "the heater keeps the native overlap functions")
 H.startPlacementCheck(heaterPreview, passthrough, 1.4, 0, 2, 0)
 local hx, hy, hz = H.getPlacementPosition(heaterPreview, passthrough, 1.4, 0, 2)

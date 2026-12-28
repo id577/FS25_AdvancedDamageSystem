@@ -651,20 +651,80 @@ do
     tick()
     event("grip").callback(input, "grip", 1)
     assert(cancels == 1 and confirms == 1)
-    ADS_InstallationBox = ADS_DrumPlacement
     ADS_DrumPlacement = nil
-    ADS_InstallationBox.ACTION, ADS_InstallationBox.CANCEL = "ads_thermometer_mount", "ads_thermometer_cancel"
-    placing = true
+end
+
+-- A packaged appliance starts its preview on the first wrench press. The
+-- preview consumes a separate press, including while it waits for the server.
+do
+    local wrench = newTool(function() end)
+    local package, targetVehicle = {}, {}
+    local placing, installing = false, false
+    local previews, confirms, cancels, workSessions = 0, 0, 0, 0
+    local target = package
+    ADS_InstallationBox = {
+        ACTION = "ads_thermometer_mount", CANCEL = "ads_thermometer_cancel",
+        isActive = function() return placing end,
+        confirm = function()
+            confirms, placing, installing = confirms + 1, false, true
+        end,
+        cancel = function()
+            cancels, placing = cancels + 1, false
+        end
+    }
+    ADS_WallMount = {
+        getActiveInstallation = function() if installing then return package, 0.5 end end,
+        getActiveDismantle = function() end
+    }
+    ADS_PlayerWorkshop.isImpactWrench = function(tool) return tool == wrench end
+    ADS_PlayerWorkshop.findWorkVehicle = function() return targetVehicle end
+    ADS_PlayerWorkshop.hasActiveWork = function() return false end
+    ADS_PlayerWorkshop.getRunningSelfServiceOrder = function() return {} end
+    ADS_PlayerWorkshop.hasWorkProgress = function() return false end
+    ADS_Hud = {setHandActionHint = function() end, showHandActionContext = function() end}
+    ADS_PlayerWorkshop.requestSession = function(vehicle, starts)
+        assert(vehicle == targetVehicle and starts)
+        workSessions = workSessions + 1
+    end
+    ADS_ServicePointHud.getFocus = function()
+        if target == package and player:getHeldHandTool() == wrench then return package, nil, "ads_thermometer_mount" end
+    end
+    ADS_ServicePointHud.startAction = function()
+        previews, placing = previews + 1, true
+        return true
+    end
+    local function event(action)
+        for id = nextEvent, 1, -1 do
+            if events[id] and events[id].action == action then return events[id] end
+        end
+    end
+    equip(wrench)
+    local primary = event("primary")
+    assert(primary.active and primary.text == "ads_thermometer_mount")
+    primary.callback(wrench, "primary", 1)
+    assert(previews == 1 and placing and confirms == 0)
     tick()
-    HandToolHands.onUpdate(hands)
-    assert(event("primary").text == "ads_thermometer_mount" and event("grip").text == "ads_thermometer_cancel")
-    click(hands)
-    assert(confirms == 2 and pickups == vanilla + 1)
-    placing = true
+    assert(primary.text == "ads_thermometer_mount" and event("grip").text == "ads_thermometer_cancel")
+    primary.callback(wrench, "primary", 1)
+    primary.callback(wrench, "primary", 0)
+    assert(confirms == 0, "holding or releasing the first press cannot confirm placement")
+    click(wrench)
+    assert(confirms == 1 and installing and not placing)
+    target = targetVehicle
+    tick()
+    assert(primary.active and not primary.visible and not event("inspection").active)
+    click(wrench)
+    assert(workSessions == 0 and confirms == 1, "the running installation reserves the wrench")
+    installing = false
+    tick()
+    click(wrench)
+    assert(workSessions == 1, "vehicle work resumes after the installation")
+    target = package
+    tick()
+    click(wrench)
     tick()
     event("grip").callback(input, "grip", 1)
-    assert(cancels == 2 and not placing)
-    ADS_InstallationBox = nil
+    assert(cancels == 1 and previews == 2 and confirms == 1 and not placing)
 end
 
 print("ADS_HandToolPrimaryInputTest: PASS")

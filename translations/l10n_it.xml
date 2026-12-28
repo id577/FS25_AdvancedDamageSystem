@@ -1931,11 +1931,11 @@
         <text name="ads_inspection_tip_grease_name_premium" text="Cuscinetti"/>
         <text name="ads_inspection_tip_grease_type_lizard" text="Scelta equilibrata per diversi punti di ingrassaggio."/>
         <text name="ads_inspection_tip_grease_type_original" text="Per perni, boccole, snodi caricati e snodi di chiusura/ribaltamento degli attrezzi; resiste al dilavamento. Si consuma più rapidamente nei meccanismi veloci."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="Per cuscinetti, catene, giunti cardanici e cuscinetti di dischi o rulli degli attrezzi. Si consuma più rapidamente negli snodi molto caricati."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Per cuscinetti, giunti cardanici e cuscinetti di dischi o rulli degli attrezzi. Si consuma più rapidamente negli snodi molto caricati."/>
         <text name="ads_inspection_tip_grease_mixing" text="Il grasso nuovo si mescola al residuo: le proprietà dipendono dalla miscela, mentre il badge mostra il tipo prevalente. Continuando a pompare in un punto pieno si espelle il grasso vecchio."/>
         <text name="ads_inspection_tip_grease_wear" text="Il tipo influenza il consumo; l’usura aggiuntiva compare quando il grasso è insufficiente."/>
         <text name="ads_inspection_tip_grease_not_applicable" text="Questo veicolo non usa questo punto di ingrassaggio."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protegge cuscinetti, catene e parti mobili del gruppo di lavoro. Si consuma durante l’uso; carico e umidità accelerano il consumo.&#10;Si consiglia [g=PREMIUM]grasso per cuscinetti[/g] per meccanismi veloci. L’[g=LIZARD]universale[/g] richiede più manutenzione; quello per [g=ORIGINAL]carichi pesanti[/g] si consuma ancora più rapidamente qui."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protegge cuscinetti e parti mobili del gruppo di lavoro. Si consuma durante l’uso; carico e umidità accelerano il consumo.&#10;Si consiglia [g=PREMIUM]grasso per cuscinetti[/g] per meccanismi veloci. L’[g=LIZARD]universale[/g] richiede più manutenzione; quello per [g=ORIGINAL]carichi pesanti[/g] si consuma ancora più rapidamente qui."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Protegge perni e giunti dell’assale anteriore e dello sterzo. Il lavoro nei campi accelera il consumo e l’acqua lo dilava.&#10;Si consiglia [g=ORIGINAL]grasso per carichi pesanti al MoS2[/g]. L’[g=LIZARD]universale[/g] si consuma prima nei campi; quello per [g=PREMIUM]cuscinetti[/g] è meno adatto a questi carichi e richiede rabbocchi ancora più frequenti."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Protegge perni e boccole di braccio e attrezzature. Movimenti, carichi pesanti e pioggia accelerano il consumo.&#10;Si consiglia [g=ORIGINAL]grasso per carichi pesanti al MoS2[/g]. L’[g=LIZARD]universale[/g] richiede più rabbocchi; quello per [g=PREMIUM]cuscinetti[/g] si consuma prima sotto carico ed è meno adatto a questi giunti."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Il grasso si consuma di più durante il sollevamento, il trasporto e l’uso di un attrezzo montato dietro. La pioggia accelera il dilavamento. Il grasso insufficiente accelera l’usura dell’attacco posteriore.&#10;Il [g=ORIGINAL]grasso per carichi pesanti[/g] dura più a lungo. Il [g=LIZARD]grasso universale[/g] va bene. Il [g=PREMIUM]grasso per cuscinetti[/g] si consuma prima."/>
@@ -2306,7 +2306,7 @@
         <text name="ads_tutorial_self_service_title" text="Auto-manutenzione"/>
         <text name="ads_tutorial_self_service_message" text="Con un po’ di attrezzatura puoi cambiare il filtro dell’aria o la batteria, ingrassare i componenti e rabboccare i liquidi da te. Trovi attrezzi e materiali in negozio. Per aggiungere olio, spegni il motore, punta la tanica verso il bocchettone evidenziato e tieni premuto il tasto «Versa»."/>
         <text name="ads_tutorial_grease_selection_title" text="Quale grasso scegliere?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Lo sapevi che il grasso universale va bene su tutti i punti? Usa MoS2 con carichi elevati e umidità (attacchi, assali), a bassa velocità. Usa il grasso per cuscinetti sulle parti veloci (giunti PTO, cuscinetti) poco esposte a urti. Il grasso inadatto si esaurisce prima dell’universale. Per cambiarlo, continua a pompare grasso nuovo nel punto già pieno."/>
+        <text name="ads_tutorial_grease_selection_message" text="Il grasso universale è adatto a tutti i punti serviti dalla pistola ingrassatrice. Usa MoS2 con carichi elevati e umidità (attacchi, assali), a bassa velocità. Usa il grasso per cuscinetti sulle parti veloci (giunti PTO, cuscinetti) poco esposte a urti. Il grasso inadatto si esaurisce prima dell’universale. Per cambiarlo, continua a pompare grasso nuovo nel punto già pieno."/>
         <text name="ads_tutorial_part_tiers_title" text="Quali sono le differenze tra i ricambi?"/>
         <text name="ads_tutorial_part_tiers_message" text="A proposito, spesso bastano i ricambi meno cari. Usato costa meno di tutti, può celare difetti e regge male i carichi elevati. Compatibile costa meno di OEM, si usura un po’ prima e soffre di più i carichi. OEM è equilibrato. Premium costa di più, dura di più sotto carico e presenta meno difetti. Nei lavori leggeri raramente conviene."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Quali materiali di consumo scegliere?"/>
@@ -2419,8 +2419,8 @@
         <text name="ads_tutorial_implement_frozen_soil_message" text="Il terreno è gelato! Lavorare su suolo ghiacciato aumenta bruscamente il carico su organi lavoranti, telaio e cuscinetti dell&apos;attrezzo, accelerando usura e rischio di rottura.&#10;&#10;Se possibile, attendete il disgelo e lavorate con temperature sopra zero."/>
         <text name="ads_tutorial_implement_vibration_title" text="Sobbalzi dell&apos;attrezzo su strada"/>
         <text name="ads_tutorial_implement_vibration_message" text="Prudenza con l&apos;attrezzo collegato! Guidare veloci su campi sconnessi o strade dissestate trasmette forti urti all&apos;attrezzo e accelera l&apos;usura di telaio, cilindri idraulici e tubi.&#10;&#10;Rallentate sui terreni accidentati: sia le sospensioni del trattore sia l&apos;attrezzatura dureranno molto più a lungo."/>
-        <text name="ads_tutorial_implement_needs_lubrication_title" text="L&apos;attrezzo richiede ingrassaggio"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="Alla tua attrezzatura %s serve grasso fresco. Senza, i componenti si usurano molto più in fretta.&#10;&#10;Tieni premuto R accanto all’attrezzatura per controllare il livello e vedere quale grasso serve a ogni punto. Poi ingrassali."/>
+        <text name="ads_tutorial_implement_needs_lubrication_title" text="L’attrezzo richiede lubrificazione"/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="L’attrezzo %s ha bisogno di lubrificazione. Tieni premuto R accanto all’attrezzo per controllare i punti di lubrificazione. A secco i componenti si usurano più in fretta.&#10;&#10;Usa la pistola ingrassatrice per snodi e cuscinetti. Se una catena ha bisogno di olio, ferma la trasmissione a catena e applica olio per catene con l’oliatore a leva."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Pistola ingrassatrice"/>
@@ -2450,12 +2450,14 @@
         <text name="ads_chain_oil_state_lubricant_low" text="La quantità di olio sta diminuendo. Lubrifica presto la catena."/>
         <text name="ads_chain_oil_state_lubrication_required" text="Lubrifica la catena prima di riprendere il lavoro. La mancanza di olio accelera l’usura."/>
         <text name="ads_chain_oil_state_unknown" text="Ispeziona la catena per verificare quanto olio è rimasto."/>
+        <text name="ads_oiler_no_bottle_access" text="Accesso negato a questo flacone di olio per catene"/>
+        <text name="ads_oiler_no_oiler_access" text="Accesso negato a questo oliatore"/>
         <text name="ads_oiler_cancelled" text="Riempimento dell’oliatore annullato"/>
         <text name="ads_ws_stock_shortage_ungraded" text="%s — Necessario: %s · Disponibile: %s · Mancante: %s"/>
         <text name="ads_ws_tip_block_chain_oil" text="La catena ha ancora abbastanza olio. Lubrificala di nuovo quando la quantità di olio diminuisce."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Cartuccia di grasso 400 g"/>
-        <text name="ads_grease_cartridge_function" text="Cartucce per grassatrice. Il grasso universale è adatto a tutti i punti di ingrassaggio, quello ad alta pressione agli snodi sottoposti a carichi elevati e quello per cuscinetti agli organi che ruotano ad alta velocità."/>
+        <text name="ads_grease_cartridge_function" text="Cartucce per grassatrice. Il grasso universale è adatto all’uso quotidiano, quello ad alta pressione agli snodi sottoposti a carichi elevati e quello per cuscinetti agli organi che ruotano ad alta velocità."/>
         <text name="ads_grease_type_title" text="Tipo di grasso"/>
         <text name="ads_grease_type_lizard" text="Grasso universale"/>
         <text name="ads_grease_type_original" text="Grasso alta pressione (MoS2)"/>
@@ -2889,8 +2891,11 @@
         <text name="ads_roomHeater_m60_name" text="ADS M60 Termoventilatore elettrico industriale"/>
         <text name="ads_roomHeater_m60_function" text="Termoventilatore elettrico mobile per riscaldare locali chiusi."/>
         <text name="ads_roomHeater_controls" text="Comandi del riscaldatore"/>
-        <text name="ads_roomHeater_pack" text="Smonta e imballa"/>
-        <text name="ads_roomHeater_packBlocked" text="Impossibile smontare il riscaldatore. Controlla i permessi e fai spazio per la scatola."/>
+        <text name="ads_wallMount_pack" text="Smonta e imballa"/>
+        <text name="ads_wallMount_packing" text="Smontaggio in corso"/>
+        <text name="ads_wallMount_installing" text="Installazione in corso"/>
+        <text name="ads_wallMount_packBlocked" text="Impossibile smontare il dispositivo. Controlla i permessi e fai spazio per la scatola."/>
+        <text name="ads_wallMount_connected" text="Prima scollega tutti i cavi dalle prese."/>
         <text name="ads_roomHeater_steps" text="Clic sx +   Clic dx −"/>
         <text name="ads_roomHeater_timer" text="Timer giornaliero"/>
         <text name="ads_roomHeater_enableTimer" text="Attiva timer"/>
@@ -3943,6 +3948,8 @@
         <text name="ads_tutorial_implement_loose_fasteners_message" text="I bulloni del tuo attrezzo %s si sono allentati con il lavoro e le vibrazioni su strada. Sotto il 50 %%, l'usura di telaio, organi e cuscinetti aumenta rapidamente.&#10;&#10;Tieni premuto il tasto sinistro con cricchetto (fino a 8 s) o avvitatore (fino a 4 s) sul punto accanto all'attrezzo oppure rivolgiti all'officina."/>
         <text name="ads_tutorial_cold_start_title" text="Avviamento a freddo"/>
         <text name="ads_tutorial_cold_start_message" text="Il motore si è raffreddato. Più è freddo, più a lungo gira il motorino di avviamento: si usura prima e scarica la batteria. Con il gelo il carburante freddo usura la pompa e gli iniettori.&#10;&#10;Il preriscaldo di serie, se presente, facilita l’avviamento. Tieni premuto R e attendi che compaia PRONTO.&#10;&#10;Per eliminare del tutto i problemi di avviamento a freddo:&#10;• un riscaldatore del blocco motore: fallo montare in officina e collegalo a una presa quando parcheggi;&#10;• un garage riscaldato."/>
+        <text name="ads_tutorial_equipment_mounting_title" text="Montaggio e smontaggio delle attrezzature"/>
+        <text name="ads_tutorial_equipment_mounting_message" text="Prendi l’avvitatore a impulsi e fai clic sull’indicatore sulla scatola. Scegli un punto sulla parete o, per una colonnina elettrica, un tratto di terreno pianeggiante. Fai di nuovo clic per avviare il montaggio.&#10;&#10;Per smontare l’apparecchio, scollega i cavi e seleziona «%s» sull’apparecchio.&#10;&#10;In entrambi i casi, resta vicino con l’avvitatore in mano finché la barra non si riempie."/>
         <text name="ads_tutorial_equipment_power_title" text="L’attrezzatura richiede corrente"/>
         <text name="ads_tutorial_equipment_power_message" text="Il compressore, le pompe del distributore e del carrello di scarico e i riscaldatori portatili hanno bisogno di una presa. Prendi la spina dalla carcassa e collegala. Il cavo è lungo %s.&#10;&#10;Il caricabatterie MC-60 funziona anche con la propria batteria, che però si scarica. Ricaricala da una presa.&#10;&#10;Prese a parete e colonnine si comprano in negozio. Sul campo usa il generatore diesel: ha due prese e fornisce 7 kW. In sovraccarico si spegne, quindi collega i riscaldatori potenti a una presa normale."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Fusti e taniche"/>

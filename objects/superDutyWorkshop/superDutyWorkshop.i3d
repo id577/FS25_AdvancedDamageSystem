@@ -59,7 +59,7 @@
       <CustomParameter name="soilResponse" value="0.075"/>
       <CustomParameter name="wearResponse" value="0 0"/>
     </Material>
-    <Material name="lampTurn" materialId="25" diffuseColor="1 0.32549 0.00784314 1" emissiveColor="7.5 1.04 0.006 1" customShaderId="36" customShaderVariation="surface">
+    <Material name="lampTurn" materialId="25" diffuseColor="1 0.32549 0.00784314 1" emissiveColor="7.5 1.04 0.006 1" customShaderId="36" customShaderVariation="turnSignal">
       <Custommap name="roadMask" fileId="37"/>
       <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
       <CustomParameter name="dirtColor" value="0.2 0.14 0.08"/>

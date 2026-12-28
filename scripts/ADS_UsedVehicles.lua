@@ -9,6 +9,7 @@ local M = ADS_UsedVehicles
 -- Electric listings keep UEY's original offer and condition, even on reload.
 -- RedTape keeps its hour scaling and mission service baseline. Generated
 -- physical state uses the existing save and stream formats.
+-- Pending handovers use the same restored real clock as vehicle simulation.
 -- A live UEY listing allows inspections only, like a repair contract before
 -- approval (ADS_RepairContracts): the pre-shift inspection and an inspection
 -- work order at any workshop. Every other procedure and all hands-on work
@@ -207,7 +208,7 @@ function M.loadState(vehicle, xmlFile, key)
                     local vehicleKey = key:match("^(.*)%.[^.]+$")
                     local seconds = vehicleKey ~= nil and xmlFile:getValue(vehicleKey .. "#operatingTime") or nil
                     if seconds ~= nil and seconds >= 0 then
-                        local realMs = xmlFile:getValue(key .. "#realOperatingTime")
+                        local realMs = ADS_Utils.readRealOperatingTime(vehicle, xmlFile, key)
                         if realMs == nil or realMs <= 0 then realMs = seconds * 1000 end
                         inputs.setupStartHours = (realMs - elapsed) / 3600000
                         setup.vehicles[vehicle] = inputs
@@ -218,7 +219,7 @@ function M.loadState(vehicle, xmlFile, key)
     end
     spec.UEYItem = ADS_Utils.normalizeBoolValue(xmlFile:getValue(key .. "#UEYItem", false), false)
     spec.ueyReferenceOperatingTime = math.max(
-        tonumber(xmlFile:getValue(key .. "#ueyReferenceOperatingTime", 0)) or 0,
+        ADS_Utils.readXMLMilliseconds(xmlFile, key .. "#ueyReferenceOperatingTime", 0),
         0
     )
     spec.ueyLifespanScale = math.max(
@@ -238,7 +239,7 @@ function M.loadState(vehicle, xmlFile, key)
         false
     )
     spec.redTapeReferenceOperatingTime = math.max(
-        tonumber(xmlFile:getValue(key .. "#redTapeReferenceOperatingTime", 0)) or 0,
+        ADS_Utils.readXMLMilliseconds(xmlFile, key .. "#redTapeReferenceOperatingTime", 0),
         0
     )
     spec.redTapeLifespanScale = math.max(

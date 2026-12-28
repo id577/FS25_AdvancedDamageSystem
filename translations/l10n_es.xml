@@ -1931,11 +1931,11 @@
         <text name="ads_inspection_tip_grease_name_premium" text="Rodamientos"/>
         <text name="ads_inspection_tip_grease_type_lizard" text="Opción equilibrada para diferentes puntos de engrase."/>
         <text name="ads_inspection_tip_grease_type_original" text="Para pasadores, casquillos, pivotes cargados y bisagras de plegado/volteo de aperos; resiste el lavado. Se consume más rápido en mecanismos de giro rápido."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="Para rodamientos, cadenas, juntas de cardán y rodamientos de discos o rodillos de aperos. Se consume más rápido en articulaciones muy cargadas."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Para rodamientos, juntas de cardán y rodamientos de discos o rodillos de aperos. Se consume más rápido en articulaciones muy cargadas."/>
         <text name="ads_inspection_tip_grease_mixing" text="La grasa nueva se mezcla con la restante: las propiedades dependen de la mezcla y la etiqueta muestra el tipo predominante. Seguir bombeando en un punto lleno desplaza la grasa vieja."/>
         <text name="ads_inspection_tip_grease_wear" text="El tipo afecta al consumo; el desgaste adicional aparece cuando falta grasa."/>
         <text name="ads_inspection_tip_grease_not_applicable" text="Este vehículo no utiliza este punto de engrase."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protege rodamientos, cadenas y piezas móviles del conjunto de trabajo. Se consume al funcionar; carga y humedad aceleran el consumo.&#10;Se recomienda [g=PREMIUM]grasa para rodamientos[/g] en mecanismos rápidos. La [g=LIZARD]universal[/g] exige más mantenimiento; la de [g=ORIGINAL]cargas pesadas[/g] se consume aún más rápido aquí."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protege rodamientos y piezas móviles del conjunto de trabajo. Se consume al funcionar; carga y humedad aceleran el consumo.&#10;Se recomienda [g=PREMIUM]grasa para rodamientos[/g] en mecanismos rápidos. La [g=LIZARD]universal[/g] exige más mantenimiento; la de [g=ORIGINAL]cargas pesadas[/g] se consume aún más rápido aquí."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Protege pivotes y juntas del eje delantero y la dirección. Se consume más rápido en el campo y el agua la arrastra.&#10;Se recomienda [g=ORIGINAL]grasa para cargas pesadas con MoS2[/g] por carga y resistencia al agua. La [g=LIZARD]universal[/g] se consume más rápido en el campo; la de [g=PREMIUM]rodamientos[/g] se adapta peor a estas cargas y exige aún más reposiciones."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Protege pasadores y casquillos del brazo y el equipo. Movimientos, cargas pesadas y lluvia aceleran el consumo.&#10;Se recomienda [g=ORIGINAL]grasa para cargas pesadas con MoS2[/g]. La [g=LIZARD]universal[/g] necesita más reposiciones; la de [g=PREMIUM]rodamientos[/g] se consume más bajo carga y se adapta peor a estas juntas."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="El consumo de grasa aumenta al elevar, transportar o utilizar un apero montado atrás. La lluvia acelera el lavado. La falta de grasa acelera el desgaste del enganche trasero.&#10;La [g=ORIGINAL]grasa para cargas pesadas[/g] dura más. La [g=LIZARD]grasa universal[/g] también sirve. La [g=PREMIUM]grasa para rodamientos[/g] se consume antes."/>
@@ -2306,7 +2306,7 @@
         <text name="ads_tutorial_self_service_title" text="Autoservicio de mantenimiento"/>
         <text name="ads_tutorial_self_service_message" text="Por si te sirve, puedes cambiar el filtro de aire o la batería, engrasar piezas y reponer líquidos por tu cuenta. En la tienda encontrarás herramientas y materiales. Para añadir aceite, apaga el motor, apunta con la garrafa a la boca de llenado resaltada y mantén pulsado el botón «Verter»."/>
         <text name="ads_tutorial_grease_selection_title" text="¿Qué grasa elegir?"/>
-        <text name="ads_tutorial_grease_selection_message" text="¿Sabías que la grasa universal sirve para todos los puntos? Usa MoS2 con cargas altas y humedad (enganches, ejes), a baja velocidad. La grasa para rodamientos va en piezas de giro rápido (juntas de la TDF, rodamientos) sin impactos. La grasa inadecuada se agota antes que la universal. Para cambiarla, sigue bombeando grasa nueva en el punto lleno."/>
+        <text name="ads_tutorial_grease_selection_message" text="La grasa universal sirve para todos los puntos que se lubrican con la engrasadora. Usa MoS2 con cargas altas y humedad (enganches, ejes), a baja velocidad. La grasa para rodamientos va en piezas de giro rápido (juntas de la TDF, rodamientos) sin impactos. La grasa inadecuada se agota antes que la universal. Para cambiarla, sigue bombeando grasa nueva en el punto lleno."/>
         <text name="ads_tutorial_part_tiers_title" text="¿En qué se diferencian los repuestos?"/>
         <text name="ads_tutorial_part_tiers_message" text="Por cierto, las piezas caras solo compensan en ciertos trabajos. Usado es lo más barato, puede ocultar defectos y soporta mal las cargas altas. Posventa cuesta menos que OEM, se desgasta antes y acusa más la carga. OEM es equilibrado. Superior cuesta más, dura más con cargas altas y tiene menos defectos. En trabajos ligeros rara vez compensa."/>
         <text name="ads_tutorial_consumable_tiers_title" text="¿Qué consumibles elegir?"/>
@@ -2419,8 +2419,8 @@
         <text name="ads_tutorial_implement_frozen_soil_message" text="¡El suelo está helado! Trabajar tierra congelada dispara las cargas sobre órganos de trabajo, bastidor y rodamientos del apero, acelerando el desgaste y el riesgo de rotura.&#10;&#10;Si puede, espere al deshielo y trabaje con temperaturas positivas."/>
         <text name="ads_tutorial_implement_vibration_title" text="Sacudidas del apero en transporte"/>
         <text name="ads_tutorial_implement_vibration_message" text="¡Cuidado con el apero enganchado! Circular rápido por campos irregulares o caminos bacheados transmite sacudidas fuertes al apero y acelera el desgaste de bastidor, cilindros hidráulicos y latiguillos.&#10;&#10;Reduzca la velocidad en terreno irregular: tanto la suspensión del tractor como el apero durarán bastante más."/>
-        <text name="ads_tutorial_implement_needs_lubrication_title" text="El apero necesita engrase"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="A tu equipo %s le toca renovar la grasa. Sin ella, los componentes se desgastan mucho más rápido.&#10;&#10;Mantén pulsada R junto al equipo para comprobar el nivel y ver qué grasa necesita cada punto. Después, engrásalos."/>
+        <text name="ads_tutorial_implement_needs_lubrication_title" text="El apero necesita lubricación"/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="Tu apero %s necesita lubricación. Mantén pulsada R junto al apero para comprobar los puntos de lubricación. Las piezas se desgastan más rápido si trabajan en seco.&#10;&#10;Usa la engrasadora para las articulaciones y los rodamientos. Si una cadena necesita aceite, detén la transmisión por cadena y aplica aceite para cadenas con la aceitera de palanca."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Engrasadora"/>
@@ -2450,12 +2450,14 @@
         <text name="ads_chain_oil_state_lubricant_low" text="La cantidad de aceite está bajando. Lubrica la cadena pronto."/>
         <text name="ads_chain_oil_state_lubrication_required" text="Lubrica la cadena antes de seguir trabajando. La falta de aceite aumenta el desgaste."/>
         <text name="ads_chain_oil_state_unknown" text="Inspecciona la cadena para comprobar cuánto aceite queda."/>
+        <text name="ads_oiler_no_bottle_access" text="Sin acceso a esta botella de aceite para cadenas"/>
+        <text name="ads_oiler_no_oiler_access" text="Sin acceso a esta aceitera"/>
         <text name="ads_oiler_cancelled" text="Llenado de la aceitera cancelado"/>
         <text name="ads_ws_stock_shortage_ungraded" text="%s — Necesario: %s · Disponible: %s · Falta: %s"/>
         <text name="ads_ws_tip_block_chain_oil" text="La cadena aún tiene suficiente aceite. Vuelve a lubricarla cuando baje la cantidad de aceite."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Cartucho de grasa 400 g"/>
-        <text name="ads_grease_cartridge_function" text="Cartuchos para la engrasadora. La grasa universal sirve para todos los puntos de engrase, la de alta presión para las articulaciones sometidas a grandes cargas y la de rodamientos para los componentes que giran a alta velocidad."/>
+        <text name="ads_grease_cartridge_function" text="Cartuchos para la engrasadora. La grasa universal sirve para el uso diario, la de alta presión para las articulaciones sometidas a grandes cargas y la de rodamientos para los componentes que giran a alta velocidad."/>
         <text name="ads_grease_type_title" text="Tipo de grasa"/>
         <text name="ads_grease_type_lizard" text="Grasa universal"/>
         <text name="ads_grease_type_original" text="Grasa de alta presión (MoS2)"/>
@@ -2889,8 +2891,11 @@
         <text name="ads_roomHeater_m60_name" text="ADS M60 Calefactor eléctrico industrial con ventilador"/>
         <text name="ads_roomHeater_m60_function" text="Calefactor eléctrico móvil con ventilador para calentar espacios cerrados."/>
         <text name="ads_roomHeater_controls" text="Controles del calefactor"/>
-        <text name="ads_roomHeater_pack" text="Desmontar y embalar"/>
-        <text name="ads_roomHeater_packBlocked" text="No se pudo desmontar el calefactor. Comprueba tus permisos y deja espacio para la caja."/>
+        <text name="ads_wallMount_pack" text="Desmontar y embalar"/>
+        <text name="ads_wallMount_packing" text="Desmontando el equipo"/>
+        <text name="ads_wallMount_installing" text="Instalando el equipo"/>
+        <text name="ads_wallMount_packBlocked" text="No se pudo desmontar el equipo. Comprueba tus permisos y deja espacio para la caja."/>
+        <text name="ads_wallMount_connected" text="Primero desconecta todos los cables de las tomas."/>
         <text name="ads_roomHeater_steps" text="Clic izq. +   Clic der. −"/>
         <text name="ads_roomHeater_timer" text="Temporizador diario"/>
         <text name="ads_roomHeater_enableTimer" text="Activar temporizador"/>
@@ -3943,6 +3948,8 @@
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Las uniones atornilladas de tu apero %s se han aflojado por el trabajo en campo y las vibraciones del transporte. Por debajo del 50 %%, el desgaste del bastidor, útiles y rodamientos aumenta bruscamente.&#10;&#10;Mantén pulsado el botón izquierdo del ratón con carraca (hasta 8 s) o llave de impacto (hasta 4 s) en el punto junto al apero, o acude a un taller."/>
         <text name="ads_tutorial_cold_start_title" text="Arranque en frío"/>
         <text name="ads_tutorial_cold_start_message" text="El motor se ha enfriado. Cuanto más frío está, más tiempo gira el motor de arranque: se desgasta antes y descarga la batería. Con heladas, el combustible frío desgasta la bomba y los inyectores.&#10;&#10;El precalentamiento de serie, si lo hay, facilita el arranque. Mantén pulsada R y espera a que aparezca LISTO.&#10;&#10;Para eliminar por completo los problemas de arranque en frío:&#10;• un calentador del bloque motor: instálalo en el taller y enchúfalo al aparcar;&#10;• un garaje con calefacción."/>
+        <text name="ads_tutorial_equipment_mounting_title" text="Montaje y desmontaje de equipos"/>
+        <text name="ads_tutorial_equipment_mounting_message" text="Equípate con la llave de impacto y pulsa la marca de la caja. Elige un lugar en la pared o, para un poste de enchufes, una zona llana del suelo. Pulsa de nuevo para instalar el equipo.&#10;&#10;Para desmontarlo, desconecta los cables y selecciona «%s» en el equipo.&#10;&#10;En ambos casos, quédate cerca con la llave en la mano hasta que se llene la barra."/>
         <text name="ads_tutorial_equipment_power_title" text="El equipo necesita corriente"/>
         <text name="ads_tutorial_equipment_power_message" text="El compresor, las bombas del dispensador y del carro de drenaje y los calefactores portátiles necesitan una toma. Coge el enchufe de la carcasa y conéctalo. El cable mide %s.&#10;&#10;El cargador MC-60 también funciona con su propia batería, pero se descarga. Recárgala en una toma.&#10;&#10;Las tomas de pared y los postes se venden en la tienda. En el campo usa el generador diésel: tiene dos tomas y 7 kW. Si se sobrecarga, se apaga, así que conecta los calefactores potentes a una toma normal."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Bidones y garrafas"/>

@@ -1138,6 +1138,29 @@ do
     ADS_Factors = savedFactors
 end
 
+-- A dropped exclusion still needs a network wake-up when the distributed
+-- fleet loop skips all simulation work for this tool.
+do
+    local clock = g_time
+    g_time = 10000
+    local tool = makeImplementVehicle({uniqueId = "retry", isServer = true, spec_plow = {}})
+    tool:onLoad(nil)
+    tool:onPostLoad(nil)
+    ADS_Main.registerTrackedVehicle(tool)
+    local conn = {getIsServer = function() return false end}
+    tool:onWriteStream(createStream(), conn)
+    check(tool:setADSImplementPlayerExcluded(true), "exclude tracked implement")
+    tool:onWriteUpdateStream(createStream(), conn, tool.spec_AdvancedDamageSystemImplement.dirtyFlag)
+    local before = tool.dirtyCount
+    g_time = g_time + 1500
+    ADS_Main:update(ADS_Config.MAIN.UPDATE_DELAY)
+    equal(tool.dirtyCount, before + 1, "fleet retries lost exclusion even with simulation disabled")
+    ADS_Main:update(ADS_Config.MAIN.UPDATE_DELAY)
+    equal(tool.dirtyCount, before + 1, "pending retry requested only once")
+    ADS_Main.unregisterTrackedVehicle(tool)
+    g_time = clock
+end
+
 -- ==========================================================
 -- 6. FLEET REINITIALIZATION (SUPPORTED IMPLEMENT + ISOLATED EXCLUDED)
 -- ==========================================================

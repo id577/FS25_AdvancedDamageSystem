@@ -5,6 +5,8 @@
 g_currentModName = "ADS_TEST"
 math.clamp = math.clamp or function(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 dofile("scripts/ADS_Config.lua")
+local hasDedicatedServer = false
+ADS_Utils = {isHeadlessServer = function() return hasDedicatedServer end}
 dofile("scripts/core/ADS_ServicePoints.lua")
 local config = ADS_Config.HAND_TOOLS.IMPACT_WRENCH_ANIMATION
 ADS_Workshop = { EVENTS = { PROCEDURE_COMPLETED = "procedure", WORK_ORDER_FINISHED = "finished" } }
@@ -63,6 +65,17 @@ assert(boltFailDefinition ~= nil and boltFailDefinition.xmlKey == "repairGameBol
 local boltUnscrewSuccessDefinition = ADS_Audio.getDefinition("player.repairGame.boltUnscrewSuccess")
 assert(boltUnscrewSuccessDefinition ~= nil and boltUnscrewSuccessDefinition.xmlKey == "repairGameBoltUnscrewSuccess2D",
     "boltUnscrewSuccess 2D sound is registered")
+local mountWrenchDefinition = ADS_Audio.getDefinition("player.servicePoint.impactWrench")
+local installation = ADS_Audio.getDefinition("player.servicePoint.equipmentInstallation")
+assert(installation.is2D and installation.scope == "global2D" and installation.xmlKey == "equipmentInstallation2D")
+local removal = ADS_Audio.getDefinition("player.servicePoint.equipmentRemoval")
+assert(removal.is2D and removal.scope == "global2D" and removal.xmlKey == "equipmentRemoval2D")
+assert(mountWrenchDefinition.is2D and mountWrenchDefinition.scope == "global2D",
+    "mounts use the local sound bank")
+for index, variant in ipairs({1, 2, 8, 9, 21, 22, 23, 24, 25}) do
+    assert(mountWrenchDefinition.variants[index] == accentDefinition.variants[variant],
+        "mounts reuse the same impact clips as the manual mini-game")
+end
 local soundDefinition = accentDefinition
 ADS_Audio = {
     getDefinition = function() return soundDefinition end,
@@ -372,6 +385,7 @@ do
     order.status, order.hold = "RUNNING", nil
     order.procedures = {{id = 1, type = "DISMANTLE_COMPONENT", targetId = "radiator", duration = 10000, remainingTime = 10000}}
     M.onSessionState(vehicle, true)
+    assert(not M.startMountWork({}), "mount animation cannot take over an active vehicle session")
 
     -- Idle in mini-game: no background loop, no accent
     M.updateClient(1000)
@@ -441,6 +455,89 @@ do
         if active == true then hasBgOn = true end
     end
     assert(hasBgOn, "Auto-dismantle restores automatic vehicle.repair.background loop")
+end
+
+-- Timed mount dismantling shares the work pose and wrench sounds. Its final
+-- cue is independently triggered by the successful packing acknowledgment.
+do
+    confirmStop()
+    ADS_Main.vehicles = {}
+    local mount = {}
+    local mountWrench = newWrench(70)
+    player.currentHandTool = mountWrench
+    local runningId = "player.servicePoint.impactWrench"
+    local installedId, installations = "player.servicePoint.equipmentInstallation", 0
+    local removedId = "player.servicePoint.equipmentRemoval"
+    local running, starts, lastStopped, removals = nil, 0, nil, 0
+    ADS_Audio.play = function(owner, id, options)
+        assert(owner == nil, "mount audio must work without vehicle samples")
+        if id == runningId then
+            assert(mountWrenchDefinition.variants[options.variant] ~= nil)
+            running, starts = options.variant, starts + 1
+        elseif id == installedId then
+            installations = installations + 1
+        else
+            assert(id == removedId, "acknowledgment uses the equipment removal cue")
+            removals = removals + 1
+        end
+        return true
+    end
+    ADS_Audio.isPlaying = function(owner, id, options)
+        return owner == nil and id == runningId and options.variant == running
+    end
+    ADS_Audio.stop = function(owner, id, options)
+        assert(owner == nil and id == runningId)
+        lastStopped, running = options.variant, nil
+        return true
+    end
+
+    hasDedicatedServer = true
+    assert(not M.startMountWork(mount))
+    M.playMountCompleted()
+    M.playMountCompleted(true)
+    assert(installations == 0)
+    M.updateClient(200)
+    assert(starts == 0 and removals == 0, "dedicated hosts skip mount feedback")
+    hasDedicatedServer = false
+
+    assert(M.startMountWork(mount))
+    M.updateClient(config.RAISE_DURATION_MS)
+    assert(starts == 1 and running ~= nil and removals == 0)
+    near(poses[70].translation[2], restT[2] + config.LIFT_METERS, "mount work raises the wrench")
+    local firstClip, firstRotation = running, poses[70].rotation[3]
+    M.updateClient(10)
+    assert(poses[70].rotation[3] ~= firstRotation, "wrench vibrates during dismantling")
+    assert(M.startMountWork(mount))
+    M.updateClient(200)
+    assert(starts == 1, "a repeated start cannot restart the playing clip")
+    running = nil
+    M.updateClient(200)
+    assert(starts == 2 and running ~= firstClip, "dismantling chains the next wrench clip")
+
+    local playingAtStop = running
+    M.stopMountWork()
+    M.updateClient(config.RETURN_DURATION_MS)
+    assert(running == nil and lastStopped == playingAtStop and removals == 0,
+        "ending the hold stops the wrench and waits for packing confirmation")
+    checkRest(70)
+    mount.isDeleted = true
+    M.playMountCompleted()
+    assert(removals == 1, "the completion cue plays after the mount has been deleted")
+    M.playMountCompleted(true)
+    assert(installations == 1 and removals == 1, "installation has its own completion cue")
+
+    mount.isDeleted = false
+    assert(M.startMountWork(mount))
+    M.updateClient(config.RAISE_DURATION_MS)
+    playingAtStop = running
+    player.currentHandTool = nil
+    M.updateClient(0)
+    assert(running == nil and lastStopped == playingAtStop and removals == 1,
+        "losing the wrench interrupts playback without a completion cue")
+    checkRest(70)
+    player.currentHandTool = mountWrench
+    M.updateClient(200)
+    assert(running == nil, "taking the wrench again cannot resume an interrupted hold")
 end
 
 print("ADS_ImpactWrenchAnimationTest: PASS")

@@ -129,8 +129,8 @@ end
 report("Service interval / fleet", changes)
 report("Next 4s / unchanged", repeats)
 assert(changes.raises == #fleet and changes.writes == #fleet * #connections)
-assert(changes.bits <= changes.writes * 37500 * 8)
-F.target(changes.diagnostics == 0, ("service interval change resent %d B of unchanged diagnostics"):format(changes.diagnostics))
+assert(changes.bits <= changes.writes * 110 * 8, "service interval update over budget")
+assert(changes.diagnostics == 0 and repeats.diagnostics == 0, "interval update or retry resent diagnostics")
 -- One scheduled retry fits the first four seconds. Do not equate one raise
 -- per connection with a separate broadcast to the entire fleet.
 assert(repeats.writes <= changes.writes and repeats.bits <= changes.bits, "first retry multiplied the payload")
@@ -144,5 +144,5 @@ for step = 3, 1800 do
     flush(300, tail)
 end
 report("One parked tractor / 4s to 1h / 8 clients", tail)
-assert(tail.writes <= 15 * #connections and tail.bits <= 15 * #connections * 37500 * 8,
+assert(tail.writes <= 15 * #connections and tail.bits <= tail.writes * 110 * 8 and tail.diagnostics == 0,
     "long-term retry cost exceeded the backoff budget")

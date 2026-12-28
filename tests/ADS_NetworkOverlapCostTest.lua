@@ -103,6 +103,14 @@ end
 
 dofile("scripts/core/ADS_ImplementSpecialization.lua")
 ADS_Audio = {TURN_IN_SOIL_CREAK = 1, HARD_SURFACE_SCRAPE = 2}
+-- Drive the real sound setter with a deterministic contact sample.
+local contact = 0
+local function noop() end
+ADS_Factors.updateImplement = function() return {values = {implementTurnInSoil = contact}} end
+ADS_Consumables.updateImplementLubricationPoints, ADS_Consumables.updateHeaderFluids = noop, noop
+ADS_Consumables.updateImplementFasteners, ADS_Components.update = noop, noop
+ADS_Maintenance.processWorkOrder = noop
+ADS_VehiclePerformance.syncDisableAiWorkersForImplement = noop
 local function drill(server, shared)
     local s = {
         implementCapabilities = {seeding = {}}, dirtyFlag = 1, adsDirtyFlag_consumables = 2,
@@ -112,7 +120,10 @@ local function drill(server, shared)
     }
     local implement = setmetatable({
         isServer = server, uniqueId = "drill", spec_AdvancedDamageSystemImplement = s,
-        getOperatingTime = function() return 0 end, raiseDirtyFlags = function() end
+        getOperatingTime = function() return 0 end, mask = 0,
+        raiseDirtyFlags = function(self, flag)
+            if bitAND(self.mask, flag) == 0 then self.mask = self.mask + flag end
+        end
     }, {__index = AdvancedDamageSystemImplement})
     ADS_Maintenance.initializeState(implement)
     return implement, s
@@ -124,12 +135,130 @@ local function sound(shared)
     local conn = F.connection()
     state.lastInspectionSnapshot = snapshot
     F.transfer(source, conn, target)
-    state.operationSoundLevel = 2
-    local s = F.transfer(source, conn, target, state.adsDirtyFlag_operationSound)
-    assert(received.operationSoundLevel == 2 and received.lastInspectionSnapshot == snapshot)
+    contact = 1
+    source:adsImplementUpdate(250, false)
+    assert(source.mask == state.adsDirtyFlag_operationSound)
+    local s = F.transfer(source, conn, target, source.mask)
+    assert(received.operationSoundLevel == 15 and received.lastInspectionSnapshot == snapshot)
     F.report(shared and "Seeder sound / shared flag" or "Seeder sound / separate flag", s.bits, 1)
+    if shared then
+        local bits = 0
+        for i = 1, 30 do
+            g_time = g_time + 33
+            bits = bits + F.transfer(source, conn, target, all).bits
+        end
+        F.report("Seeder / 30 idle full masks", bits, 30)
+        assert(bits == 30 * 6, "foreign updates must write only the six implement presence bits")
+    end
     return s.bits
 end
 local separate, shared = sound(false), sound(true)
-assert(separate <= 16 and shared <= 46500 * 8)
-F.target(shared <= separate, "seeder operation sound resent maintenance on a shared bit")
+assert(separate == 11 and shared == separate, "a sound update also sent unrelated implement data")
+
+-- A genuine service change still needs loss recovery. Its retries must not
+-- carry a previous inspection just because the implement shares a flag.
+do
+    local hostTool, spec = drill(true, true)
+    local remote, received = drill(false, true)
+    local connection = F.connection()
+    spec.lastInspectionSnapshot = snapshot
+    ADS_Maintenance.initializeSyncState(hostTool)
+    F.transfer(hostTool, connection, remote)
+    spec.nextWorkOrderId = 12
+    assert(ADS_Maintenance.markDirty(hostTool))
+    local lostOrder = F.transfer(hostTool, connection, nil, hostTool.mask)
+    F.report("Seeder service / shared flag", lostOrder.bits, 1)
+    assert(lostOrder.bits <= 110 * 8 and received.nextWorkOrderId ~= 12)
+    local bits, count = 0, 0
+    for step = 1, 240 do
+        hostTool.mask = 0
+        g_time = g_time + 250
+        ADS_Utils.raiseDueRepeats(hostTool, spec)
+        if hostTool.mask ~= 0 then
+            local packet = F.transfer(hostTool, connection, remote, hostTool.mask)
+            assert(F.inspectionBytes(packet, spec) == 0)
+            bits, count = bits + packet.bits, count + 1
+        end
+    end
+    F.report("Seeder service / retries over 60s", bits, count)
+    assert(count <= 3 and bits <= count * 110 * 8)
+    assert(received.nextWorkOrderId == 12 and received.lastInspectionSnapshot == snapshot)
+end
+
+-- Exhaust every flag. Real changes must still reach each client independently.
+local tool, state = drill(true, true)
+local first, a = drill(false, true)
+local second, b = drill(false, true)
+local c1, c2 = F.connection(), F.connection()
+for key in pairs(state) do
+    if key:match("^adsDirtyFlag_") then state[key] = state.dirtyFlag end
+end
+state.lastInspectionSnapshot = snapshot
+ADS_Maintenance.initializeSyncState(tool)
+state.components.harrowDiscs = {resource = 0.9, partType = "OEM"}
+F.transfer(tool, c1, first)
+F.transfer(tool, c2, second)
+local function both()
+    assert(tool.mask == 1)
+    local sent = F.transfer(tool, c1, first, tool.mask)
+    assert(F.transfer(tool, c1, first, all).bits == 6, "unscheduled duplicate")
+    assert(F.transfer(tool, c2, second, tool.mask).bits == sent.bits)
+    tool.mask = 0
+    return sent
+end
+
+state.consumables.implementJointLubrication.level = 0.25
+assert(ADS_Consumables.raiseDirty(tool))
+assert(both().bits < 1024)
+assert(a.consumables.implementJointLubrication.level == 0.25 and b.consumables.implementJointLubrication.level == 0.25)
+state.components.harrowDiscs.resource = 0.5
+assert(ADS_Components.raiseDirty(tool))
+assert(both().bits < 4096)
+assert(a.components.harrowDiscs.resource == 0.5 and b.components.harrowDiscs.resource == 0.5)
+local effect = "IMPLEMENT_DRAFT_FORCE_MODIFIER"
+assert(ADS_VehiclePerformance.setDebugEffect(tool, effect, {value = 0.75}))
+assert(both().bits < 1024)
+assert(ADS_VehiclePerformance.resolveEffect(first, effect).value == 0.75)
+assert(ADS_VehiclePerformance.resolveEffect(second, effect).value == 0.75)
+state.nextWorkOrderId = 32
+ADS_Maintenance.raiseDirty(tool)
+contact = 1
+tool:adsImplementUpdate(250, false)
+local simultaneous = both()
+assert(F.inspectionBytes(simultaneous, state) == 0 and simultaneous.bits <= 110 * 8)
+assert(a.nextWorkOrderId == 32 and b.nextWorkOrderId == 32 and a.operationSoundLevel == 15 and b.operationSoundLevel == 15)
+state.lastInspectionSnapshot = snapshot .. "2"
+assert(ADS_Maintenance.markDirty(tool))
+assert(F.inspectionBytes(both(), state) == #state.lastInspectionSnapshot)
+assert(a.lastInspectionSnapshot == state.lastInspectionSnapshot and b.lastInspectionSnapshot == state.lastInspectionSnapshot)
+state.lastInspectionSnapshot = nil
+assert(ADS_Maintenance.markDirty(tool))
+both()
+assert(a.lastInspectionSnapshot == nil and b.lastInspectionSnapshot == nil)
+
+-- Start with clean join baselines. Lose exclusion and the sound stop twice
+-- for one client. A later join must neither inherit nor cancel its retries.
+F.transfer(tool, c1, first)
+F.transfer(tool, c2, second)
+assert(tool:setADSImplementPlayerExcluded(true))
+local lost = F.transfer(tool, c1, nil, tool.mask)
+assert(lost.bits == 12)
+F.transfer(tool, c2, second, tool.mask)
+assert(b.isExcludedByPlayer and b.operationSoundLevel == 0)
+local newcomer, joinedTool = drill(false, true)
+local c3 = F.connection()
+F.transfer(tool, c3, newcomer)
+assert(joinedTool.isExcludedByPlayer and (joinedTool.operationSoundLevel or 0) == 0)
+for _, delay in ipairs({1500, 5000}) do
+    tool.mask = 0
+    g_time = g_time + delay
+    ADS_Utils.raiseDueRepeats(tool, state)
+    assert(tool.mask == 1)
+    assert(F.transfer(tool, c3, newcomer, tool.mask).bits == 6)
+    assert(F.transfer(tool, c2, second, tool.mask).bits == 12)
+    assert(a.operationSoundLevel == 15 and not a.isExcludedByPlayer)
+    assert(F.transfer(tool, c1, delay == 5000 and first or nil, tool.mask).bits == 12)
+end
+assert(a.isExcludedByPlayer and a.operationSoundLevel == 0)
+assert(tool:setADSImplementPlayerExcluded(false))
+assert(both().bits == 7 and not a.isExcludedByPlayer and not b.isExcludedByPlayer)

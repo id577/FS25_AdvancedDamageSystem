@@ -8,6 +8,7 @@
 -- Equipment advice appears on foot beside the player's own equipment. It polls
 -- the modules' own registries with the tutorial timer and ends once shown. Only
 -- tool box advice scans vehicles, and only while a storable item is in the hands.
+-- One wrench hint covers both accessible cartons and installed controls.
 -- Missing presentation waits for readiness; an unexpected failure suspends only
 -- this module until the next map. Dialog callbacks cannot cross map sessions.
 -- Host setup and a dedicated server's targeted admin offer are independent
@@ -638,6 +639,29 @@ local function canPlugIn(appliance)
     return ADS_MainsCord.getOutlet(appliance) == nil and ADS_MainsCord.getHolder(appliance) == nil
 end
 
+local function isInstalledEquipmentNearby(player)
+    if ADS_WallMount == nil then return false end
+    for item in pairs(ADS_WallMount.instances) do
+        -- Use the control height, including the separate thermostat on the W60.
+        local node = ADS_WallMount.getAccessibleMountNode(item, player, EQUIPMENT_DISTANCE)
+        if node and ADS_WallMount.canSeeControl(item, player, node) then return true end
+    end
+    return false
+end
+
+local function isEquipmentBoxNearby(player)
+    if ADS_WallMount == nil or ADS_WallMount.packages == nil then return false end
+    for box in pairs(ADS_WallMount.packages) do
+        if box.adsHeaterDelivery ~= nil and ADS_HeaterDelivery.getTutorialControlNode(box, player) then
+            return true
+        end
+        if box.adsInstallationBox ~= nil and ADS_InstallationBox.getTutorialControlNode(box, player) then
+            return true
+        end
+    end
+    return false
+end
+
 -- The drum registry also lists canisters and parts pallets.
 local function holdsDrums(pallet)
     return ADS_BarrelPallet.getDrums(pallet) ~= nil
@@ -684,6 +708,13 @@ local EQUIPMENT_MESSAGES = {
     },
     MOBILE_WORKSHOP_MESSAGE,
     {
+        messageId = "EQUIPMENT_MOUNTING",
+        textKey = "ads_tutorial_equipment_mounting",
+        isRelevant = function(player)
+            return isEquipmentBoxNearby(player) or isInstalledEquipmentNearby(player)
+        end
+    },
+    {
         messageId = "EQUIPMENT_POWER",
         textKey = "ads_tutorial_equipment_power",
         isRelevant = function(player)
@@ -705,6 +736,8 @@ local function showEquipmentMessage(self, entry)
     local message = g_i18n:getText(entry.textKey .. "_message")
     if entry.messageId == "MOBILE_WORKSHOP" then
         message = string.format(message, ADS_Units.format(ADS_Config.FIELD_SERVICE_SKID.WORKSHOP_RADIUS, "m"))
+    elseif entry.messageId == "EQUIPMENT_MOUNTING" then
+        message = string.format(message, g_i18n:getText("ads_wallMount_pack"))
     elseif entry.messageId == "EQUIPMENT_POWER" then
         message = string.format(message, ADS_Units.format(ADS_Config.HAND_TOOLS.MAINS_CORD.CABLE_LENGTH_M, "m"))
     elseif entry.messageId == "DRUMS_AND_CANISTERS" then

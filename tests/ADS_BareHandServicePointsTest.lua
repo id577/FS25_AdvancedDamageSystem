@@ -1986,8 +1986,8 @@ do
         hud.clearPickupPoints()
     end
 
-    -- The carton centre remains free for pickup. The offset marker starts
-    -- placement only while the same carton is still available.
+    -- The wrench adds an offset installation marker. Neither bare hands nor
+    -- other tools offer it, and clicking rechecks that carton.
     for _, heater in ipairs({false, true}) do
         local kind = heater and "heaterMount" or "boxMount"
         local label = heater and "ads_heater_delivery_install" or "ads_thermometer_mount"
@@ -1996,9 +1996,11 @@ do
         items[#items + 1], byNode[230], byNode[231] = carton, carton, carton
         local oldProject, oldHolder = project, ADS_Canisters.getHeldByPlayer
         local available, started = true, nil
-        local originalTool = player.currentHandTool
-        player.currentHandTool = hands
+        local originalTool, originalWorkshop = player.currentHandTool, ADS_PlayerWorkshop
+        local mountingWrench = {}
+        ADS_PlayerWorkshop = {isImpactWrench = function(tool) return tool == mountingWrench end}
         local placement = {
+            isActive = function() return started ~= nil end,
             ICON = "images/icons/service/radial/installComponent.dds",
             getControlKey = function(item, p)
                 assert(item == carton and p == player)
@@ -2008,9 +2010,19 @@ do
         }
         if heater then ADS_HeaterDelivery = placement else ADS_InstallationBox = placement end
         ADS_Canisters.getHeldByPlayer = function() end
-        local offset = 0
+        local offset = hud.getStationMarkerDiameter() * 1.25
         project = function(x) return 0.5 + (x + 1) * 0.15, 0.5 - offset, 0.5 end
         hud.clearPickupPoints()
+        for _, tool in ipairs({hands, originalTool}) do
+            player.currentHandTool = tool
+            hud.updatePickupPoints(player)
+            assert(hud.getWorldControlFocus(player, true) == nil)
+            rendered = {}
+            hud.draw()
+            assert(not findRendered("radial/installComponent.dds"))
+        end
+        player.currentHandTool = mountingWrench
+        offset = 0
         hud.updatePickupPoints(player)
         assert(hud.getWorldControlFocus(player, true) == nil)
         offset = hud.getStationMarkerDiameter() * 1.25
@@ -2020,14 +2032,19 @@ do
         texts, rendered = {}, {}
         hud.draw()
         assert(texts[label] and findRendered("radial/installComponent.dds"))
+        local target, blockKey, action = hud.getFocus()
+        assert(target == carton and blockKey == nil and action == label)
         available = false
-        hud.activateWorldControl(player, point, label)
+        hud.startAction(player)
         assert(started == nil)
         available = true
         hud.updatePickupPoints(player)
-        hud.activateWorldControl(player, point, label)
+        assert(hud.startAction(player))
         assert(started == carton)
-        player.currentHandTool = originalTool
+        texts, rendered = {}, {}
+        hud.draw()
+        assert(not findRendered("radial/installComponent.dds"), "markers hide as soon as the preview starts")
+        player.currentHandTool, ADS_PlayerWorkshop = originalTool, originalWorkshop
         items[#items], byNode[230], byNode[231] = nil, nil, nil
         project, ADS_Canisters.getHeldByPlayer = oldProject, oldHolder
         ADS_InstallationBox, ADS_HeaterDelivery = nil, nil
@@ -2274,6 +2291,8 @@ do
         drawHeater()
         assert(findRendered("servicePointWheel.dds") and findRendered("workshop_collapse.dds"))
         assert(findRendered("generatorSwitch.dds") and findRendered("workshop_work_time.dds") and texts["15°"])
+        assert(#aimHeater(0).page == 4 and not findRendered("removeComponent.dds"),
+            "wall heater controls have four sectors with no packing action")
         fahrenheit = true
         drawHeater()
         assert(texts["59°"] and texts["ads_roomHeater_off  ·  ads_roomHeater_full (3 kW)  ·  +59 °F"])
@@ -2303,7 +2322,7 @@ do
         assert(state.mode == 1 and findRendered("coolingFanDrive.dds"))
         rightClickHeater()
         assert(state.mode == 3, "reverse wraps from fan to full power")
-        point = aimHeater(r * math.sin(2*math.pi/5), r * math.cos(2*math.pi/5))
+        point = aimHeater(r)
         assert(point.label == "ads_roomHeater_changeTarget")
         clickHeater(point)
         drawHeater()
@@ -2351,23 +2370,6 @@ do
         assert(aimHeater(0).label == "ads_roomHeater_controls")
         clickHeater(aimHeater(0))
         assert(aimHeater(0.2) == nil and aimHeater(0).label == "ads_roomHeater_controls", "looking away closes the wheel")
-
-        local oldDelivery, packed = ADS_HeaterDelivery, 0
-        ADS_HeaterDelivery = {packServer = function(item, who)
-            assert(item == heater and who == player)
-            packed = packed + 1
-            return true
-        end}
-        clickHeater(aimHeater(0))
-        clickHeater(aimHeater(0.59*r, -0.81*r))
-        clickHeater(aimHeater(0))
-        point = aimHeater(-0.59*r, -0.81*r)
-        assert(#point.page == 5 and point.label == "ads_roomHeater_pack")
-        rightClickHeater()
-        assert(packed == 0)
-        clickHeater(point)
-        assert(packed == 1 and aimHeater(0).label == "ads_roomHeater_controls")
-        ADS_HeaterDelivery = oldDelivery
 
         -- The portable plug remains separate from the shared marker.
         heater.adsWallHeater.portable = true
@@ -2926,5 +2928,108 @@ do
     assert(hud.getRemainingPreShiftPointCount(combine) == 5, "a different cutter never inherits the cached readings")
     attached = nil
     assert(hud.getRemainingPreShiftPointCount(combine) == 0, "detaching removes all cutter checks")
+end
+
+-- Installed appliances use the wrench's registered primary action and retain the aimed item on press.
+do
+    local hud = ADS_ServicePointHud
+    hud.clear(true)
+    if not hud.getHandsEnabled() then hud.toggleHands() end
+    local wrench = {typeName = "ADS_TEST.adsImpactWrench",
+        getCarryingPlayer = function() return player end,
+        getIsHeld = function(self) return player.currentHandTool == self end,
+        addActionEvent = function(_, action, ...) return g_inputBinding:registerActionEvent(action, ...) end}
+    wrench.getIsActiveForInput = wrench.getIsHeld
+    local mounted = {
+        {rootNode = 250, adsWallHeater = {}},
+        {rootNode = 251, adsElectricityMeter = {}},
+        {rootNode = 252, adsThermometer = {}},
+        {rootNode = 253, adsPowerOutlet = {}, adsWallMount = {}},
+        {rootNode = 254, adsPowerOutlet = {}}
+    }
+    local targetNode, blocked, working, miniInputs, requests = nil, false, false, 0, {}
+    local repacking
+    ADS_WallMount = {
+        instances = {},
+        getActiveDismantle = function() return repacking, 0.5 end,
+        getDismantleNode = function(item, who)
+            if who:getHeldHandTool() == wrench and ADS_WallMount.instances[item] then return item.rootNode end
+        end,
+        canSeeControl = function() return not blocked end,
+        requestDismantle = function(item, who)
+            assert(who == player)
+            requests[#requests + 1] = item
+            return true
+        end
+    }
+    for _, item in ipairs(mounted) do ADS_WallMount.instances[item] = {node = item.rootNode} end
+    ADS_PlayerWorkshop = {
+        isImpactWrench = function(tool) return tool == wrench end,
+        isLocalWorking = function() return working end,
+        isMiniGameActive = function() return working end,
+        onMiniGameInput = function() miniInputs = miniInputs + 1 end,
+        findWorkVehicle = function() end,
+        setLocalInspectionWork = function() end
+    }
+    ADS_ToolCase.getLookAction = function() end
+    player.currentHandTool, player.inputComponent, aimed = wrench, input, false
+    g_currentMission.vehicleSystem.vehicles = {}
+    RaycastUtil.raycastClosest = function() end
+    local oldTranslation = getWorldTranslation
+    getWorldTranslation = function(node)
+        if node >= 250 and node <= 254 then return node, 1, 0 end
+        return oldTranslation(node)
+    end
+    project = function(x) return x == targetNode and 0.5 or 0.75, 0.5 end
+    HandTool.registerActionEvents(wrench)
+    local function step()
+        g_time = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
+        PlayerInputComponent.update(input, ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS)
+    end
+    for index, item in ipairs(mounted) do
+        targetNode = item.rootNode
+        step()
+        assert(hud.getFocus() == item and events.primary.active and events.primary.text == "ads_wallMount_pack")
+        rendered = {}
+        hud.draw()
+        assert(findRendered("radial/removeComponent.dds"))
+        events.primary.callback(1)
+        events.primary.callback(0)
+        assert(#requests == index and requests[index] == item, "press requests the aimed item's carton exactly once")
+    end
+
+    targetNode = mounted[1].rootNode
+    events.primary.callback(1)
+    assert(#requests == #mounted, "moving to another item before the click cannot repack either item")
+    repacking = mounted[2]
+    step()
+    rendered = {}
+    hud.draw()
+    assert(findRendered("servicePointProgress.dds") and findRendered("radial/removeComponent.dds"))
+    assert(not events.primary.active and hud.getFocus() == nil, "the running wrench owns the action")
+    events.primary.callback(1)
+    assert(#requests == #mounted, "only one installation at a time")
+    repacking = nil
+    step()
+    blocked = true
+    events.primary.callback(1)
+    assert(#requests == #mounted, "an obstacle appearing before the click blocks the cached marker")
+    step()
+    rendered = {}
+    hud.draw()
+    assert(hud.getFocus() == nil and not events.primary.active and not findRendered("radial/removeComponent.dds"))
+    blocked, working = false, true
+    step()
+    events.primary.callback(1)
+    assert(hud.getFocus() == nil and miniInputs == 1 and #requests == #mounted, "vehicle work retains wrench input")
+
+    working = false
+    hud.toggleHands()
+    step()
+    assert(hud.getFocus() == nil and not events.primary.active, "hidden service points have no wrench action")
+    hud.toggleHands()
+    player.currentHandTool = hands
+    step()
+    assert(hud.getFocus() == nil, "empty hands have no appliance dismantle action")
 end
 print("ADS bare-hand points: marker rendering, focus, toggle and contextual help transitions passed")

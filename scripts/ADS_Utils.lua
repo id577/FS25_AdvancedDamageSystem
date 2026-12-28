@@ -26,6 +26,94 @@ function ADS_Utils.toFloat32(value)
 end
 
 -- ==========================================================
+--                VEHICLE UPDATE STREAMS
+-- ==========================================================
+
+-- A dirty flag requests a write but can be shared by several specializations.
+-- Track delivery attempts by logical group, separately for every connection.
+-- Unacknowledged updates repeat at growing intervals, then every five minutes.
+local SYNC_REPEAT_DELAYS_MS = { 1500, 5000, 20000, 60000, 300000 }
+
+function ADS_Utils.getSyncRecords(spec, connection, groups)
+    spec.adsSyncRecords = spec.adsSyncRecords or setmetatable({}, { __mode = "k" })
+    local records = spec.adsSyncRecords[connection]
+    if records == nil then
+        records = {}
+        for _, group in ipairs(groups) do
+            records[group] = {revision = -1}
+        end
+        spec.adsSyncRecords[connection] = records
+    end
+    return records
+end
+
+function ADS_Utils.markFullStateSent(spec, connection, groups)
+    for group, record in pairs(ADS_Utils.getSyncRecords(spec, connection, groups)) do
+        record.revision = spec["adsSyncRevision_" .. group] or 0
+        record.repeatAt = nil
+        record.repeatRaised = nil
+    end
+end
+
+local function syncFlag(spec, group)
+    if group == "exclusion" then return spec.dirtyFlag end
+    if group == "inspection" then return spec.adsDirtyFlag_maintenance end
+    return spec["adsDirtyFlag_" .. group]
+end
+
+-- Before an implement has a join baseline, only seed groups selected by the
+-- engine. Motor vehicles have always sent all groups in this fallback case.
+function ADS_Utils.getSyncMask(spec, records, group, initialMask)
+    local record = records[group]
+    local revision = spec["adsSyncRevision_" .. group] or 0
+    local now = g_time or 0
+    if record.revision < revision then
+        if record.revision == -1 and initialMask ~= nil then
+            local flag = syncFlag(spec, group)
+            if flag == nil or bitAND(initialMask, flag) == 0 then return 0 end
+        end
+        record.revision = revision
+        record.repeatIndex = 1
+    elseif record.repeatAt ~= nil and now >= record.repeatAt then
+        record.repeatIndex = math.min(record.repeatIndex + 1, #SYNC_REPEAT_DELAYS_MS)
+    else
+        return 0
+    end
+    record.repeatAt = now + SYNC_REPEAT_DELAYS_MS[record.repeatIndex]
+    record.repeatRaised = nil
+    if spec.adsNextRepeatAt == nil or record.repeatAt < spec.adsNextRepeatAt then
+        spec.adsNextRepeatAt = record.repeatAt
+    end
+    return syncFlag(spec, group)
+end
+
+-- Only scan connections at a deadline. An earlier deadline left behind by a
+-- newer change or a rejoin is harmless. Request each retry once until written.
+function ADS_Utils.raiseDueRepeats(vehicle, spec)
+    if spec.adsNextRepeatAt == nil or g_time == nil or g_time < spec.adsNextRepeatAt then return end
+    spec.adsNextRepeatAt = nil
+    local raised = 0
+    for _, records in pairs(spec.adsSyncRecords) do
+        for group, record in pairs(records) do
+            local due = record.repeatAt
+            if due ~= nil and not record.repeatRaised then
+                if g_time >= due then
+                    record.repeatRaised = true
+                    -- All recipients share the engine's object mask.
+                    local flag = syncFlag(spec, group)
+                    if bitAND(raised, flag) == 0 then
+                        raised = raised + flag
+                        vehicle:raiseDirtyFlags(flag)
+                    end
+                elseif spec.adsNextRepeatAt == nil or due < spec.adsNextRepeatAt then
+                    spec.adsNextRepeatAt = due
+                end
+            end
+        end
+    end
+end
+
+-- ==========================================================
 --                        NETWORK ACCESS
 -- ==========================================================
 
@@ -413,6 +501,41 @@ function ADS_Utils.getDisplayTemperature(celsius)
 end
 
 -- operating hours ---------------------------------------------------
+
+-- GIANTS getXMLFloat wraps the integer part at 2^32 even though the XML
+-- text still contains the full value. Keep the existing FLOAT save schema.
+function ADS_Utils.readXMLMilliseconds(xmlFile, path, fallback)
+    if xmlFile.handle ~= nil and getXMLString ~= nil then
+        local raw = getXMLString(xmlFile.handle, path)
+        if raw ~= nil then return tonumber(raw) or fallback end
+    end
+    local value = xmlFile:getValue(path)
+    return tonumber(value) or fallback
+end
+
+local XML_WRAP_MS = 4294967296
+
+-- onPostLoad precedes the native meter restore. Compare both saved values,
+-- never a live meter or the current time scale. IOT meters diverge by design.
+function ADS_Utils.readRealOperatingTime(vehicle, xmlFile, key)
+    local ms = ADS_Utils.readXMLMilliseconds(xmlFile, key .. "#realOperatingTime")
+    if not vehicle.isServer or ms == nil or ms < 0 or ms >= XML_WRAP_MS
+        or g_modIsLoaded == nil or g_modIsLoaded["FS25_ingameTimeOperatingHours"] then
+        return ms
+    end
+    local vehicleKey = key:match("^(.*)%.[^.]+$")
+    local seconds = vehicleKey and xmlFile:getValue(vehicleKey .. "#operatingTime")
+    if not (seconds and seconds > 0 and seconds < math.huge) then return ms end
+    local nativeMs = seconds * 1000
+    local gap = nativeMs - ms
+    local offset = math.floor(gap / XML_WRAP_MS + 0.5) * XML_WRAP_MS
+    -- Both meters round independently to Float32, one in seconds and one
+    -- in milliseconds. Require a whole wrap within their rounding error.
+    if offset > 0 and math.abs(gap - offset) <= nativeMs * 2^-23 then
+        return ms + offset, offset
+    end
+    return ms
+end
 
 function ADS_Utils.getOperatingHours(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil

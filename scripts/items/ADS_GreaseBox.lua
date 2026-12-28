@@ -15,7 +15,8 @@
 --  * A local reload preview hides its slot and caps until the server consumes
 --    it or the reload is cancelled. It never changes fill, price or saved state.
 --  * Chain-oil boxes use the same fill-level, slot and extraction lifecycle.
---    Their fill is in ml, and their slots each hold a whole bottle visual.
+--    Their fill is in ml. A successful grip transfers the bottle's share
+--    of the box price, including the bulk discount.
 -- ==========================================================
 
 ADS_GreaseBox = {}
@@ -192,6 +193,11 @@ local function onItemLoaded(_, vehicles, loadingState, arguments)
             return false
         end
 
+        if spec.mlPerBottle ~= nil then
+            -- The provisional bottle starts at retail price. Replace it with
+            -- its share of the pack only once both volume changes succeed.
+            ADS_ServiceMaterial.setCost(item, ADS_ServiceMaterial.consumeCost(box, -removed, boxLevel))
+        end
         item.isVehicleSaved = true
         item:register()
         spec.takePending = nil

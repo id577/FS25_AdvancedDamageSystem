@@ -2,6 +2,7 @@
 -- and initial network stream. No fluid may be created by taking or switching.
 g_currentModName, g_currentModDirectory, g_time = "ADS_TEST", "", 0
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
 Class = function(class) return {__index = class} end
 Event = {new = function(mt) return setmetatable({}, mt) end}
 InitEventClass = function() end
@@ -89,6 +90,8 @@ HandToolLoadingData = {new = function()
 end}
 local function completeLoad(client)
     local tool = setmetatable({isServer = true, isClient = client, components = {},
+        getNextDirtyFlag = function() return 1 end,
+        raiseDirtyFlags = function(self) self.dirty = (self.dirty or 0) + 1 end,
         getIsHeld = function(self) return player.held == self end,
         getCarryingPlayer = function(self) return self.carrier end,
         setHolder = function(self, holder) self.carrier = holder end,
@@ -125,7 +128,7 @@ ADS_FieldDrain.updateServer(1000)
 assert(stock == retained and not active, "closing retains remaining vehicle fluid")
 assert(M.isDetachedOrPending(vehicle, "motorOil"), "a closed hose remains detached while held")
 
--- Initial state has exactly the vehicle id and fluid key, including late join.
+-- Initial state includes the current aim for late joiners.
 local wire, cursor = {}, 0
 NetworkUtil = {
     writeNodeObject = function(_, object) wire[#wire + 1] = object end,
@@ -133,9 +136,16 @@ NetworkUtil = {
     getObject = function(id) return id end}
 streamWriteString = function(_, value) wire[#wire + 1] = value end
 streamReadString = function() cursor = cursor + 1; return wire[cursor] end
+streamWriteBool = function(_, value) wire[#wire + 1] = value; return value end
+streamReadBool = streamReadString
+streamWriteFloat32, streamWriteUInt16 = streamWriteString, streamWriteString
+streamReadFloat32, streamReadUInt16 = streamReadString, streamReadString
+NetworkUtil.readNodeObject = NetworkUtil.readNodeObjectId
+hose:onUpdate(1)
 hose:onWriteStream(0, {})
-assert(#wire == 2 and wire[1] == vehicle and wire[2] == "motorOil")
+assert(#wire == 3 and wire[1] == vehicle and wire[2] == "motorOil" and not wire[3])
 local remote = setmetatable({components = {}, raiseActive = function() end}, {__index = M})
+remote.getNextDirtyFlag = hose.getNextDirtyFlag
 remote:onLoad()
 remote:onReadStream(0, {})
 assert(cursor == #wire and remote[specName].key == "motorOil")
@@ -347,6 +357,119 @@ local stains = ADS_Puddles.getServerPuddles()
 assert(#stains == 1 and math.abs(stains[1].liters - 1) < 1e-6, "only uncaught oil contributes to the stain")
 assert(math.abs(stains[1].z + 1.7) < 1e-6, "the first spill anchors the stain even after moving back to a drum")
 assert(M.handleRequestServer(vehicle, "motorOil", "return", player))
+
+-- Separate owner, headless server and observer. Only the owner has a camera.
+-- Exercise real event serialization, receiver selection and round pan geometry.
+do
+    dofile("scripts/items/ADS_OilDrainCart.lua")
+    local pan, server = {isAddedToPhysics = true}, {getIsServer = function() return true end}
+    local owner = {getIsServer = function() return false end}
+    local observer = {getIsServer = owner.getIsServer}
+    g_currentMission.connectionsToPlayer[owner] = player
+    g_currentMission.accessHandler = {canPlayerAccess = function(_, target, who) return target == drum and who == player end}
+    g_currentMission.getNodeObject = function(_, n) if n == 11 then return drum end end
+    entityExists = function() return true end
+    drum.getFillUnits = function() return {{}} end
+    drum.sockets = {{node = 99}}
+    getWorldTranslation = function(n)
+        if n == 99 then return 0.1, 0.92, -1.2 end
+        return 0, 0, 0
+    end
+    worldToLocal = function(n, x, y, z)
+        if n == 88 then return (x - 1) / 0.242, y - 0.1, (z + 1.125) / 0.242 end
+        return x, y, z
+    end
+    ADS_OilDrainCart.registerStreamReceiver(pan, 88, 89)
+    ADS_BarrelPallet = {getWasteDrumCollider = function() return 11 end}
+    ADS_UsedFluids = {
+        isPurchasedPallet = function(v) return v == drum end,
+        getStreamForConsumable = function() return "oil" end,
+        getFillTypeIndex = function() return 1 end,
+        addWasteToFillUnitServer = function(v, index, _, liters)
+            assert(index == 1)
+            v.liters = (v.liters or 0) + liters
+            return liters
+        end}
+    raycastAll = function(x, y, z, dx, dy, dz, maximum, callback, probe)
+        if maximum == ADS_Config.SERVICE_POINTS.DRAIN_HOSE.AIM_MAX_DISTANCE then
+            if x < 0.5 then
+                probe[callback](probe, 11, x, 0.4, -0.9, 1.5, 0, 0, 1, 0, 11)
+            else
+                probe[callback](probe, 88, x, 0.1, z + dz * (-1.5 / dy), -1.5 / dy)
+            end
+        elseif dy == -1 and x*x + (z+1.2)^2 < 0.278^2 and y > 0.91 then
+            probe[callback](probe, 11, x, 0.91, z, y - 0.91, 0, 1, 0, 0, 11)
+        end
+    end
+    stock, g_localPlayer, g_isDedicatedServer = 10, nil, true
+    player.getLookRay = function() error("server must not depend on the remote player's camera") end
+    assert(M.handleRequestServer(vehicle, "motorOil", "take", player))
+    hose = completeLoad(true)
+    assert(not hose[specName].showVisuals)
+    player:setCurrentHandTool(hose)
+    assert(not M.handleRequestServer(vehicle, "motorOil", "toggle", player, {99,1,0,0,-1,0}))
+    assert(not M.handleRequestServer(vehicle, "motorOil", "toggle", player, {0,1,0,0,0,0}))
+    local function deliver(event, connection)
+        wire, cursor = {}, 0
+        event:writeStream(0, server)
+        ADS_DrainHoseEvent.emptyNew():readStream(0, connection)
+        assert(cursor == #wire)
+    end
+    local ray = {0,1.6,0,0,-0.8,-0.6}
+    deliver(ADS_DrainHoseEvent.new(vehicle, "motorOil", "toggle", ray), owner)
+    assert(active)
+    hose:onUpdate(300)
+    ADS_FieldDrain.updateServer(1000)
+    assert(drum.liters == 1 and spills == 0 and hose.dirty == 1)
+    for i = 1, 100 do hose:onUpdate(50) end
+    assert(hose.dirty == 1, "stationary aim is not relayed again")
+    bit32 = {btest = function(a,b) return a == b end}
+    wire, cursor = {}, 0
+    hose:onWriteUpdateStream(0, owner, 1)
+    assert(#wire == 1 and not wire[1], "the operator receives no aim echo")
+    wire, cursor = {}, 0
+    hose:onWriteStream(0, observer)
+    remote:onReadStream(0, server)
+    assert(cursor == #wire and remote[specName].observerRay[1] == 0)
+    local move = ADS_DrainHoseEvent.new(vehicle, "motorOil", "aim", {1,1.6,0,0,-0.8,-0.6}, hose)
+    deliver(move, observer)
+    assert(hose[specName].remoteRay[1] == 0, "another player cannot redirect the hose")
+    deliver(move, owner)
+    hose:onUpdate(100)
+    ADS_FieldDrain.updateServer(1000)
+    assert(pan.liters == 1 and drum.liters == 1 and spills == 0 and hose.dirty == 2)
+    wire, cursor = {}, 0
+    hose:onWriteUpdateStream(0, observer, 1)
+    remote:onReadUpdateStream(0, 0, server)
+    assert(cursor == #wire and remote[specName].observerRay[1] == 1)
+    deliver(ADS_DrainHoseEvent.new(vehicle, "motorOil", "toggle"), owner)
+    hose:onUpdate(100)
+    assert(not active and not hose[specName].sentRay and not hose[specName].remoteRay)
+    assert(not M.setAimServer(hose, player, ray))
+    assert(M.handleRequestServer(vehicle, "motorOil", "return", player))
+
+    -- Sample the actual owner's input path at 20 Hz. Small movements must
+    -- accumulate against the last sent ray. Closed hoses send nothing.
+    g_isDedicatedServer, g_server, g_localPlayer = false, nil, player
+    local sent, x, pouring = {}, 0, false
+    local connection = {sendEvent = function(_, event) sent[#sent + 1] = event end}
+    g_client = {getServerConnection = function() return connection end}
+    player.getLookRay = function() return x, 1.6, 0, 0, -0.8, -0.6 end
+    ADS_FieldDrain.isActive = function() return pouring end
+    hose.isServer, hose.isDeleted, player.held = false, false, hose
+    hose:onToggle(nil, 1)
+    assert(#sent == 1 and sent[1].action == "toggle" and sent[1].ray[1] == 0)
+    pouring = true
+    for i = 1, 100 do hose:onUpdate(50) end
+    assert(#sent == 1, "no recurring owner events at rest")
+    for i = 1, 6 do x = i * 0.001; hose:onUpdate(50) end
+    assert(#sent == 2 and sent[2].action == "aim" and sent[2].tool == hose)
+    for i = 1, 20 do x = i * 0.01; hose:onUpdate(50) end
+    assert(#sent == 12, "one second of continuous movement produces ten aim updates")
+    pouring = false
+    for i = 1, 20 do x = i * 0.02; hose:onUpdate(50) end
+    assert(#sent == 12, "closed hoses produce no aim updates")
+end
 
 print("Drain hose lifecycle, collection, spill placement, R return and canister audio passed")
 

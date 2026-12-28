@@ -1931,11 +1931,11 @@
         <text name="ads_inspection_tip_grease_name_premium" text="Roulements"/>
         <text name="ads_inspection_tip_grease_type_lizard" text="Un choix équilibré pour différents points de graissage."/>
         <text name="ads_inspection_tip_grease_type_original" text="Pour axes, bagues, pivots chargés et articulations de repliage/retournement d&apos;outils ; résiste au lessivage. Se consomme plus vite dans les mécanismes à rotation rapide."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="Pour roulements, chaînes, cardans et roulements de disques ou rouleaux d&apos;outils. Se consomme plus vite dans les articulations fortement chargées."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Pour les cardans et les roulements, y compris ceux des disques et rouleaux des outils. Se consomme plus vite dans les articulations fortement chargées."/>
         <text name="ads_inspection_tip_grease_mixing" text="La graisse neuve se mélange au reste : les propriétés dépendent du mélange, le badge indique le type dominant. Continuer à pomper dans un point plein chasse l’ancienne graisse."/>
         <text name="ads_inspection_tip_grease_wear" text="Le type agit sur la consommation ; l’usure supplémentaire apparaît lorsque la graisse manque."/>
         <text name="ads_inspection_tip_grease_not_applicable" text="Ce véhicule n’utilise pas ce point de graissage."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protège roulements, chaînes et pièces mobiles de l’unité de travail. Se consomme en fonctionnement ; charge et humidité accélèrent la consommation.&#10;La [g=PREMIUM]graisse pour roulements[/g] est recommandée pour les mécanismes rapides. L’[g=LIZARD]universelle[/g] exige un entretien plus fréquent ; la [g=ORIGINAL]forte charge[/g] se consomme encore plus vite ici."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protège roulements et pièces mobiles de l’unité de travail. Se consomme en fonctionnement ; charge et humidité accélèrent la consommation.&#10;La [g=PREMIUM]graisse pour roulements[/g] est recommandée pour les mécanismes rapides. L’[g=LIZARD]universelle[/g] exige un entretien plus fréquent ; la [g=ORIGINAL]forte charge[/g] se consomme encore plus vite ici."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Protège les pivots et articulations du pont avant et de la direction. Le travail au champ accélère la consommation, l’humidité le lessivage.&#10;La [g=ORIGINAL]graisse forte charge au MoS2[/g] est recommandée pour charge et résistance à l’eau. L’[g=LIZARD]universelle[/g] se consomme plus vite au champ ; celle pour [g=PREMIUM]roulements[/g], moins adaptée à ces charges, exige encore plus d’appoints."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Protège axes et bagues de la flèche et des équipements. Mouvements, charges lourdes et pluie accélèrent la consommation.&#10;La [g=ORIGINAL]graisse forte charge au MoS2[/g] est recommandée pour les articulations chargées. L’[g=LIZARD]universelle[/g] nécessite plus d’appoints ; celle pour [g=PREMIUM]roulements[/g] se consomme plus vite sous charge et convient moins à ces joints."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Le levage, le transport et le travail avec un outil attelé à l’arrière augmentent la consommation de graisse. La pluie accélère le lessivage. Le manque de graisse accélère l’usure de l’attelage arrière.&#10;La [g=ORIGINAL]graisse pour forte charge[/g] dure le plus longtemps. La [g=LIZARD]graisse universelle[/g] convient aussi. La [g=PREMIUM]graisse pour roulements[/g] se consomme plus vite."/>
@@ -2306,7 +2306,7 @@
         <text name="ads_tutorial_self_service_title" text="Entretien en libre-service"/>
         <text name="ads_tutorial_self_service_message" text="Au fait, vous pouvez changer le filtre à air ou la batterie, graisser les pièces et faire les appoints vous-même. Le magasin vend les outils et fournitures nécessaires. Pour ajouter de l’huile, coupez le moteur, visez l’orifice indiqué avec le bidon et maintenez la touche « Verser » enfoncée."/>
         <text name="ads_tutorial_grease_selection_title" text="Quelle graisse choisir ?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Vous saviez que la graisse universelle convient partout ? Réservez la MoS2 aux fortes charges et à l’humidité (attelages, essieux), à faible vitesse. La graisse pour roulements convient aux pièces rapides (joints de prise de force, roulements) peu exposées aux chocs. Une graisse inadaptée s’épuise plus vite que l’universelle. Pour la remplacer, continuez de pomper au point déjà plein."/>
+        <text name="ads_tutorial_grease_selection_message" text="La graisse universelle convient à tous les points desservis par le pistolet à graisse. Réservez la MoS2 aux fortes charges et à l’humidité (attelages, essieux), à faible vitesse. La graisse pour roulements convient aux pièces rapides (joints de prise de force, roulements) peu exposées aux chocs. Une graisse inadaptée s’épuise plus vite que l’universelle. Pour la remplacer, continuez de pomper au point déjà plein."/>
         <text name="ads_tutorial_part_tiers_title" text="Quelles différences entre les pièces de rechange ?"/>
         <text name="ads_tutorial_part_tiers_message" text="Pour certains travaux, les pièces bon marché suffisent. L’Occasion coûte le moins cher, avec des défauts cachés possibles et une faible tenue en charge. L’Adaptable coûte moins que l’Origine, s’use un peu plus vite et craint davantage la charge. L’Origine est équilibrée. Le Premium coûte plus cher, dure mieux en forte charge et présente moins de défauts. Son surcoût se justifie rarement en travaux légers."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Quels consommables choisir ?"/>
@@ -2419,8 +2419,8 @@
         <text name="ads_tutorial_implement_frozen_soil_message" text="Le sol est gelé ! Travailler une terre gelée augmente fortement les efforts sur les pièces travaillantes, le châssis et les roulements, accélérant usure et risque de casse.&#10;&#10;Si possible, attendez le dégel et travaillez au-dessus de zéro."/>
         <text name="ads_tutorial_implement_vibration_title" text="Secousses d&apos;outil sur la route"/>
         <text name="ads_tutorial_implement_vibration_message" text="Ménagez l&apos;outil attelé ! Rouler vite sur champs irréguliers ou chemins cabossés transmet de forts chocs à l&apos;outil et use plus vite son châssis, ses vérins hydrauliques et ses flexibles.&#10;&#10;Ralentissez sur terrain accidenté : la suspension du tracteur comme l&apos;équipement dureront nettement plus longtemps."/>
-        <text name="ads_tutorial_implement_needs_lubrication_title" text="L&apos;outil a besoin de graissage"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="Votre équipement %s a besoin de graisse fraîche. Sans elle, les organes s’usent bien plus vite.&#10;&#10;Maintenez R près de l’équipement pour contrôler le niveau et voir quelle graisse convient à chaque point. Graissez-les ensuite."/>
+        <text name="ads_tutorial_implement_needs_lubrication_title" text="L’outil a besoin de lubrification"/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="Votre outil %s a besoin d’être lubrifié. Maintenez R près de l’outil pour vérifier les points de lubrification. Les pièces s’usent plus vite à sec.&#10;&#10;Utilisez le pistolet à graisse pour les articulations et les roulements. Si une chaîne a besoin d’huile, arrêtez son entraînement et appliquez de l’huile pour chaînes avec la burette à levier."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Pistolet à graisse"/>
@@ -2450,12 +2450,14 @@
         <text name="ads_chain_oil_state_lubricant_low" text="La réserve d’huile diminue. Prévoyez de huiler la chaîne bientôt."/>
         <text name="ads_chain_oil_state_lubrication_required" text="Huilez la chaîne avant de reprendre le travail. Un manque d’huile accélère l’usure."/>
         <text name="ads_chain_oil_state_unknown" text="Inspectez la chaîne pour vérifier sa réserve d’huile."/>
+        <text name="ads_oiler_no_bottle_access" text="Accès refusé à cette bouteille d’huile pour chaînes"/>
+        <text name="ads_oiler_no_oiler_access" text="Accès refusé à cette burette"/>
         <text name="ads_oiler_cancelled" text="Remplissage de la burette annulé"/>
         <text name="ads_ws_stock_shortage_ungraded" text="%s — Requis : %s · Disponible : %s · Manquant : %s"/>
         <text name="ads_ws_tip_block_chain_oil" text="Cette chaîne a encore assez d’huile. Huilez-la de nouveau lorsque la réserve aura baissé."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Cartouche de graisse 400 g"/>
-        <text name="ads_grease_cartridge_function" text="Cartouches pour pistolet à graisse. La graisse universelle convient à tous les points de graissage, la graisse haute pression aux articulations fortement sollicitées et la graisse pour roulements aux organes qui tournent à grande vitesse."/>
+        <text name="ads_grease_cartridge_function" text="Cartouches pour pistolet à graisse. La graisse universelle convient à un usage courant, la graisse haute pression aux articulations fortement sollicitées et la graisse pour roulements aux organes qui tournent à grande vitesse."/>
         <text name="ads_grease_type_title" text="Type de graisse"/>
         <text name="ads_grease_type_lizard" text="Graisse universelle"/>
         <text name="ads_grease_type_original" text="Graisse haute pression (MoS2)"/>
@@ -2889,8 +2891,11 @@
         <text name="ads_roomHeater_m60_name" text="ADS M60 Radiateur soufflant électrique industriel"/>
         <text name="ads_roomHeater_m60_function" text="Radiateur soufflant électrique mobile pour chauffer les locaux fermés."/>
         <text name="ads_roomHeater_controls" text="Commandes du chauffage"/>
-        <text name="ads_roomHeater_pack" text="Démonter et emballer"/>
-        <text name="ads_roomHeater_packBlocked" text="Impossible de démonter le chauffage. Vérifiez vos autorisations et faites de la place pour le carton."/>
+        <text name="ads_wallMount_pack" text="Démonter et emballer"/>
+        <text name="ads_wallMount_packing" text="Démontage de l’équipement"/>
+        <text name="ads_wallMount_installing" text="Installation de l’équipement"/>
+        <text name="ads_wallMount_packBlocked" text="Démontage impossible. Vérifiez vos autorisations et faites de la place pour le carton."/>
+        <text name="ads_wallMount_connected" text="Débranchez d’abord tous les câbles des prises."/>
         <text name="ads_roomHeater_steps" text="Clic gauche +   Clic droit −"/>
         <text name="ads_roomHeater_timer" text="Programmation quotidienne"/>
         <text name="ads_roomHeater_enableTimer" text="Activer la programmation"/>
@@ -3943,6 +3948,8 @@
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Les assemblages boulonnés de votre outil %s se sont desserrés sous l'effet du travail au champ et des vibrations de transport. Sous 50 %%, le desserrage s'accélère et l'usure du châssis, des outils et des paliers augmente fortement.&#10;&#10;Maintenez le clic gauche sur le point de fixation avec un cliquet (jusqu'à 8 s) ou une clé à chocs (jusqu'à 4 s), ou faites-le resserrer à l'atelier."/>
         <text name="ads_tutorial_cold_start_title" text="Démarrage à froid"/>
         <text name="ads_tutorial_cold_start_message" text="Le moteur a refroidi. Plus il est froid, plus le démarreur tourne longtemps : il s’use plus vite et décharge la batterie. Par temps de gel, le carburant froid use la pompe et les injecteurs.&#10;&#10;Le préchauffage d’origine, s’il est présent, facilite le démarrage. Maintenez R et attendez que PRÊT s’affiche.&#10;&#10;Pour éliminer complètement les problèmes de démarrage à froid :&#10;• un préchauffeur de bloc moteur : faites-le monter à l’atelier et branchez-le à l’arrêt ;&#10;• un garage chauffé."/>
+        <text name="ads_tutorial_equipment_mounting_title" text="Montage et démontage du matériel"/>
+        <text name="ads_tutorial_equipment_mounting_message" text="Prenez la clé à chocs et cliquez sur le repère du carton. Visez un mur ou, pour une borne électrique, un endroit plat au sol. Cliquez à nouveau pour lancer le montage.&#10;&#10;Pour démonter le matériel, débranchez les câbles et sélectionnez « %s » sur l’appareil.&#10;&#10;Dans les deux cas, restez à proximité avec la clé en main jusqu’à ce que la barre soit pleine."/>
         <text name="ads_tutorial_equipment_power_title" text="L’équipement a besoin de courant"/>
         <text name="ads_tutorial_equipment_power_message" text="Le compresseur, les pompes du distributeur et du bac de vidange ainsi que les chauffages portables ont besoin d’une prise. Prenez la fiche sur l’appareil et branchez-la. Le câble mesure %s.&#10;&#10;Le chargeur MC-60 fonctionne aussi sur sa propre batterie, mais elle se décharge. Rechargez-la sur une prise.&#10;&#10;Les prises murales et les bornes sont vendues au magasin. Au champ, utilisez le groupe électrogène diesel : il a deux prises et fournit 7 kW. Il se coupe en cas de surcharge, branchez donc les chauffages puissants sur une prise classique."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Fûts et bidons"/>

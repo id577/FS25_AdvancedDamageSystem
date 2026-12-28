@@ -90,8 +90,8 @@ local function tick(expected, message)
 end
 
 -- Every new message starts unshown and is stored in the player's profile.
-for _, id in ipairs({"COLD_START", "EQUIPMENT_POWER", "DRUMS_AND_CANISTERS", "TOOL_STORAGE", "MOBILE_WORKSHOP",
-    "SEEDER_COMPONENTS", "HEADER_COMPONENTS"}) do
+for _, id in ipairs({"COLD_START", "EQUIPMENT_POWER", "EQUIPMENT_MOUNTING",
+    "DRUMS_AND_CANISTERS", "TOOL_STORAGE", "MOBILE_WORKSHOP", "SEEDER_COMPONENTS", "HEADER_COMPONENTS"}) do
     equal(ADS_Config.TUTORIAL.MESSAGE_DEFAULTS[id], false, "default of " .. id)
 end
 
@@ -215,6 +215,97 @@ for _, case in ipairs({{"SEEDER_COMPONENTS", "seeding", "sowingAreaActive", true
     tick(1, id .. " working")
     attach(false)
     tick(0, id .. " on a remote client")
+end
+
+-- Installed equipment is discovered before the player knows to equip the
+-- wrench. An existing installation on a remote client needs no purchase event.
+fresh("EQUIPMENT_MOUNTING")
+dofile("scripts/items/ADS_WallMount.lua")
+dofile("scripts/items/ADS_PowerOutlet.lua")
+PlaceablePropertyState = {OWNED = 1}
+g_currentMission.accessHandler = {canPlayerAccess = function() return true end}
+g_localPlayer.getIsInVehicle = function() return currentVehicle ~= nil end
+local side, visible, checks = 1, false, 0
+worldToLocal = function() return 0, 0, side end
+local control = {x = 4}
+local unit = object(6, {adsWallMount = {}, propertyState = PlaceablePropertyState.OWNED,
+    isServer = false, getIsSynchronized = function() return true end})
+ADS_WallMount.canSeeControl = function(item, player, node)
+    assert(item == unit and player == g_localPlayer and node == control)
+    checks = checks + 1
+    return visible
+end
+local getText = g_i18n.getText
+g_i18n.getText = function(self, key)
+    if key == "ads_tutorial_equipment_mounting_message" then return "Wrench: %s" end
+    return getText(self, key)
+end
+tick(0, "no installed equipment")
+ADS_WallMount.instances[unit] = {node = control}
+tick(0, "control out of reach")
+control.x, unit.farmId = 2, 2
+tick(0, "another farm's installation")
+unit.farmId, side = 1, -1
+tick(0, "wrong side of the wall")
+side, currentVehicle = 1, object(0)
+tick(0, "seated beside the heater")
+equal(checks, 0, "no sight checks for ineligible players or equipment")
+currentVehicle = nil
+tick(0, "control behind an obstacle")
+visible, ADS_Tutorial.messageDowntime = true, 2000
+tick(0, "cooldown blocks advice")
+control.x = 5
+tick(0, "leaving during cooldown does not queue a tip")
+control.x = 2
+tick(1, "near an accessible control without the wrench")
+equal(shown[1].title, "ads_tutorial_equipment_mounting_title", "dismantling title")
+equal(shown[1].message, "Wrench: ads_wallMount_pack", "uses the actual action label")
+equal(ADS_Config.TUTORIAL.MESSAGES.EQUIPMENT_MOUNTING, true, "learned on display")
+local learnedChecks = checks
+ADS_Tutorial.messageDowntime = 0
+tick(1, "no repeat")
+equal(checks, learnedChecks, "learned tip stops checking controls")
+
+-- Learning the shared message at either target suppresses the other.
+ADS_WallMount.instances[unit] = nil
+ADS_WallMount.packages[object(2, {adsInstallationBox = {}})] = true
+ADS_InstallationBox = {getTutorialControlNode = function() error("learned hint must not poll boxes") end}
+tick(1, "an installation encountered first also teaches box handling")
+for _, packageField in ipairs({"adsHeaterDelivery", "adsInstallationBox"}) do
+    fresh("EQUIPMENT_MOUNTING")
+    local box = object(2, {[packageField] = {node = {x = 2}}})
+    local boxChecks, accessible = 0, false
+    local packageModule = {getTutorialControlNode = function(item, player)
+        assert(item == box and player == g_localPlayer)
+        boxChecks = boxChecks + 1
+        if accessible then return item[packageField].node end
+    end}
+    ADS_HeaterDelivery = packageField == "adsHeaterDelivery" and packageModule or nil
+    ADS_InstallationBox = packageField == "adsInstallationBox" and packageModule or nil
+    ADS_WallMount.packages = {}
+    tick(0, "no packages nearby")
+    ADS_WallMount.packages[box] = true
+    currentVehicle = object(0)
+    tick(0, "seated beside the box")
+    equal(boxChecks, 0, "no package checks while seated")
+    currentVehicle = nil
+    tick(0, "box cannot be reached")
+    accessible, ADS_Tutorial.messageDowntime = true, 2000
+    tick(0, "cooldown blocks installation advice")
+    accessible = false
+    tick(0, "leaving the box during cooldown does not queue a tip")
+    accessible = true
+    tick(1, "accessible box on foot without the wrench")
+    equal(shown[1].title, "ads_tutorial_equipment_mounting_title", "installation title")
+    equal(shown[1].message, "Wrench: ads_wallMount_pack", "same combined text at a box")
+    equal(ADS_Config.TUTORIAL.MESSAGES.EQUIPMENT_MOUNTING, true, "installation tip learned on display")
+    local learnedBoxChecks = boxChecks
+    ADS_Tutorial.messageDowntime = 0
+    ADS_WallMount.instances[unit] = {node = control}
+    tick(1, "a box encountered first also teaches removal")
+    ADS_WallMount.instances[unit] = nil
+    equal(boxChecks, learnedBoxChecks, "learned installation tip stops checking boxes")
+    equal(checks, learnedChecks, "learned installation tip also stops checking installed controls")
 end
 
 print(string.format("ADS equipment tutorial: %d assertions passed", assertions))

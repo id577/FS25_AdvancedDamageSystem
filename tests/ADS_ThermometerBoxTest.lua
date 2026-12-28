@@ -1,5 +1,5 @@
 -- Paid cartons use the native vehicle and placeable lifecycles. Exercise
--- both placement paths, including a delayed load and a remote request.
+-- placement, reverse variant selection, and blocked socket states.
 g_currentModDirectory, g_currentModName = "", "ADS_TEST"
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/items/ADS_WallMount.lua")
@@ -50,9 +50,12 @@ local player = {rootNode = {0, 0, 2}, farmId = 4, getHeldHandTool = function(sel
     getAreHandsHoldingObject = function() return false end,
     targeter = {getLastLookRay = function() return aimX, 1.55, 2, 0, 0, -1 end}}
 local land, permission, holder, denied, remote = true, true, nil, 0, player
-local replies, warnings = {}, {}
+local replies, warnings, statuses = {}, {}, {}
 local connection = {getIsServer = function() return false end,
-    sendEvent = function(_, event) replies[#replies + 1] = event end}
+    sendEvent = function(_, event)
+        local queue = event.status and statuses or replies
+        queue[#queue + 1] = event
+    end}
 local second = setmetatable({rootNode = {0, 0, 2}}, {__index = player})
 local otherReplies = {}
 local other = {getIsServer = function() return false end,
@@ -132,7 +135,11 @@ PlaceableLoadingData = {new = function()
             self.finish = function(state, specialization)
                 local meter = {getOwnerFarmId = function() return 4 end,
                     setPose = function(p, x, y, z) p.z = z end,
-                    finalizePlacement = function(p) assert(p.z == 0.001 and p.price == self.item.price); p.placed = true end,
+                    finalizePlacement = function(p)
+                        local price = order.box.getPrice and order.box:getPrice() or self.item.price
+                        assert(p.z == 0.001 and p.price == price and p.age == order.box.age)
+                        p.placed = true
+                    end,
                     register = function(p) assert(p.placed and not order.box.isDeleted); p.registered = true end,
                     delete = function(p) p.isDeleted = true end}
                 local default = self.item.xmlFilename == "objects/electricityMeter/em100.xml" and "adsElectricityMeter" or "adsThermometer"
@@ -154,7 +161,23 @@ streamWriteBool, streamReadBool = streamWriteFloat32, streamReadFloat32
 NetworkUtil = {writeNodeObject = streamWriteFloat32, readNodeObject = streamReadFloat32}
 dofile("scripts/events/ADS_InstallationBoxEvent.lua")
 
+dofile("scripts/events/ADS_DismantleEvent.lua")
+local wrench, duration = {}, ADS_Config.INSTALLATION_BOX.INSTALL_MS
+local running, progress, cues = false, nil, 0
+ADS_PlayerWorkshop = {
+    isImpactWrench = function(tool) return tool == wrench end,
+    startMountWork = function() running = true; return true end,
+    stopMountWork = function() running = false end,
+    playMountCompleted = function(installing) assert(installing and not running); cues = cues + 1 end
+}
+function ADS_Hud.setHandActivity(title, value) assert(title == "ads_wallMount_installing"); progress = value end
+function ADS_Hud.clearHandActivity() progress = nil end
+local function runWrench() ADS_WallMount.update(duration) end
 local analog = carton("t10")
+assert(ADS_WallMount.packages[analog] and M.getTutorialControlNode(analog, player))
+assert(not M.getControlKey(analog, player) and not M.start(analog))
+assert(not M.mountServer(analog, player, nil, 0, 1.55, 0), "bare hand requests rejected by the server")
+player.tool = wrench
 M.updatePlacement()
 assert(rays == 0 and not M.start(carton("unknown")))
 assert(M.start(analog) and ghost.path == "objects/thermometers/t10Ghost.i3d" and ghost[1].visible)
@@ -171,7 +194,7 @@ assert(M.start(analog))
 player.tool = {}
 M.updatePlacement()
 assert(not M.isActive())
-player.tool = nil
+player.tool = wrench
 local function mount(x) return M.mountServer(analog, player, nil, x or 0, 1.55, 0) end
 assert(not mount(0/0) and not mount(math.huge) and not mount(10))
 land = false
@@ -185,15 +208,34 @@ assert(not mount())
 holder, wallZ = nil, 0.5
 assert(not mount() and loads == 0, "wall between player and target")
 wallZ = 0
-assert(M.start(analog) and M.confirm() and loads == 1 and not analog.isDeleted)
+assert(M.start(analog) and M.confirm() and running and loads == 0 and not analog.isDeleted)
+assert(not M.isActive() and ghost.visible and not M.confirm() and ADS_WallMount.getActiveInstallation() == analog)
+ADS_WallMount.update(duration / 2)
+assert(progress == 0.5 and loads == 0 and running)
+player.tool = nil
+ADS_WallMount.update(ADS_Config.INSTALLATION_BOX.WORK_CHECK_MS)
+assert(not running and not progress and not analog.adsInstallationBox.pending and ghost.deleted and cues == 0)
+player.tool = wrench
+assert(M.start(analog) and M.confirm())
+analog.rootNode[1] = 0.5
+runWrench()
+assert(not running and not analog.adsInstallationBox.pending and loads == 0)
+analog.rootNode[1] = 0
+assert(M.start(analog) and M.confirm())
+runWrench()
+assert(not running and loads == 1 and ghost.visible and progress == 1 and cues == 0)
 assert(not mount() and M.getIsInUse(analog, function() return false end))
 assert(job.finish(2).isDeleted and not analog.isDeleted)
 assert(mount())
+runWrench()
 analog.tensionMountObject = {}
 assert(job.finish(1).isDeleted and not analog.isDeleted)
 analog.tensionMountObject = nil
-assert(mount() and job.item.price == 10)
+assert(mount())
+runWrench()
+assert(job.item.price == 10)
 assert(job.finish(1).registered and analog.isDeleted and not mount())
+assert(cues == 1 and not ADS_WallMount.packages[analog])
 
 -- A thermometer keeps the color chosen for its carton.
 ConfigurationUtil = {getSaveIdByConfigId = function(_, name, id)
@@ -202,9 +244,14 @@ ConfigurationUtil = {getSaveIdByConfigId = function(_, name, id)
 end}
 local colored = carton("t10")
 colored.configurations.baseColor = 2
+colored.age, colored.getPrice = 4, function() return 8 end
 assert(M.mountServer(colored, player, nil, 0, 1.55, 0))
+runWrench()
 assert(job.configurations.color == 2 and job.boughtConfigurations.color[2])
 assert(job.finish(2).isDeleted and not colored.isDeleted)
+assert(M.mountServer(colored, player, nil, 0, 1.55, 0))
+runWrench()
+assert(job.finish(1).registered and colored.isDeleted)
 loads = 2
 
 -- Loading any placeable, bought, saved or streamed, paints only its housing.
@@ -287,12 +334,14 @@ assert(not digital.adsInstallationBox.pending and not digital.isDeleted)
 checkDenial("ads_installation_box_blocked")
 sightBlocked = false
 deliver()
+runWrench()
 assert(job.item.price == 35 and digital.adsInstallationBox.pending)
 remote = nil
 assert(job.finish(1).isDeleted and not digital.isDeleted and #replies == 0)
 remote = player
 for _, failure in ipairs({"permission", "door", "occupied"}) do
     deliver()
+    runWrench()
     permission, sightBlocked = failure ~= "permission", failure == "door"
     meterX = failure == "occupied" and 0.046 or nil
     assert(job.finish(1).isDeleted and not digital.isDeleted and digital.isVehicleSaved and not digital.adsInstallationBox.pending)
@@ -304,13 +353,18 @@ local beforeLoads = loads
 -- local player. Only the losing requester should receive a failure.
 local warningCount = #warnings
 g_localPlayer = nil
+local previousStatuses = #statuses
 deliver()
 deliver(other)
+assert(#statuses == previousStatuses + 1 and statuses[#statuses].status == ADS_DismantleEvent.INSTALLING)
+assert(loads == beforeLoads)
+runWrench()
 assert(#otherReplies == 1 and not otherReplies[1].noPermission and #replies == 0)
 assert(digital.adsInstallationBox.pending.player == player and loads == beforeLoads + 1)
 deliver()
 assert(#replies == 0 and digital.isVehicleSaved and loads == beforeLoads + 1)
 assert(job.finish(1).registered and digital.isDeleted and not digital.isVehicleSaved)
+assert(#statuses == previousStatuses + 2 and statuses[#statuses].status == ADS_DismantleEvent.INSTALLED)
 deliver()
 assert(loads == beforeLoads + 1, "a consumed carton cannot create another instrument")
 assert(#warnings == warningCount and #otherReplies == 1)
@@ -320,7 +374,11 @@ checkDenial("ads_installation_box_blocked")
 -- EM-100 uses the carton exchange with separate room for its door swing.
 local electricity = carton("em100")
 electricity.configurations.baseColor = 2
-local function mountElectricity() return M.mountServer(electricity, player, connection, 0, 1.55, 0) end
+local function mountElectricity()
+    local accepted = M.mountServer(electricity, player, connection, 0, 1.55, 0)
+    if accepted then runWrench() end
+    return accepted
+end
 assert(M.getControlKey(electricity, player) == "ads_em100_mount")
 assert(M.start(electricity) and ghost.path == "objects/electricityMeter/em100Ghost.i3d" and ghost[1].visible)
 local beforeElectricityRays = rays
@@ -376,6 +434,7 @@ do
     player.mover.isCrouching = true
     assert(ADS_WallMount.canSeeControl(box, player, control))
     assert(M.mountServer(box, player, connection, 0, 1.55, 0))
+    runWrench()
     player.mover.isCrouching = false
     assert(job.finish(1).isDeleted and not box.isDeleted)
     assert(#replies == 1 and not table.remove(replies).noPermission)
@@ -431,13 +490,16 @@ function PlaceableLoadingData.new()
     function data:load(callback, target, order)
         self.finish = function(sockets)
             local unit = {adsPowerOutlet = {}, adsWallMount = wall and {} or nil,
-                getOwnerFarmId = function() return 4 end, setPose = self.setPosition,
+                getOwnerFarmId = function() return 4 end, setPose = function(p, x, y, z, _, yaw)
+                    self:setPosition(x, y, z)
+                    assert(yaw == 0, "a step sideways must not rotate the confirmed post")
+                end,
                 finalizePlacement = function(p) assert(p.price == price); p.placed = true end,
                 register = function(p) assert(p.placed and not order.box.isDeleted); installed = p end,
                 delete = function(p) p.isDeleted = true end}
             if sockets > 1 then
                 unit.adsPowerOutlet.sockets = {}
-                for i = 1, sockets do unit.adsPowerOutlet.sockets[i] = {} end
+                for i = 1, sockets do unit.adsPowerOutlet.sockets[i] = {adsPowerOutlet = {}} end
             end
             callback(target, unit, 1, order)
             return unit
@@ -472,13 +534,74 @@ for _, model in ipairs({"wallOutlet", "powerPost"}) do
             flat = true
         end
         assert(M.confirm() and not M.isActive())
+        runWrench()
         assert(job.finish(count == 1 and 3 or 1).isDeleted and not box.isDeleted, "reject a mismatched load")
         assert(M.start(box) and M.confirm())
+        runWrench()
         box.configurations.design = 4
         assert(job.finish(count).isDeleted and not box.isDeleted, "design changed while loading")
         box.configurations.design = design
         assert(M.start(box) and M.confirm())
+        if not wall then player.rootNode[1] = 0.3 end
+        runWrench()
         local unit = job.finish(count)
+        player.rootNode[1] = 0
         assert(unit == installed and box.isDeleted and unit.price == price)
+        unit.configFileName, unit.rootNode = expected .. ".xml", 98
+        local sockets = unit.adsPowerOutlet.sockets or {unit}
+        for i, socket in ipairs(sockets) do socket.adsPowerOutlet.node = 100 + i end
+        local packable, node = M.getPackingInfo(unit)
+        assert(packable == "objects/powerOutlets/" .. model .. "Box.xml" and node == 100 + (count + 1) / 2)
+        assert(M.canPack(unit))
+        for _, socket in ipairs(sockets) do
+            for _, occupied in ipairs({"holder", "vehicle", "appliance", "pendingObjectId", "savedVehicleId"}) do
+                socket.adsPowerOutlet[occupied] = {}
+                assert(not M.canPack(unit), occupied)
+                socket.adsPowerOutlet[occupied] = nil
+            end
+        end
+        local loaded = carton(model, design)
+        loaded.configFileName = packable
+        local data = {setConfigurations = function(self, configurations) self.configurations = configurations end,
+            setBoughtConfigurations = function(self, bought) self.boughtConfigurations = bought end}
+        assert(M.configurePackage(unit, {xmlFilename = packable}, data))
+        assert(data.configurations.design == design and data.boughtConfigurations.design[design])
+        assert(M.matchesPackage(unit, loaded))
+        loaded.configurations.design = design == 1 and 2 or 1
+        assert(not M.matchesPackage(unit, loaded), "never replace with a different socket variant")
     end
+end
+
+-- Paint uses native save IDs even when the box and placeable order colors differently.
+function ConfigurationUtil.getSaveIdByConfigId(_, name, id)
+    if name == "baseColor" then return ({"OXBLOOD", "GRAPHITE"})[id] end
+    assert(name == "color")
+    return ({"GRAPHITE", "OXBLOOD"})[id]
+end
+for _, meter in ipairs({
+    {model = "t10", folder = "thermometers", specialization = "adsThermometer", control = "column"},
+    {model = "t20m", folder = "thermometers", specialization = "adsThermometer", control = "reset"},
+    {model = "em100", folder = "electricityMeter", specialization = "adsElectricityMeter", control = "resetButton"}
+}) do
+    local path = "objects/" .. meter.folder .. "/" .. meter.model
+    local unit = {rootNode = 1, configFileName = path .. ".xml", configurations = {color = 2}, adsWallMount = {},
+        [meter.specialization] = {[meter.control] = 2, open = true}}
+    local packable, node = M.getPackingInfo(unit)
+    assert(packable == path .. "Box.xml" and node == 2 and M.canPack(unit))
+    local storeItem = {xmlFilename = packable, configurations = {baseColor = {
+        {index = 1, saveId = "OXBLOOD"}, {index = 2, saveId = "GRAPHITE"}
+    }}}
+    local data = {setConfigurations = function(self, configurations) self.configurations = configurations end,
+        setBoughtConfigurations = function(self, bought) self.boughtConfigurations = bought end}
+    assert(M.configurePackage(unit, storeItem, data))
+    assert(data.configurations.baseColor == 1 and data.boughtConfigurations.baseColor[1])
+    local loaded = carton(meter.model)
+    loaded.configurations.baseColor, loaded.configFileName = 1, packable
+    assert(M.matchesPackage(unit, loaded))
+    loaded.configurations.baseColor = 2
+    assert(not M.matchesPackage(unit, loaded), "never replace with a different paint color")
+    loaded.configurations.baseColor, loaded.configFileName = 1, "other/" .. meter.model .. "Box.xml"
+    assert(not M.matchesPackage(unit, loaded), "accept only the original carton for each model")
+    unit.configFileName = "other/" .. meter.model .. ".xml"
+    assert(M.getPackingInfo(unit) == nil and not M.canPack(unit), "foreign models cannot reuse ADS cartons")
 end

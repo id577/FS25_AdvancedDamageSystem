@@ -1931,11 +1931,11 @@
         <text name="ads_inspection_tip_grease_name_premium" text="Lagerfett"/>
         <text name="ads_inspection_tip_grease_type_lizard" text="Ausgewogene Wahl für verschiedene Schmierstellen."/>
         <text name="ads_inspection_tip_grease_type_original" text="Für belastete Bolzen, Buchsen, Achsschenkel sowie Klapp- und Drehgelenke von Geräten; gut gegen Auswaschen. Bei schnell drehenden Mechanismen schneller verbraucht."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="Für Lager, Ketten, Gelenkwellen sowie Scheiben- und Walzenlager von Geräten. Bei stark belasteten Gelenken schneller verbraucht."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Für Lager, Gelenkwellen sowie Scheiben- und Walzenlager von Geräten. Bei stark belasteten Gelenken schneller verbraucht."/>
         <text name="ads_inspection_tip_grease_mixing" text="Neues Fett mischt sich mit dem Rest. Die Eigenschaften hängen von der Mischung ab; die Plakette zeigt den vorherrschenden Typ. Weiteres Pumpen in eine volle Schmierstelle verdrängt altes Fett."/>
         <text name="ads_inspection_tip_grease_wear" text="Der Fetttyp beeinflusst den Verbrauch; zusätzlicher Verschleiß entsteht bei Fettmangel."/>
         <text name="ads_inspection_tip_grease_not_applicable" text="Dieses Fahrzeug verwendet diese Schmierstelle nicht."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="Schützt Lager, Ketten und bewegliche Teile des Arbeitsaggregats. Wird im Betrieb verbraucht; hohe Last und Nässe erhöhen den Verbrauch.&#10;[g=PREMIUM]Lagerfett[/g] wird für schnell bewegte Mechanismen empfohlen. [g=LIZARD]Universalfett[/g] erfordert häufigere Wartung; [g=ORIGINAL]Hochlastfett[/g] wird hier noch schneller verbraucht."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Schützt Lager und bewegliche Teile des Arbeitsaggregats. Wird im Betrieb verbraucht; hohe Last und Nässe erhöhen den Verbrauch.&#10;[g=PREMIUM]Lagerfett[/g] wird für schnell bewegte Mechanismen empfohlen. [g=LIZARD]Universalfett[/g] erfordert häufigere Wartung; [g=ORIGINAL]Hochlastfett[/g] wird hier noch schneller verbraucht."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Schützt Achsschenkel und bewegliche Verbindungen von Vorderachse und Lenkung. Feldarbeit erhöht den Verbrauch, Nässe wäscht Fett aus.&#10;Empfohlen wird [g=ORIGINAL]MoS2-Hochlastfett[/g] für belastete, wassergefährdete Gelenke. [g=LIZARD]Universalfett[/g] wird im Feld schneller verbraucht; [g=PREMIUM]Lagerfett[/g] passt weniger zu diesen Lasten und erfordert noch häufigeres Nachschmieren."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Schützt Bolzen und Buchsen von Ausleger und Arbeitsgerät. Bewegungen, schwere Lasten und Regen erhöhen den Verbrauch.&#10;Empfohlen wird [g=ORIGINAL]MoS2-Hochlastfett[/g] für belastete Gelenke. [g=LIZARD]Universalfett[/g] erfordert häufigeres Nachschmieren; [g=PREMIUM]Lagerfett[/g] wird unter Last schneller verbraucht und passt weniger zu diesen Gelenken."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Beim Heben, Transportieren und Arbeiten mit einem Heckanbaugerät steigt der Fettverbrauch. Regen beschleunigt das Auswaschen. Fettmangel beschleunigt den Verschleiß des Heckdreipunkts.&#10;[g=ORIGINAL]Hochlastfett[/g] hält hier am längsten. [g=LIZARD]Universalfett[/g] eignet sich ebenfalls. [g=PREMIUM]Lagerfett[/g] wird schneller verbraucht."/>
@@ -2306,7 +2306,7 @@
         <text name="ads_tutorial_self_service_title" text="Selbstwartung"/>
         <text name="ads_tutorial_self_service_message" text="Übrigens kannst du Luftfilter und Batterie selbst wechseln, Bauteile abschmieren und Flüssigkeiten nachfüllen. Werkzeug und Material gibt es im Shop. Zum Ölnachfüllen stell den Motor ab, richte den Kanister auf den markierten Einfüllstutzen und halte die Taste „Einfüllen“ gedrückt."/>
         <text name="ads_tutorial_grease_selection_title" text="Welches Fett sollen Sie wählen?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Wussten Sie, dass Universalfett überall passt? Hochlastfett (MoS2) eignet sich für hohe Lasten und Nässe (Anbaupunkte, Achsen) und Lagerfett für schnell drehende Teile (Zapfwellengelenke, Lager). Hohe Drehzahlen meiden bei MoS2, Stoßlasten bei Lagerfett. Falsches Fett verbraucht sich schneller als Universalfett. Zum Wechsel weiter in den vollen Schmierpunkt pumpen."/>
+        <text name="ads_tutorial_grease_selection_message" text="Universalfett eignet sich für alle Schmierstellen, die Sie mit der Fettpresse versorgen. Hochlastfett (MoS2) eignet sich für hohe Lasten und Nässe (Anbaupunkte, Achsen) und Lagerfett für schnell drehende Teile (Zapfwellengelenke, Lager). Hohe Drehzahlen meiden bei MoS2, Stoßlasten bei Lagerfett. Falsches Fett verbraucht sich schneller als Universalfett. Zum Wechsel weiter in den vollen Schmierpunkt pumpen."/>
         <text name="ads_tutorial_part_tiers_title" text="Wie unterscheiden sich Ersatzteile?"/>
         <text name="ads_tutorial_part_tiers_message" text="Teure Ersatzteile müssen nicht immer sein. Gebrauchtteile sind am günstigsten, können verdeckte Defekte haben und vertragen hohe Lasten schlechter. Nachbau ist günstiger als Original, verschleißt etwas schneller und ist lastempfindlicher. Original ist ausgewogen. Premium kostet mehr, hält bei hoher Last länger und ist seltener defekt. Bei leichter Arbeit lohnt es sich selten."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Welches Verbrauchsmaterial wählen?"/>
@@ -2420,7 +2420,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="Starke Erschütterungen bei Transport"/>
         <text name="ads_tutorial_implement_vibration_message" text="Vorsicht mit dem angehängten Gerät! Schnelles Fahren über unebene Felder oder holprige Wege überträgt harte Stöße auf das Gerät und beschleunigt den Verschleiß an Rahmen, Hydraulikzylindern und Schläuchen.&#10;&#10;Drosseln Sie auf unebenem Gelände das Tempo — sowohl Traktorfederung als auch Anbaugerät halten so spürbar länger."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="Gerät benötigt Schmierung"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="Ihr Gerät %s benötigt frisches Schmierfett. Ohne Fett verschleißen die Baugruppen viel schneller.&#10;&#10;Halten Sie neben dem Gerät R gedrückt, um den Füllstand zu prüfen und zu sehen, welches Fett jeder Punkt braucht. Schmieren Sie die Punkte dann ab."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="Ihr Gerät %s muss geschmiert werden. Halten Sie neben dem Gerät R gedrückt, um die Schmierstellen zu prüfen. Ohne Schmierung verschleißen die Teile schneller.&#10;&#10;Schmieren Sie Gelenke und Lager mit der Fettpresse. Wenn eine Kette Öl braucht, halten Sie den Kettenantrieb an und tragen Sie Kettenöl mit dem Hebelöler auf."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Fettpresse"/>
@@ -2450,12 +2450,14 @@
         <text name="ads_chain_oil_state_lubricant_low" text="Der Ölvorrat sinkt. Öle die Kette bald nach."/>
         <text name="ads_chain_oil_state_lubrication_required" text="Öle die Kette vor dem nächsten Einsatz. Zu wenig Öl erhöht den Verschleiß."/>
         <text name="ads_chain_oil_state_unknown" text="Prüfe die Kette, um ihren Ölvorrat festzustellen."/>
+        <text name="ads_oiler_no_bottle_access" text="Kein Zugriff auf diese Kettenölflasche"/>
+        <text name="ads_oiler_no_oiler_access" text="Kein Zugriff auf diesen Hebelöler"/>
         <text name="ads_oiler_cancelled" text="Befüllen des Ölers abgebrochen"/>
         <text name="ads_ws_stock_shortage_ungraded" text="%s — Benötigt: %s · Verfügbar: %s · Fehlt: %s"/>
         <text name="ads_ws_tip_block_chain_oil" text="An dieser Kette ist noch genug Öl. Öle sie nach, wenn der Ölvorrat gesunken ist."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Fettkartusche 400 g"/>
-        <text name="ads_grease_cartridge_function" text="Kartuschen für die Fettpresse. Universalfett eignet sich für alle Schmierstellen, Hochdruckfett für stark belastete Gelenke und Lagerfett für schnell drehende Bauteile."/>
+        <text name="ads_grease_cartridge_function" text="Kartuschen für die Fettpresse. Universalfett eignet sich für den normalen Einsatz, Hochdruckfett für stark belastete Gelenke und Lagerfett für schnell drehende Bauteile."/>
         <text name="ads_grease_type_title" text="Fettsorte"/>
         <text name="ads_grease_type_lizard" text="Universalfett"/>
         <text name="ads_grease_type_original" text="Hochdruckfett (MoS2)"/>
@@ -2889,8 +2891,11 @@
         <text name="ads_roomHeater_m60_name" text="ADS M60 Industrieller Elektroheizlüfter"/>
         <text name="ads_roomHeater_m60_function" text="Fahrbarer elektrischer Heizlüfter zum Beheizen geschlossener Räume."/>
         <text name="ads_roomHeater_controls" text="Heizgerät bedienen"/>
-        <text name="ads_roomHeater_pack" text="Abmontieren und verpacken"/>
-        <text name="ads_roomHeater_packBlocked" text="Heizgerät konnte nicht abmontiert werden. Prüfe deine Berechtigungen und schaffe Platz für den Karton."/>
+        <text name="ads_wallMount_pack" text="Abmontieren und verpacken"/>
+        <text name="ads_wallMount_packing" text="Gerät abmontieren"/>
+        <text name="ads_wallMount_installing" text="Gerät montieren"/>
+        <text name="ads_wallMount_packBlocked" text="Demontage fehlgeschlagen. Prüfe deine Berechtigungen und schaffe Platz für den Karton."/>
+        <text name="ads_wallMount_connected" text="Ziehe zuerst alle Kabel aus den Steckdosen."/>
         <text name="ads_roomHeater_steps" text="LMT +   RMT −"/>
         <text name="ads_roomHeater_timer" text="Tagesschaltuhr"/>
         <text name="ads_roomHeater_enableTimer" text="Schaltuhr einschalten"/>
@@ -3943,6 +3948,8 @@
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Die Schraubverbindungen an Ihrem Gerät %s haben sich durch Feldarbeit und Transportvibrationen gelockert. Unter 50 %% lockern sie sich schneller und erhöhen den Verschleiß an Rahmen, Werkzeugen und Lagern erheblich.&#10;&#10;Halten Sie am Punkt neben dem Gerät die linke Maustaste mit Ratsche (bis 8 s) oder Schlagschrauber (bis 4 s) gedrückt oder nutzen Sie eine Werkstatt."/>
         <text name="ads_tutorial_cold_start_title" text="Kaltstart"/>
         <text name="ads_tutorial_cold_start_message" text="Der Motor ist ausgekühlt. Je kälter er ist, desto länger dreht der Anlasser: Er verschleißt schneller und entlädt die Batterie. Kalter Kraftstoff verschleißt bei Frost Kraftstoffpumpe und Einspritzdüsen.&#10;&#10;Eine eingebaute Vorwärmung erleichtert den Start, falls vorhanden. Halten Sie R gedrückt und warten Sie, bis BEREIT angezeigt wird.&#10;&#10;Kaltstartprobleme vollständig beseitigen:&#10;• eine Motorblockheizung: in der Werkstatt einbauen lassen und beim Parken an eine Steckdose anschließen;&#10;• eine beheizte Garage."/>
+        <text name="ads_tutorial_equipment_mounting_title" text="Geräte montieren und abmontieren"/>
+        <text name="ads_tutorial_equipment_mounting_message" text="Nimm den Schlagschrauber und klicke auf die Markierung am Karton. Wähle eine Stelle an der Wand oder für eine Steckdosensäule einen ebenen Platz am Boden. Klicke erneut, um die Montage zu starten.&#10;&#10;Zum Abmontieren ziehe alle Kabel ab und wähle am Gerät „%s“.&#10;&#10;Bleib in beiden Fällen mit dem Schlagschrauber in der Hand in der Nähe, bis der Balken voll ist."/>
         <text name="ads_tutorial_equipment_power_title" text="Geräte brauchen Strom"/>
         <text name="ads_tutorial_equipment_power_message" text="Der Kompressor, die Pumpen von Flüssigkeitsspender und Ablasswagen sowie tragbare Heizgeräte brauchen eine Steckdose. Nehmen Sie den Stecker am Gehäuse und schließen Sie ihn an. Das Kabel ist %s lang.&#10;&#10;Das Ladegerät MC-60 läuft auch mit eigenem Akku, der sich aber entlädt. Laden Sie ihn an einer Steckdose auf.&#10;&#10;Wandsteckdosen und Stromsäulen gibt es im Shop. Auf dem Feld hilft der Dieselgenerator mit zwei Steckdosen und 7 kW Leistung. Bei Überlast schaltet er ab, schließen Sie starke Heizgeräte daher an eine normale Steckdose an."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Fässer und Kanister"/>

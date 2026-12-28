@@ -1,3 +1,5 @@
+-- Real operating time survives large XML values and recovers legacy wraps
+-- only when the unscaled native odometer corroborates the missing time.
 -- Dynamic load uses vanilla motorLoad, optional released-throttle damping
 -- compensation for turned-on equipment, and the existing field fluctuations.
 -- Load samples age by the time between observations, independently of FPS.
@@ -754,12 +756,11 @@ function M.loadState(vehicle, xmlFile, key)
     end
 
     local currentOperatingTime = getSyncOperatingTime(vehicle)
-    local loadedRealOperatingTime = nil
-    if xmlFile:hasProperty(key .. "#realOperatingTime") then
-        loadedRealOperatingTime = xmlFile:getValue(key .. "#realOperatingTime")
-    end
-    if loadedRealOperatingTime == nil and xmlFile.handle ~= nil then
-        loadedRealOperatingTime = getXMLFloat(xmlFile.handle, key .. "#realOperatingTime")
+    local loadedRealOperatingTime, recoveredMs = ADS_Utils.readRealOperatingTime(vehicle, xmlFile, key)
+    if recoveredMs ~= nil then
+        print(string.format("[ADS] Restored real operating hours for %s: %.3f -> %.3f",
+            tostring(vehicle.uniqueId or key), (loadedRealOperatingTime - recoveredMs) / 3600000,
+            loadedRealOperatingTime / 3600000))
     end
 
     spec.realOperatingTime = loadedRealOperatingTime ~= nil
@@ -771,6 +772,7 @@ function M.loadState(vehicle, xmlFile, key)
         -- Local air is resolved together with the other missing readings.
         spec.fuelState.temperature = ADS_Thermal.validTemperature(temperature, -100, 150)
     end
+    return recoveredMs
 end
 
 -- ==========================================================

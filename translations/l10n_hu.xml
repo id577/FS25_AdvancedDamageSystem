@@ -1931,11 +1931,11 @@
         <text name="ads_inspection_tip_grease_name_premium" text="Csapágyzsír"/>
         <text name="ads_inspection_tip_grease_type_lizard" text="Kiegyensúlyozott választás különböző kenési pontokhoz."/>
         <text name="ads_inspection_tip_grease_type_original" text="Terhelt csapokhoz, perselyekhez, függőcsapszegekhez és munkagépek összecsukó/fordító csuklóihoz; ellenáll a kimosódásnak. Gyorsan forgó mechanizmusokban gyorsabban fogy."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="Csapágyakhoz, láncokhoz, kardánokhoz és munkagépek tárcsa- vagy hengercsapágyaihoz. Erősen terhelt csuklókban gyorsabban fogy."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Csapágyakhoz, kardánokhoz és munkagépek tárcsa- vagy hengercsapágyaihoz. Erősen terhelt csuklókban gyorsabban fogy."/>
         <text name="ads_inspection_tip_grease_mixing" text="Az új zsír keveredik a maradékkal: a tulajdonságokat a keverék adja, a jelvény az uralkodó típust mutatja. A teli pont további pumpálása kiszorítja a régi zsírt."/>
         <text name="ads_inspection_tip_grease_wear" text="A típus a fogyás sebességét befolyásolja; többletkopás zsírhiánynál keletkezik."/>
         <text name="ads_inspection_tip_grease_not_applicable" text="Ez a jármű nem használja ezt a kenési pontot."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="Védi a munkaegység csapágyait, láncait és mozgó részeit. Üzem közben fogy; terhelés és nedvesség gyorsítja a fogyást.&#10;Gyors mechanizmusokhoz [g=PREMIUM]csapágyzsír[/g] ajánlott. Az [g=LIZARD]univerzális[/g] gyakoribb karbantartást igényel; a [g=ORIGINAL]nagy terhelésű[/g] itt még gyorsabban fogy."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Védi a munkaegység csapágyait és mozgó részeit. Üzem közben fogy; terhelés és nedvesség gyorsítja a fogyást.&#10;Gyors mechanizmusokhoz [g=PREMIUM]csapágyzsír[/g] ajánlott. Az [g=LIZARD]univerzális[/g] gyakoribb karbantartást igényel; a [g=ORIGINAL]nagy terhelésű[/g] itt még gyorsabban fogy."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Védi az első híd és a kormányzás csapjait, csuklóit. A szántóföldi munka gyorsítja a fogyást, a nedvesség kimossa.&#10;[g=ORIGINAL]Nagy terhelésű MoS2-zsír[/g] ajánlott. Az [g=LIZARD]univerzális[/g] gyorsabban fogy a földön; a [g=PREMIUM]csapágyzsír[/g] kevésbé illik e terheléshez és még gyakoribb pótlást igényel."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Védi a gém és az eszközök csapjait, perselyeit. Mozgatás, nehéz teher és eső gyorsítja a fogyást.&#10;[g=ORIGINAL]Nagy terhelésű MoS2-zsír[/g] ajánlott. Az [g=LIZARD]univerzális[/g] gyakoribb pótlást igényel; a [g=PREMIUM]csapágyzsír[/g] terhelésnél gyorsabban fogy és kevésbé illik e csuklókhoz."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="A hátul felszerelt munkaeszköz emelése, szállítása és használata növeli a zsír fogyását. Az eső gyorsítja a kimosódást. A kenőanyag hiánya gyorsítja a hátsó függesztés kopását.&#10;A [g=ORIGINAL]nagy terheléshez való zsír[/g] tart a legtovább. Az [g=LIZARD]univerzális zsír[/g] is megfelel. A [g=PREMIUM]csapágyzsír[/g] hamarabb elfogy."/>
@@ -2306,7 +2306,7 @@
         <text name="ads_tutorial_self_service_title" text="Önálló karbantartás"/>
         <text name="ads_tutorial_self_service_message" text="Egyébként a légszűrőt és az akkumulátort magad is kicserélheted, az alkatrészeket megzsírozhatod, a folyadékokat pedig utántöltheted. A szerszámokat és az anyagokat a boltban veheted meg. Olaj utántöltéséhez állítsd le a motort, célozz a kannával a kiemelt betöltőnyílásra, és tartsd lenyomva a „Kiöntés” gombot."/>
         <text name="ads_tutorial_grease_selection_title" text="Melyik zsírt válassza?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Tudtad, hogy az univerzális zsír minden kenési pontra jó? Nagy terheléshez és nedvességhez (vonószerkezet, tengely) MoS2 zsírt, gyorsan forgó részekhez (TLT-csukló, csapágy) csapágyzsírt használj. MoS2 zsírral kerüld a nagy fordulatot, csapágyzsírral a lökésszerű terhelést. A rossz zsír az univerzálisnál gyorsabban fogy. Cseréhez pumpálj friss zsírt a teli kenési pontba."/>
+        <text name="ads_tutorial_grease_selection_message" text="Az univerzális zsír minden olyan ponthoz használható, amelyet zsírzópisztollyal kell kenni. Nagy terheléshez és nedvességhez (vonószerkezet, tengely) MoS2 zsírt, gyorsan forgó részekhez (TLT-csukló, csapágy) csapágyzsírt használj. MoS2 zsírral kerüld a nagy fordulatot, csapágyzsírral a lökésszerű terhelést. A rossz zsír az univerzálisnál gyorsabban fogy. Cseréhez pumpálj friss zsírt a teli kenési pontba."/>
         <text name="ads_tutorial_part_tiers_title" text="Miben különböznek a pótalkatrészek?"/>
         <text name="ads_tutorial_part_tiers_message" text="Nem mindig éri meg drága alkatrészt venni. A használt alkatrész a legolcsóbb, de lehet rejtett hibája, és rosszabbul bírja a nagy terhelést. Az utángyártott olcsóbb az OEM-nél, kissé gyorsabban kopik és érzékenyebb a terhelésre. Az OEM kiegyensúlyozott választás. A prémium drágább, nagy terhelésnél tovább bírja és ritkábban hibás. Könnyű munkához ritkán éri meg."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Milyen fogyóanyagokat válassz?"/>
@@ -2420,7 +2420,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="Munkagép rázkódása útközben"/>
         <text name="ads_tutorial_implement_vibration_message" text="Óvatosan a csatlakoztatott munkagéppel! Egyenetlen földön vagy rossz úton gyorsan haladva erős rázkódás éri a munkagépet, ami gyorsítja a váz, a hidraulikahengerek és a tömlők kopását.&#10;&#10;Lassítson göröngyös terepen — így a traktor felfüggesztése és a munkagép is érezhetően tovább bírja."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="A munkagépet kenni kell"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="A(z) %s felszerelésnek friss zsírra van szüksége. Nélküle a részegységek sokkal gyorsabban kopnak.&#10;&#10;Tartsd nyomva az R-t a felszerelés mellett, hogy ellenőrizd a szintet, és lásd, melyik ponthoz milyen zsír kell. Ezután zsírozd meg őket."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="A(z) %s munkagép kenést igényel. A kenési pontok ellenőrzéséhez tartsd lenyomva az R gombot a munkagép mellett. A szárazon futó alkatrészek gyorsabban kopnak.&#10;&#10;A csuklókhoz és a csapágyakhoz használj zsírzópisztolyt. Ha a láncot olajozni kell, állítsd le a lánchajtást, majd a karos olajozóval vigyél fel láncolajat."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Zsírzópisztoly"/>
@@ -2450,12 +2450,14 @@
         <text name="ads_chain_oil_state_lubricant_low" text="Az olaj mennyisége csökken. Hamarosan olajozd meg a láncot."/>
         <text name="ads_chain_oil_state_lubrication_required" text="A munka folytatása előtt olajozd meg a láncot. A kevés olaj gyorsítja a kopást."/>
         <text name="ads_chain_oil_state_unknown" text="Ellenőrizd a láncot az olaj mennyiségének megállapításához."/>
+        <text name="ads_oiler_no_bottle_access" text="Nincs hozzáférésed ehhez a láncolajos flakonhoz"/>
+        <text name="ads_oiler_no_oiler_access" text="Nincs hozzáférésed ehhez az olajozóhoz"/>
         <text name="ads_oiler_cancelled" text="Az olajozó feltöltése megszakadt"/>
         <text name="ads_ws_stock_shortage_ungraded" text="%s — Szükséges: %s · Elérhető: %s · Hiányzik: %s"/>
         <text name="ads_ws_tip_block_chain_oil" text="Ezen a láncon még elegendő olaj van. Olajozd meg újra, ha az olaj mennyisége csökkent."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Zsírpatron 400 g"/>
-        <text name="ads_grease_cartridge_function" text="Patronok a zsírzópisztolyhoz. Az univerzális zsír minden kenési pontra alkalmas, a nagynyomású zsír a nagy terhelésű csuklókhoz, a csapágyzsír pedig a gyorsan forgó egységekhez való."/>
+        <text name="ads_grease_cartridge_function" text="Patronok a zsírzópisztolyhoz. Az univerzális zsír általános használatra alkalmas, a nagynyomású zsír a nagy terhelésű csuklókhoz, a csapágyzsír pedig a gyorsan forgó egységekhez való."/>
         <text name="ads_grease_type_title" text="Zsírtípus"/>
         <text name="ads_grease_type_lizard" text="Univerzális zsír"/>
         <text name="ads_grease_type_original" text="Nagynyomású zsír (MoS2)"/>
@@ -2889,8 +2891,11 @@
         <text name="ads_roomHeater_m60_name" text="ADS M60 ipari elektromos ventilátoros fűtőtest"/>
         <text name="ads_roomHeater_m60_function" text="Gurulós elektromos ventilátoros fűtőtest zárt helyiségek fűtéséhez."/>
         <text name="ads_roomHeater_controls" text="Fűtőberendezés vezérlése"/>
-        <text name="ads_roomHeater_pack" text="Leszerelés és becsomagolás"/>
-        <text name="ads_roomHeater_packBlocked" text="A fűtőtestet nem sikerült leszerelni. Ellenőrizd a jogosultságaidat, és hagyj helyet a doboznak."/>
+        <text name="ads_wallMount_pack" text="Leszerelés és becsomagolás"/>
+        <text name="ads_wallMount_packing" text="Berendezés leszerelése"/>
+        <text name="ads_wallMount_installing" text="Berendezés felszerelése"/>
+        <text name="ads_wallMount_packBlocked" text="A berendezést nem sikerült leszerelni. Ellenőrizd a jogosultságaidat, és hagyj helyet a doboznak."/>
+        <text name="ads_wallMount_connected" text="Először húzz ki minden kábelt az aljzatokból."/>
         <text name="ads_roomHeater_steps" text="Bal gomb +   Jobb gomb −"/>
         <text name="ads_roomHeater_timer" text="Napi időzítő"/>
         <text name="ads_roomHeater_enableTimer" text="Időzítő bekapcsolása"/>
@@ -3943,6 +3948,8 @@
         <text name="ads_tutorial_implement_loose_fasteners_message" text="A(z) %s munkagép csavarkötései meglazultak a talajmunka és a szállítási rezgések miatt. 50 %% alatt gyorsabban lazul és erősen növeli a váz, a munkaelemek és a csapágyak kopását.&#10;&#10;Tartsa nyomva a bal egérgombot racsnival (max. 8 mp) vagy ütvecsavarozóval (max. 4 mp) a gép melletti pontnál, vagy vigye műhelybe."/>
         <text name="ads_tutorial_cold_start_title" text="Hidegindítás"/>
         <text name="ads_tutorial_cold_start_message" text="A motor kihűlt. Minél hidegebb, annál tovább forgat az önindító: gyorsabban kopik és lemeríti az akkumulátort. Fagyban a hideg üzemanyag koptatja az üzemanyag-szivattyút és a befecskendezőket.&#10;&#10;A gyári előmelegítés, ha van, megkönnyíti az indítást. Tartsd nyomva az R-t, és várd meg a KÉSZ feliratot.&#10;&#10;A hidegindítási gondokat teljesen megszünteti:&#10;• a motorblokk-előmelegítő: szereltesd be a műhelyben, és parkoláskor csatlakoztasd konnektorhoz;&#10;• a fűtött garázs."/>
+        <text name="ads_tutorial_equipment_mounting_title" text="Berendezések fel- és leszerelése"/>
+        <text name="ads_tutorial_equipment_mounting_message" text="Vedd kézbe az ütvecsavarozót, és kattints a dobozon lévő jelölésre. Válassz helyet a falon, csatlakozóoszlophoz pedig sík területet a talajon. Újabb kattintással indíthatod a felszerelést.&#10;&#10;Leszereléshez húzd ki a kábeleket, és válaszd a berendezésen a „%s” lehetőséget.&#10;&#10;Mindkét esetben maradj a közelben az ütvecsavarozóval a kezedben, amíg a sáv meg nem telik."/>
         <text name="ads_tutorial_equipment_power_title" text="A felszerelésnek áram kell"/>
         <text name="ads_tutorial_equipment_power_message" text="A kompresszornak, az adagoló és a gurulós leeresztőtálca szivattyújának, valamint a hordozható fűtőtesteknek konnektor kell. Vedd le a dugót a burkolatról, és csatlakoztasd. A kábel %s hosszú.&#10;&#10;Az MC-60 töltő a saját akkumulátoráról is működik, de az lemerül. Töltsd fel konnektorról.&#10;&#10;Fali konnektort és oszlopot a boltban vehetsz. A földön használd a dízelgenerátort: két aljzata van, és 7 kW-ot ad le. Túlterheléskor lekapcsol, ezért az erős fűtőtesteket rendes konnektorhoz csatlakoztasd."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Hordók és kannák"/>

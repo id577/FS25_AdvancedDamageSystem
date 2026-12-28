@@ -1931,11 +1931,11 @@
         <text name="ads_inspection_tip_grease_name_premium" text="Rulman"/>
         <text name="ads_inspection_tip_grease_type_lizard" text="Farklı yağlama noktaları için dengeli seçim."/>
         <text name="ads_inspection_tip_grease_type_original" text="Yüklü pim, burç, aks pimleri ve ekipman katlama/döndürme mafsalları için; yıkanmaya dayanır. Hızlı dönen mekanizmalarda daha çabuk tüketilir."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="Rulman, zincir, kardan mafsalları ve ekipman disk ya da merdane rulmanları için. Ağır yüklü mafsallarda daha çabuk tüketilir."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Kardan mafsalları ve rulmanlar için uygundur. Ekipmanın disk ve merdane rulmanlarında da kullanılır. Ağır yüklü mafsallarda daha çabuk tüketilir."/>
         <text name="ads_inspection_tip_grease_mixing" text="Yeni gres kalanla karışır: özellikler karışıma bağlıdır, etiket baskın türü gösterir. Dolu noktaya pompalamaya devam etmek eski gresi dışarı iter."/>
         <text name="ads_inspection_tip_grease_wear" text="Gres türü tüketim hızını etkiler; ek aşınma gres yetersizliğinde oluşur."/>
         <text name="ads_inspection_tip_grease_not_applicable" text="Bu araç bu yağlama noktasını kullanmaz."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="İş ünitesinin rulmanlarını, zincirlerini ve hareketli parçalarını korur. Çalışırken tüketilir; yük ve nem tüketimi hızlandırır.&#10;Hızlı mekanizmalar için [g=PREMIUM]rulman gresi[/g] önerilir. [g=LIZARD]Üniversal[/g] daha sık bakım ister; [g=ORIGINAL]ağır hizmet[/g] burada daha da çabuk tüketilir."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="İş ünitesinin rulmanlarını ve hareketli parçalarını korur. Çalışırken tüketilir; yük ve nem tüketimi hızlandırır.&#10;Hızlı mekanizmalar için [g=PREMIUM]rulman gresi[/g] önerilir. [g=LIZARD]Üniversal[/g] daha sık bakım ister; [g=ORIGINAL]ağır hizmet[/g] burada daha da çabuk tüketilir."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Ön aks ve direksiyonun pimlerini ve hareketli bağlantılarını korur. Tarla işi tüketimi, nem yıkanmayı artırır.&#10;[g=ORIGINAL]MoS2 içeren ağır hizmet gresi[/g] önerilir. [g=LIZARD]Üniversal[/g] tarlada daha çabuk tüketilir; [g=PREMIUM]rulman[/g] bu yüklere daha az uygundur ve daha da sık tamamlama ister."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Bom ve ekipmanın pim ve burçlarını korur. Hareket, ağır yük ve yağmur tüketimi hızlandırır.&#10;[g=ORIGINAL]MoS2 içeren ağır hizmet gresi[/g] önerilir. [g=LIZARD]Üniversal[/g] daha sık tamamlama ister; [g=PREMIUM]rulman[/g] yük altında daha çabuk tüketilir ve bu mafsallara daha az uygundur."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Arkaya takılı ekipmanı kaldırmak, taşımak ve çalıştırmak gres tüketimini artırır. Yağmur gresin yıkanmasını hızlandırır. Gres eksikliği arka askının aşınmasını hızlandırır.&#10;[g=ORIGINAL]Ağır hizmet gresi[/g] en uzun süre dayanır. [g=LIZARD]Üniversal gres[/g] de uygundur. [g=PREMIUM]Rulman gresi[/g] daha hızlı tükenir."/>
@@ -2306,7 +2306,7 @@
         <text name="ads_tutorial_self_service_title" text="Self Servis Bakım"/>
         <text name="ads_tutorial_self_service_message" text="Bu arada hava filtresini veya aküyü kendin değiştirebilir, parçaları gresleyebilir ve eksilen sıvıları tamamlayabilirsin. Alet ve malzemeleri mağazadan alabilirsin. Yağ eklemek için motoru durdur, bidonu vurgulanan dolum ağzına doğrult ve “Dök” düğmesini basılı tut."/>
         <text name="ads_tutorial_grease_selection_title" text="Hangi Gresi Seçmelisiniz?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Evrensel gresi her yağlama noktasında kullanabileceğinizi biliyor muydunuz? MoS2 ağır yük ve neme (askılar, akslar) uygundur, yüksek devre uygun değildir. Rulman gresi hızlı dönen parçalar (PTO mafsalları, rulmanlar) içindir, darbeye uygun değildir. Yanlış gres evrenselden daha çabuk tükenir. Değiştirmek için dolu noktaya yeni gres basmaya devam edin."/>
+        <text name="ads_tutorial_grease_selection_message" text="Evrensel gres, gres tabancasıyla yağlanan tüm noktalarda kullanılabilir. MoS2 ağır yük ve neme (askılar, akslar) uygundur, yüksek devre uygun değildir. Rulman gresi hızlı dönen parçalar (PTO mafsalları, rulmanlar) içindir, darbeye uygun değildir. Yanlış gres evrenselden daha çabuk tükenir. Değiştirmek için dolu noktaya yeni gres basmaya devam edin."/>
         <text name="ads_tutorial_part_tiers_title" text="Yedek parçalar nasıl farklılık gösterir?"/>
         <text name="ads_tutorial_part_tiers_message" text="Her iş için pahalı parça gerekmez. Kullanılmış parçalar en ucuzudur ama gizli kusurları olabilir ve ağır yükleri iyi taşımazlar. Yan sanayi parçaları (Yedek parça pazarı) OEÜ’den ucuzdur, biraz daha hızlı aşınır ve yüke daha hassastır. OEÜ dengeli bir seçimdir. Premium daha pahalıdır ama ağır yükte daha uzun dayanır ve daha az kusurludur. Hafif işte fiyat farkına pek değmez."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Hangi sarf malzemelerini seçmelisiniz?"/>
@@ -2420,7 +2420,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="Yolda Ekipman Sarsıntısı"/>
         <text name="ads_tutorial_implement_vibration_message" text="Takılı ekipmanla dikkatli olun! Engebeli tarlada veya bozuk yolda hızlı gitmek ekipmana sert darbeler iletir; şasi, hidrolik silindir ve hortumların aşınmasını hızlandırır.&#10;&#10;Bozuk zeminde hızınızı düşürün — hem traktör süspansiyonu hem de ekipman belirgin şekilde daha uzun ömürlü olur."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="Ekipman Yağlama Gerektiriyor"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="%s ekipmanınızın taze gres zamanı geldi. Gres olmadan parçalar çok daha hızlı aşınır.&#10;&#10;Seviyeyi kontrol etmek ve her noktanın hangi gresi istediğini görmek için ekipmanın yanında R tuşunu basılı tutun. Ardından noktaları gresleyin."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="%s ekipmanının yağlanması gerekiyor. Yağlama noktalarını kontrol etmek için ekipmanın yanında R tuşunu basılı tutun. Kuru çalışan parçalar daha hızlı aşınır.&#10;&#10;Mafsallar ve rulmanlar için gres tabancası kullanın. Zincirin yağlanması gerekiyorsa zincir tahrikini durdurun ve kollu yağdanlıkla zincir yağı uygulayın."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Gres Tabancası"/>
@@ -2450,12 +2450,14 @@
         <text name="ads_chain_oil_state_lubricant_low" text="Yağ miktarı azalıyor. Zinciri yakında yağlayın."/>
         <text name="ads_chain_oil_state_lubrication_required" text="İşe devam etmeden önce zinciri yağlayın. Yetersiz yağ aşınmayı hızlandırır."/>
         <text name="ads_chain_oil_state_unknown" text="Kalan yağı kontrol etmek için zinciri inceleyin."/>
+        <text name="ads_oiler_no_bottle_access" text="Bu zincir yağı şişesine erişiminiz yok"/>
+        <text name="ads_oiler_no_oiler_access" text="Bu yağdanlığa erişiminiz yok"/>
         <text name="ads_oiler_cancelled" text="Yağdanlığı doldurma iptal edildi"/>
         <text name="ads_ws_stock_shortage_ungraded" text="%s — Gerekli: %s · Mevcut: %s · Eksik: %s"/>
         <text name="ads_ws_tip_block_chain_oil" text="Bu zincirde hâlâ yeterli yağ var. Yağ miktarı azaldığında tekrar yağlayın."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Gres Kartuşu 400 g"/>
-        <text name="ads_grease_cartridge_function" text="Gres tabancası kartuşları. Evrensel gres tüm yağlama noktalarına, ağır hizmet gresi yüksek yük altındaki mafsallara, rulman gresi ise hızlı dönen parçalara uygundur."/>
+        <text name="ads_grease_cartridge_function" text="Gres tabancası kartuşları. Evrensel gres normal kullanım koşullarına, ağır hizmet gresi yüksek yük altındaki mafsallara, rulman gresi ise hızlı dönen parçalara uygundur."/>
         <text name="ads_grease_type_title" text="Gres türü"/>
         <text name="ads_grease_type_lizard" text="Evrensel gres"/>
         <text name="ads_grease_type_original" text="Ağır hizmet gresi (MoS2)"/>
@@ -2889,8 +2891,11 @@
         <text name="ads_roomHeater_m60_name" text="ADS M60 endüstriyel elektrikli fanlı ısıtıcı"/>
         <text name="ads_roomHeater_m60_function" text="Kapalı alanları ısıtmak için tekerlekli elektrikli fanlı ısıtıcı."/>
         <text name="ads_roomHeater_controls" text="Isıtıcı kontrolleri"/>
-        <text name="ads_roomHeater_pack" text="Sök ve paketle"/>
-        <text name="ads_roomHeater_packBlocked" text="Isıtıcı sökülemedi. Yetkilerini kontrol et ve kutu için yer aç."/>
+        <text name="ads_wallMount_pack" text="Sök ve paketle"/>
+        <text name="ads_wallMount_packing" text="Ekipman sökülüyor"/>
+        <text name="ads_wallMount_installing" text="Ekipman kuruluyor"/>
+        <text name="ads_wallMount_packBlocked" text="Ekipman sökülemedi. Yetkilerini kontrol et ve kutu için yer aç."/>
+        <text name="ads_wallMount_connected" text="Önce tüm kabloları prizlerden çıkar."/>
         <text name="ads_roomHeater_steps" text="Sol tık +   Sağ tık −"/>
         <text name="ads_roomHeater_timer" text="Günlük zamanlayıcı"/>
         <text name="ads_roomHeater_enableTimer" text="Zamanlayıcıyı aç"/>
@@ -3943,6 +3948,8 @@
         <text name="ads_tutorial_implement_loose_fasteners_message" text="%s ekipmanındaki cıvata bağlantıları tarla çalışması ve yol titreşimiyle gevşedi. %%50 altına indiğinde şasi, iş organları ve rulman aşınması hızla artar.&#10;&#10;Ekipmanın yanındaki noktada cırcır (8 sn'ye kadar) veya darbeli somun sıkıcı (4 sn'ye kadar) ile sol fare tuşuna basılı tutun ya da atölyede sıkın."/>
         <text name="ads_tutorial_cold_start_title" text="Soğuk çalıştırma"/>
         <text name="ads_tutorial_cold_start_message" text="Motor soğudu. Ne kadar soğuksa marş motoru o kadar uzun döner: daha hızlı aşınır ve aküyü boşaltır. Donda soğuk yakıt, yakıt pompasını ve enjektörleri aşındırır.&#10;&#10;Varsa yerleşik ön ısıtma çalıştırmayı kolaylaştırır. R tuşunu basılı tutun ve HAZIR yazısını bekleyin.&#10;&#10;Soğuk çalıştırma sorunlarını tamamen gidermek için:&#10;• motor bloğu ısıtıcısı: atölyede taktırın ve park ederken prize bağlayın;&#10;• ısıtmalı garaj."/>
+        <text name="ads_tutorial_equipment_mounting_title" text="Ekipman kurulumu ve sökümü"/>
+        <text name="ads_tutorial_equipment_mounting_message" text="Darbeli somun sıkma anahtarını eline al ve kutudaki işarete tıkla. Duvarda bir yer, priz direği içinse zeminde düz bir alan seç. Kurulumu başlatmak için tekrar tıkla.&#10;&#10;Ekipmanı sökmek için kabloları çıkar ve ekipmanın üzerindeki “%s” seçeneğini seç.&#10;&#10;Her iki işlemde de çubuk dolana kadar anahtarı elinde tut ve ekipmanın yakınında kal."/>
         <text name="ads_tutorial_equipment_power_title" text="Ekipman elektrik ister"/>
         <text name="ads_tutorial_equipment_power_message" text="Kompresör, sıvı dağıtıcısının ve boşaltma arabasının pompaları ile taşınabilir ısıtıcılar priz ister. Fişi gövdeden alıp takın. Kablo %s uzunluğundadır.&#10;&#10;MC-60 şarj cihazı kendi aküsüyle de çalışır, ancak akü boşalır. Prizden şarj edin.&#10;&#10;Duvar prizleri ve direkler mağazada satılır. Tarlada dizel jeneratörü kullanın: iki prizi ve 7 kW gücü vardır. Aşırı yükte kapanır, bu yüzden güçlü ısıtıcıları normal prize bağlayın."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Variller ve bidonlar"/>

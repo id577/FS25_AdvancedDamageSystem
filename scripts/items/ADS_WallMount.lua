@@ -10,10 +10,20 @@
 -- Installation and cabinet controls use the player's replicated crouch pose.
 -- Saves and multiplayer replicas use the native placeable pose.
 -- Packing and unpacking transfer the housing color by its native save ID.
+-- Paid cartons and finalized installations have wrench points. The server
+-- reserves each until its matching carton is ready and rechecks access,
+-- socket connections and floor clearance before publishing the replacement.
+-- The tutorial can discover the same accessible controls before equipping a tool.
+-- One timed job per player and per carton or mount. The server owns elapsed time, the
+-- operator animates the wrench and HUD locally until the result arrives.
 -- ==========================================================
 
 ADS_WallMount = ADS_WallMount or {}
 local M = ADS_WallMount
+M.instances = {}
+M.packages = {}
+local jobs = {}
+local localWork
 
 local DEFAULT_CLEARANCE_M = 0.001
 local WALL_PROBE_M = 0.04
@@ -294,7 +304,15 @@ end
 
 function M.registerEventListeners(placeableType)
     SpecializationUtil.registerEventListener(placeableType, "onLoad", M)
+    M.registerMountListeners(placeableType)
+end
+
+-- Outlets share placement validation and dismantling but load their own
+-- wall settings. Power posts only use the dismantling part.
+function M.registerMountListeners(placeableType)
     SpecializationUtil.registerEventListener(placeableType, "onLoadFinished", M)
+    SpecializationUtil.registerEventListener(placeableType, "onFinalizePlacement", M)
+    SpecializationUtil.registerEventListener(placeableType, "onDelete", M)
 end
 
 function M.initialize(placeable, mount)
@@ -334,7 +352,7 @@ function M.copyPaint(source, storeItem, data)
             if custom ~= nil then
                 data:setConfigurationData({[to] = {[color.index] = table.clone(custom, math.huge)}})
             end
-            return
+            return true
         end
     end
 end
@@ -342,6 +360,28 @@ end
 function M:onLoad()
     M.initialize(self, M.readSettings(self.xmlFile))
     applyPaint(self)
+end
+
+function M:onFinalizePlacement()
+    local path, node, heaterModel
+    if self.adsWallHeater then
+        path, node, heaterModel = ADS_HeaterDelivery.getPackingInfo(self)
+    else
+        path, node = ADS_InstallationBox.getPackingInfo(self)
+    end
+    if path and node and node ~= 0 then
+        M.instances[self] = {path = path, node = node, heaterModel = heaterModel}
+    end
+end
+
+function M:onDelete()
+    local mount = M.instances[self]
+    if mount and mount.pending then
+        local job = mount.pending
+        jobs[job.player] = nil
+        ADS_DismantleEvent.notify(job.player, job.connection, ADS_DismantleEvent.CANCELLED)
+    end
+    M.instances[self] = nil
 end
 
 local function onObstacle(probe, node)
@@ -360,4 +400,354 @@ function M.isSpaceFree(hit, width, height, depth, centerY, centerZ, centerX)
         hit.pz + cosYaw * centerZ - sinYaw * centerX, 0, hit.yaw, 0, width, height, depth,
         "callback", hit.space, getSpaceMask(), true, true, true, true)
     return not hit.space.blocked
+end
+
+-- ==========================================================
+--                  IMPACT WRENCH WORK
+-- ==========================================================
+
+local function isLive(object)
+    return object ~= nil and not object.isDeleted and not object.isDeleting and not object.markedForDeletion
+        and object.rootNode ~= nil and object.rootNode ~= 0
+end
+
+function M.getAccessibleMountNode(item, player, reach)
+    local mount = M.instances[item]
+    if not mount or not isLive(item) or not isLive(player) or not item:getIsSynchronized()
+        or not player.farmId or player.farmId <= 0 or player.farmId ~= item:getOwnerFarmId()
+        or item.propertyState ~= PlaceablePropertyState.OWNED
+        or not ADS_PowerOutlet.isInReach(item, player, mount.node, reach) then return end
+    if item.adsWallMount then
+        local _, _, side = worldToLocal(item.rootNode, getWorldTranslation(player.rootNode))
+        if side <= 0 then return end
+    end
+    return mount.node
+end
+
+function M.getDismantleNode(item, player)
+    local node = M.getAccessibleMountNode(item, player, ADS_Config.ROOM_PROBE.HEAT.REACH_M)
+    if not node or not ADS_PlayerWorkshop.isImpactWrench(player:getHeldHandTool())
+        or player:getAreHandsHoldingObject() or ADS_PowerOutlet.getHeldOutlet(player)
+        or ADS_MainsCord.getHeld(player) then return end
+    return node
+end
+
+local function stopLocalWork()
+    if not localWork then return end
+    if localWork.running then ADS_PlayerWorkshop.stopMountWork() end
+    if localWork.preview then localWork.preview.cancel() end
+    if localWork.title then ADS_Hud.clearHandActivity() end
+    localWork = nil
+end
+
+function M.reset()
+    stopLocalWork()
+    M.instances, M.packages, jobs = {}, {}, {}
+end
+
+function M.getActiveDismantle()
+    if localWork and not localWork.preview then return localWork.item, localWork.progress end
+end
+
+function M.getActiveInstallation()
+    if localWork and localWork.preview then return localWork.item, localWork.progress end
+end
+
+-- Lock the chosen ghost immediately, including the round trip to the host.
+-- Only the server's acknowledgement starts the tool and the progress bar.
+function M.awaitInstallation(box, preview)
+    if localWork then return false end
+    localWork = {item = box, preview = preview, tool = g_localPlayer:getHeldHandTool(), progress = 0}
+    return true
+end
+
+function M.stopInstallation(preview)
+    if localWork and localWork.preview == preview then stopLocalWork() end
+end
+
+function M.onWorkStatus(status, item)
+    if not g_currentMission or g_currentMission.isExitingGame or ADS_Utils.isHeadlessServer() or not g_localPlayer then return end
+    local event = ADS_DismantleEvent
+    if status == event.INSTALLING then
+        if not localWork or not localWork.preview or localWork.item ~= item then return end
+        if g_localPlayer:getHeldHandTool() ~= localWork.tool or not ADS_PlayerWorkshop.startMountWork(item) then
+            stopLocalWork()
+            return
+        end
+        localWork.title = g_i18n:getText("ads_wallMount_installing")
+        localWork.elapsed, localWork.running = 0, true
+        return
+    end
+    stopLocalWork()
+    if status == event.STARTED then
+        if not M.getDismantleNode(item, g_localPlayer) or not ADS_PlayerWorkshop.startMountWork(item) then return end
+        localWork = {item = item, tool = g_localPlayer:getHeldHandTool(), elapsed = 0, progress = 0,
+            title = g_i18n:getText("ads_wallMount_packing"), running = true}
+    elseif status == event.DONE or status == event.INSTALLED then
+        ADS_PlayerWorkshop.playMountCompleted(status == event.INSTALLED)
+    elseif status == event.BLOCKED or status == event.CONNECTED then
+        local key = status == event.CONNECTED and "ads_wallMount_connected" or "ads_wallMount_packBlocked"
+        g_currentMission:showBlinkingWarning(g_i18n:getText(key), 2500)
+        ADS_ServicePointHud.playDenied()
+    end
+end
+
+local function updateLocalWork(dt)
+    if not g_localPlayer or g_localPlayer:getHeldHandTool() ~= localWork.tool or not isLive(localWork.item) then
+        stopLocalWork()
+        return
+    end
+    if not localWork.running then return end
+    localWork.elapsed = localWork.elapsed + dt
+    local cfg = ADS_Config.INSTALLATION_BOX
+    localWork.progress = math.min(localWork.elapsed / (localWork.preview and cfg.INSTALL_MS or cfg.DISMANTLE_MS), 1)
+    ADS_Hud.setHandActivity(localWork.title, localWork.progress, "workshop_repair.dds")
+    if localWork.progress >= 1 then
+        -- A slow native load may keep the full bar on screen, never the loop.
+        localWork.running = false
+        ADS_PlayerWorkshop.stopMountWork()
+    end
+end
+
+-- Both package types reserve the carton until the native load completes.
+-- Heaters also index pending wall poses to prevent simultaneous duplicates.
+function M.startInstallation(order, data, canContinue, onLoaded, pendingHeaters)
+    local player, box = order.player, order.box
+    local state = box.adsInstallationBox or box.adsHeaterDelivery
+    if jobs[player] or state.pending then return false end
+    order.tool, order.data, order.elapsed, order.check = player:getHeldHandTool(), data, 0, 0
+    order.canContinue, order.onLoaded, order.pendingHeaters = canContinue, onLoaded, pendingHeaters
+    if pendingHeaters then pendingHeaters[box] = order end
+    jobs[player], state.pending = order, order
+    ADS_DismantleEvent.notify(player, order.connection, ADS_DismantleEvent.INSTALLING, box)
+    return true
+end
+
+local function hasOperator(job)
+    local player = job.player
+    return isLive(player) and player.farmId == job.farmId and player:getHeldHandTool() == job.tool
+        and (not job.connection or g_currentMission.playerSystem:getPlayerByConnection(job.connection) == player)
+end
+
+function M.canContinueInstallation(order)
+    return hasOperator(order) and isLive(order.box) and order.canContinue(order)
+end
+
+function M.finishInstallation(order, status)
+    if jobs[order.player] ~= order then return end
+    local box = order.box
+    local state = box.adsInstallationBox or box.adsHeaterDelivery
+    if state then state.pending = nil end
+    if order.pendingHeaters then order.pendingHeaters[box] = nil end
+    jobs[order.player] = nil
+    -- Placement-specific denial events already carry the reason for failure.
+    if status then ADS_DismantleEvent.notify(order.player, order.connection, status) end
+end
+
+function M.unregisterPackage(box)
+    M.packages[box] = nil
+    local state = box.adsInstallationBox or box.adsHeaterDelivery
+    if state and state.pending then M.finishInstallation(state.pending, ADS_DismantleEvent.CANCELLED) end
+    if M.getActiveInstallation() == box then stopLocalWork() end
+end
+
+local function canPack(item, player, connection)
+    local node = M.getDismantleNode(item, player)
+    if not node or not item.isServer or not item:canBeSold()
+        or item:getSellAction() ~= Placeable.SELL_AND_DELETE then return false end
+    local players = g_currentMission.playerSystem
+    if players:getPlayerByRootNode(player.rootNode) ~= player
+        or (connection and players:getPlayerByConnection(connection) ~= player)
+        or not g_currentMission:getHasPlayerPermission(Farm.PERMISSION.SELL_PLACEABLE or "sellPlaceable",
+            connection, player.farmId) or not M.canSeeControl(item, player, node) then return false end
+    if item.adsWallHeater then return ADS_WallHeater.instances[item] == true and not item.adsWallHeater.portable end
+    if not ADS_InstallationBox.canPack(item) then return false, item.adsPowerOutlet ~= nil end
+    return true
+end
+
+local function onFloorHit(probe, node, _, y, _, _, _, ny)
+    if node ~= 0 and not getHasTrigger(node) and ny and ny > 0.9 then
+        probe.y = math.max(probe.y, y)
+    end
+    return true
+end
+
+-- Try the floor below the appliance, then the two adjacent spots on the
+-- same side of the wall. Check the corners as well as the center over pits.
+local floorSamples = {{0, 0}, {-1, -1}, {-1, 1}, {1, -1}, {1, 1}}
+local function getBoxFloor(request, side)
+    local size, root = request.size, request.item.rootNode
+    local halfX, halfZ = size.width * 0.5, size.length * 0.5
+    local depth = (halfZ + 0.18) * request.front
+    local _, feet = getWorldTranslation(request.player.rootNode)
+    local low, high = math.huge, -math.huge
+    local probe = {callback = onFloorHit}
+    for _, offset in ipairs(floorSamples) do
+        local x, _, z = localToWorld(root, side + offset[1] * halfX, 0, depth + offset[2] * halfZ)
+        probe.y = getTerrainHeightAtWorldPos(g_terrainNode, x, 0, z)
+        raycastAll(x, feet + 0.4, z, 0, -1, 0, 0.8, "callback", probe,
+            CollisionFlag.STATIC_OBJECT + CollisionFlag.BUILDING + (CollisionFlag.ROAD or 0))
+        low, high = math.min(low, probe.y), math.max(high, probe.y)
+        if math.abs(probe.y - feet) > 0.4 or high - low > 0.10 then return end
+    end
+    local x, _, z = localToWorld(root, side, 0, depth)
+    local y = high + 0.03
+    local overlap = {callback = onObstacle}
+    overlapBox(x, y + size.height * 0.5, z, 0, request.yaw, 0,
+        halfX + 0.03, size.height * 0.5, halfZ + 0.03, "callback", overlap,
+        getSpaceMask() + (CollisionFlag.PLAYER or 0), true, true, true, true)
+    if not overlap.blocked then return x, y, z end
+end
+
+local function matchesPackage(mount, item, box)
+    if not mount.heaterModel then return ADS_InstallationBox.matchesPackage(item, box) end
+    return box.adsHeaterDelivery ~= nil and box.adsHeaterDelivery.model == mount.heaterModel
+end
+
+local function onPackageLoaded(_, vehicles, loadingState, request)
+    local item, player, connection = request.item, request.player, request.connection
+    local box = vehicles and vehicles[1]
+    local mount = M.instances[item]
+    local valid = mount and mount.pending == request and g_currentMission and not g_currentMission.isExitingGame
+    local connected
+    local cancelled = valid and (not isLive(player) or player:getHeldHandTool() ~= request.tool)
+    if valid and not cancelled and loadingState == VehicleLoadingState.OK and isLive(box)
+        and box:getOwnerFarmId() == request.farmId and player.farmId == request.farmId
+        and matchesPackage(mount, item, box) then
+        -- FS25 adds unregistered vehicles to physics. The staging carton must
+        -- neither occupy its own drop spot nor hide a low wall control.
+        if box.isAddedToPhysics then box:removeFromPhysics() end
+        local allowed
+        allowed, connected = canPack(item, player, connection)
+        if allowed and M.canSeePackage(box, player, M.getInstallationEyeHeight(player)) then
+            local x, y, z = getBoxFloor(request, request.side)
+            if x and (x - request.x)^2 + (y - request.y)^2 + (z - request.z)^2 < 0.01^2 then
+                box.price, box.age = item:getPrice(), item.age
+                box.isVehicleSaved = true
+                box:addToPhysics()
+                box:register()
+                -- Settle heat and electricity before the native delete event
+                -- releases the timer, room source and blower.
+                if mount.heaterModel and item.adsWallHeater.enabled then ADS_WallHeater.setEnabled(item, false) end
+                mount.pending, jobs[player] = nil, nil
+                item:delete(true)
+                ADS_DismantleEvent.notify(player, connection, ADS_DismantleEvent.DONE)
+                return
+            end
+        end
+    end
+    if g_currentMission and box and not box.markedForDeletion and not box.isDeleted then box:delete() end
+    if valid then
+        mount.pending, jobs[player] = nil, nil
+        local event = ADS_DismantleEvent
+        event.notify(player, connection, cancelled and event.CANCELLED or connected and event.CONNECTED or event.BLOCKED)
+    end
+end
+
+local function startPacking(item, player, connection, mount)
+    local allowed, connected = canPack(item, player, connection)
+    if not allowed then return false, connected end
+    local storeItem = g_storeManager:getItemByXMLFilename(mount.path)
+    if not storeItem then return false end
+    local data = VehicleLoadingData.new()
+    data:setStoreItem(storeItem)
+    if mount.heaterModel then
+        if not M.copyPaint(item, storeItem, data) then return false end
+    elseif not ADS_InstallationBox.configurePackage(item, storeItem, data) then
+        return false
+    end
+
+    -- Read dimensions after configuring the carton: wall outlet banks have
+    -- different widths for one, three and five sockets.
+    local size = StoreItemUtil.getSizeValues(storeItem.xmlFilename, "vehicle", 0, data.configurations)
+    local dx, _, dz = localDirectionToWorld(item.rootNode, 0, 0, 1)
+    local _, _, side = worldToLocal(item.rootNode, getWorldTranslation(player.rootNode))
+    local request = {item = item, player = player, connection = connection, front = side < 0 and -1 or 1,
+        farmId = player.farmId, size = size, yaw = MathUtil.getYRotationFromDirection(dx, dz)}
+    for _, offset in ipairs({0, size.width + 0.15, -size.width - 0.15}) do
+        request.x, request.y, request.z = getBoxFloor(request, offset)
+        if request.x then
+            request.side = offset
+            break
+        end
+    end
+    if not request.x then return false end
+    data:setOwnerFarmId(request.farmId)
+    data:setPropertyState(VehiclePropertyState.OWNED)
+    data:setPosition(request.x, request.y, request.z)
+    data:setRotation(0, request.yaw, 0)
+    data:setIgnoreShopOffset(true)
+    data:setIsRegistered(false)
+    data:setIsSaved(false)
+    request.tool, request.data, request.elapsed, request.check = player:getHeldHandTool(), data, 0, 0
+    mount.pending, jobs[player] = request, request
+    ADS_DismantleEvent.notify(player, connection, ADS_DismantleEvent.STARTED, item)
+    return true
+end
+
+function M.requestDismantle(item, player, connection)
+    local mount = M.instances[item]
+    if not mount or not g_currentMission or g_currentMission.isExitingGame then return false end
+    if not g_server then
+        if localWork or not M.getDismantleNode(item, player) then return false end
+        ADS_DismantleEvent.sendRequest(item)
+        return true
+    end
+    if jobs[player] then return false end
+    if mount.pending then
+        ADS_DismantleEvent.notify(player, connection, ADS_DismantleEvent.BLOCKED)
+        return false
+    end
+    local accepted, connected = startPacking(item, player, connection, mount)
+    if not accepted then
+        ADS_DismantleEvent.notify(player, connection, connected and ADS_DismantleEvent.CONNECTED or ADS_DismantleEvent.BLOCKED)
+    end
+    return accepted
+end
+
+local function advanceJob(job, dt)
+    local cfg = ADS_Config.INSTALLATION_BOX
+    job.elapsed, job.check = job.elapsed + dt, job.check + dt
+    local finished = job.elapsed >= (job.box and cfg.INSTALL_MS or cfg.DISMANTLE_MS)
+    if not finished and job.check < cfg.WORK_CHECK_MS then return end
+    job.check = job.check % cfg.WORK_CHECK_MS
+    local event = ADS_DismantleEvent
+    if job.box then
+        if not M.canContinueInstallation(job) then
+            M.finishInstallation(job, event.CANCELLED)
+        elseif finished then
+            local data = job.data
+            job.data = nil
+            data:load(job.onLoaded, nil, job)
+        end
+        return
+    end
+    local item, player, connection = job.item, job.player, job.connection
+    local status
+    if not hasOperator(job) or not M.getDismantleNode(item, player) then
+        status = event.CANCELLED
+    elseif not finished then
+        return
+    else
+        local allowed, connected = canPack(item, player, connection)
+        if allowed then
+            -- Keep the reservation through the callback, including synchronous failures.
+            local data = job.data
+            job.data = nil
+            data:load(onPackageLoaded, M, job)
+            return
+        end
+        status = connected and event.CONNECTED or event.BLOCKED
+    end
+    jobs[player], M.instances[item].pending = nil, nil
+    event.notify(player, connection, status)
+end
+
+-- Only active jobs tick. Progress is local and never sent frame by frame.
+function M.update(dt)
+    if localWork then updateLocalWork(dt) end
+    if next(jobs) == nil or not g_currentMission or g_currentMission.isExitingGame then return end
+    for _, job in pairs(jobs) do
+        if job.data then advanceJob(job, dt) end
+    end
 end

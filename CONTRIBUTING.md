@@ -91,3 +91,17 @@ The maintainer reviews submissions, may request revisions or further testing, an
 The maintainer may refine contributions before or after merging while preserving author credit. We aim to recognize contributors in the README, highlight major features and their authors in release notes, and credit regular testers, translators, and asset creators.
 
 Contributions are distributed under the project's [GNU GPLv3 license](LICENSE). Only submit code, models, sounds, or other materials you have the right to contribute under those terms. Include source and license information for third-party materials.
+
+## Funding and financial contributions
+
+Advanced Damage System is a free and open-source project maintained by id577 with the help of community contributors.
+
+The project maintainer may receive voluntary donations, sponsorships, development funding, and other forms of financial support, subject to applicable licensing terms and GIANTS Software's policies.
+
+Unless otherwise agreed in writing, community contributions are voluntary and do not create an entitlement to compensation, royalties, revenue sharing, or ownership of the project as a whole.
+
+Contributors retain copyright over their original contributions and license them under the project's [GNU GPLv3 license](LICENSE).
+
+Any paid development work will be agreed upon separately with the individuals involved.
+
+Financial support will not grant exclusive access to gameplay features or influence the project's commitment to remaining free and open source.

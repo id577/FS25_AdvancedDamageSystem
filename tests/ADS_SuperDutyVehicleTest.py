@@ -416,6 +416,10 @@ for beacon in beacons:
 assert len(corners) == 4
 
 signals = {}
+turn_profile = shader.find("Variations/Variation[@name='turnSignal']")
+assert {"SU_ROAD_MASK", "SU_DIRECT_SURFACE", "SU_TURN_SIGNAL"} <= set("".join(turn_profile.itertext()).split())
+emission = shader.find(".//CodeInjection[@position='EMISSIVE_FS']").text
+assert "#if defined(SU_TURN_SIGNAL)" in emission and "frac(cTime_s)" in emission
 for signal in ("lampBrake", "lampTail", "lampTurn", "lampReverse"):
     # Separate UVs keep the active inserts aligned with the two different lens masks.
     assert mapped[signal + "Left"].get("shapeId") != mapped[signal + "Right"].get("shapeId")
@@ -429,6 +433,7 @@ for light in vehicle.findall("lights/*/*[@node]"):
     assert insert.tag == "Shape" and insert not in distant and insert.get("name") == key
     assert light.get("toggleVisibility") == "true" and insert.get("visibility") == "false"
     material = materials[insert.get("materialIds")]
+    assert (material.get("customShaderVariation") == "turnSignal") == light.tag.startswith("turnLight"), key
     signals[key] = tuple(map(float, material.get("emissiveColor").split()))
 for side in ("Left", "Right"):
     assert signals["lampBrake" + side][0] > signals["lampTail" + side][0] > 0

@@ -1,4 +1,4 @@
--- Only the in-world point starts placement. Clicking the package itself still picks it up.
+-- Bare hands can pick up the carton. Installation starts from the wrench's marker.
 g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 dofile("scripts/ADS_Config.lua")
 
@@ -17,8 +17,8 @@ GS_PRIO_NORMAL, GS_PRIO_HIGH = 1, 2
 local player = {
     isOwner = true, isControlled = true,
     getIsInVehicle = function() return false end,
-    getHeldHandTool = function() end,
-    getIsHoldingHandTool = function() return false end,
+    getHeldHandTool = function(self) return self.tool end,
+    getIsHoldingHandTool = function(self) return self.tool ~= nil end,
     getAreHandsHoldingObject = function() return false end
 }
 g_localPlayer, g_currentMission, g_time = player, {}, 0
@@ -53,20 +53,32 @@ ADS_HeaterDelivery = {
     confirm = function() confirmCount = confirmCount + 1; active = false end
 }
 
-local marker = {item = package, label = "install", kind = "heaterMount"}
-ADS_PlayerWorkshop = {isLocalWorking = function() return false end}
+local wrench = setmetatable({
+    getIsHeld = function(self) return player.tool == self end,
+    getIsActiveForInput = function(self) return player.tool == self end,
+    getCarryingPlayer = function() return player end
+}, {__index = HandTool})
+ADS_PlayerWorkshop = {isLocalWorking = function() return false end,
+    isImpactWrench = function(tool) return tool == wrench end, findWorkVehicle = noOp}
+local returning
 ADS_ServicePointHud = {
     updateCase = noOp, clearCase = noOp, getCaseChoice = noOp,
-    update = noOp, clear = noOp, getFocus = noOp,
-    getWorldControlFocus = function(p) assert(p == player); return aimed end,
-    activateWorldControl = function(p, point, label)
-        assert(p == player and point == marker and label == point.label)
-        if aimed == point then ADS_HeaterDelivery.start(point.item) end
+    update = noOp, clear = noOp,
+    getFocus = function()
+        if aimed and player.tool == wrench then return package, nil, "install" end
+    end,
+    getWorldControlFocus = function() return returning end,
+    activateWorldControl = function() error("preview left-click must not return the wrench") end,
+    startAction = function(p)
+        assert(p == player and aimed and player.tool == wrench)
+        ADS_HeaterDelivery.start(package)
+        return true
     end
 }
 dofile("scripts/input/ADS_PlayerInput.lua")
 local input = {player = player}
-local hands = {spec_hands = {}, getCarryingPlayer = function() return player end, getIsHeld = function() return true end}
+player.inputComponent = input
+local hands = {spec_hands = {}, getCarryingPlayer = function() return player end, getIsHeld = function() return player.tool == nil end}
 PlayerInputComponent.registerActionEvents(input)
 local _, primaryId = HandTool.addActionEvent(hands, InputAction.ACTIVATE_HANDTOOL, hands,
     function(_, _, value) assert(value == 0); pickupCount = pickupCount + 1 end, true, false, false, true)
@@ -79,39 +91,35 @@ local function tick()
     PlayerInputComponent.update(input, 100)
     HandToolHands.onUpdate(hands)
 end
-local function leftClick()
-    primary.callback(hands, "primary", 1)
-    primary.callback(hands, "primary", 0)
+local function leftClick(tool)
+    assert(primary.active)
+    primary.callback(tool, "primary", 1)
+    primary.callback(tool, "primary", 0)
 end
 
+aimed = true
 tick()
 assert(not grip.active)
-leftClick()
+leftClick(hands)
 assert(pickupCount == 1 and startCount == 0)
-aimed = marker
+player.tool, events[primaryId] = wrench, nil
+HandTool.registerActionEvents(wrench)
+for _, event in pairs(events) do
+    if event.action == "primary" then primary = event end
+end
 tick()
-assert(not grip.active and primary.text == "install")
-grip.callback(input, "grip", 1)
-assert(not active and startCount == 0)
-primary.callback(hands, "primary", 1)
-aimed = nil
-primary.callback(hands, "primary", 0)
-assert(not active and startCount == 0 and pickupCount == 1)
-aimed = marker
-leftClick()
+assert(not grip.active and primary.active and primary.text == "install")
+leftClick(wrench)
 tick()
 assert(active and startCount == 1 and grip.text == "cancel" and primary.text == "confirm")
 grip.callback(input, "grip", 1)
 assert(not active and cancelCount == 1 and confirmCount == 0)
 tick()
-leftClick()
-local shutterCalls = 0
-ADS_DailyShutters = {useFocus = function() shutterCalls = shutterCalls + 1; return true end}
-leftClick()
-assert(not active and confirmCount == 1 and pickupCount == 1 and shutterCalls == 0)
-ADS_DailyShutters = nil
-aimed = nil
+leftClick(wrench)
+returning = {returning = true, tool = wrench, kind = "holder"}
+leftClick(wrench)
+assert(not active and confirmCount == 1 and pickupCount == 1)
+returning, aimed = nil, false
 tick()
-leftClick()
-assert(not grip.active and pickupCount == 2)
+assert(not grip.active and not primary.active)
 print("ADS heater delivery input passed")

@@ -147,6 +147,7 @@ source(modDirectory .. "scripts/events/ADS_HeaterDeliveryEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ThermometerResetEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ElectricityMeterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_InstallationBoxEvent.lua")
+source(modDirectory .. "scripts/events/ADS_DismantleEvent.lua")
 source(modDirectory .. "scripts/events/ADS_DieselGeneratorEvent.lua")
 source(modDirectory .. "scripts/events/ADS_MobileChargerEvent.lua")
 source(modDirectory .. "scripts/events/ADS_BatteryTesterEvent.lua")
@@ -1308,6 +1309,7 @@ function M:update(dt)
     ADS_DrumPump.update(dt)
     ADS_DrumPlacement.update()
     if ADS_HeaterDelivery ~= nil then ADS_HeaterDelivery.update() end
+    if ADS_WallMount ~= nil then ADS_WallMount.update(dt) end
     if ADS_InstallationBox ~= nil then ADS_InstallationBox.updatePlacement() end
     if ADS_ElectricityMeter ~= nil then ADS_ElectricityMeter.update(dt) end
     ADS_DrumBung.update(dt)
@@ -1392,7 +1394,13 @@ function M:update(dt)
             self.previousKey, vehicle = next(self.vehicles)
         end
 
-        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil
+        -- Excluded implements skip simulation, but a client may have missed
+        -- the exclusion itself or the last sound stop.
+        local implementSpec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+        if implementSpec ~= nil and implementSpec.adsNextRepeatAt ~= nil and vehicle.isServer then
+            ADS_Utils.raiseDueRepeats(vehicle, implementSpec)
+        end
+        if implementSpec ~= nil
                 and (ADS_ImplementState.isTractorFrontLoader(vehicle)
                     or not (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()
                         or vehicle:getIsADSImplementExcluded())) then
@@ -1497,6 +1505,7 @@ function M:deleteMap()
     ADS_Canisters.resetFillTypeAvailability()
     if ADS_Evacuation ~= nil then ADS_Evacuation.reset() end
     ADS_UsedFluids.reset()
+    if ADS_WallMount ~= nil then ADS_WallMount.reset() end
     ADS_ServicePointHud.delete()
     ADS_FieldDrain.reset()
     ADS_FieldFilters.reset()

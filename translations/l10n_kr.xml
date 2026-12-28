@@ -1931,11 +1931,11 @@
         <text name="ads_inspection_tip_grease_name_premium" text="베어링용"/>
         <text name="ads_inspection_tip_grease_type_lizard" text="다양한 윤활 지점에 균형 잡힌 선택입니다."/>
         <text name="ads_inspection_tip_grease_type_original" text="하중을 받는 핀, 부싱, 킹핀 및 작업기 접이식·반전 경첩에 적합하며 물에 잘 씻겨 나가지 않습니다. 빠르게 회전하는 장치에서는 더 빨리 소모됩니다."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="베어링, 체인, PTO 조인트 및 작업기 디스크·롤러 베어링에 적합합니다. 큰 하중을 받는 관절에서는 더 빨리 소모됩니다."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="베어링, PTO 조인트 및 작업기 디스크·롤러 베어링에 적합합니다. 큰 하중을 받는 관절에서는 더 빨리 소모됩니다."/>
         <text name="ads_inspection_tip_grease_mixing" text="새 그리스는 남은 것과 섞입니다. 특성은 혼합물에 따라 달라지며 표시는 주된 종류를 나타냅니다. 가득 찬 지점에 계속 주입하면 기존 그리스가 밀려 나옵니다."/>
         <text name="ads_inspection_tip_grease_wear" text="종류는 소모 속도에 영향을 줍니다. 추가 마모는 그리스가 부족할 때 발생합니다."/>
         <text name="ads_inspection_tip_grease_not_applicable" text="이 차량은 이 윤활 지점을 사용하지 않습니다."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="작업 장치의 베어링, 체인, 움직이는 부품을 보호합니다. 작동 중 소모되며 부하와 습기가 소모를 가속합니다.&#10;빠른 장치에는 [g=PREMIUM]베어링 그리스[/g]를 권장합니다. [g=LIZARD]범용[/g]은 더 자주 정비해야 하며 [g=ORIGINAL]고하중용[/g]은 여기서 더욱 빨리 소모됩니다."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="작업 장치의 베어링과 움직이는 부품을 보호합니다. 작동 중 소모되며 부하와 습기가 소모를 가속합니다.&#10;빠른 장치에는 [g=PREMIUM]베어링 그리스[/g]를 권장합니다. [g=LIZARD]범용[/g]은 더 자주 정비해야 하며 [g=ORIGINAL]고하중용[/g]은 여기서 더욱 빨리 소모됩니다."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="앞차축과 조향 장치의 킹핀과 관절을 보호합니다. 밭일에서 빨리 소모되고 물에 씻겨 나갑니다.&#10;[g=ORIGINAL]MoS2 함유 고하중 그리스[/g]를 권장합니다. [g=LIZARD]범용[/g]은 밭에서 더 빨리 소모됩니다. [g=PREMIUM]베어링용[/g]은 이 부하에 덜 적합해 더욱 자주 보충해야 합니다."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="붐과 작업 장비의 핀과 부싱을 보호합니다. 움직임, 무거운 하중, 비가 소모를 가속합니다.&#10;[g=ORIGINAL]MoS2 함유 고하중 그리스[/g]를 권장합니다. [g=LIZARD]범용[/g]은 더 자주 보충해야 합니다. [g=PREMIUM]베어링용[/g]은 부하에서 빨리 소모되어 이 관절에 덜 적합합니다."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="뒤에 장착한 작업기를 들어 올리거나 운반하거나 작동하면 그리스 소모가 늘어납니다. 비가 오면 그리스가 더 빨리 씻겨 나갑니다. 그리스가 부족하면 후방 히치가 더 빨리 마모됩니다.&#10;[g=ORIGINAL]고하중용 그리스[/g]가 가장 오래갑니다. [g=LIZARD]범용 그리스[/g]도 적합합니다. [g=PREMIUM]베어링용 그리스[/g]는 더 빨리 소모됩니다."/>
@@ -2306,7 +2306,7 @@
         <text name="ads_tutorial_self_service_title" text="자가 정비"/>
         <text name="ads_tutorial_self_service_message" text="참고로 에어 필터나 배터리를 직접 교체하고 부품에 그리스를 바르거나 각종 오일과 냉각수를 보충할 수 있습니다. 공구와 소모품은 상점에서 구입하세요. 오일을 보충하려면 엔진을 끄고 오일통을 강조 표시된 주입구에 조준한 뒤 ‘붓기’ 버튼을 길게 누르세요."/>
         <text name="ads_tutorial_grease_selection_title" text="어떤 그리스를 선택해야 할까요?"/>
-        <text name="ads_tutorial_grease_selection_message" text="범용 그리스는 모든 주입구에 쓸 수 있다는 걸 아셨나요? MoS2는 연결 장치나 액슬처럼 하중과 습기가 많은 곳에 적합하지만 고속 회전에는 부적합합니다. 베어링용은 PTO 조인트나 베어링처럼 빠르게 도는 곳에 적합하지만 충격에 약합니다. 맞지 않는 그리스는 범용보다 빨리 소모됩니다. 교체하려면 가득 찬 주입구에 새 그리스를 계속 넣으세요."/>
+        <text name="ads_tutorial_grease_selection_message" text="그리스 건으로 윤활하는 모든 지점에 범용 그리스를 사용할 수 있습니다. MoS2는 연결 장치나 액슬처럼 하중과 습기가 많은 곳에 적합하지만 고속 회전에는 부적합합니다. 베어링용은 PTO 조인트나 베어링처럼 빠르게 도는 곳에 적합하지만 충격에 약합니다. 맞지 않는 그리스는 범용보다 빨리 소모됩니다. 교체하려면 가득 찬 주입구에 새 그리스를 계속 넣으세요."/>
         <text name="ads_tutorial_part_tiers_title" text="예비 부품은 어떻게 다를까요?"/>
         <text name="ads_tutorial_part_tiers_message" text="작업에 따라 비싼 부품이 필요 없을 때도 있습니다. 중고품은 가장 싸지만 숨은 결함이 있을 수 있고 큰 하중에 약합니다. 애프터마켓 부품은 OEM보다 싸지만 조금 더 빨리 닳고 하중에 민감합니다. OEM(순정)은 균형 잡힌 선택입니다. 프리미엄은 더 비싸지만 큰 하중에서도 오래가고 결함이 적습니다. 가벼운 작업에는 추가 비용이 아까울 수 있습니다."/>
         <text name="ads_tutorial_consumable_tiers_title" text="어떤 소모품을 선택해야 할까요?"/>
@@ -2420,7 +2420,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="주행 중 작업기 심한 흔들림"/>
         <text name="ads_tutorial_implement_vibration_message" text="연결된 작업기를 조심하세요! 울퉁불퉁한 밭이나 거친 도로를 빠르게 달리면 심한 충격이 작업기로 전달되어 프레임, 유압 실린더 및 호스 마모가 빨라집니다.&#10;&#10;험한 지형에서는 속도를 줄이세요 — 트랙터 서스펜션과 작업기 모두 훨씬 오래 사용할 수 있습니다."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="작업기 윤활 필요"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="%s 장비에 새 그리스가 필요합니다. 그리스가 없으면 부품이 훨씬 빨리 마모됩니다.&#10;&#10;장비 옆에서 R 키를 누르고 있으면 잔량과 각 지점에 필요한 그리스를 볼 수 있습니다. 그런 다음 주입하세요."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="%s 작업기에 윤활이 필요합니다. 작업기 옆에서 R 키를 길게 눌러 윤활 지점을 확인하세요. 윤활이 부족하면 부품이 더 빨리 마모됩니다.&#10;&#10;관절과 베어링에는 그리스 건을 사용하세요. 체인에 오일이 필요하면 체인 구동을 멈춘 뒤 레버식 오일 주입기로 체인 오일을 바르세요."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="그리스 건"/>
@@ -2450,12 +2450,14 @@
         <text name="ads_chain_oil_state_lubricant_low" text="체인 오일이 줄어들고 있습니다. 곧 오일을 보충하세요."/>
         <text name="ads_chain_oil_state_lubrication_required" text="작업을 계속하기 전에 체인 오일을 보충하세요. 오일이 부족하면 마모가 빨라집니다."/>
         <text name="ads_chain_oil_state_unknown" text="체인에 남은 오일을 점검하세요."/>
+        <text name="ads_oiler_no_bottle_access" text="이 체인 오일 병을 사용할 권한이 없습니다"/>
+        <text name="ads_oiler_no_oiler_access" text="이 오일 주입기를 사용할 권한이 없습니다"/>
         <text name="ads_oiler_cancelled" text="오일 주입기 채우기 취소됨"/>
         <text name="ads_ws_stock_shortage_ungraded" text="%s — 필요: %s · 보유: %s · 부족: %s"/>
         <text name="ads_ws_tip_block_chain_oil" text="이 체인에는 오일이 아직 충분합니다. 오일이 줄어들면 다시 주입하세요."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="그리스 카트리지 400 g"/>
-        <text name="ads_grease_cartridge_function" text="그리스건용 카트리지입니다. 범용 그리스는 모든 주입부에, 고하중 그리스는 하중이 큰 관절부에, 베어링 그리스는 고속 회전 부품에 적합합니다."/>
+        <text name="ads_grease_cartridge_function" text="그리스건용 카트리지입니다. 범용 그리스는 일반적인 작업 환경에, 고하중 그리스는 하중이 큰 관절부에, 베어링 그리스는 고속 회전 부품에 적합합니다."/>
         <text name="ads_grease_type_title" text="그리스 종류"/>
         <text name="ads_grease_type_lizard" text="범용 그리스"/>
         <text name="ads_grease_type_original" text="고하중 그리스 (MoS2)"/>
@@ -2889,8 +2891,11 @@
         <text name="ads_roomHeater_m60_name" text="ADS M60 산업용 전기 온풍기"/>
         <text name="ads_roomHeater_m60_function" text="밀폐된 공간을 난방하는 바퀴 달린 전기 온풍기입니다."/>
         <text name="ads_roomHeater_controls" text="히터 제어"/>
-        <text name="ads_roomHeater_pack" text="분리 후 포장"/>
-        <text name="ads_roomHeater_packBlocked" text="난방기를 분리할 수 없습니다. 권한을 확인하고 상자를 놓을 공간을 확보하세요."/>
+        <text name="ads_wallMount_pack" text="분리 후 포장"/>
+        <text name="ads_wallMount_packing" text="장비 분리 중"/>
+        <text name="ads_wallMount_installing" text="장비 설치 중"/>
+        <text name="ads_wallMount_packBlocked" text="장비를 분리할 수 없습니다. 권한을 확인하고 상자를 놓을 공간을 확보하세요."/>
+        <text name="ads_wallMount_connected" text="먼저 콘센트에서 모든 케이블을 분리하세요."/>
         <text name="ads_roomHeater_steps" text="좌클릭 +   우클릭 −"/>
         <text name="ads_roomHeater_timer" text="일일 타이머"/>
         <text name="ads_roomHeater_enableTimer" text="타이머 켜기"/>
@@ -3943,6 +3948,8 @@
         <text name="ads_tutorial_implement_loose_fasteners_message" text="작업기 %s의 볼트 체결부가 경작과 운송 진동으로 풀렸습니다. 체결 강도가 50%% 미만으로 떨어지면 더 빨리 풀리며 프레임·작업부·베어링 마모가 급증합니다.&#10;&#10;작업기 옆 포인트에서 라쳇(최대 8초)이나 임팩트 렌치(최대 4초)로 마우스 왼쪽 버튼을 길게 누르거나 정비소에 맡기세요."/>
         <text name="ads_tutorial_cold_start_title" text="냉간 시동"/>
         <text name="ads_tutorial_cold_start_message" text="엔진이 식었습니다. 차가울수록 시동 모터가 오래 돌아 더 빨리 마모되고 배터리가 방전됩니다. 영하에서는 차가운 연료가 연료 펌프와 인젝터를 마모시킵니다.&#10;&#10;기본 예열 장치가 있으면 시동이 쉬워집니다. R 키를 누른 채 준비 완료 표시를 기다리세요.&#10;&#10;냉간 시동 문제를 완전히 없애려면:&#10;• 엔진 블록 히터: 정비소에서 장착하고 주차 중에 콘센트에 연결하세요.&#10;• 난방이 되는 차고."/>
+        <text name="ads_tutorial_equipment_mounting_title" text="장비 설치 및 분리"/>
+        <text name="ads_tutorial_equipment_mounting_message" text="임팩트 렌치를 들고 상자에 표시된 아이콘을 클릭하세요. 벽에서 설치할 위치를 선택하세요. 콘센트 기둥은 평평한 바닥에 설치하세요. 다시 클릭하면 설치가 시작됩니다.&#10;&#10;장비를 분리하려면 케이블을 모두 뽑고 장비에서 ‘%s’을 선택하세요.&#10;&#10;두 작업 모두 진행 표시줄이 다 찰 때까지 임팩트 렌치를 든 채 근처에 머무르세요."/>
         <text name="ads_tutorial_equipment_power_title" text="장비에 전원이 필요합니다"/>
         <text name="ads_tutorial_equipment_power_message" text="공기 압축기, 유체 분배기와 이동식 폐액 받이의 펌프, 이동식 히터에는 콘센트가 필요합니다. 본체의 플러그를 잡아 연결하세요. 전선 길이는 %s입니다.&#10;&#10;MC-60 충전기는 자체 배터리로도 작동하지만 방전됩니다. 콘센트에서 충전하세요.&#10;&#10;벽면 콘센트와 전원 기둥은 상점에서 판매합니다. 현장에서는 디젤 발전기를 사용하세요. 콘센트 2개와 7 kW 출력을 제공합니다. 과부하 시 꺼지므로 고출력 히터는 일반 콘센트에 연결하세요."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="드럼과 캐니스터"/>

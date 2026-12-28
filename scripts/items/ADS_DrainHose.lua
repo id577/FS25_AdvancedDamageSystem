@@ -8,7 +8,9 @@
 -- Switching tools, leaving range, starting the machine or returning the hose
 -- closes it. Connections are transient; fluid and waste keep their normal
 -- save/network lifecycle. The look-aligned grip lifts while the cap opens.
--- Both peers derive the pose from the same flow state. Clients animate the hose, cap and keeper
+-- Remote operators send changed look rays only during a pour. The server
+-- validates the ray, repeats the surface test and relays the ray to observers.
+-- Clients animate the hose, cap and keeper
 -- and play the canister pour loop for the active fluid. R returns the tool
 -- through player input; a primary click on its HUD pickup point also returns it.
 -- Model setup waits for both detached hoses and in-progress pickups to clear.
@@ -125,6 +127,10 @@ function M.isUsable(tool)
     if offset == nil then return false end
     local x, y, z = ADS_ServicePoints.getOffsetPosition(vehicle, offset)
     local px, py, pz = getWorldTranslation(player.rootNode)
+    local ray = spec.remoteRay
+    if tool.isServer and ray ~= nil and (ray[1]-px)^2 + (ray[2]-py)^2 + (ray[3]-pz)^2 > config().AIM_ORIGIN_RANGE^2 then
+        return false
+    end
     return (x-px)^2 + (y-py)^2 + (z-pz)^2 <= config().LENGTH_METERS^2
 end
 
@@ -137,14 +143,44 @@ function aimProbe:hit(actor, x, y, z, distance, nx, ny, nz, subShapeIndex, shape
     return true
 end
 
-local function updateAimPoint(tool, spec, dt)
-    spec.aimElapsed = spec.aimElapsed + dt
-    if spec.aimElapsed < config().AIM_UPDATE_MS then return end
-    spec.aimElapsed = spec.aimElapsed % config().AIM_UPDATE_MS
-    local player = tool:getCarryingPlayer()
-    if player == nil then return end
-    local x, y, z, dx, dy, dz = player:getLookRay()
-    if x == nil then return end
+-- Keep world coordinates at engine precision. A 16-bit direction component
+-- contributes less than 0.1 mm of error at maximum aiming distance.
+function M.writeRay(streamId, ray)
+    if not streamWriteBool(streamId, ray ~= nil) then return end
+    for i = 1, 3 do streamWriteFloat32(streamId, ray[i]) end
+    for i = 4, 6 do
+        streamWriteUInt16(streamId, math.floor(math.max(-1, math.min(1, ray[i])) * 32767 + 32767.5))
+    end
+end
+
+function M.readRay(streamId)
+    if not streamReadBool(streamId) then return nil end
+    local ray = {}
+    for i = 1, 3 do ray[i] = streamReadFloat32(streamId) end
+    for i = 4, 6 do ray[i] = streamReadUInt16(streamId) / 32767 - 1 end
+    return ray
+end
+
+local function validRay(player, ray)
+    if ray == nil or player.rootNode == nil or player.rootNode == 0 then return false end
+    local x, y, z = getWorldTranslation(player.rootNode)
+    return (ray[1]-x)^2 + (ray[2]-y)^2 + (ray[3]-z)^2 <= config().AIM_ORIGIN_RANGE^2
+        and math.abs(ray[4]^2 + ray[5]^2 + ray[6]^2 - 1) < 0.001
+end
+
+local function changedRay(ray, x, y, z, dx, dy, dz)
+    if ray == nil then return true end
+    local limit = config().AIM_CHANGE_METERS^2
+    return (ray[1]-x)^2 + (ray[2]-y)^2 + (ray[3]-z)^2 >= limit
+        or ((ray[4]-dx)^2 + (ray[5]-dy)^2 + (ray[6]-dz)^2) * config().AIM_MAX_DISTANCE^2 >= limit
+end
+
+local function getRay(player, spec)
+    if spec.remoteRay ~= nil then return unpack(spec.remoteRay) end
+    return player:getLookRay()
+end
+
+local function resolveAim(spec, x, y, z, dx, dy, dz)
     aimProbe.distance = math.huge
     local mask = CollisionFlag.TERRAIN + CollisionFlag.STATIC_OBJECT + CollisionFlag.BUILDING
         + CollisionFlag.ROAD + CollisionFlag.VEHICLE + CollisionFlag.DYNAMIC_OBJECT
@@ -160,13 +196,43 @@ local function updateAimPoint(tool, spec, dt)
     end
 end
 
+function M.setAimServer(tool, player, ray)
+    local spec = M.getSpec(tool)
+    if spec == nil or player == nil or player.isDeleted or player:getHeldHandTool() ~= tool
+        or tool:getCarryingPlayer() ~= player or not ADS_FieldDrain.isActive(spec.vehicle, spec.key)
+        or not validRay(player, ray) then return false end
+    -- Coalesce inputs. Only the normal aim tick performs physics queries.
+    spec.remoteRay = ray
+    return true
+end
+
+local function updateAimPoint(tool, spec, player, dt, active)
+    spec.aimElapsed = spec.aimElapsed + dt
+    spec.sendElapsed = spec.sendElapsed + dt
+    if spec.aimElapsed < config().AIM_UPDATE_MS then return end
+    spec.aimElapsed = spec.aimElapsed % config().AIM_UPDATE_MS
+    local x, y, z, dx, dy, dz = getRay(player, spec)
+    if x == nil then return end
+    resolveAim(spec, x, y, z, dx, dy, dz)
+    if not active or spec.sendElapsed < config().AIM_SEND_MS
+        or not (tool.isServer or player == g_localPlayer)
+        or not changedRay(spec.sentRay, x, y, z, dx, dy, dz) then return end
+    spec.sendElapsed = 0
+    spec.sentRay = {x, y, z, dx, dy, dz}
+    if tool.isServer then
+        tool:raiseDirtyFlags(spec.aimDirtyFlag)
+    else
+        ADS_DrainHoseEvent.send(spec.vehicle, spec.key, "aim", spec.sentRay, tool)
+    end
+end
+
 --- Shared pose for the visible model and the server's intake test. The
 --- idle end (+Z) looks toward the player's look ray. During a pour, the
 --- grip rises and the short pressure arc ends above the aimed surface.
 local function getHeldPose(tool, spec)
     local player = tool:getCarryingPlayer()
     if player == nil then return nil end
-    local x, y, z, dx, dy, dz = player:getLookRay()
+    local x, y, z, dx, dy, dz = getRay(player, spec)
     if x == nil then return nil end
     local pose = config()
     local horizontal = math.sqrt(dx * dx + dz * dz)
@@ -252,7 +318,7 @@ local function onLoaded(_, tool, state, args)
     end
 end
 
-function M.handleRequestServer(vehicle, key, action, player)
+function M.handleRequestServer(vehicle, key, action, player, ray)
     if g_server == nil or player == nil or vehicle == nil or not M.hasHose(vehicle, key) then return false end
     if action == "take" then
         if M.getTakeBlockKey(vehicle, player, key) ~= nil then return false end
@@ -274,7 +340,15 @@ function M.handleRequestServer(vehicle, key, action, player)
     if action ~= "toggle" then return false end
     if ADS_FieldDrain.isActive(vehicle, key) then return ADS_FieldDrain.closeFlowServer(vehicle, key) end
     if not M.isUsable(tool) then return false end
-    return ADS_FieldDrain.startHoseServer(vehicle, key, player)
+    local spec = tool[SPEC]
+    if player ~= g_localPlayer then
+        if not validRay(player, ray) then return false end
+        spec.remoteRay = ray
+        resolveAim(spec, unpack(ray))
+    end
+    if ADS_FieldDrain.startHoseServer(vehicle, key, player) then return true end
+    spec.remoteRay = nil
+    return false
 end
 
 -- ==========================================================
@@ -286,10 +360,13 @@ function M:onLoad()
     self[SPEC] = {key = "", outlet = node("drainOutlet"), attach = node("hoseAttach"),
         cap = node("capPivot"), tether = node("capTether"), timer = 0, capProgress = 0, equipPending = true, aimElapsed = config().AIM_UPDATE_MS}
     local spec = self[SPEC]
+    spec.aimDirtyFlag = self:getNextDirtyFlag()
+    spec.sendElapsed = config().AIM_SEND_MS
     spec.body = node("drainHoseEnd")
     spec.outletX, spec.outletY, spec.outletZ = getTranslation(spec.outlet)
     tools[self] = true
-    if self.isClient and ADS_Audio ~= nil then
+    spec.showVisuals = self.isClient and not ADS_Utils.isHeadlessServer()
+    if spec.showVisuals and ADS_Audio ~= nil then
         self.adsAudioToolKind = "canister"
         ADS_Audio.loadToolSamples(self)
     end
@@ -298,7 +375,7 @@ end
 function M:onDelete()
     local spec = self[SPEC]
     if self.isServer and spec.vehicle ~= nil then ADS_FieldDrain.closeFlowServer(spec.vehicle, spec.key) end
-    if self.isClient then
+    if spec.showVisuals then
         updatePourSound(self, spec, false)
         if ADS_Audio ~= nil then ADS_Audio.releaseToolSamples(self) end
     end
@@ -313,7 +390,7 @@ end
 
 function M:onHeldEnd()
     local spec = self[SPEC]
-    if self.isClient then updatePourSound(self, spec, false) end
+    if spec.showVisuals then updatePourSound(self, spec, false) end
     if self.isServer and spec.vehicle ~= nil then ADS_FieldDrain.closeFlowServer(spec.vehicle, spec.key) end
     self:raiseActive()
 end
@@ -322,13 +399,30 @@ function M:onWriteStream(streamId, connection)
     local spec = self[SPEC]
     NetworkUtil.writeNodeObject(streamId, spec.vehicle)
     streamWriteString(streamId, spec.key)
+    M.writeRay(streamId, spec.sentRay)
 end
 
 function M:onReadStream(streamId, connection)
     local spec = self[SPEC]
     spec.vehicleId = NetworkUtil.readNodeObjectId(streamId)
     spec.key = streamReadString(streamId)
+    spec.observerRay = M.readRay(streamId)
     self:raiseActive()
+end
+
+function M:onWriteUpdateStream(streamId, connection, dirtyMask)
+    if connection:getIsServer() then return end
+    local spec = self[SPEC]
+    if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.aimDirtyFlag)
+        and g_currentMission.connectionsToPlayer[connection] ~= self:getCarryingPlayer()) then
+        M.writeRay(streamId, spec.sentRay)
+    end
+end
+
+function M:onReadUpdateStream(streamId, timestamp, connection)
+    if connection:getIsServer() and streamReadBool(streamId) then
+        self[SPEC].observerRay = M.readRay(streamId)
+    end
 end
 
 function M:onRegisterActionEvents()
@@ -347,7 +441,13 @@ function M:onToggle(_, value)
     local spec = self[SPEC]
     if value <= 0 or spec.vehicle == nil then return end
     if ADS_ServicePointHud ~= nil and ADS_ServicePointHud.handleDrainHoseClick(self) then return end
-    ADS_DrainHoseEvent.send(spec.vehicle, spec.key, "toggle")
+    local ray
+    if not self.isServer and not ADS_FieldDrain.isActive(spec.vehicle, spec.key) then
+        ray = {g_localPlayer:getLookRay()}
+        if ray[1] == nil then return end
+        spec.sentRay, spec.sendElapsed = ray, 0
+    end
+    ADS_DrainHoseEvent.send(spec.vehicle, spec.key, "toggle", ray)
 end
 
 local function capPhase(progress, first, last)
@@ -415,7 +515,20 @@ function M:onUpdate(dt)
         spec.equipPending = false
         player:setCurrentHandTool(self)
     end
-    if player ~= nil and self:getIsHeld() then updateAimPoint(self, spec, dt) end
+    local active = spec.vehicle ~= nil and ADS_FieldDrain.isActive(spec.vehicle, spec.key)
+    if not self.isServer then
+        spec.remoteRay = player ~= g_localPlayer and spec.observerRay or nil
+    end
+    if not active and self.isServer then
+        spec.remoteRay = nil
+        if spec.sentRay ~= nil then
+            spec.sentRay = nil
+            self:raiseDirtyFlags(spec.aimDirtyFlag)
+        end
+    end
+    if player ~= nil and self:getIsHeld() and (spec.showVisuals or active or player == g_localPlayer) then
+        updateAimPoint(self, spec, player, dt, active)
+    end
     spec.timer = spec.timer + dt
     if self.isServer and spec.timer >= config().CHECK_MS then
         spec.timer = spec.timer % config().CHECK_MS
@@ -425,12 +538,11 @@ function M:onUpdate(dt)
             return
         end
     end
-    local active = spec.vehicle ~= nil and ADS_FieldDrain.isActive(spec.vehicle, spec.key)
     local target = active and 1 or 0
     local step = dt / config().CAP_DURATION_MS
     spec.capProgress = target > spec.capProgress and math.min(target, spec.capProgress + step)
         or math.max(target, spec.capProgress - step)
-    if self.isClient and spec.vehicle ~= nil then updateVisuals(self, spec, active) end
+    if spec.showVisuals and spec.vehicle ~= nil then updateVisuals(self, spec, active) end
     -- A captive tool must notice switching and disconnection even while unheld.
     self:raiseActive()
 end
@@ -441,7 +553,7 @@ end
 
 function M.registerEventListeners(handToolType)
     for _, name in ipairs({"onLoad", "onDelete", "onHeldStart", "onHeldEnd", "onUpdate",
-        "onRegisterActionEvents", "onWriteStream", "onReadStream"}) do
+        "onRegisterActionEvents", "onWriteStream", "onReadStream", "onWriteUpdateStream", "onReadUpdateStream"}) do
         SpecializationUtil.registerEventListener(handToolType, name, M)
     end
 end

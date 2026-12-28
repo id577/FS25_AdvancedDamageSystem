@@ -37,6 +37,8 @@ local LEGACY_JUMPER_CABLES_FILENAME = string.lower(g_currentModDirectory .. "obj
 -- stroke counter. Its reservoir and the loose bottle both use ml. Only the
 -- oiler can service an implement chain, and only the gun accepts cartridges.
 -- The server checks the chain drive at connection and before every dose.
+-- The paid cost follows the oil into the reservoir and then into the log.
+-- Both oil items require access at aim, on press and at server commit.
 -- Either oil item can be held. The same owner animation hides the other
 -- item in the world while its collider remains available for aim checks.
 -- Nearby cartridges and the aimed reload use world points in ADS_ServicePointHud.
@@ -2847,6 +2849,30 @@ local function isGunFullOf(handTool, cartridge)
     return tier ~= nil and capacity > 0 and grams >= capacity - 0.5 and tier == getCartridgeTier(cartridge)
 end
 
+-- Keep an inaccessible item selectable so its marker can explain the refusal.
+-- The bottle can be the held item or the target of the refill.
+local function getOilRefillAccessBlockKey(handTool, target)
+    local access = g_currentMission ~= nil and g_currentMission.accessHandler or nil
+    if access == nil or access.canPlayerAccess == nil then return nil end
+    local player = handTool:getCarryingPlayer()
+    local held = getGunItem(handTool)
+    if player == nil or held == nil then return nil end
+    local bottle, oiler = target, held
+    if ensureSpec(handTool).toolKind == "chainOilBottle" then bottle, oiler = held, target end
+    if not access:canPlayerAccess(bottle, player) then return "ads_oiler_no_bottle_access" end
+    if not access:canPlayerAccess(oiler, player) then return "ads_oiler_no_oiler_access" end
+end
+
+local function getReloadBlockKey(handTool, cartridge, spec)
+    if spec.isOilRefill then
+        local reason = getOilRefillAccessBlockKey(handTool, cartridge)
+        if reason ~= nil then return reason end
+    end
+    if isGunFullOf(handTool, cartridge) then
+        return spec.isOilRefill and "ads_oiler_full" or "ads_grease_gun_full"
+    end
+end
+
 -- Grease type name of a cartridge slot (ads_grease_type_lizard, ...).
 local function getTierName(tier)
     return g_i18n:getText("ads_grease_type_" .. string.lower(tier or "original"))
@@ -2870,6 +2896,7 @@ local function fillOiler(item, source, heldBottle)
         source:addFillUnitFillLevel(farmId, 1, taken - accepted, oil, ToolType.UNDEFINED, nil)
     end
     if accepted <= 0 then return false end
+    ADS_ServiceMaterial.transferCost(source, item, accepted, available)
     if source:getFillUnitFillLevel(1) <= 0.0001 and not source.markedForDeletion then
         if heldBottle ~= nil then
             -- End the grip and clear its parked item together.
@@ -2913,10 +2940,14 @@ function M:reloadGreaseServer(cartridge, connection)
         return false
     end
 
-    local mission = g_currentMission
-    if mission ~= nil and mission.accessHandler ~= nil and mission.accessHandler.canPlayerAccess ~= nil
-        and not mission.accessHandler:canPlayerAccess(cartridge, player) then
-        return false
+    if spec.isOilRefill then
+        local reason = getOilRefillAccessBlockKey(self, cartridge)
+        if reason ~= nil then return false, reason end
+    else
+        local access = g_currentMission ~= nil and g_currentMission.accessHandler or nil
+        if access ~= nil and access.canPlayerAccess ~= nil and not access:canPlayerAccess(cartridge, player) then
+            return false
+        end
     end
 
     if heldBottle then
@@ -3041,35 +3072,39 @@ end
 --- Server: one confirmed pump stroke; all start/tick paths share validation.
 function M:applyGreaseServer(targetVehicle, key, connection)
     if not self.isServer then return false end
-    local vehicle, keys, gunGrams, tier, fillTypeIndex, isLimited = getGreaseUseTarget(self, targetVehicle, key, connection)
+    local vehicle, keys, available, tier, fillTypeIndex, isLimited = getGreaseUseTarget(self, targetVehicle, key, connection)
     if vehicle == nil then return false, keys end -- On refusal the second result is the reason.
     local spec = ensureSpec(self)
 
-    local usedGrams, level
+    local usedAmount, level
+    local materialCost = 0
     if spec.isLeverOiler then
         local item = getGunItem(self)
         local farm = item:getOwnerFarmId()
-        local dose = math.min(ADS_Config.HAND_TOOLS.LEVER_OILER_HAND.STROKE_ML, gunGrams)
+        local dose = math.min(ADS_Config.HAND_TOOLS.LEVER_OILER_HAND.STROKE_ML, available)
         local taken = -item:addFillUnitFillLevel(farm, 1, -dose, fillTypeIndex, ToolType.UNDEFINED, nil)
         if taken <= 0 then return false end
-        usedGrams, level = ADS_Consumables.addChainOil(vehicle, taken)
-        if usedGrams < taken then
-            item:addFillUnitFillLevel(farm, 1, taken - usedGrams, fillTypeIndex, ToolType.UNDEFINED, nil)
+        usedAmount, level = ADS_Consumables.addChainOil(vehicle, taken)
+        if usedAmount < taken then
+            item:addFillUnitFillLevel(farm, 1, taken - usedAmount, fillTypeIndex, ToolType.UNDEFINED, nil)
+        end
+        if usedAmount > 0 then
+            materialCost = ADS_ServiceMaterial.consumeCost(item, usedAmount, available)
         end
         refreshGunStreamState(self)
     else
         local pointGrams = ADS_Consumables.getLubricationPointGrams ~= nil
             and ADS_Consumables.getLubricationPointGrams(vehicle, key) or nil
-        local strokeGrams = math.min(M.getGreaseStrokeGrams(pointGrams), gunGrams)
-        usedGrams, level = ADS_Consumables.addGrease(vehicle, keys, strokeGrams, tier)
+        local strokeGrams = math.min(M.getGreaseStrokeGrams(pointGrams), available)
+        usedAmount, level = ADS_Consumables.addGrease(vehicle, keys, strokeGrams, tier)
     end
-    if usedGrams <= 0 then
+    if usedAmount <= 0 then
         return false
     end
 
     if isLimited and not spec.isLeverOiler then
         local item = getGunItem(self)
-        item:addFillUnitFillLevel(item:getOwnerFarmId(), GREASE_FILL_UNIT, -usedGrams, fillTypeIndex,
+        item:addFillUnitFillLevel(item:getOwnerFarmId(), GREASE_FILL_UNIT, -usedAmount, fillTypeIndex,
             ToolType.UNDEFINED, nil)
         refreshGunStreamState(self)
     end
@@ -3079,7 +3114,7 @@ function M:applyGreaseServer(targetVehicle, key, connection)
     if ADS_Maintenance ~= nil and ADS_Maintenance.recordManualService ~= nil then
         for _, pointKey in ipairs(keys) do
             ADS_Maintenance.recordManualService(vehicle,
-                ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE, pointKey, tier, 0)
+                ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE, pointKey, tier, materialCost)
         end
     end
     ADS_Consumables.raiseDirty(vehicle)
@@ -3408,10 +3443,14 @@ end
 
 --- Owner-only reply to the existing completed reload request. Keep the
 --- source hidden until its fill/delete update arrives, avoiding a brief pop-in.
-function M:applyGreaseReloadResult(accepted)
+function M:applyGreaseReloadResult(accepted, reason)
     local reload = activeReload
     if reload == nil or reload.handTool ~= self or not reload.awaitingServer then return end
-    if not accepted then clearReload(); return end
+    if not accepted then
+        clearReload()
+        if reason ~= nil then showWarning(g_i18n:getText(reason)) end
+        return
+    end
     reload.accepted = true
     self:raiseActive()
 end
@@ -3559,6 +3598,12 @@ local function updateReloadClient(handTool, dt)
             cancelReload(handTool, true)
             return
         end
+        local reason = reload.isOiler and getOilRefillAccessBlockKey(handTool, reload.cartridge) or nil
+        if reason ~= nil then
+            cancelReload(handTool, false)
+            showWarning(g_i18n:getText(reason))
+            return
+        end
     end
 
     reload.elapsed = reload.elapsed + math.max(dt or 0, 0)
@@ -3575,9 +3620,10 @@ local function updateReloadClient(handTool, dt)
     resetReloadPose(reload)
     reload.awaitingServer = true
     if handTool.isServer then
-        handTool:reloadGreaseServer(cartridge, nil)
+        local accepted, reason = handTool:reloadGreaseServer(cartridge, nil)
         -- Host fill changes are synchronous, including a refused request.
         clearReload()
+        if not accepted and reason ~= nil then showWarning(g_i18n:getText(reason)) end
     else
         ADS_HandToolSyncEvent.send(handTool, "reload", cartridge)
         handTool:raiseActive()
@@ -3631,8 +3677,9 @@ local function requestGreaseUse(handTool)
 
     local cartridge = findCartridgeTarget(handTool)
     if cartridge ~= nil then
-        if isGunFullOf(handTool, cartridge) then
-            showWarning(g_i18n:getText(spec.isOilRefill and "ads_oiler_full" or "ads_grease_gun_full"))
+        local reason = getReloadBlockKey(handTool, cartridge, spec)
+        if reason ~= nil then
+            showWarning(g_i18n:getText(reason))
         else
             startReload(handTool, cartridge)
         end
@@ -3743,9 +3790,10 @@ updateGreaseReloadPoint = function(handTool, spec)
         title = oil and g_i18n:getText("ads_oiler_refill")
             or string.format(g_i18n:getText("ads_hint_grease_reload"), getTierName(getCartridgeTier(cartridge)))
     }
-    if isGunFullOf(handTool, cartridge) then
+    local reason = getReloadBlockKey(handTool, cartridge, spec)
+    if reason ~= nil then
         point.blocked = true
-        point.notice = g_i18n:getText(oil and "ads_oiler_full" or "ads_grease_gun_full")
+        point.notice = g_i18n:getText(reason)
     elseif oil then
         point.notice = ADS_Units.format(cartridge:getFillUnitFillLevel(1), "ml", g_i18n:getText("ads_unit_ml_short"), 0)
     else

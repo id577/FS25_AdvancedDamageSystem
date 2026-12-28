@@ -2,6 +2,11 @@ dofile("scripts/ADS_Units.lua")
 -- Exercise shop pricing, carry poses and the server's two asynchronous pickup loads.
 g_currentModName, g_currentModDirectory = "ADS", "/mod/"
 g_server = {}
+math.clamp = function(v, low, high) return math.max(low, math.min(high, v)) end
+AdvancedDamageSystem = {sanitizeNumber = function(v, fallback, low)
+    return math.max(tonumber(v) or fallback, low)
+end}
+g_storeManager = {getItemByXMLFilename = function(_, path) return {xmlFilename=path} end}
 g_i18n = { getText = function(_, key) return key == "ads_vehicle_toolbox_take" and "Take: %s" or key end }
 VehiclePropertyState = { OWNED = 1, SHOP_CONFIG = 2 }
 VehicleLoadingState = { OK = 1 }
@@ -71,8 +76,12 @@ local player = {
 }
 g_localPlayer = player
 
-local function item(filename, level)
-    return {
+local material = ADS_ServiceMaterial
+local function near(a,b) assert(math.abs(a-b)<0.00001, tostring(a) .. " vs " .. tostring(b)) end
+local function item(filename, level, savegame)
+    local object = {
+        isServer = true, getNextDirtyFlag = function() return 1 end, raiseDirtyFlags = function() end,
+        ["spec_ADS.adsServiceMaterial"] = {},
         level = level, rootNode = 2, components = {}, i3dMappings = { visual = 100 }, isAddedToPhysics = true,
         customEnvironment = "ADS", configFileName = path .. filename, fillType = 11,
         getFillUnitFillLevel = function(self) return self.level end,
@@ -92,6 +101,9 @@ local function item(filename, level)
         register = function(self) assert(self.isVehicleSaved); self.registered = true end,
         delete = function(self) self.isDeleted = true end
     }
+    material.onLoad(object, savegame)
+    material.onLoadFinished(object, savegame)
+    return object
 end
 
 local visibility, slots = {}, 0
@@ -122,6 +134,23 @@ assert(canisters.getShopPrice({xmlFilename = path .. "chainOilBox5.xml"}) == 36)
 assert(canisters.getShopPrice({xmlFilename = path .. "chainOilBox10.xml"}) == 72)
 
 local bottle, oiler = item("chainOil.xml", 500), item("leverOiler.xml", 0)
+near(material.getCost(bottle),8)
+near(material.getCost(oiler),0)
+-- The old oiler's own purchase price is never counted as oil. Once
+-- remaining cost exists, including zero, it overrides retail estimates.
+local values = {["v#price"]=35}
+local xml = {getValue=function(_,key,default) return values[key] or default end,
+    setValue=function(_,key,value) values[key]=value end}
+local saved = {key="v",xmlFile=xml}
+near(material.getCost(item("leverOiler.xml",125,saved)),2)
+near(material.getCost(item("chainOilBox5.xml",1250,saved)),18)
+near(material.getCost(item("chainOil.xml",250,saved)),4)
+material.setCost(oiler,1.8)
+material.saveToXMLFile(oiler,xml,"v.ADS.adsServiceMaterial")
+near(material.getCost(item("leverOiler.xml",125,saved)),1.8)
+material.setCost(oiler,0)
+material.saveToXMLFile(oiler,xml,"v.ADS.adsServiceMaterial")
+near(material.getCost(item("leverOiler.xml",125,saved)),0)
 for _, looseItem in ipairs({bottle, oiler}) do
     assert(canisters.isGrippable(looseItem) and not canisters.isCanister(looseItem))
     assert(not canisters.canUsePickupPoint(player, looseItem))
@@ -230,9 +259,35 @@ bottle = startExtraction(box)
 assert(box.level == 5000)
 toolLoad.finish(nil, HandToolLoadingState.ERROR)
 assert(bottle.isDeleted and box.level == 5000 and visibility[19])
+near(material.getCost(box),72)
 bottle = startExtraction(box)
 assert(finishGrip().held == bottle)
 assert(box.level == 4500 and boxes.getBottleCount(box) == 9 and not visibility[19] and visibility[18])
+near(material.getCost(box),64.8)
+near(material.getCost(bottle),7.2)
+-- A joining player receives the balance. A refill changes it only once.
+do
+    local peer = item("chainOil.xml",500)
+    peer.isServer = false
+    local stream = {}
+    function streamWriteFloat32(_,value) stream[#stream+1] = value end
+    function streamReadFloat32() return table.remove(stream,1) end
+    function streamWriteBool(_,value) stream[#stream+1] = value; return value end
+    function streamReadBool() return table.remove(stream,1) end
+    bit32 = {btest=function(a,b) return a==b end}
+    local client = {getIsServer=function() return false end}
+    local server = {getIsServer=function() return true end}
+    material.onWriteStream(bottle,1,client)
+    material.onReadStream(peer,1,server)
+    near(material.getCost(peer),7.2)
+    local source = item("chainOil.xml",500)
+    local receiver = item("leverOiler.xml",0)
+    material.transferCost(source,receiver,300,500)
+    material.onWriteUpdateStream(source,1,client,1)
+    material.onReadUpdateStream(peer,1,0,server)
+    near(material.getCost(peer),3.2)
+    assert(#stream==0)
+end
 assert(boxes.getSellPrice(box, function() return 72 end) == 64.8)
 local toolboxVehicle = {
     rootNode = 3, spec_AdvancedDamageSystem = {}, spec_motorized = {},
@@ -265,8 +320,12 @@ assert(held[canisters.HAND_TOOL_SPEC_NAME].isReleased and not canisters.isParked
 assert(oiler.isAddedToPhysics and oiler.visible and canisters.canTakeIntoHands(player))
 player:setCurrentHandTool(nil)
 
-box = makeBox(5, 500)
+box = makeBox(5, 200)
+material.setCost(box,200*36/2500)
 targeted = box
 bottle = startExtraction(box)
 assert(finishGrip().held == bottle and box.isDeleted and not visibility[10])
+assert(bottle.level==200)
+near(material.getCost(bottle),200*36/2500)
+near(material.getCost(box),0)
 assert(not canisters.canUsePickupPoint(player, box))

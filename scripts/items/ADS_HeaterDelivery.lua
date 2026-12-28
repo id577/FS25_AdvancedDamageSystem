@@ -1,11 +1,11 @@
 -- ==========================================================
 --                    WALL HEATER DELIVERY
--- The in-world mount point leaves the package free for pickup. The preview
+-- The wrench reveals the mount point and leaves bare-hand pickup free. The preview
 -- uses the mounted model's footprint and wall rules. The server reserves
--- the package during the native placeable load, then rechecks and commits.
+-- the package during wrench work and native loading, then rechecks and commits.
 -- Both the package and the installed heater use the native save and stream.
--- Repacking reserves the wall unit until a new carton is ready on a clear
--- floor. Both directions preserve the housing color, farm, price and age.
+-- ADS_WallMount handles wrench removal using the original carton selected
+-- here. Both directions preserve the housing color, farm, price and age.
 -- ==========================================================
 
 ADS_HeaterDelivery = ADS_HeaterDelivery or {}
@@ -32,7 +32,6 @@ M.CANCEL = "ads_heater_delivery_cancel"
 
 local settings = {}
 local pending = {}
-local packing = {}
 local active, ghost, ghostRequest, ghostModel
 
 local function isLive(object)
@@ -56,7 +55,7 @@ local function canBuyPlaceable(player, connection)
     return g_currentMission:getHasPlayerPermission(Farm.PERMISSION.BUY_PLACEABLE or "buyPlaceable", connection, player.farmId)
 end
 
-local function canUsePackage(package, player)
+local function canUsePackage(package, player, tutorial)
     if not isLive(package) or package.adsHeaterDelivery == nil
         or not package.isAddedToPhysics or package.propertyState ~= VehiclePropertyState.OWNED
         or not package:getIsSynchronized() or package.dynamicMountObject ~= nil or package.tensionMountObject ~= nil
@@ -65,7 +64,7 @@ local function canUsePackage(package, player)
         or math.abs(package:getLastSpeed()) > ADS_Config.MAIN.INACTIVE_SPEED_THRESHOLD
         or not isLive(player) or player.farmId == nil or player.farmId == 0
         or player.farmId ~= package:getOwnerFarmId() or player:getIsInVehicle()
-        or player:getHeldHandTool() ~= nil or player:getAreHandsHoldingObject()
+        or (not tutorial and not ADS_PlayerWorkshop.isImpactWrench(player:getHeldHandTool())) or player:getAreHandsHoldingObject()
         or (ADS_PowerOutlet ~= nil and ADS_PowerOutlet.getHeldOutlet(player) ~= nil)
         or (ADS_MainsCord ~= nil and ADS_MainsCord.getHeld(player) ~= nil) then return false end
     local x, y, z = localToWorld(player.rootNode, 0, 0.75, 0)
@@ -190,39 +189,47 @@ local function validateMount(package, player, model, x, y, z, yaw, request)
     return x, y, z, yaw
 end
 
-function M.showDenied(pack)
+function M.showDenied()
     if g_currentMission == nil or g_localPlayer == nil or ADS_Utils.isHeadlessServer() then return end
-    g_currentMission:showBlinkingWarning(g_i18n:getText(pack and "ads_roomHeater_packBlocked" or BLOCKED_KEY), 2000)
+    ADS_WallMount.stopInstallation(M)
+    g_currentMission:showBlinkingWarning(g_i18n:getText(BLOCKED_KEY), 2000)
     ADS_ServicePointHud.playDenied()
 end
 
+local function canContinueWork(request)
+    local package, player = request.box, request.player
+    if not canUsePackage(package, player) then return false end
+    local px, py, pz = getPackageCenter(package)
+    return distanceSquared(px, py, pz, request.px, request.py, request.pz) <= ADS_Config.INSTALLATION_BOX.PACKAGE_MOVE_M^2
+        and isInMountRange(package, player, request.x, request.y, request.z)
+end
+
 local function onHeaterLoaded(_, placeable, loadingState, request)
-    local package, player, connection = request.package, request.player, request.connection
+    local package, player, connection = request.box, request.player, request.connection
     local valid = pending[package] == request and g_currentMission ~= nil and not g_currentMission.isExitingGame
-    if valid and loadingState == PlaceableLoadingState.OK and isLive(placeable) and placeable.adsWallHeater ~= nil
+    local cancelled = valid and not ADS_WallMount.canContinueInstallation(request)
+    if valid and not cancelled and loadingState == PlaceableLoadingState.OK and isLive(placeable) and placeable.adsWallHeater ~= nil
         and placeable.adsWallMount ~= nil and placeable:getOwnerFarmId() == request.farmId
         and player.farmId == request.farmId and canInstallFromPackage(package, player, connection) then
-        local px, py, pz = getPackageCenter(package)
-        if distanceSquared(px, py, pz, request.px, request.py, request.pz) <= ADS_Config.HEATER_DELIVERY.PACKAGE_MOVE_M^2 then
-            local x, y, z, yaw = validateMount(package, player, request.model, request.x, request.y, request.z, request.yaw, request)
-            if x ~= nil then
-                placeable:setPose(x, y, z, 0, yaw, 0)
-                placeable.price = package:getPrice()
-                placeable.age = package.age or placeable.age
-                placeable:finalizePlacement()
-                placeable:register()
-                package.isVehicleSaved = false
-                package:delete()
-                pending[package] = nil
-                return
-            end
+        local x, y, z, yaw = validateMount(package, player, request.model, request.x, request.y, request.z, request.yaw, request)
+        if x ~= nil then
+            placeable:setPose(x, y, z, 0, yaw, 0)
+            placeable.price = package:getPrice()
+            placeable.age = package.age or placeable.age
+            placeable:finalizePlacement()
+            placeable:register()
+            package.isVehicleSaved = false
+            ADS_WallMount.finishInstallation(request, ADS_DismantleEvent.INSTALLED)
+            package:delete()
+            return
         end
     end
-    if pending[package] == request then pending[package] = nil end
     if g_currentMission ~= nil and placeable ~= nil and not placeable.markedForDeletion and not placeable.isDeleted then
         placeable:delete()
     end
     if valid then
+        ADS_WallMount.finishInstallation(request, cancelled and ADS_DismantleEvent.CANCELLED or nil)
+        if cancelled then return end
         if connection ~= nil then
             if g_currentMission.playerSystem:getPlayerByConnection(connection) == player then
                 ADS_HeaterDeliveryEvent.sendDenied(connection)
@@ -244,9 +251,8 @@ function M.installServer(package, player, x, y, z, yaw, connection)
     if item == nil then return false end
 
     local px, py, pz = getPackageCenter(package)
-    local request = {package = package, player = player, connection = connection, model = model,
+    local request = {box = package, player = player, connection = connection, model = model,
         farmId = player.farmId, x = x, y = y, z = z, yaw = yaw, px = px, py = py, pz = pz}
-    pending[package] = request
     -- Use the original store item and native persistence without purchasing
     -- a second time or replicating any placeable before it is committed.
     local data = PlaceableLoadingData.new()
@@ -256,132 +262,19 @@ function M.installServer(package, player, x, y, z, yaw, connection)
     data:setPosition(x, y, z)
     data:setRotation(0, yaw, 0)
     data:setIsRegistered(false)
-    data:load(onHeaterLoaded, M, request)
-    return true
+    return ADS_WallMount.startInstallation(request, data, canContinueWork, onHeaterLoaded, pending)
 end
 
 -- ==========================================================
---                     SERVER REPACKING
+--                   WALL HEATER IDENTIFICATION
 -- ==========================================================
 
-local function canPack(heater, player, connection)
-    if not isLive(heater) or not heater.isServer or not heater.adsWallMount
-        or not heater.adsWallHeater or heater.adsWallHeater.portable
-        or not isLive(player) or not player.farmId or player.farmId == 0
-        or heater:getOwnerFarmId() ~= player.farmId or heater.propertyState ~= PlaceablePropertyState.OWNED
-        or not heater:canBeSold() or heater:getSellAction() ~= Placeable.SELL_AND_DELETE then return false end
-    local players = g_currentMission.playerSystem
-    if players:getPlayerByRootNode(player.rootNode) ~= player
-        or (connection and players:getPlayerByConnection(connection) ~= player)
-        or not g_currentMission:getHasPlayerPermission(Farm.PERMISSION.SELL_PLACEABLE or "sellPlaceable",
-            connection, player.farmId) then return false end
-    local node = ADS_WallHeaterEvent.getAccessibleNode(heater, player)
-    return node ~= nil and ADS_WallMount.canSeeControl(heater, player, node)
-end
-
-local function onFloorHit(probe, node, _, y, _, _, _, ny)
-    if node ~= 0 and not getHasTrigger(node) and ny and ny > 0.9 then
-        probe.y = math.max(probe.y, y)
-    end
-    return true
-end
-
--- Try the floor below the appliance, then the two adjacent spots on the
--- same side of the wall. Check the corners as well as the center over pits.
-local floorSamples = {{0, 0}, {-1, -1}, {-1, 1}, {1, -1}, {1, 1}}
-local function getBoxFloor(request, side)
-    local size, root = request.size, request.heater.rootNode
-    local halfX, halfZ = size.width * 0.5, size.length * 0.5
-    local depth = halfZ + 0.18
-    local _, feet = getWorldTranslation(request.player.rootNode)
-    local low, high = math.huge, -math.huge
-    local probe = {callback = onFloorHit}
-    for _, offset in ipairs(floorSamples) do
-        local x, _, z = localToWorld(root, side + offset[1] * halfX, 0, depth + offset[2] * halfZ)
-        probe.y = getTerrainHeightAtWorldPos(g_terrainNode, x, 0, z)
-        raycastAll(x, feet + 0.4, z, 0, -1, 0, 0.8, "callback", probe,
-            CollisionFlag.STATIC_OBJECT + CollisionFlag.BUILDING + (CollisionFlag.ROAD or 0))
-        low, high = math.min(low, probe.y), math.max(high, probe.y)
-        if math.abs(probe.y - feet) > 0.4 or high - low > 0.10 then return end
-    end
-    local x, _, z = localToWorld(root, side, 0, depth)
-    local y = high + 0.03
-    overlap.blocked = false
-    overlapBox(x, y + size.height * 0.5, z, 0, request.yaw, 0,
-        halfX + 0.03, size.height * 0.5, halfZ + 0.03, "callback", overlap,
-        getSpaceMask() + (CollisionFlag.PLAYER or 0), true, true, true, true)
-    if not overlap.blocked then return x, y, z end
-end
-
-local function onPackageLoaded(_, vehicles, loadingState, request)
-    local heater, player, connection = request.heater, request.player, request.connection
-    local box = vehicles and vehicles[1]
-    local valid = packing[heater] == request and g_currentMission ~= nil and not g_currentMission.isExitingGame
-    -- FS25 adds even unregistered vehicles to physics. A staged carton must
-    -- neither occupy its own drop spot nor hide a low wall thermostat.
-    if valid and isLive(box) and box.isAddedToPhysics then box:removeFromPhysics() end
-    if valid and loadingState == VehicleLoadingState.OK and isLive(box)
-        and box.adsHeaterDelivery and box.adsHeaterDelivery.model == request.model
-        and box:getOwnerFarmId() == request.farmId and player.farmId == request.farmId
-        and canPack(heater, player, connection) and canSeePackage(box, player) then
-        local x, y, z = getBoxFloor(request, request.side)
-        if x and distanceSquared(x, y, z, request.x, request.y, request.z) < 0.01^2 then
-            box.price, box.age = heater:getPrice(), heater.age
-            box.isVehicleSaved = true
-            box:addToPhysics()
-            box:register()
-            -- Settle the current heating interval before native deletion
-            -- removes the timer, room source, blower and electrical load.
-            if heater.adsWallHeater.enabled then ADS_WallHeater.setEnabled(heater, false) end
-            heater:delete(true)
-            packing[heater] = nil
-            return
-        end
-    end
-    if packing[heater] == request then packing[heater] = nil end
-    if g_currentMission and box and not box.markedForDeletion and not box.isDeleted then box:delete() end
-    if valid and isLive(heater) then
-        if connection and g_currentMission.playerSystem:getPlayerByConnection(connection) == player then
-            ADS_WallHeaterEvent.sendPackDenied(heater, connection)
-        elseif connection == nil and player == g_localPlayer then
-            M.showDenied(true)
-        end
-    end
-end
-
-function M.packServer(heater, player, connection)
-    if not g_server or not g_currentMission or g_currentMission.isExitingGame
-        or packing[heater] or not canPack(heater, player, connection) then return false end
+function M.getPackingInfo(heater)
+    if not heater.adsWallMount or heater.adsWallHeater.portable then return end
     local path = heater.configFileName:lower():gsub("\\", "/")
     local model = path:match("([^/]+)%.xml$")
-    if not BOUNDS[model] or path ~= (ASSET_DIR .. model .. ".xml"):lower():gsub("\\", "/") then return false end
-    local item = g_storeManager:getItemByXMLFilename(ASSET_DIR .. model .. "_delivery.xml")
-    if not item then return false end
-    local size = StoreItemUtil.getSizeValues(item.xmlFilename, "vehicle", 0)
-    local dx, _, dz = localDirectionToWorld(heater.rootNode, 0, 0, 1)
-    local request = {heater = heater, player = player, connection = connection, model = model,
-        farmId = player.farmId, size = size, yaw = MathUtil.getYRotationFromDirection(dx, dz)}
-    for _, side in ipairs({0, size.width + 0.15, -size.width - 0.15}) do
-        request.x, request.y, request.z = getBoxFloor(request, side)
-        if request.x then
-            request.side = side
-            break
-        end
-    end
-    if not request.x then return false end
-    packing[heater] = request
-    local data = VehicleLoadingData.new()
-    data:setStoreItem(item)
-    ADS_WallMount.copyPaint(heater, item, data)
-    data:setOwnerFarmId(request.farmId)
-    data:setPropertyState(VehiclePropertyState.OWNED)
-    data:setPosition(request.x, request.y, request.z)
-    data:setRotation(0, request.yaw, 0)
-    data:setIgnoreShopOffset(true)
-    data:setIsRegistered(false)
-    data:setIsSaved(false)
-    data:load(onPackageLoaded, M, request)
-    return true
+    if not BOUNDS[model] or path ~= (ASSET_DIR .. model .. ".xml"):lower():gsub("\\", "/") then return end
+    return ASSET_DIR .. model .. "_delivery.xml", heater.adsWallHeater.switch or heater.rootNode, model
 end
 
 -- ==========================================================
@@ -391,6 +284,13 @@ end
 function M.getControlKey(package, player)
     if active == nil and pending[package] == nil and canUsePackage(package, player)
         and canBuyPlaceable(player) then return M.INSTALL end
+end
+
+function M.getTutorialControlNode(package, player)
+    if not active and not pending[package] and canUsePackage(package, player, true) and canBuyPlaceable(player)
+        and not ADS_Canisters.getHeldByPlayer(package) and canSeePackage(package, player) then
+        return package.adsHeaterDelivery.node
+    end
 end
 
 local function deleteGhost()
@@ -445,11 +345,11 @@ end
 local function canContinue(player)
     if not canUsePackage(active.package, player) or g_gui:getIsGuiVisible() or player.targeter == nil then return false end
     local x, y, z = getPackageCenter(active.package)
-    return distanceSquared(x, y, z, active.px, active.py, active.pz) <= ADS_Config.HEATER_DELIVERY.PACKAGE_MOVE_M^2
+    return distanceSquared(x, y, z, active.px, active.py, active.pz) <= ADS_Config.INSTALLATION_BOX.PACKAGE_MOVE_M^2
 end
 
 function M.isActive()
-    return active ~= nil
+    return active ~= nil and not active.confirmed
 end
 
 function M.cancel()
@@ -474,7 +374,7 @@ function M.start(package)
 end
 
 function M.update()
-    if active == nil then return end
+    if not M.isActive() then return end
     local player = g_localPlayer
     if not canContinue(player) then
         M.cancel()
@@ -493,7 +393,7 @@ function M.update()
 end
 
 function M.confirm()
-    if active == nil then return false end
+    if not M.isActive() then return false end
     local player = g_localPlayer
     if not canContinue(player) then
         M.cancel()
@@ -504,7 +404,8 @@ function M.confirm()
         return false
     end
     local package, x, y, z, yaw = active.package, active.x, active.y, active.z, active.yaw
-    M.cancel()
+    if not ADS_WallMount.awaitInstallation(package, M) then return false end
+    active.confirmed = true
     if g_server ~= nil then
         if not M.installServer(package, player, x, y, z, yaw) then
             M.showDenied()
@@ -519,7 +420,7 @@ end
 function M.reset()
     M.cancel()
     deleteGhost()
-    settings, pending, packing = {}, {}, {}
+    settings, pending = {}, {}
 end
 
 -- ==========================================================
@@ -543,17 +444,27 @@ function M.registerEventListeners(vehicleType)
     SpecializationUtil.registerEventListener(vehicleType, "onDelete", M)
 end
 
+function M.registerOverwrittenFunctions(vehicleType)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsInUse", M.getIsInUse)
+end
+
+function M:getIsInUse(superFunc, connection)
+    return (self.adsHeaterDelivery ~= nil and self.adsHeaterDelivery.pending ~= nil) or superFunc(self, connection)
+end
+
 function M:onLoad()
     local model = self.xmlFile:getValue(XML_MODEL)
     local node = self.xmlFile:getValue(XML_MOUNT, nil, self.components, self.i3dMappings)
     if BOUNDS[model] ~= nil and node ~= nil and node ~= 0 then
         self.adsHeaterDelivery = {model = model, node = node}
+        ADS_WallMount.packages[self] = true
     else
         Logging.xmlWarning(self.xmlFile, "Invalid wall heater model or mount point for '%s'", tostring(model))
     end
 end
 
 function M:onDelete()
+    ADS_WallMount.unregisterPackage(self)
     if active and active.package == self then M.cancel() end
     self.adsHeaterDelivery = nil
 end

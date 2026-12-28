@@ -14,17 +14,18 @@ The mod includes a temperature model for key systems, advanced battery and alter
 
 Changelog 0.13.6.0:
 - Added monthly farm electricity billing with flat or day/night rates, inventory readings and the wall-mounted EM-100 meter.
-- Added chain oil and a lever oiler for seeder and header chains. Hired workers can also service them.
-- Expanded the WB-600 pickup workshop compatibility and updated the IVECO Daily, WB-600 and SU-400 models. Mobile workshops can transfer fluids between each other and offer configurable cranes and roof racks.
-- Added a first-start setup screen with wear presets, breakdown settings and a quick guide; revised tutorials and settings descriptions.
+- Added chain oil and a lever oiler for seeder and header chains. Hired workers can oil chains too. Workshops charge only for the oil added.
+- The pickup workshop body is now called WB-600 and fits more pickups. Updated the IVECO Daily, WB-600 and SU-400 models and expanded crane and roof rack options.
+- Transfer fluids between mobile workshops, adjust dispensing gun flow and lock the trigger for continuous filling.
+- Use the impact wrench to install, remove and repack wall heaters, thermometers, electricity meters, wall outlets and power posts.
+- Set daily schedules in the heater radial menu. Heaters and the T-20M thermometer support Fahrenheit. Inventory now lists portable and installed heating and electrical equipment.
+- Choose wear presets and breakdown frequency on first launch. Added a quick guide and revised tutorials and settings descriptions.
 - Added metric, US and British imperial HUD units and updated fuel consumption displays.
-- Use the heater radial menu to set a daily schedule or pack a wall heater for reinstallation. Heaters and the T-20M thermometer support Fahrenheit. Inventory now lists portable and installed heating and electrical equipment.
 - Improved the service point editor, including configuration matching, header gear oil points and multiplayer draft preservation.
 - Improved workshop stock allocation, employee and installation planning, waste handover and resale confirmations.
 - Added compatibility with Manual Machine Hydraulics Control and Variable Tip Control. Hired workers now stop on complete tillage or seeding component failures.
-- Rebalanced cold-start wear and improved electrical, charging and heater connections in multiplayer.
-- Fixed garage heating, time-dependent simulation, service interactions and synchronization issues.
-- Fixed implements stretching away from the hitch and snapping back in multiplayer while AutoDrive was running. The server no longer resends unchanged ADS data whenever another mod updates the vehicle.
+- Rebalanced cold-start wear and fixed garage heating, time-based simulation and service counters on high-hour machines.
+- Reduced multiplayer traffic and fixed implement snapping with AutoDrive, drain hose spills and connection issues with chargers and heaters.
 
 Changelog 0.13.5.0:
 - Heat garages with wall-mounted or portable heaters. Heaters and wall thermometers come in 14 colors. Set the thermostat from 5 to 30 °C and check the temperature on a wall thermometer. Heaters keep working with the gates open. Wider openings let more heat escape. Room heat loss is adjustable.
@@ -415,17 +416,18 @@ Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batt
 
 Changelog 0.13.6.0:
 - Monatliche Stromkosten für Höfe mit Einheitstarif oder Tag- und Nachttarif, Inventaranzeige und Wandzähler EM-100 hinzugefügt.
-- Kettenöl und Hebelöler für Ketten von Sämaschinen und Erntevorsätzen hinzugefügt. Auch Helfer können die Wartung durchführen.
-- Kompatibilität des Werkstattaufbaus WB-600 für Pick-ups erweitert und Modelle von IVECO Daily, WB-600 und SU-400 überarbeitet. Mobile Werkstätten können Flüssigkeiten untereinander übertragen und bieten konfigurierbare Kräne und Dachträger.
-- Startbildschirm mit Verschleißvorgaben, Ausfalleinstellungen und Kurzanleitung hinzugefügt; Tutorials und Einstellungsbeschreibungen überarbeitet.
+- Ketten von Sämaschinen und Erntevorsätzen lassen sich mit dem neuen Hebelöler und Kettenöl schmieren. Auch Helfer können die Ketten ölen. Werkstätten berechnen nur die nachgefüllte Menge.
+- Der Werkstattaufbau für Pick-ups heißt jetzt WB-600 und passt auf mehr Fahrzeuge. Modelle von IVECO Daily, WB-600 und SU-400 überarbeitet und die Auswahl an Kränen und Dachträgern erweitert.
+- Flüssigkeiten lassen sich zwischen mobilen Werkstätten umfüllen. An der Zapfpistole lassen sich der Durchfluss regeln und der Abzug zum Befüllen arretieren.
+- Mit dem Schlagschrauber lassen sich Wandheizgeräte, Thermometer, Stromzähler, Wandsteckdosen und Steckdosensäulen montieren, demontieren und wieder verpacken.
+- Im Radialmenü der Heizgeräte lassen sich tägliche Heizzeiten einstellen. Heizgeräte und das Thermometer T-20M unterstützen Fahrenheit. Das Inventar zeigt mobile und installierte Heiz- und Elektrogeräte.
+- Beim ersten Start lassen sich Verschleißprofil und Ausfallhäufigkeit wählen. Kurzanleitung hinzugefügt und Tutorials sowie Einstellungsbeschreibungen überarbeitet.
 - Metrische, US- und britische HUD-Einheiten hinzugefügt und Kraftstoffverbrauchsanzeigen aktualisiert.
-- Im Radialmenü lassen sich tägliche Heizzeiten einstellen und Wandheizgeräte zur erneuten Montage verpacken. Heizgeräte und das Thermometer T-20M unterstützen Fahrenheit. Das Inventar zeigt mobile und installierte Heiz- und Elektrogeräte.
 - Servicepunkteditor verbessert, einschließlich Konfigurationszuordnung, Getriebeölpunkten an Erntevorsätzen und Erhalt von Entwürfen im Mehrspielermodus.
 - Werkstattlager, Personal- und Installationsplanung sowie Bestätigungen für Altflüssigkeiten und Verkäufe verbessert.
 - Kompatibilität mit Manual Machine Hydraulics Control und Variable Tip Control hinzugefügt. Helfer halten bei vollständigem Ausfall von Bodenbearbeitungs- oder Säkomponenten an.
-- Kaltstartverschleiß angepasst und elektrische Anschlüsse, Lade- und Heizvorgänge im Mehrspielermodus verbessert.
-- Fehler bei Garagenheizung, zeitabhängiger Simulation, Serviceinteraktionen und Synchronisierung behoben.
-- Im Mehrspielermodus dehnen sich Anbaugeräte nicht mehr von der Kupplung weg und springen zurück, während AutoDrive läuft. Der Server sendet unveränderte ADS-Daten nicht mehr erneut, wenn eine andere Mod das Fahrzeug aktualisiert.
+- Kaltstartverschleiß angepasst und Fehler bei der Garagenheizung, der zeitabhängigen Simulation und den Wartungszählern von Maschinen mit vielen Betriebsstunden behoben.
+- Im Mehrspielermodus den Datenverkehr reduziert und Probleme mit ruckenden Anbaugeräten bei AutoDrive, verschütteten Flüssigkeiten am Ablassschlauch und Anschlüssen von Lade- und Heizgeräten behoben.
 
 Changelog 0.13.5.0:
 - Garagen lassen sich mit Wandheizgeräten oder mobilen Heizlüftern beheizen. Heizgeräte und Wandthermometer gibt es in 14 Farben. Der Thermostat ist von 5 bis 30 °C einstellbar. Wandthermometer zeigen die Raumtemperatur an. Die Heizgeräte heizen auch bei offenen Toren weiter. Je größer die Öffnung, desto mehr Wärme entweicht. Der Wärmeverlust ist einstellbar.
@@ -809,17 +811,18 @@ Le mod comprend un modèle thermique pour les systèmes clés, une simulation av
 
 Changelog 0.13.6.0:
 - Ajout de la facturation mensuelle de l’électricité par ferme, à tarif unique ou jour/nuit, avec affichage dans l’inventaire et compteur mural EM-100.
-- Ajout d’huile de chaîne et d’une burette à levier pour les chaînes des semoirs et équipements de coupe. Les ouvriers peuvent également les entretenir.
-- Compatibilité du caisson atelier WB-600 avec davantage de pick-up et modèles de l’IVECO Daily, du WB-600 et de la SU-400 améliorés. Les ateliers mobiles peuvent transférer des fluides entre eux et proposent des grues et galeries configurables.
-- Ajout d’un écran de première configuration avec préréglages d’usure, fréquence des pannes et guide rapide ; conseils et descriptions des paramètres révisés.
+- Ajout d’huile de chaîne et d’une burette à levier pour les chaînes des semoirs et des équipements de coupe. Les ouvriers peuvent aussi les huiler. Les ateliers ne facturent que la quantité ajoutée.
+- Le caisson atelier pour pick-up s’appelle désormais WB-600 et s’adapte à davantage de véhicules. Les modèles de l’IVECO Daily, du WB-600 et de la SU-400 ont été retravaillés et le choix de grues et de galeries élargi.
+- Transférez des fluides entre ateliers mobiles, réglez le débit du pistolet et verrouillez la gâchette pour un remplissage continu.
+- Utilisez la clé à chocs pour installer, démonter et remballer les chauffages muraux, thermomètres, compteurs électriques, prises murales et bornes électriques.
+- Le menu radial des chauffages permet de programmer les heures de chauffage quotidiennes. Les chauffages et le thermomètre T-20M peuvent afficher les degrés Fahrenheit. L’inventaire indique les équipements de chauffage et électriques mobiles ou installés.
+- Choisissez le profil d’usure et la fréquence des pannes au premier lancement. Ajout d’un guide rapide et révision des tutoriels et des descriptions des paramètres.
 - Ajout des unités métriques, américaines et impériales britanniques au HUD et mise à jour des affichages de consommation.
-- Le menu radial permet de programmer les heures de chauffage quotidiennes et de remettre un chauffage mural en carton pour le réinstaller. Les chauffages et le thermomètre T-20M peuvent afficher les degrés Fahrenheit. L’inventaire indique les équipements de chauffage et électriques mobiles ou installés.
 - Amélioration de l’éditeur de points d’entretien : association aux configurations, points d’huile des équipements de coupe et conservation des modifications en multijoueur.
 - Amélioration des stocks d’atelier, de la gestion du personnel et des installations, ainsi que des confirmations de remise des fluides usagés et de vente.
 - Compatibilité avec Manual Machine Hydraulics Control et Variable Tip Control. Les ouvriers s’arrêtent en cas de panne complète des composants de travail du sol ou de semis.
-- Ajustement de l’usure au démarrage à froid et amélioration des connexions électriques, de la charge et du chauffage en multijoueur.
-- Correction de problèmes de chauffage des garages, de simulation liée au temps, d’interactions d’entretien et de synchronisation.
-- En multijoueur, les outils ne s’étirent plus loin de l’attelage avant de revenir brusquement pendant qu’AutoDrive fonctionne. Le serveur ne renvoie plus les données ADS inchangées lorsqu’un autre mod met à jour le véhicule.
+- Rééquilibrage de l’usure au démarrage à froid et correction des problèmes de chauffage des garages, de simulation du temps écoulé et de compteur d’entretien des machines ayant beaucoup d’heures de fonctionnement.
+- Réduction du trafic réseau en multijoueur et correction des à-coups des outils avec AutoDrive, des déversements accidentels du tuyau de vidange et des problèmes de branchement des chargeurs et des chauffages.
 
 Changelog 0.13.5.0:
 - Chauffez les garages avec des appareils muraux ou mobiles. Les chauffages et les thermomètres muraux existent en 14 couleurs. Réglez le thermostat de 5 à 30 °C et consultez la température sur un thermomètre mural. Le chauffage continue de fonctionner quand les portes sont ouvertes. Plus l’ouverture est grande, plus la chaleur s’échappe. Les déperditions thermiques sont réglables.
@@ -1591,6 +1594,14 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         </type>
         <type name="adsGreaseBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="adsGreaseBox"/>
+        </type>
+        <!-- Only chain oil carries material cost through the box, bottle and oiler. -->
+        <type name="adsChainOilBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
+            <specialization name="adsGreaseBox"/>
+            <specialization name="adsServiceMaterial"/>
+        </type>
+        <type name="adsChainOilItem" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
+            <specialization name="adsServiceMaterial"/>
         </type>
         <type name="adsGreasePurchase" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="multipleItemPurchase">
             <specialization name="adsGreasePurchase"/>

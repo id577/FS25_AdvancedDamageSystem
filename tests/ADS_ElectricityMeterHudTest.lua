@@ -186,10 +186,14 @@ expectHidden()
 
 cartonNearby = true
 g_time = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
+expectHidden()
+local wrench = {}
+ADS_PlayerWorkshop = {isImpactWrench = function(tool) return tool == wrench end}
+player.tool = wrench
 update()
 point = focusIcon(assert(drawn[carton.adsInstallationBox.icon]), "install")
 assert(point.kind == "boxMount" and point.item == carton)
-hud.activateWorldControl(player, point, "install")
+assert(hud.getFocus() == carton and hud.startAction(player))
 assert(carton.started)
 carton.adsInstallationBox.icon = nil
 hud.clearPickupPoints()

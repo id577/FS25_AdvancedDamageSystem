@@ -179,6 +179,13 @@ local function getText(key, fallback)
     return value
 end
 
+-- Chain oil is consumed in millilitres, so a visit can cost only a few cents.
+local function formatLogTotal(value, hasChainOil)
+    local amount = tonumber(value) or 0
+    local decimals = hasChainOil and amount > 0 and amount < 1 and 2 or 0
+    return g_i18n:formatMoney(amount, decimals, true)
+end
+
 -- A speed in the units of the game settings, with their name.
 local function getSpeedReading(speedKph)
     if g_i18n.getSpeed == nil or g_i18n.getSpeedMeasuringUnit == nil then
@@ -652,7 +659,8 @@ local function buildWorkRow(vehicle, entry)
             component ~= nil and "component" or "consumable",
             entry.optionTwo,
             entry.targetId) or nil,
-        price = g_i18n:formatMoney(tonumber(entry.price) or 0, 0, true),
+        price = g_i18n:formatMoney(tonumber(entry.price) or 0,
+            entry.targetId == "implementChainLubrication" and (tonumber(entry.price) or 0) > 0 and 2 or 0, true),
         noExpand = true
     }
 end
@@ -682,7 +690,7 @@ local function buildWorkSections(vehicle, entry)
     local recordKey = ADS_Maintenance.getLogRecordKey(entry)
     local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     local entries = spec ~= nil and spec.maintenanceLog or {}
-    local items, totalCost = {}, 0
+    local items, totalCost, hasChainOil = {}, 0, false
     local aggregate = {}
     local function addLineRow(line)
         items[#items + 1] = {
@@ -699,6 +707,7 @@ local function buildWorkSections(vehicle, entry)
             if row ~= nil then
                 items[#items + 1] = row
                 totalCost = totalCost + (tonumber(candidate.price) or 0)
+                hasChainOil = hasChainOil or candidate.targetId == "implementChainLubrication"
                 -- The quote adjustment lines of the procedure show as their
                 -- own rows right under the work they belong to; aggregated
                 -- lines (express service) follow all works as one row.
@@ -719,7 +728,8 @@ local function buildWorkSections(vehicle, entry)
         id = "completedWorks",
         title = getText("ads_log_tab_completed_works", "Completed works"),
         items = items,
-        totalCost = totalCost
+        totalCost = totalCost,
+        hasChainOil = hasChainOil
     }}
 end
 -- ====================================================================
@@ -1952,6 +1962,7 @@ local function getCostSplit(entries)
             if candidate.labelKey == category.labelKey then group = candidate end
         end
         group.cost = group.cost + math.max(tonumber(entry.price) or 0, 0)
+        group.hasChainOil = group.hasChainOil or entry.targetId == "implementChainLubrication"
     end
     return groups
 end
@@ -2029,6 +2040,7 @@ function M:rebuildVisibleLogData()
             record.entries[#record.entries + 1] = entry
             record.entry = entry
             record.totalCost = record.totalCost + (tonumber(entry.price) or 0)
+            record.hasChainOil = record.hasChainOil or entry.targetId == "implementChainLubrication"
         end
     end
     for _, record in ipairs(self.logData) do
@@ -2692,7 +2704,7 @@ function M:populateLogCell(index, cell)
     setAttributeText(cell, "logHours", getEntryHoursText(record.entry))
     setAttributeText(cell, "logType", getRecordTypeText(record))
     setAttributeText(cell, "logWorks", getRecordSummary(self.vehicle, record))
-    setAttributeText(cell, "logCost", g_i18n:formatMoney(tonumber(record.totalCost) or 0, 0, true))
+    setAttributeText(cell, "logCost", formatLogTotal(record.totalCost, record.hasChainOil))
 end
 
 function M:populateCellForItemInSection(list, section, index, cell)
@@ -2754,12 +2766,13 @@ end
 -- One bar shows the share of each kind of work in the total; its legend names
 -- the kinds with expenses while they fit under the bar. The help of the total
 -- lists every kind with its share and amount.
-function M:updateCostSplit(entries, totalCost)
+function M:updateCostSplit(entries, totalCost, hasChainOil)
     local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")[1]
     local groups = {}
     for index, group in ipairs(getCostSplit(entries)) do
         if group.cost > 0 then groups[#groups + 1] = group end
-        local share = group.cost / math.max(totalCost, group.cost, 1)
+        -- A single oiler stroke can account for the entire visit at less than one currency unit.
+        local share = group.cost > 0 and group.cost / math.max(totalCost, group.cost, hasChainOil and 0 or 1) or 0
         local fill = self["costTipBar" .. index]
         setFill(self["costTipDot" .. index], group.color)
         setFill(fill, group.color)
@@ -2769,7 +2782,7 @@ function M:updateCostSplit(entries, totalCost)
         self["costTipLabel" .. index]:setText(getText(group.labelKey, ""))
         self["costTipShare" .. index]:setText(group.cost > 0 and share < 0.01 and "<1%"
             or string.format("%d%%", math.floor(share * 100 + 0.5)))
-        self["costTipValue" .. index]:setText(g_i18n:formatMoney(group.cost, 0, true))
+        self["costTipValue" .. index]:setText(formatLogTotal(group.cost, group.hasChainOil))
     end
     local gap, barX, legendX = 2, 12, 12
     local barWidth = COST_BAR_WIDTH - math.max(#groups - 1, 0) * gap
@@ -2805,12 +2818,13 @@ function M:updateHeader()
     self.vehicleNameValue:setText(self.vehicle:getFullName())
     ADS_VehicleSummaryTooltip.updateStatusCards(self)
 
-    local entries, totalCost = ADS_Maintenance.getVehicleSpec(self.vehicle).maintenanceLog or {}, 0
+    local entries, totalCost, hasChainOil = ADS_Maintenance.getVehicleSpec(self.vehicle).maintenanceLog or {}, 0, false
     for _, entry in ipairs(entries) do
         totalCost = totalCost + (tonumber(entry.price) or 0)
+        hasChainOil = hasChainOil or entry.targetId == "implementChainLubrication"
     end
-    self.totalCostValue:setText(g_i18n:formatMoney(totalCost, 0, true))
-    self:updateCostSplit(entries, totalCost)
+    self.totalCostValue:setText(formatLogTotal(totalCost, hasChainOil))
+    self:updateCostSplit(entries, totalCost, hasChainOil)
 
     -- The ownership cost per operating hour counts from the initialization
     -- record, so pre-ownership hours do not dilute the figure.
@@ -2856,7 +2870,7 @@ function M:layoutVisit()
         setBounds(self.worksList, VISIT.X, top - height, VISIT.WIDTH, height)
         top = top - height - rowStep
         setBounds(self.worksTotal, VISIT.X, top, VISIT.WIDTH, VISIT.ROW_HEIGHT)
-        self.worksTotalValue:setText(g_i18n:formatMoney(tonumber(works.totalCost) or 0, 0, true))
+        self.worksTotalValue:setText(formatLogTotal(works.totalCost, works.hasChainOil))
         self.worksTotalValue:setTextColor(unpack(ADS_Utils.COLOR_WORKSHOP_POSITIVE))
         top = top - 12
     else
@@ -2897,7 +2911,7 @@ function M:updateVisitPlate()
         .. LOG_TEXT_SEPARATOR .. getEntryHoursText(entry) or "")
     -- Without a cost the date takes its place at the right edge.
     setBounds(self.visitDate, record ~= nil and 490 or 632, 562, 190, 46)
-    self.visitCost:setText(record ~= nil and g_i18n:formatMoney(tonumber(record.totalCost) or 0, 0, true) or "")
+    self.visitCost:setText(record ~= nil and formatLogTotal(record.totalCost, record.hasChainOil) or "")
 end
 
 -- SmoothListElement:reloadData(true) updates section heights but can keep

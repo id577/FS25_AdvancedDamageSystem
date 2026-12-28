@@ -830,6 +830,7 @@ function M.raiseDirty(vehicle)
     end
     if isImplement then
         if spec.adsDirtyFlag_effects ~= nil and vehicle.raiseDirtyFlags ~= nil then
+            spec.adsSyncRevision_effects = (spec.adsSyncRevision_effects or 0) + 1
             vehicle:raiseDirtyFlags(spec.adsDirtyFlag_effects)
             M.initializeSyncState(vehicle)
             return true

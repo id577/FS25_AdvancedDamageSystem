@@ -19,6 +19,11 @@
 -- One heater marker opens a wheel for power, mode, temperature and a nested
 -- timer. The primary action steps forward and a right click steps back.
 -- The selected unit owns the reticle until the wheel closes.
+-- The impact wrench reveals appliance cartons' installation markers. While
+-- choosing the spot or fitting the appliance, other service markers are hidden.
+-- With the impact wrench equipped, installed appliances offer a dismantle
+-- marker that uses the wrench's primary action. Its ring follows the same
+-- timed work as the bottom activity bar, even when the reticle moves.
 -- The T-20M uses the ADS reset arrow for its minimum and maximum readings.
 -- The EM-100 keeps its button markers below the LCD and follows the swinging latch.
 -- Only the area under the reticle affects input.
@@ -1446,6 +1451,7 @@ function M.clear(clearPickup)
     dismantleMode = false
     clearFluidInspections()
     wrench.tool, wrench.level, wrench.repair, wrench.component, wrench.zonePoint = nil, nil, nil, nil, nil
+    wrench.appliancePoints, wrench.applianceFocus, wrench.nextApplianceScan, wrench.showAppliances = nil, nil, nil, false
     wrench.pendingRepair, wrench.wasActiveRepair, wrench.flashVehicle = nil, nil, nil
     wrench.boltPulseStartedAt = nil
     wrench.focusedPill, wrench.pillVehicle, wrench.pillOrderId = nil, nil, nil
@@ -3373,8 +3379,42 @@ function M.handleDrainHoseClick(tool)
     return true
 end
 
+function wrench.projectAppliance(item, node, camera)
+    if node == nil or item.isDeleted or item.markedForDeletion then return end
+    return pointLook.project(camera, getWorldTranslation(node))
+end
+
+function wrench.updateAppliances(player, camera, config)
+    local mount = ADS_WallMount
+    if mount == nil or mount.getDismantleNode == nil then return end
+    wrench.showAppliances = true
+    if mount.getActiveDismantle() then return true end
+    if wrench.appliancePoints == nil or g_time >= wrench.nextApplianceScan then
+        local nearby = {}
+        wrench.appliancePoints, wrench.nextApplianceScan = nearby, g_time + config.NEARBY_LOOK_INTERVAL_MS
+        for item in pairs(mount.instances) do
+            local node = mount.getDismantleNode(item, player)
+            if node ~= nil and mount.canSeeControl(item, player, node) then nearby[item] = node end
+        end
+    end
+    local bestAim, bestDepth = (CASE_MARKER_DIAMETER * 0.5)^2, math.huge
+    for item, node in pairs(wrench.appliancePoints) do
+        local x, y, depth = wrench.projectAppliance(item, node, camera)
+        if x ~= nil then
+            local dx, dy = getCaseAim(x, y)
+            local aim = dx * dx + dy * dy
+            depth = depth or 1
+            if aim < bestAim or (aim == bestAim and depth < bestDepth) then
+                wrench.applianceFocus, bestAim, bestDepth = item, aim, depth
+            end
+        end
+    end
+    return wrench.applianceFocus ~= nil
+end
+
 function M.update(player, held, allowFocus, pourKey)
     airGun.updatePending(held)
+    wrench.applianceFocus, wrench.showAppliances = nil, false
     -- The impact wrench works the vehicle marker and the manual points like bare hands,
     -- with its own wheel and zones. Direct tool targeting remains independent of rendering.
     local wrenchTool = held ~= nil and ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isImpactWrench ~= nil
@@ -3472,6 +3512,10 @@ function M.update(player, held, allowFocus, pourKey)
             wrench.reportAt = 0
             nextLook = nil
         end
+    end
+    if pickup.getMountFocus(player) ~= nil then allowFocus = false end
+    if wrenchTool ~= nil and allowFocus and wrench.autoScan == nil and wrench.scan == nil and fluidInspection == nil then
+        if wrench.updateAppliances(player, camera, config) then allowFocus = false end
     end
     updateLook(player, held, camera, config, pourKey)
     if pointKeys == nil then return end
@@ -3674,6 +3718,11 @@ local function getPointLabel(point)
 end
 
 function M.getFocus()
+    local mount = pickup.getMountFocus(g_localPlayer)
+    if mount ~= nil then return mount.item, nil, mount.label end
+    if wrench.applianceFocus ~= nil and g_localPlayer ~= nil and g_localPlayer:getHeldHandTool() == wrench.tool then
+        return wrench.applianceFocus, nil, "ads_wallMount_pack"
+    end
     if focus ~= nil and not focus.coveredAtReticle and pourFluidKey == nil then
         return vehicle, focus.blockKey, getPointLabel(focus)
     end
@@ -3730,6 +3779,29 @@ function M.startAction(player)
         return
     end
     local held = player:getHeldHandTool()
+    local package = pickup.getMountFocus(player)
+    if package ~= nil then
+        M.activateWorldControl(player, package, package.label, held)
+        return true
+    end
+    local appliance = wrench.applianceFocus
+    if appliance ~= nil and held == wrench.tool then
+        local mount = ADS_WallMount
+        local camera = g_cameraManager:getActiveCamera()
+        if camera ~= nil and camera ~= 0 and not g_gui:getIsGuiVisible() then
+            local node = mount.getDismantleNode(appliance, player)
+            local x, y = wrench.projectAppliance(appliance, node, camera)
+            if x ~= nil and mount.canSeeControl(appliance, player, node) then
+                local dx, dy = getCaseAim(x, y)
+                if dx * dx + dy * dy <= (CASE_MARKER_DIAMETER * 0.5)^2 then
+                    mount.requestDismantle(appliance, player)
+                    return
+                end
+            end
+        end
+        M.playDenied()
+        return
+    end
     if (wrench.tool ~= nil and held == wrench.tool) or held == M.heldDrainHose then held = nil end
     if previewPoint ~= nil or focus == nil or focus.coveredAtReticle or held ~= serviceTool then return end
     local target, point = vehicle, focus
@@ -5713,6 +5785,33 @@ function pickup.drawMarker(x, y, icon, title, notice, blocked, progress, diamete
     drawLabel(x, y + direction * offset, title, 1, 0.017, notice, not blocked and CREAM or nil, direction > 0)
 end
 
+function wrench.drawAppliances()
+    local active, progress = ADS_WallMount.getActiveDismantle()
+    if active then
+        local mount = ADS_WallMount.instances[active]
+        local x, y = wrench.projectAppliance(active, mount and mount.node)
+        if x ~= nil then
+            pickup.drawMarker(x, y, getPathIcon(WHEEL_ICON_DIRECTORY .. "removeComponent.dds"),
+                g_i18n:getText("ads_wallMount_packing"), nil, false, progress)
+        end
+        return
+    end
+    if not wrench.appliancePoints then return end
+    local focused = wrench.applianceFocus
+    for item, node in pairs(wrench.appliancePoints) do
+        if item ~= focused then
+            local x, y = wrench.projectAppliance(item, node)
+            if x ~= nil then pickup.drawMarker(x, y, getPathIcon(WHEEL_ICON_DIRECTORY .. "removeComponent.dds")) end
+        end
+    end
+    if focused == nil then return end
+    local x, y = wrench.projectAppliance(focused, wrench.appliancePoints[focused])
+    if x ~= nil then
+        pickup.drawMarker(x, y, getPathIcon(WHEEL_ICON_DIRECTORY .. "removeComponent.dds"),
+            g_i18n:getText("ads_wallMount_pack"))
+    end
+end
+
 function pickup.drawGreaseReload(source, icon, title, notice, blocked, progress)
     if source.isDeleted or source.rootNode == nil or source.rootNode == 0 then return end
     local wx, wy, wz = getWorldTranslation(source.rootNode)
@@ -5852,7 +5951,6 @@ end
 -- The switch is the physical anchor for both pages. Menu names are resolved
 -- on use because the control event is loaded after this HUD.
 pickup.heaterMain = {"POWER", "MODE", "schedule", "TARGET"}
-pickup.wallHeaterMain = {"POWER", "MODE", "PACK", "schedule", "TARGET"}
 pickup.heaterTimer = {"TIMER", "START", "STOP"}
 pickup.heaterModeKeys = {"ads_roomHeater_fan", "ads_roomHeater_half", "ads_roomHeater_full"}
 pickup.heaterIcon = "images/icons/service/portableEquipment/roomHeater.dds"
@@ -5909,17 +6007,14 @@ function pickup.selectHeater(point, player, expected, reverse)
     point.reverseAction = nil
     if pickup.heaterWheel ~= point or (point.back and point.page == pickup.heaterTimer) then
         pickup.heaterWheel = point
-        point.page = point.item.adsWallHeater.portable and pickup.heaterMain or pickup.wallHeaterMain
+        point.page = pickup.heaterMain
     elseif point.back then
         pickup.heaterWheel = nil
     elseif point.page[point.choice] == "schedule" then
         point.page = pickup.heaterTimer
     elseif point.heaterAction then
-        local packing = point.heaterAction == ADS_WallHeaterEvent.ACTION.PACK
         if expected ~= point.expected or not ADS_WallHeaterEvent.request(point.item, player, point.heaterAction, expected, reverse) then
-            if packing then ADS_HeaterDelivery.showDenied(true) else M.playDenied() end
-        elseif packing then
-            pickup.heaterWheel = nil
+            M.playDenied()
         end
         return
     else
@@ -5986,8 +6081,6 @@ function pickup.drawHeaterSetting(point, name, x, y, scale, alpha)
             0.016 * scale, alpha, CREAM)
     elseif name == "MODE" then
         drawCentered(getPathIcon(pickup.heaterFan), x, y, size, CREAM, alpha)
-    elseif name == "PACK" then
-        drawCentered(getPathIcon(WHEEL_ICON_DIRECTORY .. "removeComponent.dds"), x, y, size, CREAM, alpha)
     else
         local power = name == "POWER"
         local on = power and state.enabled or (not power and state.timerEnabled)
@@ -6176,14 +6269,16 @@ function pickup:onOverlap(node)
             local package = item.adsInstallationBox or item.adsHeaterDelivery
             if package ~= nil then
                 local placement = item.adsInstallationBox and ADS_InstallationBox or ADS_HeaterDelivery
-                if self.heldTool == nil and self.points[package.node] == nil and placement.getControlKey(item, self.player)
+                if self.mounting and placement ~= nil and self.points[package.node] == nil and placement.getControlKey(item, self.player)
                     and ADS_Canisters.getHeldByPlayer(item) == nil then
                     local kind = item.adsInstallationBox and "boxMount" or "heaterMount"
                     self.addControl(package.node, item, kind, package.node, package.icon or placement.ICON)
-                    self.points[package.node].placement = placement
+                    local point = self.points[package.node]
+                    point.placement, point.tool = placement, self.heldTool
                 end
                 break
             end
+            if self.mounting then break end
             local starter = ADS_DieselGenerator ~= nil and ADS_DieselGenerator.getStarter(item) or nil
             if starter ~= nil then
                 if self.heldTool == nil then
@@ -6397,7 +6492,7 @@ end
 
 function M.clearPickupPoints()
     pickup.heaterWheel = nil
-    pickup.heldOutlet, pickup.heldTool = nil, nil
+    pickup.heldOutlet, pickup.heldTool, pickup.mounting = nil, nil, nil
     pickup.leadVehicle, pickup.leadOutlet, pickup.leadAction = nil, nil, nil
     pickup.player, pickup.points, pickup.direct, pickup.focus, pickup.nextScan = nil, nil, nil, nil, nil
     pickup.visible = false
@@ -6441,8 +6536,8 @@ function pickup.scanNearby(player)
         CollisionFlag.DYNAMIC_OBJECT + CollisionFlag.VEHICLE, true, true, true)
 end
 
--- Drums beside the dispensing gun's own return point.
-function pickup.updateGunDrums(player, camera)
+-- Service targets beside the tool's own return point.
+function pickup.updateNearbyHeldPoints(player, camera)
     if pickup.points == nil or g_time >= (pickup.nextScan or 0) then
         pickup.nextScan = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
         pickup.previous, pickup.points = pickup.points or {}, {}
@@ -6469,6 +6564,9 @@ function M.updatePickupPoints(player, aimed, onlyCart)
     local held = player:getHeldHandTool()
     if pickup.player ~= player or pickup.heldTool ~= held then M.clearPickupPoints() end
     pickup.player, pickup.heldTool = player, held
+    pickup.mounting = held ~= nil and onlyCart == nil and ADS_PlayerWorkshop ~= nil
+        and ADS_PlayerWorkshop.isImpactWrench ~= nil and ADS_PlayerWorkshop.isImpactWrench(held)
+        and (ADS_WallMount == nil or ADS_WallMount.packages == nil or next(ADS_WallMount.packages) ~= nil)
     local grip = held ~= nil and held[ADS_Canisters.HAND_TOOL_SPEC_NAME] or nil
     pickup.filling = grip ~= nil and grip.canPour == true
     pickup.heldDrum = grip ~= nil and ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getHeldDrum(player) ~= nil
@@ -6480,7 +6578,11 @@ function M.updatePickupPoints(player, aimed, onlyCart)
     pickup.pouringGun = pickup.pouring and not pump and ADS_OilBarrels ~= nil and ADS_OilBarrels.isGun(held)
     if held ~= nil and not pump then
         pickup.updateReturnPoint(held, camera)
-        if pickup.pouringGun then pickup.updateGunDrums(player, camera) else pickup.points = nil end
+        if pickup.mounting or pickup.pouringGun then
+            pickup.updateNearbyHeldPoints(player, camera)
+        else
+            pickup.points = nil
+        end
         return
     end
     local hasMains = ADS_PowerOutlet ~= nil and ADS_MainsCord ~= nil
@@ -6609,6 +6711,11 @@ function M.getWorldControlFocus(player, recheck)
     if not point.blocked then return point end
 end
 
+function pickup.getMountFocus(player)
+    local point = pickup.mounting and pickup.player == player and pickup.focus or nil
+    if point ~= nil and point.placement ~= nil and point.tool == player:getHeldHandTool() then return point end
+end
+
 --- Pallet and place of the drum under the crosshair the held fluid is poured into.
 function M.getDrumPourTarget(handTool)
     local point = handTool ~= nil and M.getWorldControlFocus(handTool:getCarryingPlayer()) or nil
@@ -6639,7 +6746,7 @@ function M.activateWorldControl(player, pressed, label, tool, returning, expecte
             pickup.nextScan = nil
         end
     elseif point.placement ~= nil then
-        point.placement.start(point.item)
+        if pickup.mounting and point.tool == tool then point.placement.start(point.item) end
     elseif point.kind == "thermometerReset" then
         ADS_ThermometerResetEvent.request(point.item, player)
     elseif point.kind == "jack" then
@@ -6963,7 +7070,14 @@ function M.draw()
     local held = player:getHeldHandTool()
     local showReticle
     if enabled then
-        showReticle = pointLook.drawWorldPoints(player, held)
+        local placing = ADS_PlayerInput ~= nil and ADS_PlayerInput.getActiveWallPlacement ~= nil
+            and ADS_PlayerInput.getActiveWallPlacement()
+        local installing = ADS_WallMount ~= nil and ADS_WallMount.getActiveInstallation ~= nil
+            and ADS_WallMount.getActiveInstallation()
+        if not placing and not installing then
+            showReticle = pointLook.drawWorldPoints(player, held)
+            if wrench.showAppliances and held == wrench.tool then wrench.drawAppliances() end
+        end
     else
         M.skidFillerPulseStartedAt = nil
     end

@@ -14,6 +14,7 @@ local M = ADS_PlayerWorkshop
 -- Issued batteries and air filters retain their condition and source farm
 -- until installation or return after an unfinished order.
 -- Wrench repairs use the workshop's shared component diagnosis rules.
+-- Equipment uses the repair wrench pose and sounds with separate completion cues.
 -- Confirmed steps and automatic mode belong to each procedure. A resumed
 -- session can receive its work order after the local mini-game has opened.
 -- Local predictions roll back to the worker's server count on rejection.
@@ -609,7 +610,7 @@ function M.getStockNeed(vehicle, procedure, ctx)
     local types = ADS_Maintenance.PROCEDURE_TYPES
     if procedure.type == types.LUBRICATE and procedure.targetId == "implementChainLubrication" then
         local target = ADS_Maintenance.getLubricationTarget(vehicle, procedure.targetId, procedure.attachmentId)
-        local volume = target ~= nil and ADS_Consumables.getChainOilCapacityMl(target) or 0
+        local volume = ADS_Maintenance.getChainOilTopUpMl(target)
         return volume > STOCK_EPSILON
             and {kind = M.STOCK_KINDS.CHAIN_OIL, key = "chainOil", tier = "PREMIUM", amount = volume} or nil
     end
@@ -3798,6 +3799,8 @@ local ACCENT_MIN_PLAY_MS = 150              -- before asking whether it still pl
 local soundStates = setmetatable({}, {__mode = "k"})
 local MINIGAME_WRENCH_VARIANTS = {1, 2, 8, 9, 21, 22, 23, 24, 25}
 local MINIGAME_EXTRACT_VARIANTS = {11, 12, 13, 14, 15, 16, 17, 18, 19, 20}
+local MOUNT_WRENCH_VARIANTS = {1, 2, 3, 4, 5, 6, 7, 8, 9}
+local SOUND_MOUNT_WRENCH = "player.servicePoint.impactWrench"
 local miniGameSound, miniGameExtractSound = nil, nil
 
 local function randomIn(range)
@@ -3807,7 +3810,7 @@ end
 local function stopMiniGameAccent(soundState)
     if soundState ~= nil and soundState.variant ~= nil then
         if ADS_Audio ~= nil and ADS_Audio.stop ~= nil then
-            ADS_Audio.stop(soundState.vehicle, SOUND_ACCENT, {variant = soundState.variant})
+            ADS_Audio.stop(soundState.owner, soundState.soundId, {variant = soundState.variant})
         end
         soundState.variant = nil
         soundState.elapsed = 0
@@ -3822,17 +3825,17 @@ stopMiniGameExtractSound = function()
     stopMiniGameAccent(miniGameExtractSound)
 end
 
-local function updateMiniGameAccentLoop(soundState, targetVehicle, pool, dt)
-    if soundState ~= nil and soundState.vehicle ~= targetVehicle then
+local function updateMiniGameAccentLoop(soundState, owner, pool, dt, soundId)
+    if soundState ~= nil and soundState.owner ~= owner then
         stopMiniGameAccent(soundState)
     end
-    soundState = soundState or {vehicle = targetVehicle, variant = nil, lastVariant = nil, elapsed = 0}
-    soundState.vehicle = targetVehicle
+    soundState = soundState or {soundId = soundId or SOUND_ACCENT, elapsed = 0}
+    soundState.owner = owner
     if soundState.variant ~= nil then
         soundState.elapsed = soundState.elapsed + math.max(dt or 0, 0)
         if soundState.elapsed >= ACCENT_MIN_PLAY_MS
             and (ADS_Audio.isPlaying == nil
-                or not ADS_Audio.isPlaying(targetVehicle, SOUND_ACCENT, {variant = soundState.variant})) then
+                or not ADS_Audio.isPlaying(owner, soundState.soundId, {variant = soundState.variant})) then
             soundState.variant = nil
         end
     end
@@ -3844,7 +3847,7 @@ local function updateMiniGameAccentLoop(soundState, targetVehicle, pool, dt)
             end
         end
         local variant = #choices > 0 and choices[math.random(#choices)] or pool[1]
-        if ADS_Audio.play(targetVehicle, SOUND_ACCENT, {
+        if ADS_Audio.play(owner, soundState.soundId, {
             variant = variant,
             volume = 0,
             pitch = randomIn(ACCENT_PITCH_OFFSET)
@@ -3987,6 +3990,7 @@ end
 -- Keep this presentation in the owning client cycle, without changing the
 -- work order, parked tool box, sound schedule or saved/networked state.
 local wrenchAnimation = nil
+local mountWork = nil
 local drainRatchet
 local SOUND_DRAIN_RATCHET = "player.servicePoint.ratchet"
 
@@ -4150,13 +4154,50 @@ local function createImpactWrenchAnimation(handTool)
     }
 end
 
-updateImpactWrenchAnimation = function(dt)
-    local player = getLocalPlayer()
-    local handTool = player ~= nil and getHeldHandTool(player) or nil
-    local held = M.isImpactWrench(handTool)
+local function isHoldingImpactWrench(player, handTool)
+    return M.isImpactWrench(handTool)
         and (player.getIsHoldingHandTool == nil or player:getIsHoldingHandTool())
         and (handTool.getIsHeld == nil or handTool:getIsHeld())
         and (player.getIsInVehicle == nil or not player:getIsInVehicle())
+end
+
+local function canPresentMountWork(item)
+    return item ~= nil and not item.markedForDeletion and not item.isDeleted
+        and not M.isLocalWorking() and M.localInspectionWork == nil
+        and not M.isFastenerTightening() and not isGuiOpen()
+end
+
+--- Client presentation for timed installation and removal of equipment.
+function M.startMountWork(item)
+    if ADS_Utils.isHeadlessServer() or not canPresentMountWork(item) then return false end
+    local player = getLocalPlayer()
+    local handTool = player ~= nil and getHeldHandTool(player) or nil
+    if not isHoldingImpactWrench(player, handTool) then return false end
+    if mountWork ~= nil and mountWork.item == item and mountWork.handTool == handTool then
+        return true
+    end
+    M.stopMountWork()
+    mountWork = {item = item, handTool = handTool}
+    return true
+end
+
+function M.stopMountWork()
+    if mountWork == nil then return end
+    stopMiniGameAccent(mountWork.sound)
+    mountWork = nil
+end
+
+--- Client: play the matching equipment cue only after a successful exchange.
+function M.playMountCompleted(installing)
+    if not ADS_Utils.isHeadlessServer() and getLocalPlayer() ~= nil then
+        playMiniGameSound(installing and "player.servicePoint.equipmentInstallation" or "player.servicePoint.equipmentRemoval")
+    end
+end
+
+updateImpactWrenchAnimation = function(dt)
+    local player = getLocalPlayer()
+    local handTool = player ~= nil and getHeldHandTool(player) or nil
+    local held = isHoldingImpactWrench(player, handTool)
     if wrenchAnimation ~= nil and (not held or wrenchAnimation.handTool ~= handTool) then
         -- The native holder can show the tool on the box immediately; do not
         -- leave a work offset on it when the player puts it away or switches tools.
@@ -4186,6 +4227,18 @@ updateImpactWrenchAnimation = function(dt)
     if fastenerHolding then
         vehicle, working = localFastenerTighten.vehicle, true
     end
+    local mountHolding = false
+    if mountWork ~= nil then
+        if held and mountWork.handTool == handTool and canPresentMountWork(mountWork.item) then
+            working, mountHolding = true, true
+            if ADS_Audio ~= nil then
+                mountWork.sound = updateMiniGameAccentLoop(mountWork.sound, nil, MOUNT_WRENCH_VARIANTS,
+                    dt, SOUND_MOUNT_WRENCH)
+            end
+        else
+            M.stopMountWork()
+        end
+    end
     if wrenchAnimation == nil then
         if not working then
             return
@@ -4202,10 +4255,11 @@ updateImpactWrenchAnimation = function(dt)
     local step = math.max(dt or 0, 0) / duration
     local nextProgress = working and math.min(progress + step, 1) or math.max(progress - step, 0)
     local sound = working and soundStates[vehicle] or nil
-    local impact = miniGameHolding or fastenerHolding
+    local continuousImpact = miniGameHolding or fastenerHolding or mountHolding
+    local impact = continuousImpact
         or (sound ~= nil and sound.playing ~= nil and sound.isWrenchAccent == true)
     local impactElapsed = 0
-    if miniGameHolding or fastenerHolding then
+    if continuousImpact then
         animation.miniGameImpactElapsed = (animation.miniGameImpactElapsed or 0) + math.max(dt or 0, 0)
         impactElapsed = animation.miniGameImpactElapsed
     else

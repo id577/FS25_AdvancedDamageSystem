@@ -1023,9 +1023,10 @@ do
     equal(ADS_ServicePoints.getBlowOutZones(seeder), nil, "drill has no blow-out zone")
     equal(ADS_ServicePoints.getInspectionPointOffset(seeder, oldKey), nil, "retired inspection point")
     equal(ADS_Maintenance.getProcedureTypeHandler("cleanSeedMeter"), nil, "retired workshop procedure")
-    check(ADS_Maintenance.quoteProcedure(seeder,
-        {type = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE, targetId = chainKey}, dealer).allowed,
-        "dealer still greases chain")
+    local oilQuote = ADS_Maintenance.quoteProcedure(seeder,
+        {type = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE, targetId = chainKey}, dealer)
+    check(oilQuote.allowed, "dealer services the chain")
+    near(oilQuote.quantity, C.getChainOilCapacityMl(seeder) * (1 - chain.level), "dealer bills the missing oil")
 
     local drive = ADS_Components.getComponentDefinition("seedMechanicalMeterDrive")
     check(drive.wearFactors[factorId] > 0, "mechanical seed meter drive consumes chain grease factor")

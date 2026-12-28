@@ -11,7 +11,8 @@
 -- live interactions. A single wall or post uses placeable.powerOutlet#plugMount.
 -- Multi-outlet models use one powerOutlet.socket per position, left to right.
 -- Each socket owns its lead, visuals and dirty flag. The placeable owns
--- access and network identity. Only the sockets enter the interaction list.
+-- access and network identity. Each placeable has one wrench point and
+-- can only be packed when every socket is free.
 -- The vehicle end is selected by aiming at the body. Player reach uses
 -- the vehicle bounds. Cable length uses the edited heater socket or
 -- the nominal underbody center on vehicles without a custom position.
@@ -620,7 +621,7 @@ function M.aimInstallation(hit, state, player, x, y, z, dx, dy, dz, reach)
     if hit.node == nil then return false end
     hit.px, hit.py, hit.pz = hit.x, hit.y, hit.z
     local vx, vz = px - hit.x, pz - hit.z
-    hit.yaw = MathUtil.getYRotationFromDirection(vx, vz)
+    hit.yaw = hit.fixedYaw or MathUtil.getYRotationFromDirection(vx, vz)
     if not supported or dy >= 0 or vx * vx + vz * vz < 0.25 or math.abs(py - hit.y) > 0.5 then return false end
     local sn, cs = math.sin(hit.yaw), math.cos(hit.yaw)
     local low, high = hit.y, hit.y
@@ -741,7 +742,7 @@ function M.registerEventListeners(placeableType)
             "onWriteUpdateStream", "onReadUpdateStream"}) do
         SpecializationUtil.registerEventListener(placeableType, name, M)
     end
-    SpecializationUtil.registerEventListener(placeableType, "onLoadFinished", ADS_WallMount)
+    ADS_WallMount.registerMountListeners(placeableType)
 end
 
 local function loadSocketNodes(owner, key)

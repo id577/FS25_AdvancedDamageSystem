@@ -1,19 +1,24 @@
 -- Instruments and outlets are native carryable purchases. The selected
 -- configuration travels with the box through saves and replication.
 -- Instruments keep their shop color when mounted.
+-- The wrench reveals the preview control. Confirming fixes the ghost in
+-- place while ADS_WallMount times the work and reserves the paid carton.
 -- Installation exchanges it for the original placeable without a second
 -- purchase. Clients submit a target, never a variant, price or farm.
 -- Recheck access, carton visibility and placement at commit time too.
+-- Repacking uses the same model mapping and requires every outlet socket
+-- to be free. The native carton retains the installed design or paint.
 ADS_InstallationBox = ADS_InstallationBox or {}
 ADS_ThermometerBox = ADS_InstallationBox
 local M = ADS_InstallationBox
 local DIRECTORY = g_currentModDirectory .. "objects/"
 local METERS = {
-    t10 = {halfWidth = 0.036, halfHeight = 0.155, depth = 0.035},
-    t20m = {halfWidth = 0.0925, halfHeight = 0.0875, depth = 0.034},
+    t10 = {halfWidth = 0.036, halfHeight = 0.155, depth = 0.035, control = "column"},
+    t20m = {halfWidth = 0.0925, halfHeight = 0.0875, depth = 0.034, control = "reset"},
     em100 = {
         halfWidth = 0.155, halfHeight = 0.225, depth = 0.161,
         folder = "electricityMeter", specialization = "adsElectricityMeter", l10nPrefix = "ads_em100",
+        control = "resetButton",
         icon = "images/icons/service/portableEquipment/em100Mount.dds",
         -- The door swings 120 degrees about its left edge. Keep its swept
         -- volume clear, including the space to the left of the cabinet.
@@ -23,7 +28,40 @@ local METERS = {
 local WALL_GAP_M = 0.003
 M.ICON = "images/icons/service/radial/installComponent.dds"
 local SOCKET_COUNTS = {1, 3, 5}
+local PRODUCTS_BY_MODEL, PRODUCTS_BY_FILE = {}, {}
 local active
+
+local function pathKey(filename)
+    return (filename:lower():gsub("\\", "/"))
+end
+
+local function addProduct(path, boxPath, product)
+    product.path, product.boxFilename = path, boxPath .. "Box.xml"
+    PRODUCTS_BY_FILE[pathKey(path .. ".xml")] = product
+    return product
+end
+
+for model, meter in pairs(METERS) do
+    local path = DIRECTORY .. (meter.folder or "thermometers") .. "/" .. model
+    PRODUCTS_BY_MODEL[model] = addProduct(path, path, {meter = meter})
+end
+
+for _, model in ipairs({"wallOutlet", "powerPost"}) do
+    local products = {}
+    local path = DIRECTORY .. "powerOutlets/" .. model
+    for design, count in ipairs(SOCKET_COUNTS) do
+        local productPath = path .. (count == 1 and "" or count)
+        products[design] = addProduct(productPath, path, {design = design, count = count, post = model == "powerPost"})
+    end
+    PRODUCTS_BY_MODEL[model] = products
+end
+
+local function matchesProduct(product, item)
+    if product.meter then return item[product.meter.specialization or "adsThermometer"] ~= nil end
+    local outlet = item.adsPowerOutlet
+    return outlet ~= nil and (item.adsWallMount == nil) == product.post
+        and (outlet.sockets and #outlet.sockets or 1) == product.count
+end
 
 -- ==========================================================
 --                       BOX LIFECYCLE
@@ -54,26 +92,26 @@ function M:onLoad()
     local model = self.xmlFile:getValue("vehicle.installationBox#model")
     local node = self.xmlFile:getValue("vehicle.installationBox#mountPoint", nil, self.components, self.i3dMappings)
     if node == nil or node == 0 then return end
-    local state = {node = node, meter = METERS[model]}
-    if state.meter then
-        local meter = state.meter
+    local product = PRODUCTS_BY_MODEL[model]
+    if product == nil then return end
+    if product.meter == nil then
+        product = product[self.configurations.design or 1]
+        if product == nil then return end
+    end
+    local state = {node = node, product = product, path = product.path, meter = product.meter,
+        design = product.design, count = product.count, post = product.post}
+    if product.meter then
+        local meter = product.meter
         local key = meter.l10nPrefix or "ads_thermometer"
-        state.path = DIRECTORY .. (meter.folder or "thermometers") .. "/" .. model
         state.action, state.aim, state.cancel = key .. "_mount", key .. "_aim", key .. "_cancel"
         state.icon = meter.icon
-    elseif model == "wallOutlet" or model == "powerPost" then
-        state.design = self.configurations.design or 1
-        state.count = SOCKET_COUNTS[state.design]
-        if not state.count then return end
-        state.post = model == "powerPost"
-        state.path = DIRECTORY .. "powerOutlets/" .. model .. (state.count == 1 and "" or state.count)
+    else
         state.action = state.post and "ads_outlet_mount_post" or "ads_outlet_mount_wall"
         state.aim = state.post and "ads_outlet_aim_post" or "ads_outlet_aim_wall"
         state.cancel = "ads_outlet_cancel"
-    else
-        return
     end
     self.adsInstallationBox = state
+    ADS_WallMount.packages[self] = true
 end
 
 function M:getIsInUse(superFunc, connection)
@@ -81,11 +119,12 @@ function M:getIsInUse(superFunc, connection)
 end
 
 function M:onDelete()
+    ADS_WallMount.unregisterPackage(self)
     if active and active.box == self then M.cancel() end
     self.adsInstallationBox = nil
 end
 
-local function canUse(box, player)
+local function canUse(box, player, tutorial)
     local state = box and box.adsInstallationBox
     return state ~= nil and not box.isDeleted and not box.isDeleting and not box.markedForDeletion
         and box.isAddedToPhysics and box.propertyState == VehiclePropertyState.OWNED
@@ -95,7 +134,7 @@ local function canUse(box, player)
         and (box.getDynamicMountObject == nil or box:getDynamicMountObject() == nil)
         and player ~= nil and player.farmId ~= nil and player.farmId ~= 0 and player.farmId == box:getOwnerFarmId()
         and ADS_PowerOutlet.isInReach(box, player, state.node, ADS_Config.INSTALLATION_BOX.REACH_M)
-        and player:getHeldHandTool() == nil and not player:getAreHandsHoldingObject()
+        and (tutorial or ADS_PlayerWorkshop.isImpactWrench(player:getHeldHandTool())) and not player:getAreHandsHoldingObject()
         and ADS_PowerOutlet.getHeldOutlet(player) == nil and ADS_MainsCord.getHeld(player) == nil
         and math.abs(box:getLastSpeed()) <= ADS_Config.HAND_TOOLS.VEHICLE_TOOL_BOX.MAX_SPEED_KMH
 end
@@ -105,13 +144,22 @@ local function canBuild(player, connection)
 end
 
 function M.getControlKey(box, player)
-    if canUse(box, player) and not box.adsInstallationBox.pending and canBuild(player) then
+    if not active and canUse(box, player) and not box.adsInstallationBox.pending and canBuild(player) then
         return box.adsInstallationBox.action
+    end
+end
+
+function M.getTutorialControlNode(box, player)
+    if not active and canUse(box, player, true) and not box.adsInstallationBox.pending and canBuild(player)
+        and not ADS_Canisters.getHeldByPlayer(box)
+        and ADS_WallMount.canSeePackage(box, player, ADS_WallMount.getInstallationEyeHeight(player)) then
+        return box.adsInstallationBox.node
     end
 end
 
 function M.showDenied(noPermission)
     if not g_currentMission or g_currentMission.isExitingGame or ADS_Utils.isHeadlessServer() or not g_localPlayer then return end
+    ADS_WallMount.stopInstallation(M)
     local key = noPermission and "ads_installation_box_permission" or "ads_installation_box_blocked"
     g_currentMission:showBlinkingWarning(g_i18n:getText(key), 2500)
     ADS_ServicePointHud.playDenied()
@@ -143,7 +191,7 @@ end
 -- ==========================================================
 
 function M.isActive()
-    return active ~= nil
+    return active ~= nil and not active.confirmed
 end
 
 function M.cancel()
@@ -209,20 +257,21 @@ end
 
 function M.updatePlacement()
     -- Only an active preview tracks the player's crosshair each frame.
-    if active == nil or not updateAim() then return end
+    if not M.isActive() or not updateAim() then return end
     local text = active.allowed and active.box:getFullName() or g_i18n:getText(active.hint)
     ADS_Hud.showHandActionContext(text, active.box.adsInstallationBox.icon or M.ICON,
         InputAction.ACTIVATE_HANDTOOL, g_i18n:getText(M.ACTION))
 end
 
 function M.confirm()
-    if active == nil or not updateAim(true) then return false end
+    if not M.isActive() or not updateAim(true) then return false end
     if not active.allowed then
         ADS_ServicePointHud.playDenied()
         return false
     end
     local box, hit = active.box, active.hit
-    M.cancel()
+    if not ADS_WallMount.awaitInstallation(box, M) then return false end
+    active.confirmed = true
     return ADS_InstallationBoxEvent.request(box, g_localPlayer, hit.x, hit.y, hit.z)
 end
 
@@ -252,36 +301,43 @@ local function validate(order)
         and math.abs(order.hit.distance - length) < 0.015
 end
 
-local function matchesProduct(state, item)
-    if state.meter then return item[state.meter.specialization or "adsThermometer"] ~= nil end
-    local outlet = item.adsPowerOutlet
-    return outlet ~= nil and (item.adsWallMount == nil) == state.post
-        and (outlet.sockets and #outlet.sockets or 1) == state.count
+local function canContinue(order)
+    local box, player = order.box, order.player
+    if not canUse(box, player) then return false end
+    local bx, by, bz = getWorldTranslation(box.rootNode)
+    if (bx - order.bx)^2 + (by - order.by)^2 + (bz - order.bz)^2 > ADS_Config.INSTALLATION_BOX.PACKAGE_MOVE_M^2 then return false end
+    local x, y, z = localToWorld(player.rootNode, 0, ADS_WallMount.getInstallationEyeHeight(player), 0)
+    return (order.x - x)^2 + (order.y - y)^2 + (order.z - z)^2 <= ADS_Config.INSTALLATION_BOX.REACH_M^2
 end
 
 local function onMounted(_, item, loadingState, order)
     local box = order.box
     local state = box.adsInstallationBox
-    local reserved = state ~= nil and state.pending == order
-    if reserved then state.pending = nil end
+    local reserved = state ~= nil and state.pending == order and g_currentMission ~= nil and not g_currentMission.isExitingGame
+    local cancelled = reserved and not ADS_WallMount.canContinueInstallation(order)
     local valid, noPermission
-    if reserved and loadingState == PlaceableLoadingState.OK and item ~= nil and matchesProduct(state, item)
+    if reserved and not cancelled and loadingState == PlaceableLoadingState.OK and item ~= nil and matchesProduct(state.product, item)
         and item:getOwnerFarmId() == order.farmId then
         valid, noPermission = validate(order)
     end
     if not valid then
         if item ~= nil and not item.isDeleted and not item.markedForDeletion then item:delete() end
-        if reserved then ADS_InstallationBoxEvent.deny(order.player, order.connection, noPermission) end
+        if reserved then
+            ADS_WallMount.finishInstallation(order, cancelled and ADS_DismantleEvent.CANCELLED or nil)
+            if not cancelled then ADS_InstallationBoxEvent.deny(order.player, order.connection, noPermission) end
+        end
         return
     end
     local hit = order.hit
     item:setPose(hit.px, hit.py, hit.pz, 0, hit.yaw, 0)
-    item.price = order.price
+    item.price = box.getPrice ~= nil and box:getPrice() or order.price
+    item.age = box.age or item.age
     item:finalizePlacement()
     item:register()
     -- Vehicle:delete() queues removal. A save in the meantime must only
     -- include the registered placeable, never the spent carton as well.
     box.isVehicleSaved = false
+    ADS_WallMount.finishInstallation(order, ADS_DismantleEvent.INSTALLED)
     box:delete()
 end
 
@@ -297,15 +353,84 @@ function M.mountServer(box, player, connection, x, y, z)
     if item == nil then return false end
     -- The store charged for the box. Load the installed model directly
     -- and delay its network registration until the exchange succeeds.
-    state.pending, order.price = order, item.price
+    order.price = item.price
+    order.bx, order.by, order.bz = getWorldTranslation(box.rootNode)
     local data = PlaceableLoadingData.new()
     data:setStoreItem(item)
     ADS_WallMount.copyPaint(box, item, data)
     data:setOwnerFarmId(order.farmId)
     data:setIsRegistered(false)
     local hit = order.hit
+    -- Posts face the installer at confirmation. Stepping sideways during
+    -- wrench work must not rotate the post or its final clearance checks.
+    if state.post then hit.fixedYaw = hit.yaw end
     data:setPosition(hit.px, hit.py, hit.pz)
     data:setRotation(0, hit.yaw, 0)
-    data:load(onMounted, nil, order)
+    return ADS_WallMount.startInstallation(order, data, canContinue, onMounted)
+end
+
+-- ==========================================================
+--                         REPACKING
+-- ==========================================================
+
+local function getInstalledProduct(item)
+    local filename = item and item.configFileName
+    local product = filename and PRODUCTS_BY_FILE[pathKey(filename)]
+    if product ~= nil and matchesProduct(product, item) then return product end
+end
+
+local function isFilename(filename, expected)
+    return filename ~= nil and pathKey(filename) == pathKey(expected)
+end
+
+local function getSocket(item, index)
+    local sockets = item.adsPowerOutlet.sockets
+    return sockets ~= nil and sockets[index] or item
+end
+
+function M.getPackingInfo(item)
+    local product = getInstalledProduct(item)
+    if product == nil then return end
+    local node
+    local meter = product.meter
+    if meter ~= nil then
+        node = item[meter.specialization or "adsThermometer"][meter.control]
+    else
+        node = getSocket(item, (product.count + 1) / 2).adsPowerOutlet.node
+    end
+    if node == nil or node == 0 then node = item.rootNode end
+    return product.boxFilename, node
+end
+
+function M.canPack(item)
+    local product = getInstalledProduct(item)
+    if product == nil then return false end
+    for index = 1, product.count or 0 do
+        if not ADS_PowerOutlet.isFree(getSocket(item, index)) then return false end
+    end
     return true
+end
+
+function M.configurePackage(item, storeItem, data)
+    local product = getInstalledProduct(item)
+    if product == nil or not isFilename(storeItem.xmlFilename, product.boxFilename) then return false end
+    if product.meter ~= nil then return ADS_WallMount.copyPaint(item, storeItem, data) == true end
+    local design = product.design
+    data:setConfigurations({design = design})
+    data:setBoughtConfigurations({design = {[design] = true}})
+    return true
+end
+
+function M.matchesPackage(item, box)
+    local product = getInstalledProduct(item)
+    local state = box and box.adsInstallationBox
+    if product == nil or state == nil or product ~= state.product or not isFilename(box.configFileName, product.boxFilename) then
+        return false
+    end
+    if product.design ~= nil then return product.design == (box.configurations.design or 1) end
+    local sourceColor = item.configurations.color
+    local packedColor = box.configurations.baseColor
+    if sourceColor == nil or packedColor == nil then return false end
+    local saveId = ConfigurationUtil.getSaveIdByConfigId(item.configFileName, "color", sourceColor)
+    return saveId ~= nil and saveId == ConfigurationUtil.getSaveIdByConfigId(box.configFileName, "baseColor", packedColor)
 end

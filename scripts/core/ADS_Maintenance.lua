@@ -1,5 +1,5 @@
 -- Automatic service uses the recommended grease separately for the rear links and PTO shaft.
--- Chain lubrication uses a single chain oil priced by volume.
+-- Chain oil quotes and stock withdrawals cover only the missing volume.
 -- Service state, work orders, history and fleet interval scaling. Interval scaling
 -- preserves elapsed progress using a virtual counter origin and a saved server
 -- wear-rate baseline; the existing streams synchronize the resulting state.
@@ -8,12 +8,16 @@
 -- Player cancellations identify the displayed order before any settlement.
 -- Join and re-enable snapshots replace the entire client history and its
 -- last-entry reference. Ordinary updates still send individual receipts.
+-- Vehicle and implement updates separate orders and progress from the last
+-- inspection, confirmed observations and partial zone sweep. Joins retain
+-- the complete maintenance block.
 -- Savegames and both vehicle streams retain confirmed self-service steps
 -- and the automatic mode on the procedure that owns them.
 -- Tuning cards select an explicit installation, removal or switch operation.
 -- Recheck the requested action at completion, never invert a stale order.
 -- Service origins and elapsed intervals use real operating hours. IOT scaling
 -- belongs to presentation only; historical odometer readings stay unchanged.
+-- Recover a wrapped service origin only when the oil record confirms it.
 -- Manual material use shares the history model and groups by calendar date;
 -- its price allocates an existing purchase and never charges the farm again.
 -- A graded part issued to staff travels with the active procedure, including
@@ -640,6 +644,7 @@ local SERVICE_STATE_FIELDS = {
     { name = "plannedState", xmlKey = "plannedState", valueType = "STRING", description = "Planned State",
         getDefault = function() return M.DEFAULTS.PLANNED_STATE end, streamGroup = "state", streamDefault = "" },
     { name = "maintenanceTimer", valueType = "FLOAT", description = "Maintenance Timer", default = 0,
+        milliseconds = true,
         encodeXML = nonNegativeValue,
         decodeXML = function(value, previous) return AdvancedDamageSystem.sanitizeNumber(value, previous or 0, 0) end,
         streamGroup = "state", streamNormalize = nonNegativeValue },
@@ -669,8 +674,10 @@ local SERVICE_STATE_FIELDS = {
         encodeXML = function(value) return table.concat(value or {}, ",") end, decodeXML = parseCsv },
     { name = "pendingProgressStepIndex", valueType = "INT", description = "Pending Progress Step Index", default = 0, streamGroup = "progress" },
     { name = "pendingProgressTotalTime", valueType = "FLOAT", description = "Pending Progress Total Time", default = 0,
+        milliseconds = true,
         streamGroup = "progress", streamNormalize = nonNegativeValue },
     { name = "pendingProgressElapsedTime", valueType = "FLOAT", description = "Pending Progress Elapsed Time", default = 0,
+        milliseconds = true,
         streamGroup = "progress", streamNormalize = nonNegativeValue }
 }
 
@@ -708,7 +715,13 @@ local function readXMLFields(record, xmlFile, key, fields, keepInitializedValues
         local fallback
         if keepInitializedValues then fallback = record[field.name] end
         if field.xmlReadDefault ~= nil then fallback = field.xmlReadDefault end
-        local value = xmlFile:getValue(key .. "#" .. (field.xmlKey or field.name), fallback)
+        local path = key .. "#" .. (field.xmlKey or field.name)
+        local value
+        if field.milliseconds then
+            value = ADS_Utils.readXMLMilliseconds(xmlFile, path, fallback)
+        else
+            value = xmlFile:getValue(path, fallback)
+        end
         if field.decodeXML ~= nil then value = field.decodeXML(value, record[field.name]) end
         record[field.name] = value
     end
@@ -1506,7 +1519,7 @@ local function discardRetiredMeterReading(payload)
     return table.concat(fields, "|")
 end
 
-function M.loadState(vehicle, xmlFile, key)
+function M.loadState(vehicle, xmlFile, key, recoveredMs)
     local spec = M.getVehicleSpec(vehicle)
     readXMLFields(spec, xmlFile, key, SERVICE_STATE_FIELDS, true)
     spec.inspectionKnowledge = deserializeKnowledge(xmlFile:getValue(key .. "#inspectionKnowledge", ""))
@@ -1536,6 +1549,15 @@ function M.loadState(vehicle, xmlFile, key)
     elseif savedResetOperatingHours == nil then
         -- Before per-vehicle intervals this origin already used real hours.
         savedResetOperatingHours = xmlFile:getValue(key .. "#lastMaintenanceOperatingHours")
+    elseif recoveredMs ~= nil then
+        -- Some older saves already rebased the reminder to the wrapped clock.
+        -- Preserve independent manual resets and virtual origins unless the
+        -- same missing hours exactly explain the saved oil-change timestamp.
+        local oilHours = xmlFile:getValue(key .. ".consumables.motorOil#replacementHours")
+        local restored = savedResetOperatingHours + recoveredMs / 3600000
+        if oilHours ~= nil and math.abs(restored - oilHours) <= oilHours * 2^-23 then
+            savedResetOperatingHours = restored
+        end
     end
     spec.serviceIntervalResetOperatingHours = AdvancedDamageSystem.sanitizeNumber(
         savedResetOperatingHours,
@@ -1845,11 +1867,18 @@ function M.loadLog(vehicle, xmlFile, key)
     end
 end
 
-function M.resetLog(vehicle)
-    local spec = M.getVehicleSpec(vehicle)
+local function clearInspectionKnowledge(spec)
+    if next(spec.inspectionKnowledge or {}) ~= nil then
+        spec.inspectionKnowledgeRevision = (spec.inspectionKnowledgeRevision or 0) + 1
+    end
     spec.inspectionKnowledge = {}
     spec.inspectionKnowledgePayload = nil
     spec.pendingZoneInspection = ""
+end
+
+function M.resetLog(vehicle)
+    local spec = M.getVehicleSpec(vehicle)
+    clearInspectionKnowledge(spec)
     spec.maintenanceLog = {}
     spec.workshopSettlements = {}
     spec.lastLogEntry = nil
@@ -1897,9 +1926,7 @@ function M.setBaselineUnknown(vehicle)
         return false
     end
     entry.unknownHistory = true
-    spec.inspectionKnowledge = {}
-    spec.inspectionKnowledgePayload = nil
-    spec.pendingZoneInspection = ""
+    clearInspectionKnowledge(spec)
     local conditionData = entry.conditionData or {}
     entry.conditionData = conditionData
     conditionData.condition = nil
@@ -2102,39 +2129,32 @@ local function readProgress(vehicle, streamId)
     )
 end
 
-local function writeWorkOrder(vehicle, streamId)
-    local spec = M.getVehicleSpec(vehicle)
+local function writeService(vehicle, spec, streamId)
+    writeServiceFields(spec, streamId, "state")
+    writeServiceFields(spec, streamId, "context")
+    writeProgress(vehicle, streamId)
     streamWriteInt32(streamId, spec.nextWorkOrderId or 1)
     streamWriteString(streamId, serializeWorkOrder(spec.workOrder))
-    streamWriteString(streamId, spec.lastInspectionSnapshot or "")
 end
 
-local function readWorkOrder(vehicle, streamId)
-    local spec = M.getVehicleSpec(vehicle)
+local function readService(vehicle, spec, streamId)
+    readServiceFields(spec, streamId, "state")
+    readServiceFields(spec, streamId, "context")
+    readProgress(vehicle, streamId)
     spec.nextWorkOrderId = math.max(streamReadInt32(streamId), 1)
     spec.workOrder = deserializeWorkOrder(streamReadString(streamId))
-    spec.lastInspectionSnapshot = streamReadString(streamId)
-    if spec.lastInspectionSnapshot == "" then
-        spec.lastInspectionSnapshot = nil
-    end
+    spec.maintenanceClockHours = ADS_Workshop.getAbsoluteHours()
 end
 
-function M.writeStream(vehicle, streamId)
-    writeServiceFields(M.getVehicleSpec(vehicle), streamId, "state")
-    writeServiceFields(M.getVehicleSpec(vehicle), streamId, "context")
-    writeProgress(vehicle, streamId)
-    writeWorkOrder(vehicle, streamId)
-    local spec = M.getVehicleSpec(vehicle)
+local function writeInspection(spec, streamId)
+    streamWriteString(streamId, spec.lastInspectionSnapshot or "")
     streamWriteString(streamId, getKnowledgePayload(spec))
     streamWriteString(streamId, spec.pendingZoneInspection or "")
 end
 
-function M.readStream(vehicle, streamId)
-    readServiceFields(M.getVehicleSpec(vehicle), streamId, "state")
-    readServiceFields(M.getVehicleSpec(vehicle), streamId, "context")
-    readProgress(vehicle, streamId)
-    readWorkOrder(vehicle, streamId)
-    local spec = M.getVehicleSpec(vehicle)
+local function readInspection(spec, streamId)
+    local snapshot = streamReadString(streamId)
+    spec.lastInspectionSnapshot = snapshot ~= "" and snapshot or nil
     local payload = streamReadString(streamId)
     if payload ~= spec.inspectionKnowledgePayload then
         spec.inspectionKnowledge = deserializeKnowledge(payload)
@@ -2142,7 +2162,18 @@ function M.readStream(vehicle, streamId)
         spec.inspectionKnowledgeRevision = (spec.inspectionKnowledgeRevision or 0) + 1
     end
     spec.pendingZoneInspection = streamReadString(streamId)
-    spec.maintenanceClockHours = ADS_Workshop.getAbsoluteHours()
+end
+
+function M.writeStream(vehicle, streamId)
+    local spec = M.getVehicleSpec(vehicle)
+    writeService(vehicle, spec, streamId)
+    writeInspection(spec, streamId)
+end
+
+function M.readStream(vehicle, streamId)
+    local spec = M.getVehicleSpec(vehicle)
+    readService(vehicle, spec, streamId)
+    readInspection(spec, streamId)
 end
 
 --- Freeze the entries once for every recipient of the same re-enable event.
@@ -2191,17 +2222,23 @@ end
 --                       UPDATE STREAM
 -- ----------------------------------------------------------
 
-function M.writeUpdateStream(vehicle, streamId, dirtyMask)
+function M.writeUpdateStream(vehicle, streamId, dirtyMask, inspectionMask)
     local spec = M.getVehicleSpec(vehicle)
-    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_maintenance) ~= 0) then
-        M.writeStream(vehicle, streamId)
+    local service = bitAND(dirtyMask, spec.adsDirtyFlag_maintenance) ~= 0
+    -- Keep the idle path at one bit. A caller without connection tracking
+    -- requests the complete block, including explicitly cleared observations.
+    local inspection = bitAND(inspectionMask or dirtyMask, spec.adsDirtyFlag_maintenance) ~= 0
+    if streamWriteBool(streamId, service or inspection) then
+        if streamWriteBool(streamId, service) then writeService(vehicle, spec, streamId) end
+        if streamWriteBool(streamId, inspection) then writeInspection(spec, streamId) end
     end
 end
 
 function M.readUpdateStream(vehicle, streamId)
-    if streamReadBool(streamId) then
-        M.readStream(vehicle, streamId)
-    end
+    if not streamReadBool(streamId) then return end
+    local spec = M.getVehicleSpec(vehicle)
+    if streamReadBool(streamId) then readService(vehicle, spec, streamId) end
+    if streamReadBool(streamId) then readInspection(spec, streamId) end
 end
 
 -- ==========================================================
@@ -2225,7 +2262,15 @@ function M.initializeSyncState(vehicle)
     spec._lastSyncMaintenance_workOrder = getWorkOrderDirtySignature(spec.workOrder)
     spec._lastSyncMaintenance_nextWorkOrderId = spec.nextWorkOrderId
     spec._lastSyncMaintenance_inspectionSnapshot = spec.lastInspectionSnapshot
+    spec._lastSyncMaintenance_knowledgeRevision = spec.inspectionKnowledgeRevision
+    spec._lastSyncMaintenance_pendingZone = spec.pendingZoneInspection
     spec._lastSyncMaintenance_time = g_time
+end
+
+local function inspectionChanged(spec)
+    return spec._lastSyncMaintenance_inspectionSnapshot ~= spec.lastInspectionSnapshot
+        or spec._lastSyncMaintenance_knowledgeRevision ~= spec.inspectionKnowledgeRevision
+        or spec._lastSyncMaintenance_pendingZone ~= spec.pendingZoneInspection
 end
 
 local function isProgressSyncDue(spec, intervalMs)
@@ -2267,7 +2312,7 @@ function M.markDirty(vehicle, progressIntervalMs)
         )
         or spec._lastSyncMaintenance_workOrder ~= getWorkOrderDirtySignature(spec.workOrder)
         or spec._lastSyncMaintenance_nextWorkOrderId ~= spec.nextWorkOrderId
-        or spec._lastSyncMaintenance_inspectionSnapshot ~= spec.lastInspectionSnapshot then
+        or inspectionChanged(spec) then
         return M.raiseDirty(vehicle)
     end
 
@@ -2287,12 +2332,15 @@ function M.markDirty(vehicle, progressIntervalMs)
     return false
 end
 
-function M.raiseDirty(vehicle)
+function M.raiseDirty(vehicle, forceInspection)
     local spec = M.getVehicleSpec(vehicle)
     if not canRaiseDirtyFlag(vehicle, spec, spec ~= nil and spec.adsDirtyFlag_maintenance or nil) then
         return false
     end
 
+    if forceInspection or inspectionChanged(spec) then
+        spec.adsSyncRevision_inspection = (spec.adsSyncRevision_inspection or 0) + 1
+    end
     spec.adsSyncRevision_maintenance = (spec.adsSyncRevision_maintenance or 0) + 1
     vehicle:raiseDirtyFlags(spec.adsDirtyFlag_maintenance)
     M.initializeSyncState(vehicle)
@@ -2520,6 +2568,15 @@ function M.getChainOilPricePerMl()
     return capacity > 0 and price / capacity or 0
 end
 
+--- Chain oil is topped up. Both the quote and stock need use the actual implement.
+function M.getChainOilTopUpMl(target)
+    if target == nil then return 0 end
+    local state = ADS_Consumables.getConsumableState(target, "implementChainLubrication")
+    if state == nil then return 0 end
+    local level = AdvancedDamageSystem.sanitizeNumber(state.level, 1, 0, 1)
+    return ADS_Consumables.getChainOilCapacityMl(target) * (1 - level)
+end
+
 -- The workshop pushes out the old grease and fills the whole point with the
 -- chosen quality: the material is the grease the point takes (grams by vehicle
 -- size, ADS_Consumables.getLubricationPointGrams) at the cartridge price per
@@ -2530,9 +2587,9 @@ local function getLubricationQuote(vehicle, procedureType, targetId, quality, de
         return nil
     end
     if targetId == "implementChainLubrication" then
-        local volume = vehicle ~= nil and ADS_Consumables.getChainOilCapacityMl(vehicle) or 0
+        local volume = M.getChainOilTopUpMl(vehicle)
         local unitPrice = M.getChainOilPricePerMl()
-        local materialPrice = volume > 0 and volume * unitPrice
+        local materialPrice = vehicle ~= nil and volume * unitPrice
             or AdvancedDamageSystem.sanitizeNumber(definition.MATERIAL_PRICE, 0, 0)
         return materialPrice, AdvancedDamageSystem.sanitizeNumber(definition.LABOR_HOURS, 0, 0),
             volume, unitPrice

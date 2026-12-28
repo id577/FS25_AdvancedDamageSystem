@@ -65,6 +65,16 @@
 #define SU_DIRECT_SURFACE
             ]]>
         </Variation>
+        <Variation name="turnSignal" groups="base road">
+            <UvUsages>
+                <UvUsage textureName="roadMask" uvType="uv1" uvScale="1.0"/>
+            </UvUsages>
+            <![CDATA[
+#define SU_ROAD_MASK
+#define SU_DIRECT_SURFACE
+#define SU_TURN_SIGNAL
+            ]]>
+        </Variation>
         <Variation name="hoist" groups="base chain">
             <![CDATA[
 #define SU_HAND_CHAIN
@@ -302,6 +312,10 @@
             <CodeInjection position="EMISSIVE_FS"><![CDATA[
 #if defined(SU_DIRECT_SURFACE)
     emissiveColor *= 1.0 - 0.42 * globals.gWorkshopWeather.y;
+#endif
+#if defined(SU_TURN_SIGNAL)
+    // Lights selects the visible side. Match the stock vehicleShader blink phase and road beam.
+    emissiveColor *= saturate(4.0 * abs(frac(cTime_s) - 0.5) - 0.8);
 #endif
             ]]></CodeInjection>
             <CodeInjection position="POST_DIFFUSE_COLOR_FS"><![CDATA[

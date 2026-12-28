@@ -1931,11 +1931,11 @@
         <text name="ads_inspection_tip_grease_name_premium" text="Bearing"/>
         <text name="ads_inspection_tip_grease_type_lizard" text="A balanced choice for different lubrication points."/>
         <text name="ads_inspection_tip_grease_type_original" text="For loaded pins, bushings, kingpins, and implement folding/turnover hinges; resists washout well. Consumed faster in fast-rotating mechanisms."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="For bearings, chains, PTO shaft joints, and implement disc/roller bearings. Consumed faster in heavily loaded pivots."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="For PTO shaft joints and bearings, including those on implement discs and rollers. Consumed faster in heavily loaded pivots."/>
         <text name="ads_inspection_tip_grease_mixing" text="New grease mixes with what remains: properties depend on the mixture, while the badge shows the dominant type. Continuing to pump a full point pushes out the old grease."/>
         <text name="ads_inspection_tip_grease_wear" text="Grease type affects consumption rate; additional wear occurs when grease is insufficient."/>
         <text name="ads_inspection_tip_grease_not_applicable" text="This vehicle does not use this lubrication point."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protects bearings, chains and other moving parts of the work unit. Consumed during operation; high loads and wet conditions increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-moving mechanisms. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster here."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protects bearings and other moving parts of the work unit. Consumed during operation; high loads and wet conditions increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-moving mechanisms. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster here."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Protects kingpins and moving joints of the front axle and steering. Consumed faster in field work and washed out in wet conditions.&#10;[g=ORIGINAL]Heavy-duty MoS2 grease[/g] is recommended for loaded joints and washout resistance. [g=LIZARD]Universal[/g] is consumed faster in field work; [g=PREMIUM]bearing[/g] is less suited to these loads and needs even more frequent replenishment."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Protects boom and equipment pins and bushings. Boom movements, heavy loads and rain increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS2 grease[/g] is recommended for loaded pivots. [g=LIZARD]Universal[/g] needs more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under load and is less suited to these joints."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Grease consumption increases when lifting, transporting or working with a rear-mounted implement. Rain accelerates washout. Low grease accelerates wear on the rear hitch.&#10;[g=ORIGINAL]Heavy-duty grease[/g] lasts longest here. [g=LIZARD]Universal grease[/g] also works. [g=PREMIUM]Bearing grease[/g] is consumed faster."/>
@@ -2306,7 +2306,7 @@
         <text name="ads_tutorial_self_service_title" text="Self-Service Maintenance"/>
         <text name="ads_tutorial_self_service_message" text="By the way, you can replace the air filter or battery, grease parts and top up fluids yourself. You’ll find tools and supplies in the shop. To top up oil, switch off the engine, aim the canister at the highlighted filler and hold the Pour button."/>
         <text name="ads_tutorial_grease_selection_title" text="Which Grease Should You Choose?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Did you know universal grease works everywhere? MoS2 is better for heavy loads and wet conditions, like on hitches and axles. Bearing grease suits fast parts like PTO joints. MoS2 at high speeds and bearing grease under shock loads run out faster than universal grease. To change grease, keep pumping into the full point until fresh grease pushes the old grease out."/>
+        <text name="ads_tutorial_grease_selection_message" text="Universal grease works at any point serviced with a grease gun. MoS2 is better for heavy loads and wet conditions, like on hitches and axles. Bearing grease suits fast parts like PTO joints. MoS2 at high speeds and bearing grease under shock loads run out faster than universal grease. To change grease, keep pumping into the full point until fresh grease pushes the old grease out."/>
         <text name="ads_tutorial_part_tiers_title" text="How Do Spare Parts Differ?"/>
         <text name="ads_tutorial_part_tiers_message" text="By the way, you don’t always need Premium parts. Used parts cost least but may hide defects and cope poorly with heavy loads. Aftermarket parts cost less than OEM but wear a bit faster and are more sensitive to loads. OEM is a balanced choice. Premium costs more but lasts longer under heavy loads and has fewer defects."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Which Consumables Should You Choose?"/>
@@ -2420,7 +2420,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="Implement Jolting in Transport"/>
         <text name="ads_tutorial_implement_vibration_message" text="Be careful with that attached implement! Driving fast across fields or rough roads transfers harsh jolts to the implement, accelerating wear on its frame, hydraulic cylinders, and hoses.&#10;&#10;Slow down over rough terrain — both your tractor suspension and mounted equipment will last noticeably longer."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="Implement Needs Lubrication"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="Your equipment %s is due for fresh grease. Without it, components wear much faster.&#10;&#10;Hold R next to the equipment to check the level and see which grease each point needs. Then grease them."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="Your %s needs lubrication. Hold R next to the implement to check the service points. Parts wear faster when they run dry.&#10;&#10;Use a grease gun for joints and bearings. If a chain needs oil, stop the chain drive and apply chain oil with a lever oiler."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Grease Gun"/>
@@ -2450,12 +2450,14 @@
         <text name="ads_chain_oil_state_lubricant_low" text="The oil supply is falling. Plan to oil the chain soon."/>
         <text name="ads_chain_oil_state_lubrication_required" text="Oil the chain before further work. Running it with too little oil increases wear."/>
         <text name="ads_chain_oil_state_unknown" text="Inspect the chain to check its oil supply."/>
+        <text name="ads_oiler_no_bottle_access" text="No access to this chain oil bottle"/>
+        <text name="ads_oiler_no_oiler_access" text="No access to this oiler"/>
         <text name="ads_oiler_cancelled" text="Oiler refill cancelled"/>
         <text name="ads_ws_stock_shortage_ungraded" text="%s — Required: %s · Available: %s · Missing: %s"/>
         <text name="ads_ws_tip_block_chain_oil" text="There is already enough oil on this chain. Lubricate it again after the level falls."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Grease Cartridge 400 g"/>
-        <text name="ads_grease_cartridge_function" text="Cartridges for grease guns. Universal grease suits all lubrication points, heavy-duty grease suits heavily loaded joints, and bearing grease suits high-speed components."/>
+        <text name="ads_grease_cartridge_function" text="Cartridges for grease guns. Universal grease suits general use, heavy-duty grease suits heavily loaded joints, and bearing grease suits high-speed components."/>
         <text name="ads_grease_type_title" text="Grease type"/>
         <text name="ads_grease_type_lizard" text="Universal grease"/>
         <text name="ads_grease_type_original" text="Heavy-duty grease (MoS2)"/>
@@ -2889,8 +2891,11 @@
         <text name="ads_roomHeater_m60_name" text="ADS M60 Industrial Electric Fan Heater"/>
         <text name="ads_roomHeater_m60_function" text="Mobile electric fan heater for heating enclosed spaces."/>
         <text name="ads_roomHeater_controls" text="Heater controls"/>
-        <text name="ads_roomHeater_pack" text="Remove and pack"/>
-        <text name="ads_roomHeater_packBlocked" text="Could not remove the heater. Check your permissions and make room for the box."/>
+        <text name="ads_wallMount_pack" text="Remove and pack"/>
+        <text name="ads_wallMount_packing" text="Removing equipment"/>
+        <text name="ads_wallMount_installing" text="Installing equipment"/>
+        <text name="ads_wallMount_packBlocked" text="Could not remove the equipment. Check your permissions and make room for the box."/>
+        <text name="ads_wallMount_connected" text="Unplug all cables from the sockets first."/>
         <text name="ads_roomHeater_steps" text="LMB +   RMB −"/>
         <text name="ads_roomHeater_timer" text="Daily timer"/>
         <text name="ads_roomHeater_enableTimer" text="Enable timer"/>
@@ -3943,6 +3948,8 @@
         <text name="ads_tutorial_implement_loose_fasteners_message" text="The bolted connections on your implement %s have loosened from fieldwork and transport vibration. Once tightness drops below 50%%, bolts loosen faster and wear on the frame, working units and bearings rises sharply.&#10;&#10;Hold Left Mouse Button with a ratchet (up to 8 s) or impact wrench (up to 4 s) at the fastener point beside the implement, or have a workshop tighten them."/>
         <text name="ads_tutorial_cold_start_title" text="Cold Start"/>
         <text name="ads_tutorial_cold_start_message" text="The engine has cooled down. The colder it is, the longer the starter cranks, which wears it out faster and drains the battery. In frost, cold fuel wears the fuel pump and injectors.&#10;&#10;Built-in preheating, if fitted, makes starting easier. Hold R and wait for READY to appear.&#10;&#10;To get rid of cold start problems completely, use:&#10;• an engine block heater: have it fitted in the workshop and plug it in when you park;&#10;• a heated garage."/>
+        <text name="ads_tutorial_equipment_mounting_title" text="Installing and Removing Equipment"/>
+        <text name="ads_tutorial_equipment_mounting_message" text="Equip the impact wrench and click the marker on the box. Choose a spot on a wall or level ground for a power post. Click again to install.&#10;&#10;To remove equipment, unplug any cables and select “%s” on the item.&#10;&#10;For both actions, stay nearby with the wrench equipped until the bar fills."/>
         <text name="ads_tutorial_equipment_power_title" text="Equipment Needs Power"/>
         <text name="ads_tutorial_equipment_power_message" text="The air compressor, the pumps of the fluid dispenser and drain cart, and portable heaters need a power outlet. Take the plug from the housing and connect it. The cord is %s long.&#10;&#10;The MC-60 charger also runs on its own battery, but that battery drains. Recharge it from an outlet.&#10;&#10;Wall outlets and posts are sold in the shop. In the field, use the diesel generator: it has two sockets and supplies 7 kW. It trips when overloaded, so connect powerful heaters to a regular outlet."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Drums and Canisters"/>

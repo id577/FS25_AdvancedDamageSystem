@@ -1931,11 +1931,11 @@
         <text name="ads_inspection_tip_grease_name_premium" text="Rolamentos"/>
         <text name="ads_inspection_tip_grease_type_lizard" text="Escolha equilibrada para vários pontos de lubrificação."/>
         <text name="ads_inspection_tip_grease_type_original" text="Para pinos, buchas, pivôs carregados e articulações de dobra/reversão de implementos; resiste à lavagem. Consome-se mais em mecanismos de rotação rápida."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="Para rolamentos, correntes, cardãs e rolamentos de discos ou rolos de implementos. Consome-se mais em articulações muito carregadas."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Para rolamentos, cardãs e rolamentos de discos ou rolos de implementos. Consome-se mais em articulações muito carregadas."/>
         <text name="ads_inspection_tip_grease_mixing" text="A graxa nova mistura-se com a restante: as propriedades dependem da mistura e a etiqueta mostra o tipo dominante. Continuar a bombear em um ponto cheio expulsa a graxa antiga."/>
         <text name="ads_inspection_tip_grease_wear" text="O tipo afeta o consumo; o desgaste adicional surge quando falta graxa."/>
         <text name="ads_inspection_tip_grease_not_applicable" text="Este veículo não usa este ponto de lubrificação."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protege rolamentos, correntes e peças móveis do conjunto de trabalho. Consome-se durante o uso; carga e umidade aceleram o consumo.&#10;Recomenda-se [g=PREMIUM]graxa para rolamentos[/g] em mecanismos rápidos. A [g=LIZARD]universal[/g] exige manutenção mais frequente; a de [g=ORIGINAL]cargas pesadas[/g] consome-se ainda mais aqui."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Protege rolamentos e peças móveis do conjunto de trabalho. Consome-se durante o uso; carga e umidade aceleram o consumo.&#10;Recomenda-se [g=PREMIUM]graxa para rolamentos[/g] em mecanismos rápidos. A [g=LIZARD]universal[/g] exige manutenção mais frequente; a de [g=ORIGINAL]cargas pesadas[/g] consome-se ainda mais aqui."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Protege pivôs e articulações do eixo dianteiro e da direção. No campo consome-se mais rápido; a água arrasta-a.&#10;Recomenda-se [g=ORIGINAL]graxa para cargas pesadas com MoS2[/g]. A [g=LIZARD]universal[/g] consome-se mais no campo; a de [g=PREMIUM]rolamentos[/g] é menos adequada a estas cargas e exige ainda mais reposições."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Protege pinos e buchas do braço e equipamento. Movimentos, cargas pesadas e chuva aceleram o consumo.&#10;Recomenda-se [g=ORIGINAL]graxa para cargas pesadas com MoS2[/g]. A [g=LIZARD]universal[/g] exige mais reposições; a de [g=PREMIUM]rolamentos[/g] consome-se mais sob carga e é menos adequada a estas articulações."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="A graxa é consumida mais rapidamente ao levantar, transportar ou trabalhar com um implemento montado atrás. A chuva acelera a lavagem. A falta de graxa acelera o desgaste do engate traseiro.&#10;A [g=ORIGINAL]graxa para cargas pesadas[/g] dura mais. A [g=LIZARD]graxa universal[/g] também serve. A [g=PREMIUM]graxa para rolamentos[/g] acaba mais rápido."/>
@@ -2306,7 +2306,7 @@
         <text name="ads_tutorial_self_service_title" text="Autosserviço de manutenção"/>
         <text name="ads_tutorial_self_service_message" text="Dá para trocar o filtro de ar ou a bateria, lubrificar peças e completar os fluidos por conta própria. Compre ferramentas e materiais na loja. Para completar o óleo, desligue o motor, aponte o galão para o bocal destacado e segure o botão “Despejar”."/>
         <text name="ads_tutorial_grease_selection_title" text="Qual grasa escolher?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Sabia que a graxa universal serve em qualquer ponto de lubrificação? Use MoS2 para cargas altas e umidade (engates, eixos), em baixa rotação. Use graxa para rolamentos em peças rápidas (juntas do TDP, rolamentos) com pouco impacto. A graxa inadequada acaba antes da universal. Para trocar, continue bombeando graxa nova no ponto cheio."/>
+        <text name="ads_tutorial_grease_selection_message" text="A graxa universal serve para todos os pontos atendidos pela pistola de graxa. Use MoS2 para cargas altas e umidade (engates, eixos), em baixa rotação. Use graxa para rolamentos em peças rápidas (juntas do TDP, rolamentos) com pouco impacto. A graxa inadequada acaba antes da universal. Para trocar, continue bombeando graxa nova no ponto cheio."/>
         <text name="ads_tutorial_part_tiers_title" text="Qual é a diferença entre as peças de reposição?"/>
         <text name="ads_tutorial_part_tiers_message" text="Aliás, em muitos serviços dá para usar peças mais em conta. Usado custa menos, pode esconder defeitos e aguenta mal cargas altas. Adaptável custa menos que Original, desgasta um pouco mais rápido e sofre mais com carga. Original é equilibrado. Superior custa mais, dura mais sob carga alta e apresenta menos defeitos. Em trabalho leve raramente compensa."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Quais consumíveis escolher?"/>
@@ -2419,8 +2419,8 @@
         <text name="ads_tutorial_implement_frozen_soil_message" text="O solo está congelado! Trabalhar terra congelada aumenta bruscamente a carga sobre as peças de trabalho, chassi e rolamentos do implemento, acelerando o desgaste e o risco de quebra.&#10;&#10;Se possível, aguarde o degelo e trabalhe com temperaturas acima de zero."/>
         <text name="ads_tutorial_implement_vibration_title" text="Trepidação do implemento na estrada"/>
         <text name="ads_tutorial_implement_vibration_message" text="Cuidado com o implemento acoplado! Andar rápido em terrenos irregulares ou estradas esburacadas transmite fortes impactos ao implemento e acelera o desgaste de chassi, cilindros hidráulicos e mangueiras.&#10;&#10;Reduza a velocidade em terreno acidentado — tanto a suspensão do trator quanto o implemento vão durar bem mais."/>
-        <text name="ads_tutorial_implement_needs_lubrication_title" text="Implemento precisa de graxa"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="Está na hora de renovar a graxa do equipamento %s. Sem ela, os componentes se desgastam muito mais rápido.&#10;&#10;Segure R perto do equipamento para checar o nível e ver qual graxa cada ponto precisa. Depois, engraxe-os."/>
+        <text name="ads_tutorial_implement_needs_lubrication_title" text="O implemento precisa de lubrificação"/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="O implemento %s precisa de lubrificação. Segure R perto dele para verificar os pontos de lubrificação. As peças se desgastam mais rápido quando trabalham a seco.&#10;&#10;Use a pistola de graxa nas articulações e nos rolamentos. Se a corrente precisar de óleo, pare a transmissão por corrente e aplique óleo para correntes com a almotolia de alavanca."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Pistola de graxa"/>
@@ -2450,12 +2450,14 @@
         <text name="ads_chain_oil_state_lubricant_low" text="A quantidade de óleo está baixando. Lubrifique a corrente em breve."/>
         <text name="ads_chain_oil_state_lubrication_required" text="Lubrifique a corrente antes de continuar o trabalho. A falta de óleo acelera o desgaste."/>
         <text name="ads_chain_oil_state_unknown" text="Inspecione a corrente para verificar quanto óleo resta."/>
+        <text name="ads_oiler_no_bottle_access" text="Sem acesso a este frasco de óleo para correntes"/>
+        <text name="ads_oiler_no_oiler_access" text="Sem acesso a esta almotolia"/>
         <text name="ads_oiler_cancelled" text="Enchimento da almotolia cancelado"/>
         <text name="ads_ws_stock_shortage_ungraded" text="%s — Necessário: %s · Disponível: %s · Em falta: %s"/>
         <text name="ads_ws_tip_block_chain_oil" text="Esta corrente ainda tem óleo suficiente. Lubrifique-a novamente quando a quantidade de óleo baixar."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Cartucho de graxa 400 g"/>
-        <text name="ads_grease_cartridge_function" text="Cartuchos para pistola de graxa. A graxa universal serve para todos os pontos de lubrificação, a de extrema pressão para articulações sob carga elevada e a de rolamentos para componentes de alta rotação."/>
+        <text name="ads_grease_cartridge_function" text="Cartuchos para pistola de graxa. A graxa universal serve para o uso diário, a de extrema pressão para articulações sob carga elevada e a de rolamentos para componentes de alta rotação."/>
         <text name="ads_grease_type_title" text="Tipo de graxa"/>
         <text name="ads_grease_type_lizard" text="Graxa universal"/>
         <text name="ads_grease_type_original" text="Graxa de extrema pressão (MoS2)"/>
@@ -2889,8 +2891,11 @@
         <text name="ads_roomHeater_m60_name" text="ADS M60 Aquecedor elétrico industrial com ventilador"/>
         <text name="ads_roomHeater_m60_function" text="Aquecedor elétrico móvel com ventilador para aquecer ambientes fechados."/>
         <text name="ads_roomHeater_controls" text="Controles do aquecedor"/>
-        <text name="ads_roomHeater_pack" text="Desmontar e embalar"/>
-        <text name="ads_roomHeater_packBlocked" text="Não foi possível desmontar o aquecedor. Verifique suas permissões e libere espaço para a caixa."/>
+        <text name="ads_wallMount_pack" text="Desmontar e embalar"/>
+        <text name="ads_wallMount_packing" text="Desmontando o equipamento"/>
+        <text name="ads_wallMount_installing" text="Instalando o equipamento"/>
+        <text name="ads_wallMount_packBlocked" text="Não foi possível desmontar o equipamento. Verifique suas permissões e libere espaço para a caixa."/>
+        <text name="ads_wallMount_connected" text="Primeiro, desconecte todos os cabos das tomadas."/>
         <text name="ads_roomHeater_steps" text="Clique esq. +   Clique dir. −"/>
         <text name="ads_roomHeater_timer" text="Temporizador diário"/>
         <text name="ads_roomHeater_enableTimer" text="Ativar temporizador"/>
@@ -3943,6 +3948,8 @@
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Os parafusos do seu implemento %s afrouxaram com o trabalho no campo e vibração no transporte. Abaixo de 50 %%, o desgaste do chassi, ferramentas e rolamentos sobe rapidamente.&#10;&#10;Segure o botão esquerdo do mouse com catraca (até 8 s) ou chave de impacto (até 4 s) no ponto junto ao implemento, ou leve à oficina."/>
         <text name="ads_tutorial_cold_start_title" text="Partida a frio"/>
         <text name="ads_tutorial_cold_start_message" text="O motor esfriou. Quanto mais frio estiver, mais tempo o motor de partida gira: ele se desgasta mais rápido e descarrega a bateria. Na geada, o combustível frio desgasta a bomba e os bicos injetores.&#10;&#10;O pré-aquecimento de fábrica, se houver, facilita a partida. Segure R e espere aparecer PRONTO.&#10;&#10;Para eliminar de vez os problemas de partida a frio:&#10;• um aquecedor do bloco do motor: instale-o na oficina e ligue-o a uma tomada ao estacionar;&#10;• uma garagem aquecida."/>
+        <text name="ads_tutorial_equipment_mounting_title" text="Instalação e remoção de equipamentos"/>
+        <text name="ads_tutorial_equipment_mounting_message" text="Pegue a chave de impacto e clique no marcador da caixa. Escolha um ponto na parede ou, para um poste com tomadas, uma área plana no chão. Clique de novo para iniciar a instalação.&#10;&#10;Para remover o equipamento, desconecte os cabos e selecione “%s” no próprio equipamento.&#10;&#10;Nos dois casos, fique por perto com a chave na mão até a barra encher."/>
         <text name="ads_tutorial_equipment_power_title" text="O equipamento precisa de energia"/>
         <text name="ads_tutorial_equipment_power_message" text="O compressor, as bombas do dispensador e do carrinho de drenagem e os aquecedores portáteis precisam de uma tomada. Pegue o plugue na carcaça e conecte-o. O cabo tem %s.&#10;&#10;O carregador MC-60 também funciona com a própria bateria, mas ela descarrega. Recarregue-a em uma tomada.&#10;&#10;Tomadas de parede e postes são vendidos na loja. No campo, use o gerador a diesel: ele tem duas tomadas e 7 kW. Com sobrecarga ele desliga, então ligue os aquecedores potentes em uma tomada comum."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Tambores e galões"/>

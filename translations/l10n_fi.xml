@@ -1931,11 +1931,11 @@
         <text name="ads_inspection_tip_grease_name_premium" text="Laakerirasva"/>
         <text name="ads_inspection_tip_grease_type_lizard" text="Tasapainoinen valinta eri voitelupisteisiin."/>
         <text name="ads_inspection_tip_grease_type_original" text="Kuormitetuille tapeille, holkeille, olkatapeille sekä työkoneiden taitto- ja kääntönivelille; kestää huuhtoutumista. Kuluu nopeammin nopeasti pyörivissä mekanismeissa."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="Laakereille, ketjuille, nivelakseleille sekä työkoneiden kiekko- ja jyrälaakereille. Kuluu nopeammin voimakkaasti kuormitetuissa nivelissä."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Laakereille, nivelakseleille sekä työkoneiden kiekko- ja jyrälaakereille. Kuluu nopeammin voimakkaasti kuormitetuissa nivelissä."/>
         <text name="ads_inspection_tip_grease_mixing" text="Uusi rasva sekoittuu vanhaan: ominaisuudet riippuvat seoksesta, merkki näyttää vallitsevan tyypin. Pumppaaminen täyteen pisteeseen työntää vanhan rasvan pois."/>
         <text name="ads_inspection_tip_grease_wear" text="Rasvatyyppi vaikuttaa kulutukseen; lisäkulumista syntyy rasvan puutteessa."/>
         <text name="ads_inspection_tip_grease_not_applicable" text="Tämä ajoneuvo ei käytä tätä voitelupistettä."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="Suojaa työyksikön laakereita, ketjuja ja liikkuvia osia. Kuluu käytössä; kuorma ja kosteus nopeuttavat kulutusta.&#10;Suositus on [g=PREMIUM]laakerirasva[/g] nopeisiin mekanismeihin. [g=LIZARD]Yleisrasva[/g] vaatii tiheämpää huoltoa; [g=ORIGINAL]raskaan kuorman rasva[/g] kuluu tässä vielä nopeammin."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Suojaa työyksikön laakereita ja liikkuvia osia. Kuluu käytössä; kuorma ja kosteus nopeuttavat kulutusta.&#10;Suositus on [g=PREMIUM]laakerirasva[/g] nopeisiin mekanismeihin. [g=LIZARD]Yleisrasva[/g] vaatii tiheämpää huoltoa; [g=ORIGINAL]raskaan kuorman rasva[/g] kuluu tässä vielä nopeammin."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Suojaa etuakselin ja ohjauksen olkatappeja ja niveliä. Peltotyö lisää kulutusta, kosteus huuhtoutumista.&#10;Suositus on [g=ORIGINAL]MoS2-rasva raskaalle kuormalle[/g]. [g=LIZARD]Yleisrasva[/g] kuluu pellolla nopeammin; [g=PREMIUM]laakerirasva[/g] sopii huonommin näihin kuormiin ja vaatii vielä tiheämpää täyttöä."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Suojaa puomin ja työvarusteiden tappeja ja holkkeja. Liikkeet, raskaat kuormat ja sade nopeuttavat kulutusta.&#10;Suositus on [g=ORIGINAL]MoS2-rasva raskaalle kuormalle[/g]. [g=LIZARD]Yleisrasva[/g] vaatii tiheämpää täyttöä; [g=PREMIUM]laakerirasva[/g] kuluu kuormituksessa nopeammin ja sopii huonommin näihin niveliin."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Rasvan kulutus kasvaa, kun taakse kiinnitettyä työkonetta nostetaan, kuljetetaan tai käytetään. Sade nopeuttaa huuhtoutumista. Rasvan puute nopeuttaa takanostolaitteen kulumista.&#10;[g=ORIGINAL]Raskaan kuorman rasva[/g] kestää pisimpään. [g=LIZARD]Yleisrasva[/g] sopii myös. [g=PREMIUM]Laakerirasva[/g] kuluu nopeammin."/>
@@ -2306,7 +2306,7 @@
         <text name="ads_tutorial_self_service_title" text="Omatoiminen huolto"/>
         <text name="ads_tutorial_self_service_message" text="Muuten, voit itse vaihtaa ilmansuodattimen tai akun, rasvata osia ja lisätä nesteitä. Työkalut ja tarvikkeet saat kaupasta. Kun lisäät öljyä, sammuta moottori, suuntaa kanisteri korostettuun täyttöaukkoon ja pidä Valuta-painiketta painettuna."/>
         <text name="ads_tutorial_grease_selection_title" text="Minkä rasvan valita?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Tiesitkö, että yleisrasva sopii kaikkiin voitelupisteisiin? Käytä MoS2-rasvaa kovalla kuormalla ja märissä oloissa (vetolaitteet, akselit). Laakerirasva sopii nopeasti pyöriviin osiin (VTO-nivelet, laakerit). Vältä MoS2-rasvaa suurilla kierroksilla ja laakerirasvaa iskukuormilla. Väärä rasva kuluu yleisrasvaa nopeammin. Vaihda rasva pumppaamalla lisää täyteen voitelupisteeseen."/>
+        <text name="ads_tutorial_grease_selection_message" text="Yleisrasva sopii kaikkiin rasvaruiskulla voideltaviin kohteisiin. Käytä MoS2-rasvaa kovalla kuormalla ja märissä oloissa (vetolaitteet, akselit). Laakerirasva sopii nopeasti pyöriviin osiin (VTO-nivelet, laakerit). Vältä MoS2-rasvaa suurilla kierroksilla ja laakerirasvaa iskukuormilla. Väärä rasva kuluu yleisrasvaa nopeammin. Vaihda rasva pumppaamalla lisää täyteen voitelupisteeseen."/>
         <text name="ads_tutorial_part_tiers_title" text="Miten varaosat eroavat toisistaan?"/>
         <text name="ads_tutorial_part_tiers_message" text="Kalleimmat osat eivät aina ole tarpeen. Käytetyt osat ovat halvimpia, mutta niissä voi olla piilovikoja ja ne kestävät huonosti kovaa kuormaa. Tarvikeosat ovat OEM-osia halvempia, kuluvat hieman nopeammin ja kestävät kuormaa heikommin. OEM on tasapainoinen valinta. Premium maksaa enemmän, mutta kestää kovaa kuormaa pidempään ja vikoja on vähemmän. Kevyessä työssä lisähinta kannattaa harvoin."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Mitä kulutustarvikkeita kannattaa valita?"/>
@@ -2419,8 +2419,8 @@
         <text name="ads_tutorial_implement_frozen_soil_message" text="Maa on nyt jäässä! Jäätyneen maan muokkaus kasvattaa työosien, rungon ja laakereiden kuormitusta jyrkästi, kiihdyttäen kulumista ja rikkoutumisriskiä.&#10;&#10;Jos mahdollista, odota sulamista ja työskentele plussan puolella."/>
         <text name="ads_tutorial_implement_vibration_title" text="Työkoneen tärinä ajossa"/>
         <text name="ads_tutorial_implement_vibration_message" text="Varovasti kytketyn työkoneen kanssa! Kova ajo epätasaisella pellolla tai kuoppaisella tiellä välittää voimakkaita iskuja työkoneeseen ja kiihdyttää sen rungon, hydraulisylinterien ja letkujen kulumista.&#10;&#10;Hidasta epätasaisessa maastossa — sekä traktorin jousitus että työkone kestävät selvästi pidempään."/>
-        <text name="ads_tutorial_implement_needs_lubrication_title" text="Työkone kaipaa rasvausta"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="Laitteesi %s kaipaa tuoretta rasvaa. Ilman sitä osat kuluvat paljon nopeammin.&#10;&#10;Pidä R pohjassa laitteen vieressä, niin näet rasvan määrän ja sen, mitä rasvaa kukin kohta tarvitsee. Rasvaa ne sitten."/>
+        <text name="ads_tutorial_implement_needs_lubrication_title" text="Työkone tarvitsee voitelua"/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="Työkone %s tarvitsee voitelua. Tarkista voitelukohteet pitämällä R painettuna koneen vieressä. Kuivina käyvät osat kuluvat nopeammin.&#10;&#10;Voitele nivelet ja laakerit rasvaruiskulla. Jos ketju tarvitsee öljyä, pysäytä ketjukäyttö ja levitä ketjuöljyä vipuöljykannulla."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Rasvaruisku"/>
@@ -2450,12 +2450,14 @@
         <text name="ads_chain_oil_state_lubricant_low" text="Öljyn määrä vähenee. Öljyä ketju pian."/>
         <text name="ads_chain_oil_state_lubrication_required" text="Öljyä ketju ennen työn jatkamista. Liian vähäinen öljy nopeuttaa kulumista."/>
         <text name="ads_chain_oil_state_unknown" text="Tarkista ketju öljyn määrän selvittämiseksi."/>
+        <text name="ads_oiler_no_bottle_access" text="Ei käyttöoikeutta tähän ketjuöljypulloon"/>
+        <text name="ads_oiler_no_oiler_access" text="Ei käyttöoikeutta tähän öljykannuun"/>
         <text name="ads_oiler_cancelled" text="Öljykannun täyttö peruttu"/>
         <text name="ads_ws_stock_shortage_ungraded" text="%s — Tarvitaan: %s · Saatavilla: %s · Puuttuu: %s"/>
         <text name="ads_ws_tip_block_chain_oil" text="Tässä ketjussa on vielä riittävästi öljyä. Öljyä ketju uudelleen, kun öljyn määrä on vähentynyt."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Rasvapatruuna 400 g"/>
-        <text name="ads_grease_cartridge_function" text="Patruunat rasvaprässiin. Yleisrasva sopii kaikkiin voitelupisteisiin, raskaan käytön rasva kuormitetuille nivelille ja laakerirasva nopeasti pyöriville osille."/>
+        <text name="ads_grease_cartridge_function" text="Patruunat rasvaprässiin. Yleisrasva sopii tavalliseen käyttöön, raskaan käytön rasva kuormitetuille nivelille ja laakerirasva nopeasti pyöriville osille."/>
         <text name="ads_grease_type_title" text="Rasvatyyppi"/>
         <text name="ads_grease_type_lizard" text="Yleisrasva"/>
         <text name="ads_grease_type_original" text="Raskaan käytön rasva (MoS2)"/>
@@ -2889,8 +2891,11 @@
         <text name="ads_roomHeater_m60_name" text="ADS M60 Teollisuuskäyttöön tarkoitettu sähkölämpöpuhallin"/>
         <text name="ads_roomHeater_m60_function" text="Pyörillä varustettu sähkökäyttöinen lämpöpuhallin suljettujen tilojen lämmittämiseen."/>
         <text name="ads_roomHeater_controls" text="Lämmittimen säätimet"/>
-        <text name="ads_roomHeater_pack" text="Irrota ja pakkaa"/>
-        <text name="ads_roomHeater_packBlocked" text="Lämmittimen irrotus epäonnistui. Tarkista käyttöoikeutesi ja tee tilaa laatikolle."/>
+        <text name="ads_wallMount_pack" text="Irrota ja pakkaa"/>
+        <text name="ads_wallMount_packing" text="Laitteen irrotus"/>
+        <text name="ads_wallMount_installing" text="Laitteen asennus"/>
+        <text name="ads_wallMount_packBlocked" text="Laitteen irrotus epäonnistui. Tarkista käyttöoikeutesi ja tee tilaa laatikolle."/>
+        <text name="ads_wallMount_connected" text="Irrota ensin kaikki johdot pistorasioista."/>
         <text name="ads_roomHeater_steps" text="Vasen +   Oikea −"/>
         <text name="ads_roomHeater_timer" text="Päivittäinen ajastin"/>
         <text name="ads_roomHeater_enableTimer" text="Ota ajastin käyttöön"/>
@@ -3943,6 +3948,8 @@
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Työkoneen %s pulttiliitokset ovat löystyneet pellolla ja kuljetustärinässä. Alle 50 %%:n ne löystyvät nopeammin ja lisäävät kulumista jyrkästi.&#10;&#10;Pidä hiiren vasen painike pohjassa räikällä (enint. 8 s) tai iskevällä mutterinvääntimellä (enint. 4 s) työkoneen vieressä tai käytä korjaamolla."/>
         <text name="ads_tutorial_cold_start_title" text="Kylmäkäynnistys"/>
         <text name="ads_tutorial_cold_start_message" text="Moottori on jäähtynyt. Mitä kylmempi se on, sitä pidempään käynnistin pyörii: se kuluu nopeammin ja tyhjentää akkua. Pakkasella kylmä polttoaine kuluttaa polttoainepumppua ja suuttimia.&#10;&#10;Tehdasasenteinen esilämmitys, jos sellainen on, helpottaa käynnistystä. Pidä R pohjassa ja odota, että näkyviin tulee VALMIS.&#10;&#10;Kylmäkäynnistyksen ongelmat poistaa kokonaan:&#10;• lohkolämmitin: asennuta se korjaamolla ja kytke pistorasiaan pysäköidessäsi;&#10;• lämmitetty talli."/>
+        <text name="ads_tutorial_equipment_mounting_title" text="Laitteiden asennus ja irrotus"/>
+        <text name="ads_tutorial_equipment_mounting_message" text="Ota mutterinväännin käteen ja napsauta laatikon merkkiä. Valitse paikka seinältä tai pistorasiatolpalle tasainen kohta maasta. Aloita asennus napsauttamalla uudelleen.&#10;&#10;Irrota laite kytkemällä ensin kaikki kaapelit irti ja valitsemalla laitteesta ”%s”.&#10;&#10;Pysy kummassakin tapauksessa lähellä mutterinväännin kädessä, kunnes palkki täyttyy."/>
         <text name="ads_tutorial_equipment_power_title" text="Laitteet tarvitsevat virtaa"/>
         <text name="ads_tutorial_equipment_power_message" text="Kompressori, nesteiden jakelulaitteen ja siirrettävän valutusaltaan pumput sekä siirrettävät lämmittimet tarvitsevat pistorasian. Ota pistoke kotelosta ja kytke se. Johdon pituus on %s.&#10;&#10;MC-60-laturi toimii myös omalla akullaan, mutta se tyhjenee. Lataa se pistorasiasta.&#10;&#10;Seinäpistorasioita ja pylväitä myydään kaupassa. Käytä pellolla dieselgeneraattoria: siinä on kaksi pistorasiaa ja tehoa 7 kW. Ylikuormitettuna se sammuu, joten kytke tehokkaat lämmittimet tavalliseen pistorasiaan."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Tynnyrit ja kanisterit"/>

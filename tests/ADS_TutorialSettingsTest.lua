@@ -105,7 +105,7 @@ for messageId in pairs(ADS_Config.TUTORIAL.MESSAGE_DEFAULTS) do
     expected[messageId] = index % 2 == 0
     messages[messageId] = expected[messageId]
 end
-equal(index, 68, "all current messages covered")
+equal(index, 69, "all current messages covered")
 equal(ADS_Config.saveTutorialSettings(), true, "save all message values")
 ADS_Config.unloadTutorialSettings()
 mission(false, true, "mapB")
@@ -178,12 +178,30 @@ ADS_Config.loadTutorialSettings()
 equal(ADS_Config.TUTORIAL.MODE, false, "partial file preserves explicit false")
 equal(ADS_Config.TUTORIAL.MESSAGES.WELCOME, true, "partial file preserves known message")
 equal(ADS_Config.TUTORIAL.MESSAGES.LUGGING, false, "new/missing tip defaults")
+equal(ADS_Config.TUTORIAL.MESSAGES.EQUIPMENT_MOUNTING, false, "existing profiles get the new wrench tip")
 equal(ADS_Config.TUTORIAL.MESSAGES.REMOVED_TIP, nil, "ignore unknown message")
 ADS_Config.TUTORIAL.MESSAGES.LOW_FUEL = true
+ADS_Config.TUTORIAL.MESSAGES.EQUIPMENT_MOUNTING = true
 ADS_Config.saveTutorialSettings()
+equal(value("EQUIPMENT_MOUNTING"), true, "learned wrench tip saved locally")
 ADS_Config.resetTutorialMessages()
+equal(value("EQUIPMENT_MOUNTING"), false, "reset includes the wrench tip")
 equal(value("LOW_FUEL"), false, "reset saved immediately")
 equal(value("WELCOME"), true, "reset preserves welcome")
+
+-- Profiles with either former hint learned do not get a duplicate.
+for _, id in ipairs({"EQUIPMENT_INSTALLATION", "EQUIPMENT_DISMANTLING"}) do
+    fresh()
+    files[localPath] = {[root .. ".version"] = 1, [root .. ".messages." .. id] = true}
+    ADS_Config.loadTutorialSettings()
+    equal(ADS_Config.TUTORIAL.MESSAGES.EQUIPMENT_MOUNTING, true, "carry over " .. id)
+    ADS_Config.resetTutorialMessages()
+    equal(value("EQUIPMENT_MOUNTING"), false, "shared hint reset")
+    equal(value(id), nil, "retired key removed on save")
+    ADS_Config.unloadTutorialSettings()
+    ADS_Config.loadTutorialSettings()
+    equal(ADS_Config.TUTORIAL.MESSAGES.EQUIPMENT_MOUNTING, false, "reset survives reload")
+end
 
 -- Read/write errors are isolated; failed writes remain retryable and log once.
 for _, operation in ipairs({"load", "read", "exists", "profile"}) do

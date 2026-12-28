@@ -67,6 +67,10 @@ ADS_Config = {
 
     INSTALLATION_BOX = {
         REACH_M = 3.5, -- Target must be within reach of both the player and the carton.
+        INSTALL_MS = 2500, -- Start after confirming the preview.
+        DISMANTLE_MS = 2500, -- One click runs the impact wrench before repacking.
+        WORK_CHECK_MS = 100,
+        PACKAGE_MOVE_M = 0.15, -- Cancel if the carton is moved during installation.
         PLAYER_EYE_HEIGHT_M = 1.55,
         POST_STEP_M = 0.012, -- Maximum height difference under the mounting plate.
         PREVIEW_INTERVAL_MS = 50
@@ -76,7 +80,6 @@ ADS_Config = {
         PACKAGE_REACH_M = 3.5,
         PLAYER_REACH_M = 5,
         WALL_REACH_FROM_PACKAGE_M = 6,
-        PACKAGE_MOVE_M = 0.15,
         PLAYER_EYE_HEIGHT_M = 1.55,
         PREVIEW_INTERVAL_MS = 50
     },
@@ -286,6 +289,9 @@ ADS_Config = {
             AIM_DISTANCE = 1.5,
             POUR_LIFT_METERS = 0.30,
             AIM_UPDATE_MS = 50,
+            AIM_SEND_MS = 100,
+            AIM_CHANGE_METERS = 0.005,
+            AIM_ORIGIN_RANGE = 2.5,
             AIM_MAX_DISTANCE = 2.5,
             POUR_CLEARANCE_METERS = 0.22,
             EXIT_SPEED = 1.0,
@@ -6882,6 +6888,7 @@ ADS_Config = {
             HEADER_COMPONENTS = false,
             COLD_START = false,
             EQUIPMENT_POWER = false,
+            EQUIPMENT_MOUNTING = false,
             DRUMS_AND_CANISTERS = false,
             TOOL_STORAGE = false,
             MOBILE_WORKSHOP = false
@@ -7535,9 +7542,14 @@ local function readTutorialSettingsDocument(fileName, legacy)
         local version = getXMLFloat(document, root .. (legacy and ".VER" or ".version"))
         if version == nil or (not legacy and version ~= TUTORIAL_SETTINGS_VERSION) then return nil end
         local result = {mode = getXMLBool(document, root .. (legacy and ".TUTORIAL_MODE" or ".mode")), messages = {}}
+        local prefix = root .. (legacy and ".tutorialMessages." or ".messages.")
         for _, messageId in ipairs(tutorialMessageIds) do
-            result.messages[messageId] = getXMLBool(document,
-                root .. (legacy and ".tutorialMessages." or ".messages.") .. messageId)
+            result.messages[messageId] = getXMLBool(document, prefix .. messageId)
+        end
+        -- Either former hint counts as learned. An explicit reset takes precedence.
+        if result.messages.EQUIPMENT_MOUNTING == nil then
+            result.messages.EQUIPMENT_MOUNTING = getXMLBool(document, prefix .. "EQUIPMENT_INSTALLATION") == true
+                or getXMLBool(document, prefix .. "EQUIPMENT_DISMANTLING") == true
         end
         return result
     end)

@@ -144,15 +144,14 @@ local function raiseImplementDirtyFlags(implement)
         and not ADS_ImplementState.isSupportedImplementProfile(spec.implementCapabilities) then
         return
     end
-    for _, flagName in ipairs({
-        "dirtyFlag",
-        "adsDirtyFlag_consumables",
-        "adsDirtyFlag_components",
-        "adsDirtyFlag_effects",
-        "adsDirtyFlag_maintenance"
-    }) do
-        local flag = spec[flagName]
+    for _, group in ipairs({"exclusion", "consumables", "components", "effects", "maintenance"}) do
+        local flag = group == "exclusion" and spec.dirtyFlag or spec["adsDirtyFlag_" .. group]
         if flag ~= nil then
+            local revision = "adsSyncRevision_" .. group
+            spec[revision] = (spec[revision] or 0) + 1
+            if group == "maintenance" then
+                spec.adsSyncRevision_inspection = (spec.adsSyncRevision_inspection or 0) + 1
+            end
             implement:raiseDirtyFlags(flag)
         end
     end

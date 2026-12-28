@@ -1931,11 +1931,11 @@
         <text name="ads_inspection_tip_grease_name_premium" text="Lagervet"/>
         <text name="ads_inspection_tip_grease_type_lizard" text="Een evenwichtige keuze voor verschillende smeerpunten."/>
         <text name="ads_inspection_tip_grease_type_original" text="Voor belaste pennen, bussen, fusees en klap-/keerscharnieren van werktuigen; goed bestand tegen uitspoelen. Sneller verbruikt in snel draaiende mechanismen."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="Voor lagers, kettingen, aftakasgewrichten en schijf- of rollagers van werktuigen. Sneller verbruikt in zwaar belaste scharnieren."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Voor lagers, aftakasgewrichten en schijf- of rollagers van werktuigen. Sneller verbruikt in zwaar belaste scharnieren."/>
         <text name="ads_inspection_tip_grease_mixing" text="Nieuw vet mengt met het restant: eigenschappen hangen af van het mengsel, de badge toont de overheersende soort. Doorpompen in een vol smeerpunt verdringt oud vet."/>
         <text name="ads_inspection_tip_grease_wear" text="De vetsoort beïnvloedt het verbruik; extra slijtage ontstaat bij vetgebrek."/>
         <text name="ads_inspection_tip_grease_not_applicable" text="Dit voertuig gebruikt dit smeerpunt niet."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="Beschermt lagers, kettingen en bewegende delen van de werkeenheid. Verbruikt tijdens gebruik; belasting en vocht versnellen dit.&#10;[g=PREMIUM]Lagervet[/g] wordt aanbevolen voor snelle mechanismen. [g=LIZARD]Universeel[/g] vereist vaker onderhoud; vet voor [g=ORIGINAL]zware belasting[/g] wordt hier nog sneller verbruikt."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Beschermt lagers en bewegende delen van de werkeenheid. Verbruikt tijdens gebruik; belasting en vocht versnellen dit.&#10;[g=PREMIUM]Lagervet[/g] wordt aanbevolen voor snelle mechanismen. [g=LIZARD]Universeel[/g] vereist vaker onderhoud; vet voor [g=ORIGINAL]zware belasting[/g] wordt hier nog sneller verbruikt."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Beschermt fusees en verbindingen van vooras en stuurinrichting. Veldwerk versnelt verbruik, vocht spoelt vet uit.&#10;[g=ORIGINAL]MoS2-vet voor zware belasting[/g] wordt aanbevolen. [g=LIZARD]Universeel[/g] wordt in het veld sneller verbruikt; [g=PREMIUM]lagervet[/g] past minder bij deze belasting en vereist nog vaker bijvullen."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Beschermt pennen en bussen van giek en uitrusting. Bewegingen, zware lasten en regen verhogen het verbruik.&#10;[g=ORIGINAL]MoS2-vet voor zware belasting[/g] wordt aanbevolen. [g=LIZARD]Universeel[/g] vereist vaker bijvullen; [g=PREMIUM]lagervet[/g] wordt onder belasting sneller verbruikt en past minder bij deze scharnieren."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Het vetverbruik stijgt bij het heffen, vervoeren en gebruiken van een achteraan gemonteerd werktuig. Regen versnelt het uitspoelen. Een tekort aan vet versnelt slijtage van de achterhefinrichting.&#10;[g=ORIGINAL]Vet voor zware belasting[/g] gaat het langst mee. [g=LIZARD]Universeel vet[/g] is ook geschikt. [g=PREMIUM]Lagervet[/g] wordt sneller verbruikt."/>
@@ -2306,7 +2306,7 @@
         <text name="ads_tutorial_self_service_title" text="Zelf onderhoud doen"/>
         <text name="ads_tutorial_self_service_message" text="Trouwens, je kunt zelf het luchtfilter of de accu vervangen, onderdelen smeren en vloeistoffen bijvullen. Gereedschap en benodigdheden koop je in de winkel. Om olie bij te vullen, zet je de motor uit, richt je de jerrycan op de gemarkeerde vulopening en houd je de knop ‘Gieten’ ingedrukt."/>
         <text name="ads_tutorial_grease_selection_title" text="Welk vet moet je kiezen?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Wist je dat universeel vet geschikt is voor elk smeerpunt? Gebruik MoS2 bij zware belasting en vocht (hefinrichtingen, assen) en lagervet voor snel draaiende delen (aftakasgewrichten, lagers). Vermijd hoge toerentallen met MoS2 en schokken met lagervet. Verkeerd vet raakt sneller op dan universeel vet. Pomp voor vervanging door in het volle smeerpunt."/>
+        <text name="ads_tutorial_grease_selection_message" text="Universeel vet is geschikt voor alle smeerpunten die je met de vetspuit smeert. Gebruik MoS2 bij zware belasting en vocht (hefinrichtingen, assen) en lagervet voor snel draaiende delen (aftakasgewrichten, lagers). Vermijd hoge toerentallen met MoS2 en schokken met lagervet. Verkeerd vet raakt sneller op dan universeel vet. Pomp voor vervanging door in het volle smeerpunt."/>
         <text name="ads_tutorial_part_tiers_title" text="Wat is het verschil tussen reserveonderdelen?"/>
         <text name="ads_tutorial_part_tiers_message" text="Dure onderdelen zijn echt niet altijd nodig. Gebruikte onderdelen zijn het goedkoopst, maar kunnen verborgen gebreken hebben en verdragen zware belasting minder goed. Aftermarket is goedkoper dan OEM, slijt iets sneller en is gevoeliger voor belasting. OEM is een middenweg. Premium kost meer, gaat langer mee bij zware belasting en heeft minder gebreken. Voor licht werk loont het zelden."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Welke verbruiksmiddelen moet je kiezen?"/>
@@ -2420,7 +2420,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="Schokken van werktuig onderweg"/>
         <text name="ads_tutorial_implement_vibration_message" text="Voorzichtig met het aangekoppelde werktuig! Snel rijden over oneffen velden of slechte wegen geeft harde schokken door aan het werktuig en versnelt slijtage aan frame, hydraulische cilinders en slangen.&#10;&#10;Mindert u vaart op ruw terrein, dan gaan zowel de trekkervering als het werktuig merkbaar langer mee."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="Werktuig moet worden gesmeerd"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="Je apparatuur %s is toe aan vers smeervet. Zonder vet slijten de onderdelen veel sneller.&#10;&#10;Houd R ingedrukt naast de apparatuur om het niveau te controleren en te zien welk vet elk punt nodig heeft. Smeer ze daarna door."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="Je werktuig %s moet worden gesmeerd. Houd R ingedrukt naast het werktuig om de smeerpunten te controleren. Onderdelen die drooglopen, slijten sneller.&#10;&#10;Gebruik de vetspuit voor scharnieren en lagers. Heeft een ketting olie nodig, zet dan de kettingaandrijving stil en breng kettingolie aan met de oliekan met hendel."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Vetspuit"/>
@@ -2450,12 +2450,14 @@
         <text name="ads_chain_oil_state_lubricant_low" text="De hoeveelheid olie daalt. Olie de ketting binnenkort."/>
         <text name="ads_chain_oil_state_lubrication_required" text="Olie de ketting voordat je verder werkt. Te weinig olie versnelt de slijtage."/>
         <text name="ads_chain_oil_state_unknown" text="Inspecteer de ketting om de hoeveelheid olie te controleren."/>
+        <text name="ads_oiler_no_bottle_access" text="Geen toegang tot deze fles kettingolie"/>
+        <text name="ads_oiler_no_oiler_access" text="Geen toegang tot deze oliekan"/>
         <text name="ads_oiler_cancelled" text="Vullen van de oliekan geannuleerd"/>
         <text name="ads_ws_stock_shortage_ungraded" text="%s — Nodig: %s · Beschikbaar: %s · Tekort: %s"/>
         <text name="ads_ws_tip_block_chain_oil" text="Er zit nog genoeg olie op deze ketting. Olie hem opnieuw als de hoeveelheid olie is gedaald."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Vetpatroon 400 g"/>
-        <text name="ads_grease_cartridge_function" text="Patronen voor de vetspuit. Universeel vet is geschikt voor alle smeerpunten, vet voor zware belasting voor zwaarbelaste scharnieren en lagervet voor snel draaiende onderdelen."/>
+        <text name="ads_grease_cartridge_function" text="Patronen voor de vetspuit. Universeel vet is geschikt voor normaal gebruik, vet voor zware belasting voor zwaarbelaste scharnieren en lagervet voor snel draaiende onderdelen."/>
         <text name="ads_grease_type_title" text="Soort vet"/>
         <text name="ads_grease_type_lizard" text="Universeel vet"/>
         <text name="ads_grease_type_original" text="Vet voor zware belasting (MoS2)"/>
@@ -2889,8 +2891,11 @@
         <text name="ads_roomHeater_m60_name" text="ADS M60 industriële elektrische ventilatorkachel"/>
         <text name="ads_roomHeater_m60_function" text="Verrijdbare elektrische ventilatorkachel om gesloten ruimten te verwarmen."/>
         <text name="ads_roomHeater_controls" text="Bediening van de kachel"/>
-        <text name="ads_roomHeater_pack" text="Demonteren en inpakken"/>
-        <text name="ads_roomHeater_packBlocked" text="Kan de verwarming niet demonteren. Controleer je rechten en maak ruimte voor de doos."/>
+        <text name="ads_wallMount_pack" text="Demonteren en inpakken"/>
+        <text name="ads_wallMount_packing" text="Apparatuur demonteren"/>
+        <text name="ads_wallMount_installing" text="Apparatuur installeren"/>
+        <text name="ads_wallMount_packBlocked" text="Demontage mislukt. Controleer je rechten en maak ruimte voor de doos."/>
+        <text name="ads_wallMount_connected" text="Haal eerst alle stekkers uit de stopcontacten."/>
         <text name="ads_roomHeater_steps" text="LMB +   RMB −"/>
         <text name="ads_roomHeater_timer" text="Dagelijkse timer"/>
         <text name="ads_roomHeater_enableTimer" text="Timer inschakelen"/>
@@ -3943,6 +3948,8 @@
         <text name="ads_tutorial_implement_loose_fasteners_message" text="De boutverbindingen op uw werktuig %s zijn losgeraakt door veldwerk en transporttrillingen. Onder de 50 %% stijgt de slijtage van frame, werkorganen en lagers sterk.&#10;&#10;Houd de linkermuisknop ingedrukt met een ratel (tot 8 s) of slagmoersleutel (tot 4 s) bij het boutpunt, of laat het in de werkplaats doen."/>
         <text name="ads_tutorial_cold_start_title" text="Koude start"/>
         <text name="ads_tutorial_cold_start_message" text="De motor is afgekoeld. Hoe kouder hij is, hoe langer de startmotor draait: die slijt sneller en maakt de accu leeg. Bij vorst slijten de brandstofpomp en de injectoren door koude brandstof.&#10;&#10;De ingebouwde voorverwarming, indien aanwezig, maakt starten makkelijker. Houd R ingedrukt en wacht tot GEREED verschijnt.&#10;&#10;Zo los je problemen met koud starten volledig op:&#10;• een motorblokverwarmer: laat hem in de werkplaats inbouwen en sluit hem bij het parkeren aan op een stopcontact;&#10;• een verwarmde garage."/>
+        <text name="ads_tutorial_equipment_mounting_title" text="Apparatuur monteren en demonteren"/>
+        <text name="ads_tutorial_equipment_mounting_message" text="Pak de slagmoersleutel en klik op de markering op de doos. Kies een plek op de muur of voor een stroompaal een vlakke plek op de grond. Klik nogmaals om de montage te starten.&#10;&#10;Trek voor demontage alle kabels los en kies ‘%s’ op het apparaat.&#10;&#10;Blijf in beide gevallen in de buurt met de slagmoersleutel in de hand tot de balk vol is."/>
         <text name="ads_tutorial_equipment_power_title" text="Apparatuur heeft stroom nodig"/>
         <text name="ads_tutorial_equipment_power_message" text="De compressor, de pompen van de vloeistofdispenser en de verrijdbare opvangbak en draagbare kachels hebben een stopcontact nodig. Pak de stekker van de behuizing en sluit hem aan. De kabel is %s lang.&#10;&#10;De lader MC-60 werkt ook op zijn eigen accu, maar die loopt leeg. Laad hem op via een stopcontact.&#10;&#10;Wandstopcontacten en stroomzuilen koop je in de winkel. Gebruik op het veld de dieselgenerator: die heeft twee stopcontacten en levert 7 kW. Bij overbelasting schakelt hij uit, dus sluit zware kachels aan op een gewoon stopcontact."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Vaten en jerrycans"/>

@@ -8,6 +8,8 @@
 -- Continuous operation sounds follow the replicated soil-turn or hard-surface drag intensity.
 -- Each room heater owns its size-specific blower loop. Switches, instrument
 -- buttons and the EM-100 door use positional one-shots shared across instances.
+-- The operator hears the wrench locally. Equipment installation and removal
+-- have their own completion samples independent of loose items and vehicle parts.
 -- Fan layers load with ADS-only gain and source settings; vehicle sound XML
 -- and model volume factors cannot alter their common playback profile.
 
@@ -615,7 +617,16 @@ do
         repairAccents[index] = name
     end
     M.register({id = "vehicle.repair.accent", scope = "vehicle", variants = repairAccents})
+    -- Wall-mounted equipment has no vehicle audio owner. Use separate local
+    -- handles for the same wrench clips so the vehicle repair mix is independent.
+    local wrenchAccents = {}
+    for _, index in ipairs({1, 2, 8, 9, 21, 22, 23, 24, 25}) do
+        wrenchAccents[#wrenchAccents + 1] = repairAccents[index]
+    end
+    M.register({id = "player.servicePoint.impactWrench", scope = "global2D", is2D = true, variants = wrenchAccents})
 end
+M.register({id = "player.servicePoint.equipmentRemoval", xmlKey = "equipmentRemoval2D", scope = "global2D", is2D = true})
+M.register({id = "player.servicePoint.equipmentInstallation", xmlKey = "equipmentInstallation2D", scope = "global2D", is2D = true})
 M.register({id = "player.servicePoint.ratchet", xmlKey = "drainRatchet2D", scope = "global2D", is2D = true})
 M.register({id = "player.servicePoint.filterUnscrew", xmlKey = "filterUnscrew2D", scope = "global2D", is2D = true})
 M.register({id = "player.servicePoint.filterScrewIn", xmlKey = "filterScrewIn2D", scope = "global2D", is2D = true})

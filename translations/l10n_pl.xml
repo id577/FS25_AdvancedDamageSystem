@@ -1931,11 +1931,11 @@
         <text name="ads_inspection_tip_grease_name_premium" text="Łożyskowy"/>
         <text name="ads_inspection_tip_grease_type_lizard" text="Zrównoważony wybór do różnych punktów smarowania."/>
         <text name="ads_inspection_tip_grease_type_original" text="Do obciążonych sworzni, tulei, zwrotnic oraz przegubów składania i obrotu maszyn; odporny na wypłukiwanie. Szybciej zużywa się w szybko obracających mechanizmach."/>
-        <text name="ads_inspection_tip_grease_type_premium" text="Do łożysk, łańcuchów, wałów przegubowych oraz łożysk talerzy lub wałów maszyn. Szybciej zużywa się w mocno obciążonych przegubach."/>
+        <text name="ads_inspection_tip_grease_type_premium" text="Do łożysk, wałów przegubowych oraz łożysk talerzy lub wałów maszyn. Szybciej zużywa się w mocno obciążonych przegubach."/>
         <text name="ads_inspection_tip_grease_mixing" text="Nowy smar miesza się z pozostałym: właściwości zależą od mieszanki, a etykieta pokazuje dominujący rodzaj. Dalsze pompowanie w pełny punkt wypiera stary smar."/>
         <text name="ads_inspection_tip_grease_wear" text="Rodzaj wpływa na tempo zużycia smaru; dodatkowe zużycie części pojawia się przy jego niedoborze."/>
         <text name="ads_inspection_tip_grease_not_applicable" text="Ten pojazd nie używa tego punktu smarowania."/>
-        <text name="ads_inspection_tip_workUnitLubrication_info" text="Chroni łożyska, łańcuchy i ruchome części zespołu roboczego. Zużywa się w pracy; obciążenie i wilgoć przyspieszają zużycie.&#10;Zalecany [g=PREMIUM]smar łożyskowy[/g] do szybkich mechanizmów. [g=LIZARD]Uniwersalny[/g] wymaga częstszej obsługi, a [g=ORIGINAL]do dużych obciążeń[/g] zużywa się tu jeszcze szybciej."/>
+        <text name="ads_inspection_tip_workUnitLubrication_info" text="Chroni łożyska i ruchome części zespołu roboczego. Zużywa się w pracy; obciążenie i wilgoć przyspieszają zużycie.&#10;Zalecany [g=PREMIUM]smar łożyskowy[/g] do szybkich mechanizmów. [g=LIZARD]Uniwersalny[/g] wymaga częstszej obsługi, a [g=ORIGINAL]do dużych obciążeń[/g] zużywa się tu jeszcze szybciej."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Chroni sworznie i przeguby przedniego mostu oraz układu kierowniczego. Praca w polu zwiększa zużycie, wilgoć wypłukiwanie.&#10;Zalecany [g=ORIGINAL]smar do dużych obciążeń z MoS2[/g]. [g=LIZARD]Uniwersalny[/g] zużywa się szybciej w polu; [g=PREMIUM]łożyskowy[/g] gorzej znosi te obciążenia i wymaga jeszcze częstszego uzupełniania."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Chroni sworznie i tuleje wysięgnika oraz osprzętu. Ruchy, ciężkie ładunki i deszcz przyspieszają zużycie.&#10;Zalecany [g=ORIGINAL]smar do dużych obciążeń z MoS2[/g]. [g=LIZARD]Uniwersalny[/g] wymaga częstszego uzupełniania; [g=PREMIUM]łożyskowy[/g] szybciej zużywa się pod obciążeniem i gorzej pasuje do tych przegubów."/>
         <text name="ads_inspection_tip_hitchLubrication_info" text="Podnoszenie, transport i praca z narzędziem zamontowanym z tyłu zwiększają zużycie smaru. Deszcz przyspiesza wypłukiwanie. Brak smaru przyspiesza zużycie tylnego TUZ.&#10;Najdłużej działa [g=ORIGINAL]smar do dużych obciążeń[/g]. Nadaje się także [g=LIZARD]smar uniwersalny[/g]. [g=PREMIUM]Smar łożyskowy[/g] zużywa się szybciej."/>
@@ -2306,7 +2306,7 @@
         <text name="ads_tutorial_self_service_title" text="Samodzielny serwis"/>
         <text name="ads_tutorial_self_service_message" text="Przy okazji, możesz samodzielnie wymienić filtr powietrza lub akumulator, nasmarować części i uzupełnić płyny. Narzędzia i materiały kupisz w sklepie. Aby dolać oleju, wyłącz silnik, skieruj kanister na podświetlony wlew i przytrzymaj przycisk „Wlej”."/>
         <text name="ads_tutorial_grease_selection_title" text="Jaki smar wybrać?"/>
-        <text name="ads_tutorial_grease_selection_message" text="Wiesz, że smar uniwersalny nadaje się do każdego punktu smarowania? MoS2 sprawdza się przy dużym obciążeniu i wilgoci (zaczepy, osie), gorzej przy szybkich obrotach. Smar łożyskowy nadaje się do szybkich obrotów (przeguby WOM, łożyska), gorzej znosi udary. Źle dobrany smar zużywa się szybciej niż uniwersalny. Aby go wymienić, tłocz świeży smar do pełnego punktu."/>
+        <text name="ads_tutorial_grease_selection_message" text="Smar uniwersalny nadaje się do wszystkich punktów obsługiwanych smarownicą. MoS2 sprawdza się przy dużym obciążeniu i wilgoci (zaczepy, osie), gorzej przy szybkich obrotach. Smar łożyskowy nadaje się do szybkich obrotów (przeguby WOM, łożyska), gorzej znosi udary. Źle dobrany smar zużywa się szybciej niż uniwersalny. Aby go wymienić, tłocz świeży smar do pełnego punktu."/>
         <text name="ads_tutorial_part_tiers_title" text="Czym różnią się części zamienne?"/>
         <text name="ads_tutorial_part_tiers_message" text="Nie do każdej pracy warto kupować drogie części. Używane części są najtańsze, lecz mogą mieć ukryte wady i gorzej znoszą duże obciążenia. Nieoryginalne zamienniki kosztują mniej niż oryginały, nieco szybciej się zużywają i są wrażliwsze na obciążenia. Oryginał to zrównoważony wybór. Wyższa jakość kosztuje więcej, ale daje większą trwałość pod obciążeniem i mniej wad. Przy lekkiej pracy dopłata rzadko się opłaca."/>
         <text name="ads_tutorial_consumable_tiers_title" text="Jakie materiały eksploatacyjne wybrać?"/>
@@ -2420,7 +2420,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="Wstrząsy maszyny w transporcie"/>
         <text name="ads_tutorial_implement_vibration_message" text="Ostrożniej z podpiętą maszyną! Szybka jazda po polu lub wyboistej drodze przenosi silne wstrząsy na narzędzie i przyspiesza zużycie ramy, siłowników hydraulicznych oraz przewodów.&#10;&#10;Zwolnij na nierównościach — zarówno zawieszenie ciągnika, jak i osprzęt posłużą znacznie dłużej."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="Maszyna wymaga smarowania"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="Twój sprzęt %s wymaga świeżego smaru. Bez niego podzespoły zużywają się znacznie szybciej.&#10;&#10;Przytrzymaj R obok sprzętu, aby sprawdzić poziom i zobaczyć, jakiego smaru potrzebuje każdy punkt. Potem je nasmaruj."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="Maszyna %s wymaga smarowania. Przytrzymaj R obok maszyny, aby sprawdzić punkty smarowania. Części pracujące na sucho szybciej się zużywają.&#10;&#10;Do przegubów i łożysk użyj smarownicy. Jeśli łańcuch wymaga smarowania, zatrzymaj jego napęd i nanieś olej do łańcuchów za pomocą olejarki dźwigniowej."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Ręczna smarownica"/>
@@ -2450,12 +2450,14 @@
         <text name="ads_chain_oil_state_lubricant_low" text="Ilość oleju spada. Wkrótce trzeba naoliwić łańcuch."/>
         <text name="ads_chain_oil_state_lubrication_required" text="Naoliw łańcuch przed dalszą pracą. Niedobór oleju przyspiesza zużycie."/>
         <text name="ads_chain_oil_state_unknown" text="Sprawdź łańcuch, aby ocenić ilość oleju."/>
+        <text name="ads_oiler_no_bottle_access" text="Brak dostępu do tej butelki oleju do łańcuchów"/>
+        <text name="ads_oiler_no_oiler_access" text="Brak dostępu do tej olejarki"/>
         <text name="ads_oiler_cancelled" text="Anulowano napełnianie olejarki"/>
         <text name="ads_ws_stock_shortage_ungraded" text="%s — Potrzeba: %s · Dostępne: %s · Brakuje: %s"/>
         <text name="ads_ws_tip_block_chain_oil" text="Na tym łańcuchu jest jeszcze dość oleju. Naoliw go ponownie, gdy ilość oleju spadnie."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Kartusz smaru 400 g"/>
-        <text name="ads_grease_cartridge_function" text="Wkłady do smarownicy. Smar uniwersalny nadaje się do wszystkich punktów smarowania, wysokociśnieniowy do mocno obciążonych przegubów, a łożyskowy do szybko obracających się podzespołów."/>
+        <text name="ads_grease_cartridge_function" text="Wkłady do smarownicy. Smar uniwersalny nadaje się do zwykłych warunków pracy, wysokociśnieniowy do mocno obciążonych przegubów, a łożyskowy do szybko obracających się podzespołów."/>
         <text name="ads_grease_type_title" text="Rodzaj smaru"/>
         <text name="ads_grease_type_lizard" text="Smar uniwersalny"/>
         <text name="ads_grease_type_original" text="Smar wysokociśnieniowy (MoS2)"/>
@@ -2889,8 +2891,11 @@
         <text name="ads_roomHeater_m60_name" text="ADS M60 Przemysłowy termowentylator elektryczny"/>
         <text name="ads_roomHeater_m60_function" text="Termowentylator elektryczny na kółkach do ogrzewania zamkniętych pomieszczeń."/>
         <text name="ads_roomHeater_controls" text="Sterowanie nagrzewnicą"/>
-        <text name="ads_roomHeater_pack" text="Zdemontuj i zapakuj"/>
-        <text name="ads_roomHeater_packBlocked" text="Nie można zdemontować grzejnika. Sprawdź uprawnienia i zrób miejsce na karton."/>
+        <text name="ads_wallMount_pack" text="Zdemontuj i zapakuj"/>
+        <text name="ads_wallMount_packing" text="Demontaż urządzenia"/>
+        <text name="ads_wallMount_installing" text="Montaż urządzenia"/>
+        <text name="ads_wallMount_packBlocked" text="Nie można zdemontować urządzenia. Sprawdź uprawnienia i zrób miejsce na karton."/>
+        <text name="ads_wallMount_connected" text="Najpierw odłącz wszystkie przewody od gniazd."/>
         <text name="ads_roomHeater_steps" text="LPM +   PPM −"/>
         <text name="ads_roomHeater_timer" text="Programator dobowy"/>
         <text name="ads_roomHeater_enableTimer" text="Włącz programator"/>
@@ -3943,6 +3948,8 @@
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Połączenia śrubowe w maszynie %s poluzowały się podczas pracy i transportu. Poniżej 50%% zużycie ramy, elementów roboczych i łożysk gwałtownie rośnie.&#10;&#10;Przytrzymaj lewy przycisk myszy przy punkcie z grzechotką (do 8 s) lub kluczem udarowym (do 4 s), albo zleć usługę w warsztacie."/>
         <text name="ads_tutorial_cold_start_title" text="Zimny rozruch"/>
         <text name="ads_tutorial_cold_start_message" text="Silnik ostygł. Im jest zimniejszy, tym dłużej kręci rozrusznik: szybciej się zużywa i rozładowuje akumulator. Na mrozie zimne paliwo zużywa pompę paliwa i wtryskiwacze.&#10;&#10;Fabryczne podgrzewanie, jeśli jest, ułatwia rozruch. Przytrzymaj R i poczekaj na napis GOTOWE.&#10;&#10;Problemy z zimnym rozruchem całkowicie usuną:&#10;• podgrzewacz bloku silnika: zamontuj go w warsztacie i podłączaj do gniazdka na postoju;&#10;• ogrzewany garaż."/>
+        <text name="ads_tutorial_equipment_mounting_title" text="Montaż i demontaż urządzeń"/>
+        <text name="ads_tutorial_equipment_mounting_message" text="Weź klucz udarowy i kliknij znacznik na pudełku. Wybierz miejsce na ścianie lub, w przypadku słupka z gniazdami, na równym podłożu. Kliknij ponownie, aby rozpocząć montaż.&#10;&#10;Aby zdemontować urządzenie, odłącz przewody i wybierz na nim „%s”.&#10;&#10;W obu przypadkach pozostań w pobliżu z kluczem w ręku, aż pasek się wypełni."/>
         <text name="ads_tutorial_equipment_power_title" text="Sprzęt potrzebuje zasilania"/>
         <text name="ads_tutorial_equipment_power_message" text="Sprężarka, pompy dystrybutora i wózka do spuszczania płynów oraz przenośne nagrzewnice potrzebują gniazdka. Weź wtyczkę z obudowy i podłącz ją. Przewód ma %s.&#10;&#10;Ładowarka MC-60 działa też na własnym akumulatorze, ale ten się rozładowuje. Doładowuj go z gniazdka.&#10;&#10;Gniazdka ścienne i słupki kupisz w sklepie. W polu użyj agregatu diesla: ma dwa gniazda i moc 7 kW. Przy przeciążeniu się wyłączy, więc mocne nagrzewnice podłączaj do zwykłego gniazdka."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Beczki i kanistry"/>

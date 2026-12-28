@@ -30,6 +30,8 @@ function M:readStream(streamId, connection)
     local yaw = streamReadFloat32(streamId)
     if g_server == nil or g_currentMission == nil or g_currentMission.isExitingGame then return end
     local player = g_currentMission.playerSystem:getPlayerByConnection(connection)
+    local pending = package and package.adsHeaterDelivery and package.adsHeaterDelivery.pending
+    if pending and pending.player == player and pending.connection == connection then return end
     if player ~= nil and not ADS_HeaterDelivery.installServer(package, player, x, y, z, yaw, connection) then
         M.sendDenied(connection)
     end

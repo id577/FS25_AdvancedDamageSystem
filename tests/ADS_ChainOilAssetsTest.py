@@ -6,8 +6,10 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 DIR = ROOT / "objects/chainService"
-registered = [n.get("xmlFilename") for n in ET.parse(ROOT / "modDesc.xml").findall("storeItems/storeItem")]
-keys = {"ads_chain_oil_box_bottles", "ads_filltype_chain_oil", "ads_unit_ml_short"}
+descriptor = ET.parse(ROOT / "modDesc.xml")
+registered = [n.get("xmlFilename") for n in descriptor.findall("storeItems/storeItem")]
+keys = {"ads_chain_oil_box_bottles", "ads_filltype_chain_oil", "ads_unit_ml_short",
+        "ads_oiler_no_bottle_access", "ads_oiler_no_oiler_access"}
 
 
 def load(name):
@@ -42,6 +44,12 @@ assert [int(option.get("name")) for option in options] == [1, 5, 10] and len(fil
 assert len(shop.findall("multipleItemPurchase/itemPositions/itemPosition")) == 1
 for i, (name, count) in enumerate((("chainOil", 1), ("chainOilBox5", 5), ("chainOilBox10", 10), ("leverOiler", 0))):
     item = load(name)
+    vehicle_type = item.getroot().get("type")
+    registered_type = descriptor.find(f"vehicleTypes/type[@name='{vehicle_type}']")
+    assert registered_type is not None and registered_type.get("parent") == "pallet"
+    assert registered_type.find("specialization[@name='adsServiceMaterial']") is not None
+    if count > 1:
+        assert registered_type.find("specialization[@name='adsGreaseBox']") is not None
     if count:
         assert ROOT / files[i].get("filename") == DIR / (name + ".xml")
         assert int(shop.findtext("storeData/price")) + int(options[i].get("price")) == int(item.findtext("storeData/price"))

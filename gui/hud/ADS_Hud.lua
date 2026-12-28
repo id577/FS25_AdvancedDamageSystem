@@ -1055,7 +1055,7 @@ end
 local gunSpriteUVs = {}
 local function drawGunSprite(hud, cell, x, y, w, h, color)
     if hud.gunSprites == nil then
-        hud.gunSprites = Overlay.new(hud.modDirectory .. "images/textures/ui/gunControls.png", 0, 0, 0, 0)
+        hud.gunSprites = Overlay.new(hud.modDirectory .. "images/textures/ui/gunControls.dds", 0, 0, 0, 0)
     end
     if gunSpriteUVs[cell] == nil then
         gunSpriteUVs[cell] = GuiUtils.getUVs({(cell - 1) * 64, 0, 64, 64}, {256, 64})
@@ -1402,13 +1402,15 @@ ADS_Hud.GREASE_TYPE_COLORS = {
 }
 -- Colour of the source container's bar per fluid.
 local POUR_SOURCE_COLORS = {
+    chainOil = {0.840, 0.300, 0.034, 1},
     diesel = {0.914, 0.695, 0.262, 1},
     motorOil = {0.788, 0.694, 0.180, 1},
     transmissionHydraulicOil = {0.780, 0.451, 0.200, 1},
+    gearOil = {0.880, 0.180, 0.067, 1},
     hydraulicOil = {0.910, 0.800, 0.480, 1},
     coolant = {0.365, 0.792, 0.647, 1},
-    usedOil = {0.788, 0.694, 0.180, 1},
-    usedFluids = {0.365, 0.792, 0.647, 1}
+    usedOil = {0.508, 0.283, 0.117, 1},
+    usedFluids = {0.072, 0.396, 0.332, 1}
 }
 local POUR_SOURCE_LABEL_KEYS = {
     canister = "ads_activity_source_canister",
@@ -1443,7 +1445,7 @@ local function buildGreaseDetails(display)
     local pointGrams = math.max(tonumber(display.pointGrams) or 0, 0)
     if display.isChainOil then
         local ml = ADS_Units.label("ml")
-        local color = ADS_Hud.GREASE_TYPE_COLORS.ORIGINAL
+        local color = POUR_SOURCE_COLORS.chainOil
         return {
             valueText = string.format("%s / %s %s", ADS_Units.number(display.level * pointGrams, "ml"),
                 ADS_Units.number(pointGrams, "ml"), ml),
@@ -1521,12 +1523,18 @@ local function buildPourDetails(display)
     local labelKey = POUR_SOURCE_LABEL_KEYS[display.sourceKind or ""]
     if labelKey ~= nil and sourceCapacity > 0 then
         local sourceLiters = math.max(tonumber(display.sourceLiters) or 0, 0)
+        -- Waste pumps report the stream material (motorOil or coolant).
+        -- Keep the same HUD colours as waste poured from cans and drums.
+        local colorKey = display.consumableKey
+        if WASTE_POUR_SOURCES[display.sourceKind] then
+            colorKey = colorKey == "motorOil" and "usedOil" or "usedFluids"
+        end
         details.source = {
             label = string.format(g_i18n:getText(labelKey), ADS_Units.number(sourceCapacity, "l"), ADS_Units.label("l")),
             fraction = sourceLiters / sourceCapacity,
             valueText = string.format(g_i18n:getText("ads_activity_source_liters"),
                 ADS_Units.number(sourceLiters, "l", 1), ADS_Units.label("l")),
-            color = POUR_SOURCE_COLORS[display.consumableKey]
+            color = POUR_SOURCE_COLORS[colorKey]
         }
     end
     return details

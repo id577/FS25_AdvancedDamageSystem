@@ -6,6 +6,8 @@
 -- and ADS_Factors. A working header shares its combine's or tractor's order,
 -- keeps its own component and fluid state, and uses ADS_Headers for cutting.
 -- Soil turns and paved contact share one compact, client-played operation sound state.
+-- Exclusion, sound, consumables, components, effects, maintenance and inspections use
+-- independent revisions per recipient, even when engine flags overlap.
 -- Cutter limits stay native here. The powered carrier applies header work
 -- restrictions after FS25 has collected the attachment limits.
 -- Supported soil and seeding profiles share workshop orders and
@@ -40,6 +42,7 @@ local registeredSavegameSchema
 local OPERATION_SOUND_LEVEL_MAX = 15
 local HARD_SURFACE_SOUND_OFFSET = 16
 local OPERATION_SOUND_STATE_BITS = 5
+local SYNC_GROUPS = {"exclusion", "operationSound", "consumables", "components", "effects", "maintenance", "inspection"}
 
 -- ==========================================================
 --                         CONSTANTS
@@ -76,6 +79,7 @@ local function setOperationSound(vehicle, spec, cue, level)
     spec.operationSoundLevel = level
     spec.operationSoundUpdateRemaining = nil
     if vehicle.isServer and spec.adsDirtyFlag_operationSound ~= nil then
+        spec.adsSyncRevision_operationSound = (spec.adsSyncRevision_operationSound or 0) + 1
         vehicle:raiseDirtyFlags(spec.adsDirtyFlag_operationSound)
     end
 end
@@ -1603,6 +1607,7 @@ function M:onWriteStream(streamId, connection)
         ADS_Maintenance.writeStream(self, streamId)
         ADS_Maintenance.writeLogStream(self, streamId)
     end
+    ADS_Utils.markFullStateSent(spec, connection, SYNC_GROUPS)
 end
 
 function M:onReadStream(streamId, connection)
@@ -1644,38 +1649,39 @@ function M:onReadStream(streamId, connection)
 end
 
 function M:onWriteUpdateStream(streamId, connection, dirtyMask)
-    if connection:getIsServer() then
+    if connection:getIsServer() or self.spec_AdvancedDamageSystemImplement == nil then
         return
     end
 
     local spec = self.spec_AdvancedDamageSystemImplement
-    local isDirty = spec ~= nil and spec.dirtyFlag ~= nil and bitAND(dirtyMask, spec.dirtyFlag) ~= 0
+    local records = ADS_Utils.getSyncRecords(spec, connection, SYNC_GROUPS)
+    local getSyncMask = ADS_Utils.getSyncMask
+    local isDirty = getSyncMask(spec, records, "exclusion", dirtyMask) ~= 0
     streamWriteBool(streamId, isDirty)
     if isDirty then
         streamWriteBool(streamId, spec.isExcludedByPlayer == true)
     end
-    local operationSoundDirty = spec ~= nil and spec.adsDirtyFlag_operationSound ~= nil
-        and bitAND(dirtyMask, spec.adsDirtyFlag_operationSound) ~= 0
+    local operationSoundDirty = getSyncMask(spec, records, "operationSound", dirtyMask) ~= 0
     if streamWriteBool(streamId, operationSoundDirty) then
         writeOperationSound(streamId, spec)
     end
     if ADS_Consumables ~= nil and ADS_Consumables.writeImplementUpdateStream ~= nil then
-        ADS_Consumables.writeImplementUpdateStream(self, streamId, dirtyMask)
+        ADS_Consumables.writeImplementUpdateStream(self, streamId, getSyncMask(spec, records, "consumables", dirtyMask))
     end
     if ADS_Components ~= nil and ADS_Components.writeUpdateStream ~= nil then
-        ADS_Components.writeUpdateStream(self, streamId, dirtyMask)
+        ADS_Components.writeUpdateStream(self, streamId, getSyncMask(spec, records, "components", dirtyMask))
     end
     if ADS_VehiclePerformance ~= nil
         and (ADS_VehiclePerformance.serializeImplementState ~= nil or ADS_VehiclePerformance.serializeDebugEffects ~= nil) then
-        local isEffectsDirty = spec ~= nil and spec.adsDirtyFlag_effects ~= nil
-            and bitAND(dirtyMask, spec.adsDirtyFlag_effects) ~= 0
+        local isEffectsDirty = getSyncMask(spec, records, "effects", dirtyMask) ~= 0
         streamWriteBool(streamId, isEffectsDirty)
         if isEffectsDirty then
             streamWriteString(streamId, serializeImplementPerformanceState(spec, false))
         end
     end
     if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
-        ADS_Maintenance.writeUpdateStream(self, streamId, dirtyMask)
+        ADS_Maintenance.writeUpdateStream(self, streamId, getSyncMask(spec, records, "maintenance", dirtyMask),
+            getSyncMask(spec, records, "inspection", dirtyMask))
     end
 end
 
@@ -1753,6 +1759,7 @@ function M:setADSImplementPlayerExcluded(excluded)
         end
     end
     if spec.dirtyFlag ~= nil then
+        spec.adsSyncRevision_exclusion = (spec.adsSyncRevision_exclusion or 0) + 1
         self:raiseDirtyFlags(spec.dirtyFlag)
     end
     return true

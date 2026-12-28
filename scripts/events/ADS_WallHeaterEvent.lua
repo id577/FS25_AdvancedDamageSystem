@@ -1,13 +1,13 @@
 -- Heater controls send the action and the setting observed when the player
 -- pressed it. The server validates both and applies one step in the requested
 -- direction. The unit's usual synchronization carries the settings to all clients.
--- Only wall units offer repacking. The server replies only on refusal.
+-- Repacking requires the impact wrench and uses a separate placeable request.
 ADS_WallHeaterEvent = ADS_WallHeaterEvent or {}
 local M = ADS_WallHeaterEvent
 local eventMt = Class(M, Event)
 InitEventClass(M, "ADS_WallHeaterEvent")
 
-M.ACTION = {POWER = 1, MODE = 2, TARGET = 3, TIMER = 4, START = 5, STOP = 6, PACK = 7}
+M.ACTION = {POWER = 1, MODE = 2, TARGET = 3, TIMER = 4, START = 5, STOP = 6}
 local ACTION = M.ACTION
 -- The observed setting occupies at most five bits. Keep the existing
 -- eight-bit field and leave forward requests unchanged on the wire.
@@ -64,12 +64,11 @@ function M.getSetting(state, action)
         return "ads_roomHeater_startHour", state.startHour
     elseif action == ACTION.STOP then
         return "ads_roomHeater_stopHour", state.stopHour
-    elseif action == ACTION.PACK and not state.portable then
-        return "ads_roomHeater_pack", state.enabled and 1 or 0
+
     end
 end
 
-local function requestServer(unit, player, action, expected, reverse, connection)
+local function requestServer(unit, player, action, expected, reverse)
     if unit == nil or not unit.isServer or player == nil then return false end
     if reverse and not M.canStepBack(action) then return false end
     local label, _, current = M.getControlKey(unit, player, action)
@@ -85,8 +84,7 @@ local function requestServer(unit, player, action, expected, reverse, connection
         return ADS_WallHeater.setStartHour(unit, (current + step) % 24)
     elseif action == ACTION.STOP then
         return ADS_WallHeater.setStopHour(unit, (current + step) % 24)
-    elseif action == ACTION.PACK then
-        return ADS_HeaterDelivery.packServer(unit, player, connection)
+
     end
     local heat = ADS_Config.ROOM_PROBE.HEAT
     local nextTarget = current + step * heat.TARGET_STEP_C
@@ -99,12 +97,6 @@ function M.emptyNew()
     return Event.new(eventMt)
 end
 
-function M.sendPackDenied(unit, connection)
-    local event = M.emptyNew()
-    event.unit, event.action, event.expected = unit, ACTION.PACK, 0
-    connection:sendEvent(event)
-end
-
 function M:writeStream(streamId, connection)
     NetworkUtil.writeNodeObject(streamId, self.unit)
     streamWriteUIntN(streamId, self.action, 3)
@@ -115,17 +107,10 @@ function M:readStream(streamId, connection)
     local unit = NetworkUtil.readNodeObject(streamId)
     local action = streamReadUIntN(streamId, 3)
     local expected = streamReadUIntN(streamId, 8)
-    if g_currentMission == nil then return end
-    if connection:getIsServer() then
-        if action == ACTION.PACK then ADS_HeaterDelivery.showDenied(true) end
-        return
-    end
+    if connection:getIsServer() or g_currentMission == nil then return end
     local players = g_currentMission.playerSystem
     local player = players ~= nil and players:getPlayerByConnection(connection) or nil
-    local ok = requestServer(unit, player, action, expected % REVERSE_BIT, expected >= REVERSE_BIT, connection)
-    if not ok and action == ACTION.PACK and player ~= nil and M.getControlNode(unit) and not unit.adsWallHeater.portable then
-        M.sendPackDenied(unit, connection)
-    end
+    requestServer(unit, player, action, expected % REVERSE_BIT, expected >= REVERSE_BIT)
 end
 
 function M.request(unit, player, action, expected, reverse)

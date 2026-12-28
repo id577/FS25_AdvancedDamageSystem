@@ -281,15 +281,39 @@ assert(spec.lastLogEntry.conditionData.batterySoc == 0 and spec.lastLogEntry.con
 assert(not M.cancelWorkOrder(vehicle) and #deliveries == 4 and #pending() == 0)
 
 local chainKey = "implementChainLubrication"
-local chainWork = {type = M.PROCEDURE_TYPES.LUBRICATE, targetId = chainKey, consumableQuality = "LIZARD"}
+local header = {uniqueId = "stockHeader", getAttacherVehicle = function() return vehicle end,
+    spec_AdvancedDamageSystemImplement = {implementCapabilities = {header = {hasChains = true}}}}
+vehicle.spec_combine = {attachedCutters = {[header] = true}}
+C.initializeImplementState(header)
+local chain = assert(C.getConsumableState(header, chainKey))
+local chainWork = {type = M.PROCEDURE_TYPES.LUBRICATE, targetId = chainKey,
+    attachmentId = header.uniqueId, consumableQuality = "LIZARD"}
 local pricing = ADS_Config.MAINTENANCE.CONSUMABLE_PRICING
-local chainVolume = C.getChainOilCapacityMl(vehicle)
+local chainVolume = C.getChainOilCapacityMl(header)
 local perMl = pricing.CHAIN_OIL_BOTTLES[1] / pricing.CHAIN_OIL_BOTTLE_ML
-local chainQuote = assert(M.calculateConsumableProcedure(vehicle, chainWork.type, chainKey, "LIZARD", A.WORKSHOP.DEALER))
+local function quoteChain(level)
+    chain.level = level
+    return assert(M.calculateConsumableProcedure(header, chainWork.type, chainKey, "LIZARD", A.WORKSHOP.DEALER))
+end
+local chainQuote = quoteChain(0)
 assert(chainQuote.quality == "PREMIUM", "legacy grease choice resolves to the fixed chain oil")
 close(chainQuote.quantity, chainVolume, "automated chain lubrication volumes are in millilitres")
 close(chainQuote.unitPrice, perMl, "workshop applies the price per millilitre of chain oil")
-close(M.getConsumableMaterialPrice(vehicle, chainKey, "LIZARD"), chainVolume * perMl, "chain oil reference price")
+close(assert(P.getStockNeed(vehicle, chainWork)).amount, chainVolume, "dry header uses full capacity")
+local full = quoteChain(1)
+close(full.quantity, 0, "full chain needs no oil")
+close(full.materialPrice, 0, "zero volume must not trigger the fallback price")
+assert(P.getStockNeed(vehicle, chainWork) == nil, "full chain needs no stock")
+local partial = quoteChain(0.75)
+close(partial.quantity, chainVolume * 0.25, "only the missing quarter is supplied")
+close(partial.materialPrice, chainQuote.materialPrice * 0.25, "oil charge follows volume")
+close(partial.laborPrice, chainQuote.laborPrice, "unchanged labor charge")
+local attachedQuote = M.quoteProcedure(vehicle, chainWork, A.WORKSHOP.DEALER)
+assert(attachedQuote.allowed, attachedQuote.reason)
+close(attachedQuote.quantity, partial.quantity, "combine order reads the attached header level")
+close(attachedQuote.materialPrice, partial.materialPrice, "combine order charges only the top-up")
+close(partial.duration, chainQuote.duration, "unchanged service time")
+close(M.getConsumableMaterialPrice(header, chainKey, "LIZARD"), chainVolume * perMl, "chain oil reference price")
 
 local fillType, greaseType = 123, 124
 FillType = {UNKNOWN = 0}
@@ -297,6 +321,7 @@ ToolType = {UNDEFINED = 0}
 g_fillTypeManager = {getFillTypeIndexByName = function(_, name)
     return name == "ADS_CHAIN_OIL" and fillType or FillType.UNKNOWN
 end}
+dofile("scripts/items/ADS_Canisters.lua")
 ADS_Canisters = {
     getCanisterFluid = function() return nil end,
     getFluidInfo = function() return nil end,
@@ -320,7 +345,14 @@ local function makeSupply(container, amount, index)
     }
 end
 local bottle = makeSupply("bottle", 5, fillType)
-local box = makeSupply("box", chainVolume + 20, fillType)
+local box = makeSupply("box", partial.quantity + 1, fillType)
+local function setOilCost(source, cost)
+    source.isServer, source.raiseDirtyFlags = true, function() end
+    source["spec_" .. g_currentModName .. ".adsServiceMaterial"] = {remainingCost=cost}
+end
+local boxPerMl = pricing.CHAIN_OIL_BOTTLES[5] / (pricing.CHAIN_OIL_BOTTLE_ML * 5)
+setOilCost(bottle,bottle.amount*perMl)
+setOilCost(box,box.amount*boxPerMl)
 local oiler = makeSupply("oiler", 100, fillType)
 local grease = makeSupply("grease", 500, greaseType)
 g_currentMission.vehicleSystem = {vehicles = {bottle, box, oiler, grease}}
@@ -334,15 +366,18 @@ for _, item in ipairs(g_currentMission.vehicleSystem.vehicles) do
 end
 local chainNeed = assert(P.getStockNeed(vehicle, chainWork))
 assert(chainNeed.kind == P.STOCK_KINDS.CHAIN_OIL and chainNeed.tier == "PREMIUM")
-close(chainNeed.amount, chainVolume, "stock need uses the quoted chain oil volume")
+close(chainNeed.amount, partial.quantity, "attached header uses the quoted top-up volume")
 close(P.getStockAmount(chainNeed, inventory), box.amount + bottle.amount, "only stock bottles and boxes supply oil")
 close(storage.entries.chainOil.total, box.amount + bottle.amount, "management shows total chain oil volume")
 local grades = P.getStockQualities(vehicle, chainWork, inventory)
 assert(#grades == 1 and grades[1].tier == "PREMIUM", "the stock supplies one fixed chain oil")
-assert(P.takeStock(vehicle, chainNeed, inventory), "workshop uses a loose bottle and part of the boxed oil")
+local taken, cost = P.takeStock(vehicle, chainNeed, inventory)
+assert(taken, "workshop uses a loose bottle and part of the boxed oil")
+close(cost, 5*perMl + (chainNeed.amount-5)*boxPerMl, "workshop allocates each source's actual oil cost")
+close(ADS_ServiceMaterial.getCost(box), box.amount*boxPerMl, "stock keeps the unused part of the box price")
 close(bottle.amount, 0, "partly used loose bottle is consumed first")
 assert(bottle.isDeleted and not box.isDeleted, "only emptied chain oil packaging is removed")
-close(box.amount, 25, "box keeps its partial bottle")
+close(box.amount, 6, "box keeps all oil beyond the top-up")
 close(oiler.amount, 100, "workshop leaves the player's loaded oiler alone")
 close(grease.amount, 500, "workshop leaves the grease stock alone")
 

@@ -31,7 +31,10 @@ local player = {
     }
 }
 local deniedEvents = 0
-local fromClient = {getIsServer = function() return false end, sendEvent = function() deniedEvents = deniedEvents + 1 end}
+local installReplies = {}
+local fromClient = {getIsServer = function() return false end, sendEvent = function(_, event)
+    if event.status then installReplies[#installReplies + 1] = event else deniedEvents = deniedEvents + 1 end
+end}
 local fromServer = {getIsServer = function() return true end}
 g_time, g_localPlayer, g_server, g_terrainNode = 0, player, {}, {}
 g_gui = {getIsGuiVisible = function() return menuOpen end}
@@ -156,6 +159,10 @@ end}
 dofile("scripts/items/ADS_WallMount.lua")
 dofile("scripts/items/ADS_HeaterDelivery.lua")
 dofile("scripts/events/ADS_HeaterDeliveryEvent.lua")
+dofile("scripts/events/ADS_DismantleEvent.lua")
+local wrench, spareWrench = {}, {}
+ADS_PlayerWorkshop = {isImpactWrench = function(tool) return tool == wrench or tool == spareWrench end}
+local installMs = ADS_Config.INSTALLATION_BOX.INSTALL_MS
 local delivery = ADS_HeaterDelivery
 local function package(model)
     local box = {
@@ -188,7 +195,7 @@ local function finish(load, state)
         setPose = function(self, x, y, z, _, yaw) self.rootNode = {x = x, y = y, z = z, yaw = yaw} end,
         finalizePlacement = function(self) finalized = finalized + 1; ADS_WallHeater.instances[self] = true end,
         register = function(self)
-            assert(not load.request.package.markedForDeletion and self.price == load.request.package:getPrice())
+            assert(not load.request.box.markedForDeletion and self.price == load.request.box:getPrice())
             registered = registered + 1
         end,
         delete = function(self) self.markedForDeletion = true end
@@ -198,6 +205,10 @@ local function finish(load, state)
 end
 
 local box = package("w03")
+assert(ADS_WallMount.packages[box] and delivery.getTutorialControlNode(box, player) == 42)
+assert(not delivery.getControlKey(box, player) and not delivery.start(box))
+assert(not delivery.installServer(box, player, 0, 1.55, 0.001, 0, fromClient))
+player.handTool = wrench
 assert(box.adsHeaterDelivery.node == 42 and delivery.getControlKey(box, player) == delivery.INSTALL)
 permission = false
 assert(not delivery.getControlKey(box, player) and not delivery.start(box))
@@ -225,22 +236,67 @@ box.rootNode.x = 1
 
 g_server = nil
 assert(delivery.start(box) and delivery.confirm() and clientRequest ~= nil and #loads == 0)
-assert(not delivery.isActive() and not ghost.visible and not box.markedForDeletion)
+assert(not delivery.isActive() and ghost.visible and not box.markedForDeletion and not delivery.confirm())
+assert(ADS_WallMount.getActiveInstallation() == box)
+local workAudio, installProgress, installedCues = false, nil, 0
+function ADS_PlayerWorkshop.startMountWork(item) assert(item == box); workAudio = true; return true end
+function ADS_PlayerWorkshop.stopMountWork() workAudio = false end
+function ADS_PlayerWorkshop.playMountCompleted(installing) assert(installing); installedCues = installedCues + 1 end
+function ADS_Hud.setHandActivity(title, value) assert(title == "ads_wallMount_installing"); installProgress = value end
+function ADS_Hud.clearHandActivity() installProgress = nil end
+function streamWriteUIntN(s, v, n) assert(n == 3); s[#s + 1] = v end
+function streamReadUIntN(s, n) assert(n == 3); return table.remove(s, 1) end
+local function installStatus(event)
+    local response = {}
+    event:writeStream(response, fromClient)
+    assert(#response == (event.status == ADS_DismantleEvent.INSTALLING and 2 or 1))
+    ADS_DismantleEvent.emptyNew():readStream(response, fromServer)
+    assert(#response == 0)
+end
 local stream = {}
 clientRequest:writeStream(stream, fromServer)
 assert(#stream == 5 and stream[1] == box)
 g_server, g_localPlayer = {}, nil
 ADS_HeaterDeliveryEvent.emptyNew():readStream(stream, fromClient)
-assert(#stream == 0 and #loads == 1, "network request uses the player supplied by its connection")
+assert(#stream == 0 and #loads == 0 and #installReplies == 1 and not workAudio)
+assert(delivery.getIsInUse(box, function() return false end))
+clientRequest:writeStream(stream, fromServer)
+ADS_HeaterDeliveryEvent.emptyNew():readStream(stream, fromClient)
+assert(#stream == 0 and #installReplies == 1 and deniedEvents == 0, "duplicate confirmation shares the result")
+g_localPlayer = player
+installStatus(installReplies[1])
+assert(workAudio and not installProgress)
+local frozenX = ghost.x
+aim[1] = 0.25
+delivery.update()
+aim[1] = 0
+assert(ghost.visible and ghost.x == frozenX, "the preview stays at the requested mount")
+ADS_WallMount.update(installMs / 2)
+assert(installProgress == 0.5 and workAudio and #loads == 0 and #installReplies == 1)
+ADS_WallMount.update(installMs / 2)
+assert(installProgress == 1 and not workAudio and #loads == 1 and installedCues == 0)
 assert(not delivery.installServer(box, player, 0, 1.55, 0.001, 0, fromClient), "the same package is reserved")
 local second = package("w15")
 assert(not delivery.installServer(second, player, 0, 1.55, 0.001, 0, fromClient), "the same mount is reserved")
 assert(finish(loads[1], PlaceableLoadingState.ERROR).markedForDeletion)
 assert(not box.markedForDeletion and deniedEvents == 1 and finalized == 0 and registered == 0)
+assert(not delivery.getIsInUse(box, function() return false end))
+ADS_HeaterDeliveryEvent.emptyNew():readStream({}, fromServer)
+assert(not ghost.visible and not installProgress and not ADS_WallMount.getActiveInstallation() and installedCues == 0)
+g_localPlayer = nil
 
 local function install(crate, x, y, z, yaw)
-    return delivery.installServer(crate, player, x or 0, y or 1.55, z or 0.001, yaw or 0, fromClient)
+    local accepted = delivery.installServer(crate, player, x or 0, y or 1.55, z or 0.001, yaw or 0, fromClient)
+    if accepted then ADS_WallMount.update(installMs) end
+    return accepted
 end
+assert(delivery.installServer(box, player, 0, 1.55, 0.001, 0, fromClient))
+assert(not delivery.installServer(second, player, 1, 2, 0.001, 0, fromClient), "one job per operator")
+player.rootNode.z = 8
+ADS_WallMount.update(ADS_Config.INSTALLATION_BOX.WORK_CHECK_MS)
+assert(installReplies[#installReplies].status == ADS_DismantleEvent.CANCELLED and #loads == 1)
+assert(not box.adsHeaterDelivery.pending and not box.markedForDeletion)
+player.rootNode.z = 2
 for _, toggle in ipairs({"permission", "allowWall", "allowLand", "wallExists"}) do
     if toggle == "permission" then permission = false
     elseif toggle == "allowWall" then allowWall = false
@@ -272,6 +328,10 @@ assert(not box.markedForDeletion and deniedEvents == 2 and finalized == 0)
 allowLand = true
 assert(install(box) and not box.markedForDeletion)
 local placed = finish(loads[3], PlaceableLoadingState.OK)
+g_localPlayer = player
+installStatus(installReplies[#installReplies])
+assert(installedCues == 1 and not workAudio, "success needs no remaining carton on the client")
+g_localPlayer = nil
 assert(box.markedForDeletion and registered == 1 and finalized == 1 and placed.rootNode.z == 0.001)
 assert(not install(second), "a just-registered heater occupies the mount before its next physics step")
 assert(install(second, 1.0, 2) and lastPosedPath == "objects/roomHeaters/w15.xml")
@@ -322,7 +382,7 @@ local response = {}
 failure:writeStream(response, fromClient)
 assert(#response == 0)
 failure:readStream(response, fromServer)
-assert(warnings == 2)
+assert(warnings == 3)
 
 -- A dedicated server stages the native carton before removing a working heater.
 g_localPlayer = nil
@@ -345,7 +405,7 @@ ConfigurationUtil.getSaveIdByConfigId = function(filename, key, id)
     assert(filename == placed.configFileName and key == "color" and id == 1)
     return "OXBLOOD"
 end
-local repacked, stops, refusals = 0, 0, 0
+local repacked, stops = 0, 0
 placed.isServer, placed.propertyState, placed.age = true, PlaceablePropertyState.OWNED, 7
 placed.configFileName, placed.configurations = "objects/roomHeaters/w03.xml", {color = 1}
 placed.adsWallHeater.enabled, placed.adsWallHeater.timerEnabled = true, true
@@ -355,25 +415,68 @@ function placed:getPrice() return self.price end
 function placed:delete(immediate)
     assert(immediate and repacked == 1 and stops == 1 and not self.adsWallHeater.enabled)
     ADS_WallHeater.instances[self] = nil
+    ADS_WallMount.onDelete(self)
     self.markedForDeletion = true
 end
-ADS_WallHeaterEvent = {
-    getAccessibleNode = function(unit, who)
-        assert(unit == placed and who == player)
-        if who.rootNode.z > 0 then return unit.rootNode end
-    end,
-    sendPackDenied = function(unit, connection)
-        assert(unit == placed and connection == fromClient)
-        refusals = refusals + 1
-    end
-}
+function placed:getIsSynchronized() return true end
+function worldToLocal(node, x, y, z) return x - node.x, y - node.y, z - node.z end
+function g_currentMission.accessHandler:canPlayerAccess(object, who)
+    return who.farmId == object:getOwnerFarmId()
+end
+ADS_MainsCord = {getHeld = function() end}
+dofile("scripts/items/ADS_PowerOutlet.lua")
+dofile("scripts/items/ADS_InstallationBox.lua")
+local mounts = ADS_WallMount
+local duration = ADS_Config.INSTALLATION_BOX.DISMANTLE_MS
+local workStarts, workStops, removals, progress = 0, 0, 0, nil
+function ADS_PlayerWorkshop.startMountWork(item)
+    assert(g_localPlayer == player and player.handTool == wrench and mounts.instances[item])
+    workStarts = workStarts + 1
+    return true
+end
+function ADS_PlayerWorkshop.stopMountWork() workStops = workStops + 1 end
+function ADS_PlayerWorkshop.playMountCompleted() removals = removals + 1 end
+function ADS_Hud.setHandActivity(title, value, icon)
+    assert(title == "ads_wallMount_packing" and icon == "workshop_repair.dds")
+    progress = value
+end
+function ADS_Hud.clearHandActivity() progress = nil end
+function streamWriteUIntN(stream, value, bits)
+    assert(bits == 3 and value >= 0 and value < 2^bits)
+    stream[#stream + 1] = value
+end
+function streamReadUIntN(stream, bits)
+    assert(bits == 3)
+    return table.remove(stream, 1)
+end
+local reply, replies = nil, 0
+function fromClient:sendEvent(event)
+    replies, reply = replies + 1, event
+end
+local function receiveStatus(status)
+    assert(reply.status == status)
+    reply:writeStream(response, fromClient)
+    assert(#response == (status == ADS_DismantleEvent.STARTED and 2 or 1))
+    local oldServer, oldPlayer = g_server, g_localPlayer
+    g_server, g_localPlayer = nil, player
+    ADS_DismantleEvent.emptyNew():readStream(response, fromServer)
+    assert(#response == 0)
+    g_server, g_localPlayer = oldServer, oldPlayer
+end
+player.handTool = nil
+mounts.onFinalizePlacement(placed)
+assert(mounts.instances[placed] and not mounts.getDismantleNode(placed, player))
+player.handTool = {}
+assert(not mounts.getDismantleNode(placed, player))
+player.handTool = wrench
+assert(mounts.getDismantleNode(placed, player) == placed.rootNode)
 ADS_WallHeater.setEnabled = function(unit, value)
     assert(unit == placed and not value and repacked == 1)
     unit.adsWallHeater.enabled = value
     stops = stops + 1
 end
 local function pack()
-    return delivery.packServer(placed, player, fromClient)
+    return mounts.requestDismantle(placed, player, fromClient)
 end
 local function finishPack(state)
     local load = loads[#loads]
@@ -407,28 +510,152 @@ assert(not pack())
 obstructed, blocked = false, true
 assert(not pack())
 blocked = false
-assert(pack() and lastPosedPath == boughtItem.xmlFilename and not pack(), "reserve the installed heater")
+-- Client sends only an object. Losing the wrench before the server sees
+-- the request or during loading must leave the working appliance intact.
+g_server, g_localPlayer, clientRequest = nil, player, nil
+assert(mounts.requestDismantle(placed, player))
+local function send()
+    local payload = {}
+    clientRequest:writeStream(payload, fromServer)
+    assert(#payload == 1 and payload[1] == placed)
+    ADS_DismantleEvent.emptyNew():readStream(payload, fromClient)
+    assert(#payload == 0)
+end
+local before = #loads
+g_server, g_localPlayer, player.handTool = {}, nil, nil
+send()
+assert(#loads == before)
+player.handTool = wrench
+send()
+assert(#loads == before and not pack() and workStarts == 0, "server reserves before loading without local sound")
+local acceptedAt = replies
+mounts.update(duration / 2)
+assert(#loads == before and replies == acceptedAt, "no early carton or tick packets")
+player.handTool = nil
+mounts.update(ADS_Config.INSTALLATION_BOX.WORK_CHECK_MS)
+assert(reply.status == ADS_DismantleEvent.CANCELLED and #loads == before and not placed.markedForDeletion)
+player.handTool = wrench
+assert(pack())
+mounts.update(duration - 1)
+assert(#loads == before and not pack())
+mounts.update(1)
+assert(#loads == before + 1 and lastPosedPath == boughtItem.xmlFilename and not pack(), "load once after full work")
+local beforeRefusals = replies
+player.handTool = spareWrench
+assert(finishPack(VehicleLoadingState.OK).markedForDeletion)
+assert(reply.status == ADS_DismantleEvent.CANCELLED, "swapping tools during native loading cancels quietly")
+player.handTool = wrench
+assert(pack())
+mounts.update(duration)
 assert(finishPack(VehicleLoadingState.ERROR).markedForDeletion)
 assert(pack())
+mounts.update(duration)
 blocked = true
 assert(finishPack(VehicleLoadingState.OK).markedForDeletion, "new obstacle cancels the exchange")
 blocked = false
 assert(pack())
+mounts.update(duration)
 permission = false
 assert(finishPack(VehicleLoadingState.OK).markedForDeletion)
-assert(refusals == 3 and repacked == 0 and stops == 0 and not placed.markedForDeletion)
+assert(replies == beforeRefusals + 7 and repacked == 0 and stops == 0 and not placed.markedForDeletion)
 assert(placed.adsWallHeater.enabled and placed.adsWallHeater.timerEnabled)
 permission, centerBlocked = true, true
 assert(pack())
+receiveStatus(ADS_DismantleEvent.STARTED)
+assert(workStarts == 1 and mounts.getActiveDismantle() == placed)
+g_localPlayer = player
+mounts.update(duration / 2)
+assert(progress == 0.5 and removals == 0 and workStops == 0)
+mounts.update(duration / 2)
+assert(progress == 1 and workStops == 1 and not placed.markedForDeletion)
+mounts.update(100)
+assert(progress == 1 and workStops == 1 and removals == 0, "native load waits silently with a full bar")
+g_localPlayer = nil
 local carton = finishPack(VehicleLoadingState.OK)
+receiveStatus(ADS_DismantleEvent.DONE)
+assert(removals == 1 and workStops == 1 and not progress and not mounts.getActiveDismantle())
 assert(carton.rootNode.x > 0.46, "use the adjacent floor when the center is occupied")
 centerBlocked = false
 assert(repacked == 1 and stops == 1 and placed.markedForDeletion and not pack() and not carton.markedForDeletion)
+assert(not mounts.instances[placed])
+player.handTool = nil
 carton.age = 8
 boughtItem.configurations = nil
+assert(not install(carton))
+player.handTool = wrench
 assert(install(carton))
 local remounted = finish(loads[#loads], PlaceableLoadingState.OK)
 assert(remounted.age == 8 and carton.markedForDeletion and carton.isVehicleSaved == false)
+
+-- A second player may connect a lead while the server is loading a socket
+-- bank's carton. Recheck all sockets and send feedback only to the requester.
+local bank = {
+    configFileName = "objects/powerOutlets/wallOutlet5.xml", adsWallMount = {},
+    adsPowerOutlet = {sockets = {}}, rootNode = {x = 0, y = 1.2, z = 0.001, yaw = 0},
+    isServer = true, propertyState = PlaceablePropertyState.OWNED, age = 3, price = 330,
+    canBeSold = placed.canBeSold, getSellAction = placed.getSellAction, getPrice = placed.getPrice,
+    getOwnerFarmId = placed.getOwnerFarmId, getIsSynchronized = placed.getIsSynchronized
+}
+local sockets = bank.adsPowerOutlet.sockets
+for i = 1, 5 do
+    sockets[i] = {adsPowerOutlet = {bank = bank, node = {x = (i - 3) * 0.08, y = 1.2, z = 0.06}}}
+end
+function bank:delete(immediate)
+    assert(immediate and repacked == 2)
+    mounts.onDelete(self)
+    self.markedForDeletion = true
+end
+player.handTool = wrench
+mounts.onFinalizePlacement(bank)
+assert(mounts.getDismantleNode(bank, player) == sockets[3].adsPowerOutlet.node)
+boughtItem.xmlFilename = "objects/powerOutlets/wallOutletBox.xml"
+StoreItemUtil.getSizeValues = function(filename, baseName, rot, config)
+    assert(filename == boughtItem.xmlFilename and config.design == 3)
+    return {width = 0.48, length = 0.205, height = 0.125}
+end
+local function finishBank()
+    local load = loads[#loads]
+    local data = load.data
+    local newBox = {rootNode = {}, configFileName = boughtItem.xmlFilename, configurations = data.configurations,
+        size = {height = 0.125}, getOwnerFarmId = bank.getOwnerFarmId,
+        xmlFile = {getValue = function(_, key)
+            if key == "vehicle.installationBox#model" then return "wallOutlet" end
+            return 42
+        end}}
+    ADS_InstallationBox.onLoad(newBox)
+    setWorldTranslation(newBox.rootNode, unpack(data.position))
+    function newBox:addToPhysics() self.isAddedToPhysics = true end
+    function newBox:delete() self.isDeleted = true end
+    function newBox:register()
+        assert(self.isAddedToPhysics and self.isVehicleSaved and self.price == 330 and self.age == 3)
+        assert(self.adsInstallationBox.count == 5 and not bank.markedForDeletion)
+        repacked = repacked + 1
+    end
+    load.callback(load.target, {newBox}, VehicleLoadingState.OK, load.request)
+    return newBox
+end
+assert(mounts.requestDismantle(bank, player, fromClient))
+mounts.update(duration)
+sockets[5].adsPowerOutlet.appliance = {}
+assert(finishBank().isDeleted and not bank.markedForDeletion and repacked == 1)
+assert(not mounts.requestDismantle(bank, player, fromClient))
+local reason
+function g_currentMission:showBlinkingWarning(key) reason = key end
+receiveStatus(ADS_DismantleEvent.CONNECTED)
+assert(reason == "ads_wallMount_connected" and removals == 1)
+g_localPlayer = player
+sockets[5].adsPowerOutlet.appliance = nil
+assert(mounts.requestDismantle(bank, player))
+assert(workStarts == 2 and not mounts.requestDismantle(bank, player))
+player.rootNode.z = 10
+mounts.update(ADS_Config.INSTALLATION_BOX.WORK_CHECK_MS)
+assert(not progress and workStops == 2 and removals == 1 and not bank.markedForDeletion)
+player.rootNode.z = 2
+assert(mounts.requestDismantle(bank, player))
+mounts.update(duration)
+assert(not finishBank().isDeleted and not mounts.instances[bank] and bank.markedForDeletion)
+assert(workStarts == 3 and workStops == 3 and removals == 2 and not progress)
+assert(repacked == 2 and stops == 1)
 delivery.reset()
 assert(ghost.deleted and released == 1)
 print("ADS heater delivery passed")
