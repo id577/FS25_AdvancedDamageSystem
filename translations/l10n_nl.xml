@@ -48,6 +48,38 @@
         <text name="ads_units_tooltip" text="Eenheden voor volume, druk, gewicht, afstand en verbruik in ADS. Snelheid en temperatuur volgen de spelinstellingen."/>
         <text name="ads_hudFuelUnit_label" text="Brandstofverbruik"/>
         <text name="ads_hudFuelUnit_tooltip" text="Toon het huidige en gemiddelde verbruik per uur of de afstand per hoeveelheid brandstof."/>
+        <text name="ads_hudDashboard" text="Instrumentenpaneel"/>
+        <text name="ads_hudDashboard_tooltip" text="Kies op basis van het bouwjaar of gebruik hetzelfde paneel voor alle voertuigen. De keuze verandert de instrumenten en waarschuwingssignalen."/>
+        <text name="ads_hudSpeedMeter_label" text="Snelheidsmeter"/>
+        <text name="ads_hudSpeedMeter_vanilla" text="Standaard"/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Gebruik de standaardsnelheidsmeter van het spel, kies een ADS-stijl op basis van het modeljaar of gebruik één ADS-stijl voor alle geschikte voertuigen. ADS-snelheidsmeters zijn beschikbaar voor voertuigen met een verbrandingsmotor en zijn onafhankelijk van het dashboard in te stellen."/>
+        <text name="ads_hudSpeedStyle_ivory" text="Messing"/>
+        <text name="ads_hudSpeedStyle_sector" text="Chroom"/>
+        <text name="ads_hudSpeedStyle_lamps" text="Kleurenschaal"/>
+        <text name="ads_hudSpeedStyle_four" text="Oranje wijzer"/>
+        <text name="ads_hudSpeedStyle_bars" text="Brandstofbalkjes"/>
+        <text name="ads_hudSpeedStyle_lcd" text="Monochroom LCD"/>
+        <text name="ads_hudSpeedStyle_numeric" text="Numeriek LCD"/>
+        <text name="ads_hudSpeedStyle_amber" text="Amber LCD"/>
+        <text name="ads_hudSpeedStyle_color" text="Staal"/>
+        <text name="ads_hudSpeedStyle_matrix" text="Puntmatrix"/>
+        <text name="ads_hudSpeedStyle_framed" text="Lichtboog"/>
+        <text name="ads_hudSpeedStyle_modern" text="Digitaal"/>
+        <text name="ads_vs_dashboard_hud" text="Zoals HUD"/>
+        <text name="ads_dash_auto" text="Op bouwjaar"/>
+        <text name="ads_dash_ivory" text="Ivoor"/>
+        <text name="ads_dash_sector" text="Sectoren"/>
+        <text name="ads_dash_lamps" text="Lampjes"/>
+        <text name="ads_dash_four" text="4 meters"/>
+        <text name="ads_dash_bars" text="Segmenten"/>
+        <text name="ads_dash_lcd" text="Mono-lcd"/>
+        <text name="ads_dash_numeric" text="Cijfer-lcd"/>
+        <text name="ads_dash_amber" text="Amber-lcd"/>
+        <text name="ads_dash_color" text="Kleuren-lcd"/>
+        <text name="ads_dash_matrix" text="Puntmatrix"/>
+        <text name="ads_dash_framed" text="Digitale boog"/>
+        <text name="ads_dash_modern" text="Modern"/>
+        <text name="ads_def_dashboard" text="ADS-instrumentenpaneel"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
         <text name="ads_unit_lb_ac" text="lb/ac"/>
@@ -579,12 +611,24 @@
         <text name="ads_settings_section_battery_alternator" text="Elektra"/>
         <text name="ads_settings_section_other" text="AI-medewerker"/>
         <text name="ads_settings_section_hud" text="Meters op het scherm (persoonlijke instellingen)"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Dekking van de meterachtergrond"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Hoe dicht de achtergrond achter de ADS-indicatoren bij de snelheidsmeter is. Bij 100% schijnt er bijna niets doorheen."/>
-        <text name="ads_hudHideEngineLoad_label" text="Motorbelasting verbergen"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Verwijdert het getal onder het motorlampje op de snelheidsmeter."/>
-        <text name="ads_hudShowLightSymbols_label" text="Lichtsymbolen tonen"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Strook links van de snelheidsmeter: richtingaanwijzers, dim- en grootlicht, werklampen, zwaailicht."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Dekking van de achtergrond van het meterpaneel"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Past de dekking aan van de achtergrond van het linker ADS-paneel en de rand rond de waarschuwingslampjes en de weergaven voor status, brandstofverbruik en onderhoudsinterval."/>
+        <text name="ads_hudSpeedMeterOpacity_label" text="Dekking van de achtergrond van de snelheidsmeter"/>
+        <text name="ads_hudSpeedMeterOpacity_tooltip" text="Past de achtergronddekking aan van de centrale snelheidsmeter en het gebied achter de versnellings- en brandstofmeters bij oude en standaardmeters."/>
+        <text name="ads_hudShowLightSymbols_label" text="Lichtindicatoren"/>
+        <text name="ads_hudShowLightSymbols_off" text="Uit"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Kies de stijl van de lichtindicatoren op basis van het modeljaar, gebruik één stijl voor alle geschikte voertuigen of schakel de indicatoren uit. Deze instelling staat los van het dashboard en de snelheidsmeter. De indicatorstrip gebruikt de achtergronddekking van het meterpaneel."/>
+        <text name="ads_hudLightStyle_ivory" text="Amberlampje"/>
+        <text name="ads_hudLightStyle_sector" text="Verchroomde lampjes"/>
+        <text name="ads_hudLightStyle_lamps" text="Richtingpijlen"/>
+        <text name="ads_hudLightStyle_rocker" text="Wipschakelaars"/>
+        <text name="ads_hudLightStyle_lcd" text="Verlichte schakelaars"/>
+        <text name="ads_hudLightStyle_numeric" text="LCD-vensters"/>
+        <text name="ads_hudLightStyle_amber" text="Amber LCD"/>
+        <text name="ads_hudLightStyle_color" text="Kleuren-LCD"/>
+        <text name="ads_hudLightStyle_matrix" text="Matrix"/>
+        <text name="ads_hudLightStyle_framed" text="TFT"/>
+        <text name="ads_hudLightStyle_modern" text="Digitaal"/>
         <text name="ads_dealerWorkshopAvailable_label" text="Dealer dag en nacht open"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="De dealerwerkplaats is altijd open, de tijden hieronder gelden er niet voor."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Mobiele Werkplaats 24/7"/>
@@ -610,9 +654,11 @@
         <text name="ads_aiWorkerSelfService_label" text="Medewerker onderhoudt het voertuig zelf"/>
         <text name="ads_aiWorkerSelfService_tooltip" text="Voor en tijdens het werk smeert de medewerker de smeerpunten en kettingen, draait hij de bevestigingen van werktuigen aan en blaast hij het luchtfilter en de radiateur schoon. Je betaalt alleen voor het gebruikte vet en de kettingolie. Bij contractvoertuigen is dit gratis."/>
         <text name="ads_aiWorkerRefusal_label" text="Verwaarloosde voertuigen weigeren"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="De medewerker begint niet of stopt met werken als vloeistoffen, filters of bevestigingen in slechte staat zijn, de smering onvoldoende is of er te weinig geld is voor vet of kettingolie. Geldt niet voor contractvoertuigen."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="De medewerker begint niet of stopt met werken als vloeistoffen, filters of bevestigingen in slechte staat zijn, de smering onvoldoende is of er te weinig geld is voor vet of kettingolie. Geldt niet voor contractvoertuigen. Lage motoroliedruk stopt actieve hulpkrachten ongeacht deze instelling, ook bij contractwerk."/>
         <text name="ads_aiWorker_refusal_message" text="%s: het voertuig is in slechte staat, de medewerker neemt er geen verantwoordelijkheid voor. Onderhoud het voertuig."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: niet genoeg geld voor vet of kettingolie."/>
+        <text name="ads_aiWorker_oil_pressure_stop_message" text="%s stopte met werken wegens lage motoroliedruk!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s stopte automatisch wegens lage motoroliedruk!"/>
         <text name="ads_debugMode_label" text="Debugmodus"/>
         <text name="ads_debugMode_tooltip" text="Toont een paneel met interne voertuiggegevens en schrijft een uitgebreid logboek. Bedoeld om fouten te zoeken, laat dit uit tijdens normaal spelen."/>
         <text name="ads_warningMessages_label" text="Waarschuwingen op het scherm"/>
@@ -1363,8 +1409,8 @@
         <text name="ads_ws_tip_component_engineOilPump_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
         <text name="ads_ws_tip_component_engineOilPump_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
         <text name="ads_ws_tip_component_engineOilPump_factors" text="een laag peil of slechte staat van de motorolie, hoge belasting, werken met een koude motor en oververhitting versnellen de afname van de levensduur en de opbouw van stress."/>
-        <text name="ads_ws_tip_component_engineOilPump_wear" text="ernstige slijtage verslechtert de motorsmering en kan kloppen veroorzaken. Slechte smering versnelt de slijtage van andere onderdelen."/>
-        <text name="ads_ws_tip_component_engineOilPump_failure" text="de smering verslechtert verder, het kloppen neemt toe en de motor wordt heter. Dit versnelt slijtage van andere onderdelen; een ernstige storing verhindert motorbedrijf."/>
+        <text name="ads_ws_tip_component_engineOilPump_wear" text="bij ernstige slijtage levert de pomp minder olie en daalt de oliedruk."/>
+        <text name="ads_ws_tip_component_engineOilPump_failure" text="als de pomp helemaal uitvalt, daalt de oliedruk tot nul. De motor kan zonder smering blijven draaien en vastlopen. Zet de motor onmiddellijk uit."/>
         <text name="ads_ws_tip_component_engineOilPump_service" text="controleer motoroliepeil en oliestaat en vervang het filter op tijd. Laat bij kloppen of slechte smering een diagnose met demontage uitvoeren: olie bijvullen herstelt een defecte pomp niet. Reparatie en snelle reparatie zijn beschikbaar; vervanging vereist een nieuw onderdeel."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Bouwt hoge brandstofdruk op om de injectoren te voeden."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
@@ -1959,7 +2005,7 @@
         <text name="ads_inspection_tip_coolant_depleted" text="De kwaliteit is uitgeput; verdere achteruitgang vermindert de koeling."/>
         <text name="ads_inspection_tip_coolant_below_minimum" text="De koeling is minder effectief. Vul bij vóór het werk."/>
         <text name="ads_inspection_tip_fluid_not_applicable" text="Dit voertuig gebruikt deze vloeistof niet."/>
-        <text name="ads_inspection_tip_motorOil_info" text="Smeert de motor en beperkt slijtage. De olie wordt verbruikt en veroudert tijdens het werk; hoge belasting, oververhitting en defecten verhogen het verbruik. Een verstopt oliefilter versnelt kwaliteitsverlies."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Smeert de motor en beperkt slijtage. De olie wordt verbruikt en veroudert tijdens het werk; hoge belasting, oververhitting en defecten verhogen het verbruik. Een verstopt oliefilter versnelt kwaliteitsverlies.&#10;&#10;Vul olie bij als het olielampje geel brandt. Zet de motor af als bij draaiende motor de oliedruk te laag is of het lampje rood gaat branden. Een knipperend rood lampje waarschuwt dat de motor kan vastlopen, vooral onder belasting. Doorgaan kan gevolgen hebben voor de garantie en hogere kosten opleveren bij het inleveren van een leasevoertuig."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Laat de hydrauliek werken en smeert de betreffende transmissiedelen. De vloeistof wordt verbruikt en veroudert; belasting, oververhitting en defecten verhogen het verbruik. Een verstopt filter versnelt kwaliteitsverlies."/>
         <text name="ads_inspection_tip_hvlpOil_info" text="Aparte olie van de werkhydrauliek (HVLP 46): drijft pomp, cilinders en ventielen aan; de transmissie houdt haar eigen UTTO-olie. Wordt tijdens het werk verbruikt en veroudert; hoge druk, oververhitting en lekken versnellen dit. Een verstopt hydraulisch filter versnelt het kwaliteitsverlies. Bij kou is de olie dik en werkt de hydrauliek traag."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Smeert de transmissie en beperkt slijtage. De vloeistof wordt verbruikt en veroudert; belasting, oververhitting en defecten verhogen het verbruik. Een verstopt filter versnelt kwaliteitsverlies."/>
@@ -2296,7 +2342,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Dringend smering nodig"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Je %s moet dringend gesmeerd worden.&#10;&#10;In ADS neemt het smeerniveau van diverse onderdelen gestaag af, vooral wanneer het betreffende onderdeel zwaar wordt gebruikt en bij nat weer.&#10;&#10;Koop een Vetspuit in de winkel en smeer je machines regelmatig.&#10;&#10;Je kunt het smeerniveau controleren via een inspectie: houd R ingedrukt terwijl je naar het voertuig kijkt, of start een handmatige inspectie via het radiale voertuigmenu."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Leasevoertuig"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Aanzienlijke belasting door onvoldoende olie of vet of verstopte filters kan de betreffende storing van garantie uitsluiten en preventieve reparatie of vervanging tegen de normale dealerprijs bij lease-inlevering vereisen. Fabrieksfouten hebben voorrang. Correct eigen onderhoud is toegestaan. Een volledige reparatie of vervanging begint een nieuwe beoordelingsperiode; onderhoud aan verbruiksartikelen alleen wist eerdere belasting niet."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Aanzienlijke belasting door onvoldoende olie of vet of verstopte filters kan de betreffende storing van garantie uitsluiten en preventieve reparatie of vervanging tegen de normale dealerprijs bij lease-inlevering vereisen. Fabrieksfouten hebben voorrang. Correct eigen onderhoud is toegestaan. Een volledige reparatie of vervanging begint een nieuwe beoordelingsperiode; onderhoud aan verbruiksartikelen alleen wist eerdere belasting niet. Overmatige belasting door doorwerken bij lage motoroliedruk kan bij het inleveren ook tot kosten leiden."/>
         <text name="ads_tutorial_needs_repair_title" text="Voertuigstoring"/>
         <text name="ads_tutorial_needs_repair_message" text="Het lijkt erop dat er iets mis is met je %s. Mogelijk is een van de onderdelen kapot.&#10;&#10;Controleer de onderdelen met de slagmoersleutel of bestel een inspectie bij de werkplaats. Stel reparaties niet uit: de storing verergert en de reparatiekosten stijgen. Wacht je te lang, dan wordt het onderdeel onbruikbaar en is een dure vervanging nodig."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Stilstand en stalling"/>
@@ -2314,7 +2360,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Slijtage van verbruiksmiddelen"/>
         <text name="ads_tutorial_consumables_wear_message" text="Wist je dat? Werkomstandigheden hebben niet alleen invloed op de onderdelen van je voertuig, maar ook op de verbruiksmiddelen, elk op zijn eigen manier. Bij zware motorbelasting en hoge motortemperaturen verbrandt motorolie bijvoorbeeld sneller en verliest ze sneller haar kwaliteit. Een versleten motor kan het olieverbruik nog verder verhogen.&#10;&#10;Controleer de staat van je verbruiksmiddelen vaker in het inspectievenster vóór gebruik: kijk naar het voertuig en houd R ingedrukt."/>
         <text name="ads_tutorial_warranty_title" text="Garantie"/>
-        <text name="ads_tutorial_warranty_message" text="Hoe lang heb je garantie op een nieuw voertuig? %s spelmaanden of %s bedrijfsuren, wat het eerst komt. De dealer repareert gedekte storingen gratis. Correct eigen onderhoud mag. Zware belasting door olie- of vetgebrek of verstopte filters kan de storing uitsluiten en bij lease-inlevering kosten tegen dealertarief opleveren. Fabrieksfouten gaan voor. De beoordeling begint pas opnieuw na reparatie of vervanging van het onderdeel."/>
+        <text name="ads_tutorial_warranty_message" text="Hoe lang heb je garantie op een nieuw voertuig? %s spelmaanden of %s bedrijfsuren, wat het eerst komt. De dealer repareert gedekte storingen gratis. Correct eigen onderhoud mag. Zware belasting door olie- of vetgebrek of verstopte filters kan de storing uitsluiten en bij lease-inlevering kosten tegen dealertarief opleveren. Fabrieksfouten gaan voor. De beoordeling begint pas opnieuw na reparatie of vervanging van het onderdeel. Doorgaan bij lage motoroliedruk kan ook leiden tot afwijzing van de garantieclaim voor het betreffende onderdeel."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Betrouwbaarheid en onderhoudbaarheid"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Trouwens, in ADS doen merk en leeftijd van een voertuig ertoe. Veel premiummodellen zijn betrouwbaarder: hun onderdelen slijten langzamer en gaan minder vaak kapot. Onderhoud en reparatie zijn echter vaak duurder en duren langer.&#10;&#10;Eenvoudigere machines, vooral oudere modellen, zijn meestal goedkoper en sneller te onderhouden. Voertuigen met een bijzonder hoge onderhoudbaarheid kunnen zelfs op het veld worden gerepareerd door een mobiele werkplaats."/>
         <text name="ads_tutorial_hot_weather_title" text="Warm weer"/>
@@ -2322,9 +2368,9 @@
         <text name="ads_tutorial_wet_weather_title" text="Wat een weer!"/>
         <text name="ads_tutorial_wet_weather_message" text="Wat een rotweer vandaag. Vocht is slecht voor de bedrading, de dynamo en de radiateur, dus deze onderdelen slijten sneller terwijl de motor draait.&#10;&#10;Bij dit weer raakt de smering in blootgestelde onderdelen ook sneller op — werkende delen, hefinrichtingen en laders. Overigens vermindert overdekt stallen met de motor uit het smeermiddelverlies en voorkomt het de gevolgen van neerslag."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Motoroliepeil is laag"/>
-        <text name="ads_tutorial_motor_oil_level_message" text="Je motoroliepeil daalt. Vul de olie zelf of bij een werkplaats bij voordat het probleem ernstig wordt. Te weinig olie smeert de motor minder goed, waardoor hij warmer loopt en sneller slijt.&#10;&#10;Je kunt het huidige peil controleren in het inspectievenster vóór gebruik: houd R ingedrukt terwijl je naar het voertuig kijkt."/>
-        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Motoroliepeil is kritiek laag"/>
-        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Er is nog maar heel weinig motorolie over. Onvoldoende smering verhoogt de warmte en versnelt motorslijtage, dus stel bijvullen niet uit. Je kunt zelf olie bijvullen of bij een werkplaats.&#10;&#10;Controleer het huidige peil in het inspectievenster vóór gebruik: houd R ingedrukt terwijl je naar het voertuig kijkt."/>
+        <text name="ads_tutorial_motor_oil_level_message" text="Het motoroliepeil nadert de MIN-markering. Controleer het peil en vul zelf olie bij of laat dit in een werkplaats doen.&#10;&#10;Je kunt het huidige peil controleren in het inspectievenster vóór gebruik: houd R ingedrukt terwijl je naar het voertuig kijkt."/>
+        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Motoroliepeil onder MIN"/>
+        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Vul de motorolie bij voordat je gaat werken. Te weinig olie kan de druk verlagen en de slijtage versnellen. Je kunt zelf olie bijvullen of dit bij een werkplaats laten doen.&#10;&#10;Controleer het huidige peil in het inspectievenster vóór gebruik: houd R ingedrukt terwijl je naar het voertuig kijkt."/>
         <text name="ads_tutorial_motor_oil_quality_title" text="Kwaliteit motorolie neemt af"/>
         <text name="ads_tutorial_motor_oil_quality_message" text="Je motorolie verliest geleidelijk haar beschermende eigenschappen. Plan een olieverversing: naarmate de kwaliteit afneemt, smeert ze de motor minder goed, wat warmte en slijtage van onderdelen verhoogt.&#10;&#10;Je kunt de huidige oliekwaliteit controleren in het inspectievenster vóór gebruik: houd R ingedrukt terwijl je naar het voertuig kijkt."/>
         <text name="ads_tutorial_motor_oil_quality_urgent_title" text="Kwaliteit motorolie is kritiek laag"/>
@@ -2401,6 +2447,8 @@
         <text name="ads_tutorial_wheel_slip_message" text="Het lijkt erop dat je wielen flink slippen. Misschien zit je nu zelfs vast en heb je geen zin in advies, maar onthoud dit: wielslip is een van de meest schadelijke factoren voor de hele aandrijflijn en brengt je volgende onderhoudsbeurt een stuk dichterbij."/>
         <text name="ads_tutorial_battery_low_title" text="Zwakke accu"/>
         <text name="ads_tutorial_battery_low_message" text="De startmotor krijgt mogelijk te weinig spanning. Dat kan komen door kou, lang stilstaan, een versleten accu of een elektrische storing. Gebruik startkabels vanaf een ander voertuig, een mobiele starthulp of een nieuwe accu. Koppel bij lange stilstand de accuklemmen los via het radiale menu om stroomverbruik te stoppen. De accu ontlaadt zichzelf nog wel. Sluit de klemmen voor het starten weer aan."/>
+        <text name="ads_tutorial_service_points_hidden_title" text="Interactiepunten verborgen"/>
+        <text name="ads_tutorial_service_points_hidden_message" text="Je hebt alle ADS-interactiepunten verborgen. Druk nogmaals op %s om ze weer te tonen."/>
         <text name="ads_tutorial_throttle_control_title" text="Gascontrole"/>
         <text name="ads_tutorial_throttle_control_message" text="Wil je de motor minder belasten? Houd standaard linker Alt ingedrukt en scroll om het gas en de cruisecontrol te begrenzen, ook tijdens het rijden. De limiet wordt per voertuig opgeslagen en staat naast de motorbelasting. 0% blokkeert het gas, 100% heft de limiet op. Houd Ctrl ingedrukt terwijl je zelf gas geeft voor vol gas."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Draaien met neergelaten werktuig"/>
@@ -2877,18 +2925,18 @@
         <text name="ads_outlet_post3_name" text="Paal met 3 stopcontacten"/>
         <text name="ads_outlet_post5_name" text="Paal met 5 stopcontacten"/>
         <text name="ads_powerOutlet_wallPlacementRequired" text="Kies een verticale wand voor het stopcontact."/>
-        <text name="ads_roomHeater_w03_name" text="ADS W03 wandventilatorkachel"/>
+        <text name="ads_roomHeater_w03_name" text="ADS W03 (3 kW) wandventilatorkachel"/>
         <text name="ads_roomHeater_wall_function" text="Ventilatorkachel voor wandmontage om gesloten ruimten te verwarmen."/>
-        <text name="ads_roomHeater_w15_name" text="ADS W15 wandventilatorkachel"/>
-        <text name="ads_roomHeater_w60_name" text="ADS W60 wandventilatorkachel"/>
+        <text name="ads_roomHeater_w15_name" text="ADS W15 (15 kW) wandventilatorkachel"/>
+        <text name="ads_roomHeater_w60_name" text="ADS W60 (60 kW) wandventilatorkachel"/>
         <text name="ads_heater_delivery_install" text="Kachel installeren"/>
         <text name="ads_heater_delivery_confirm" text="Kachel vastzetten"/>
         <text name="ads_heater_delivery_cancel" text="Montage annuleren"/>
         <text name="ads_heater_delivery_blocked" text="De kachel kan hier niet worden geïnstalleerd"/>
-        <text name="ads_roomHeater_m03_name" text="ADS M03 draagbare elektrische ventilatorkachel"/>
+        <text name="ads_roomHeater_m03_name" text="ADS M03 (3 kW) draagbare elektrische ventilatorkachel"/>
         <text name="ads_roomHeater_portable_function" text="Draagbare elektrische ventilatorkachel om gesloten ruimten te verwarmen."/>
-        <text name="ads_roomHeater_m15_name" text="ADS M15 draagbare elektrische ventilatorkachel"/>
-        <text name="ads_roomHeater_m60_name" text="ADS M60 industriële elektrische ventilatorkachel"/>
+        <text name="ads_roomHeater_m15_name" text="ADS M15 (15 kW) draagbare elektrische ventilatorkachel"/>
+        <text name="ads_roomHeater_m60_name" text="ADS M60 (60 kW) industriële elektrische ventilatorkachel"/>
         <text name="ads_roomHeater_m60_function" text="Verrijdbare elektrische ventilatorkachel om gesloten ruimten te verwarmen."/>
         <text name="ads_roomHeater_controls" text="Bediening van de kachel"/>
         <text name="ads_wallMount_pack" text="Demonteren en inpakken"/>
@@ -3276,6 +3324,7 @@
         <text name="ads_ws_badge_queue_hours" text="wachtrij: ~%d u"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Er is momenteel geen wachtrij"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Deze claim is afgewezen: vóór de storing ondervond het onderdeel aanzienlijke belasting door onvoldoende olie of vet of verstopte filters. De eigenaar betaalt de reparatie. Andere componenten behouden hun garantie."/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure_description" text="De motor bleef draaien bij lage oliedruk. De eigenaar betaalt deze reparatie. De overige onderdelen blijven onder garantie."/>
         <text name="ads_ws_vehicle_under_warranty" text="Onder garantie"/>
         <text name="ads_ws_vehicle_leased" text="Geleased"/>
         <text name="ads_header_inspected" text="Inspectie: %s"/>
@@ -3295,11 +3344,12 @@
         <text name="ads_header_contract_note" text="Terug na het contract"/>
         <text name="ads_summary_tip_warranty" text="Dit voertuig heeft fabrieksgarantie. Gedekte defecten worden gratis bij de dealer verholpen. De garantie is begrensd door tijd en bedrijfsuren en eindigt zodra een van die grenzen is bereikt."/>
         <text name="ads_summary_tip_warranty_remaining" text="Resterend: %s spelmaanden / %s bedrijfsuren."/>
-        <text name="ads_summary_tip_warranty_note" text="Onderhoud van verbruiksartikelen en natuurlijke slijtage op zichzelf vallen niet onder garantie. Een claim voor een bepaald defect kan worden afgewezen als aanzienlijke belasting door onvoldoende onderhoud eraan heeft bijgedragen. De dekking van andere onderdelen blijft actief."/>
+        <text name="ads_summary_tip_warranty_note" text="Onderhoud van verbruiksartikelen en natuurlijke slijtage op zichzelf vallen niet onder garantie. Een claim voor een bepaald defect kan worden afgewezen als aanzienlijke belasting door onvoldoende onderhoud eraan heeft bijgedragen. De dekking van andere onderdelen blijft actief. Doorgaan bij lage motoroliedruk kan ook leiden tot afwijzing van de garantieclaim voor het betreffende onderdeel."/>
         <text name="ads_summary_tip_leasing" text="Dit voertuig is geleased. Bij inlevering worden defecten en de werkelijke staat van verbruiksartikelen beoordeeld. Natuurlijke slijtage van onderdelen op zichzelf wordt niet bestraft. Reparatiekosten houden rekening met actieve garantie."/>
-        <text name="ads_summary_tip_leasing_note" text="Onderhoud verbruiksartikelen en herstel defecten vóór inlevering — inleveren zonder onderhoud kan meer kosten. Aanzienlijke belasting door slecht onderhoud kan preventieve reparatie vereisen, ook zonder actief defect. Bijvullen en smeren wissen de opgebouwde geschiedenis van die belasting niet."/>
+        <text name="ads_summary_tip_leasing_note" text="Onderhoud verbruiksartikelen en herstel defecten vóór inlevering — inleveren zonder onderhoud kan meer kosten. Aanzienlijke belasting door slecht onderhoud kan preventieve reparatie vereisen, ook zonder actief defect. Bijvullen en smeren wissen de opgebouwde geschiedenis van die belasting niet. Overmatige belasting door doorwerken bij lage motoroliedruk kan bij het inleveren ook tot kosten leiden."/>
         <text name="ads_ws_warranty_claim_denied" text="Garantie afgewezen"/>
-        <text name="ads_ws_badge_warranty_claims_denied" text="claims afgewezen wegens onderhoud: %d"/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure" text="Garantie afgewezen · lage oliedruk"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="Afgewezen garantieclaims: %d"/>
         <text name="ads_ws_warranty_line" text="Garantie"/>
         <text name="ads_ws_badge_warranty_factory" text="fabrieksgarantie: nog %d mnd. / %d u"/>
         <text name="ads_ws_badge_warranty_parts" text="onderdelen onder garantie: %d"/>
@@ -3409,8 +3459,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Boete verbruiksmiddelen bij inleveren (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="onderdelen met vervallen garantie: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Onderhoudsvoorwaarden overtreden"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Aanzienlijke belasting door onvoldoende olie of vet of verstopte filters kan de betreffende storing van garantie uitsluiten en preventieve reparatie of vervanging tegen de normale dealerprijs bij lease-inlevering vereisen. Fabrieksfouten hebben voorrang. Correct eigen onderhoud is toegestaan. Een volledige reparatie of vervanging begint een nieuwe beoordelingsperiode; onderhoud aan verbruiksartikelen alleen wist eerdere belasting niet."/>
-        <text name="ads_sell_dialog_service_penalty" text="Preventieve reparaties (gebrekkig onderhoud)"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Aanzienlijke belasting door onvoldoende olie of vet of verstopte filters kan de betreffende storing van garantie uitsluiten en preventieve reparatie of vervanging tegen de normale dealerprijs bij lease-inlevering vereisen. Fabrieksfouten hebben voorrang. Correct eigen onderhoud is toegestaan. Een volledige reparatie of vervanging begint een nieuwe beoordelingsperiode; onderhoud aan verbruiksartikelen alleen wist eerdere belasting niet. Zet de motor meteen af als de oliedruk te laag wordt. Doorgaan kan gevolgen hebben voor de garantie en hogere kosten opleveren bij het inleveren van een leasevoertuig."/>
+        <text name="ads_sell_dialog_service_penalty" text="Preventieve reparaties (overmatige belasting)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motor is koud! Hoge toeren veroorzaken slijtage!"/>
@@ -3764,6 +3814,9 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Driepuntshef"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Eigen werkuitrusting (giek)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Accugrootte"/>
+        <text name="ads_vs_field_electrical_nominalVoltage" text="Nominale boordspanning"/>
+        <text name="ads_vs_value_12" text="12 V"/>
+        <text name="ads_vs_value_24" text="24 V"/>
         <text name="ads_vs_field_equipment_hasCabTerminal" text="Cabineterminal"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Boordcompressor"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Inhoud motorolie"/>

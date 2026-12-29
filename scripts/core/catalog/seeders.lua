@@ -82,6 +82,7 @@ vehicles["basegame:data/vehicles/horsch/partner1600FT/partner1600FT.xml"] = {
 -- AURA: the base-game model has hydraulic lines and no PTO input shaft.
 vehicles["basegame:data/vehicles/sola/aura/aura.xml"] = {
     features = {
+        year = 2015,
         seeding = {isFrontHopper = true, meterDrive = "electric", fanDrive = "hydraulic"},
         servicePoints = {seedMeterMarker = {-0.96, 0.82, 0.08}, seedFanMarker = {0.78, 0.83, 0.44}},
         hydraulics = {motorFlowLpm = 15}
@@ -95,7 +96,10 @@ vehicles["basegame:data/vehicles/sola/aura/aura.xml"] = {
             }
         }}
     },
-    references = {"https://solagrupo.com/es/p/tolva-frontal/aura-18-37"}
+    references = {
+        "Year: Sola introduced the AURA front hopper in 2015. https://solagrupo.com/es/c/historia-58",
+        "https://solagrupo.com/es/p/tolva-frontal/aura-18-37"
+    }
 }
 
 -- Versa 3 KR is a store bundle. The Kredo power harrow is a separate implement.
@@ -360,6 +364,7 @@ vehicles["basegame:data/vehicles/kuhn/btfr6030/btfr6030.xml"] = {
 -- Sola Velox 300/12 precision planter. Flow estimated from the fan drive.
 vehicles["basegame:data/vehicles/sola/velox300_12/velox300_12.xml"] = {
     features = {
+        year = 2023,
         servicePoints = {
             seedOpenersMarker = {2.79, 0.4, -0.81},
             seedMeterMarker = {-2.74, 0.94, -0.77},
@@ -368,5 +373,8 @@ vehicles["basegame:data/vehicles/sola/velox300_12/velox300_12.xml"] = {
         seeding = {method = "precision", delivery = "pneumatic", meterDrive = "electric",
             fanDrive = "hydraulic", opener = "disc", preparation = "none"},
     },
-    references = {"FS25 Velox 300/12 XML and model class"}
+    references = {
+        "Year: Sola unveiled the VELOX range at Agritechnica 2023. https://solagrupo.com/es/c/historia-58",
+        "FS25 Velox 300/12 XML and model class"
+    }
 }

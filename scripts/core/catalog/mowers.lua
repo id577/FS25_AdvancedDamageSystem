@@ -59,9 +59,13 @@ vehicles["basegame:data/vehicles/vermeer/tm1410/tm1410.xml"] = {
 -- Krone Swadro S 350 single-rotor rake 3.5 m: lift only.
 vehicles["basegame:data/vehicles/krone/swadroS350Highland/swadroS350Highland.xml"] = {
     features = {
+        year = 2020,
         hydraulics = {strokeFlowLpm = 15}
     },
-    references = {"Claude estimate: strokeFlowLpm"}
+    references = {
+        "Year: Swadro S 350 Highland launch in 2020. https://www.landtechnikmagazin.de/gruenland-futterernte/krone-stellt-schwader-swadro-s-350-highland-swadro-s-380-highland-vor-8802",
+        "Claude estimate: strokeFlowLpm"
+    }
 }
 
 -- Krone Swadro TS 970 twin-rotor rake 9.7 m: rotor lift + fold + swath-width.
@@ -144,4 +148,21 @@ vehicles["basegame:data/vehicles/sip/favorit254/favorit254.xml"] = {
         hydraulics = {strokeFlowLpm = 15}
     },
     references = {"Claude estimate: strokeFlowLpm"}
+}
+
+-- Merger and rotary rake with model years only.
+
+vehicles["FS25_Kuhn_GA_4731:ga4731.xml"] = {
+    features = {year = 2017},
+    references = {
+        "ModHub 368653: https://www.farming-simulator.com/mod.php?mod_id=368653&title=fs2025",
+        "Year: KUHN introduced the 4.65 m GA 4731 in November 2017. https://www.farmcontractormagazine.com/news/machinery/new-mounted-grass-rake-from-kuhn.html"
+    }
+}
+
+vehicles["basegame:data/vehicles/oxbo/windrower2340/windrower2340.xml"] = {
+    features = {year = 2021},
+    references = {
+        "Year: Oxbo 2340 merger introduction in January 2021. https://www.youtube.com/watch?v=tjR2u8bvykI"
+    }
 }

@@ -3,15 +3,29 @@ ADS_VehiclePerformance = ADS_VehiclePerformance or {}
 local M = ADS_VehiclePerformance
 
 -- Network snapshots also seed the display relays for joins during voltage recovery.
+-- The working-unit lamp and GENERAL share the breakdown stream. Crop intake is
+-- server-only, so clients receive the warning stage, never individual blink phases.
+-- The separate drive lamp uses the synchronized machine switch and drive fault.
+-- The general warning also retains the highest unrelated severity for
+-- clusters that announce these two faults through dedicated lamps.
+-- The throughput instrument samples the same admission and yield ratio
+-- as the native combine, including crop queued in its loading buffer.
 -- Electric machines retain native starting, motor state and driving controls.
+-- Pump wear and failure reduce delivery only. The resulting pressure drives
+-- knock and seizure risk, while the oil film determines additional heat.
+-- Replicate pressure starvation independently of the oil-film deficit. Pressure
+-- thresholds and shutdown clear the relevant effects without a smoothing delay.
+-- Hosts and remote dashboards use this same state for oil warnings and flashing.
 -- Local start buttons and ignition locks act only on the driver's own cab.
 -- Observers follow server starter transitions without simulating a held key.
 -- On multiplayer entry the server decides automatic starts. Replicas wait
 -- for the native start event even when their last parked reading was warm.
 -- A network-only snapshot carries ongoing cranking to players joining mid-start.
 -- Engine undervoltage follows the same resolved hardware as the electrical loads.
--- Gradual smoke density refreshes only its own cached value; thresholds still
--- refresh the resolved effects at once.
+-- Server warning exposure tracks continued operation without adding physical
+-- damage. Only a pressure-induced seizure can use the critical-time exception.
+-- Gradual smoke and oil burn changes refresh only their own cached values.
+-- Thresholds still refresh the resolved effects at once.
 -- Hard starts combine independent causes once per effect resolution. The server
 -- samples one cranking duration per attempt. Resting and predicted loaded
 -- voltage are alternatives for the same electrical delay. Both are frozen
@@ -124,8 +138,68 @@ local function canRaiseDirtyFlag(vehicle, spec)
     return vehicle ~= nil and vehicle.isServer and spec ~= nil and spec.adsDirtyFlag_breakdowns ~= nil
 end
 
-local function serializeForDirtyCheck(breakdowns, header)
+local motorOilEffects = {}
+function motorOilEffects.getPressureStage(deficit)
+    local cfg = ADS_Config.CONSUMABLES.MOTOR_OIL_PRESSURE
+    if deficit > 1 - cfg.CRITICAL_RATIO then return 2 end
+    if deficit > 1 - cfg.KNOCK_RATIO then return 1 end
+    return 0
+end
+
+-- Presence signals low pressure even when a tiny deficit rounds to zero
+-- in the stream. Critical transitions retain precision for the seizure threshold.
+function M.getOilPressureWarning(spec)
+    local state = spec.activeBreakdowns and spec.activeBreakdowns.LOW_ENGINE_OIL_PRESSURE
+    if state == nil then return false, false end
+    return true, motorOilEffects.getPressureStage(state.breakdownProgress) == 2
+end
+
+function M.getHarvestProcessingFault(spec)
+    local caps = spec.adsVehicleCapabilities
+    local profile = caps and caps.harvestProfile
+    local ids = profile and ADS_Config.HARVEST_PROCESSING_FAULTS[profile.processing]
+    local faults = spec.activeBreakdowns
+    if not ids or not faults then return nil end
+    local fault = faults[ids[1]]
+    for i = 2, #ids do
+        local other = faults[ids[i]]
+        if other and (not fault or (other.breakdownProgress or 0) > (fault.breakdownProgress or 0)) then
+            fault = other
+        end
+    end
+    return fault
+end
+
+-- Keep the original API and wire tag for every processor. At full failure
+-- the machine stops accepting crop, so the warning must outlive intake.
+function M.getThreshingWarningStage(spec)
+    local fault = M.getHarvestProcessingFault(spec)
+    if not fault then return 0 end
+    if spec.syncedThreshingWarning ~= nil then return spec.syncedThreshingWarning end
+    local progress = fault.breakdownProgress or 0
+    local harvest = ADS_Config.COMPONENTS.HARVEST
+    if progress >= harvest.TERMINAL_PROGRESS then return 2 end
+    if not (spec.harvestState and spec.harvestState.isProcessing) then return 0 end
+    if progress >= harvest.THRESHING.CRITICAL_PROGRESS then return 2 end
+    return progress >= harvest.THRESHING.WARNING_PROGRESS and 1 or 0
+end
+
+-- The drive can run empty. A terminal failure forces the switch off, so
+-- report it even after shutdown of the mechanism. The HUD gates cab power.
+function M.getHarvestDriveWarningStage(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local fault = spec.activeBreakdowns and spec.activeBreakdowns.HARVEST_DRIVE_FAILURE
+    if not fault then return 0 end
+    local progress = fault.breakdownProgress or 0
+    local harvest = ADS_Config.COMPONENTS.HARVEST
+    if progress >= harvest.TERMINAL_PROGRESS then return 2 end
+    if progress < harvest.DRIVE.LAMP_PROGRESS then return 0 end
+    return vehicle.getIsTurnedOn and vehicle:getIsTurnedOn() and 1 or 0
+end
+
+local function serializeForDirtyCheck(spec, header)
     -- Empty groups still participate in the comparison so clearing the last effect syncs.
+    local breakdowns = spec.activeBreakdowns
     if not breakdowns or next(breakdowns) == nil then return "" end
     local parts = {}
     local syncStep = math.max(
@@ -144,6 +218,12 @@ local function serializeForDirtyCheck(breakdowns, header)
         if id == "OVERHEAT_PROTECTION"
             and breakdownProgress >= ADS_Config.RUNTIME_STATES.OVERHEAT_PROTECTION.ENGINE_STOP_PROGRESS then
             id = "OVERHEAT_PROTECTION/stop"
+        elseif id == "LOW_ENGINE_OIL_PRESSURE" then
+            id = id .. "/" .. motorOilEffects.getPressureStage(breakdownProgress)
+        elseif ADS_Config.HARVEST_PROCESSING_BY_FAULT[id] then
+            id = id .. "/" .. M.getThreshingWarningStage(spec)
+        elseif id == "HARVEST_DRIVE_FAILURE" and breakdownProgress >= ADS_Config.COMPONENTS.HARVEST.DRIVE.LAMP_PROGRESS then
+            id = id .. "/lamp"
         elseif id:sub(1, 7) == "HEADER_" then
             local stage = (breakdownProgress >= ADS_Config.COMPONENTS.HEADER.STRIP_THRESHOLD and 1 or 0)
                 + (breakdownProgress >= 0.15 and 2 or 0) + (breakdownProgress >= 0.40 and 4 or 0)
@@ -362,11 +442,33 @@ local function deserializeCottonModuleState(serialized)
 end
 
 local function serializePerformanceState(spec, forSave)
+    local breakdowns = spec.activeBreakdowns or {}
+    local pressureState = breakdowns.LOW_ENGINE_OIL_PRESSURE
+    if forSave and pressureState ~= nil then
+        -- Pressure is recomputed once the engine runs again.
+        local persistent = {}
+        for id, breakdown in pairs(breakdowns) do
+            if id ~= "LOW_ENGINE_OIL_PRESSURE" then persistent[id] = breakdown end
+        end
+        breakdowns = persistent
+    end
     local parts = {}
-    for _, part in ipairs({ADS_Utils.serializeBreakdowns(spec.activeBreakdowns or {}),
+    local preservePrecision = false
+    if not forSave and pressureState ~= nil then
+        local deficit = pressureState.breakdownProgress
+        local cfg = ADS_Config.CONSUMABLES.MOTOR_OIL_PRESSURE
+        -- Four-digit rounding can land exactly on a strict threshold.
+        preservePrecision = math.abs(deficit - (1 - cfg.KNOCK_RATIO)) <= 0.00005
+            or math.abs(deficit - (1 - cfg.CRITICAL_RATIO)) <= 0.00005
+    end
+    for _, part in ipairs({ADS_Utils.serializeBreakdowns(breakdowns, preservePrecision),
         serializeDebugEffects(spec.debugEffects), serializeHitchHoldStates(spec.hitchHoldDriftStates, forSave),
         serializeCottonModuleState(spec.cottonModuleState)}) do
         if part ~= "" then table.insert(parts, part) end
+    end
+    if not forSave and M.getHarvestProcessingFault(spec) then
+        local stage = M.getThreshingWarningStage(spec)
+        if stage > 0 then table.insert(parts, "tw," .. stage) end
     end
     -- An optional network-only record preserves both latches across late
     -- joins and coalesced voltage changes without changing the stream layout.
@@ -419,6 +521,7 @@ end
 
 function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#breakdowns", "Breakdowns, debug effects and authoritative hitch hold poses")
+    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#operationWarnings", "Server warning exposure in operating milliseconds")
 end
 
 -- ==========================================================
@@ -429,6 +532,7 @@ function M.initializeState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     if ADS_ExhaustPuffs ~= nil then ADS_ExhaustPuffs.release(vehicle) end
     spec.debugData = {}
+    spec.operationWarnings = nil
     spec.activeBreakdowns = {}
     spec.debugEffects = {}
     spec.hitchHoldDriftStates = {}
@@ -444,6 +548,7 @@ function M.initializeState(vehicle)
     spec.effectUpdateBatchResolvedChanged = false
     spec.effectUpdateBatchLifecycleChanged = false
     spec.activeIndicators = {}
+    spec.syncedThreshingWarning = nil
     spec.activeFunctions = {}
     spec.originalFunctions = {}
     spec.pendingSideNotifications = {}
@@ -673,6 +778,17 @@ function M.saveState(vehicle, xmlFile, key)
     M.captureCottonModuleState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     xmlFile:setValue(key .. "#breakdowns", serializePerformanceState(spec, true))
+    -- Timers are server inputs. Only the resulting component evidence is replicated.
+    if spec.operationWarnings ~= nil then
+        local entries = {}
+        for id, exposure in pairs(spec.operationWarnings) do
+            if exposure.elapsed > 0 then
+                entries[#entries + 1] = string.format("%s:%.17g:%.17g:%.17g", id,
+                    exposure.elapsed, exposure.critical, exposure.recovery)
+            end
+        end
+        if #entries > 0 then xmlFile:setValue(key .. "#operationWarnings", table.concat(entries, ";")) end
+    end
 end
 
 function M.loadState(vehicle, xmlFile, key)
@@ -681,6 +797,21 @@ function M.loadState(vehicle, xmlFile, key)
     spec.activeBreakdowns = serialized ~= nil and serialized ~= ""
         and ADS_Utils.deserializeBreakdowns(serialized)
         or {}
+    spec.activeBreakdowns.LOW_ENGINE_OIL_PRESSURE = nil
+    spec.syncedThreshingWarning = nil
+    spec.operationWarnings = nil
+    local saved = xmlFile:getValue(key .. "#operationWarnings", "") or ""
+    for id, elapsed, critical, recovery in saved:gmatch("([%w_]+):([^:;]+):([^:;]+):([^:;]+)") do
+        local rule = ADS_Config.MAINTENANCE.CONDITION_MONITOR.OPERATION_WARNINGS[id]
+        if rule ~= nil and rule.ENABLED and tonumber(elapsed) and tonumber(critical) and tonumber(recovery) then
+            spec.operationWarnings = spec.operationWarnings or {}
+            spec.operationWarnings[id] = {
+                elapsed = math.clamp(tonumber(elapsed), 0, rule.FULL_MS),
+                critical = math.clamp(tonumber(critical), 0, rule.CRITICAL_MS),
+                recovery = math.clamp(tonumber(recovery), 0, rule.RECOVERY_MS)
+            }
+        end
+    end
     spec.debugEffects = deserializeDebugEffects(serialized)
     spec.hitchHoldDriftStates = deserializeHitchHoldStates(serialized)
     spec.cottonModuleState = deserializeCottonModuleState(serialized)
@@ -739,6 +870,10 @@ function M.readStream(vehicle, streamId)
         ADS_Electrical.syncDisplayPower(vehicle, tonumber(cut) or 0)
     end
     spec.activeBreakdowns = ADS_Utils.deserializeBreakdowns(serialized)
+    spec.syncedThreshingWarning = nil
+    if M.getHarvestProcessingFault(spec) then
+        spec.syncedThreshingWarning = tonumber(serialized:match(";tw,([12])")) or 0
+    end
     spec.debugEffects = deserializeDebugEffects(serialized)
     spec.hitchHoldDriftStates = deserializeHitchHoldStates(serialized)
     spec.cottonModuleState = deserializeCottonModuleState(serialized)
@@ -789,13 +924,22 @@ end
 
 function M.readUpdateStream(vehicle, streamId)
     if streamReadBool(streamId) then
+        local spec = vehicle.spec_AdvancedDamageSystem
+        local previousStage = spec.syncedThreshingWarning
         local resolvedChanged, lifecycleChanged = M.readStream(vehicle, streamId)
         if lifecycleChanged then
             vehicle:reconcileEffectLifecycle()
-        elseif resolvedChanged then
-            -- Severity-only updates do not add or remove handlers, but the motor
-            -- properties must still follow the new effect values.
-            M.refreshMotorPerformance(vehicle, false)
+        else
+            if resolvedChanged then
+                -- Severity-only updates do not add or remove handlers, but the motor
+                -- properties must still follow the new effect values.
+                M.refreshMotorPerformance(vehicle, false)
+            end
+            -- Crop intake can stop or resume at a headland with unchanged fault
+            -- progress. Only the threshing unit has a processing-dependent GENERAL.
+            if previousStage ~= spec.syncedThreshingWarning and spec.activeBreakdowns.HARVEST_PROCESSING_SYSTEM_WEAR then
+                vehicle:recalculateAndApplyIndicators()
+            end
         end
         return true
     end
@@ -813,11 +957,11 @@ function M.initializeSyncState(vehicle)
     end
     if isImplement then
         local header = spec.implementCapabilities and spec.implementCapabilities.header
-        spec._lastSyncBreakdowns_serialized = serializeForDirtyCheck(spec.activeBreakdowns, header)
+        spec._lastSyncBreakdowns_serialized = serializeForDirtyCheck(spec, header)
             .. "|" .. serializeDebugEffects(spec.debugEffects)
         return
     end
-    spec._lastSyncBreakdowns_serialized = serializeForDirtyCheck(spec.activeBreakdowns)
+    spec._lastSyncBreakdowns_serialized = serializeForDirtyCheck(spec)
         .. "|" .. serializeDebugEffects(spec.debugEffects)
         .. "|" .. serializeHitchHoldStates(spec.hitchHoldDriftStates)
         .. "|" .. serializeCottonModuleState(spec.cottonModuleState)
@@ -857,7 +1001,7 @@ function M.markDirty(vehicle)
             return false
         end
         local header = spec.implementCapabilities and spec.implementCapabilities.header
-        local serialized = serializeForDirtyCheck(spec.activeBreakdowns, header)
+        local serialized = serializeForDirtyCheck(spec, header)
             .. "|" .. serializeDebugEffects(spec.debugEffects)
         if spec._lastSyncBreakdowns_serialized ~= serialized then
             return M.raiseDirty(vehicle)
@@ -868,7 +1012,7 @@ function M.markDirty(vehicle)
         return false
     end
 
-    local serialized = serializeForDirtyCheck(spec.activeBreakdowns)
+    local serialized = serializeForDirtyCheck(spec)
         .. "|" .. serializeDebugEffects(spec.debugEffects)
         .. "|" .. serializeHitchHoldStates(spec.hitchHoldDriftStates)
         .. "|" .. serializeCottonModuleState(spec.cottonModuleState)
@@ -1558,23 +1702,128 @@ end
 
 M.getHottestPowertrainTemperature = getHottestPowertrainTemperature
 
--- Level lamps must not inherit oil quality or lubrication modifiers from
--- the runtime state; those still drive the mechanical effects below.
-local function createOilLevelIndicators(indicatorId, consumableKey, thresholdKey)
-    local function isLevelLow(vehicle, minimumProgress)
+-- Oil quantity warnings read the reservoir level directly. Other fluids
+-- retain the existing progress thresholds relative to their low-level setting.
+local function createOilLevelIndicators(indicatorId, consumableKey, thresholdKey, criticalLevelKey)
+    local function isLevelLow(vehicle, levelKey, minimumProgress)
         local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
         local oil = spec ~= nil and spec.consumables ~= nil and spec.consumables[consumableKey] or nil
-        local level = math.clamp(tonumber(oil ~= nil and oil.level or nil) or 1.0, 0.0, 1.0)
-        local threshold = math.clamp(tonumber(ADS_Config.CONSUMABLES[thresholdKey]) or 0.8, 0.0001, 1.0)
+        if oil == nil then return false end
+        local level = math.clamp(tonumber(oil.level) or 1.0, 0.0, 1.0)
+        local threshold = math.clamp(tonumber(ADS_Config.CONSUMABLES[levelKey]) or 0.8, 0.0001, 1.0)
+        if minimumProgress == nil then return level <= threshold end
         return (threshold - level) / threshold >= minimumProgress
     end
 
     return {
         { id = indicatorId, color = color.WARNING, switchOn = true, switchOff = false,
-            isApplicable = function(vehicle) return isLevelLow(vehicle, 0.075) end },
+            isApplicable = function(vehicle)
+                if criticalLevelKey ~= nil then return isLevelLow(vehicle, thresholdKey) end
+                return isLevelLow(vehicle, thresholdKey, 0.075)
+            end },
         { id = indicatorId, color = color.CRITICAL, switchOn = true, switchOff = false,
-            isApplicable = function(vehicle) return isLevelLow(vehicle, 0.50) end }
+            isApplicable = function(vehicle)
+                if criticalLevelKey ~= nil then return isLevelLow(vehicle, criticalLevelKey) end
+                return isLevelLow(vehicle, thresholdKey, 0.50)
+            end }
     }
+end
+
+motorOilEffects.levelIndicators = createOilLevelIndicators(
+    db.OIL, "motorOil", "MOTOR_OIL_LEVEL_WARNING", "MOTOR_OIL_LEVEL_CRITICAL"
+)
+
+function motorOilEffects.hasMotorOil(vehicle)
+    return ADS_Consumables == nil
+        or ADS_Consumables.isConsumableApplicable == nil
+        or ADS_Consumables.isConsumableApplicable(vehicle, "motorOil")
+end
+
+function motorOilEffects.getLevelIndicator(vehicle)
+    local warning, critical = motorOilEffects.levelIndicators[1], motorOilEffects.levelIndicators[2]
+    if warning.isApplicable(vehicle) and motorOilEffects.hasMotorOil(vehicle) then
+        return critical.isApplicable(vehicle) and critical or warning
+    end
+end
+
+function M.getMotorOilLevelIndicatorColor(vehicle)
+    local indicator = motorOilEffects.getLevelIndicator(vehicle)
+    return indicator and indicator.color
+end
+
+function motorOilEffects.getSeizureLoad(spec)
+    return math.clamp(tonumber(spec.dynamicMotorLoad) or 0, 0, ADS_Config.CONSUMABLES.MOTOR_OIL_PRESSURE.MAX_LOAD)
+end
+
+function motorOilEffects.getLoadShare(load)
+    local base = ADS_Config.CONSUMABLES.MOTOR_OIL_PRESSURE.SEIZURE_BASE_LOAD_SHARE
+    return base + (1 - base) * load
+end
+
+-- ==========================================================
+--                OPERATION AFTER A WARNING
+-- ==========================================================
+
+do
+    -- A new warning type supplies a sampled warning, critical duty and its
+    -- own factor attribution. No timers run on clients or while parked.
+    local function updateExposure(spec, id, dt, warning, criticalDuty, canRespond, normal)
+        local rule = ADS_Config.MAINTENANCE.CONDITION_MONITOR.OPERATION_WARNINGS[id]
+        local exposure = spec.operationWarnings and spec.operationWarnings[id]
+        if not rule.ENABLED then
+            if exposure then spec.operationWarnings[id] = nil end
+            return
+        end
+        if not warning or not canRespond then
+            if not exposure then return end
+            exposure.active, exposure.wasCritical = false, false
+            if normal then
+                exposure.recovery = exposure.recovery + dt
+                if exposure.recovery >= rule.RECOVERY_MS then spec.operationWarnings[id] = nil end
+            else
+                exposure.recovery = 0
+            end
+            return
+        end
+        if not exposure then
+            exposure = {elapsed = 0, critical = 0}
+            spec.operationWarnings = spec.operationWarnings or {}
+            spec.operationWarnings[id] = exposure
+        end
+        -- The first sample announces a warning. Never bill the time before it.
+        if exposure.active then
+            exposure.elapsed = math.min(rule.FULL_MS, exposure.elapsed + dt)
+            if exposure.wasCritical and criticalDuty > 0 then
+                exposure.critical = math.min(rule.CRITICAL_MS, exposure.critical + dt * criticalDuty)
+            end
+        end
+        exposure.recovery, exposure.active, exposure.wasCritical = 0, true, criticalDuty > 0
+    end
+
+    function M.getOperationResponsibility(vehicle, id)
+        local spec = vehicle.spec_AdvancedDamageSystem
+        local exposure = spec and spec.operationWarnings and spec.operationWarnings[id]
+        if not exposure or not exposure.active then return 0 end
+        local rule = ADS_Config.MAINTENANCE.CONDITION_MONITOR.OPERATION_WARNINGS[id]
+        return math.clamp((exposure.elapsed - rule.GRACE_MS) / math.max(1, rule.FULL_MS - rule.GRACE_MS), 0, 1)
+    end
+
+    function motorOilEffects.updateWarning(vehicle, spec, dt, excluded)
+        local low, critical = M.getOilPressureWarning(spec)
+        if not low and not spec.aiWorkerOilPressureStopping
+            and not (spec.operationWarnings and spec.operationWarnings.lowEngineOilPressure) then return end
+        local stopped = not excluded and ADS_AIWorker and ADS_AIWorker.syncOilPressureStop
+            and ADS_AIWorker.syncOilPressureStop(vehicle)
+        local running = not excluded and not stopped and spec.engineOilPressureRatio ~= nil
+            and vehicle:getIsMotorStarted()
+        local canRespond = running and low and (vehicle.getIsControlled == nil or vehicle:getIsControlled())
+            and not (vehicle.isUnderService and vehicle:isUnderService())
+            and not (ADS_AIWorker and ADS_AIWorker.isOilPressureAutomationActive
+                and ADS_AIWorker.isOilPressureAutomationActive(vehicle))
+        local duty = critical and motorOilEffects.getLoadShare(math.min(1, motorOilEffects.getSeizureLoad(spec))) or 0
+        updateExposure(spec, "lowEngineOilPressure", math.max(dt or 0, 0), low, duty, canRespond,
+            running and not low and spec.engineOilPressureRatio >= 1)
+    end
 end
 
 local function getEngineLubricationDeficitProgress(vehicle)
@@ -1871,6 +2120,9 @@ local trackTensionerFailure = ADS_Config.COMPONENTS.TRACK_TENSIONER.FAILURE_EFFE
 
 local function isHarvestProcessing(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec and spec.syncedThreshingWarning ~= nil then
+        return spec.syncedThreshingWarning > 0
+    end
     return spec ~= nil and spec.harvestState ~= nil and spec.harvestState.isProcessing == true
 end
 
@@ -2643,7 +2895,10 @@ M.ConditionRegistry = {
             end,
             onActivate = function(vehicle)
                 if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
-                    if ADS_Audio ~= nil then
+                    -- Classic and framed clusters handle overheat through their instrument alarms.
+                    if ADS_Audio ~= nil and not ADS_Config.usesClassicDashboard(vehicle)
+                        and not ADS_Config.usesMatrixDashboard(vehicle)
+                        and not ADS_Config.usesFramedDigitalDashboard(vehicle) then
                         ADS_Audio.play(vehicle, "vehicle.alarm")
                     end
                 end
@@ -2667,6 +2922,7 @@ M.ConditionRegistry = {
             id = "ENGINE_HEAT_MODIFIER",
             startProgress = 0.00,
             curve = "quadratic",
+            continuous = true,
             parameters = {
                 value = { min = 0.0, max = 1.0 },
             },
@@ -2675,57 +2931,90 @@ M.ConditionRegistry = {
             id = "ENGINE_TORQUE_MODIFIER",
             startProgress = 0.00,
             curve = "quadratic",
+            continuous = true,
             parameters = {
-                value = { min = -0.02, max = -0.10 },
+                value = { min = 0.0, max = -0.10 },
             },
         },
         {
             id = "FUEL_CONSUMPTION_MODIFIER",
             startProgress = 0.00,
             curve = "quadratic",
+            continuous = true,
             parameters = {
-                value = { min = 0.04, max = 0.16 },
+                value = { min = 0.0, max = 0.16 },
             },
         },
+        },
+        inspection = {},
+        state = {
+            isApplicable = motorOilEffects.hasMotorOil,
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.LOW_ENGINE_LUBRICATION,
+            deactivationThreshold = 0.0,
+            checkActivate = function(vehicle, dt, targetProgress)
+                return (targetProgress or getEngineLubricationDeficitProgress(vehicle)) > 0.0
+            end,
+            calculateProgress = getEngineLubricationDeficitProgress
+        }
+    },
+
+    -- Starvation follows gallery pressure even if the remaining oil is fresh.
+    -- The effect progress is one minus pressure relative to the minimum.
+    LOW_ENGINE_OIL_PRESSURE = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        isApplicable = motorOilEffects.hasMotorOil,
+        effects = {
         {
             id = "MOTOR_OIL_CONSUMPTION_MODIFIER",
-            startProgress = 0.00,
+            startProgress = 0.0,
             curve = "quadratic",
+            continuous = true,
             parameters = {
-                value = { min = 0.10, max = 0.50 },
+                value = { min = 0.0, max = 0.50 },
             },
         },
         {
             id = "ENGINE_SEIZURE_CHANCE",
-            startProgress = 0.60,
-            curve = "quadratic",
+            startProgress = 1 - ADS_Config.CONSUMABLES.MOTOR_OIL_PRESSURE.CRITICAL_RATIO,
+            exclusiveStart = true,
+            continuous = true,
             parameters = {
-                -- Mean engine-running time between seizures, in minutes.
-                value = { min = 40.0, max = 1.0 },
+                value = function(vehicle, criticalDeficit)
+                    local cfg = ADS_Config.CONSUMABLES.MOTOR_OIL_PRESSURE
+                    local load = motorOilEffects.getSeizureLoad(vehicle.spec_AdvancedDamageSystem)
+                    local loadShare = motorOilEffects.getLoadShare(load)
+                    return 1 / (cfg.SEIZURE_RATE_PER_MINUTE * criticalDeficit ^ cfg.SEIZURE_EXPONENT * loadShare)
+                end,
             },
         },
         {
             id = "ENGINE_KNOCKING_NOISE_EFFECT",
-            startProgress = 0.25,
+            startProgress = 1 - ADS_Config.CONSUMABLES.MOTOR_OIL_PRESSURE.KNOCK_RATIO,
+            exclusiveStart = true,
             curve = "quadratic",
+            continuous = true,
             parameters = {
                 value = { min = 0.10, max = 0.60 },
             },
         },
         },
-        indicators = createOilLevelIndicators(db.OIL, "motorOil", "MOTOR_OIL_LOW_LEVEL_THRESHOLD"),
-        inspection = {},
         state = {
-            isApplicable = function(vehicle)
-                return ADS_Consumables == nil
-                    or ADS_Consumables.isConsumableApplicable == nil
-                    or ADS_Consumables.isConsumableApplicable(vehicle, "motorOil")
-            end,
-            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.LOW_ENGINE_LUBRICATION,
+            deactivationThreshold = 0.0,
             checkActivate = function(vehicle, dt, targetProgress)
-                return (targetProgress or getEngineLubricationDeficitProgress(vehicle)) > 0.0
+                return targetProgress ~= nil and targetProgress > 0.0
             end,
-            calculateProgress = getEngineLubricationDeficitProgress
+            calculateProgress = function(vehicle)
+                if ADS_Consumables == nil or ADS_Consumables.isEngineOilPressureActive == nil
+                    or not ADS_Consumables.isEngineOilPressureActive(vehicle) then
+                    return 0
+                end
+                local factor = tonumber(vehicle.spec_AdvancedDamageSystem.engineOilPressureFactor) or 1
+                if factor < 1 and motorOilEffects.hasMotorOil(vehicle) then
+                    return 1 - math.clamp(factor, 0, 1)
+                end
+                return 0
+            end,
         }
     },
 
@@ -3773,53 +4062,26 @@ M.ConditionRegistry = {
         }
     },
 
-    ENGINE_OIL_PUMP_FAILURE ={
+    ENGINE_OIL_PUMP_FAILURE = {
         description = "ads_log_repair_desc_generic",
         effects = {
-        {
-            id = "ENGINE_LUBRICATION_LEVEL_MODIFIER",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = -0.20, max = -0.75 },
+            {
+                id = "ENGINE_LUBRICATION_LEVEL_MODIFIER",
+                startProgress = 0.00,
+                continuous = true,
+                parameters = {
+                    -- Keep the partial-failure curve. In the final stage the
+                    -- remaining delivery falls to zero without a forced stop.
+                    value = function(_, progress)
+                        local c = ADS_Config.CONSUMABLES.MOTOR_OIL_PRESSURE
+                        local terminal = math.max(0, progress - c.PUMP_COLLAPSE_START) / (1 - c.PUMP_COLLAPSE_START)
+                        local loss = c.PUMP_INITIAL_LOSS + (c.PUMP_PARTIAL_LOSS - c.PUMP_INITIAL_LOSS) * progress * progress
+                        return -loss - (1 - c.PUMP_PARTIAL_LOSS) * terminal * terminal
+                    end,
+                },
             },
         },
-        {
-            id = "ENGINE_KNOCKING_NOISE_EFFECT",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.25, max = 1.00 },
-            },
-        },
-        {
-            id = "ENGINE_MAX_HEAT_MODIFIER",
-            startProgress = 0.25,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.03, max = 0.25 },
-            },
-        },
-        {
-            id = "ENGINE_FAILURE",
-            startProgress = 1.00,
-            activationProgress = 1.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 1.0, max = 1.0 },
-            },
-            metadata = {
-                starter = false,
-                message = "ads_breakdowns_oil_pump_malfunction_stage4_message",
-                reason = "BREAKDOWN",
-                disableAi = true,
-            },
-        },
-        },
-        indicators = {
-        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.00 },
-        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
-        },
+        indicators = {},
         inspection = {}
     },
 
@@ -6575,7 +6837,8 @@ local RUNTIME_STATE_REGISTRY_NAMES = {
     "LOW_SEPARATE_HYDRAULIC_LUBRICATION", "SERVICE_AIR_KIT", "MOTOR_OIL_OVERFILL",
     "TRANSMISSION_OIL_OVERFILL", "SHARED_OIL_OVERFILL", "HYDRAULIC_AUTO_THROTTLE",
     "LOW_STARTING_VOLTAGE", "ENGINE_BLOCK_HEATER",
-    "SERVICE_AIR_OUTLET_DISABLED", "HYDRAULIC_AUTO_THROTTLE_DISABLED"
+    "SERVICE_AIR_OUTLET_DISABLED", "HYDRAULIC_AUTO_THROTTLE_DISABLED",
+    "LOW_ENGINE_OIL_PRESSURE"
 }
 
 local CONDITION_NAME_BY_REGISTRY_ID = {}
@@ -6861,12 +7124,13 @@ function M.syncRuntimeStates(vehicle, dt, coldStartOnly)
                 nextProgress = math.clamp(nextProgress, 0.0, 1.0)
 
                 if isActive then
+                    local releaseThreshold = stateCfg.deactivationThreshold or deactivationThreshold
                     local canDeactivate = true
                     if stateCfg.checkDeactivate ~= nil then
                         canDeactivate = stateCfg.checkDeactivate(vehicle, dt, targetProgress, sample) == true
                     end
 
-                    if nextProgress <= deactivationThreshold and canDeactivate then
+                    if nextProgress <= releaseThreshold and canDeactivate then
                         vehicle:removeBreakdown(stateId)
                         if spec.runtimeStateTimers ~= nil then
                             spec.runtimeStateTimers[stateId] = nil
@@ -6876,7 +7140,7 @@ function M.syncRuntimeStates(vehicle, dt, coldStartOnly)
                         end
                         clearStateProgressDebug(spec, stateId)
                     else
-                        if nextProgress <= deactivationThreshold and not canDeactivate then
+                        if nextProgress <= releaseThreshold and not canDeactivate then
                             nextProgress = activationThreshold
                         end
                         recordStateProgressDebug(spec, stateId, currentProgress, nextProgress, targetProgress, dtSeconds)
@@ -6935,7 +7199,10 @@ function M.syncRuntimeStates(vehicle, dt, coldStartOnly)
     end
 
     M.endEffectUpdateBatch(vehicle, false, false)
-    if not coldStartOnly then M.checkLegacyThermalDamage(vehicle, dt) end
+    if not coldStartOnly then
+        motorOilEffects.updateWarning(vehicle, spec, dt, isADSExcluded or cranking)
+        M.checkLegacyThermalDamage(vehicle, dt)
+    end
 end
 
 -- Compatibility entry point for integrations that explicitly request CVT Addon sync.
@@ -7107,7 +7374,8 @@ function M.addBreakdown(self, breakdownId, options)
 
     if isComponentBreakdown and ADS_Components ~= nil
         and ADS_Components.recordMaintenanceFailure ~= nil then
-        ADS_Components.recordMaintenanceFailure(self, options.componentId or registryEntry.componentId)
+        ADS_Components.recordMaintenanceFailure(self, options.componentId or registryEntry.componentId,
+            breakdownId, options.operationWarning)
     end
     spec.activeBreakdowns[breakdownId] = {
         breakdownProgress = math.clamp(
@@ -7238,7 +7506,9 @@ function M.setBreakdownProgress(self, breakdownId, breakdownProgress, immediate)
         0.0,
         1.0
     )
-    if math.abs(newProgress - oldProgress) < 0.000001 then
+    if math.abs(newProgress - oldProgress) < 0.000001
+        and (breakdownId ~= "LOW_ENGINE_OIL_PRESSURE"
+            or motorOilEffects.getPressureStage(oldProgress) == motorOilEffects.getPressureStage(newProgress)) then
         return false
     end
 
@@ -7295,7 +7565,8 @@ local function quantizeSeverity(severity)
     return math.clamp(math.floor(severity / step + 0.5) * step, 0.0, 1.0)
 end
 
-local function interpolateParameter(parameter, progress)
+local function interpolateParameter(parameter, progress, vehicle)
+    if type(parameter) == "function" then return parameter(vehicle, progress) end
     if type(parameter) ~= "table" then
         return parameter
     end
@@ -7308,9 +7579,10 @@ local function interpolateParameter(parameter, progress)
 end
 
 local function getEffectSeverity(effectDefinition, progress)
+    if effectDefinition.exclusiveStart and progress <= effectDefinition.startProgress then return nil end
     local severity = getEffectStrength(progress, effectDefinition.startProgress, effectDefinition.curve)
-    -- Temperature-driven presentation must not jump in the normal 5% effect
-    -- buckets. Use the same policy for resolution and cache invalidation.
+    -- Continuous effects bypass the normal 5% buckets. Use the same policy
+    -- for resolution and cache invalidation.
     if severity == nil or effectDefinition.continuous == true then return severity end
     return quantizeSeverity(severity)
 end
@@ -7350,7 +7622,7 @@ local function createCalculatedEffect(vehicle, effectDefinition, progress, sourc
         effect.metadata = ADS_Utils.deepCopy(effectDefinition.metadata or {})
     end
     for key, parameter in pairs(effectDefinition.parameters or {}) do
-        local value = interpolateParameter(parameter, effectStrength)
+        local value = interpolateParameter(parameter, effectStrength, vehicle)
         if key == "value" then
             effect.value = value
         else
@@ -7501,6 +7773,14 @@ local function finalizeEffect(vehicle, effect, rule)
     local value = tonumber(effect.rawValue) or 0.0
     local bounds = rule.valueBounds or {}
     local minimum, maximum = tonumber(bounds.min), tonumber(bounds.max)
+    if effect.id == "ENGINE_SEIZURE_CHANCE" then
+        local winner = effect.contributions[effect.winnerContributionIndex]
+        if winner.source.breakdownId == "LOW_ENGINE_OIL_PRESSURE" then
+            -- The physical mean tends to infinity at the pressure cutoff.
+            -- Keep the finite bounds of the manual adjustment.
+            maximum = nil
+        end
+    end
     if minimum ~= nil and maximum ~= nil then
         value = math.clamp(value, minimum, maximum)
     elseif minimum ~= nil then
@@ -7703,15 +7983,24 @@ function M.resolveEffect(vehicle, effectId, uncached)
         and spec.resolvedEffectCache
         or {}
 
+    -- Load may change between pressure samples without changing effectRevision.
+    local seizureLoad
+    if effectId == "ENGINE_SEIZURE_CHANCE" then
+        local pressureState = spec.activeBreakdowns and spec.activeBreakdowns.LOW_ENGINE_OIL_PRESSURE
+        if pressureState ~= nil and motorOilEffects.getPressureStage(pressureState.breakdownProgress) == 2 then
+            seizureLoad = motorOilEffects.getSeizureLoad(spec)
+        end
+    end
     local cached = spec.resolvedEffectCache[effectId]
-    if cached ~= nil and cached.revision == spec.effectRevision then
+    if cached ~= nil and cached.revision == spec.effectRevision and cached.seizureLoad == seizureLoad then
         return cached.effect ~= false and cached.effect or nil
     end
 
     local effect = calculateResolvedEffect(vehicle, effectId)
     spec.resolvedEffectCache[effectId] = {
         revision = spec.effectRevision,
-        effect = effect or false
+        effect = effect or false,
+        seizureLoad = seizureLoad
     }
     return effect
 end
@@ -7987,8 +8276,11 @@ local function getProgressEffects(definition)
     return definition and (definition.effects or definition.wearEffects) or emptyEntries
 end
 
-local function crossedProgressThreshold(threshold, oldProgress, newProgress)
+local function crossedProgressThreshold(threshold, oldProgress, newProgress, exclusive)
     threshold = tonumber(threshold)
+    if exclusive and threshold ~= nil then
+        return (oldProgress > threshold) ~= (newProgress > threshold)
+    end
     return threshold ~= nil
         and ((oldProgress < threshold and newProgress >= threshold)
             or (oldProgress >= threshold and newProgress < threshold))
@@ -7999,7 +8291,9 @@ function M.didCrossEffectThreshold(definition, oldProgress, newProgress)
         -- Preserve the original ipairs boundary. Without an activation threshold,
         -- metadata can refresh the effect value without restarting its handlers.
         if effect.startProgress ~= nil then
-            if crossedProgressThreshold(effect.startProgress, oldProgress, newProgress) then return true end
+            if crossedProgressThreshold(effect.startProgress, oldProgress, newProgress, effect.exclusiveStart) then
+                return true
+            end
             if effect.activationProgress ~= nil then
                 if crossedProgressThreshold(effect.activationProgress, oldProgress, newProgress) then return true end
                 if effect.metadataProgress ~= nil
@@ -8037,11 +8331,10 @@ end
 --- Returns whether resolved effects must be refreshed and whether the change
 --- is discrete. Continuous severity moves with every wear step, so callers
 --- must not treat it as a reason for an immediate component packet.
---- Smoke density alone only drops its own cached value: it affects neither
---- handlers nor motor performance, so the shared effect revision stays valid.
+--- Smoke density and oil burn affect neither handlers nor motor performance.
+--- Discard only their own cached values while wear changes continuously.
 function M.didResolvedEffectBucketChange(vehicle, definition, oldProgress, newProgress)
     local continuousChanged = false
-    local smokeChanged = false
     for _, effectDefinition in ipairs(getProgressEffects(definition)) do
         -- Both progress values use the same live vehicle configuration.
         -- Recheck it on every comparison, independently of lifecycle thresholds.
@@ -8054,18 +8347,16 @@ function M.didResolvedEffectBucketChange(vehicle, definition, oldProgress, newPr
             if oldSeverity ~= newSeverity then
                 if effectDefinition.continuous ~= true then
                     return true, true
-                elseif effectDefinition.id == "EXHAUST_SMOKE_EFFECT" then
-                    smokeChanged = true
+                elseif effectDefinition.id == "EXHAUST_SMOKE_EFFECT"
+                    or effectDefinition.id == "MOTOR_OIL_CONSUMPTION_MODIFIER" then
+                    local spec = getTargetAdsSpec(vehicle)
+                    if spec ~= nil and spec.resolvedEffectCache ~= nil then
+                        spec.resolvedEffectCache[effectDefinition.id] = nil
+                    end
                 else
                     continuousChanged = true
                 end
             end
-        end
-    end
-    if smokeChanged and not continuousChanged then
-        local spec = getTargetAdsSpec(vehicle)
-        if spec ~= nil and spec.resolvedEffectCache ~= nil then
-            spec.resolvedEffectCache.EXHAUST_SMOKE_EFFECT = nil
         end
     end
     return continuousChanged, false
@@ -8342,8 +8633,9 @@ function M.recalculateAndApplyIndicators(self)
         return
     end
 
-    local activeBreakdowns = self:getActiveBreakdowns()
-    if activeBreakdowns == nil or next(activeBreakdowns) == nil then
+    local activeBreakdowns = self:getActiveBreakdowns() or emptyEntries
+    local oilLevelIndicator = motorOilEffects.getLevelIndicator(self)
+    if oilLevelIndicator == nil and next(activeBreakdowns) == nil then
         if spec.activeIndicators == nil or next(spec.activeIndicators) ~= nil then
             spec.activeIndicators = {}
         end
@@ -8352,9 +8644,17 @@ function M.recalculateAndApplyIndicators(self)
 
     spec.activeIndicators = {}
     local aggregatedIndicatorData = {}
+    local hasHarvestWarning, otherWarningColor
+    if oilLevelIndicator ~= nil then
+        aggregatedIndicatorData[oilLevelIndicator.id] = {
+            color = oilLevelIndicator.color,
+            switchOnConditions = {oilLevelIndicator.switchOn},
+            switchOffConditions = {},
+        }
+    end
 
-    for id, breakdown in pairs(activeBreakdowns) do
-        local registryEntry = getConditionDefinition(id)
+    for sourceId, breakdown in pairs(activeBreakdowns) do
+        local registryEntry = getConditionDefinition(sourceId)
         if registryEntry then
             local breakdownProgress = math.clamp(
                 tonumber(breakdown.breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,
@@ -8386,6 +8686,15 @@ function M.recalculateAndApplyIndicators(self)
                         currentData.color = indicatorDef.color
                     end
 
+                    -- Preserve unrelated alarms when a dedicated lamp is red.
+                    if id == db.WARNING then
+                        if ADS_Config.HARVEST_PROCESSING_BY_FAULT[sourceId] or sourceId == "HARVEST_DRIVE_FAILURE" then
+                            hasHarvestWarning = true
+                        elseif newPriority > (M.COLOR_PRIORITY[otherWarningColor] or 0) then
+                            otherWarningColor = indicatorDef.color
+                        end
+                    end
+
                     if id == db.BATTERY and registryEntry.kind == M.CONDITION_KINDS.COMPONENT then
                         currentData.breakdownSoundSeverity = math.max(currentData.breakdownSoundSeverity or 0, newPriority)
                     end
@@ -8409,6 +8718,9 @@ function M.recalculateAndApplyIndicators(self)
             breakdownSoundSeverity = data.breakdownSoundSeverity,
         }
 
+        if id == db.WARNING and hasHarvestWarning then
+            finalIndicator.withoutHarvest = otherWarningColor or false
+        end
         finalIndicator.switchOn = function(vehicle)
             for _, condition in ipairs(data.switchOnConditions) do
                 local result = false
@@ -9436,13 +9748,15 @@ M.EffectRegistry.UNLOADING_AUGER_FAILURE.handler = {
     end
 }
 
+local function isHarvestEffectBlocking(vehicle, effectId)
+    local effect = M.resolveEffect(vehicle, effectId)
+    return effect ~= nil and (effect.value == true or (tonumber(effect.value) or 0) > 0)
+end
+
 function ADS_VehiclePerformance.getIsDischargeNodeActiveOverwrite(vehicle, superFunc, dischargeNode, ...)
-    local effect = M.resolveEffect(vehicle, "UNLOADING_AUGER_FAILURE")
-    local forageEffect = M.resolveEffect(vehicle, "FORAGE_DISCHARGE_FAILURE")
-    local conveyorEffect = M.resolveEffect(vehicle, "HARVEST_CONVEYOR_FAILURE")
-    if (effect ~= nil and (effect.value == true or (tonumber(effect.value) or 0) > 0))
-        or (forageEffect ~= nil and (forageEffect.value == true or (tonumber(forageEffect.value) or 0) > 0))
-        or (conveyorEffect ~= nil and (conveyorEffect.value == true or (tonumber(conveyorEffect.value) or 0) > 0)) then
+    if isHarvestEffectBlocking(vehicle, "UNLOADING_AUGER_FAILURE")
+        or isHarvestEffectBlocking(vehicle, "FORAGE_DISCHARGE_FAILURE")
+        or isHarvestEffectBlocking(vehicle, "HARVEST_CONVEYOR_FAILURE") then
         return false
     end
     return superFunc(vehicle, dischargeNode, ...)
@@ -9508,11 +9822,6 @@ local function getCottonModuleProfile(vehicle)
     return profile ~= nil and profile.id == "cotton" and profile.unloading == "module" and profile.cottonModule or nil
 end
 
-local function isCottonModuleBlocked(vehicle, effectId)
-    local effect = M.resolveEffect(vehicle, effectId)
-    return effect ~= nil and (effect.value == true or (tonumber(effect.value) or 0) > 0)
-end
-
 function M.captureCottonModuleState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or spec.cottonModuleRestorePending then return end
@@ -9569,10 +9878,10 @@ end
 
 function M.setCottonIsUnloadingBale(vehicle, superFunc, opening, ...)
     if getCottonModuleProfile(vehicle) ~= nil and not vehicle.spec_AdvancedDamageSystem.adsHarvestRestoringAnimation then
-        if isCottonModuleBlocked(vehicle, "COTTON_MODULE_UNLOADING_FAILURE") then return end
+        if isHarvestEffectBlocking(vehicle, "COTTON_MODULE_UNLOADING_FAILURE") then return end
         -- Native unfinished unloading inflates the chamber before forming a bale.
         -- A failed builder must not enter that transaction, but can unload a ready module.
-        if opening and isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE")
+        if opening and isHarvestEffectBlocking(vehicle, "COTTON_MODULE_FORMING_FAILURE")
             and #(vehicle.spec_baler.bales or {}) == 0 then return end
     end
     return superFunc(vehicle, opening, ...)
@@ -9580,13 +9889,13 @@ end
 
 function M.dropCottonBaleFromPlatform(vehicle, superFunc, ...)
     if getCottonModuleProfile(vehicle) ~= nil and not vehicle.spec_AdvancedDamageSystem.adsHarvestRestoringAnimation
-        and isCottonModuleBlocked(vehicle, "COTTON_MODULE_UNLOADING_FAILURE") then return end
+        and isHarvestEffectBlocking(vehicle, "COTTON_MODULE_UNLOADING_FAILURE") then return end
     return superFunc(vehicle, ...)
 end
 
 function M.finishCottonBale(vehicle, superFunc, ...)
     if getCottonModuleProfile(vehicle) ~= nil and not vehicle.spec_AdvancedDamageSystem.adsHarvestRestoringAnimation
-        and isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE") then
+        and isHarvestEffectBlocking(vehicle, "COTTON_MODULE_FORMING_FAILURE") then
         vehicle.spec_baler.createBaleNextFrame = true
         return
     end
@@ -9595,7 +9904,7 @@ end
 
 function M.updateCottonBaler(vehicle, superFunc, ...)
     if getCottonModuleProfile(vehicle) == nil or not vehicle.spec_baler.createBaleNextFrame
-        or not isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE") then return superFunc(vehicle, ...) end
+        or not isHarvestEffectBlocking(vehicle, "COTTON_MODULE_FORMING_FAILURE") then return superFunc(vehicle, ...) end
     -- Preserve the native queued request until repair, including a full chamber loaded from disk.
     local baler = vehicle.spec_baler
     baler.createBaleNextFrame = nil
@@ -9609,8 +9918,8 @@ end
 -- transactions at their entry points; all fault values are already cached.
 function M.updateCottonBalerTick(vehicle, superFunc, ...)
     if getCottonModuleProfile(vehicle) == nil then return superFunc(vehicle, ...) end
-    local forming = isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE")
-    local unloading = isCottonModuleBlocked(vehicle, "COTTON_MODULE_UNLOADING_FAILURE")
+    local forming = isHarvestEffectBlocking(vehicle, "COTTON_MODULE_FORMING_FAILURE")
+    local unloading = isHarvestEffectBlocking(vehicle, "COTTON_MODULE_UNLOADING_FAILURE")
     if not forming and not unloading then return superFunc(vehicle, ...) end
     local baler = vehicle.spec_baler
     local buffer = baler.buffer
@@ -9630,6 +9939,24 @@ function M.updateCottonBalerTick(vehicle, superFunc, ...)
     return unpack(results, 2)
 end
 
+do
+    local unloadingEffects = {
+        auger = {speed = "UNLOADING_SPEED_MODIFIER", failure = "UNLOADING_AUGER_FAILURE"},
+        conveyor = {speed = "UNLOADING_SPEED_MODIFIER", failure = "HARVEST_CONVEYOR_FAILURE"},
+        tipper = {speed = "HARVEST_TIPPER_SPEED_MODIFIER", failure = "HARVEST_TIPPER_FAILURE"},
+        module = {speed = "COTTON_MODULE_UNLOADING_SPEED_MODIFIER", failure = "COTTON_MODULE_UNLOADING_FAILURE"}
+    }
+
+    function M.isHarvestUnloadingBlocked(vehicle, mechanism)
+        return isHarvestEffectBlocking(vehicle, unloadingEffects[mechanism].failure)
+    end
+
+    function M.getHarvestUnloadingSpeedModifier(vehicle, mechanism)
+        local effect = M.resolveEffect(vehicle, unloadingEffects[mechanism].speed)
+        return effect ~= nil and tonumber(effect.value) or 0
+    end
+end
+
 -- Tipping must advance with native physical animations every frame. Only their
 -- time step consumes the cached effects; no fleet/tool scans or new timer run here.
 -- Keep the native speed/direction and active animation so Trailer saves and joins
@@ -9640,25 +9967,22 @@ function M.updateHarvestTipperAnimationTime(vehicle, superFunc, animation, dt, s
     local profile = caps ~= nil and caps.harvestProfile or nil
     if profile ~= nil and profile.unloading == "tipper"
         and (profile.tipperAnimations or {})[animation.name] == true and not spec.adsHarvestRestoringAnimation then
-        local failure = M.resolveEffect(vehicle, "HARVEST_TIPPER_FAILURE")
-        if failure ~= nil and (failure.value == true or (tonumber(failure.value) or 0) > 0) then
+        if M.isHarvestUnloadingBlocked(vehicle, "tipper") then
             animation.previousTime = animation.currentTime
             return 0, false
         end
-        local speed = M.resolveEffect(vehicle, "HARVEST_TIPPER_SPEED_MODIFIER")
-        dt = dt * math.clamp(1 + (speed ~= nil and tonumber(speed.value) or 0), 0, 1)
+        dt = dt * math.clamp(1 + M.getHarvestUnloadingSpeedModifier(vehicle, "tipper"), 0, 1)
     elseif profile ~= nil and profile.cottonModule ~= nil and not spec.adsHarvestRestoringAnimation then
         local module = profile.cottonModule
         local unloading = module.unloadingAnimations[animation.name] == true
         local forming = module.formingAnimations[animation.name] == true
-        if (unloading and isCottonModuleBlocked(vehicle, "COTTON_MODULE_UNLOADING_FAILURE"))
-            or (forming and isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE")) then
+        if (unloading and M.isHarvestUnloadingBlocked(vehicle, "module"))
+            or (forming and isHarvestEffectBlocking(vehicle, "COTTON_MODULE_FORMING_FAILURE")) then
             animation.previousTime = animation.currentTime
             return 0, false
         end
         if unloading then
-            local speed = M.resolveEffect(vehicle, "COTTON_MODULE_UNLOADING_SPEED_MODIFIER")
-            dt = dt * math.clamp(1 + (speed ~= nil and tonumber(speed.value) or 0), 0, 1)
+            dt = dt * math.clamp(1 + M.getHarvestUnloadingSpeedModifier(vehicle, "module"), 0, 1)
         end
     end
     -- Hydraulic animations (tipping body, covers, markers, folding, plow turnover...)
@@ -9722,7 +10046,7 @@ function M.loadCottonBalerFinished(vehicle, superFunc, ...)
     end
     if getCottonModuleProfile(vehicle) ~= nil then
         M.restoreCottonModuleState(vehicle)
-        if isCottonModuleBlocked(vehicle, "COTTON_MODULE_FORMING_FAILURE")
+        if isHarvestEffectBlocking(vehicle, "COTTON_MODULE_FORMING_FAILURE")
             and #(vehicle.spec_baler.bales or {}) == 0 and vehicle.getFillUnitFreeCapacity ~= nil
             and vehicle:getFillUnitFreeCapacity(vehicle.spec_baler.fillUnitIndex) == 0 then
             vehicle.spec_baler.createBaleNextFrame = true
@@ -9833,6 +10157,21 @@ function M.getCanBeTurnedOnOverwrite(vehicle, superFunc, ...)
 end
 
 do
+    local function getHarvestWorkSpeedModifier(vehicle, header)
+        local machine = vehicle.spec_combine ~= nil and M.resolveEffect(vehicle, "HARVEST_WORK_SPEED_MODIFIER") or nil
+        if header == nil then return machine and machine.value or 0 end
+        local limit = M.resolveEffect(header, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER")
+        local profile = ADS_Headers.getProfile(header)
+        local drive = profile ~= nil and ADS_Headers.getDriveModifier(header, profile) or 0
+        return math.min(machine and machine.value or 0, limit and limit.value or 0, drive)
+    end
+
+    local function canApplyHarvestSpeedLimit(combine, header, onlyIfWorking)
+        -- The aggregate work check can belong to another tool. Use the cutter's own.
+        return combine.getIsTurnedOn ~= nil and combine:getIsTurnedOn()
+            and not (onlyIfWorking and header and header.doCheckSpeedLimit and not header:doCheckSpeedLimit())
+    end
+
     local function getHarvestSpeedLimits(vehicle, speedLimit, directImplementsOnly, onlyIfWorking)
         if vehicle.spec_motorized == nil or speedLimit == nil then return speedLimit end
         local header, receiver
@@ -9840,12 +10179,7 @@ do
         local combine = receiver or (vehicle.spec_combine ~= nil and vehicle)
         if not combine then return speedLimit end
 
-        -- The aggregate flag can belong to another tool. Use the cutter's own
-        -- work check even while its receiver is still running on a headland.
-        if combine.getIsTurnedOn == nil or not combine:getIsTurnedOn()
-            or (onlyIfWorking and header and header.doCheckSpeedLimit and not header:doCheckSpeedLimit()) then
-            return speedLimit
-        end
+        if not canApplyHarvestSpeedLimit(combine, header, onlyIfWorking) then return speedLimit end
         -- FS25 recurses through the chain. The worker's cruise control only saw
         -- the first hitch, so include a mounted harvester's cutter here.
         if vehicle.spec_combine == nil and directImplementsOnly then
@@ -9854,16 +10188,22 @@ do
         end
         -- No native work limit. A burst hose can otherwise multiply infinity by zero.
         if speedLimit == math.huge then return speedLimit end
-        local effect = vehicle.spec_combine ~= nil and M.resolveEffect(vehicle, "HARVEST_WORK_SPEED_MODIFIER") or nil
-        local limit = header ~= nil and M.resolveEffect(header, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER") or nil
-        local drive = header ~= nil and ADS_Headers.getDriveModifier(header, ADS_Headers.getProfile(header)) or 0
-        local loss = math.min(effect and effect.value or 0, limit and limit.value or 0, drive)
+        local loss = getHarvestWorkSpeedModifier(vehicle, header)
         if loss < 0 then return speedLimit * math.max(1 + loss, 0) end
         return speedLimit
     end
 
     function M.getHarvestWorkSpeedLimit(vehicle, speedLimit, directImplementsOnly)
         return getHarvestSpeedLimits(vehicle, speedLimit, directImplementsOnly, true)
+    end
+
+    function M.getHarvestWorkSpeedLoss(vehicle)
+        if vehicle.spec_motorized == nil then return 0 end
+        local header = ADS_Headers ~= nil and ADS_Headers.getAttachedHeader(vehicle) or nil
+        if not canApplyHarvestSpeedLimit(vehicle, header, true) then return 0 end
+        local loss = getHarvestWorkSpeedModifier(vehicle, header)
+        if loss >= 0 or (vehicle.getSpeedLimit ~= nil and vehicle:getSpeedLimit(true) == math.huge) then return 0 end
+        return -loss
     end
 
     function M.getSpeedLimitOverwrite(vehicle, superFunc, ...)
@@ -14717,28 +15057,69 @@ function ADS_VehiclePerformance.addCutterAreaOverwrite(vehicle, superFunc, area,
         workprocessDbg.currentHarvestPercent = 100.0
     end
 
+    local spec_combine = vehicle.spec_combine
+    local originalScale, currentHarvestRatio = nil, 1
     if spec_ads ~= nil then
         local effect = M.resolveEffect(vehicle, "YIELD_REDUCTION_MODIFIER")
         local header = ADS_Headers ~= nil and ADS_Headers.getAttachedHeader(vehicle) or nil
         local loss = header ~= nil and M.resolveEffect(header, "HEADER_YIELD_LOSS") or nil
-        if effect ~= nil or loss ~= nil then
-            local spec_combine = vehicle.spec_combine
-            if spec_combine ~= nil then
-                local originalScale = spec_combine.threshingScale
-                local totalLoss = (loss and loss.value or 0) - (effect and effect.value or 0)
-                local currentHarvestRatio = 1 - math.clamp(totalLoss, 0, M.getHarvestYieldLossLimit(vehicle))
-                if workprocessDbg ~= nil then
-                    workprocessDbg.currentHarvestRatio = currentHarvestRatio
-                    workprocessDbg.currentHarvestPercent = currentHarvestRatio * 100
-                end
-                spec_combine.threshingScale = math.max(originalScale * currentHarvestRatio, 0)
-                local result = superFunc(vehicle, area, liters, ...)
-                spec_combine.threshingScale = originalScale
-                return result
+        if spec_combine ~= nil and (effect ~= nil or loss ~= nil) then
+            originalScale = spec_combine.threshingScale
+            local totalLoss = (loss and loss.value or 0) - (effect and effect.value or 0)
+            currentHarvestRatio = 1 - math.clamp(totalLoss, 0, M.getHarvestYieldLossLimit(vehicle))
+            if workprocessDbg ~= nil then
+                workprocessDbg.currentHarvestRatio = currentHarvestRatio
+                workprocessDbg.currentHarvestPercent = currentHarvestRatio * 100
             end
+            spec_combine.threshingScale = math.max(originalScale * currentHarvestRatio, 0)
         end
     end
-    return superFunc(vehicle, area, liters, ...)
+
+    local capabilities = spec_ads ~= nil and spec_ads.adsVehicleCapabilities or nil
+    local profile = capabilities ~= nil and capabilities.harvestProfile or nil
+    local inputFruitType, outputFillType = ...
+    local observeArea = vehicle.isServer and spec_combine ~= nil and profile ~= nil
+        and ADS_Config.HARVEST_PROCESSING_FAULTS[profile.processing] ~= nil and spec_ads.harvestState ~= nil
+        and not capabilities.isADSExcluded and outputFillType ~= nil
+    local sample = observeArea and type(liters) == "number" and liters > 0
+    local workedBefore = observeArea and spec_combine.workedHectars or nil
+    if not observeArea and originalScale == nil then return superFunc(vehicle, area, liters, ...) end
+
+    local delayed = sample and spec_combine.loadingDelay ~= nil and spec_combine.loadingDelay > 0
+    local previousQueueToggle = delayed and spec_combine.loadingDelaySlotsDelayedInsert
+    -- Delayed machines also skip the queue toggle when their buffer is closed.
+    -- Only immediate delivery needs a separate timeout check.
+    local bufferClosed = sample and not delayed and spec_combine.isBufferCombine
+        and spec_combine.lastDischargeTime ~= nil and spec_combine.fillLevelBufferTime ~= nil
+        and g_currentMission.time > spec_combine.lastDischargeTime + spec_combine.fillLevelBufferTime
+        and not vehicle:getIsAIActive() and vehicle:getFillUnitFillLevel(spec_combine.fillUnitIndex) > 0.001
+
+    local result = superFunc(vehicle, area, liters, ...)
+    if originalScale ~= nil then spec_combine.threshingScale = originalScale end
+
+    if observeArea then
+        -- Native worked hectares account for map pixel density and ignore swaths.
+        local workedAfter = spec_combine.workedHectars
+        local hectares = type(workedBefore) == "number" and type(workedAfter) == "number" and workedAfter - workedBefore or nil
+        if (hectares ~= nil and hectares > 0) or (type(result) == "number" and result > 0) then
+            ADS_VehicleState.recordHarvestArea(spec_ads.harvestState, hectares)
+        end
+    end
+
+    if sample then
+        local accepted = result
+        -- Native delayed loading reports the requested volume even with a full slot queue.
+        -- A successful queue insertion flips its alternating timing selector.
+        if delayed and previousQueueToggle == spec_combine.loadingDelaySlotsDelayedInsert then
+            accepted = 0
+        elseif bufferClosed then
+            -- A direct-transfer combine can return a computed yield while its buffer is disabled.
+            accepted = 0
+        end
+        ADS_VehicleState.recordHarvestThroughput(spec_ads.harvestState, inputFruitType, outputFillType,
+            accepted, currentHarvestRatio)
+    end
+    return result
 end
 
 -- ----------------------------------------------------------
@@ -15008,6 +15389,23 @@ local function setMotorStateWithExhaust(vehicle, superFunc, ...)
     end
     local traceStarter = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.traceStarter or nil
     local currentState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or motorState
+    if spec and MotorState ~= nil and previousState == MotorState.ON and currentState ~= previousState then
+        if ADS_Consumables ~= nil and ADS_Consumables.resetEngineOilPressure ~= nil then
+            ADS_Consumables.resetEngineOilPressure(spec)
+        else
+            spec.engineOilPressureBar, spec.engineOilPressureFactor = 0, 0
+            spec.engineOilPressureSampled = false
+            spec.engineOilPressureRatio, spec.engineOilPressureStartMs = nil, nil
+        end
+        if vehicle.isServer then
+            -- A stopped vehicle may sleep before the next runtime-state pass.
+            local exposure = spec.operationWarnings and spec.operationWarnings.lowEngineOilPressure
+            if exposure then exposure.active, exposure.wasCritical, exposure.recovery = false, false, 0 end
+            if spec.activeBreakdowns ~= nil and spec.activeBreakdowns.LOW_ENGINE_OIL_PRESSURE ~= nil then
+                M.removeBreakdown(vehicle, "LOW_ENGINE_OIL_PRESSURE")
+            end
+        end
+    end
     if spec and vehicle.isServer and previousState ~= currentState and ADS_Thermal and ADS_Thermal.resetParkedClock
         and not vehicle:getIsADSExcluded() then
         ADS_Thermal.resetParkedClock(vehicle)
@@ -15446,9 +15844,13 @@ M.EffectRegistry.ENGINE_SEIZURE_CHANCE.handler = {
             local effect = M.resolveEffect(v, "ENGINE_SEIZURE_CHANCE")
             if effect == nil or effect.value <= 0 then return end
 
-            if math.random() < ADS_Utils.getChancePerFrameFromMeanTime(dt, effect.value) then
+            local chance = 1 - math.exp(-dt / (effect.value * 60000))
+            if math.random() < chance then
+                local cause = effect.contributions and effect.contributions[effect.winnerContributionIndex]
                 v:addBreakdown("ENGINE_SEIZURE", {
                     breakdownProgress = 0.0,
+                    operationWarning = cause and cause.source.breakdownId == "LOW_ENGINE_OIL_PRESSURE"
+                        and "lowEngineOilPressure" or nil,
                     isVisible = true
                 })
             end

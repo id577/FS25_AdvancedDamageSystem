@@ -1,2 +1,59 @@
-<?xml version="1.0" encoding="utf-8"?>
-<servicePoints version="1" />
+<?xml version='1.0' encoding='utf-8'?>
+<servicePoints version="1">
+    <model key="fs25_fendt900varios4:i3d/vario900s4.xml" variant="*">
+        <point id="blowOut/airIntake/1" anchor="root" x="0.08341755391206462" y="1.4398533336912607" z="2.0787002486320265" />
+        <point id="blowOut/radiator/2" anchor="root" x="0.3674644715939785" y="1.7214592354784861" z="1.6546204356297802" />
+        <point id="drain/coolant/marker" anchor="root" x="-0.3558309578337377" y="1.4679688822505415" z="1.9456326626538214" />
+        <point id="drain/coolant/outlet" anchor="root" x="0.12461783720331543" y="0.8249663280386698" z="2.0212848887626436" />
+        <point id="drain/coolant/plug" anchor="root" x="0.0" y="0.678988221058548" z="2.0177987380537337" />
+        <point id="drain/coolant/reach" anchor="root" x="-0.3802155896515832" y="1.4702916374773556" z="1.763671875" />
+        <point id="drain/hydraulicOil/marker" anchor="root" x="0.0" y="0.7524895825059342" z="-1.7082656564862222" />
+        <point id="drain/hydraulicOil/outlet" anchor="root" x="-0.0541777329399607" y="0.7658507914909487" z="-1.500228587259406" />
+        <point id="drain/hydraulicOil/plug" anchor="root" x="0.0055755819943379414" y="0.7484120629601445" z="-1.7904507007589312" />
+        <point id="drain/hydraulicOil/reach" anchor="root" x="0.08000311668606619" y="0.7524895825059342" z="-1.813079533134451" />
+        <point id="drain/motorOil/marker" anchor="root" x="-0.0032325576385174304" y="0.6480004376508858" z="0.821650004061653" />
+        <point id="drain/motorOil/outlet" anchor="root" x="0.018830788951599037" y="0.655961252503724" z="1.118333983070203" />
+        <point id="drain/motorOil/plug" anchor="root" x="0.0" y="0.7321257258142508" z="0.7281574423625355" />
+        <point id="drain/motorOil/reach" anchor="root" x="-0.2457404390917301" y="0.9351877739260614" z="0.5724879641429572" />
+        <point id="drain/transmissionHydraulicOil/marker" anchor="root" x="0.0" y="0.7747096906221129" z="-0.8" />
+        <point id="drain/transmissionHydraulicOil/outlet" anchor="root" x="0.10050575714880078" y="0.8318010326540703" z="-1.4182764591069645" />
+        <point id="drain/transmissionHydraulicOil/plug" anchor="root" x="0.0" y="0.7086908787398305" z="-1.099373639881566" />
+        <point id="drain/transmissionHydraulicOil/reach" anchor="root" x="-0.35" y="0.85" z="-0.8" />
+        <point id="filter/fuelFilter/body" anchor="root" x="-0.23465644301201666" y="1.1286819914328048" z="0.8683146087599775" />
+        <point id="filter/fuelFilter/marker" anchor="root" x="-0.23465644301201666" y="1.1286819914328048" z="0.8683146087599775" />
+        <point id="filter/fuelFilter/reach" anchor="root" x="-0.23465644301201666" y="1.1286819914328048" z="0.8683146087599775" />
+        <point id="filter/hydraulicOilFilter/body" anchor="root" x="-0.4595002281383371" y="1.4879573840961005" z="-1.943491387610867" />
+        <point id="filter/hydraulicOilFilter/marker" anchor="root" x="-0.4595002281383371" y="1.4879573840961005" z="-1.943491387610867" />
+        <point id="filter/hydraulicOilFilter/reach" anchor="root" x="-0.4595002281383371" y="1.4879573840961005" z="-1.943491387610867" />
+        <point id="filter/oilFilter/body" anchor="root" x="-0.23882959230615597" y="1.1286819914328048" z="0.9891007280444818" />
+        <point id="filter/oilFilter/marker" anchor="root" x="-0.23882959230615597" y="1.1286819914328048" z="0.9891007280444818" />
+        <point id="filter/oilFilter/reach" anchor="root" x="-0.23882959230615597" y="1.1286819914328048" z="0.9891007280444818" />
+        <point id="filter/transmissionHydraulicOilFilter/body" anchor="root" x="0.48469250256450147" y="1.4196222857304632" z="-1.9872519336132566" />
+        <point id="filter/transmissionHydraulicOilFilter/marker" anchor="root" x="0.48469250256450147" y="1.4196222857304632" z="-1.9872519336132566" />
+        <point id="filter/transmissionHydraulicOilFilter/reach" anchor="root" x="0.48469250256450147" y="1.4196222857304632" z="-1.9872519336132566" />
+        <point id="fluid/coolant/check" anchor="root" x="0.00037162700414451744" y="1.874753643962035" z="2.3094255857404686" />
+        <point id="fluid/coolant/fill" anchor="root" x="0.00037162700414451744" y="1.874753643962035" z="2.3094255857404686" />
+        <point id="fluid/coolant/opening" anchor="root" x="0.00037162700414451744" y="1.874753643962035" z="2.3094255857404686" />
+        <point id="fluid/hydraulicOil/check" anchor="root" x="0.11826274896666147" y="1.4306826985209917" z="-2.0039859435889347" />
+        <point id="fluid/hydraulicOil/fill" anchor="root" x="0.11826274896666147" y="1.4306826985209917" z="-2.0039859435889347" />
+        <point id="fluid/hydraulicOil/opening" anchor="root" x="0.11826274896666147" y="1.4306826985209917" z="-2.0039859435889347" />
+        <point id="fluid/motorOil/check" anchor="root" x="-0.3708753539826986" y="1.567262005780728" z="0.6937195346521766" />
+        <point id="fluid/motorOil/fill" anchor="root" x="-0.3708753539826986" y="1.567262005780728" z="0.6937195346521766" />
+        <point id="fluid/motorOil/opening" anchor="root" x="-0.3708753539826986" y="1.567262005780728" z="0.6937195346521766" />
+        <point id="fluid/transmissionHydraulicOil/check" anchor="root" x="0.5135985047066383" y="1.331561679629814" z="-1.7598610208399896" />
+        <point id="fluid/transmissionHydraulicOil/fill" anchor="root" x="0.5135985047066383" y="1.331561679629814" z="-1.7598610208399896" />
+        <point id="fluid/transmissionHydraulicOil/opening" anchor="root" x="0.5135985047066383" y="1.331561679629814" z="-1.7598610208399896" />
+        <point id="fuel/diesel/fill" anchor="component/1/vario900S4_main_component1/0:14:vario900S4_vis/7:21:exactFillRootNodeFuel" x="0.0" y="0.6662101194939893" z="0.09911412545428971" />
+        <point id="grease/hitchLubrication/check" anchor="root" x="0.48201228386684347" y="0.4518206975613751" z="-2.7804152314235284" />
+        <point id="grease/hitchLubrication/marker" anchor="root" x="0.48201228386684347" y="0.4518206975613751" z="-2.7804152314235284" />
+        <point id="manual/airFilter/marker" anchor="root" x="-0.237594108581543" y="1.7529180598490832" z="2.285001621975098" />
+        <point id="manual/airIntake/marker" anchor="root" x="-0.10169045365181353" y="1.8036856917827098" z="2.211175806447036" />
+        <point id="manual/battery/marker" anchor="root" x="-1.2829625359608958" y="1.2303912278710554" z="-0.2410465009798456" />
+        <point id="manual/inspection/marker" anchor="root" x="0.06990002240763171" y="2.2715696415748723" z="0.24214283879941123" />
+        <point id="manual/radiator/marker" anchor="root" x="0.0" y="1.6883163452148438" z="2.2690357258597236" />
+        <point id="zone/engine/marker" anchor="root" x="0.15301224754671588" y="1.832927131105554" z="2.2282738294339404" />
+        <point id="zone/engineFront/marker" anchor="root" x="-0.07659660443633798" y="1.8501307207782591" z="2.2779671692180763" />
+        <point id="zone/rearAxle/marker" anchor="root" x="-0.5918631684601686" y="1.0820755004882812" z="-1.725738525390625" />
+        <point id="zone/transmission/marker" anchor="root" x="0.5820082865990522" y="1.1327797159563482" z="-1.8877266254721092" />
+    </model>
+</servicePoints>

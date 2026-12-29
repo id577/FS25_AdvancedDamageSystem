@@ -8,6 +8,7 @@
 -- player positions first, in their working frame, without moving the original
 -- data used for defaults, physical attachment nodes or separate tool approaches.
 -- The same visual readings serve the local inspection and the authoritative record.
+-- Engine oil uses its own MIN and near-MIN marks across inspection and service.
 -- Implement findings describe exposed tools and leaks; frame wear is read from
 -- its deformation effect rather than inferred from a fault or a condition band.
 -- Seed drills share one service location per fitted mechanism between the wrench,
@@ -15,7 +16,7 @@
 -- Front hoppers expose their own meter and fan, plus only the fitted packer.
 -- Combined implements keep their soil tools and expose the fitted seed kit separately.
 -- Test-spawned implements draw the same component-local points used by the grease gun.
--- Detachable front loader grease points follow the boom mounting frame.
+-- Detachable front loader grease and inspection points follow the boom mounting frame.
 -- Fluid access points for checking and filling sit higher and nearer the side of
 -- the same service bay. Drain reach and outlets use their own geometry.
 -- The inspection marker uses the vehicle's bounds center, including size offsets.
@@ -2428,11 +2429,10 @@ end
 --                 VISUAL INSPECTION READINGS
 -- ==========================================================
 
-local DIPSTICK_MIN_LEVEL = 0.8
-local DIPSTICK_NEAR_MIN_LEVEL = 0.85
 local DIPSTICK_MAX_LEVEL = 1.0
-M.DIPSTICK_MIN_LEVEL = DIPSTICK_MIN_LEVEL
-M.DIPSTICK_NEAR_MIN_LEVEL = DIPSTICK_NEAR_MIN_LEVEL
+-- Retain the public default marks when this module is loaded standalone.
+M.DIPSTICK_MIN_LEVEL = ADS_Config and ADS_Config.CONSUMABLES.DIPSTICK_MIN_LEVEL or 0.80
+M.DIPSTICK_NEAR_MIN_LEVEL = ADS_Config and ADS_Config.CONSUMABLES.DIPSTICK_NEAR_MIN_LEVEL or 0.85
 M.DIPSTICK_MAX_LEVEL = DIPSTICK_MAX_LEVEL
 
 local function clamp01(value, default)
@@ -2457,10 +2457,11 @@ local FLUID_CONDITION_KEYS = {
     coolant = {"ads_inspection_status_coolant_inhibitors_low", "ads_inspection_status_coolant_depleted"}
 }
 
-function M.getDipstickLevelKey(level)
+function M.getDipstickLevelKey(level, consumableKey)
     if level <= 0 then return "ads_inspection_status_absent" end
-    if level < DIPSTICK_MIN_LEVEL then return "ads_inspection_status_below_minimum" end
-    if level < DIPSTICK_NEAR_MIN_LEVEL then return "ads_inspection_status_near_minimum" end
+    local minLevel, nearMinLevel = ADS_Config.getDipstickLevelThresholds(consumableKey)
+    if level < minLevel then return "ads_inspection_status_below_minimum" end
+    if level < nearMinLevel then return "ads_inspection_status_near_minimum" end
     if level > DIPSTICK_MAX_LEVEL then return "ads_ws_detail_dipstick_above_maximum" end
     return "ads_ws_detail_dipstick_in_range"
 end
@@ -2474,10 +2475,10 @@ function M.getVisualFluidReading(vehicle, key)
     if keys == nil then return nil end
     local level = tonumber(state.level) or 1
     local qualityKey = getConditionKey(state.quality, "ads_inspection_status_serviceable", keys[1], keys[2])
-    local levelKey = M.getDipstickLevelKey(level)
+    local levelKey = M.getDipstickLevelKey(level, key)
     local status = qualityKey
-    if level <= 0 or (level < DIPSTICK_MIN_LEVEL and qualityKey ~= keys[2])
-        or (level < DIPSTICK_NEAR_MIN_LEVEL and qualityKey == "ads_inspection_status_serviceable") then
+    if level <= 0 or (levelKey == "ads_inspection_status_below_minimum" and qualityKey ~= keys[2])
+        or (levelKey == "ads_inspection_status_near_minimum" and qualityKey == "ads_inspection_status_serviceable") then
         status = levelKey
     end
     -- A low level can mask the milder quality warning in the plaque. Do not
@@ -4264,7 +4265,9 @@ end
 
 --- The point of an inspection zone, or nil when the vehicle has no such zone.
 function M.getInspectionZoneOffset(vehicle, zoneId, defaultsOnly)
-    local implement = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement(vehicle)
+    local loader = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedFrontLoader ~= nil
+        and ADS_ImplementState.isSupportedFrontLoader(vehicle)
+    local implement = loader or (ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement(vehicle))
     if zoneId == nil or ADS_Maintenance == nil or (not implement and not isPointVehicleReady(vehicle)) then return nil end
     local caps = implement and vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities
     local seeding = caps and caps.seeding
@@ -4277,7 +4280,9 @@ function M.getInspectionZoneOffset(vehicle, zoneId, defaultsOnly)
         -- Every zone of the vehicle at once, so the result never depends on
         -- which zone was asked for first.
         for _, zone in ipairs(ADS_Maintenance.getInspectionZones(vehicle)) do
-            placed.byId[zone.id] = placeBesideAnchor(vehicle, getZoneAnchors(zone.definition), placed,
+            -- The detachable boom has its own hinge, unlike a motorized loader.
+            local anchors = loader and implementFrameFindingAnchors or getZoneAnchors(zone.definition)
+            placed.byId[zone.id] = placeBesideAnchor(vehicle, anchors, placed,
                 "zone/" .. zone.id .. "/marker")
         end
     end

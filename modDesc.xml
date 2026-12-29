@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.13.6.0</version>
+    <version>0.13.7.0</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -11,6 +11,17 @@
         <en><![CDATA[Advanced Damage System adds a deep vehicle wear, failure, diagnostics, maintenance, and repair system to Farming Simulator 25. Instead of relying on a single generic condition value, each machine is built around multiple individual systems with their own condition, wear factors, stress accumulation, and risk of failure. Vehicle behaviour and the nature of breakdowns depend on operating conditions, load, temperature, and service quality.
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
+
+Changelog 0.13.7.0:
+- Added 12 ADS dashboard styles, from analog gauges to digital displays. Instruments, backlighting, startup checks and warning sounds match the model year.
+- Gauges adapt to the machine and its equipment. Harvesters show throughput and crop losses, sprayers show pressure and flow, and loaders and forestry machines show hydraulic readings. DEF Mod Pack adds an optional AdBlue gauge.
+- In Vehicle Setup, choose a year from 1900 to 2060 or customize the dashboard, speedometer and light indicators independently for each model. Automatic selection now covers more base game and ModHub models and accounts for configuration where supported.
+- Engine oil consumption rises with load and wear. Running with low oil pressure risks engine seizure and can affect warranty and lease claims. Hired workers, Courseplay and AutoDrive shut down the engine if pressure drops too low.
+- Set the electrical system to 12 V or 24 V independently of battery capacity. Truck gauges, battery testers and chargers use the selected voltage.
+- Inspect front loader cylinders and joints with the impact wrench even when detached. In multiplayer, service partners now use their own workshop equipment for full inspections performed there.
+- Added service points by shadow730 for Paul’s Fendt 900 Vario S4.
+- Fixed automatic and powershift transmissions being identified as manual in some game languages.
+- Garage heating now accounts for pedestrian doors in gates and ignores narrow gaps around closed gates. Portable heaters display the selected color.
 
 Changelog 0.13.6.0:
 - Added monthly farm electricity billing with flat or day/night rates, inventory readings and the wall-mounted EM-100 meter.
@@ -415,6 +426,17 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.13.7.0:
+- 12 ADS-Armaturenbretter mit analogen bis digitalen Anzeigen hinzugefügt. Instrumente, Beleuchtung, Selbsttest und Warntöne passen zum Baujahr.
+- Die Anzeigen richten sich nach Maschinentyp und Ausstattung. Erntemaschinen zeigen Durchsatz und Ernteverluste, Feldspritzen Druck und Durchfluss, Lader und Forstmaschinen Hydraulikwerte. Mit dem DEF Mod Pack lässt sich der AdBlue-Füllstand einblenden.
+- In der Fahrzeugkonfiguration lässt sich das Baujahr von 1900 bis 2060 wählen. Armaturenbrett, Tacho und Lichtanzeigen sind je Modell einzeln einstellbar. Die automatische Auswahl unterstützt mehr Modelle aus dem Grundspiel und dem ModHub und berücksichtigt je nach Modell die gewählte Konfiguration.
+- Der Motorölverbrauch steigt mit Last und Verschleiß. Wer mit zu niedrigem Öldruck weiterfährt, riskiert einen Kolbenfresser und mögliche Folgen für Garantie und Leasingabrechnung. Helfer, Courseplay und AutoDrive stellen bei zu niedrigem Öldruck den Motor ab.
+- Die Bordspannung lässt sich unabhängig von der Batteriekapazität auf 12 V oder 24 V einstellen. Lkw-Instrumente, Batterietester und Ladegeräte berücksichtigen die gewählte Spannung.
+- Zylinder und Gelenke lassen sich auch bei abgebautem Frontlader mit dem Schlagschrauber prüfen. Bei vollständigen Prüfungen in der eigenen Werkstatt nutzen Servicepartner im Mehrspielermodus deren Ausstattung.
+- Servicepunkte von shadow730 für den Fendt 900 Vario S4 von Paul hinzugefügt.
+- Automatik- und Lastschaltgetriebe werden nun in allen Spielsprachen korrekt von Schaltgetrieben unterschieden.
+- Die Garagenheizung berücksichtigt Schlupftüren in Toren und ignoriert schmale Spalten an geschlossenen Toren. Mobile Heizgeräte zeigen die gewählte Farbe.
+
 Changelog 0.13.6.0:
 - Monatliche Stromkosten für Höfe mit Einheitstarif oder Tag- und Nachttarif, Inventaranzeige und Wandzähler EM-100 hinzugefügt.
 - Ketten von Sämaschinen und Erntevorsätzen lassen sich mit dem neuen Hebelöler und Kettenöl schmieren. Auch Helfer können die Ketten ölen. Werkstätten berechnen nur die nachgefüllte Menge.
@@ -810,6 +832,17 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
         <fr><![CDATA[Advanced Damage System ajoute à Farming Simulator 25 un système approfondi d'usure, de pannes, de diagnostic, d'entretien et de réparation des véhicules. Au lieu de reposer sur une seule valeur générale d'état, chaque machine est composée de plusieurs systèmes distincts ayant leur propre état, leurs propres facteurs d'usure, leur accumulation de stress et leur risque de panne. Le comportement de la machine et la nature des défaillances dépendent des conditions d'utilisation, de la charge, de la température et de la qualité de l'entretien.
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
+
+Changelog 0.13.7.0:
+- Ajout de 12 styles de tableaux de bord ADS, des cadrans analogiques aux écrans numériques. Les instruments, le rétroéclairage, les contrôles au démarrage et les alertes sonores varient selon l’année du modèle.
+- Les instruments s’adaptent à la machine et à son équipement. Les machines de récolte affichent le débit et les pertes, les pulvérisateurs la pression et le débit, et les chargeuses et machines forestières les données hydrauliques. DEF Mod Pack permet d’afficher le niveau d’AdBlue.
+- Dans la configuration du véhicule, choisissez une année de 1900 à 2060 ou réglez séparément le tableau de bord, le compteur de vitesse et les témoins d’éclairage pour chaque modèle. La sélection automatique couvre davantage de modèles du jeu de base et du ModHub et tient compte de la configuration sur les modèles compatibles.
+- La consommation d’huile moteur augmente avec la charge et l’usure. Continuer à rouler avec une pression d’huile trop basse risque de provoquer un serrage du moteur et peut affecter la garantie et les frais de location. Les ouvriers, Courseplay et AutoDrive coupent le moteur si la pression chute trop.
+- Réglez la tension de bord sur 12 V ou 24 V indépendamment de la capacité de la batterie. Les instruments des camions, les testeurs de batterie et les chargeurs tiennent compte de la tension choisie.
+- Contrôlez les vérins et les articulations du chargeur frontal avec la clé à chocs, même lorsqu’il est dételé. En multijoueur, les partenaires de service utilisent l’équipement de leur atelier pour les inspections complètes effectuées sur place.
+- Ajout des points d’entretien de shadow730 pour le Fendt 900 Vario S4 de Paul.
+- Correction de la détection des boîtes automatiques et powershift, parfois identifiées comme manuelles selon la langue du jeu.
+- Le chauffage des garages tient compte des portillons intégrés aux portes et ignore les interstices étroits des portes fermées. Les chauffages mobiles affichent la couleur choisie.
 
 Changelog 0.13.6.0:
 - Ajout de la facturation mensuelle de l’électricité par ferme, à tarif unique ou jour/nuit, avec affichage dans l’inventaire et compteur mural EM-100.

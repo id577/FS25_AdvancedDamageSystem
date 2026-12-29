@@ -182,7 +182,7 @@ do
     client.recalculateAndApplyIndicators = perf.recalculateAndApplyIndicators
     client.reconcileEffectLifecycle = perf.reconcileEffectLifecycle
     sourceSpec.components.engineOilPump = {resource = 0.1, partType = "OEM"}
-    sourceSpec.consumables.motorOil.level, sourceSpec.consumables.motorOil.quality = 0.82, 0.91
+    sourceSpec.consumables.motorOil.level, sourceSpec.consumables.motorOil.quality = 0.6, 0.91
     local fluids, parts, faults = sourceSpec.adsDirtyFlag_consumables,
         sourceSpec.adsDirtyFlag_components, sourceSpec.adsDirtyFlag_breakdowns
     local calls, calculate = 0, ADS_Consumables.calculateOilLubrication
@@ -201,10 +201,12 @@ do
             "client lubrication differs from the server for mask " .. tostring(mask))
     end
     sync(nil, 2)
+    assert(received.activeIndicators.oil ~= nil, "joining sees the low oil level")
     local worn = received.engineLubricationLevel
     assert(worn < calculate(client, "motorOil", received.consumables.motorOil, 0))
     sourceSpec.consumables.motorOil.level = 0.9
     sync(fluids, 1)
+    assert(received.activeIndicators.oil == nil, "a refill clears the lamp without a breakdown packet")
     assert(received.engineLubricationLevel > worn)
     sync(fluids + sourceSpec.adsDirtyFlag_maintenance, 1)
     sync(sourceSpec.adsDirtyFlag_maintenance, 0)
@@ -214,11 +216,12 @@ do
         componentId = "engineOilPump", breakdownProgress = 0.5, isVisible = true
     }
     sync(fluids + faults, 2)
-    assert(received.activeIndicators.engine ~= nil, "pump failure activates the engine warning")
+    assert(received.activeIndicators.engine == nil, "a pump fault has no independent engine warning")
+    assert(ADS_Consumables.getEngineOilModifiers(client) == 0.6625, "replica uses the failed pump delivery")
     sourceSpec.activeBreakdowns = {}
     sourceSpec.components.engineOilPump.resource = 1
     sync(parts + faults, 1)
-    assert(received.activeIndicators.engine == nil, "repair clears the engine warning")
+    assert(ADS_Consumables.getEngineOilModifiers(client) == 1, "repair restores delivery on the replica")
     ADS_Consumables.calculateOilLubrication = calculate
 end
 

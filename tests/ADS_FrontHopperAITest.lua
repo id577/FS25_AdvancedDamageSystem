@@ -176,7 +176,7 @@ g_currentMission.aiMessageManager = {
 }
 ADS_AIWorker.installMissionHooks()
 ADS_AIWorker.installMissionHooks()
-equal(#registered, 3, "all AI messages are registered once")
+equal(#registered, 4, "all AI messages are registered once")
 
 for _, isFertilizer in ipairs({false, true}) do
     tractor.aiActive, tractor.autoDriveActive = true, true

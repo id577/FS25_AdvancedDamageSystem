@@ -603,6 +603,90 @@
         <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </warning>
+    <clusterBuzzer file="sounds/signals/clusterBuzzer.ogg" linkNode="0" innerRadius="7.0" outerRadius="30.0" >
+        <volume indoor="1.15" outdoor="0.92" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </clusterBuzzer>
+    <clusterPiezo file="sounds/signals/clusterPiezo.ogg" linkNode="0" innerRadius="7.0" outerRadius="30.0" >
+        <volume indoor="1.15" outdoor="0.92" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </clusterPiezo>
+    <clusterDouble file="sounds/signals/clusterDouble.ogg" linkNode="0" innerRadius="7.0" outerRadius="30.0" >
+        <volume indoor="1.15" outdoor="0.92" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </clusterDouble>
+    <clusterWarning file="sounds/signals/clusterWarning.ogg" linkNode="0" innerRadius="7.0" outerRadius="30.0" >
+        <volume indoor="1.15" outdoor="0.92" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </clusterWarning>
+    <clusterCritical file="sounds/signals/clusterCritical.ogg" linkNode="0" innerRadius="7.0" outerRadius="30.0" >
+        <volume indoor="1.15" outdoor="0.92" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </clusterCritical>
+    <clusterColorWarning file="sounds/signals/clusterColorWarning.ogg" linkNode="0" innerRadius="7.0" outerRadius="30.0" >
+        <volume indoor="1.15" outdoor="0.92" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </clusterColorWarning>
+    <clusterColorCritical file="sounds/signals/clusterColorCritical.ogg" linkNode="0" innerRadius="7.0" outerRadius="30.0" >
+        <volume indoor="1.15" outdoor="0.92" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </clusterColorCritical>
+    <clusterMatrixWarning file="sounds/signals/clusterMatrixWarning.ogg" linkNode="0" innerRadius="7.0" outerRadius="30.0" >
+        <volume indoor="1.15" outdoor="0.92" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </clusterMatrixWarning>
+    <clusterMatrixCritical file="sounds/signals/clusterMatrixCritical.ogg" linkNode="0" innerRadius="7.0" outerRadius="30.0" >
+        <volume indoor="1.15" outdoor="0.92" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </clusterMatrixCritical>
+    <clusterFramedWarning file="sounds/signals/clusterFramedWarning.ogg" linkNode="0" innerRadius="7.0" outerRadius="30.0" >
+        <volume indoor="1.15" outdoor="0.92" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </clusterFramedWarning>
+    <clusterFramedCritical file="sounds/signals/clusterFramedCritical.ogg" linkNode="0" innerRadius="7.0" outerRadius="30.0" >
+        <volume indoor="1.15" outdoor="0.92" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </clusterFramedCritical>
+    <clusterModernStartup file="sounds/signals/clusterModernStartup.ogg" linkNode="0" innerRadius="7.0" outerRadius="30.0" >
+        <volume indoor="1.15" outdoor="0.92" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </clusterModernStartup>
     <notification2D file="sounds/signals/notification.ogg" volume="1.0" pitch="1.0" />
     <maintenanceCompleted2D file="sounds/signals/maintenanceCompleted.ogg" volume="1.0" pitch="1.0" />
 

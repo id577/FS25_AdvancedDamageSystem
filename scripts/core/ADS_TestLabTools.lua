@@ -83,7 +83,8 @@ local SCENARIOS = {
 
 local COMPONENT_SNAPSHOT_FIELDS = {
     "resource", "stress", "defect", "defectRevealed", "failureTotalStress",
-    "failureMaintenanceStress", "failureDefect"
+    "failureMaintenanceStress", "failureDefect", "failureOperationStress",
+    "failureOperationReason", "failureOperationCritical"
 }
 local FAULT_SNAPSHOT_FIELDS = {"componentId", "breakdownProgress", "isVisible", "isSelectedForRepair"}
 
@@ -450,6 +451,7 @@ end
 --                  CONSUMABLE EFFECT PREVIEW
 -- ==========================================================
 
+-- Oil drafts project pressure independently of film quality and overfill.
 -- Only the runtime states driven directly by this item are projected. Their
 -- progress callbacks read these scalar inputs, while applicability and effect
 -- resolution still use the real machine. No simulation tick or handler runs.
@@ -507,7 +509,7 @@ function M.consumablePreviewContext(vehicle, id)
     end
     if oil ~= nil then
         if id == "motorOil" then
-            ctx.modifier = ADS_VehiclePerformance.getBaseLubricationModifier(vehicle)
+            ctx.delivery, ctx.modifier = ADS_Consumables.getEngineOilModifiers(vehicle, true)
             ctx.overfill = "MOTOR_OIL_OVERFILL"
         elseif id == "transmissionHydraulicOil" then
             local shared = hydraulicKey == id
@@ -517,6 +519,20 @@ function M.consumablePreviewContext(vehicle, id)
         ctx.start = (ctx.overfill and runtime[ctx.overfill] or ADS_Config.CONSUMABLES.HVLP_OIL_OVERFILL).START_LEVEL
         addTick(ctx.ticks, "level", ctx.start)
         local threshold = runtime[oil[2]].LUBRICATION_THRESHOLD
+        if id == "motorOil" then
+            -- Invert the actual pickup curve once per editor selection.
+            -- A weak pump can make some marks unreachable at this RPM.
+            local c = ADS_Config.CONSUMABLES
+            local p = c.MOTOR_OIL_PRESSURE
+            addTick(ctx.ticks, "level", c.MOTOR_OIL_LOW_LEVEL_THRESHOLD)
+            addTick(ctx.ticks, "quality", c.MOTOR_OIL_BAD_QUALITY_THRESHOLD)
+            for _, limit in ipairs({1, p.KNOCK_RATIO, p.CRITICAL_RATIO}) do
+                local level = ADS_Consumables.getOilInputsForLubrication(id,
+                    c.MOTOR_OIL_BAD_LUBRICATION_THRESHOLD * limit, vehicle, ctx.delivery)
+                if level ~= nil then addTick(ctx.ticks, "level", level) end
+            end
+            return ctx
+        end
         stateThresholds(vehicle, oil[2], function(progress)
             local target = threshold * (1 - progress) - ctx.modifier
             if target <= 1 then
@@ -581,9 +597,18 @@ local function previewOil(vehicle, id, state, ctx, result, current)
             modifier = modifier + (loss and loss.value or 0)
         end
     end
+    local ratio
+    if id == "motorOil" then
+        ratio = ADS_Consumables.previewEngineOilPressure(vehicle, state.level, ctx.delivery)
+        if current then
+            previewProgress(vehicle, "LOW_ENGINE_OIL_PRESSURE", nil, states, true)
+        elseif ratio < 1 then
+            states.LOW_ENGINE_OIL_PRESSURE = 1 - ratio
+        end
+    end
     result.label = ctx.shared and "sharedLubrication" or oil[1]
     result.reading = current and vehicle.spec_AdvancedDamageSystem[oil[1]]
-        or ADS_Consumables.calculateOilLubrication(vehicle, id, state, modifier)
+        or ADS_Consumables.calculateOilLubrication(vehicle, id, state, modifier, ratio)
     previewProgress(vehicle, oil[2], {[oil[1]] = result.reading}, states, current)
     result.effects = perf.previewConditionEffects(vehicle, states)
     local scales, aging, worn, fresh = ADS_Consumables.getOilStressProfile(vehicle, id, state)

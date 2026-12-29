@@ -48,6 +48,38 @@
         <text name="ads_units_tooltip" text="Az ADS térfogat-, nyomás-, tömeg-, távolság- és fogyasztási egységei. A sebesség és a hőmérséklet a játék beállításait követi."/>
         <text name="ads_hudFuelUnit_label" text="Üzemanyag-fogyasztás"/>
         <text name="ads_hudFuelUnit_tooltip" text="Pillanatnyi és átlagos óránkénti fogyasztás vagy adott üzemanyag-mennyiséggel megtett távolság."/>
+        <text name="ads_hudDashboard" text="Műszerfal"/>
+        <text name="ads_hudDashboard_tooltip" text="Válassz gyártási év szerint, vagy használd ugyanazt a műszerfalat minden járműben. A választás a műszereket és a figyelmeztető jelzéseket is módosítja."/>
+        <text name="ads_hudSpeedMeter_label" text="Sebességmérő"/>
+        <text name="ads_hudSpeedMeter_vanilla" text="Alapértelmezett"/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Használd a játék alapértelmezett sebességmérőjét, válassz ADS-stílust modellév szerint, vagy alkalmazz egy ADS-stílust minden kompatibilis járműre. Az ADS sebességmérői belső égésű motoros járműveken érhetők el, és a műszerfaltól függetlenül állíthatók be."/>
+        <text name="ads_hudSpeedStyle_ivory" text="Sárgaréz"/>
+        <text name="ads_hudSpeedStyle_sector" text="Króm"/>
+        <text name="ads_hudSpeedStyle_lamps" text="Színes skála"/>
+        <text name="ads_hudSpeedStyle_four" text="Narancssárga mutató"/>
+        <text name="ads_hudSpeedStyle_bars" text="Üzemanyagsávok"/>
+        <text name="ads_hudSpeedStyle_lcd" text="Monokróm LCD"/>
+        <text name="ads_hudSpeedStyle_numeric" text="Numerikus LCD"/>
+        <text name="ads_hudSpeedStyle_amber" text="Borostyán LCD"/>
+        <text name="ads_hudSpeedStyle_color" text="Acél"/>
+        <text name="ads_hudSpeedStyle_matrix" text="Pontmátrix"/>
+        <text name="ads_hudSpeedStyle_framed" text="Világító ív"/>
+        <text name="ads_hudSpeedStyle_modern" text="Digitális"/>
+        <text name="ads_vs_dashboard_hud" text="HUD szerint"/>
+        <text name="ads_dash_auto" text="Gyártási év szerint"/>
+        <text name="ads_dash_ivory" text="Elefántcsont"/>
+        <text name="ads_dash_sector" text="Szektorok"/>
+        <text name="ads_dash_lamps" text="Jelzőlámpák"/>
+        <text name="ads_dash_four" text="4 skála"/>
+        <text name="ads_dash_bars" text="Szegmensek"/>
+        <text name="ads_dash_lcd" text="Mono LCD"/>
+        <text name="ads_dash_numeric" text="Számos LCD"/>
+        <text name="ads_dash_amber" text="Borostyán LCD"/>
+        <text name="ads_dash_color" text="Színes LCD"/>
+        <text name="ads_dash_matrix" text="Pontmátrix"/>
+        <text name="ads_dash_framed" text="Digitális ív"/>
+        <text name="ads_dash_modern" text="Modern"/>
+        <text name="ads_def_dashboard" text="ADS műszerfal"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
         <text name="ads_unit_lb_ac" text="lb/ac"/>
@@ -579,12 +611,24 @@
         <text name="ads_settings_section_battery_alternator" text="Elektromosság"/>
         <text name="ads_settings_section_other" text="AI munkás"/>
         <text name="ads_settings_section_hud" text="Műszerek a képernyőn (személyes beállítások)"/>
-        <text name="ads_hudBackgroundOpacity_label" text="A műszerek hátterének átlátszatlansága"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Mennyire sűrű a háttér az ADS jelzői mögött a sebességmérőnél. 100%-on szinte semmi sem látszik át rajta."/>
-        <text name="ads_hudHideEngineLoad_label" text="Motorterhelés elrejtése"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Eltávolítja a számot a sebességmérő motorlámpája alól."/>
-        <text name="ads_hudShowLightSymbols_label" text="Fényszimbólumok megjelenítése"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Sáv a sebességmérőtől balra: irányjelzők, tompított és távolsági fény, munkalámpák, villogó."/>
+        <text name="ads_hudBackgroundOpacity_label" text="A műszerpanel hátterének átlátszatlansága"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Az ADS bal oldali panelje, valamint a figyelmeztető lámpák és az állapot-, üzemanyag-fogyasztás- és szervizintervallum-kijelzők keretének háttér-átlátszatlanságát állítja be."/>
+        <text name="ads_hudSpeedMeterOpacity_label" text="A sebességmérő hátterének átlátszatlansága"/>
+        <text name="ads_hudSpeedMeterOpacity_tooltip" text="A fő sebességmérő hátterének és a régi, illetve gyári sebességmérők fokozat- és üzemanyag-jelzője mögötti területnek az átlátszatlanságát állítja be."/>
+        <text name="ads_hudShowLightSymbols_label" text="Világításjelzők"/>
+        <text name="ads_hudShowLightSymbols_off" text="Kikapcsolva"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Válassz stílust a világításjelzőkhöz modellév szerint, alkalmazz egy stílust minden kompatibilis járműre, vagy kapcsold ki a jelzőket. Ez a beállítás független a műszerfaltól és a sebességmérőtől. A jelzősáv hátterének átlátszatlanságát a műszerpanel hátterének beállítása szabályozza."/>
+        <text name="ads_hudLightStyle_ivory" text="Borostyán jelzőfény"/>
+        <text name="ads_hudLightStyle_sector" text="Krómozott lámpák"/>
+        <text name="ads_hudLightStyle_lamps" text="Irányjelző nyilak"/>
+        <text name="ads_hudLightStyle_rocker" text="Billenőkapcsolók"/>
+        <text name="ads_hudLightStyle_lcd" text="Háttérvilágítású kapcsolók"/>
+        <text name="ads_hudLightStyle_numeric" text="LCD-ablakok"/>
+        <text name="ads_hudLightStyle_amber" text="Borostyán LCD"/>
+        <text name="ads_hudLightStyle_color" text="Színes LCD"/>
+        <text name="ads_hudLightStyle_matrix" text="Mátrix"/>
+        <text name="ads_hudLightStyle_framed" text="TFT"/>
+        <text name="ads_hudLightStyle_modern" text="Digitális"/>
         <text name="ads_dealerWorkshopAvailable_label" text="Kereskedő éjjel-nappal nyitva"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="A kereskedői műhely bármikor nyitva van, az alábbi időpontok nem vonatkoznak rá."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Mobil Műhely 0–24"/>
@@ -610,9 +654,11 @@
         <text name="ads_aiWorkerSelfService_label" text="A munkás maga tartja karban a járművet"/>
         <text name="ads_aiWorkerSelfService_tooltip" text="Munka előtt és közben a munkás megzsírozza a kenési pontokat, megolajozza a láncokat, meghúzza a munkagépek rögzítéseit, és kifújja a légszűrőt és a hűtőt. Csak a felhasznált zsírért és láncolajért fizetsz. Bérmunkás járműveken mindkettő ingyenes."/>
         <text name="ads_aiWorkerRefusal_label" text="Elhanyagolt járművek elutasítása"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="A munkás nem kezdi el vagy megszakítja a munkát, ha a folyadékok vagy a szűrők rossz állapotban vannak, a kenés elégtelen, a rögzítések lazák, vagy nincs elég pénz zsírra vagy láncolajra. Bérmunkás járművekre ez nem vonatkozik."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="A munkás nem kezdi el vagy megszakítja a munkát, ha a folyadékok vagy a szűrők rossz állapotban vannak, a kenés elégtelen, a rögzítések lazák, vagy nincs elég pénz zsírra vagy láncolajra. Bérmunkás járművekre ez nem vonatkozik. Az alacsony motorolajnyomás ennél a beállításnál bármelyik érték esetén leállítja a dolgozó segítőket, szerződéses munkánál is."/>
         <text name="ads_aiWorker_refusal_message" text="%s: a jármű rossz állapotban van, a munkás nem vállal érte felelősséget. Tartsd karban a járművet."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: nincs elég pénz zsírra vagy láncolajra."/>
+        <text name="ads_aiWorker_oil_pressure_stop_message" text="%s leállt a munkával az alacsony motorolajnyomás miatt!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s automatikusan leállt az alacsony motorolajnyomás miatt!"/>
         <text name="ads_debugMode_label" text="Hibakeresési mód"/>
         <text name="ads_debugMode_tooltip" text="Panelt jelenít meg a jármű belső adataival, és részletes naplót ír. Hibakeresésre való, normál játékban ne kapcsold be."/>
         <text name="ads_warningMessages_label" text="Figyelmeztetések a képernyőn"/>
@@ -1363,8 +1409,8 @@
         <text name="ads_ws_tip_component_engineOilPump_passive" text="Szabad ég alatti parkoláskor leállított motornál is jelentkezik némi kopás; a fedett tárolás védelmet nyújt ellene."/>
         <text name="ads_ws_tip_component_engineOilPump_no_passive" text="Leállított motorral parkolva nincs kopás, a szabad ég alatt sem."/>
         <text name="ads_ws_tip_component_engineOilPump_factors" text="a kevés vagy rossz állapotú motorolaj, a nagy terhelés, a hideg motorral végzett munka és a túlmelegedés gyorsítja az élettartam csökkenését és a stressz felhalmozódását."/>
-        <text name="ads_ws_tip_component_engineOilPump_wear" text="az erős kopás rontja a motor kenését, és kopogást okozhat. Az elégtelen kenés gyorsítja a többi alkatrész kopását."/>
-        <text name="ads_ws_tip_component_engineOilPump_failure" text="a kenés tovább romlik, erősödik a kopogás, és a motor jobban melegszik. Ez gyorsítja más alkatrészek kopását; súlyos meghibásodáskor a motor nem működhet tovább."/>
+        <text name="ads_ws_tip_component_engineOilPump_wear" text="erős kopás esetén a szivattyú kevesebb olajat szállít, és csökken az olajnyomás."/>
+        <text name="ads_ws_tip_component_engineOilPump_failure" text="a szivattyú teljes meghibásodásakor az olajnyomás nullára esik. A motor kenés nélkül tovább járhat és megszorulhat. Azonnal állítsd le."/>
         <text name="ads_ws_tip_component_engineOilPump_service" text="figyeld a motorolaj szintjét és állapotát, és időben cseréld a szűrőt. Kopogás vagy elégtelen kenés jelei esetén végezz szétszereléses diagnosztikát: az utántöltés nem javítja meg a hibás szivattyút. Javítás és gyorsjavítás elérhető; cseréhez új alkatrész kell."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Magas üzemanyagnyomást állít elő a befecskendezők ellátásához."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_life" text="A jelenlegi beállításokkal körülbelül [b]%s óra aktív munka[/b] új eredeti alkatrésznél, alapfeltételek mellett. A tényleges élettartam a jármű megbízhatóságától, az alkatrész kategóriájától és a használati körülményektől függ."/>
@@ -1959,7 +2005,7 @@
         <text name="ads_inspection_tip_coolant_depleted" text="A minőség kimerült; további romlás csökkenti a hűtést."/>
         <text name="ads_inspection_tip_coolant_below_minimum" text="A hűtés hatékonysága csökken. Munka előtt töltsd fel."/>
         <text name="ads_inspection_tip_fluid_not_applicable" text="Ez a jármű nem használja ezt a folyadékot."/>
-        <text name="ads_inspection_tip_motorOil_info" text="Keni a motort és csökkenti a kopást. Használat közben fogy és öregszik; nagy terhelés, túlmelegedés és hibák növelik a fogyást. Az eltömődött olajszűrő gyorsítja a minőségromlást."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Keni a motort és csökkenti a kopást. Használat közben fogy és öregszik; nagy terhelés, túlmelegedés és hibák növelik a fogyást. Az eltömődött olajszűrő gyorsítja a minőségromlást.&#10;&#10;Tölts utána olajat, ha az olajjelző sárgán világít. Ha járó motornál túl alacsony az olajnyomás, vagy pirosan világít a jelző, állítsd le a motort. A villogó piros jelzés a motor megszorulásának veszélyére figyelmeztet, különösen terhelés alatt. A további üzemeltetés érintheti a garanciát, és növelheti a lízingelt jármű visszaadásának költségét."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Működteti a hidraulikát és keni a kapcsolódó hajtóműelemeket. Használat közben fogy és öregszik; terhelés, túlmelegedés és hibák növelik a fogyást. Az eltömődött szűrő gyorsítja a minőségromlást."/>
         <text name="ads_inspection_tip_hvlpOil_info" text="A munkahidraulika saját olaja (HVLP 46): a szivattyút, a hengereket és a szelepeket működteti; a sebességváltónak saját UTTO-olaja van. Működés közben fogy és öregszik; a nagy nyomás, a túlmelegedés és a szivárgás ezt gyorsítja. Az eltömődött hidraulikaszűrő gyorsítja a minőségromlást. Hidegben az olaj sűrű, és a hidraulika lassan dolgozik."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Keni a hajtóművet és csökkenti a kopást. Használat közben fogy és öregszik; terhelés, túlmelegedés és hibák növelik a fogyást. Az eltömődött szűrő gyorsítja a minőségromlást."/>
@@ -2296,7 +2342,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Sürgős kenés szükséges"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="A(z) %s sürgősen kenést igényel.&#10;&#10;Az ADS-ben a különböző alkatrészek kenési szintje idővel folyamatosan csökken, különösen ha az adott alkatrész erősen dolgozik, és nedves az idő.&#10;&#10;Vásárolj zsírzót a boltban, és rendszeresen kend át a gépeidet.&#10;&#10;A kenési szintet átvizsgálással ellenőrizheted: tartsd lenyomva az R billentyűt, miközben a járművet nézed, vagy indítsd el a kézi átvizsgálást a jármű körmenüjéből."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Bérelt jármű"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Az olaj- vagy zsírhiány vagy eltömődött szűrők okozta jelentős terhelés kizárhatja a kapcsolódó hibát a garanciából, és megelőző javítást vagy cserét igényelhet a szokásos kereskedői áron lízingvisszaadáskor. A gyártási hibák elsőbbséget élveznek. A megfelelő saját karbantartás megengedett. A teljes javítás vagy csere új értékelési időszakot indít; a fogyóanyagok szervizelése önmagában nem törli a korábbi terhelést."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Az olaj- vagy zsírhiány vagy eltömődött szűrők okozta jelentős terhelés kizárhatja a kapcsolódó hibát a garanciából, és megelőző javítást vagy cserét igényelhet a szokásos kereskedői áron lízingvisszaadáskor. A gyártási hibák elsőbbséget élveznek. A megfelelő saját karbantartás megengedett. A teljes javítás vagy csere új értékelési időszakot indít; a fogyóanyagok szervizelése önmagában nem törli a korábbi terhelést. Az alacsony motorolajnyomás melletti használatból eredő túlzott terhelésért is fizetni kellhet a visszaadáskor."/>
         <text name="ads_tutorial_needs_repair_title" text="Járműhiba"/>
         <text name="ads_tutorial_needs_repair_message" text="Úgy tűnik, valami nincs rendben ezzel: %s. Lehet, hogy az egyik alkatrésze meghibásodott.&#10;&#10;Ellenőrizd az alkatrészeket ütvecsavarozóval, vagy rendelj vizsgálatot a műhelyben. Ne halogasd a javítást: a hiba tovább romlik, és a javítás költsége is nő. Ha túl sokáig vársz, az alkatrész használhatatlanná válik, és költséges csere lesz szükséges."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Üresjárat és tárolás"/>
@@ -2314,7 +2360,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Fogyóeszközök kopása"/>
         <text name="ads_tutorial_consumables_wear_message" text="Tudtad? Az üzemi körülmények többre is hatnak, mint a jármű alkatrészei: a fogyóeszközöket is érintik, minden másképp. Például nagy motorterhelésnél és magas motorhőmérsékletnél a motorolaj gyorsabban elég, és hamarabb romlik a minősége. A kopott motor tovább növelheti az olajfogyasztást.&#10;&#10;Gyakrabban ellenőrizd a fogyóeszközök állapotát a műszak előtti átvizsgálás ablakában: nézd a járművet, és tartsd lenyomva az R billentyűt."/>
         <text name="ads_tutorial_warranty_title" text="Garancia"/>
-        <text name="ads_tutorial_warranty_message" text="Meddig garanciális az új jármű? %s játékhónapig vagy %s üzemóráig, amelyik előbb letelik. A garanciális hibát a kereskedő ingyen javítja. Szakszerű saját karbantartás megengedett. Olaj- vagy zsírhiány, illetve eltömődött szűrő miatti nagy terhelés kizárhatja a hibát a garanciából. Lízingvisszaadáskor kereskedői díjat fizethetsz. A gyártási hiba elsőbbséget élvez. Új értékelési időszak csak az alkatrész javítása vagy cseréje után kezdődik."/>
+        <text name="ads_tutorial_warranty_message" text="Meddig garanciális az új jármű? %s játékhónapig vagy %s üzemóráig, amelyik előbb letelik. A garanciális hibát a kereskedő ingyen javítja. Szakszerű saját karbantartás megengedett. Olaj- vagy zsírhiány, illetve eltömődött szűrő miatti nagy terhelés kizárhatja a hibát a garanciából. Lízingvisszaadáskor kereskedői díjat fizethetsz. A gyártási hiba elsőbbséget élvez. Új értékelési időszak csak az alkatrész javítása vagy cseréje után kezdődik. Az alacsony motorolajnyomás melletti további használat miatt is elutasíthatják az érintett alkatrészre vonatkozó garanciaigényt."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Megbízhatóság és javíthatóság"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Egyébként az ADS-ben számít a jármű márkája és kora. Sok prémium modell megbízhatóbb: az alkatrészei lassabban kopnak és ritkábban hibásodnak meg. Ugyanakkor a szervizelésük és javításuk gyakran többe kerül és tovább tart.&#10;&#10;Az egyszerűbb gépek, különösen a régebbi modellek, általában olcsóbban és gyorsabban karbantarthatók. A különösen jó javíthatóságú járművek akár terepen is javíthatók mobil műhellyel."/>
         <text name="ads_tutorial_hot_weather_title" text="Forró időjárás"/>
@@ -2322,9 +2368,9 @@
         <text name="ads_tutorial_wet_weather_title" text="Micsoda idő!"/>
         <text name="ads_tutorial_wet_weather_message" text="Micsoda szörnyű idő van ma. A nedvesség káros a kábelezésre, a generátorra és a radiátorra, ezért ezek az alkatrészek gyorsabban kopnak járó motor mellett.&#10;&#10;Ilyen időben a kitett alkatrészekben — mozgó részek, vonószerkezetek, rakodók — a kenés is gyorsabban fogy. Egyébként a gép fedett helyen, leállított motorral való tárolása csökkenti a kenőanyag-veszteséget, és megvédi a csapadék hatásaitól."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Alacsony a motorolaj szintje"/>
-        <text name="ads_tutorial_motor_oil_level_message" text="Csökken a motorolaj szintje. Mielőtt a probléma súlyossá válna, töltsd fel magad vagy a műhelyben. A kevés olaj miatt a motor kevésbé kenődik, melegebben jár és gyorsabban kopik.&#10;&#10;Az aktuális szintet a műszak előtti átvizsgálás ablakában ellenőrizheted: tartsd lenyomva az R billentyűt, miközben a járművet nézed."/>
-        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Kritikusan alacsony a motorolaj szintje"/>
-        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Nagyon kevés motorolaj maradt. Az elégtelen kenés növeli a hőt, és gyorsítja a motor kopását, ezért ne halogasd az utántöltést. Az olajat magad is utántöltheted vagy a műhelyben.&#10;&#10;Az aktuális szintet a műszak előtti átvizsgálás ablakában ellenőrizheted: tartsd lenyomva az R billentyűt, miközben a járművet nézed."/>
+        <text name="ads_tutorial_motor_oil_level_message" text="A motorolaj szintje a MIN jelzéshez közelít. Ellenőrizd a szintet, és tölts utána magad vagy egy műhelyben.&#10;&#10;Az aktuális szintet a műszak előtti átvizsgálás ablakában ellenőrizheted: tartsd lenyomva az R billentyűt, miközben a járművet nézed."/>
+        <text name="ads_tutorial_motor_oil_level_urgent_title" text="A motorolaj szintje a MIN jelzés alatt van"/>
+        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Munka előtt tölts utána motorolajat. A túl alacsony szint csökkentheti az olajnyomást és gyorsíthatja a kopást. Az olajat magad is utántöltheted, vagy műhelybe viheted a járművet.&#10;&#10;Az aktuális szintet a műszak előtti átvizsgálás ablakában ellenőrizheted: tartsd lenyomva az R billentyűt, miközben a járművet nézed."/>
         <text name="ads_tutorial_motor_oil_quality_title" text="Romlik a motorolaj minősége"/>
         <text name="ads_tutorial_motor_oil_quality_message" text="A motorolaj fokozatosan elveszíti védő tulajdonságait. Időzítsd be az olajcserét: ahogy romlik a minősége, kevésbé ken, ami növeli a hőt és az alkatrészek kopását.&#10;&#10;Az olaj aktuális minőségét a műszak előtti átvizsgálás ablakában ellenőrizheted: tartsd lenyomva az R billentyűt, miközben a járművet nézed."/>
         <text name="ads_tutorial_motor_oil_quality_urgent_title" text="Kritikusan rossz a motorolaj minősége"/>
@@ -2401,6 +2447,8 @@
         <text name="ads_tutorial_wheel_slip_message" text="Úgy tűnik, a kerekek erősen csúsznak. Lehet, hogy épp el is akadtál, és most nincs kedved tanácsokat hallgatni, de ezt tartsd észben: a kerékcsúszás az egyik legpusztítóbb tényező a váltó számára, és sokkal közelebb hozza a következő szervizlátogatást."/>
         <text name="ads_tutorial_battery_low_title" text="Gyenge akkumulátor"/>
         <text name="ads_tutorial_battery_low_message" text="Lehet, hogy kevés a feszültség az indításhoz. Okozhatja hideg, hosszú állás, kopott akkumulátor vagy elektromos hiba. Indíts másik járműről indítókábellel vagy indítósegéddel, vagy cserélj akkumulátort. Hosszabb állás előtt válaszd le a sarukat a körmenüben, hogy a gép ne fogyasszon áramot. Az akkumulátor magától tovább merül. Indítás előtt kösd vissza a sarukat."/>
+        <text name="ads_tutorial_service_points_hidden_title" text="Interakciós pontok elrejtve"/>
+        <text name="ads_tutorial_service_points_hidden_message" text="Elrejtetted az ADS összes interakciós pontját. Az újbóli megjelenítéshez nyomd meg ismét ezt a gombot: %s."/>
         <text name="ads_tutorial_throttle_control_title" text="Gázpedál szabályozása"/>
         <text name="ads_tutorial_throttle_control_message" text="Kímélnéd a motort? Alapból a bal Alt nyomva tartásával és görgetéssel korlátozhatod a gázt és a tempomatot, menet közben is. A határ járművenként mentődik, és a motorterhelés mellett látszik. 0%-nál nincs gáz, 100%-nál nincs korlát. Kézi gázadáskor tartsd lenyomva a Ctrl-t a teljes gázhoz."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Fordulás leengedett munkagéppel"/>
@@ -2877,18 +2925,18 @@
         <text name="ads_outlet_post3_name" text="Oszlop (3 aljzat)"/>
         <text name="ads_outlet_post5_name" text="Oszlop (5 aljzat)"/>
         <text name="ads_powerOutlet_wallPlacementRequired" text="Válassz függőleges falat az aljzathoz."/>
-        <text name="ads_roomHeater_w03_name" text="ADS W03 fali ventilátoros fűtőtest"/>
+        <text name="ads_roomHeater_w03_name" text="ADS W03 (3 kW) fali ventilátoros fűtőtest"/>
         <text name="ads_roomHeater_wall_function" text="Fali ventilátoros fűtőtest zárt helyiségek fűtéséhez."/>
-        <text name="ads_roomHeater_w15_name" text="ADS W15 fali ventilátoros fűtőtest"/>
-        <text name="ads_roomHeater_w60_name" text="ADS W60 fali ventilátoros fűtőtest"/>
+        <text name="ads_roomHeater_w15_name" text="ADS W15 (15 kW) fali ventilátoros fűtőtest"/>
+        <text name="ads_roomHeater_w60_name" text="ADS W60 (60 kW) fali ventilátoros fűtőtest"/>
         <text name="ads_heater_delivery_install" text="Fűtőtest felszerelése"/>
         <text name="ads_heater_delivery_confirm" text="Fűtőtest rögzítése"/>
         <text name="ads_heater_delivery_cancel" text="Szerelés megszakítása"/>
         <text name="ads_heater_delivery_blocked" text="Ide nem lehet felszerelni a fűtőtestet"/>
-        <text name="ads_roomHeater_m03_name" text="ADS M03 hordozható elektromos ventilátoros fűtőtest"/>
+        <text name="ads_roomHeater_m03_name" text="ADS M03 (3 kW) hordozható elektromos ventilátoros fűtőtest"/>
         <text name="ads_roomHeater_portable_function" text="Hordozható elektromos ventilátoros fűtőtest zárt helyiségek fűtéséhez."/>
-        <text name="ads_roomHeater_m15_name" text="ADS M15 hordozható elektromos ventilátoros fűtőtest"/>
-        <text name="ads_roomHeater_m60_name" text="ADS M60 ipari elektromos ventilátoros fűtőtest"/>
+        <text name="ads_roomHeater_m15_name" text="ADS M15 (15 kW) hordozható elektromos ventilátoros fűtőtest"/>
+        <text name="ads_roomHeater_m60_name" text="ADS M60 (60 kW) ipari elektromos ventilátoros fűtőtest"/>
         <text name="ads_roomHeater_m60_function" text="Gurulós elektromos ventilátoros fűtőtest zárt helyiségek fűtéséhez."/>
         <text name="ads_roomHeater_controls" text="Fűtőberendezés vezérlése"/>
         <text name="ads_wallMount_pack" text="Leszerelés és becsomagolás"/>
@@ -3276,6 +3324,7 @@
         <text name="ads_ws_badge_queue_hours" text="sor: ~%d óra"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Jelenleg nincs sor"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Ez az igény elutasítva: a hiba előtt az alkatrészt jelentős terhelés érte olaj- vagy zsírhiány vagy eltömődött szűrők miatt. A javítást a tulajdonos fizeti. A többi alkatrész garanciája érvényben marad."/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure_description" text="A motor alacsony olajnyomással tovább működött. A javítást a tulajdonos fizeti. A többi alkatrész garanciája érvényben marad."/>
         <text name="ads_ws_vehicle_under_warranty" text="Garanciális"/>
         <text name="ads_ws_vehicle_leased" text="Lízingelt"/>
         <text name="ads_header_inspected" text="Átvizsgálva: %s"/>
@@ -3295,11 +3344,12 @@
         <text name="ads_header_contract_note" text="A szerződés után visszajár"/>
         <text name="ads_summary_tip_warranty" text="A járműre gyári garancia érvényes. A fedezett hibákat a kereskedő ingyen javítja. A garanciát idő és üzemóra korlátozza; bármelyik határ elérésekor lejár."/>
         <text name="ads_summary_tip_warranty_remaining" text="Hátralévő: %s játékhónap / %s üzemóra."/>
-        <text name="ads_summary_tip_warranty_note" text="A fogyóanyagok karbantartását és önmagában a természetes kopást nem fedezi a garancia. Egy adott hiba garanciaigénye elutasítható, ha a hiányos karbantartásból eredő jelentős terhelés hozzájárult a hibához. Más alkatrészek garanciája megmarad."/>
+        <text name="ads_summary_tip_warranty_note" text="A fogyóanyagok karbantartását és önmagában a természetes kopást nem fedezi a garancia. Egy adott hiba garanciaigénye elutasítható, ha a hiányos karbantartásból eredő jelentős terhelés hozzájárult a hibához. Más alkatrészek garanciája megmarad. Az alacsony motorolajnyomás melletti további használat miatt is elutasíthatják az érintett alkatrészre vonatkozó garanciaigényt."/>
         <text name="ads_summary_tip_leasing" text="A jármű lízingelt. Visszaadáskor a hibákat és a fogyóanyagok tényleges állapotát értékelik. Önmagában az alkatrészek természetes kopásáért nincs büntetés. A javítási költség figyelembe veszi az aktív garanciát."/>
-        <text name="ads_summary_tip_leasing_note" text="Visszaadás előtt tartsd karban a fogyóanyagokat és javítsd ki a hibákat — karbantartás nélkül többe kerülhet a visszaadás. A rossz karbantartásból eredő jelentős terhelés aktív hiba nélkül is megelőző javítást tehet szükségessé. Az utántöltés és zsírzás nem törli az ilyen terhelés felhalmozott előzményeit."/>
+        <text name="ads_summary_tip_leasing_note" text="Visszaadás előtt tartsd karban a fogyóanyagokat és javítsd ki a hibákat — karbantartás nélkül többe kerülhet a visszaadás. A rossz karbantartásból eredő jelentős terhelés aktív hiba nélkül is megelőző javítást tehet szükségessé. Az utántöltés és zsírzás nem törli az ilyen terhelés felhalmozott előzményeit. Az alacsony motorolajnyomás melletti használatból eredő túlzott terhelésért is fizetni kellhet a visszaadáskor."/>
         <text name="ads_ws_warranty_claim_denied" text="Garancia elutasítva"/>
-        <text name="ads_ws_badge_warranty_claims_denied" text="karbantartás miatt elutasított igények: %d"/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure" text="Garancia elutasítva · alacsony olajnyomás"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="Elutasított garanciaigények: %d"/>
         <text name="ads_ws_warranty_line" text="Garancia"/>
         <text name="ads_ws_badge_warranty_factory" text="gyári garancia: %d hó / %d óra van hátra"/>
         <text name="ads_ws_badge_warranty_parts" text="garanciás alkatrészek: %d"/>
@@ -3409,8 +3459,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Bírság a fogyóanyagokért visszaadáskor (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="megszűnt garanciájú alkatrészek: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="A karbantartási feltételek megsértése"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Az olaj- vagy zsírhiány vagy eltömődött szűrők okozta jelentős terhelés kizárhatja a kapcsolódó hibát a garanciából, és megelőző javítást vagy cserét igényelhet a szokásos kereskedői áron lízingvisszaadáskor. A gyártási hibák elsőbbséget élveznek. A megfelelő saját karbantartás megengedett. A teljes javítás vagy csere új értékelési időszakot indít; a fogyóanyagok szervizelése önmagában nem törli a korábbi terhelést."/>
-        <text name="ads_sell_dialog_service_penalty" text="Megelőző javítások (hiányos karbantartás)"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Az olaj- vagy zsírhiány vagy eltömődött szűrők okozta jelentős terhelés kizárhatja a kapcsolódó hibát a garanciából, és megelőző javítást vagy cserét igényelhet a szokásos kereskedői áron lízingvisszaadáskor. A gyártási hibák elsőbbséget élveznek. A megfelelő saját karbantartás megengedett. A teljes javítás vagy csere új értékelési időszakot indít; a fogyóanyagok szervizelése önmagában nem törli a korábbi terhelést. Ha túl alacsony az olajnyomás, azonnal állítsd le a motort. A további üzemeltetés érintheti a garanciát, és növelheti a lízingelt jármű visszaadásának költségét."/>
+        <text name="ads_sell_dialog_service_penalty" text="Megelőző javítások (túlzott terhelés)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="A motor hideg! A magas fordulat kopást okoz!"/>
@@ -3764,6 +3814,9 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Hárompontos függesztő"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Saját munkaeszköz (gém)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Akkumulátor mérete"/>
+        <text name="ads_vs_field_electrical_nominalVoltage" text="Névleges rendszerfeszültség"/>
+        <text name="ads_vs_value_12" text="12 V"/>
+        <text name="ads_vs_value_24" text="24 V"/>
         <text name="ads_vs_field_equipment_hasCabTerminal" text="Fülketerminál"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Fedélzeti kompresszor"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Motorolaj mennyisége"/>

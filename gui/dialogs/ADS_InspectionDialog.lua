@@ -262,30 +262,30 @@ end
 
 local function getRowBarColor(row, value)
     if row.barMode == "dipstick" then
-        if value < ADS_ServicePoints.DIPSTICK_MIN_LEVEL or value > ADS_ServicePoints.DIPSTICK_MAX_LEVEL then
-            return BAR_COLOR_CRITICAL
-        elseif value < ADS_ServicePoints.DIPSTICK_NEAR_MIN_LEVEL then
-            return BAR_COLOR_WARN
-        end
-        return BAR_COLOR_OK
+        return ADS_InspectionDialog.getDipstickBarColor(value, row.consumableKey)
     end
 
     return getBarColor(value, row.higherIsBetter ~= false, true)
 end
 
-local function getDipstickBarPosition(value)
+-- Shared with the manual inspection and refill HUDs.
+ADS_InspectionDialog.DIPSTICK_MIN_POSITION = DIPSTICK_MIN_POSITION
+ADS_InspectionDialog.DIPSTICK_MAX_POSITION = DIPSTICK_MAX_POSITION
+
+function ADS_InspectionDialog.getDipstickBarPosition(value, consumableKey)
     value = math.max(tonumber(value) or 0, 0)
+    local minLevel = ADS_Config.getDipstickLevelThresholds(consumableKey)
     -- The bar ends at the overfill ceiling, so an overfilled system shows above MAX.
     local displayMaxLevel = math.max(tonumber(ADS_Config.CONSUMABLES.FLUID_OVERFILL_MAX_LEVEL)
         or DIPSTICK_DISPLAY_MAX_LEVEL, ADS_ServicePoints.DIPSTICK_MAX_LEVEL + 0.01)
 
-    if value <= ADS_ServicePoints.DIPSTICK_MIN_LEVEL then
-        return DIPSTICK_MIN_POSITION * value / ADS_ServicePoints.DIPSTICK_MIN_LEVEL
+    if value <= minLevel then
+        return DIPSTICK_MIN_POSITION * value / minLevel
     elseif value <= ADS_ServicePoints.DIPSTICK_MAX_LEVEL then
         return DIPSTICK_MIN_POSITION
             + (DIPSTICK_MAX_POSITION - DIPSTICK_MIN_POSITION)
-                * (value - ADS_ServicePoints.DIPSTICK_MIN_LEVEL)
-                / (ADS_ServicePoints.DIPSTICK_MAX_LEVEL - ADS_ServicePoints.DIPSTICK_MIN_LEVEL)
+                * (value - minLevel)
+                / (ADS_ServicePoints.DIPSTICK_MAX_LEVEL - minLevel)
     end
 
     return DIPSTICK_MAX_POSITION
@@ -297,16 +297,15 @@ local function getDipstickBarPosition(value)
             )
 end
 
--- Shared with the canister refill HUD so both show the same dipstick scale.
-ADS_InspectionDialog.DIPSTICK_MIN_POSITION = DIPSTICK_MIN_POSITION
-ADS_InspectionDialog.DIPSTICK_MAX_POSITION = DIPSTICK_MAX_POSITION
-
-function ADS_InspectionDialog.getDipstickBarPosition(value)
-    return getDipstickBarPosition(value)
-end
-
-function ADS_InspectionDialog.getDipstickBarColor(value)
-    return getRowBarColor({ barMode = "dipstick" }, tonumber(value) or 0)
+function ADS_InspectionDialog.getDipstickBarColor(value, consumableKey)
+    value = tonumber(value) or 0
+    local minLevel, nearMinLevel = ADS_Config.getDipstickLevelThresholds(consumableKey)
+    if value < minLevel or value > ADS_ServicePoints.DIPSTICK_MAX_LEVEL then
+        return BAR_COLOR_CRITICAL
+    elseif value < nearMinLevel then
+        return BAR_COLOR_WARN
+    end
+    return BAR_COLOR_OK
 end
 
 local function getStatusColor(statusKey, fallbackValue)
@@ -483,7 +482,8 @@ local function configureBar(cell, row)
 
     local supported = row.supported ~= false
     local value = tonumber(row.value) or 0
-    local barPosition = row.barMode == "dipstick" and getDipstickBarPosition(value) or clamp01(value, 0)
+    local barPosition = row.barMode == "dipstick"
+        and ADS_InspectionDialog.getDipstickBarPosition(value, row.consumableKey) or clamp01(value, 0)
     fill:setVisible(supported)
     marker:setVisible(supported)
 
@@ -1459,7 +1459,7 @@ function ADS_InspectionDialog:getInspectionSummary()
                 local status = row.conditionStatusKey
                 local priority = getSummaryPriority(status)
                 if row.showBar and row.barMode == "dipstick" and row.value ~= nil then
-                    local levelStatus = ADS_ServicePoints.getDipstickLevelKey(row.value)
+                    local levelStatus = ADS_ServicePoints.getDipstickLevelKey(row.value, row.consumableKey)
                     local levelPriority = getSummaryPriority(levelStatus)
                     if levelPriority >= priority then
                         status, priority = levelStatus, levelPriority

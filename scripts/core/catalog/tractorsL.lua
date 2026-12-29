@@ -257,6 +257,7 @@ vehicles["basegame:data/vehicles/johnDeere/series9RX/series9RX.xml"] = {
 -- 200 bar; drawbar only.
 vehicles["basegame:data/vehicles/johnDeere/series9RX830/series9RX830.xml"] = {
     features = {
+        year = 2025,
         components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
@@ -268,6 +269,7 @@ vehicles["basegame:data/vehicles/johnDeere/series9RX830/series9RX830.xml"] = {
         }
     },
     references = {
+        "Year: Deere introduced the 9RX 710/770/830 for model year 2025: https://www.prnewswire.com/news-releases/john-deere-announces-major-product-launch-at-commodity-classic-302074221.html",
         "Cold start: Deere 9RX 710, 770 and 830 automatic ether starting system, pp. 3588, 3616 and 3645: https://www.deere.com/assets/pdfs/region-4/industries/government-and-military-sales/contracts/price-pages/agricultural/Tractors_6000s-9000s_Less%20PUKS_01Nov2024.pdf#page=3588",
         "tractordata.com: John Deere 9RX 830",
         "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
@@ -349,9 +351,9 @@ vehicles["basegame:data/vehicles/masseyFerguson/series9S/series9S.xml"] = {
 --                  MODHUB LARGE TRACTORS
 -- ==========================================================
 
--- ZIP identities and store-item paths checked against ModHub on 2026-11-04.
--- Only hydraulic declarations are added. Unknown fields retain the usual
--- XML/estimate fallback; oil volume available to implements is not tank capacity.
+-- Model years fill gaps in Vehicle Years 1.0.0.6 by exact store XML.
+-- Year-only entries leave construction fields to the usual XML/estimate fallback.
+-- Oil volume available to implements is not tank capacity.
 -- Standard pumps are used unless a verified in-mod selector identifies an upgrade.
 -- Engine tuning, colours and tyre choices alone do not imply a larger hydraulic pump.
 
@@ -359,12 +361,14 @@ vehicles["basegame:data/vehicles/masseyFerguson/series9S/series9S.xml"] = {
 -- T7 XD: standard CCLS 220 l/min, not the optional 360 l/min MegaFlow system; pressure unconfirmed.
 vehicles["FS25_NH_T7_XD:t7xd.xml"] = {
     features = {
+        year = 2025,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 220, ratedRpm = 2000, rearLiftCapacityKg = 11760,
             frontLiftCapacityKg = 5800
         }
     },
     references = {
+        "Year: New Holland introduced the T7 XD series at Agritechnica 2025: https://media.cnh.com/EMEA/agritechnica-2025/new-holland-enters-new-tractor-category-with-powerful-t7-xd--designed-with-versatility-that-answers-/s/fea50b58-5d2b-42dd-8b87-d3c9b449375a",
         "ModHub 355140 v1.1.0.2; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=355140&title=fs2025",
         "https://www.tractor-verschueren.be/sites/default/files/2025-11/Brochure-NH-T7_XD_eng.pdf"
     }
@@ -374,11 +378,13 @@ vehicles["FS25_NH_T7_XD:t7xd.xml"] = {
 -- AXION 900: standard 150 l/min LS circuit (220 optional). Model-dependent lift ratings remain unknown.
 vehicles["FS25_claasAxion960:axion900.xml"] = {
     features = {
+        year = 2018,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 200
         }
     },
     references = {
+        "Year: AXION 920-960 refresh with the 445 hp AXION 960, introduced for 2018: https://www.terre-net.fr/2017/article/128779/claas-arion-510-arion-610-et-660-axion-960-les-nouveaux-modeles-pour-2018",
         "ModHub 375241 v1.0.0.1; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=375241&title=fs2025",
         "https://www.farminguk.com/images/brochures/901_1.pdf",
         "https://www.claas.com/en-ae/agricultural-machinery/tractors/axion-900-lrc"
@@ -389,11 +395,13 @@ vehicles["FS25_claasAxion960:axion900.xml"] = {
 -- AXION 900: standard 150 l/min LS circuit (220 optional). Model-dependent lift ratings remain unknown.
 vehicles["FS25_claasAxion960:axion900P.xml"] = {
     features = {
+        year = 2018,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 150, reliefPressureBar = 200
         }
     },
     references = {
+        "Year: AXION 920-960 refresh with the 445 hp AXION 960, introduced for 2018: https://www.terre-net.fr/2017/article/128779/claas-arion-510-arion-610-et-660-axion-960-les-nouveaux-modeles-pour-2018",
         "ModHub 375241 v1.0.0.1; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=375241&title=fs2025",
         "https://www.farminguk.com/images/brochures/901_1.pdf",
         "https://www.claas.com/en-ae/agricultural-machinery/tractors/axion-900-lrc"
@@ -404,12 +412,14 @@ vehicles["FS25_claasAxion960:axion900P.xml"] = {
 -- MF 9S: standard single-pump ECO curve represented at 270 l/min / 1850 rpm; separate oils; no dual-pump upgrade inferred.
 vehicles["FS25_masseyFergusonSeries9S:series9S.xml"] = {
     features = {
+        year = 2024,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 270, ratedRpm = 1850, reliefPressureBar = 200,
             rearLiftCapacityKg = 12000, frontLiftCapacityKg = 5000, sharedTransmissionCircuit = false
         }
     },
     references = {
+        "Year: MF 9S series launched at Agritechnica 2023 for delivery in 2024: https://candotractors.com/wp-content/uploads/2023/12/Issue-3-web.pdf#page=3",
         "ModHub 376251 v1.0.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=376251&title=fs2025",
         "https://www.masseyferguson.com/content/dam/public/masseyfergusonglobal/markets/en/assets/product-brochures/tractors/mf-9s/2024/A-A-17930_MF_9S_Broch_Eng_V12_UB.pdf",
         "https://www.masseyferguson.com/en_mea/discover-mf/news/news/Massey-Ferguson-introduces-the-new-MF-9S.html"
@@ -435,12 +445,14 @@ vehicles["FS25_Claas_Axion_900:axion900.xml"] = {
 -- 7R MY2020/2021: standard 63 cc pump, 162 l/min (85 cc / 223 l/min optional).
 vehicles["FS25_JohnDeere7R_SLM:series7R.xml"] = {
     features = {
+        year = 2021,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 162, reliefPressureBar = 204, ratedRpm = 2100,
             frontLiftCapacityKg = 3488
         }
     },
     references = {
+        "Year: Deere model year 2021 lineup introduced the 7R 350: https://www.tractordata.com/news/2020/07/deere-7r-8r-tractor-updates-2021.html",
         "ModHub 343773 v1.2.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=343773&title=fs2025",
         "https://www.deere.com.au/assets/pdfs/common/products/tractors/7r-tractor-brochure.pdf"
     }
@@ -482,12 +494,14 @@ vehicles["FS25_Fendt900VarioSeries:i3d/vario900Gen7.xml"] = {
 -- 900 Vario Gen6/7: standard LS 165 l/min at the 1700 rpm rated engine speed; separate transmission/work oils.
 vehicles["FS25_Fendt900VarioSeries:i3d/vario900Gen7_50000.xml"] = {
     features = {
+        year = 2026,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 165, reliefPressureBar = 200, ratedRpm = 1700,
             sharedTransmissionCircuit = false
         }
     },
     references = {
+        "Year: Fendt launched the 50,000th-unit special edition in 2026: https://www.fendt.com/int/fendt-celebrates-its-50000th-fendt-900-vario-with-a-limited-edition-special-model",
         "ModHub 336140 v1.2.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=336140&title=fs2025",
         "https://www.fendt.com/us/geneva-assets/widget/14292/745917-ft900-vario-brochure-2022.pdf",
         "https://sengs.com.au/wp-content/uploads/2021/10/2101-B2B_Vorstellung_900_Vario_Gen7-EN_FINAL.pdf"
@@ -498,11 +512,13 @@ vehicles["FS25_Fendt900VarioSeries:i3d/vario900Gen7_50000.xml"] = {
 -- Magnum 340/380/400: standard PFC 166 l/min, 210 bar. Factory brochure; optional high-flow pumps and hitch capacities not inferred.
 vehicles["FS25_magnumCVX:magnum.xml"] = {
     features = {
+        year = 2015,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 166, reliefPressureBar = 210
         }
     },
     references = {
+        "Year: Case IH introduced the European Stage IV Magnum 340/380 CVX for model year 2015: https://media.cnh.com/emea/case-ih/case-ih-presents-the-new-magnum-cvx/s/0c7c48b3-c71d-4713-9207-7e82b952db3a",
         "ModHub 368952 v1.0.0.1; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=368952&title=fs2025",
         "https://fliphtml5.com/csdp/zeqx/Magnum_NZ_1394E1D3/",
         "https://fliphtml5.com/csdp/ttgu/Magnum_AP5103C_INB/"
@@ -544,12 +560,14 @@ vehicles["FS25_CLAAS_Xerion_3000_series:xerion_tracvc.xml"] = {
 -- 900 Vario Gen6/7: standard LS 165 l/min at the 1700 rpm rated engine speed; separate transmission/work oils.
 vehicles["FS25_Fendt900:vario900/vario900.xml"] = {
     features = {
+        year = 2021,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 165, reliefPressureBar = 200, ratedRpm = 1700,
             sharedTransmissionCircuit = false
         }
     },
     references = {
+        "Year: Fendt 900 Vario Gen7 introduced in 2021, identified by the FendtONE cab: https://www.fendt.com/int/fendtone-fendt-500-900-1000-vario-2021",
         "ModHub 335716 v1.0.1.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=335716&title=fs2025",
         "https://www.fendt.com/us/geneva-assets/widget/14292/745917-ft900-vario-brochure-2022.pdf",
         "https://sengs.com.au/wp-content/uploads/2021/10/2101-B2B_Vorstellung_900_Vario_Gen7-EN_FINAL.pdf"
@@ -638,12 +656,14 @@ vehicles["FS25_Fendt1000VarioSeries:i3d/vario1000Gen4.xml"] = {
 -- 7R MY2020/2021: standard 63 cc pump, 162 l/min (85 cc / 223 l/min optional).
 vehicles["FS25_JohnDeere7RPack:series7R.xml"] = {
     features = {
+        year = 2021,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 162, reliefPressureBar = 204, ratedRpm = 2100,
             frontLiftCapacityKg = 3488
         }
     },
     references = {
+        "Year: Deere model year 2021 lineup introduced the 7R 350: https://www.tractordata.com/news/2020/07/deere-7r-8r-tractor-updates-2021.html",
         "ModHub 350407 v1.0.0.1; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=350407&title=fs2025",
         "https://www.deere.com.au/assets/pdfs/common/products/tractors/7r-tractor-brochure.pdf"
     }
@@ -653,11 +673,13 @@ vehicles["FS25_JohnDeere7RPack:series7R.xml"] = {
 -- 7R MY2014: base pump 162 l/min (121.1 and 223.3 optional); current-generation hitch ratings not reused.
 vehicles["FS25_JohnDeere7RPack:series7Rgen1.xml"] = {
     features = {
+        year = 2014,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 162
         }
     },
     references = {
+        "Year: Deere introduced this 7R generation for model year 2014: https://www.crossimplement.com/news/article/2013/09/introducing-the-2014-john-deere-7r-series-tractors-",
         "ModHub 350407 v1.0.0.1; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=350407&title=fs2025",
         "https://crossimplement.com/news/article/2013/09/introducing-the-2014-john-deere-7r-series-tractors-"
     }
@@ -712,12 +734,14 @@ vehicles["FS25_JohnDeere_8R_Pack:series8R2022.xml"] = {
 -- 8R/8RX 440-540 high horsepower: standard 209 l/min at 1900 rpm, 204 bar, separate steering pump; distinct from 8R 410.
 vehicles["FS25_John_Deere_8R540HighHorsepower:johnDeere_8R540.xml"] = {
     features = {
+        year = 2026,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 209, reliefPressureBar = 204, ratedRpm = 1900,
             separateSteeringPump = true
         }
     },
     references = {
+        "Year: Deere introduced the 440/490/540 hp versions in February 2026: https://www-cm-ue.deere.com/en-ie/our-company/news/8r-and-8rx-tractor",
         "ModHub 361900 v1.1.1.1; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=361900&title=fs2025",
         "John Deere 8R/8RX brochure YY2614114 (2026), pp. 58, 74-75, 82-83: 209/320/418 l/min, separate steering/brake pumps, 204 bar",
         "https://www.deere.ca/en/tractors/row-crop-tractors/high-horsepower-8r-8rx-tractors/8r-540-tractor/"
@@ -728,12 +752,14 @@ vehicles["FS25_John_Deere_8R540HighHorsepower:johnDeere_8R540.xml"] = {
 -- MF 9S: standard single-pump ECO curve represented at 270 l/min / 1850 rpm; separate oils; no dual-pump upgrade inferred.
 vehicles["FS25_MF9S_Patriotic:series9S.xml"] = {
     features = {
+        year = 2024,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 270, ratedRpm = 1850, reliefPressureBar = 200,
             rearLiftCapacityKg = 12000, frontLiftCapacityKg = 5000, sharedTransmissionCircuit = false
         }
     },
     references = {
+        "Year: MF 9S series launched at Agritechnica 2023 for delivery in 2024: https://candotractors.com/wp-content/uploads/2023/12/Issue-3-web.pdf#page=3",
         "ModHub 352148 v2.2.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=352148&title=fs2025",
         "https://www.masseyferguson.com/content/dam/public/masseyfergusonglobal/markets/en/assets/product-brochures/tractors/mf-9s/2024/A-A-17930_MF_9S_Broch_Eng_V12_UB.pdf",
         "https://www.masseyferguson.com/en_mea/discover-mf/news/news/Massey-Ferguson-introduces-the-new-MF-9S.html"
@@ -744,12 +770,14 @@ vehicles["FS25_MF9S_Patriotic:series9S.xml"] = {
 -- 8R/8RX 440-540 high horsepower: standard 209 l/min at 1900 rpm, 204 bar, separate steering pump; distinct from 8R 410.
 vehicles["FS25_John_Deere_8RX540HighHorsepower:johnDeere8RX540.xml"] = {
     features = {
+        year = 2026,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 209, reliefPressureBar = 204, ratedRpm = 1900,
             separateSteeringPump = true
         }
     },
     references = {
+        "Year: Deere introduced the 440/490/540 hp versions in February 2026: https://www-cm-ue.deere.com/en-ie/our-company/news/8r-and-8rx-tractor",
         "ModHub 368786 v1.0.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=368786&title=fs2025",
         "John Deere 8R/8RX brochure YY2614114 (2026), pp. 58, 74-75, 82-83: 209/320/418 l/min, separate steering/brake pumps, 204 bar",
         "https://www.deere.ca/en/tractors/row-crop-tractors/high-horsepower-8r-8rx-tractors/8r-540-tractor/"
@@ -760,11 +788,19 @@ vehicles["FS25_John_Deere_8RX540HighHorsepower:johnDeere8RX540.xml"] = {
 -- Versatile 530/580/620: 2022 standard CCLS 201 l/min (401 optional). Source pressure units disagree (2900 psi / 197 bar), so pressure is omitted.
 vehicles["FS25_4WD_Series:4WD.xml"] = {
     features = {
+        year = 2022,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 201
         }
     },
+    variants = {
+        {configurations = {design = 2}, features = {year = 2023}},
+        {configurations = {design = 3}, features = {year = 2024}},
+        {configurations = {design = 4}, features = {year = 2025}},
+        {configurations = {design = 5}, features = {year = 2026}},
+    },
     references = {
+        "Year: Versatile introduced the 530/580/620 for model year 2022. ModHub and 4WD.xml list selectable model years 2022-2026: https://www.farm-equipment.com/articles/19466-versatile-introduces-new-deltatrack-and-4wd-models-for-2022",
         "ModHub 364537 v1.0.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=364537&title=fs2025",
         "https://www.versatile-ag.com/NA/downloads/specs/2022/Versatile_Specs_4WD.pdf"
     }
@@ -774,12 +810,14 @@ vehicles["FS25_4WD_Series:4WD.xml"] = {
 -- 7R MY2020/2021: standard 63 cc pump, 162 l/min (85 cc / 223 l/min optional).
 vehicles["FS25_JohnDeere_7R_2020:JohnDeere_7R_2020.xml"] = {
     features = {
+        year = 2020,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 162, reliefPressureBar = 204, ratedRpm = 2100,
             frontLiftCapacityKg = 3488
         }
     },
     references = {
+        "Year: Deere introduced this generation of 7R tractors for model year 2020: https://www.dtnpf.com/agriculture/web/ag/blogs/machinerylink/blog-post/2019/10/28/deere-launches-new-updated-lines-7r",
         "ModHub 364422 v1.0.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=364422&title=fs2025",
         "https://www.deere.com.au/assets/pdfs/common/products/tractors/7r-tractor-brochure.pdf"
     }
@@ -789,12 +827,14 @@ vehicles["FS25_JohnDeere_7R_2020:JohnDeere_7R_2020.xml"] = {
 -- 7R MY2020/2021: standard 63 cc pump, 162 l/min (85 cc / 223 l/min optional).
 vehicles["FS25_JohnDeere_7R_2020:JohnDeere_7R_2020_US.xml"] = {
     features = {
+        year = 2020,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 162, reliefPressureBar = 204, ratedRpm = 2100,
             frontLiftCapacityKg = 3488
         }
     },
     references = {
+        "Year: Deere introduced this generation of 7R tractors for model year 2020: https://www.dtnpf.com/agriculture/web/ag/blogs/machinerylink/blog-post/2019/10/28/deere-launches-new-updated-lines-7r",
         "ModHub 364422 v1.0.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=364422&title=fs2025",
         "https://www.deere.com.au/assets/pdfs/common/products/tractors/7r-tractor-brochure.pdf"
     }
@@ -890,11 +930,21 @@ vehicles["FS25_CaseIH_Magnum_2025:magnumRowtrac2020.xml"] = {
 -- 9R/9RX MY2015-2021: Deere launch specification 220 l/min standard (435 optional), not the later 208 l/min system.
 vehicles["FS25_series9R:series9R.xml"] = {
     features = {
+        year = 2015,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 220
         }
     },
+    variants = {
+        {configurations = {design2 = 2}, features = {year = 2016}},
+        {configurations = {design2 = 3}, features = {year = 2017}},
+        {configurations = {design2 = 4}, features = {year = 2018}},
+        {configurations = {design2 = 5}, features = {year = 2019}},
+        {configurations = {design2 = 6}, features = {year = 2020}},
+        {configurations = {design2 = 7}, features = {year = 2021}},
+    },
     references = {
+        "Year: Deere model year 2015 generation. ModHub and series9R.xml list model years 2015-2021: https://crossimplement.com/news/article/2014/07/introducing-model-year-2015-john-deere-9-family-of-tractors-",
         "ModHub 354319 v1.0.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=354319&title=fs2025",
         "https://crossimplement.com/news/article/2014/07/introducing-model-year-2015-john-deere-9-family-of-tractors-"
     }
@@ -904,12 +954,14 @@ vehicles["FS25_series9R:series9R.xml"] = {
 -- XERION 12: standard 220 l/min LS circuit, 200 bar, maximum rear lift 13600 kg; no front three-point hitch inferred.
 vehicles["FS25_Xerion12CMATIC:xerion12.xml"] = {
     features = {
+        year = 2023,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 220, reliefPressureBar = 200, rearLiftCapacityKg = 13600,
             sharedTransmissionCircuit = false
         }
     },
     references = {
+        "Year: CLAAS launched the XERION 12.590 and 12.650 in summer 2023: https://www.claas.com/en-ae/press/press-releases/2023-12-20-xerion-ae50",
         "ModHub 350882 v1.0.0.1; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=350882&title=fs2025",
         "https://www.claas.com/caas/v1/media/1328946/data/738cb304d52f63b9be6f3d4eb853b7c9"
     }
@@ -919,12 +971,14 @@ vehicles["FS25_Xerion12CMATIC:xerion12.xml"] = {
 -- XERION 3300/3800: work pump 190 l/min at 200 bar, second pump for steering/brakes; lifts converted from 117/80 kN.
 vehicles["FS25_CLAAS_Xerion_3000_SaddleTrac_series:xerion_saddletrac.xml"] = {
     features = {
+        year = 2007,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 190, reliefPressureBar = 200, rearLiftCapacityKg = 11931,
             frontLiftCapacityKg = 8158, separateSteeringPump = true
         }
     },
     references = {
+        "Year: ModHub identifies the 2007-2013 Saddle Trac range. The 3800 Saddle Trac debuted in 2007: https://www.mapa.gob.es/ministerio/pags/biblioteca/revistas/pdf_Agrotec%2FAgrotec_2007_10_68_74.pdf#page=5",
         "ModHub 362375 v1.0.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=362375&title=fs2025",
         "https://www.farminguk.com/images/brochures/153_1.pdf"
     }
@@ -934,12 +988,14 @@ vehicles["FS25_CLAAS_Xerion_3000_SaddleTrac_series:xerion_saddletrac.xml"] = {
 -- S sixth generation: European ECO 200 l/min at 1650 rpm; dual 200+200 option is not inferred. Regional front-lift specifications differ.
 vehicles["FS25_ValtraPackage:vehicles/sSeries/sSeries.xml"] = {
     features = {
+        year = 2024,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 200, ratedRpm = 1650, rearLiftCapacityKg = 12000,
             sharedTransmissionCircuit = false
         }
     },
     references = {
+        "Year: Valtra announced the sixth-generation S Series in 2023 for serial production in 2024: https://www.valtra.co.uk/news-and-events/News/the-biggest-and-the-best-from-finland.html",
         "ModHub 362847 v1.0.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=362847&title=fs2025",
         "https://www.valtra.pl/blog/ciagniki/Najlepsze-ciagniki-do-400-KM-dostepne-w-2024-roku.html",
         "https://www.valtra.africa/content/dam/public/valtra/en-africa/brochures/tractors/sseries/Valtra-s6-series-brochure-en-2025-Africa.pdf"
@@ -950,12 +1006,14 @@ vehicles["FS25_ValtraPackage:vehicles/sSeries/sSeries.xml"] = {
 -- S324/S374 MY2019: CCLS 205 l/min and separate oils; not the sixth-generation S series.
 vehicles["FS25_valtraS2019:Sseries.xml"] = {
     features = {
+        year = 2019,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 205, rearLiftCapacityKg = 12000, frontLiftCapacityKg = 5000,
             sharedTransmissionCircuit = false
         }
     },
     references = {
+        "Year: Valtra introduced the Stage V refresh of the S4 series in 2019: https://www.landwirt.com/types/s-serie-stufe-v-1224",
         "ModHub 356639 v1.0.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=356639&title=fs2025",
         "https://www.valtra.com/content/dam/Brands/Valtra/en/Products/Brochures/2019/Valtra_S4_brochure_EN_2019_Lowres_v10.pdf"
     }
@@ -965,12 +1023,14 @@ vehicles["FS25_valtraS2019:Sseries.xml"] = {
 -- Series 9 TTV: standard LS 160 l/min (210 optional), independent steering pump and CleanOil separate oil system.
 vehicles["FS25_deutz_fahr_series9:series9.xml"] = {
     features = {
+        year = 2019,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 160, rearLiftCapacityKg = 12000, frontLiftCapacityKg = 6000,
             separateSteeringPump = true, sharedTransmissionCircuit = false
         }
     },
     references = {
+        "Year: Deutz-Fahr Series 9 9290/9310/9340 TTV Stage V range from 2019: https://www.tema-agriculture-terroirs.fr/grostracteurspassion/materiel/la-serie-9-passe-au-stage-v-869945.php",
         "ModHub 357689 v1.0.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=357689&title=fs2025",
         "https://www.deutz-fahr.com/media/308.9026.3.4-0_Serie_9_EN_bQfm06R.pdf"
     }
@@ -1131,12 +1191,14 @@ vehicles["FS25_CaseIH_Steiger_Series_2025:quadtracLarge.xml"] = {
 -- 900 Vario Gen6/7: standard LS 165 l/min at the 1700 rpm rated engine speed; separate transmission/work oils.
 vehicles["FS25_Fendt900_Forest:vario900/vario900.xml"] = {
     features = {
+        year = 2021,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 165, reliefPressureBar = 200, ratedRpm = 1700,
             sharedTransmissionCircuit = false
         }
     },
     references = {
+        "Year: Fendt 900 Vario Gen7 introduced in 2021, identified by the FendtONE cab: https://www.fendt.com/int/fendtone-fendt-500-900-1000-vario-2021",
         "ModHub 348807 v1.0.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=348807&title=fs2025",
         "https://www.fendt.com/us/geneva-assets/widget/14292/745917-ft900-vario-brochure-2022.pdf",
         "https://sengs.com.au/wp-content/uploads/2021/10/2101-B2B_Vorstellung_900_Vario_Gen7-EN_FINAL.pdf"
@@ -1147,11 +1209,13 @@ vehicles["FS25_Fendt900_Forest:vario900/vario900.xml"] = {
 -- 9RX 710/770/830: single pump 212 l/min and 200 bar; dual/triple options not inferred from engine power.
 vehicles["FS25_JohnDeere_9RX_High_Horsepower:JohnDeere_9RX_HH.xml"] = {
     features = {
+        year = 2025,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 212, reliefPressureBar = 200
         }
     },
     references = {
+        "Year: Deere introduced the 9RX 710/770/830 for model year 2025: https://www.prnewswire.com/news-releases/john-deere-announces-major-product-launch-at-commodity-classic-302074221.html",
         "ModHub 352430 v1.0.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=352430&title=fs2025",
         "https://www.deere.com/assets/pdfs/region-4/products/4-wd-and-track-tractors/4843464-9rx-tractors.pdf"
     }
@@ -1161,11 +1225,13 @@ vehicles["FS25_JohnDeere_9RX_High_Horsepower:JohnDeere_9RX_HH.xml"] = {
 -- 9R/9RX MY2015-2021: Deere launch specification 220 l/min standard (435 optional), not the later 208 l/min system.
 vehicles["FS25_John_Deere_9R_S_A_Series:xml/johnDeere9R_SouthAmericanSeries.xml"] = {
     features = {
+        year = 2015,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 220
         }
     },
     references = {
+        "Year: Deere introduced the 9370R-9620R generation for model year 2015: https://crossimplement.com/news/article/2014/07/introducing-model-year-2015-john-deere-9-family-of-tractors-",
         "ModHub 352151 v1.0.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=352151&title=fs2025",
         "https://crossimplement.com/news/article/2014/07/introducing-model-year-2015-john-deere-9-family-of-tractors-"
     }
@@ -1175,12 +1241,14 @@ vehicles["FS25_John_Deere_9R_S_A_Series:xml/johnDeere9R_SouthAmericanSeries.xml"
 -- 8R/8RX MY2020+: standard 227 l/min PFC pump (318 optional); common transmission oil. Hitch option not inferred.
 vehicles["FS25_JohnDeere_8R:series8R.xml"] = {
     features = {
+        year = 2020,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 227, reliefPressureBar = 204, ratedRpm = 2100,
             sharedTransmissionCircuit = true
         }
     },
     references = {
+        "Year: Deere introduced the 8R 280-410 generation for model year 2020: https://www.landtechnikmagazin.de/traktoren/rad-raupe-doppel-raupe-john-deere-praesentiert-8r-8rt-8rx-traktoren-8497",
         "ModHub 347987 v1.0.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=347987&title=fs2025",
         "https://pruefberichte.dlg.org/filestorage/John-Deere-8R410_EN.pdf"
     }
@@ -1932,5 +2000,181 @@ vehicles["FS25_CaseIH_AFS_Magnum:magnumT4B.xml"] = {
         "ModHub 303921 v1.0.0.0; modDesc storeItem and XML checked: https://www.farming-simulator.com/mod.php?mod_id=303921&title=fs2025",
         "https://fliphtml5.com/csdp/zeqx/Magnum_NZ_1394E1D3/",
         "https://fliphtml5.com/csdp/ttgu/Magnum_AP5103C_INB/"
+    }
+}
+
+-- ==========================================================
+--              MODHUB TRACTORS WITH MODEL YEARS ONLY
+-- ==========================================================
+
+vehicles["FS25_JohnDeere7RPack:series7RX.xml"] = {
+    features = {year = 2021},
+    references = {
+        "ModHub 350407 v1.0.0.1: https://www.farming-simulator.com/mod.php?mod_id=350407&title=fs2025",
+        "Year estimate: the tracked 7RX uses the same Gen2 270-350 lineup as series7R.xml in this pack. Deere added the 7R 350 for MY2021: https://www.tractordata.com/news/2020/07/deere-7r-8r-tractor-updates-2021.html"
+    }
+}
+
+vehicles["FS25_FiatserieSerie44:xml/serie44.xml"] = {
+    features = {year = 1978},
+    references = {
+        "Year: ModHub 384141 specifies 1978-1982 for this Fiat Serie 44: https://www.farming-simulator.com/mod.php?mod_id=384141&title=fs2025",
+        "Tractorbook dates the market introduction to late 1979. The mod author's production range is used here: https://www.tractorbook.de/traktoren/fiat-fiatagri/44-23-44-28-44-33-44-35/technische-daten/"
+    }
+}
+
+vehicles["FS25_fendtVario900JT:fendt900.xml"] = {
+    features = {year = 2013},
+    references = {
+        "ModHub 378444: https://www.farming-simulator.com/mod.php?mod_id=378444&title=fs2025",
+        "Year: Fendt introduced the fifth-generation 900 Vario (S4) in 2013: https://www.fendt.com/int/fendt-celebrates-its-50000th-fendt-900-vario-with-a-limited-edition-special-model",
+    }
+}
+
+vehicles["FS25_JD_8R_2018_EU:series8R_eu.xml"] = {
+    features = {year = 2016},
+    variants = {
+        {configurations = {motor = 19}, features = {year = 2017}},
+        {configurations = {motor = 20}, features = {year = 2017}},
+        {configurations = {motor = 21}, features = {year = 2017}},
+    },
+    references = {
+        "ModHub 373511: https://www.farming-simulator.com/mod.php?mod_id=373511&title=fs2025",
+        "Year: ModHub identifies the 2016-2018 EU range. Deere added the 8400R for model year 2017: https://lectura.press/en/article/john-deere-adds-new-flagship-model-to-8r-series-tractors/32444",
+    }
+}
+
+vehicles["FS25_STX_QuadTrac_Series:STXquadTrac.xml"] = {
+    features = {year = 2002},
+    variants = {
+        {configurations = {motor = 2}, features = {year = 2006}},
+        {configurations = {motor = 3}, features = {year = 2008}},
+        {configurations = {motor = 5}, features = {year = 2006}},
+        {configurations = {motor = 6}, features = {year = 2008}},
+        {configurations = {motor = 7}, features = {year = 2001}},
+        {configurations = {motor = 9}, features = {year = 2004}},
+        {configurations = {motor = 10}, features = {year = 2006}},
+        {configurations = {motor = 11}, features = {year = 2008}},
+        {configurations = {motor = 12}, features = {year = 2006}},
+        {configurations = {motor = 13}, features = {year = 2008}},
+        {configurations = {motor = 14}, features = {year = 2008}},
+    },
+    references = {
+        "ModHub 374679: https://www.farming-simulator.com/mod.php?mod_id=374679&title=fs2025",
+        "Year: STX 440 Quadtrac from 2001, 375/425/450 Quadtrac from 2002 and 500 Quadtrac from 2004: https://www.tractordata.com/farm-tractors/tractor-brands/caseih/caseih-tractors.html",
+        "Year: Case IH introduced the STX 380/430/480/530 generation in 2006: https://www.tractordata.com/news/2006/02/case-ih-new-stx-steiger-tractors.html",
+        "Year: Steiger 385/435/485/535 for model year 2008: https://stackyard.com/news/2007/07/machinery/06_case_steiger.html",
+        "Year: Case IH announced the Steiger 535 Gold Signature Edition for model year 2008: https://www.cnh.com/media/press_releases/cnh_global_archive/2007/july/20070730---Steiger-and-Magnum-Reach-Landmark-Anniversaries",
+    }
+}
+
+vehicles["FS25_9RHHP830:series9RX830.xml"] = {
+    features = {year = 2025},
+    references = {
+        "ModHub 358701: https://www.farming-simulator.com/mod.php?mod_id=358701&title=fs2025",
+        "Year: ModHub's fictional wheeled conversion uses Deere's model year 2025 9RX 710/770/830 as the donor: https://www.prnewswire.com/news-releases/john-deere-announces-major-product-launch-at-commodity-classic-302074221.html",
+    }
+}
+
+vehicles["FS25_WelkersBigBudKTTA700:BigBudKtta700.xml"] = {
+    features = {year = 2025},
+    references = {
+        "ModHub 359867: https://www.farming-simulator.com/mod.php?mod_id=359867&title=fs2025",
+        "Year: Welker Farms rebuilt the 1977 Big Bud 450 as the KTTA 700 and unveiled it in 2025: https://trekkeronline.nl/2026/02/fonkelnieuwe-big-bud-ktta-700-steelt-de-show/",
+    }
+}
+
+vehicles["FS25_ClaasXerion2500:xerion.xml"] = {
+    features = {year = 1997},
+    variants = {
+        {configurations = {motor = 3}, features = {year = 1999}},
+        {configurations = {motor = 4}, features = {year = 1999}},
+    },
+    references = {
+        "ModHub 360374: https://www.farming-simulator.com/mod.php?mod_id=360374&title=fs2025",
+        "Year: CLAAS began selling the original XERION in 1997: https://www.claas.com/en-za/discover/stories/the-history-of-the-xerion-in-12-transformations/old-vs-new-the-history-of-the-xerion",
+        "Year: The 2500/3000 received the uprated Perkins engine in 1999: https://www.koneviesti.fi/konedata/traktorit/claas/claas-xerion-2500-3000",
+    }
+}
+
+vehicles["FS25_NewHolland_TJ_Series:tj.xml"] = {
+    features = {year = 2002},
+    variants = {
+        {configurations = {motor = 3}, features = {year = 2006}},
+        {configurations = {motor = 4}, features = {year = 2007}},
+        {configurations = {motor = 7}, features = {year = 2006}},
+        {configurations = {motor = 8}, features = {year = 2007}},
+        {configurations = {motor = 11}, features = {year = 2004}},
+        {configurations = {motor = 12}, features = {year = 2006}},
+        {configurations = {motor = 13}, features = {year = 2007}},
+        {configurations = {motor = 14}, features = {year = 2006}},
+        {configurations = {motor = 15}, features = {year = 2007}},
+    },
+    references = {
+        "ModHub 348390: https://www.farming-simulator.com/mod.php?mod_id=348390&title=fs2025",
+        "Year: First TJ generation from 2002 (TJ 500 from 2004), TJ Series II from 2006 and T9000 from 2007: https://www.tractordata.com/farm-tractors/tractor-brands/newholland/newholland-tractors.html",
+        "Year: New Holland identifies the TJ 380/430/480/530 as the 2006 TJ Series II: https://agriculture.newholland.com/en-us/nar/services-and-solutions/prior-model-resources",
+    }
+}
+
+vehicles["FS25_VersatileNH_crossplay:NH9x8x.xml"] = {
+    features = {year = 1994},
+    variants = {
+        {configurations = {motor = 4}, features = {year = 1996}},
+        {configurations = {motor = 5}, features = {year = 1996}},
+        {configurations = {motor = 6}, features = {year = 1996}},
+        {configurations = {motor = 7}, features = {year = 2000}},
+        {configurations = {motor = 8}, features = {year = 2000}},
+        {configurations = {motor = 9}, features = {year = 2000}},
+        {configurations = {motor = 10}, features = {year = 2000}},
+    },
+    references = {
+        "ModHub 351672: https://www.farming-simulator.com/mod.php?mod_id=351672&title=fs2025",
+        "Year: Ford/New Holland Versatile 9x80 launched in 1994, 9x82 in 1996 and 9x84 in 2000: https://www.tractordata.com/farm-tractors/tractor-brands/newholland/newholland-tractors.html",
+    }
+}
+
+vehicles["FS25_VersatileNH_crossplay:V2xxx.xml"] = {
+    features = {year = 2002},
+    variants = {
+        {configurations = {motor = 3}, features = {year = 2015}},
+        {configurations = {motor = 4}, features = {year = 2003}},
+    },
+    references = {
+        "ModHub 351672: https://www.farming-simulator.com/mod.php?mod_id=351672&title=fs2025",
+        "Year: Buhler Versatile 2310/2360/2425 were available in 2002: https://www.mapa.gob.es/ministerio/pags/Biblioteca/Revistas/pdf_Agrotec%2FAgrotec_2002_4_92_93.pdf#page=2",
+        "Year: Original 2375 from 2003: https://www.tractordata.com/farm-tractors/tractor-brands/buhlerversatile/buhlerversatile-tractors-year-sorted.html",
+        "Year: The later 2375 model represents the 2015 Classic described on ModHub.",
+    }
+}
+
+vehicles["FS25_VersatileNH:NH9x8x.xml"] = {
+    features = {year = 1994},
+    variants = {
+        {configurations = {motor = 4}, features = {year = 1996}},
+        {configurations = {motor = 5}, features = {year = 1996}},
+        {configurations = {motor = 6}, features = {year = 1996}},
+        {configurations = {motor = 7}, features = {year = 2000}},
+        {configurations = {motor = 8}, features = {year = 2000}},
+        {configurations = {motor = 9}, features = {year = 2000}},
+        {configurations = {motor = 10}, features = {year = 2000}},
+    },
+    references = {
+        "ModHub 348897: https://www.farming-simulator.com/mod.php?mod_id=348897&title=fs2025",
+        "Year: Ford/New Holland Versatile 9x80 launched in 1994, 9x82 in 1996 and 9x84 in 2000: https://www.tractordata.com/farm-tractors/tractor-brands/newholland/newholland-tractors.html",
+    }
+}
+
+vehicles["FS25_VersatileNH:V2xxx.xml"] = {
+    features = {year = 2002},
+    variants = {
+        {configurations = {motor = 3}, features = {year = 2015}},
+        {configurations = {motor = 4}, features = {year = 2003}},
+    },
+    references = {
+        "ModHub 348897: https://www.farming-simulator.com/mod.php?mod_id=348897&title=fs2025",
+        "Year: Buhler Versatile 2310/2360/2425 were available in 2002: https://www.mapa.gob.es/ministerio/pags/Biblioteca/Revistas/pdf_Agrotec%2FAgrotec_2002_4_92_93.pdf#page=2",
+        "Year: Original 2375 from 2003: https://www.tractordata.com/farm-tractors/tractor-brands/buhlerversatile/buhlerversatile-tractors-year-sorted.html",
+        "Year: The later 2375 model represents the 2015 Classic described on ModHub.",
     }
 }

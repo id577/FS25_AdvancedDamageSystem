@@ -1,3 +1,5 @@
+-- A running engine needs an oil film even under negligible external load.
+-- Maintenance attribution uses the same load floor and overload cap as wear.
 -- Rear linkage and shaft grease deficits affect their own components only.
 -- Split harvest profiles ignore stored work-unit grease even when all individual points are disabled.
 -- PTO load compares nominal consumer demand with fixed engine power;
@@ -178,7 +180,7 @@ M.DEFINITIONS = {
 }
 
 M.DIAGNOSTIC_FORMULAS = {
-    engineLubricationDeficit = "I = linearBelow(engine lubrication) x dynamic motor load",
+    engineLubricationDeficit = "I = linearBelow(engine lubrication) x max(dynamic motor load, minimum running load)",
     engineLoad = "I = quadraticAbove(dynamic motor load)",
     lugging = "I = quadraticAbove(dynamic load - RPM ratio), zero under automation",
     airRestriction = "I = linearBelow(engine air supply) x dynamic motor load",
@@ -1032,6 +1034,13 @@ end
 --                       ENGINE FACTORS
 -- ==========================================================
 
+function M.getEngineLubricationDeficit(lubrication, motorLoad)
+    local c = ADS_Config.FACTORS.ENGINE_LUBRICATION_DEFICIT
+    local deficit = linearBelow(lubrication, sanitizeNumber(c.LUBRICATION_THRESHOLD, 0.5), 0)
+    local load = math.max(sanitizeNumber(motorLoad, 0, 0, 2), c.MIN_RUNNING_LOAD or 0.15)
+    return math.min(deficit * load, M.MAX_INTENSITY)
+end
+
 local function evaluateEngineFactors(frame, context, spec)
     if not context.isMotorStarted or context.isElectric then
         spec.luggingTutorialTimer = 0
@@ -1039,13 +1048,8 @@ local function evaluateEngineFactors(frame, context, spec)
     end
 
     local F = ADS_Config.FACTORS
-    local lubricationC = F.ENGINE_LUBRICATION_DEFICIT
-    local lubricationDeficit = linearBelow(
-        context.engineLubricationLevel,
-        sanitizeNumber(lubricationC.LUBRICATION_THRESHOLD, 0.5),
-        0
-    )
-    setFactor(frame, "engineLubricationDeficit", lubricationDeficit * context.dynamicMotorLoad)
+    setFactor(frame, "engineLubricationDeficit",
+        M.getEngineLubricationDeficit(context.engineLubricationLevel, context.dynamicMotorLoad))
 
     local engineLoadC = F.ENGINE_LOAD
     setFactor(frame, "engineLoad", quadraticAbove(

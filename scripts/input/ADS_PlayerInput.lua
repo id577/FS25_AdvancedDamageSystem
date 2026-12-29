@@ -327,6 +327,9 @@ local function adsOnInputServicePoints(inputComponent, _, inputValue, callbackSt
         end
     end
     ADS_ServicePointHud.toggleHands()
+    if not ADS_ServicePointHud.getHandsEnabled() and ADS_Tutorial ~= nil then
+        ADS_Tutorial:onServicePointsHidden(binding)
+    end
     adsUpdateServicePointsAction()
 end
 

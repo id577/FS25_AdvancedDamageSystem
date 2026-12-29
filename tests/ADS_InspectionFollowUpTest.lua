@@ -110,6 +110,7 @@ dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_Components.lua")
 dofile("scripts/core/ADS_Consumables.lua")
+dofile("scripts/core/ADS_ServicePoints.lua")
 
 -- Which components a concrete vehicle has is decided by the vehicle profile,
 -- a subsystem of its own: the follow-up rules are pinned against a fixed set
@@ -594,6 +595,22 @@ assertTrue(
     "the full scope adds consumables that only need monitoring"
 )
 assertEqual(#allQuotes, #criticalQuotes + 2, "the full scope only adds recommended work")
+
+do
+    local consumables = ADS_Utils.deepCopy(FINDING_CONSUMABLES)
+    local vehicle = makeVehicle({consumables = consumables})
+    local function hasOilTopUp(level, scope)
+        consumables.motorOil.level = level
+        local quotes = M.getInspectionFollowUpQuotes(vehicle, scope, MAINTENANCE.NONE,
+            AdvancedDamageSystem.WORKSHOP.DEALER, M.INSPECTION_LEVELS.COMPONENTS)
+        return findQuote(quotes, PROCEDURES.TOP_UP_FLUID, "motorOil") ~= nil
+    end
+    assertTrue(hasOilTopUp(0.749, REPAIR.CRITICAL), "oil below 75 percent requires a top-up")
+    assertTrue(not hasOilTopUp(0.75, REPAIR.CRITICAL), "75 percent is no longer critical")
+    assertTrue(hasOilTopUp(0.75, REPAIR.ALL), "MIN recommends a top-up")
+    assertTrue(hasOilTopUp(0.799, REPAIR.ALL), "just below 80 percent still recommends a top-up")
+    assertTrue(not hasOilTopUp(0.80, REPAIR.ALL), "80 percent no longer recommends a top-up")
+end
 
 assertEqual(
     #M.getInspectionFollowUpQuotes(
@@ -1459,6 +1476,103 @@ do
     assertEqual(select(2, M.processWorkOrder(original, standaloneOrder.totalDuration)), "invalidVehicle",
         "unexpected forced mounting still cancels the separate running work order safely")
     assertEqual(originalSpec.components[pins].resource, 0.5, "a cancelled standalone job does not replace the part")
+
+    -- Wrench scans follow the actual boom while the tractor supplies the work context.
+    do
+        local boom = makeLoader("inspectionBoom")
+        local spec = prepareLoader(boom)
+        boom.getAttacherVehicle = getAttacherVehicle
+        attachment.object = boom
+        local level = M.INSPECTION_LEVELS.CONSUMABLES
+        local zone = "workEquipment"
+        local tractorEntries = #tractor.spec_AdvancedDamageSystem.maintenanceLog
+        assertEqual(M.getInspectionZoneHost(boom), tractor, "mounted diagnosis uses the tractor")
+        assertTrue(not M.isWorkshopVehicle(boom), "zone access never opens an independent workshop order")
+        local plan = assert(M.getInspectionZoneScan(boom, zone, level))
+        assertEqual(#plan.steps, 2, "both hydraulic cylinders and pins are in the boom scan")
+        do
+            local oldSeconds = ADS_Workshop.getRealSecondsPerWorkHour
+            ADS_Workshop.getRealSecondsPerWorkHour = function() return 60 end
+            local hour = {duration = 3600000}
+            local config = ADS_Config.MAINTENANCE.PLAYER_WORKSHOP.INSPECTION_ZONES
+            local function scan(quote)
+                return assert(M.getInspectionZoneScan(boom, zone, level, quote or hour))
+            end
+            local tractorMs = 0
+            for _, carrierZone in ipairs(M.getInspectionZones(tractor)) do
+                tractorMs = tractorMs + M.getInspectionZoneScan(tractor, carrierZone.id, level, hour).duration
+            end
+            assertNear(tractorMs, 60000, 0.001, "the loader does not shorten the tractor's inspection")
+            local mounted = scan()
+            assertNear(mounted.duration, 24000, 0.001, "two loader components take two fifths of this tractor's time")
+            assertNear(mounted.steps[2].finishMs, mounted.duration, 0.001, "the final reading ends the shorter scan")
+            local pinState = spec.components[pins]
+            spec.components[pins] = nil
+            assertNear(scan().duration, mounted.duration / 2, 0.001, "one component takes half the time")
+            spec.components[pins] = pinState
+            assertEqual(scan({duration = 1000}).duration, config.MIN_SCAN_MS, "short scans retain the minimum")
+            local referenceMs = 120000 / config.FRONT_LOADER_REFERENCE_COMPONENTS
+            local components = tractor.spec_AdvancedDamageSystem.components
+            tractor.spec_AdvancedDamageSystem.components = {}
+            assertNear(scan().duration, referenceMs, 0.001, "a carrier without scannable components uses the reference")
+            tractor.spec_AdvancedDamageSystem.components = components
+            attachment.object = nil
+            assertNear(scan().duration, referenceMs, 0.001, "a detached boom uses the reference tractor")
+            assertNear(scan({duration = 4 * hour.duration}).duration, 4 * referenceMs, 0.001, "depth still scales time")
+            attachment.object = boom
+            ADS_Workshop.getRealSecondsPerWorkHour = oldSeconds
+        end
+        local motor = tractor.getIsMotorStarted
+        tractor.getIsMotorStarted = function() return true end
+        assertNil(M.applyInspectionZone(boom, zone, level), "the carrier must be stopped")
+        tractor.getIsMotorStarted = motor
+        boom.spec_attachable = {detachingInProgress = true}
+        assertNil(M.applyInspectionZone(boom, zone, level), "a detaching boom cannot be scanned")
+        boom.spec_attachable.detachingInProgress = false
+        assertEqual(M.applyInspectionZone(boom, zone, level, 1), true, "partial scan stays open on this boom")
+        assertTrue(M.getOpenZoneInspectionScope(boom, level)[plan.steps[1].componentId], "first reading saved")
+        assertNil(M.getOpenZoneInspectionScope(replacement, level), "another boom has no partial scan")
+        -- The client names the boom. The server independently checks the carrier.
+        dofile("scripts/events/ADS_InspectionZoneEvent.lua")
+        local oldUser, oldPlayers = g_currentMission.userManager, g_currentMission.connectionsToPlayer
+        local oldFarm, oldWorkshop = g_farmManager.getFarmByUserId, ADS_PlayerWorkshop
+        local oldPosition, oldDistance = getWorldTranslation, ADS_Utils.getDistanceToVehicleBounds
+        local peer = {getIsServer = function() return false end}
+        local held, distance, farmId = true, 10, 1
+        g_currentMission.userManager = {getUserIdByConnection = function() return 1 end}
+        g_currentMission.connectionsToPlayer = {[peer] = {rootNode = 7, getHeldHandTool = function() return held end}}
+        g_farmManager.getFarmByUserId = function() return {farmId = farmId} end
+        ADS_PlayerWorkshop = {getWorkZone = function() return 3 end, isImpactWrench = function(tool) return tool end}
+        getWorldTranslation = function() return 0, 0, 0 end
+        ADS_Utils.getDistanceToVehicleBounds = function(target)
+            assertEqual(target, tractor, "mounted auto-inspection uses the tractor work zone")
+            return distance
+        end
+        boom.getIsSynchronized = function() return true end
+        local event = ADS_InspectionZoneEvent.new(boom, zone, level, 2)
+        event:run(peer)
+        distance, farmId = 1, 2
+        event:run(peer)
+        farmId, held = 1, false
+        event:run(peer)
+        assertEqual(#spec.maintenanceLog, 0, "distance, farm and wrench are checked on the server")
+        held = true
+        streamBuffer, streamCursor = {}, 1
+        event:writeStream(1, peer)
+        ADS_InspectionZoneEvent.emptyNew():readStream(1, peer)
+        assertEqual(streamCursor, #streamBuffer + 1, "zone request stream stays symmetric")
+        g_currentMission.userManager, g_currentMission.connectionsToPlayer = oldUser, oldPlayers
+        g_farmManager.getFarmByUserId, ADS_PlayerWorkshop = oldFarm, oldWorkshop
+        getWorldTranslation, ADS_Utils.getDistanceToVehicleBounds = oldPosition, oldDistance
+        assertEqual(#spec.maintenanceLog, 1, "the boom records its own inspection")
+        assertEqual(#tractor.spec_AdvancedDamageSystem.maintenanceLog, tractorEntries, "no tractor scan was completed")
+        assertTrue(M.getLastInspectionReport(boom).items.components[pins] ~= nil, "report includes pins")
+        attachment.object = nil
+        assertEqual(M.getInspectionZoneHost(boom), boom, "detached boom has its own context")
+        assertTrue(type(M.applyInspectionZone(boom, zone, level)) == "table", "detached scan completes")
+        assertEqual(#spec.maintenanceLog, 2, "detachment retains previous diagnosis")
+        attachment.object = original
+    end
 
     -- A combine order diagnoses the attached header's consumables and
     -- components, then repairs them before finishing its combine operation.

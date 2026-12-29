@@ -199,7 +199,9 @@ ADS_ThrottleControl, ADS_Thermal, ADS_VehicleState = {update = noop}, {syncVanil
 v.updateVehicleStateSnapshot, v.getSmoothedTemperature, v.updateAiWorkerCruiseControl = simulate, noop, noop
 AdvancedDamageSystem.updateStartButtonActionEvents, registerVehicle, syncBlinkingWarning = noop, noop, visual
 ADS_ServicePointHud = {updatePreShiftInspectionCache = visual}
-ADS_Consumables = {updatePreShiftInspectionCache = visual, updateCoolingFanAudio = visual, updateRadiatorFanAudio = visual,
+local pressureSamples = 0
+ADS_Consumables = {updateEngineOilPressure = function() pressureSamples = pressureSamples + 1 end,
+    updatePreShiftInspectionCache = visual, updateCoolingFanAudio = visual, updateRadiatorFanAudio = visual,
     updateRadiatorFanDust = visual, updateRadiatorFanDustPresentation = visual}
 ADS_Hydraulic.updateSound = visual
 ADS_ExhaustPuffs = {skipDistantPresentation = no, update = visual}
@@ -227,6 +229,7 @@ assert(simulation == 12 and presentation == 9 and ADS_Audio.play(v, "test") and 
 ADS_ExhaustPuffs.skipDistantPresentation = yes
 update()
 assert(simulation == 18 and presentation == 16, "distance skips only the two frame presentations")
+assert(pressureSamples == 3, "dedicated, listen host and distant vehicles sample pressure once per runtime tick")
 g_dedicatedServerInfo, g_server = {}, nil
 assert(not ADS_Utils.isHeadlessServer())
 g_server, g_client = {}, nil
@@ -244,6 +247,7 @@ do
     assert(#samples == 5 and samples[1] == 125 and samples[2] == 200 and samples[3] == 75
         and samples[4] == 150 and samples[5] == 50, "each runtime sample receives its actual elapsed time")
     assert(spec.onUpdateTimer == 0)
+    assert(pressureSamples == 8, "oil pressure follows the runtime timer, including long frames")
     spec.onUpdateTimer, spec.onUpdateRemainder = 100, 100
     AdvancedDamageSystem.onUpdate(v, 16)
     assert(samples[6] == 16, "initial update does not charge the primed interval")

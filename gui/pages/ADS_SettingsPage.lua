@@ -1,5 +1,6 @@
 -- Shared gameplay settings require admin access. Personal tutorial, HUD and sound
 -- preferences are available to every client and save immediately to its profile.
+-- Dashboard, speedometer and light strip each have a separate model-year selector.
 -- An open session tracks its own edits independently of incoming server settings.
 ADS_SettingsPage = ADS_SettingsPage or {}
 ADS_InGameSettings = ADS_SettingsPage
@@ -942,6 +943,27 @@ function M:initializeSettingsPageControls(targetPage)
     -- outside the synchronized server settings session.
     M:addSectionHeader(page, g_i18n:getText("ads_settings_section_hud"))
 
+    page.ads_hudDashboard = M:addMultiTextOption(
+        page,
+        "onHudDashboardChanged",
+        M.steps.hudDashboard,
+        g_i18n:getText("ads_hudDashboard"),
+        g_i18n:getText("ads_hudDashboard_tooltip")
+    )
+    page.ads_hudSpeedMeter = M:addMultiTextOption(
+        page,
+        "onHudSpeedMeterChanged",
+        M.steps.hudSpeedMeter,
+        g_i18n:getText("ads_hudSpeedMeter_label"),
+        g_i18n:getText("ads_hudSpeedMeter_tooltip")
+    )
+    page.ads_hudShowLightSymbols = M:addMultiTextOption(
+        page,
+        "onHudShowLightSymbolsChanged",
+        M.steps.hudLightSymbols,
+        g_i18n:getText("ads_hudShowLightSymbols_label"),
+        g_i18n:getText("ads_hudShowLightSymbols_tooltip")
+    )
     page.ads_hudBackgroundOpacity = M:addMultiTextOption(
         page,
         "onHudBackgroundOpacityChanged",
@@ -949,11 +971,12 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_hudBackgroundOpacity_label"),
         g_i18n:getText("ads_hudBackgroundOpacity_tooltip")
     )
-    page.ads_hudHideEngineLoad = M:addBinaryOption(
+    page.ads_hudSpeedMeterOpacity = M:addMultiTextOption(
         page,
-        "onHudHideEngineLoadChanged",
-        g_i18n:getText("ads_hudHideEngineLoad_label"),
-        g_i18n:getText("ads_hudHideEngineLoad_tooltip")
+        "onHudSpeedMeterOpacityChanged",
+        M.steps.hudBackgroundOpacity.texts,
+        g_i18n:getText("ads_hudSpeedMeterOpacity_label"),
+        g_i18n:getText("ads_hudSpeedMeterOpacity_tooltip")
     )
     page.ads_hudUnitSystem = M:addMultiTextOption(
         page,
@@ -968,12 +991,6 @@ function M:initializeSettingsPageControls(targetPage)
         fuelModeTexts(),
         g_i18n:getText("ads_hudFuelUnit_label"),
         g_i18n:getText("ads_hudFuelUnit_tooltip")
-    )
-    page.ads_hudShowLightSymbols = M:addBinaryOption(
-        page,
-        "onHudShowLightSymbolsChanged",
-        g_i18n:getText("ads_hudShowLightSymbols_label"),
-        g_i18n:getText("ads_hudShowLightSymbols_tooltip")
     )
 
     deleteElementById(page, "subTitlePrefab")
@@ -1138,12 +1155,14 @@ function M:updateADSSettings(currentPage)
     if currentPage.ads_instantEvacuation ~= nil then
         currentPage.ads_instantEvacuation:setIsChecked(pending.instantEvacuation == true, false, false)
     end
+    currentPage.ads_hudDashboard:setState(ADS_Config.HUD.DASHBOARD)
+    currentPage.ads_hudSpeedMeter:setState(ADS_Config.HUD.CUSTOM_SPEED_METER and ADS_Config.HUD.SPEED_METER_STYLE + 1 or 1)
+    currentPage.ads_hudShowLightSymbols:setState(ADS_Config.HUD.SHOW_LIGHT_SYMBOLS and ADS_Config.HUD.LIGHT_SYMBOL_STYLE + 1 or 1)
     setIndex(currentPage.ads_hudBackgroundOpacity, steps.hudBackgroundOpacity.values, ADS_Config.HUD.BACKGROUND_OPACITY_BOOST)
-    currentPage.ads_hudHideEngineLoad:setIsChecked(ADS_Config.HUD.HIDE_ENGINE_LOAD == true, false, false)
+    setIndex(currentPage.ads_hudSpeedMeterOpacity, steps.hudBackgroundOpacity.values, ADS_Config.HUD.SPEED_METER_OPACITY_BOOST)
     currentPage.ads_hudUnitSystem:setState(ADS_Config.HUD.UNIT_SYSTEM)
     currentPage.ads_hudFuelUnit:setTexts(fuelModeTexts())
     currentPage.ads_hudFuelUnit:setState(ADS_Config.HUD.FUEL_MODE)
-    currentPage.ads_hudShowLightSymbols:setIsChecked(ADS_Config.HUD.SHOW_LIGHT_SYMBOLS == true, false, false)
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
     setIndex(currentPage.ads_workshopCloseHour, steps.hours.values, pending.closeHour)
 
@@ -1600,12 +1619,22 @@ function M:onResetSettingsClicked()
     end, nil, g_i18n:getText("ads_resetSettingsConfirm_message"), g_i18n:getText("ads_resetSettingsConfirm_title"))
 end
 
+function M:onHudSpeedMeterChanged(state)
+    if not M.steps.hudSpeedMeter[state] then return end
+    applyHudPreferences({ CUSTOM_SPEED_METER = state > 1, SPEED_METER_STYLE = math.max(1, state - 1) })
+end
+
 function M:onHudBackgroundOpacityChanged(state)
     applyHudPreferences({ BACKGROUND_OPACITY_BOOST = M.steps.hudBackgroundOpacity.values[state] })
 end
 
-function M:onHudHideEngineLoadChanged(state)
-    applyHudPreferences({ HIDE_ENGINE_LOAD = (state == BinaryOptionElement.STATE_RIGHT) })
+function M:onHudSpeedMeterOpacityChanged(state)
+    applyHudPreferences({ SPEED_METER_OPACITY_BOOST = M.steps.hudBackgroundOpacity.values[state] })
+end
+
+function M:onHudDashboardChanged(state)
+    if ADS_Config.HUD_DASHBOARDS[state] == nil or state == ADS_Config.HUD.DASHBOARD then return end
+    applyHudPreferences({ DASHBOARD = state })
 end
 
 function M:onHudUnitSystemChanged(state)
@@ -1621,7 +1650,8 @@ function M:onHudFuelUnitChanged(state)
 end
 
 function M:onHudShowLightSymbolsChanged(state)
-    applyHudPreferences({ SHOW_LIGHT_SYMBOLS = (state == BinaryOptionElement.STATE_RIGHT) })
+    if not M.steps.hudLightSymbols[state] then return end
+    applyHudPreferences({ SHOW_LIGHT_SYMBOLS = state > 1, LIGHT_SYMBOL_STYLE = math.max(1, state - 1) })
 end
 
 -- ==========================================================
@@ -1971,25 +2001,32 @@ function M:generateAllSteps()
     end)
 
     do
-        -- Speedometer background boost (ADS_Config.HUD), offered as round
+        -- HUD background boosts (ADS_Config.HUD), offered as round
         -- opacities of the lighter panel fill (58% in vanilla). Each boost is
         -- solved from its target: whole extra passes multiply the transparency
         -- by (1 - fillAlpha), a partial pass by (1 - fraction * fillAlpha).
         -- The last step is 99% and reads as a solid panel.
-        local fillAlpha = 0.58
-        local baseTransparency = 1 - fillAlpha
         local data = { values = {}, texts = {} }
         for percent = 60, 100, 5 do
             local opacity = math.min(percent, 99) / 100
-            local transparency = 1 - opacity
-            local fullPasses = math.max(math.floor(math.log(transparency) / math.log(baseTransparency)) - 1, 0)
-            local fraction = (1 - transparency / baseTransparency ^ (1 + fullPasses)) / fillAlpha
-            table.insert(data.values, fullPasses + math.min(math.max(fraction, 0), 1))
+            table.insert(data.values, ADS_Config.getHudOpacityBoost(opacity))
             table.insert(data.texts, string.format("%d%%", percent))
         end
         self.steps.hudBackgroundOpacity = data
     end
 
+    local function hudStyleOptions(path, choices)
+        local texts = {}
+        -- Only Vehicle Setup offers the first choice, "Use HUD".
+        for i = 2, #choices do
+            local key, suffix = ADS_Config.getHudStyleLabel(path, choices[i])
+            texts[i - 1] = g_i18n:getText(key) .. suffix
+        end
+        return texts
+    end
+    self.steps.hudDashboard = hudStyleOptions("dashboard", ADS_Config.MODEL_DASHBOARDS)
+    self.steps.hudSpeedMeter = hudStyleOptions("speedMeter", ADS_Config.MODEL_SPEED_METERS)
+    self.steps.hudLightSymbols = hudStyleOptions("lightSymbols", ADS_Config.MODEL_LIGHT_SYMBOLS)
     self.steps.hudUnitSystem = {}
     for index, key in ipairs(ADS_Config.HUD_UNIT_SYSTEMS) do
         self.steps.hudUnitSystem[index] = g_i18n:getText(key)

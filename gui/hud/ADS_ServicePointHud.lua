@@ -8,8 +8,8 @@
 -- Periodic look checks select a vehicle by its body or projected service points and
 -- retain it within its body range. Applicable points share that range for display.
 -- Captive drain hoses can be taken from a header through its own or its carrier's wheel.
--- A mounted front loader shares the tractor's grease selection. Its marker,
--- reach and service action follow the loader.
+-- A mounted front loader shares the tractor's grease selection and wrench inspection.
+-- Its markers, scan progress and readings belong to the actual attachment.
 -- Harvester grease markers use the same gun and mechanism icons as the inspection report.
 -- Focus and actions use each point's reach, including special exterior access.
 -- Draw service markers back to front and clip button text around foreground icons.
@@ -349,6 +349,11 @@ function manualPoints.isFastenerAction(key)
 end
 
 function manualPoints.getOwner(target, key)
+    if points[key] ~= nil and points[key].loaderZone then
+        local loader = ADS_Maintenance.getWorkshopFrontLoader(target)
+        if loader == wrench.loader then return loader end
+        return nil
+    end
     if points[key] ~= nil and points[key].headerPoint then
         return ADS_Maintenance.getWorkshopHeader(target)
     end
@@ -524,11 +529,45 @@ local function forEachManualPoint(callback)
     end
 end
 
+-- An open wheel can retain focus even after its marker leaves the active list.
+function wrench.clearLoader()
+    if wrench.loader == nil then return end
+    for _, key in ipairs(wrench.keys) do
+        local point = points[key]
+        if point.loaderZone then
+            point.visible, point.withinReach, point.greaseVehicle, point.flashAt = false, false, nil, nil
+            if wrench.zonePoint == point then wrench.zonePoint = nil end
+            if wrench.scan ~= nil and wrench.scan.point == point then wrench.scan = nil end
+            if wrench.reveal ~= nil and wrench.reveal.point == point then wrench.reveal = nil end
+        end
+    end
+    wrench.loader, wrench.autoLoaderBlock = nil, nil
+end
+
+-- Keep a separate key even if the carrier has work equipment of its own.
+function wrench.addZones(keys, owner, attached)
+    for _, zone in ipairs(ADS_Maintenance.getInspectionZones(owner)) do
+        local key = (attached and "loaderZone:" or "zone:") .. zone.id
+        local point = points[key]
+        if point == nil then
+            point = {key = key, zone = true, zoneId = zone.id, loaderZone = attached,
+                title = zone.definition.label or "ads_inspection_zone_" .. zone.id,
+                icon = M.getZoneIconPath(zone), nextProbe = 0, nextBlockCheck = 0, sections = {}}
+            points[key] = point
+        end
+        point.components = zone.components
+        keys[#keys + 1] = key
+    end
+end
+
 -- The wrench mode keys: the fixed manual points and one point per zone of the vehicle
 -- (visual findings belong to bare hands; the zones show the component faults).
 function wrench.getKeys(target)
     local repair = wrench.repair == true
-    if target == wrench.keysVehicle and repair == wrench.keysRepair and g_time < (wrench.nextKeys or 0) then
+    local loader = not repair and target.spec_AdvancedDamageSystem ~= nil
+        and ADS_Maintenance.getWorkshopFrontLoader ~= nil and ADS_Maintenance.getWorkshopFrontLoader(target) or nil
+    if target == wrench.keysVehicle and repair == wrench.keysRepair and loader == wrench.loader
+        and g_time < (wrench.nextKeys or 0) then
         return wrench.keys
     end
     local keys = {}
@@ -548,19 +587,16 @@ function wrench.getKeys(target)
         point.title = ADS_Consumables.getFieldFilterNameKey(key, target)
         keys[#keys + 1] = key
     end
-    for _, zone in ipairs(ADS_Maintenance.getInspectionZones(target)) do
-        local key = "zone:" .. zone.id
-        local point = points[key]
-        if point == nil then
-            point = {key = key, zone = true, zoneId = zone.id, title = zone.definition.label or "ads_inspection_zone_" .. zone.id,
-                icon = M.getZoneIconPath(zone),
-                nextProbe = 0, nextBlockCheck = 0, sections = {}}
-            points[key] = point
-        end
-        point.components = zone.components
-        keys[#keys + 1] = key
+    -- Detachable booms only expose inspection here. Repairs stay in the workshop.
+    if not (repair and implement and ADS_ImplementState.isTractorFrontLoader(target)) then
+        wrench.addZones(keys, target, false)
     end
-    if target ~= wrench.keysVehicle then wrench.reportAt = 0 end
+    if loader ~= nil then wrench.addZones(keys, loader, true) end
+    if loader ~= wrench.loader then
+        wrench.clearLoader()
+        wrench.loader, wrench.reportAt = loader, 0
+    end
+    if target ~= wrench.keysVehicle or repair ~= wrench.keysRepair then wrench.reportAt = 0 end
     wrench.keys, wrench.keysVehicle, wrench.keysRepair, wrench.nextKeys = keys, target, repair,
         g_time + FINDING_REFRESH_MS
     return keys
@@ -571,6 +607,7 @@ local function clearFluidInspections()
     findingVehicle = nil
     if wrench.stopAutoScan ~= nil then wrench.stopAutoScan() end
     wrench.keysVehicle, wrench.scan, wrench.zonePoint, wrench.section = nil, nil, nil, nil
+    wrench.clearLoader()
     forEachManualPoint(function(_, point)
         point.inspectedAt, point.conditionKey, point.conditionColor = nil, nil, nil
         point.level, point.barMode, point.details = nil, nil, nil
@@ -731,18 +768,23 @@ function manualPoints.submitObservation(target, key)
     end
 end
 
-function manualPoints.hasPending(target, keys)
+function manualPoints.hasPending(target, keys, separateLoader)
+    local loaderPoint
     for _, key in ipairs(keys) do
         local point = points[key]
         if point ~= nil then
             if point.zone then
-                if point.pending ~= false then return true end
+                if point.pending ~= false then
+                    if not separateLoader or not point.loaderZone then return true end
+                    -- Keep a usable marker if the loader has more than one pending zone.
+                    if loaderPoint == nil or point.offset ~= nil then loaderPoint = point end
+                end
             elseif manualPoints.has(target, key) and not manualPoints.isUnchanged(target, point) then
                 return true
             end
         end
     end
-    return false
+    return loaderPoint ~= nil, loaderPoint
 end
 
 -- Count points for the timed inspection when the markers are hidden.
@@ -1159,7 +1201,12 @@ local function getPointOffset(target, key, player)
             return marker, reach, owner ~= target and owner or nil
         end
         if points[key].finding then return ADS_ServicePoints.getFindingOffset(target, points[key].componentId) end
-        if points[key].zone then return ADS_ServicePoints.getInspectionZoneOffset(target, points[key].zoneId) end
+        if points[key].zone then
+            local owner = manualPoints.getOwner(target, key)
+            if owner == nil then return nil end
+            local marker, reach = ADS_ServicePoints.getInspectionZoneOffset(owner, points[key].zoneId)
+            return marker, reach, owner ~= target and owner or nil
+        end
         return ADS_ServicePoints.getInspectionFluidOffset(target, key, true)
     end
     if usingPart then return ADS_Canisters.getInstallPointOffset(target, key, serviceTool) end
@@ -1617,7 +1664,9 @@ function wrench.getZoneBlock(target, point)
     -- Repair mode: each job of the component menu carries its own reason.
     if wrench.repair then return nil end
     if wrench.level == nil then return "ads_service_point_unavailable" end
-    local blockKey = wrench.getDepthBlock(target, wrench.level)
+    local owner = manualPoints.getOwner(target, point.key)
+    if owner == nil then return "ads_service_point_unavailable" end
+    local blockKey = wrench.getDepthBlock(owner, wrench.level)
     if blockKey ~= nil then return blockKey end
     -- Every component already read at this depth and still current: nothing new to scan.
     if wrench.scan == nil and point.pending == false then return "ads_inspection_point_unchanged" end
@@ -1628,8 +1677,17 @@ end
 function wrench.refresh(target)
     -- A pending reveal sound polls faster so it follows the server's answer closely.
     wrench.reportAt = g_time + (wrench.reveal ~= nil and 100 or wrench.scan ~= nil and 250 or 1000)
+    local restarted = wrench.refreshZones(target, false)
+    if wrench.loader ~= nil and not wrench.loader.isDeleted then
+        if restarted then wrench.restarted[wrench.loader] = true end
+        wrench.refreshZones(wrench.loader, true)
+    end
+    wrench.playReveal(target)
+end
+
+function wrench.refreshZones(target, attached)
     local report = ADS_Maintenance.getConfirmedData(target)
-    wrench.report = report
+    if not attached then wrench.report = report end
     local inspection = report.latestPerformanceInspection
     local needsPerformance = wrench.level ~= nil
         and (inspection == nil or inspection.level < wrench.level or inspection.stale)
@@ -1645,7 +1703,7 @@ function wrench.refresh(target)
     local recheckSystems = report.recheckSystems or {}
     for _, key in ipairs(wrench.keys) do
         local point = points[key]
-        if point.zone then
+        if point.zone and point.loaderZone == attached then
             local known, doneCount, worstRank, worstColor, pending, allStale = 0, 0, 0, nil, false, true
             local zoneOrder, needsOrder = nil, false
             local components = point.components or {}
@@ -1750,7 +1808,7 @@ function wrench.refresh(target)
             point.orderState, point.allOrdered = zoneOrder, zoneOrder ~= nil and not needsOrder
         end
     end
-    wrench.playReveal(target)
+    return captureBaseline
 end
 
 -- Plays the sound of the last revealed components once the log carries them (at once in
@@ -2115,22 +2173,31 @@ function wrench.clickRepair(target, point)
     wrench.component, wrench.zonePoint, wrench.section = nil, nil, nil
 end
 
--- A scan continues after the components already read at this depth (they lead the
--- reveal order, as every scan records its first components): the ring starts there.
-function wrench.startScan(target, point)
-    if wrench.level == nil or wrench.scan ~= nil then return false end
-    local plan = ADS_Maintenance.getInspectionZoneScan(target, point.zoneId, wrench.level)
-    if plan == nil or #plan.steps == 0 then return false end
+-- Manual and automatic scans resume the completed prefix of the same object's zone.
+function wrench.planScan(target, point)
+    local owner = manualPoints.getOwner(target, point.key)
+    if owner == nil or (owner ~= target and wrench.getDepthBlock(owner, wrench.level) ~= nil) then return nil end
+    local plan = ADS_Maintenance.getInspectionZoneScan(owner, point.zoneId, wrench.level)
+    if plan == nil or #plan.steps == 0 then return nil end
     local done = 0
     while done < #plan.steps do
         local section = point.sections[done + 1]
         if section == nil or section.componentId ~= plan.steps[done + 1].componentId or not section.done then break end
         done = done + 1
     end
-    if done >= #plan.steps then return false end
+    if done >= #plan.steps then return nil end
     local offset = done > 0 and plan.steps[done].finishMs or 0
-    wrench.scan = {vehicle = target, point = point, level = wrench.level, plan = plan,
-        startedAt = g_time - offset, sent = done, nextBlockCheck = 0}
+    return {kind = "zone", owner = owner, point = point, plan = plan, sent = done,
+        offset = offset, duration = math.max(plan.duration - offset, 1)}
+end
+
+function wrench.startScan(target, point)
+    if wrench.level == nil or wrench.scan ~= nil then return false end
+    local scan = wrench.planScan(target, point)
+    if scan == nil then return false end
+    scan.vehicle, scan.level = target, wrench.level
+    scan.startedAt, scan.nextBlockCheck = g_time - scan.offset, 0
+    wrench.scan = scan
     return true
 end
 
@@ -2155,7 +2222,11 @@ function wrench.updateScan(player, allowFocus)
     local finished = scan.sent
     while finished < #steps and elapsed >= steps[finished + 1].finishMs do finished = finished + 1 end
     if finished > scan.sent then
-        ADS_InspectionZoneEvent.send(scan.vehicle, scan.point.zoneId, scan.level, finished)
+        if scan.owner ~= manualPoints.getOwner(vehicle, scan.point.key) then
+            wrench.scan = nil
+            return
+        end
+        ADS_InspectionZoneEvent.send(scan.owner, scan.point.zoneId, scan.level, finished)
         -- The reveal sound waits for the revealed data (wrench.playReveal): a red status
         -- answers with the error sound instead of the step or the zone-done one.
         -- Components finished before the previous answer arrived join its pending sound.
@@ -2230,22 +2301,10 @@ function wrench.buildAutoScanTasks(target)
         for _, key in ipairs(keys) do
             local point = points[key]
             if point ~= nil and point.zone and manualPoints.has(target, key) then
-                local plan = ADS_Maintenance.getInspectionZoneScan(target, point.zoneId, wrench.level)
-                if plan ~= nil and #plan.steps > 0 then
-                    local done = 0
-                    while done < #plan.steps do
-                        local section = point.sections[done + 1]
-                        if section == nil or section.componentId ~= plan.steps[done + 1].componentId
-                            or not section.done then break end
-                        done = done + 1
-                    end
-                    if done < #plan.steps then
-                        local offset = done > 0 and plan.steps[done].finishMs or 0
-                        local remaining = math.max(plan.duration - offset, 1)
-                        tasks[#tasks + 1] = {kind = "zone", point = point, plan = plan, sent = done,
-                            offset = offset, duration = remaining}
-                        totalDuration = totalDuration + remaining
-                    end
+                local task = wrench.planScan(target, point)
+                if task ~= nil then
+                    tasks[#tasks + 1] = task
+                    totalDuration = totalDuration + task.duration
                 end
             end
         end
@@ -2353,6 +2412,12 @@ function wrench.updateAutoScan(player, allowFocus)
         wrench.stopAutoScan()
         return
     end
+    local task = auto.tasks[auto.index]
+    if task == nil then
+        wrench.stopAutoScan()
+        wrench.reportAt = 0
+        return
+    end
     if g_time >= auto.nextCheck then
         auto.nextCheck = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
         local blockKey
@@ -2363,6 +2428,12 @@ function wrench.updateAutoScan(player, allowFocus)
                 return
             end
             blockKey = wrench.getPreShiftBlock(vehicle, player)
+        elseif task.point.loaderZone then
+            if task.owner ~= manualPoints.getOwner(vehicle, task.point.key) then
+                wrench.stopAutoScan()
+                return
+            end
+            blockKey = wrench.getDepthBlock(task.owner, auto.level)
         else
             blockKey = wrench.getDepthBlock(vehicle, auto.level)
         end
@@ -2380,12 +2451,6 @@ function wrench.updateAutoScan(player, allowFocus)
                 return
             end
         end
-    end
-    local task = auto.tasks[auto.index]
-    if task == nil then
-        wrench.stopAutoScan()
-        wrench.reportAt = 0
-        return
     end
     if task.kind == "manual" then
         if task.owner ~= manualPoints.getOwner(vehicle, task.point.key) then
@@ -2416,7 +2481,11 @@ function wrench.updateAutoScan(player, allowFocus)
         local finished = task.sent
         while finished < #steps and elapsed >= steps[finished + 1].finishMs do finished = finished + 1 end
         if finished > task.sent then
-            ADS_InspectionZoneEvent.send(auto.vehicle, task.point.zoneId, auto.level, finished)
+            if task.owner ~= manualPoints.getOwner(vehicle, task.point.key) then
+                wrench.stopAutoScan()
+                return
+            end
+            ADS_InspectionZoneEvent.send(task.owner, task.point.zoneId, auto.level, finished)
             local reveal = wrench.reveal
             if reveal == nil or reveal.point ~= task.point then
                 reveal = {vehicle = auto.vehicle, point = task.point, level = auto.level, components = {}}
@@ -2452,6 +2521,21 @@ function wrench.updateAutoScan(player, allowFocus)
     end
 end
 
+-- Only consult the loader's workshop eligibility when it is the last work left.
+-- Poll at the same interval as the zone marker's block check.
+function wrench.getAutoLoaderBlock(target, point)
+    local cache = wrench.autoLoaderBlock
+    if cache == nil or cache.loader ~= wrench.loader or cache.level ~= wrench.level or g_time >= cache.nextCheck then
+        local owner = manualPoints.getOwner(target, point.key)
+        cache = cache or {}
+        cache.loader, cache.level = wrench.loader, wrench.level
+        cache.nextCheck = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
+        cache.reason = owner == nil and "ads_service_point_unavailable" or wrench.getDepthBlock(owner, wrench.level)
+        wrench.autoLoaderBlock = cache
+    end
+    return cache.reason or (point.offset == nil and "ads_service_point_unavailable" or nil)
+end
+
 -- In wrench diagnosis and pre-shift inspection the pill
 -- under Back becomes "Auto-inspect" (red "Stop" while running, or "View report"
 -- once every point is revealed).
@@ -2469,7 +2553,8 @@ function wrench.getAutoInspectTarget(player)
         return vehicle, true, nil, "stop"
     end
     local keys = wrenchInspect and (wrench.keys or {}) or (pointKeys or {})
-    if not manualPoints.hasPending(vehicle, keys) then
+    local pending, loaderPoint = manualPoints.hasPending(vehicle, keys, wrenchInspect)
+    if not pending then
         return vehicle, true, nil, "report"
     end
     local blockKey
@@ -2477,6 +2562,9 @@ function wrench.getAutoInspectTarget(player)
         blockKey = wrench.getPreShiftBlock(vehicle, player)
     else
         blockKey = wrench.getDepthBlock(vehicle, wrench.level)
+        if blockKey == nil and loaderPoint ~= nil then
+            blockKey = wrench.getAutoLoaderBlock(vehicle, loaderPoint)
+        end
     end
     if blockKey ~= nil then
         local text = g_i18n.hasText ~= nil and g_i18n:hasText(blockKey) and g_i18n:getText(blockKey) or blockKey
@@ -4284,10 +4372,10 @@ local function wrapText(text, size, maxWidth, maxLines)
     return lines
 end
 
-local function drawInspectionDipstick(left, y, width, level, alpha)
+local function drawInspectionDipstick(left, y, width, level, alpha, consumableKey)
     local height, radius = 0.009, 0.0035
-    local fill = math.clamp(ADS_InspectionDialog.getDipstickBarPosition(level), 0, 1)
-    local color = ADS_InspectionDialog.getDipstickBarColor(level)
+    local fill = math.clamp(ADS_InspectionDialog.getDipstickBarPosition(level, consumableKey), 0, 1)
+    local color = ADS_InspectionDialog.getDipstickBarColor(level, consumableKey)
     local pxW, pxH = getPixelSize()
     drawRoundedRect(left, y, width, height, radius,
         PROGRESS_TRACK[1], PROGRESS_TRACK[2], PROGRESS_TRACK[3], alpha)
@@ -4443,7 +4531,7 @@ local function drawInspectionCard(x, top, card, alpha)
         -- Centre the scale and its labels together. MIN/MAX sit below the bar baseline.
         y = (readingsTop + readingsBottom) * 0.5 + 0.003
         drawCardText(innerLeft, y, textSize, g_i18n:getText("ads_ws_detail_level"), CREAM, barLeft - innerLeft - padX)
-        drawInspectionDipstick(barLeft, y, innerRight - barLeft, card.level, alpha)
+        drawInspectionDipstick(barLeft, y, innerRight - barLeft, card.level, alpha, card.consumableKey)
     else
         -- The bars end flush with the divider rules; exact percentages, when shown, take
         -- their room from the bars' right end.
@@ -4495,7 +4583,7 @@ local function drawManualInspection(point, label)
     end
     drawInspectionCard(point.x, top, {
         icon = getIcon(point), title = title, status = g_i18n:getText(point.conditionKey),
-        color = point.conditionColor, level = level, note = note, warning = warning ~= nil,
+        color = point.conditionColor, level = level, consumableKey = point.key, note = note, warning = warning ~= nil,
         badges = details ~= nil and details.badges or nil, hours = details ~= nil and details.replacement or nil
     }, 1 - 0.3 * (1 - progress)^3)
 end

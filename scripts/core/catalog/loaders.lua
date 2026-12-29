@@ -35,10 +35,11 @@ vehicles["basegame:data/vehicles/jcb/series547/series547.xml"] = {
     }
 }
 
--- Kramer: FS XML path is KT557 but its store name is KT577. Use the 156 hp KT557 brochure as an explicit analog; flow
+-- Kramer: FS XML path is KT557 but its store name is KT577. The model decal reads KT557. Flow
 -- 187 l/min, 260 bar and 5500 kg maximum payload.
 vehicles["basegame:data/vehicles/kramer/kt557/kt557.xml"] = {
     features = {
+        year = 2018,
         components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
@@ -51,10 +52,11 @@ vehicles["basegame:data/vehicles/kramer/kt557/kt557.xml"] = {
         }
     },
     references = {
+        "Year: KT557 from 2018, matching the KT557 marking on the base-game decal. https://www.lectura-specs.com/en/model/forklifts/telehandlers-kramer/kt557-11738693",
         "Cold start: Kramer KT557 TCD 4.1 L4: https://www.aca-group.at/files/download/produkte/kramer/kra-KT557.pdf#page=2",
         "Cold start: Deutz TCD 4.1 L4, intake heating flange W 22-05-01: https://www.scribd.com/document/981126764/DEUTZ-4-1-Workshop-Manual",
         "Kramer KT557 manufacturer technical sheet, 115 kW, LS axial piston, 187 l/min, 260 bar, maximum payload 5500 kg: https://www.cornthwaitegroup.com/app/cornthwaites/files-module/local/documents/kra-KT557-en%20-1-.pdf",
-        "Review estimate: KT557 hydraulic specification used for the game-labelled KT577; identity unconfirmed, using the same 5500 kg payload and both circuit flags",
+        "Review estimate: KT557 specifications follow kt557Decal_diffuse.dds despite the KT577 store name. Both circuit flags remain estimates",
         "Kramer KT557 technical data: 115 kW Deutz and powered steering. The FS25 KT577 uses SCR and has a red trailer supply coupling: https://www.kramer-online.com/uk/products/telehandlers/telehandlers-for-agriculture/kt557/technical-data/tab",
     }
 }
@@ -386,6 +388,7 @@ vehicles["basegame:data/vehicles/kubota/r640/r640.xml"] = {
 -- near the published 42 l/min.
 vehicles["basegame:data/vehicles/merlo/ew25/ew25.xml"] = {
     features = {
+        year = 2021,
         components = {glowPlugSet = false},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
@@ -398,6 +401,7 @@ vehicles["basegame:data/vehicles/merlo/ew25/ew25.xml"] = {
         }
     },
     references = {
+        "Year: Merlo eWorker series launch in October 2021. https://www.youtube.com/watch?v=CY4_9_EkTe0",
         "Merlo eWorker manufacturer sheet: LS+FS, 42 l/min at 210 bar, maximum payload 2500 kg (1500 kg at full height): https://www.filtermech.com/userfiles/files/datasheet-2358.pdf",
         "Review estimate: retained 45 l/min (difference below 10%), steering shares work supply; electric traction has no shared hydraulic transmission reservoir",
         "Merlo eWorker EW25.5-90: electric traction and steerable rear axle; hydraulic assist inferred from the work hydraulic circuit and modeled rear steering linkage. No service-air outlet documented: https://www.merlo.de/teleskoplader/eworker/",
@@ -422,5 +426,464 @@ vehicles["basegame:data/vehicles/schaeffer/loader23E/loader23E.xml"] = {
         "Schaeffer 23e datasheet: separate 21 kW electric drive and 9.7 kW work motor; 42 l/min, 180 bar, lifting capacity 1700 kg: https://www.schaeffer.de/wp-content/uploads/23e_2402_EN.pdf",
         "Review estimate: steering shares the work pump; electric mechanical traction does not share a hydraulic oil circuit",
         "Schaeffer 23e standard equipment: electric drive and fully hydraulic articulated steering; no service-air outlet documented: https://www.schaeffer.de/en/products/8/electric-loader-23e",
+    }
+}
+
+-- ==========================================================
+--                     MODHUB MODEL YEARS
+-- ==========================================================
+
+vehicles["FS25_Fortschritt_ST961:ST961.xml"] = {
+    features = {year = 1961},
+    references = {
+        "ModHub 372553: https://www.farming-simulator.com/mod.php?mod_id=372553&title=fs2025",
+        "Year: An ST 961 owner reports a 1961 build with RS 09 running gear. Exact introduction year is unconfirmed. https://fortschritt-landma.forumieren.de/t431-stapler-ddr-st-961"
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/efgS50S.xml"] = {
+    features = {year = 2015},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: Camera pack matches the FS25 EFG S50 S, dated 2015 in Vehicle Years data/base_data_vehicles_jungheinrich_efgS50S_efgS50S.xml. Jungheinrich's earlier S-Line premiere dates to 2013. https://www.jungheinrich.com/newsroom/pressemitteilungen/neue-5-tonnen-stapler-von-jungheinrich-4682"
+    }
+}
+
+vehicles["FS25_FimaksLTSeriePack:LT60.xml"] = {
+    features = {year = 2018},
+    references = {
+        "ModHub 340225: https://www.farming-simulator.com/mod.php?mod_id=340225&title=fs2025",
+        "Year: Fimaks 2018 catalog documents both LT50 and LT60. Their exact introduction years are unconfirmed. https://fimaks.com/wp-content/uploads/2018/04/ENG-K.pdf#page=61"
+    }
+}
+
+vehicles["FS25_ITS_MerloEworker_Pro:ew25.xml"] = {
+    features = {year = 2021},
+    references = {
+        "ModHub 384336: https://www.farming-simulator.com/mod.php?mod_id=384336&title=fs2025",
+        "Year: Merlo launched the eWorker on 6 October 2021. https://www.youtube.com/watch?v=CY4_9_EkTe0 The launch included the 25.5-90. https://www.farmcontractormagazine.com/farm-machinery/telehandlers/all-electric-telehandler-launched-by-merlo.html"
+    }
+}
+
+vehicles["FS25_KL30_8T:t308.xml"] = {
+    features = {year = 2014},
+    references = {
+        "ModHub 347084: https://www.farming-simulator.com/mod.php?mod_id=347084&title=fs2025",
+        "Year: Schweizer Landtechnik covered the KL30.8T introduction in November 2014. https://www.e-periodica.ch/cntmng?pid=sln-003%3A2014%3A76%3A%3A919#page=3"
+    }
+}
+
+vehicles["FS25_KRAMER_KL30:t308.xml"] = {
+    features = {year = 2014},
+    references = {
+        "ModHub 374034: https://www.farming-simulator.com/mod.php?mod_id=374034&title=fs2025",
+        "Year: Schweizer Landtechnik covered the KL30.8T introduction in November 2014. https://www.e-periodica.ch/cntmng?pid=sln-003%3A2014%3A76%3A%3A919#page=3"
+    }
+}
+
+vehicles["FS25_Kramer_T308:xml/t308.xml"] = {
+    features = {year = 2014},
+    references = {
+        "ModHub 350160: https://www.farming-simulator.com/mod.php?mod_id=350160&title=fs2025",
+        "Year: Schweizer Landtechnik covered the KL30.8T introduction in November 2014. https://www.e-periodica.ch/cntmng?pid=sln-003%3A2014%3A76%3A%3A919#page=3"
+    }
+}
+
+vehicles["FS25_Lizard_ZL501:vehicles/zl501/ZL501.xml"] = {
+    features = {year = 1981},
+    references = {
+        "ModHub 358370: https://www.farming-simulator.com/mod.php?mod_id=358370&title=fs2025",
+        "Year: ModHub gives 1981–1988 for this Lizard-branded counterpart of the Zettelmeyer ZL501."
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/r640.xml"] = {
+    features = {year = 2021},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: R640 matches Vehicle Years data/base_data_vehicles_kubota_r640_r640.xml. Kubota launched this model in March 2021. https://www.agriculture.com/machinery/construction-equipment/kubota-updates-r540-and-r640-wheel-loaders"
+    }
+}
+
+vehicles["FS25_schaeffer2033:loader2630/loader2630.xml"] = {
+    features = {year = 2002},
+    references = {
+        "ModHub 373788: https://www.farming-simulator.com/mod.php?mod_id=373788&title=fs2025",
+        "Year: A serial-numbered Schäffer 2033 is documented as a 2002 build. Exact introduction year is unconfirmed. https://retrade.eu/auction/57916"
+    }
+}
+
+vehicles["FS25_Schaeffer222:xml/loader222.xml"] = {
+    features = {year = 1995},
+    references = {
+        "ModHub 371080: https://www.farming-simulator.com/mod.php?mod_id=371080&title=fs2025",
+        "Year: Ravenol lists the Schäffer 222 with Kubota D1005 and Deutz engines from 1995. https://www.ravenol-shop.de/oelfinder/bau-bergbau-und-materialumschlagsmaschinen/schaeffer/radlader"
+    }
+}
+
+vehicles["FS25_Schaeffer_Tools:xml/loader23E.xml"] = {
+    features = {year = 2017},
+    references = {
+        "ModHub 359436: https://www.farming-simulator.com/mod.php?mod_id=359436&title=fs2025",
+        "Year: Schäffer introduced the 23e in November 2017. https://www.schaeffer.de/schaeffer-23e-weltweit-erster-hoflader-mit-lithium-ionen-akku/"
+    }
+}
+
+vehicles["FS25_Weidemann1140:loader1140/loader1140.xml"] = {
+    features = {year = 2014},
+    variants = {
+        {configurations = {motor = 2}, features = {year = 2018}},
+        {configurations = {motor = 3}, features = {year = 2012}},
+        {configurations = {motor = 4}, features = {year = 2012}}
+    },
+    references = {
+        "ModHub 348642: https://www.farming-simulator.com/mod.php?mod_id=348642&title=fs2025",
+        "Year: The first configuration is Schäffer 2034, introduced in 2014. https://www.maszynydlafarmera.pl/schaffer-2034-nowo-w-klasie-adowarek-2t/ The 2630 was unveiled in 2018. https://www.schaeffer.de/en/new-compact-loader-2630-efficiency-agility-and-driving-comfort-as-standard/ The Weidemann 1140 generation dates to 2012. Both power options retain its model year. https://specs.lectura.de/de/type/landmaschinen/hoflader-weidemann/1140-1159975"
+    }
+}
+
+vehicles["FS25_Zettelmeyer_ZL501:vehicles/zl501/ZL501.xml"] = {
+    features = {year = 1981},
+    references = {
+        "ModHub 358368: https://www.farming-simulator.com/mod.php?mod_id=358368&title=fs2025",
+        "Year: ModHub identifies the represented ZL501 production run as 1981–1988."
+    }
+}
+
+vehicles["FS25_LiebherrSC350T:liebherrSC350T.xml"] = {
+    features = {year = 2012},
+    references = {
+        "ModHub 371274: https://www.farming-simulator.com/mod.php?mod_id=371274&title=fs2025",
+        "Year: Liebherr delivered SC350T straddle carriers to Liverpool in 2012. https://vertikal.net/en/news/story/14985/liebherr-straddle-carriers-for-liverpool"
+    }
+}
+
+vehicles["FS25_jcb260:jcb260.xml"] = {
+    features = {year = 2010},
+    references = {
+        "ModHub 352264: https://www.farming-simulator.com/mod.php?mod_id=352264&title=fs2025",
+        "Year: JCB launched the wheeled 260 in November 2010. The pack's wheel configuration and store name identify the 260. https://www.constructionequipment.com/earthmoving/skid-steer-loaders/product/10717602/jcb-americas-jcb-next-generation-skid-steer-compact-track-loaders"
+    }
+}
+
+vehicles["FS25_L218:l218.xml"] = {
+    features = {year = 2011},
+    references = {
+        "ModHub 360591: https://www.farming-simulator.com/mod.php?mod_id=360591&title=fs2025",
+        "Year: The L218 debuted with New Holland's new 200 Series in 2011. https://www.supplypost.com/news/2011/3"
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/svl972.xml"] = {
+    features = {year = 2021},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: SVL97-2 matches Vehicle Years data/base_data_vehicles_kubota_svl972_svl972.xml. Kubota launched this model in February 2021. https://www.rermag.com/earthmoving/article/21154719/kubota-tractor-corp-kubota-introduces-new-compact-track-loader-svl97-2"
+    }
+}
+
+vehicles["FS25_CLAAS_Scorpion_7055:scorpion7055/scorpion7055.xml"] = {
+    features = {year = 2013},
+    references = {
+        "ModHub 360433: https://www.farming-simulator.com/mod.php?mod_id=360433&title=fs2025",
+        "Year: The 156 hp CLAAS Scorpion 7055 became available in October 2013. https://www.landtechnikmagazin.de/hof-stalltechnik/mehr-leistung-den-claas-scorpion-teleskopladern-4205"
+    }
+}
+
+vehicles["FS25_JCB_536_95:jcb536.xml"] = {
+    features = {year = 2019},
+    variants = {
+        {configurations = {motor = 2}, features = {year = 2021}},
+        {configurations = {motor = 3}, features = {year = 2021}}
+    },
+    references = {
+        "ModHub 374125: https://www.farming-simulator.com/mod.php?mod_id=374125&title=fs2025",
+        "Year: JCB launched the 536-95 Series III in 2019. LECTURA dates the later AGRI Xtra and AGRI Pro options from 2021. https://www.scot-jcb.com/news-and-events/2019/november/first-time-agriscot-outing-for-latest-jcb-loadall-telehandlers/ https://www.lectura-specs.com/en/model/agricultural-machinery/yard-loader-jcb/536-95-agri-xtra-11768537 https://www.lectura-specs.com/en/model/agricultural-machinery/yard-loader-jcb/536-95-agri-pro-11768538"
+    }
+}
+
+vehicles["FS25_Kramer_5507_KT557:xml/5507.xml"] = {
+    features = {year = 2015},
+    references = {
+        "ModHub 356544: https://www.farming-simulator.com/mod.php?mod_id=356544&title=fs2025",
+        "Year: LECTURA starts production of the 115 kW Kramer 5507 in 2015, following its 2014 introduction. https://www.lectura-specs.com/en/model/forklifts/telehandlers-kramer/5507-1164814 https://www.agg-net.com/news/kramer-launch-three-new-telehandlers"
+    }
+}
+
+vehicles["FS25_Kramer_5507_KT557:xml/kt557.xml"] = {
+    features = {year = 2018},
+    references = {
+        "ModHub 356544: https://www.farming-simulator.com/mod.php?mod_id=356544&title=fs2025",
+        "Year: LECTURA dates the Kramer KT557 to the 2018 model year. https://www.lectura-specs.com/en/model/forklifts/telehandlers-kramer/kt557-11738693"
+    }
+}
+
+vehicles["FS25_Kramer_KT577:xml/kt457.xml"] = {
+    features = {year = 2020},
+    references = {
+        "ModHub 375499: https://www.farming-simulator.com/mod.php?mod_id=375499&title=fs2025",
+        "Year: The 136 hp KT457 and its 4507 construction counterpart appeared in the 2020 Stage V lineup. https://www.topagrar.com/technik/news/kramer-teleskoplader-stellt-neue-modellpalette-mit-abgasstufe-v-vor-12067321.html https://www.kramer-online.com/world/discover-kramer/news/news-detail/new-telehandlers-for-the-construction-industry-with-new-features"
+    }
+}
+
+vehicles["FS25_Kramer_KT577:xml/kt557.xml"] = {
+    features = {year = 2018},
+    variants = {
+        {configurations = {motor = 3}, features = {year = 2015}}
+    },
+    references = {
+        "ModHub 375499: https://www.farming-simulator.com/mod.php?mod_id=375499&title=fs2025",
+        "Year: LECTURA dates the agricultural KT557 from 2018 and the 115 kW construction 5507 from 2015. https://www.lectura-specs.com/en/model/forklifts/telehandlers-kramer/kt557-11738693 https://www.lectura-specs.com/en/model/forklifts/telehandlers-kramer/5507-1164814"
+    }
+}
+
+vehicles["FS25_Kramer_KT_557:kt557/kt557.xml"] = {
+    features = {year = 2018},
+    references = {
+        "ModHub 359145: https://www.farming-simulator.com/mod.php?mod_id=359145&title=fs2025",
+        "Year: LECTURA dates the Kramer KT557 to the 2018 model year. https://www.lectura-specs.com/en/model/forklifts/telehandlers-kramer/kt557-11738693"
+    }
+}
+
+vehicles["FS25_liebherr_T3310:t3310.xml"] = {
+    features = {year = 2017},
+    references = {
+        "ModHub 371699: https://www.farming-simulator.com/mod.php?mod_id=371699&title=fs2025",
+        "Year: Liebherr unveiled the T 33-10 in 2017 and LECTURA dates the model from that year. The mod uses a powertrain labeled Scorpion 1033. https://www.liebherr.com/shared/media/corporate/news/news-2017/10/24/liebherr-press-information-new-telescopic-handler-series-20171024.pdf#page=4 https://specs.lectura.de/de/type/gabelstapler/teleskopen-starr-liebherr/t-33-10-11688651"
+    }
+}
+
+vehicles["FS25_liebherrTL436:liebherrTL432_7.xml"] = {
+    features = {year = 2014},
+    references = {
+        "ModHub 373077: https://www.farming-simulator.com/mod.php?mod_id=373077&title=fs2025",
+        "Year: Liebherr unveiled the TL 436-7 in October 2014, including a 122 hp engine option. https://www.liebherr.com/shared/media/corporate/news/news-2014/10/28/liebherr-pressefahrt-text/liebherr-press-information-telescopic-handler-7m-20141022.pdf#page=1"
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/cargoT740.xml"] = {
+    features = {year = 2022},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: Matches the base-game Fendt Cargo T740 in Vehicle Years (data/base_data_vehicles_fendt_cargoT740_cargoT740.xml). Fendt introduced the T740 in 2022. https://www.fendt.com/int/fendt-cargo-t740-lift-it-up"
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/g340.xml"] = {
+    features = {year = 2023},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: Matches the base-game Sennebogen 340 G in Vehicle Years (data/base_data_vehicles_sennebogen_g340_g340.xml). Sennebogen presented the 340 G in 2022. https://www.sennebogen.com/news/news-presse/die-naechste-generation-4-t-teleskoplader-sennebogen-340-g-einzigartig-in-seiner-klasse"
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/loader9660T.xml"] = {
+    features = {year = 2021},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: Matches the base-game Schaeffer 9660 T-2 in Vehicle Years (data/base_data_vehicles_schaeffer_loader9660T_loader9660T.xml). LECTURA dates the 9660 T-2 from 2021. https://www.lectura-specs.com/en/model/construction-machinery/wheel-loaders-schaffer/9660-t-2-11760794"
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/mlt841.xml"] = {
+    features = {year = 2022},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: Matches the base-game Manitou MLT 841-145 PS+ in Vehicle Years (data/base_data_vehicles_manitou_mlt841_mlt841.xml). Manitou listed this replacement for the MLT 840 in February 2021. https://www.myvendorlink.com/external/vfile?d=vrf&ft=o&i=5202&s=123166&sv=0&v=65713#page=1"
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/multifarmer449.xml"] = {
+    features = {year = 2022},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: Matches the base-game Merlo MF 44.9 CS-170 CVTronic in Vehicle Years (data/base_data_vehicles_merlo_multifarmer449_multifarmer449.xml). The 170 hp Stage V flagship appears in the 2022 Service Dealer report. https://www.servicedealer.co.uk/images/2022/SD_Jan-Feb-2022.pdf#page=20"
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/scorpion1033.xml"] = {
+    features = {year = 2019},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: Matches the GIANTS CLAAS SCORPION 1033 covered by Vehicle Years (data/FS25_claasScorpion1033_scorpion1033.xml), with the same 142 hp and 40 km/h. https://www.farming-simulator.com/mod.php?mod_id=316535"
+    }
+}
+
+vehicles["FS25_Manitou_mlt840:mlt840.xml"] = {
+    features = {year = 2017},
+    references = {
+        "ModHub 360751: https://www.farming-simulator.com/mod.php?mod_id=360751&title=fs2025",
+        "Year: LECTURA dates the 145 PS Stage IV John Deere variants of the Manitou MLT 840 from 2017. https://valuation.lectura.de/en/category-list/category/971512/type/11680513/page/775"
+    }
+}
+
+vehicles["FS25_Manitou_MLT_737:MLT635.xml"] = {
+    features = {year = 2016},
+    references = {
+        "ModHub 365957: https://www.farming-simulator.com/mod.php?mod_id=365957&title=fs2025",
+        "Year: Manitou introduced the NewAg MLT 635-130 PS+ in 2016. https://www.agropolska.pl/technika-rolnicza/manitou-wprowadza-pierwsze-ladowarki-teleskopowe-grupy-newag/"
+    }
+}
+
+vehicles["FS25_Manitou_MLT_737:MLT737.xml"] = {
+    features = {year = 2016},
+    references = {
+        "ModHub 365957: https://www.farming-simulator.com/mod.php?mod_id=365957&title=fs2025",
+        "Year: Manitou introduced the NewAg MLT 737-130 PS+ in 2016. https://www.agropolska.pl/technika-rolnicza/manitou-wprowadza-pierwsze-ladowarki-teleskopowe-grupy-newag/"
+    }
+}
+
+vehicles["FS25_MF9407S:MF9407S.xml"] = {
+    features = {year = 2011},
+    references = {
+        "ModHub 346560: https://www.farming-simulator.com/mod.php?mod_id=346560&title=fs2025",
+        "Year: Massey Ferguson presented its new 9407 S to the public at SIMA in 2011. https://www.landtechnikmagazin.de/hof-stalltechnik/mf-9000-teleskopladerserie-massey-ferguson-2560"
+    }
+}
+
+vehicles["FS25_Schaeffer9660T2Vl:xml/loader9660T.xml"] = {
+    features = {year = 2021},
+    references = {
+        "ModHub 375546: https://www.farming-simulator.com/mod.php?mod_id=375546&title=fs2025",
+        "Year: LECTURA dates the Schaeffer 9660 T-2 from 2021. The manufacturer's 177 and 204 hp versions share the same model designation. https://www.lectura-specs.com/en/model/construction-machinery/wheel-loaders-schaffer/9660-t-2-11760794 https://www.schaeffer.de/produkte/21/teleradlader-9660-t-2"
+    }
+}
+
+vehicles["FS25_XI_merloMultifarmer449:multifarmer449.xml"] = {
+    features = {year = 2022},
+    references = {
+        "ModHub 366676: https://www.farming-simulator.com/mod.php?mod_id=366676&title=fs2025",
+        "Year: The mod represents the 170 hp Stage V Merlo MF 44.9 CS-170 CVTronic documented in the 2022 Service Dealer report. https://www.servicedealer.co.uk/images/2022/SD_Jan-Feb-2022.pdf#page=20"
+    }
+}
+
+vehicles["FS25_JCB435s:wheelLoader435S.xml"] = {
+    features = {year = 2016},
+    variants = {
+        {configurations = {motor = 2}, features = {year = 2019}}
+    },
+    references = {
+        "ModHub 352733: https://www.farming-simulator.com/mod.php?mod_id=352733&title=fs2025",
+        "Year: JCB introduced the redesigned 435S Stage IV in 2016 and the 252 hp Stage V in 2019. https://www.farmersjournal.ie/machinery/farm-machinery/jcb-s-new-435s-gains-30hp-and-new-axles-848090"
+    }
+}
+
+vehicles["FS25_JCB_419S:jcb419s.xml"] = {
+    features = {year = 2019},
+    references = {
+        "ModHub 348605: https://www.farming-simulator.com/mod.php?mod_id=348605&title=fs2025",
+        "Year: the 195 hp JCB 419S Stage V was announced in December 2019, ahead of LAMMA 2020. https://www.farmandplant.ie/blog/ag-equipment-news/2019/12/jcb-announces-lamma-2020-lineup-telehandlers-wheel-loaders-a-record-breaking-tractor-and-more-on-tap"
+    }
+}
+
+vehicles["FS25_JCB_435S:wheelLoader435S.xml"] = {
+    features = {year = 2019},
+    references = {
+        "ModHub 350762: https://www.farming-simulator.com/mod.php?mod_id=350762&title=fs2025",
+        "Year: the 252 hp JCB 435S Stage V debuted at Agritechnica 2019. https://www.farmersjournal.ie/machinery/farm-machinery/jcb-s-new-435s-gains-30hp-and-new-axles-848090"
+    }
+}
+
+vehicles["FS25_Liebherr_622A:622Crawler.xml"] = {
+    features = {year = 1998},
+    references = {
+        "ModHub 369792: https://www.farming-simulator.com/mod.php?mod_id=369792&title=fs2025",
+        "Year: LECTURA dates the Liebherr LR 622 crawler loader to 1998-2003. https://www.lectura-specs.com/en/model/construction-machinery/crawler-loaders-liebherr/lr-622-987012"
+    }
+}
+
+vehicles["FS25_LiebherrL580:liebherrL580.xml"] = {
+    features = {year = 2016},
+    references = {
+        "ModHub 359589: https://www.farming-simulator.com/mod.php?mod_id=359589&title=fs2025",
+        "Year: the 317 hp specification matches the Liebherr L 580 XPower, which reached the market in 2016. https://www.liebherr.com/en-gb/p/241928-4206784 https://www.liebherr.com/en-us/n/liebherr-presents-its-latest-construction-machinery-in-sweden-at-the-2016-svenska-maskinm%C3%A4ssan-exhibition-23822-3782185"
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/l120H.xml"] = {
+    features = {year = 2019},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: the camera-equipped copy matches the base-game L120H diesel in Vehicle Years (data/base_data_vehicles_volvo_l120H_l120H.xml). Volvo dealer documents the 276 hp Stage V L120H in 2019. https://www.smt.network/gb/content/uploads/2019/11/The-Voice-Magazine-No37-RS-for-Website.pdf#page=17"
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/l120HElectric.xml"] = {
+    features = {year = 2023},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: Volvo CE introduced the L120H Electric Conversion commercially in 2023. https://www.volvoce.com/global/en/news-and-events/news-and-stories/2023/volvo-ce-expands-mid-size-electric-offering-with-l120h-electric-conversion/"
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/l180H.xml"] = {
+    features = {year = 2014},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: Volvo CE dates L180H production from 2014. https://www.volvoce.com/global/en/products-and-services/past-products/wheel-loaders/volvo-h-series/l180h/"
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/series547.xml"] = {
+    features = {year = 2016},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: JCB unveiled the 541-70 Agri Pro with DualTech VT in 2016. https://www.kite.hu/mezogazdasagi-hirek-aktualitasok/gyors-es-eros-a-legujabb-jcb/90"
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/torion1914.xml"] = {
+    features = {year = 2017},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: CLAAS introduced the TORION 1914 at Agritechnica in 2017. https://www.mynewsdesk.com/se/swedish-agro/pressreleases/claas-presents-the-new-torion-2267557"
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/torion956Sinus.xml"] = {
+    features = {year = 2018},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: CLAAS first presented the 106 hp TORION 956 SINUS in July 2018. https://www.sercolandtechnik.ch/files/TORION_SINUS_DE.pdf"
+    }
+}
+
+vehicles["FS25_LoaderCamera_pack:xml/wheelLoader435S.xml"] = {
+    features = {year = 2019},
+    references = {
+        "ModHub 340444: https://www.farming-simulator.com/mod.php?mod_id=340444&title=fs2025",
+        "Year: the 252 hp JCB 435S Stage V debuted at Agritechnica 2019. https://www.farmersjournal.ie/machinery/farm-machinery/jcb-s-new-435s-gains-30hp-and-new-axles-848090"
+    }
+}
+
+vehicles["FS25_Volvo_Cranes:xml/VolvoCranes.xml"] = {
+    features = {year = 2014},
+    references = {
+        "ModHub 376293: https://www.farming-simulator.com/mod.php?mod_id=376293&title=fs2025",
+        "Year: LECTURA dates the corresponding Volvo-engined Konecranes SMV 4531 TC5 to 2014-2019. https://www.lectura-specs.com/en/model/forklifts/reach-stacker-konecranes/smv-4531-tc-5-1160713"
+    }
+}
+
+vehicles["FS25_volvoL90:vehicles/volvo/l90/l90.xml"] = {
+    features = {year = 2015},
+    references = {
+        "ModHub 369672: https://www.farming-simulator.com/mod.php?mod_id=369672&title=fs2025",
+        "Year: Volvo launched the 184 hp L90H in 2015. https://www.equipmentworld.com/construction-equipment/article/14962796/volvo-ce-launches-l60h-l70h-and-l90h-wheel-loaders-with-better-fuel-economy-photos-video"
+    }
+}
+
+vehicles["FS25_volvoL90:vehicles/volvo/l90Electric/l90Electric.xml"] = {
+    features = {year = 2024},
+    references = {
+        "ModHub 369672: https://www.farming-simulator.com/mod.php?mod_id=369672&title=fs2025",
+        "Year: Volvo CE revealed the L90 Electric in 2024 and scheduled its limited introduction from late 2024. https://www.volvoce.com/global/en/news-and-events/news-and-stories/2024/volvo-ce-unveils-ambitious-new-product-line-up-at-volvo-days-2024/"
+    }
+}
+
+vehicles["FS25_volvoL90Hagriculture:vehicles/volvo/l90/l90.xml"] = {
+    features = {year = 2015},
+    references = {
+        "ModHub 373550: https://www.farming-simulator.com/mod.php?mod_id=373550&title=fs2025",
+        "Year: the Agri package uses the Volvo L90H chassis. The 184 hp L90H launched in 2015. https://www.equipmentworld.com/construction-equipment/article/14962796/volvo-ce-launches-l60h-l70h-and-l90h-wheel-loaders-with-better-fuel-economy-photos-video"
     }
 }

@@ -1,6 +1,6 @@
 -- Hired-worker shift rules: self-service payment and silence, the missing-money
 -- notification, refusal on the shared operating thresholds, contract vehicles,
--- reversible-fan fallback, AIJob start hooks and the AutoDrive stop.
+-- reversible-fan fallback, AIJob start hooks and automatic oil-pressure stops.
 -- Run with Lua 5.1: dofile("tests/ADS_AIWorkerShiftTest.lua")
 
 local assertions = 0
@@ -286,12 +286,93 @@ check(AIJob.canStartWork ~= originalCanStartWork, "AIJob is wrapped")
 check(rawget(vanillaJob, "canStartWork") == nil, "inheriting classes keep AIJob's wrapper")
 check(copiedJob.canStartWork ~= originalCanStartWork and copiedJob.canStartWork ~= AIJob.canStartWork,
     "copied classes get their own wrapper")
-check(#registered == 3 and registered[1] == ADS_AIWorker.AI_MESSAGE_NAME,
-    "the refusal message keeps its index and front hopper stop reasons register once after it")
+check(#registered == 4 and registered[1] == ADS_AIWorker.AI_MESSAGE_NAME
+    and registered[2] == "ADS_ERROR_FRONT_HOPPER_SEED_DELIVERY"
+    and registered[3] == "ADS_ERROR_FRONT_HOPPER_FERTILIZER_DELIVERY"
+    and registered[4] == "ADS_ERROR_LOW_ENGINE_OIL_PRESSURE",
+    "oil pressure adds a stop reason after the existing indexes and only registers once")
 vehicle = createVehicle()
 violations.motorOil = 0.3
 local canStart, refusal = copiedJob.canStartWork({vehicleParameter = {getVehicle = function() return vehicle end}})
 check(canStart == false and refusal ~= nil, "a wrapped copied class refuses")
+
+-- Oil-pressure shutdown is server-only and independent of the shift rules.
+reset()
+ADS_Config.AI_WORKER.SELF_SERVICE.ENABLED = false
+ADS_Config.AI_WORKER.REFUSAL.ENABLED = false
+ADS_VehiclePerformance = {getOilPressureWarning = function(spec) return spec.lowOilPressure == true, false end}
+local worker = ADS_AIWorker
+
+local function createWorkerWithMotor()
+    local v = createVehicle()
+    v.motorRunning = true
+    v.motorStopCalls = 0
+    v.getIsMotorStarted = function(self) return self.motorRunning end
+    v.stopMotor = function(self)
+        check(worker.isOilPressureAutomationActive(self), "engine stop sees the automation latch")
+        self.motorStopCalls = self.motorStopCalls + 1
+        self.motorRunning = false
+    end
+    return v
+end
+
+vehicle = createWorkerWithMotor()
+vehicle.ai = true
+vehicle.propertyState = 4
+check(worker.isOilPressureAutomationActive(vehicle), "a contract worker counts as automation before the warning")
+check(not worker.syncOilPressureStop(vehicle) and vehicle.ai, "healthy oil pressure keeps the worker active")
+vehicle.spec_AdvancedDamageSystem.lowOilPressure = true
+vehicle.isServer = false
+check(not worker.syncOilPressureStop(vehicle) and vehicle.ai, "replica leaves shutdown to the server")
+vehicle.isServer = true
+vehicle.motorRunning = false
+check(not worker.syncOilPressureStop(vehicle) and vehicle.ai, "a warning with the engine off or cranking does not stop work")
+vehicle.motorRunning = true
+check(worker.syncOilPressureStop(vehicle), "the running contract worker stops at the pressure warning")
+check(vehicle.stopMessage:getI18NText() == "ads_aiWorker_oil_pressure_stop_message", "AI job receives the oil-pressure reason")
+check(not vehicle.ai and vehicle.motorStopCalls == 1, "AI job and engine stopped")
+check(not worker.isOilPressureAutomationActive(vehicle), "ownership returns when the automation and its engine have stopped")
+check(not worker.syncOilPressureStop(vehicle) and vehicle.motorStopCalls == 1, "completed stop is not sent again")
+
+vehicle = createWorkerWithMotor()
+vehicle.cp = true
+vehicle.getIsCpActive = function(self) return self.cp end
+vehicle.stopCurrentAIJob = function(self, stopMessage)
+    self.cp = false
+    self.stopMessage = stopMessage
+    check(worker.isOilPressureAutomationActive(self), "Courseplay retains the automation latch after releasing its job")
+end
+vehicle.stopMotor = function(self)
+    self.motorStopCalls = self.motorStopCalls + 1
+    -- Simulate a delayed stop that completes only after a retry.
+    self.motorRunning = self.motorStopCalls == 1
+end
+vehicle.spec_AdvancedDamageSystem.lowOilPressure = true
+check(worker.isOilPressureAutomationActive(vehicle), "a Courseplay helper counts as automation")
+check(worker.syncOilPressureStop(vehicle) and vehicle.motorRunning, "Courseplay release initiates an engine stop")
+check(not vehicle.cp and worker.isOilPressureAutomationActive(vehicle), "pending engine stop still counts as automation")
+vehicle.spec_AdvancedDamageSystem.lowOilPressure = false
+check(worker.syncOilPressureStop(vehicle) and not vehicle.motorRunning, "shutdown completes after the warning clears")
+check(not worker.isOilPressureAutomationActive(vehicle) and vehicle.motorStopCalls == 2, "shutdown latch is released")
+
+vehicle = createWorkerWithMotor()
+vehicle.spec_AdvancedDamageSystem.lowOilPressure = true
+check(not worker.syncOilPressureStop(vehicle) and vehicle.motorRunning, "player keeps control of a running engine")
+vehicle.autoDriveActive = true
+vehicle.ad = {stateModule = {
+    isActive = function() return vehicle.autoDriveActive end,
+    setLoopsDone = function(_, loops) vehicle.loopsDone = loops end
+}}
+vehicle.stopAutoDrive = function(self)
+    check(self.ad.isStoppingWithError == true and self.loopsDone == 0, "AutoDrive stop cancels handoff and loops")
+    self.autoDriveActive = false
+    self:stopMotor()
+end
+check(worker.syncOilPressureStop(vehicle) and not vehicle.autoDriveActive, "AutoDrive stops at the warning")
+check(vehicle.motorStopCalls == 1, "AutoDrive may stop its engine itself")
+check(#notifications == 1 and notifications[1] == "ads_aiWorker_oil_pressure_stop_notification",
+    "AutoDrive sends one oil-pressure notification to the owner")
+check(#payments == 0, "oil-pressure shutdown never charges the farm")
 
 -- Attached implements: self-service greases depleted implement points, charges farm,
 -- handles chained/contract implements, and refuses when critically dry.

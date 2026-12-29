@@ -12,6 +12,7 @@
 -- have their own completion samples independent of loose items and vehicle parts.
 -- Fan layers load with ADS-only gain and source settings; vehicle sound XML
 -- and model volume factors cannot alter their common playback profile.
+-- One-shot playback can repeat a cue without changing its normal loop count.
 
 ADS_Audio = ADS_Audio or {}
 local M = ADS_Audio
@@ -314,8 +315,14 @@ function M.play(owner, id, options)
     if sample == nil then return false end
     if options ~= nil and options.volume ~= nil and g_soundManager.setSampleVolumeOffset ~= nil then g_soundManager:setSampleVolumeOffset(sample, options.volume) end
     if options ~= nil and options.pitch ~= nil and g_soundManager.setSamplePitchOffset ~= nil then g_soundManager:setSamplePitchOffset(sample, options.pitch) end
-    if g_soundManager.playSample ~= nil then g_soundManager:playSample(sample); return true end
-    return false
+    if g_soundManager.playSample == nil then return false end
+    -- SoundManager reads loops synchronously. A startup pair shares its
+    -- sample with the single warning, so scope the override to this play.
+    local loops = sample.loops
+    if options and options.loops ~= nil then sample.loops = options.loops end
+    g_soundManager:playSample(sample)
+    if options and options.loops ~= nil then sample.loops = loops end
+    return true
 end
 
 function M.play2D(id, options)
@@ -546,7 +553,7 @@ function M.releaseOperationSamples(spec)
 end
 
 -- Built-in definitions preserve the existing XML/sample names.
-for _, name in ipairs({"starterCranking", "starterCrankingEnd", "starterSolenoidClick", "starterGrind", "starterFreeSpin", "alarm", "warning", "fanReversalSignal", "turboWhistle", "fanNoice", "wheelHubBearingNoise", "vibrationNoice", "wheelSeizureGrind", "gearDisengage1", "engineKnocking", "valveTrainNoise", "fuelPumpTicking", "beltBearingNoise", "alternatorBearingNoise", "gearWhine", "finalDriveWhine", "drivelineClunk1", "drivelineClunk2", "drivelineClunk3", "engineSeizure", "inspection", "fluidDrain", "partRemoval", "partInstallation", "boomPivot", "hydraulicReliefValve", "hydraulicPumpStrain", "hydraulicPumpStarving"}) do
+for _, name in ipairs({"starterCranking", "starterCrankingEnd", "starterSolenoidClick", "starterGrind", "starterFreeSpin", "alarm", "warning", "clusterBuzzer", "clusterPiezo", "clusterDouble", "clusterWarning", "clusterCritical", "clusterColorWarning", "clusterColorCritical", "clusterMatrixWarning", "clusterMatrixCritical", "clusterFramedWarning", "clusterFramedCritical", "clusterModernStartup", "fanReversalSignal", "turboWhistle", "fanNoice", "wheelHubBearingNoise", "vibrationNoice", "wheelSeizureGrind", "gearDisengage1", "engineKnocking", "valveTrainNoise", "fuelPumpTicking", "beltBearingNoise", "alternatorBearingNoise", "gearWhine", "finalDriveWhine", "drivelineClunk1", "drivelineClunk2", "drivelineClunk3", "engineSeizure", "inspection", "fluidDrain", "partRemoval", "partInstallation", "boomPivot", "hydraulicReliefValve", "hydraulicPumpStrain", "hydraulicPumpStarving"}) do
     M.register({id = "vehicle." .. name, xmlKey = name, scope = "vehicle"})
 end
 M.register({id = "vehicle.radiatorFan", xmlKey = "radiatorFan", scope = "vehicle", useVehicleVolumeFactor = false})

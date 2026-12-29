@@ -487,6 +487,7 @@ local mainSource = source("scripts/ADS_Main.lua")
 local lampStart = assert(hudSource:find("function ADS_Hud:releasePreheatLamp()", 1, true))
 local lampEnd = assert(hudSource:find("function ADS_Hud:setVehicle(", lampStart, true))
 assert(compile(hudSource:sub(lampStart, lampEnd - 1), "HUD lamp cleanup"))()
+ADS_Hud.releaseDashboardInstruments = function() end
 local unloadStart = assert(mainSource:find("function M:deleteMap()", 1, true))
 local unloadEnd = assert(mainSource:find("--                         BOOTSTRAP", unloadStart, true))
 ADS_SettingsPage = {reset = function() end}

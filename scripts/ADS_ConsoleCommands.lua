@@ -3,6 +3,7 @@
 -- ==========================================================
 -- ads_tyreInfo prints a local, read-only snapshot of FS25 wheel and tyre identities.
 -- ads_testLab opens the client-side test bench for the current or closest ADS machine.
+-- ads_toggleSpeedMeter and ads_nextDashboardEra preview local HUD styles until exit or reset.
 -- ads_fillServiceLog replaces the service log with a generated test history.
 -- ads_blockHeater tests a fitted heater on the host without needing an outlet model.
 -- ads_generatorLoad previews DG7500 demand using existing occupied outlets.
@@ -1442,7 +1443,7 @@ local function parseSetupValue(field, rawValue)
         local lower = string.lower(tostring(rawValue))
         if lower == "true" then return true elseif lower == "false" then return false end
         return nil
-    elseif field.kind == "number" then
+    elseif field.kind == "number" or (field.kind == "enum" and type(field.values[1]) == "number") then
         return tonumber(rawValue)
     end
     return tostring(rawValue)
@@ -2120,6 +2121,57 @@ function AdvancedDamageSystem.ConsoleCommands:debug()
     else
         ADS_Config.DEBUG = true
     end
+end
+
+-- ----------------------------------------------------------
+--                    LOCAL HUD PREVIEW
+-- ----------------------------------------------------------
+
+local function getHudPreviewVehicle(commands)
+    if ADS_Utils.isHeadlessServer() then return nil end
+    local vehicle = commands:getTargetVehicle()
+    if vehicle and not ADS_Hud.getIsSpeedMeterExtended(vehicle) then
+        print("ADS: This vehicle is excluded from ADS.")
+        return nil
+    end
+    return vehicle
+end
+
+function AdvancedDamageSystem.ConsoleCommands:toggleSpeedMeter()
+    local vehicle = getHudPreviewVehicle(self)
+    if not vehicle then return end
+    if AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
+        print("ADS: Electric vehicles use the standard speedometer.")
+        return
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local preview = spec.hudPreview or {}
+    local useStock = ADS_Config.getSpeedMeterIndex(spec) ~= 0
+    preview.speedMeter = useStock and 0 or preview.era or 1
+    spec.hudPreview = preview
+    print(useStock and "ADS: Standard speedometer." or "ADS: Speedometer matched to the current era.")
+end
+
+function AdvancedDamageSystem.ConsoleCommands:nextDashboardEra(action)
+    local vehicle = getHudPreviewVehicle(self)
+    if not vehicle then return end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if action == "reset" then
+        spec.hudPreview = nil
+        print("ADS: Restored dashboard, speedometer and light settings.")
+    elseif action == nil or action == "" then
+        local panels = ADS_Config.HUD_DASHBOARDS
+        local current = ADS_Config.resolveHudStyle(vehicle, ADS_Config.getDashboardIndex(spec))
+        local nextIndex = current < #panels and current + 1 or 2 -- Skip automatic selection.
+        spec.hudPreview = {era = nextIndex, speedMeter = nextIndex}
+        local panel = panels[nextIndex]
+        print("ADS: " .. g_i18n:getText(panel.label) .. panel.suffix)
+    else
+        print("ADS: Usage: ads_nextDashboardEra [reset]")
+        return
+    end
+    ADS_Main.hud:storeScaledValues()
 end
 
 -- ----------------------------------------------------------
@@ -5443,6 +5495,8 @@ addConsoleCommand("ads_setOperatingTime", "Sets operating time on current vehicl
 addConsoleCommand("ads_setPlowMaxForce", "Sets maxForce on selected/attached plow. Usage: ads_setPlowMaxForce [kN]", "setPlowMaxForce", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setExcluded", "Excludes or includes the current vehicle in ADS. Usage: ads_setExcluded <true|false>", "setExcluded", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_debug", "Enables or disables ADS debug.", "debug", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_toggleSpeedMeter", "Toggle the stock and era-specific ADS speedometers until you exit the vehicle.", "toggleSpeedMeter", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_nextDashboardEra", "Preview the next dashboard, speedometer and lights until exit. Usage: ads_nextDashboardEra [reset]", "nextDashboardEra", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setConfigVar", "Sets ADS_Config variable. Usage: ads_setConfigVar <path> <value>", "setConfigVar", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setSpecVar", "Sets ADS specialization variable on current vehicle. Usage: ads_setSpecVar <path> <value>", "setSpecVar", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_printSpecVar", "Prints ADS specialization variable on current vehicle. Usage: ads_printSpecVar <path>", "printSpecVar", AdvancedDamageSystem.ConsoleCommands)

@@ -17,6 +17,17 @@
 -- A full grease point can take fresh grease until its mixture reaches the purity limit.
 -- Implement fasteners also preserve service eligibility across Float32 rounding.
 -- Derived oil and air readings also accept unsaved Test Lab inputs.
+-- Engine oil operation allows a margin below dipstick MIN. Lease returns
+-- still use the common fluid level requirement.
+-- Engine lubrication is limited by gallery pressure and oil quality.
+-- Attribute service omissions first, then only the remaining pressure loss
+-- during continued operation. Neither attribution adds physical stress.
+-- Cold oil adds pressure only within the relief limit. The extra pressure
+-- falls faster than the warm contribution when the pickup loses oil.
+-- Warranty and lease evidence excludes the deficit that would persist after
+-- correcting only overdue engine oil service at the same pump output.
+-- Pressure is sampled locally. Only a running engine can suffer starvation.
+-- New-engine burn and additive wear or fault losses share one load response.
 -- Engine oil burn follows load through moderate overload. Lizard shares
 -- Original's light-load burn but keeps its own heat penalty. Ageing and
 -- filter contamination retain their own load threshold and idle deposits.
@@ -1032,6 +1043,129 @@ local LUBRICATION_POINTS = {
     }
 }
 
+-- ----------------------------------------------------------
+--                   ENGINE OIL PRESSURE
+-- ----------------------------------------------------------
+
+-- Wear and failure describe the same pump. Use the larger loss once.
+-- Foaming and other independent film losses stay outside the pressure curve.
+function M.getEngineOilModifiers(vehicle, preview)
+    local perf = ADS_VehiclePerformance
+    local effect = perf and perf.resolveEffect
+        and perf.resolveEffect(vehicle, "ENGINE_LUBRICATION_LEVEL_MODIFIER", preview)
+    if effect == nil then return 1, 0 end
+    if effect.contributions == nil then return 1, effect.value or 0 end
+    local delivery, modifier = 1, 0
+    for _, entry in ipairs(effect.contributions) do
+        local source = entry.source
+        if source.breakdownId == "ENGINE_OIL_PUMP_FAILURE"
+            or (source.kind == "wear" and source.componentId == "engineOilPump") then
+            delivery = math.min(delivery, 1 + entry.value)
+        elseif not preview or source.breakdownId ~= "MOTOR_OIL_OVERFILL" then
+            modifier = modifier + entry.value
+        end
+    end
+    return math.max(0, delivery), math.clamp(modifier, -1, 0)
+end
+
+function M.resetEngineOilPressure(spec)
+    spec.engineOilPressureBar, spec.engineOilPressureFactor = 0, 0
+    spec.engineOilPressureSampled = false
+    spec.engineOilPressureRatio, spec.engineOilPressureStartMs = nil, nil
+    spec.engineOilFullPickupRatio = nil
+end
+
+function M.isEngineOilPressureActive(vehicle)
+    local spec = vehicle and vehicle.spec_AdvancedDamageSystem
+    return spec ~= nil and spec.engineOilPressureSampled == true and spec.engineOilPressureRatio ~= nil
+end
+
+-- Keep the unclipped margin for lubrication above the warning threshold.
+-- The gauge and the starvation effects still use the same physical sample.
+local function oilPressurePoint(level, delivery, motor, rpm, temperature)
+    local c = ADS_Config.CONSUMABLES.MOTOR_OIL_PRESSURE
+    local idle = motor and math.max(motor.minRpm or 0, 1) or 1
+    local speed = motor and math.clamp((rpm - idle) / math.max(1, (motor.maxRpm or 0) - idle), 0, 1) or 1
+    local rotation = motor and math.min(1, rpm / idle) or 1
+    local nominal = c.WARM_IDLE_BAR + speed * (c.WARM_RATED_BAR - c.WARM_IDLE_BAR)
+    local required = c.MIN_IDLE_BAR + speed * (c.MIN_RATED_BAR - c.MIN_IDLE_BAR)
+    temperature = sanitizeNumber(temperature, c.WARM_C, c.COLD_C, c.HOT_C)
+    local viscosity
+    if temperature < c.WARM_C then
+        local cold = (c.WARM_C - temperature) / (c.WARM_C - c.COLD_C)
+        viscosity = 1 + (c.COLD_MULTIPLIER - 1) * cold * cold
+    else
+        local hot = (temperature - c.WARM_C) / (c.HOT_C - c.WARM_C)
+        viscosity = 1 + (c.HOT_MULTIPLIER - 1) * hot
+    end
+    local fill = sanitizeNumber(level, 1, 0, c.FULL_PICKUP_LEVEL) / c.FULL_PICKUP_LEVEL
+    local pickup = fill * fill * (3 - 2 * fill)
+    local fullPressure = nominal * viscosity * rotation * delivery
+    local capped = math.min(c.RELIEF_BAR, fullPressure)
+    if temperature < c.WARM_C then
+        -- Only the cold increment scales with pickup squared. The warm
+        -- contribution already accounts for reduced supply once.
+        local base = math.min(capped, nominal * rotation * delivery)
+        local pressure = pickup * (base + (capped - base) * pickup)
+        return pressure / required, pressure, fullPressure / required, capped / required, base / required
+    end
+    local pressure = math.min(c.RELIEF_BAR, fullPressure * pickup)
+    return pressure / required, pressure, fullPressure / required, capped / required
+end
+
+-- Service and Test Lab previews use warm rated speed when parked.
+-- Never publish this estimate as a real pressure or arm a failure with it.
+function M.previewEngineOilPressure(vehicle, level, delivery)
+    local motor = M.isEngineOilPressureActive(vehicle) and vehicle.getMotor and vehicle:getMotor()
+    if not motor then return oilPressurePoint(level, delivery) end
+    return oilPressurePoint(level, delivery, motor, sanitizeNumber(motor.lastMotorRpm, 0, 0),
+        vehicle.spec_AdvancedDamageSystem.engineTemperature)
+end
+
+-- Sample on the existing runtime timer. A real pressure drop after startup
+-- stays actionable even when the shaft falls back below idle.
+function M.updateEngineOilPressure(vehicle, dt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local oil = spec.consumables and spec.consumables.motorOil
+    if oil == nil or not vehicle:getIsMotorStarted() then
+        M.resetEngineOilPressure(spec)
+        return
+    end
+    local motor = vehicle.getMotor and vehicle:getMotor()
+    local rpm = motor and sanitizeNumber(motor.lastMotorRpm, 0, 0) or 0
+    if rpm == 0 then
+        M.resetEngineOilPressure(spec)
+        return
+    end
+    local idle = math.max(motor.minRpm or 0, 1)
+    local delivery, modifier = M.getEngineOilModifiers(vehicle)
+    -- The wear tick can run later, after RPM, temperature or pump output changed.
+    local ratio, pressure, _, fullPickup = oilPressurePoint(oil.level, delivery, motor, rpm, spec.engineTemperature)
+    spec.engineOilFullPickupRatio = fullPickup
+    spec.engineOilPressureBar = pressure
+    spec.engineOilPressureFactor = math.min(ratio, 1)
+    spec.engineOilPressureSampled = true
+
+    local c = ADS_Config.CONSUMABLES.MOTOR_OIL_PRESSURE
+    local starter = spec.effectRuntime and spec.effectRuntime.ENGINE_HARD_START_MODIFIER
+    local starting = spec.isCranking or (starter and (starter.status == "CRANKING" or starter.status == "PASSED"))
+        or (MotorState and vehicle.getMotorState and vehicle:getMotorState() == MotorState.STARTING)
+    if starting then
+        spec.engineOilPressureStartMs, spec.engineOilPressureRatio = nil, nil
+    elseif spec.engineOilPressureRatio == nil and rpm < idle * c.STARTUP_IDLE_RATIO then
+        spec.engineOilPressureStartMs = (spec.engineOilPressureStartMs or 0) + (dt or 0)
+        if spec.engineOilPressureStartMs >= c.STARTUP_LIMIT_MS then spec.engineOilPressureRatio = ratio end
+    else
+        spec.engineOilPressureRatio = ratio
+    end
+    spec.engineLubricationLevel = M.calculateOilLubrication(vehicle, "motorOil", oil, modifier,
+        spec.engineOilPressureRatio or c.FULL_PROTECTION_RATIO)
+end
+
+-- ----------------------------------------------------------
+--                      OIL LUBRICATION
+-- ----------------------------------------------------------
+
 local function normalizeLowerIsWorse(value, sourceThreshold, normalizedThreshold)
     value = sanitizeNumber(value, M.DEFAULTS.LEVEL, 0.0, 1.0)
     sourceThreshold = sanitizeNumber(sourceThreshold, 0.5, 0.0001, 0.9999)
@@ -1079,20 +1213,49 @@ local function oilThresholds(key)
 end
 
 -- Swapping the two breakpoints inverts the piecewise linear oil curve.
-function M.getOilInputsForLubrication(key, target)
+function M.getOilInputsForLubrication(key, target, vehicle, delivery)
     local level, quality, lubrication = oilThresholds(key)
+    if key == "motorOil" then
+        local c = ADS_Config.CONSUMABLES.MOTOR_OIL_PRESSURE
+        local ratio = target <= lubrication and target / lubrication
+            or 1 + (target - lubrication) / (1 - lubrication) * (c.FULL_PROTECTION_RATIO - 1)
+        local maximum, _, unrestricted, _, base = M.previewEngineOilPressure(vehicle, c.FULL_PICKUP_LEVEL, delivery or 1)
+        local requiredLevel
+        if ratio <= maximum and unrestricted > 0 then
+            local pickup
+            if base ~= nil then
+                -- Solve the cold pressure quadratic before inverting smoothstep.
+                -- This root stays stable as the cold increment tends to zero.
+                pickup = 2 * ratio / (base + math.sqrt(base * base + 4 * (maximum - base) * ratio))
+            else
+                pickup = ratio / unrestricted
+            end
+            pickup = math.clamp(pickup, 0, 1)
+            requiredLevel = c.FULL_PICKUP_LEVEL * (0.5 - math.sin(math.asin(1 - 2 * pickup) / 3))
+        end
+        return requiredLevel, normalizeLowerIsWorse(target, lubrication, quality)
+    end
     return normalizeLowerIsWorse(target, lubrication, level),
         normalizeLowerIsWorse(target, lubrication, quality)
 end
 
--- Compute a reading without applying it. The caller supplies the combined
--- engine modifier so a draft can replace just the overfill contribution.
-function M.calculateOilLubrication(vehicle, key, oil, modifier)
+-- Pump delivery is already reflected in pressure. The remaining modifier
+-- covers overfill and any independent film losses.
+function M.calculateOilLubrication(vehicle, key, oil, modifier, pressureRatio)
+    if key == "motorOil" then
+        local c = ADS_Config.CONSUMABLES
+        local threshold = c.MOTOR_OIL_BAD_LUBRICATION_THRESHOLD
+        local full = c.MOTOR_OIL_PRESSURE.FULL_PROTECTION_RATIO
+        local ratio = pressureRatio or M.previewEngineOilPressure(vehicle, oil and oil.level, 1)
+        local supply = ratio <= 1 and threshold * ratio
+            or math.min(1, threshold + (1 - threshold) * (ratio - 1) / (full - 1))
+        local quality = normalizeLowerIsWorse(oil and oil.quality, c.MOTOR_OIL_BAD_QUALITY_THRESHOLD, threshold)
+        local base = math.min(supply, quality)
+        return math.clamp(base + (modifier or 0), 0, 1), supply, quality, base
+    end
     local base, level, quality = calculateOilLubricationLevel(oil, oilThresholds(key))
     local value
-    if key == "motorOil" then
-        value = math.clamp(base + (modifier or 0), 0.01, 1.0)
-    elseif key == "transmissionHydraulicOil" then
+    if key == "transmissionHydraulicOil" then
         value = applyTransmissionOverfillLubrication(base, oil, vehicle)
     elseif key == "hydraulicOil" then
         value = applyHydraulicOverfillLubrication(base, oil)
@@ -1109,20 +1272,16 @@ local function updateDerivedOilState(vehicle)
     end
 
     local consumables = spec.consumables
-    local lubricationEffect = ADS_VehiclePerformance ~= nil
-        and ADS_VehiclePerformance.resolveEffect ~= nil
-        and ADS_VehiclePerformance.resolveEffect(vehicle, "ENGINE_LUBRICATION_LEVEL_MODIFIER")
-        or nil
-    local lubricationModifier = sanitizeNumber(
-        lubricationEffect ~= nil and lubricationEffect.value,
-        0.0,
-        -1.0,
-        0.0
-    )
+    local delivery, lubricationModifier = M.getEngineOilModifiers(vehicle)
+    local ratio = spec.engineOilPressureRatio
+    if ratio == nil then
+        ratio = spec.engineOilPressureSampled and ADS_Config.CONSUMABLES.MOTOR_OIL_PRESSURE.FULL_PROTECTION_RATIO
+            or M.previewEngineOilPressure(vehicle, consumables.motorOil and consumables.motorOil.level, delivery)
+    end
 
     local levelState, qualityState, baseEngineLubricationLevel
     spec.engineLubricationLevel, levelState, qualityState, baseEngineLubricationLevel =
-        M.calculateOilLubrication(vehicle, "motorOil", consumables.motorOil, lubricationModifier)
+        M.calculateOilLubrication(vehicle, "motorOil", consumables.motorOil, lubricationModifier, ratio)
     spec.transmissionHydraulicLubricationLevel =
         M.calculateOilLubrication(vehicle, "transmissionHydraulicOil", consumables.transmissionHydraulicOil)
     spec.hydraulicLubricationLevel = M.calculateOilLubrication(vehicle, "hydraulicOil", consumables.hydraulicOil)
@@ -1536,6 +1695,7 @@ function M.initializeState(vehicle)
     spec.radiatorFanIndicator = nil
 
     spec.engineLubricationLevel = M.DEFAULTS.LEVEL
+    M.resetEngineOilPressure(spec)
     spec.engineAirSupplyLevel = M.DEFAULTS.LEVEL
     spec.consumables = createConsumablesState(vehicle)
     applyInitialFluidLevels(spec.consumables)
@@ -1780,7 +1940,7 @@ function M.normalizeState(vehicle)
     M.normalizeAirFilterState(consumables.airFilter)
     spec.radiatorClogging = sanitizeNumber(spec.radiatorClogging, M.DEFAULTS.CLOGGING, 0)
     spec.engineAirSupplyLevel = sanitizeNumber(spec.engineAirSupplyLevel, M.DEFAULTS.LEVEL, 0, 1)
-    spec.engineLubricationLevel = sanitizeNumber(spec.engineLubricationLevel, M.DEFAULTS.LEVEL, 0.01, 1)
+    spec.engineLubricationLevel = sanitizeNumber(spec.engineLubricationLevel, M.DEFAULTS.LEVEL, 0, 1)
     spec.transmissionHydraulicLubricationLevel = sanitizeNumber(
         spec.transmissionHydraulicLubricationLevel,
         M.DEFAULTS.LEVEL,
@@ -2082,7 +2242,7 @@ end
 
 --- Shared eligibility and severity thresholds. Missing parts are
 --- fully severe; simultaneous defects of a consumable use their maximum.
---- Operating thresholds are lower than return requirements by the tolerance.
+--- Only the operating check uses the engine oil dipstick margin.
 --- operation is a semantic action, mapped to procedures by maintenance.
 function M.getMaintenanceCondition(vehicle, consumableKey, forOperation)
     if consumableKey == "battery" then return nil end
@@ -2102,19 +2262,29 @@ function M.getMaintenanceCondition(vehicle, consumableKey, forOperation)
         condition = sanitizeNumber(state.level, 1, 0, 1)
     end
     local severity = maintenanceSeverity(condition, minimum)
+    local lowLevel
     local operation = kind == "lubrication" and "lubricate"
         or kind == "fasteners" and "tighten"
         or "replace"
     if kind == "fluid" then
         local level = sanitizeNumber(state.level, 1, 0, 1)
-        local minimumLevel = math.max(sanitizeNumber(config.MIN_FLUID_LEVEL, 0.8, 0.001, 1) - tolerance, 0.001)
-        severity = math.max(severity, maintenanceSeverity(level, minimumLevel))
+        local levelSeverity
+        if forOperation and consumableKey == "motorOil" then
+            -- Use the same strict comparison as the replicated oil level.
+            local minimumLevel = ADS_Config.getMotorOilOperatingMinimum()
+            levelSeverity = math.max(0, (minimumLevel - level) / minimumLevel)
+        else
+            local minimumLevel = math.max(sanitizeNumber(config.MIN_FLUID_LEVEL, 0.8, 0.001, 1) - tolerance, 0.001)
+            levelSeverity = maintenanceSeverity(level, minimumLevel)
+        end
+        lowLevel = levelSeverity > 0
+        severity = math.max(severity, levelSeverity)
         if condition >= minimum and state.installed ~= false then operation = "topUp" end
     end
     if state.installed == false then
         severity, operation = 1, "replace"
     end
-    return {severity = math.clamp(severity, 0, 1), operation = operation, kind = kind}
+    return {severity = math.clamp(severity, 0, 1), operation = operation, kind = kind, lowLevel = lowLevel}
 end
 
 --- Identify direct factors that can be attributed to unsuitable consumables.
@@ -3631,11 +3801,26 @@ local function readFieldFilterTier(streamId, filter)
     filter.tier = M.OIL_TIERS[tier % FIELD_FILTER_MISSING_BIT] or "ORIGINAL"
 end
 
+-- Preserve dipstick, dashboard and operating boundaries in the existing Float32 field.
+local function serviceLevelLimit(fluidKey, level)
+    if not fluidKey then return M.LUBRICATION_LEVEL_FULL end
+    if fluidKey == "motorOil" then
+        local c = ADS_Config.CONSUMABLES
+        if math.abs(level - c.MOTOR_OIL_NEAR_MIN_LEVEL) < 2^-24 then return c.MOTOR_OIL_NEAR_MIN_LEVEL end
+        if math.abs(level - c.MOTOR_OIL_LOW_LEVEL_THRESHOLD) < 2^-24 then return c.MOTOR_OIL_LOW_LEVEL_THRESHOLD end
+        if math.abs(level - c.MOTOR_OIL_LEVEL_WARNING) < 2^-24 then return c.MOTOR_OIL_LEVEL_WARNING end
+        local operating = ADS_Config.getMotorOilOperatingMinimum()
+        if math.abs(level - operating) < 2^-24 then return operating end
+        if math.abs(level - c.MOTOR_OIL_LEVEL_CRITICAL) < 2^-24 then return c.MOTOR_OIL_LEVEL_CRITICAL end
+    end
+    return getFluidTopUpLevel()
+end
+
 -- Reserve the nearest Float32 for the exact limit, as for implements below.
 -- Only move neighbouring values which would round onto that same number.
 local function writeServiceLevel(streamId, level, fluidKey)
-    local limit = fluidKey and getFluidTopUpLevel() or M.LUBRICATION_LEVEL_FULL
     level = sanitizeNumber(level, M.DEFAULTS.LEVEL, 0, fluidKey and getFluidLevelCeiling(fluidKey) or 1)
+    local limit = serviceLevelLimit(fluidKey, level)
     if not fluidKey and level < 1 and level > 1 - 2^-24 then
         -- The workshop accepts even the last fraction the grease gun ignores.
         level = 1 - 2^-24
@@ -3649,9 +3834,9 @@ local function writeServiceLevel(streamId, level, fluidKey)
 end
 
 local function readServiceLevel(streamId, fluidKey)
-    local limit = fluidKey and getFluidTopUpLevel() or M.LUBRICATION_LEVEL_FULL
     local level = sanitizeNumber(streamReadFloat32(streamId), M.DEFAULTS.LEVEL, 0,
         fluidKey and getFluidLevelCeiling(fluidKey) or 1)
+    local limit = serviceLevelLimit(fluidKey, level)
     if math.abs(level - limit) < 2^-24 and level == ADS_Utils.toFloat32(limit) then return limit end
     return level
 end
@@ -3849,7 +4034,13 @@ end
 
 function M.readUpdateStream(vehicle, streamId)
     if streamReadBool(streamId) then
+        -- A low sump can still have healthy pressure and no breakdown packet.
+        local readColor = ADS_VehiclePerformance and ADS_VehiclePerformance.getMotorOilLevelIndicatorColor
+        local previous = readColor and readColor(vehicle)
         M.readStream(vehicle, streamId)
+        if readColor and vehicle.recalculateAndApplyIndicators and previous ~= readColor(vehicle) then
+            vehicle:recalculateAndApplyIndicators()
+        end
         return true
     end
     return false
@@ -4192,10 +4383,19 @@ local function greaseSharesChanged(syncState, consumables)
     return false
 end
 
-local function fluidLevelChanged(a, b)
+local function fluidLevelChanged(a, b, motorOil)
     if a == b then return false end
     if a == nil or b == nil or math.abs(a - b) > M.SYNC_EPSILON then return true end
     local limit = getFluidTopUpLevel()
+    if motorOil then
+        local c = ADS_Config.CONSUMABLES
+        local operating = ADS_Config.getMotorOilOperatingMinimum()
+        if (a < operating) ~= (b < operating)
+            or (a < c.MOTOR_OIL_NEAR_MIN_LEVEL) ~= (b < c.MOTOR_OIL_NEAR_MIN_LEVEL)
+            or (a < c.MOTOR_OIL_LOW_LEVEL_THRESHOLD) ~= (b < c.MOTOR_OIL_LOW_LEVEL_THRESHOLD)
+            or (a <= c.MOTOR_OIL_LEVEL_WARNING) ~= (b <= c.MOTOR_OIL_LEVEL_WARNING)
+            or (a <= c.MOTOR_OIL_LEVEL_CRITICAL) ~= (b <= c.MOTOR_OIL_LEVEL_CRITICAL) then return true end
+    end
     return (a < limit) ~= (b < limit)
 end
 
@@ -4318,7 +4518,7 @@ function M.markDirty(vehicle)
         or greaseServiceLevelChanged(syncState.chassisLubricationLevel, consumables.chassisLubrication.level)
         or greaseServiceLevelChanged(syncState.loaderLubricationLevel, consumables.loaderLubrication.level)
         or greaseLevelChanged(syncState.hitchLubricationLevel, consumables.hitchLubrication.level)
-        or fluidLevelChanged(syncState.motorOilLevel, motorOil.level)
+        or fluidLevelChanged(syncState.motorOilLevel, motorOil.level, true)
         or syncFloatChanged(syncState.motorOilQuality, motorOil.quality, M.SYNC_EPSILON)
         or syncState.motorOilTier ~= motorOil.tier
         or syncFloatChanged(
@@ -4665,7 +4865,10 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
         and ADS_VehiclePerformance.resolveEffect ~= nil
         and ADS_VehiclePerformance.resolveEffect(vehicle, "MOTOR_OIL_CONSUMPTION_MODIFIER")
         or nil
-    local oilConsumptionMultiplier = 1 + sanitizeNumber(
+    -- Keep faults and overfill relative to the original reference rate.
+    -- Only the new-engine share is reduced, even on a naturally aspirated engine.
+    local oilWear = ADS_Config.COMPONENTS.MOTOR_OIL_WEAR_EFFECT
+    local oilConsumptionMultiplier = oilWear.CURVE[1][2] / oilWear.REFERENCE_LOSS + sanitizeNumber(
         oilConsumptionEffect ~= nil and oilConsumptionEffect.value,
         0,
         0,
@@ -5112,6 +5315,48 @@ do
         if eligible > 0 then result[id] = eligible >= actual or eligible / actual end
     end
 
+    -- Replace degraded oil or restore pickup only for the inputs outside
+    -- operating tolerance. Keep pump loss, temperature, RPM and foaming.
+    local freshMotorOil = {quality = 1}
+    local function recordMotorOilShare(result, vehicle, condition, responsibility)
+        local id = "engineLubricationDeficit"
+        local actual = ADS_Factors.get(vehicle, id)
+        if actual <= 0 then return end
+
+        local spec = vehicle.spec_AdvancedDamageSystem
+        local oil = spec.consumables.motorOil
+        local delivery, modifier = M.getEngineOilModifiers(vehicle)
+        local ratio = spec.engineOilPressureRatio
+        if ratio == nil and spec.engineOilPressureSampled then
+            -- Spin-up suppresses pressure penalties for both comparisons.
+            ratio = ADS_Config.CONSUMABLES.MOTOR_OIL_PRESSURE.FULL_PROTECTION_RATIO
+        elseif condition.lowLevel then
+            ratio = spec.engineOilFullPickupRatio
+        end
+        if ratio == nil then
+            ratio = M.previewEngineOilPressure(vehicle, condition.lowLevel and 1 or oil.level, delivery)
+        end
+        local serviced = condition.severity > 0 and condition.operation == "replace" and freshMotorOil or oil
+        local film = M.calculateOilLubrication(vehicle, "motorOil", serviced, modifier, ratio)
+        local remaining = ADS_Factors.getEngineLubricationDeficit(film, spec.dynamicMotorLoad)
+        if condition.severity > 0 then
+            recordShare(result, id, actual, actual - remaining)
+        else
+            remaining = actual
+        end
+        if responsibility <= 0 or remaining <= 0 or ratio >= 1 then return end
+        -- A tolerated oil quality or foaming can limit the film even at
+        -- adequate pressure. Do not attribute that part to the warning.
+        local safeFilm = M.calculateOilLubrication(vehicle, "motorOil", serviced, modifier,
+            ADS_Config.CONSUMABLES.MOTOR_OIL_PRESSURE.FULL_PROTECTION_RATIO)
+        local unrelated = ADS_Factors.getEngineLubricationDeficit(safeFilm, spec.dynamicMotorLoad)
+        local eligible = math.min(actual, remaining) - unrelated
+        if eligible > 0 then
+            result.operation = result.operation or {}
+            result.operation[id] = {reason = "lowEngineOilPressure", share = responsibility * eligible / actual}
+        end
+    end
+
     local function getHeaderMaintenanceStressFactors(vehicle, profile, factorLists)
         local result = {}
         for _, key in ipairs(M.IMPLEMENT_CONSUMABLE_KEYS) do
@@ -5168,6 +5413,10 @@ do
         end
         local result = {}
         local oilKey = oilSource ~= nil and M.getHydraulicOilKey(oilSource) or nil
+        local spec = vehicle.spec_AdvancedDamageSystem
+        local responsibility = spec and spec.operationWarnings and spec.engineOilPressureRatio
+            and spec.engineOilPressureRatio < 1
+            and ADS_VehiclePerformance.getOperationResponsibility(vehicle, "lowEngineOilPressure") or 0
         for key in pairs(factorLists) do
             local owner, conditionKey = vehicle, key
             if oilSource ~= nil then
@@ -5178,8 +5427,14 @@ do
                 end
             end
             local condition = owner ~= nil and M.getMaintenanceCondition(owner, conditionKey, true) or nil
-            if condition ~= nil and condition.severity > 0 then
-                for _, factorId in ipairs(M.getMaintenanceFactorIds(owner, key, factorLists)) do result[factorId] = true end
+            if condition ~= nil and (condition.severity > 0 or (key == "motorOil" and responsibility > 0)) then
+                for _, factorId in ipairs(M.getMaintenanceFactorIds(owner, key, factorLists)) do
+                    if factorId == "engineLubricationDeficit" then
+                        recordMotorOilShare(result, owner, condition, responsibility)
+                    else
+                        result[factorId] = true
+                    end
+                end
             end
         end
         return result

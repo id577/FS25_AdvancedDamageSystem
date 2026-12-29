@@ -19,6 +19,11 @@ local events = {}
 local pressedKeys = {}
 Input = {KEY_lalt = 1, KEY_r = 2, KEY_lshift = 3, KEY_g = 4,
     isKeyPressed = function(key) return pressedKeys[key] == true end}
+local hiddenTips = 0
+ADS_Tutorial = {onServicePointsHidden = function(_, binding)
+    assert(not ADS_ServicePointHud.getHandsEnabled() and binding.axisNames ~= nil)
+    hiddenTips = hiddenTips + 1
+end}
 local pointBinding = {axisNames = {"KEY_lalt", "KEY_r"}}
 local inspectionBinding = {axisNames = {"KEY_r"}}
 InputAction = {ADS_TOGGLE_SERVICE_POINTS = "points", ADS_FIELD_INSPECTION = "inspection",
@@ -218,6 +223,8 @@ tick()
 ADS_ServicePointHud.draw()
 assert(markerDraws == 1 and manualIconDraws == 1
     and ADS_ServicePointHud.getFocus() == nil, "second press hides the inspection HUD")
+assert(hiddenTips == 1, "only hiding points triggers the tutorial, once per press")
+ADS_Tutorial = nil
 assert(events.points.text == "ads_service_points_show", "disabled mode restores Show")
 aimed = false
 tick()
@@ -339,7 +346,7 @@ aimX, aimY = 0.8, 0.8
 tick()
 local projectWheel = project
 vehicle.spec_AdvancedDamageSystem.consumables = {
-    motorOil = {quality = 0.6, level = 0.9}, coolant = {quality = 0.4, level = 0.7},
+    motorOil = {quality = 0.6, level = 0.81}, coolant = {quality = 0.4, level = 0.7},
     transmissionHydraulicOil = {quality = 1, level = 0.82}
 }
 project = function(x, y, z)
@@ -390,7 +397,7 @@ ADS_ServicePointHud.draw()
 assert(texts.ads_inspection_status_oil_darkened and #bars > 0,
     "completed fluid inspection reveals the dialog condition and dipstick")
 assert(texts.ads_ws_detail_level and texts.MIN and texts.MAX, "the revealed card labels the fluid gauge")
-local barColor = ADS_InspectionDialog.getDipstickBarColor(0.9)
+local barColor = ADS_InspectionDialog.getDipstickBarColor(0.81, "motorOil")
 -- Rounded shapes are drawn as rows: the widest rectangle of a colour spans the whole shape.
 local function widestOf(color)
     local found
@@ -414,7 +421,7 @@ local function shapeOf(color)
 end
 local trackBar, fillBar = widestOf({0.095, 0.090, 0.072}), widestOf(barColor)
 assert(trackBar ~= nil and fillBar ~= nil
-    and math.abs(fillBar.width / trackBar.width - ADS_InspectionDialog.getDipstickBarPosition(0.9)) < 1e-9,
+    and math.abs(fillBar.width / trackBar.width - ADS_InspectionDialog.getDipstickBarPosition(0.81, "motorOil")) < 1e-9,
     "manual fluid uses the dialog dipstick color and nonlinear MIN/MAX scale")
 local trackShape = shapeOf({0.095, 0.090, 0.072})
 assert(trackShape.rows > 3, "the level track has rounded ends like the window's")
@@ -1130,6 +1137,157 @@ do
     updateWrench()
     assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_zone_drive",
         "leaving the wheel allows the adjacent zone to take focus")
+
+    -- The mounted boom is a separate scan target inside the tractor's wrench session.
+    do
+        local boom = {rootNode = 7, spec_AdvancedDamageSystemImplement = {}}
+        local oldWork = ADS_PlayerWorkshop.setLocalInspectionWork
+        ADS_PlayerWorkshop.setLocalInspectionWork = function(target) ADS_PlayerWorkshop.localInspectionWork = target end
+        local active, observed, submitted, carrierSubmitted = boom, nil, nil, false
+        local showLoaderMarker = true
+        local carrierZones = zones
+        local oldEvent, oldOffset = ADS_InspectionZoneEvent, ADS_ServicePoints.getInspectionZoneOffset
+        local oldZones, oldView = ADS_Maintenance.getInspectionZones, ADS_WorkshopDialog.getComponentStatusView
+        ADS_Maintenance.getWorkshopFrontLoader = function(target) if target == vehicle then return active end end
+        ADS_Maintenance.getInspectionZones = function(target)
+            if target == vehicle then return carrierZones end
+            assert(target == active)
+            return {{id = "workEquipment", definition = {}, components = {{id = "workEquipmentPinsBushings"}}}}
+        end
+        ADS_ServicePoints.getInspectionZoneOffset = function(target, id)
+            if id ~= "workEquipment" then return oldOffset(target, id) end
+            assert(target == active, "the hinge belongs to the mounted loader")
+            if showLoaderMarker then return {1, 1, 0} end
+        end
+        ADS_WorkshopDialog.getComponentStatusView = function(target, report, id)
+            if id == "workEquipmentPinsBushings" then observed = target end
+            return oldView(target, report, id)
+        end
+        ADS_Maintenance.getInspectionZoneScan = function(target, id)
+            if target == vehicle then
+                assert(id == "engine")
+                return {duration = 300, steps = {{componentId = "starterMotor", finishMs = 300}}}
+            end
+            assert(target == active and id == "workEquipment")
+            return {duration = 300, steps = {{componentId = "workEquipmentPinsBushings", finishMs = 300}}}
+        end
+        ADS_InspectionZoneEvent = {send = function(target, id, level, count)
+            if target == vehicle then
+                assert(id == "engine" and level == 1 and count == 1)
+                carrierSubmitted = true
+                return
+            end
+            assert(id == "workEquipment" and level == 1 and count == 1)
+            submitted = target
+        end}
+        project = function(x)
+            if x == 1 then return 0.5, 0.5 end
+            return 0.8, 0.8
+        end
+        updateWrench()
+        assert(observed == boom, "HUD reads component condition from the boom")
+        assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_zone_workEquipment")
+        ADS_ServicePointHud.startAction(player)
+        updateWrench()
+        active = {rootNode = 8, spec_AdvancedDamageSystemImplement = {}}
+        updateWrench()
+        assert(not submitted and observed == active, "a swap cancels the reading and refreshes the zone")
+        ADS_ServicePointHud.startAction(player)
+        updateWrench()
+        updateWrench()
+        assert(submitted == active, "a fresh scan sends the current loader, not its tractor")
+        active = nil
+        updateWrench()
+        assert(select(3, ADS_ServicePointHud.getFocus()) ~= "ads_inspection_zone_workEquipment",
+            "an open wheel releases focus on detachment")
+        active, carrierZones = boom, {}
+        local hud, oldZone = ADS_ServicePointHud, ADS_PlayerWorkshop.getWorkZone
+        local oldBox, oldCase = ADS_VehicleToolBox, ADS_ToolCase
+        ADS_VehicleToolBox = {isLocker = function() return false end, getHeldItem = function() end}
+        ADS_ToolCase = {getAimedCase = function() end, getMarker = function() end}
+        ADS_PlayerWorkshop.getWorkZone = function() return 5 end
+        project = function() return 0.5, 0.586 end
+        submitted = nil
+        updateWrench()
+        updateWrench()
+        hud.updateCase(player)
+        assert(hud.getCaseChoice(player) == "ads_wrench_auto_inspect", "the new loader zone can be auto-inspected")
+        hud.selectCaseChoice(player)
+        local oldBlock = ADS_Maintenance.getInspectionZoneBlock
+        local loaderBlockChecks = 0
+        local function busyLoaderBlock(target)
+            if target == active then
+                loaderBlockChecks = loaderBlockChecks + 1
+                return "ads_ws_work_status_active"
+            end
+        end
+        ADS_Maintenance.getInspectionZoneBlock = busyLoaderBlock
+        updateWrench()
+        updateWrench()
+        assert(not submitted, "auto-inspection stops when the loader becomes busy")
+
+        -- With no other pending work, the pill shows why the scan cannot start.
+        local oldFilterOffset = ADS_ServicePoints.getFilterOffset
+        local oldPointOffset = ADS_ServicePoints.getInspectionPointOffset
+        local oldFluidOffset = ADS_ServicePoints.getInspectionFluidOffset
+        ADS_ServicePoints.getFilterOffset = function() end
+        ADS_ServicePoints.getInspectionPointOffset = function() end
+        ADS_ServicePoints.getInspectionFluidOffset = function() end
+        hud.updateCase(player)
+        local checked = loaderBlockChecks
+        g_time = g_time + 1
+        hud.updateCase(player)
+        assert(loaderBlockChecks == checked, "consecutive frames reuse the loader eligibility check")
+        texts = {}
+        hud.draw()
+        assert(texts.ads_wrench_auto_inspect and texts.ads_ws_work_status_active,
+            "a busy loader is explained on the disabled Auto-inspect pill")
+        assert(hud.getCaseChoice(player) == nil, "the disabled pill is not an input action")
+        hud.selectCaseChoice(player)
+        hud.updateCase(player)
+        assert(hud.getCaseChoice(player) == nil and not submitted,
+            "clicking the disabled pill does not start a scan")
+
+        ADS_Maintenance.getInspectionZoneBlock = oldBlock
+        showLoaderMarker = false
+        updateWrench()
+        hud.updateCase(player)
+        texts = {}
+        hud.draw()
+        assert(hud.getCaseChoice(player) == nil and texts.ads_service_point_unavailable,
+            "a loader with no usable zone marker also shows an unavailable pill")
+
+        ADS_Maintenance.getInspectionZoneBlock = busyLoaderBlock
+        showLoaderMarker = true
+        carrierZones = {zones[1]}
+        for i = 1, 3 do updateWrench() end
+        hud.updateCase(player)
+        assert(hud.getCaseChoice(player) == "ads_wrench_auto_inspect",
+            "a carrier zone remains scannable while the loader is busy")
+        hud.selectCaseChoice(player)
+        updateWrench()
+        updateWrench()
+        assert(carrierSubmitted and not submitted, "the scan completes the carrier zone and skips the busy loader")
+
+        carrierZones = {}
+        ADS_ServicePoints.getFilterOffset = oldFilterOffset
+        ADS_ServicePoints.getInspectionPointOffset = oldPointOffset
+        ADS_ServicePoints.getInspectionFluidOffset = oldFluidOffset
+        ADS_Maintenance.getInspectionZoneBlock = oldBlock
+        for i = 1, 3 do updateWrench() end
+        hud.updateCase(player)
+        hud.selectCaseChoice(player)
+        for i = 1, 30 do
+            updateWrench()
+            if submitted ~= nil then break end
+        end
+        assert(submitted == active, "auto-inspection also submits the loader's own components")
+        ADS_PlayerWorkshop.getWorkZone, ADS_VehicleToolBox, ADS_ToolCase = oldZone, oldBox, oldCase
+        ADS_InspectionZoneEvent, ADS_ServicePoints.getInspectionZoneOffset = oldEvent, oldOffset
+        ADS_Maintenance.getInspectionZones, ADS_WorkshopDialog.getComponentStatusView = oldZones, oldView
+        ADS_Maintenance.getWorkshopFrontLoader, ADS_Maintenance.getInspectionZoneScan = nil, nil
+        ADS_PlayerWorkshop.setLocalInspectionWork = oldWork
+    end
 
     ADS_PlayerWorkshop.getRunningSelfServiceOrder = function() end
     ADS_ServicePointHud.clear()

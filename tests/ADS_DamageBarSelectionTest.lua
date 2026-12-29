@@ -36,6 +36,16 @@ local function overlay()
         setPosition = function(self, x, y) self.x, self.y = x, y end,
         render = function() drawnRepairIcons = drawnRepairIcons + 1 end}
 end
+-- The vertical trip computer has its own textured housing, separate from the shared bar.
+GuiUtils = {getUVs = function(uv) return uv end}
+Overlay = {new = function()
+    local frame = overlay()
+    function frame:setUVs(uv) self.uv = uv end
+    function frame:setColor(_, _, _, alpha) self.a = alpha end
+    function frame:setDimension(w, h) self.width, self.height = w, h end
+    function frame:render() self.drawn = true end
+    return frame
+end}
 SpeedMeterDisplay = {draw = function(self)
     local function paint(x, value)
         self.bar:setMiddlePart(nil, value, nil)
@@ -104,6 +114,13 @@ local function checkSelection(item, showFuel)
     drawnBars, drawnTexts, drawnRepairIcons = {}, {}, 0
     meter:draw()
     if showFuel then
+        local frame = ADS_Main.hud.fuelLcd
+        if ADS_Config.usesFramedDigitalDashboard(driver) then
+            assert(frame.drawn, "the vertical trip computer housing follows the selected ADS vehicle")
+            frame.drawn = false
+        else
+            assert(not frame or not frame.drawn, "modern trip readings stay unboxed")
+        end
         assert(#drawnBars == 2 and #drawnTexts == 9 and drawnRepairIcons == 0,
             "ADS selection shows fuel readings with no appended damage paint")
         assert(drawnTexts[3] == "2.4" and drawnTexts[6] == "12.8",
@@ -132,6 +149,7 @@ end
 
 for _, defAfter in ipairs({false, true}) do
     meter.defAfterDamage = defAfter
+    driver.spec_AdvancedDamageSystem.dashboardIndex = defAfter and ADS_Config.DASHBOARD_INDEX.framed or nil
     checkSelection(driver, true)
     checkSelection(nonAdsTool, false)
     checkSelection(adsTool, true)
@@ -148,6 +166,7 @@ for _, defAfter in ipairs({false, true}) do
     checkSelection(nonAdsTool, false)
     nonAdsTool.wear = 0.6
 end
+driver.spec_AdvancedDamageSystem.dashboardIndex = nil
 
 -- Presence of the supplied files does not activate compatibility. With no
 -- loaded third-party wrapper, a selected non-ADS tool leaves ADS fuel intact.

@@ -28,6 +28,10 @@
 -- hitch snapshot excludes front and downstream implement joints.
 -- Native turn-on restrictions also gate PTO state: a source tank switched on
 -- for a folded sprayer is cancelled by TurnOnVehicle, not a working engagement.
+-- Spray-line pressure is a local estimate during native liquid application.
+-- The same activity window gates the native solution flow in litres per minute.
+-- The switch can remain on even when no solution reaches the boom.
+-- It never changes field coverage, consumption or the machine's hydraulic circuit.
 -- Work-equipment payload mass is derived live from boom attachments and held
 -- objects/wood, excluding hitch branches. Contact targets follow the same chain;
 -- both are derived data with no saved or networked fields.
@@ -69,6 +73,11 @@
 -- Harvest drive, crop input and unloading are separate server-side caches in
 -- the 200 ms group. Native Combine input includes vine and pickup harvesters;
 -- successful discharge events bridge frames without sampling tank deltas.
+-- Throughput uses actual admitted crop over a short real-time window.
+-- Harvested area uses native worked hectares; unloading rates use only measured
+-- transfers. ADS work-speed limits and unloading effects supply readable stages.
+-- Only vehicles with the native Combine specialization replicate rounded
+-- readings. Neither the instrument nor its history is persisted.
 -- During processing, nil crop load means the combine supplied no reading.
 -- These caches and their event timestamps have no save or network payload.
 -- Component wear follows mechanism engagement, independently of actual flow.
@@ -166,6 +175,25 @@ local function getSafeMissionTimeScale()
         timeScale = 1
     end
     return timeScale
+end
+
+-- FS25 reports application activity and requested litres, but no line pressure.
+-- A healthy regulator holds pressure as sections close. Use the resolved source
+-- (including AI) and the last application, since Precision Farming can suppress
+-- vanilla spray effects even while its own nozzles are working.
+-- Return the switch state separately so an empty line cannot hide an enabled pump.
+function M.getSprayPressureBar(vehicle)
+    local spray = vehicle.spec_sprayer
+    if not spray or not vehicle.getIsTurnedOn or not vehicle:getIsTurnedOn() then
+        return 0, false, 0
+    end
+    local params = spray.workAreaParameters
+    local flowLitresPerMin = params and params.usagePerMin or 0
+    if not params or (params.sprayFillLevel or 0) <= 0 or flowLitresPerMin <= 0
+        or params.lastSprayTime == nil or params.lastSprayTime + ADS_Config.HUD.SPRAY_LINE_ACTIVE_MS <= g_time then
+        return 0, true, 0
+    end
+    return ADS_Config.HUD.SPRAY_LINE_NOMINAL_BAR, true, flowLitresPerMin
 end
 
 -- ==========================================================
@@ -620,7 +648,9 @@ function M.initializeState(vehicle)
     spec.fuelState = createFuelState()
     spec.fuelReadings = createFuelReadings()
     spec.isHarvesting = false
-    spec.harvestState = {isDriveActive = false, isProcessing = false, isUnloading = false, isUnloadingActive = false, isModuleFormingActive = false}
+    spec.harvestState = {isDriveActive = false, isProcessing = false, isUnloading = false,
+        isUnloadingActive = false, isModuleFormingActive = false, throughputTph = 0, harvestEfficiency = 0, lossStage = 0,
+        areaHaH = 0, workSpeedStage = 0, unloadingStage = 0, unloadingCycle = false}
     spec.cloggingSources = nil
 
     spec._avgDynamicMotorLoadSamples = nil
@@ -2222,10 +2252,153 @@ local function isRecentHarvestEvent(timestamp, now, window)
         and now >= timestamp and now - timestamp <= window
 end
 
+-- The producer calls this after native admission. Undo only the ADS loss
+-- multiplier in the reference volume so native crop and weather factors are shared.
+function M.recordHarvestThroughput(state, inputFruitType, outputFillType, acceptedLiters, yieldRatio)
+    local now = g_currentMission ~= nil and g_currentMission.time or nil
+    if now == nil then return end
+
+    local config = ADS_Config.VEHICLE_STATE.HARVEST_THROUGHPUT
+    local window = state.throughputWindow
+    if window ~= nil and (window.inputFruitType ~= inputFruitType or window.outputFillType ~= outputFillType
+        or not isRecentHarvestEvent(window.lastTime, now, config.INACTIVITY_MS)) then
+        window.lastTime = nil
+    end
+    if type(acceptedLiters) ~= "number" or not (acceptedLiters > 0 and acceptedLiters < math.huge)
+        or yieldRatio <= 0 then return end
+
+    if window == nil or window.lastTime == nil then
+        local manager = g_fillTypeManager
+        local fillType = manager ~= nil and manager.getFillTypeByIndex ~= nil
+            and manager:getFillTypeByIndex(outputFillType) or nil
+        if fillType == nil or type(fillType.massPerLiter) ~= "number"
+            or not (fillType.massPerLiter > 0 and fillType.massPerLiter < math.huge) then return end
+        if window == nil then
+            window = {starts = {}, ends = {}, actual = {}, potential = {}}
+            state.throughputWindow = window
+        end
+        window.inputFruitType, window.outputFillType = inputFruitType, outputFillType
+        window.massPerLiter = fillType.massPerLiter -- Native fill-type density is tonnes per litre.
+        window.startedAt, window.sampleTime, window.lastTime = now, now, now
+        window.pendingActual, window.pendingPotential = 0, 0
+        window.cursor, window.count = 0, 0
+        window.capacity = math.ceil(config.WINDOW_MS / ADS_Config.VEHICLE_STATE.UPDATE_DELAY_TWO) + 2
+    end
+
+    -- The first frame supplies an origin, without an observed interval for its volume.
+    if now > window.startedAt then
+        window.pendingActual = window.pendingActual + acceptedLiters
+        window.pendingPotential = window.pendingPotential + acceptedLiters / yieldRatio
+        window.lastTime = now
+    end
+end
+
+local function updateHarvestThroughput(state, active, now)
+    local window = state.throughputWindow
+    if window == nil then return end
+
+    local config = ADS_Config.VEHICLE_STATE.HARVEST_THROUGHPUT
+    if not active or not isRecentHarvestEvent(window.lastTime, now, config.INACTIVITY_MS) then
+        window.lastTime = nil
+        state.throughputTph, state.harvestEfficiency, state.lossStage = 0, 0, 0
+        return
+    end
+
+    -- At most one bucket per snapshot interval. All per-frame intake shares it.
+    if window.lastTime - window.sampleTime >= ADS_Config.VEHICLE_STATE.UPDATE_DELAY_TWO then
+        local index = window.cursor % window.capacity + 1
+        window.starts[index], window.ends[index] = window.sampleTime, window.lastTime
+        window.actual[index], window.potential[index] = window.pendingActual, window.pendingPotential
+        window.cursor, window.count = index, math.min(window.count + 1, window.capacity)
+        window.sampleTime = window.lastTime
+        window.pendingActual, window.pendingPotential = 0, 0
+    end
+
+    local cutoff = math.max(window.startedAt, window.sampleTime - config.WINDOW_MS)
+    local elapsed = window.sampleTime - cutoff
+    if elapsed < config.MIN_SAMPLE_MS then
+        state.throughputTph, state.harvestEfficiency, state.lossStage = 0, 0, 0
+        return
+    end
+
+    local actual, potential = 0, 0
+    for offset = 0, window.count - 1 do
+        local index = (window.cursor - offset - 1) % window.capacity + 1
+        local ending = window.ends[index]
+        if ending <= cutoff then break end
+        local starting = window.starts[index]
+        local fraction = (ending - math.max(starting, cutoff)) / (ending - starting)
+        actual = actual + window.actual[index] * fraction
+        potential = potential + window.potential[index] * fraction
+    end
+
+    local tenths = math.min(math.floor(actual * window.massPerLiter * 36000000 / elapsed + 0.5), 65535)
+    if tenths == 0 or potential <= 0 then
+        state.throughputTph, state.harvestEfficiency, state.lossStage = 0, 0, 0
+        return
+    end
+
+    local efficiency = math.clamp(actual / potential, 0, 1)
+    -- Compare before instrument rounding. Tolerate arithmetic error at each boundary.
+    local stage = 0
+    if efficiency < 1 - config.CRITICAL_LOSS - 1e-9 then
+        stage = 2
+    elseif efficiency <= 1 - config.WARNING_LOSS + 1e-9 then
+        stage = 1
+    end
+    state.throughputTph = tenths / 10
+    state.harvestEfficiency = math.floor(efficiency * 1000 + 0.5) / 1000
+    state.lossStage = stage
+end
+
 -- Ignore secondary tanks (e.g. additives) when sampling crop discharge.
 local function isMainHarvestOutlet(vehicle, node)
     local index = vehicle.spec_combine and vehicle.spec_combine.fillUnitIndex
     return index == nil or node == nil or node.fillUnitIndex == nil or node.fillUnitIndex == index
+end
+
+local function hasMeasuredHarvestOutflow(profile)
+    return profile.hasFiniteHopper and profile.id ~= "forage"
+        and (profile.unloading == "auger" or profile.unloading == "conveyor")
+end
+
+local function recordHarvestRate(sample, amount, now)
+    sample = sample or {}
+    local activityWindow = math.max(ADS_Config.VEHICLE_STATE.HARVEST_ACTIVITY_WINDOW_MS, ADS_Config.VEHICLE_STATE.UPDATE_DELAY_TWO)
+    if not isRecentHarvestEvent(sample.lastTime, now, activityWindow) then
+        -- The first event has no observed preceding interval.
+        sample.startedAt, sample.originTime, sample.amount, sample.value = now, now, 0, nil
+    elseif now > sample.originTime then
+        sample.amount = sample.amount + amount
+    end
+    sample.lastTime = now
+    return sample
+end
+
+local function getHarvestRate(sample, duration, scale, maxTenths)
+    if sample == nil then return nil end
+    local elapsed = sample.lastTime - sample.startedAt
+    if elapsed >= duration then
+        local tenths = math.min(math.floor(sample.amount * scale * 10 / elapsed + 0.5), maxTenths)
+        sample.value, sample.startedAt, sample.amount = tenths / 10, sample.lastTime, 0
+    end
+    return sample.value
+end
+
+function M.recordHarvestArea(state, hectares)
+    local now = g_currentMission ~= nil and g_currentMission.time or nil
+    if now == nil then return end
+    if hectares ~= nil and hectares > 0 and hectares < math.huge then
+        state.areaSample = recordHarvestRate(state.areaSample, hectares, now)
+    else
+        -- Native pickup counts litres, with no mapped area to attach to them.
+        state.areaSample = nil
+    end
+end
+
+local function getHarvestReductionStage(loss, warning, critical)
+    if loss >= critical then return 2 end
+    return loss >= warning and 1 or 0
 end
 
 -- This hook only records an actual transfer. The native dischargedLiters
@@ -2235,12 +2408,16 @@ function M.discharge(self, superFunc, dischargeNode, emptyLiters)
     local dischargedLiters, minDropReached, hasMinDropFillLevel = superFunc(self, dischargeNode, emptyLiters)
     local spec = self.spec_AdvancedDamageSystem
     local capabilities = spec ~= nil and spec.adsVehicleCapabilities or nil
-    if self.isServer and capabilities ~= nil and capabilities.harvestProfile ~= nil
-        and isMainHarvestOutlet(self, dischargeNode)
-        and not self:getIsADSExcluded() and math.abs(tonumber(dischargedLiters) or 0) > 0 then
+    local profile = capabilities ~= nil and capabilities.harvestProfile or nil
+    if self.isServer and profile ~= nil and isMainHarvestOutlet(self, dischargeNode) and not self:getIsADSExcluded() then
+        local transferred = math.abs(tonumber(dischargedLiters) or 0)
         local state = spec.harvestState
-        if state ~= nil then
-            state.lastDischargeTime = g_currentMission ~= nil and g_currentMission.time or nil
+        if state ~= nil and transferred > 0 and transferred < math.huge then
+            local now = g_currentMission ~= nil and g_currentMission.time or nil
+            state.lastDischargeTime = now
+            if now ~= nil and ADS_Config.HARVEST_PROCESSING_FAULTS[profile.processing] ~= nil and hasMeasuredHarvestOutflow(profile) then
+                state.unloadingSample = recordHarvestRate(state.unloadingSample, transferred, now)
+            end
         end
     end
     return dischargedLiters, minDropReached, hasMinDropFillLevel
@@ -2254,10 +2431,13 @@ local function updateHarvestState(vehicle)
     state.isDriveActive, state.isProcessing, state.isUnloading = false, false, false
     state.isUnloadingActive, state.isModuleFormingActive = false, false
     state.cropLoad, state.groundWetness = 0, 0
+    state.areaHaH, state.workSpeedStage = 0, 0
+    state.unloadingLps, state.unloadingStage, state.unloadingCycle = nil, 0, false
     state.isCompacting = false
     spec.isHarvesting = false
     if profile == nil then
-        state.lastDischargeTime = nil
+        state.lastDischargeTime, state.areaSample, state.unloadingSample = nil, nil, nil
+        updateHarvestThroughput(state, false)
         return
     end
 
@@ -2272,6 +2452,8 @@ local function updateHarvestState(vehicle)
     state.isProcessing = state.isDriveActive and combine ~= nil
         and isRecentHarvestEvent(combine.lastCuttersAreaTime, now, window)
     spec.isHarvesting = state.isProcessing
+    local hasProcessingReadings = ADS_Config.HARVEST_PROCESSING_FAULTS[profile.processing] ~= nil
+    updateHarvestThroughput(state, state.isDriveActive and hasProcessingReadings, now)
     if state.isProcessing then
         -- Native load is ordinary cutter coverage/speed, not an overload signal.
         local load = vehicle.getCombineLoadPercentage and vehicle:getCombineLoadPercentage()
@@ -2319,6 +2501,52 @@ local function updateHarvestState(vehicle)
             and dischargeable.currentDischargeState ~= nil
             and dischargeable.currentDischargeState ~= Dischargeable.DISCHARGE_STATE_OFF
             and isMainHarvestOutlet(vehicle, vehicle.getCurrentDischargeNode and vehicle:getCurrentDischargeNode())
+    end
+
+    if not hasProcessingReadings then return end
+    local config = ADS_Config.VEHICLE_STATE.HARVEST_READINGS
+    local performance = ADS_VehiclePerformance
+    if state.isProcessing then
+        local measured = state.areaSample
+        if measured ~= nil then
+            state.areaHaH = getHarvestRate(measured, config.AREA_SAMPLE_MS, 3600000, 65534) or 0
+        else
+            state.areaHaH = nil
+        end
+        state.workSpeedStage = getHarvestReductionStage(performance.getHarvestWorkSpeedLoss(vehicle),
+            config.WORK_SPEED_WARNING_LOSS, config.WORK_SPEED_CRITICAL_LOSS)
+    else
+        state.areaSample = nil
+    end
+
+    local mechanism = profile.unloading
+    local activeReduction = false
+    local blocked = false
+    if hasMeasuredHarvestOutflow(profile) then
+        -- Recheck on the same revision that invalidates the resolved effects.
+        -- Even a parked machine can enter or leave a terminal fault after service.
+        if state.outletFaultRevision ~= spec.effectRevision or state.outletFaultProfile ~= profile then
+            state.outletFaultRevision, state.outletFaultProfile = spec.effectRevision, profile
+            state.outletBlocked = performance.isHarvestUnloadingBlocked(vehicle, mechanism)
+        end
+        blocked = state.outletBlocked
+        if blocked then
+            state.unloadingSample, state.unloadingLps, state.unloadingStage = nil, 0, 2
+        elseif state.isUnloading then
+            state.unloadingLps = getHarvestRate(state.unloadingSample, config.UNLOADING_SAMPLE_MS, 1000, 65535)
+            activeReduction = state.unloadingSample ~= nil
+        else
+            state.unloadingSample = nil
+        end
+    elseif not profile.isDirectDischarge and (mechanism == "tipper" or mechanism == "module") then
+        state.unloadingCycle = state.isUnloadingActive or state.isUnloading
+        -- Gravity flow alone does not use a tipper ram.
+        activeReduction = state.isUnloadingActive == true
+        blocked = activeReduction and performance.isHarvestUnloadingBlocked(vehicle, mechanism)
+    end
+    if activeReduction then
+        local loss = blocked and 1 or -performance.getHarvestUnloadingSpeedModifier(vehicle, mechanism)
+        state.unloadingStage = getHarvestReductionStage(loss, config.UNLOADING_WARNING_LOSS, config.UNLOADING_CRITICAL_LOSS)
     end
 end
 
@@ -3498,6 +3726,15 @@ function M.initializeSyncState(vehicle)
     spec._lastSyncVehicleState_motorLoad = getSyncMotorLoad(vehicle)
     spec._lastSyncVehicleState_dynamicMotorLoad = tonumber(spec.dynamicMotorLoad) or 0
     spec._lastSyncedHydraulicReadings = spec.hydraulicReadings
+    local harvest = spec.harvestState
+    spec._lastSyncHarvestThroughput = harvest ~= nil and harvest.throughputTph or 0
+    spec._lastSyncHarvestEfficiency = harvest ~= nil and harvest.harvestEfficiency or 0
+    spec._lastSyncHarvestLossStage = harvest ~= nil and harvest.lossStage or 0
+    spec._lastSyncHarvestArea = harvest ~= nil and harvest.areaHaH or nil
+    spec._lastSyncHarvestWorkSpeedStage = harvest ~= nil and harvest.workSpeedStage or 0
+    spec._lastSyncHarvestUnloading = harvest ~= nil and harvest.unloadingLps or nil
+    spec._lastSyncHarvestUnloadingStage = harvest ~= nil and harvest.unloadingStage or 0
+    spec._lastSyncHarvestUnloadingCycle = harvest ~= nil and harvest.unloadingCycle == true
 end
 
 function M.raiseDirty(vehicle)
@@ -3536,6 +3773,18 @@ function M.markDirty(vehicle)
         return M.raiseDirty(vehicle)
     end
 
+    local harvest = spec.harvestState
+    if vehicle.spec_combine ~= nil and harvest ~= nil and ((spec._lastSyncHarvestThroughput or 0) ~= (harvest.throughputTph or 0)
+        or (spec._lastSyncHarvestEfficiency or 0) ~= (harvest.harvestEfficiency or 0)
+        or (spec._lastSyncHarvestLossStage or 0) ~= (harvest.lossStage or 0)
+        or spec._lastSyncHarvestArea ~= harvest.areaHaH
+        or (spec._lastSyncHarvestWorkSpeedStage or 0) ~= (harvest.workSpeedStage or 0)
+        or spec._lastSyncHarvestUnloading ~= harvest.unloadingLps
+        or (spec._lastSyncHarvestUnloadingStage or 0) ~= (harvest.unloadingStage or 0)
+        or (spec._lastSyncHarvestUnloadingCycle == true) ~= (harvest.unloadingCycle == true)) then
+        return M.raiseDirty(vehicle)
+    end
+
     if isVehicleControlledByPlayer(vehicle) then
         local motorLoad = getSyncMotorLoad(vehicle)
         local dynamicMotorLoad = tonumber(spec.dynamicMotorLoad) or 0
@@ -3564,6 +3813,68 @@ local function readPowertrainMetrics(spec, streamId)
     spec.dynamicMotorLoad = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), vanillaLoad, 0, 1.5)
 end
 
+-- The native specialization is fixed on both peers. Never gate the wire
+-- layout on the local panel, the selected crop or a configurable profile.
+local function writeHarvestReadings(vehicle, streamId)
+    if vehicle.spec_combine == nil then return end
+    local harvest = vehicle.spec_AdvancedDamageSystem.harvestState
+    local throughput = harvest ~= nil and harvest.throughputTph or 0
+    if streamWriteBool(streamId, throughput > 0) then
+        streamWriteUIntN(streamId, math.floor(throughput * 10 + 0.5), 16)
+        streamWriteUIntN(streamId, math.floor(harvest.harvestEfficiency * 1000 + 0.5), 10)
+        streamWriteUIntN(streamId, harvest.lossStage, 2)
+    end
+
+    local workStage = harvest ~= nil and harvest.workSpeedStage or 0
+    local unloadStage = harvest ~= nil and harvest.unloadingStage or 0
+    local cycle = harvest ~= nil and harvest.unloadingCycle == true
+    local hasAreaUpdate = harvest ~= nil and harvest.areaHaH ~= 0
+    local hasUnloadingRate = harvest ~= nil and harvest.unloadingLps ~= nil
+    if streamWriteBool(streamId, hasAreaUpdate or hasUnloadingRate or cycle or workStage > 0 or unloadStage > 0) then
+        streamWriteUIntN(streamId, workStage, 2)
+        streamWriteUIntN(streamId, unloadStage, 2)
+        streamWriteBool(streamId, cycle)
+        if streamWriteBool(streamId, hasAreaUpdate) then
+            -- All ones distinguishes an unavailable area from a measured zero.
+            local area = harvest.areaHaH
+            streamWriteUIntN(streamId, area ~= nil and math.floor(area * 10 + 0.5) or 65535, 16)
+        end
+        if streamWriteBool(streamId, hasUnloadingRate) then
+            streamWriteUIntN(streamId, math.floor(harvest.unloadingLps * 10 + 0.5), 16)
+        end
+    end
+end
+
+local function readHarvestReadings(vehicle, streamId)
+    if vehicle.spec_combine == nil then return end
+    local throughput, efficiency, stage = 0, 0, 0
+    if streamReadBool(streamId) then
+        throughput = streamReadUIntN(streamId, 16) / 10
+        efficiency = math.min(streamReadUIntN(streamId, 10), 1000) / 1000
+        stage = math.min(streamReadUIntN(streamId, 2), 2)
+    end
+    local area, unloading = 0, nil
+    local workStage, unloadStage, cycle = 0, 0, false
+    if streamReadBool(streamId) then
+        workStage = math.min(streamReadUIntN(streamId, 2), 2)
+        unloadStage = math.min(streamReadUIntN(streamId, 2), 2)
+        cycle = streamReadBool(streamId)
+        if streamReadBool(streamId) then
+            local tenths = streamReadUIntN(streamId, 16)
+            area = tenths ~= 65535 and tenths / 10 or nil
+        end
+        if streamReadBool(streamId) then
+            unloading = streamReadUIntN(streamId, 16) / 10
+        end
+    end
+    local harvest = vehicle.spec_AdvancedDamageSystem.harvestState
+    if harvest ~= nil then
+        harvest.throughputTph, harvest.harvestEfficiency, harvest.lossStage = throughput, efficiency, stage
+        harvest.areaHaH, harvest.workSpeedStage = area, workStage
+        harvest.unloadingLps, harvest.unloadingStage, harvest.unloadingCycle = unloading, unloadStage, cycle
+    end
+end
+
 local function readOperatingTimes(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     local currentTime = getSyncOperatingTime(vehicle)
@@ -3585,6 +3896,7 @@ function M.writeStream(vehicle, streamId)
         ADS_Hydraulic.writeFlowSteps(vehicle, streamId)
         ADS_Hydraulic.writeReadings(vehicle, streamId)
     end
+    writeHarvestReadings(vehicle, streamId)
 end
 
 function M.readStream(vehicle, streamId)
@@ -3594,6 +3906,7 @@ function M.readStream(vehicle, streamId)
         ADS_Hydraulic.readFlowSteps(vehicle, streamId)
         ADS_Hydraulic.readReadings(vehicle, streamId)
     end
+    readHarvestReadings(vehicle, streamId)
     if not vehicle.isServer then
         applyReplicatedFuelUsage(vehicle)
     end
@@ -3609,6 +3922,7 @@ function M.writeUpdateStream(vehicle, streamId, dirtyMask)
             ADS_Hydraulic.writeFlowSteps(vehicle, streamId)
             ADS_Hydraulic.writeReadings(vehicle, streamId)
         end
+        writeHarvestReadings(vehicle, streamId)
     end
 end
 
@@ -3620,6 +3934,7 @@ function M.readUpdateStream(vehicle, streamId)
             ADS_Hydraulic.readFlowSteps(vehicle, streamId)
             ADS_Hydraulic.readReadings(vehicle, streamId)
         end
+        readHarvestReadings(vehicle, streamId)
     end
 end
 

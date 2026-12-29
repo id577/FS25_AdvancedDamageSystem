@@ -48,6 +48,38 @@
         <text name="ads_units_tooltip" text="Jednostki objętości, ciśnienia, masy, odległości i zużycia paliwa w ADS. Prędkość i temperatura zależą od ustawień gry."/>
         <text name="ads_hudFuelUnit_label" text="Zużycie paliwa"/>
         <text name="ads_hudFuelUnit_tooltip" text="Pokazuj chwilowe i średnie zużycie na godzinę lub dystans na daną objętość paliwa."/>
+        <text name="ads_hudDashboard" text="Tablica przyrządów"/>
+        <text name="ads_hudDashboard_tooltip" text="Wybierz według roku produkcji lub używaj jednej tablicy dla wszystkich pojazdów. Wybór zmienia przyrządy i sygnały ostrzegawcze."/>
+        <text name="ads_hudSpeedMeter_label" text="Prędkościomierz"/>
+        <text name="ads_hudSpeedMeter_vanilla" text="Standardowy"/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Użyj standardowego prędkościomierza z gry, wybierz styl ADS według roku modelowego lub zastosuj jeden styl ADS we wszystkich zgodnych pojazdach. Prędkościomierze ADS są dostępne w pojazdach z silnikiem spalinowym i można je ustawić niezależnie od deski rozdzielczej."/>
+        <text name="ads_hudSpeedStyle_ivory" text="Mosiądz"/>
+        <text name="ads_hudSpeedStyle_sector" text="Chrom"/>
+        <text name="ads_hudSpeedStyle_lamps" text="Kolorowa skala"/>
+        <text name="ads_hudSpeedStyle_four" text="Pomarańczowa wskazówka"/>
+        <text name="ads_hudSpeedStyle_bars" text="Segmenty paliwa"/>
+        <text name="ads_hudSpeedStyle_lcd" text="Monochromatyczny LCD"/>
+        <text name="ads_hudSpeedStyle_numeric" text="Numeryczny LCD"/>
+        <text name="ads_hudSpeedStyle_amber" text="Bursztynowy LCD"/>
+        <text name="ads_hudSpeedStyle_color" text="Stal"/>
+        <text name="ads_hudSpeedStyle_matrix" text="Matryca punktowa"/>
+        <text name="ads_hudSpeedStyle_framed" text="Świetlny łuk"/>
+        <text name="ads_hudSpeedStyle_modern" text="Cyfrowy"/>
+        <text name="ads_vs_dashboard_hud" text="Według HUD"/>
+        <text name="ads_dash_auto" text="Według rocznika"/>
+        <text name="ads_dash_ivory" text="Kość słoniowa"/>
+        <text name="ads_dash_sector" text="Sektory"/>
+        <text name="ads_dash_lamps" text="Kontrolki"/>
+        <text name="ads_dash_four" text="4 wskaźniki"/>
+        <text name="ads_dash_bars" text="Segmenty"/>
+        <text name="ads_dash_lcd" text="LCD mono"/>
+        <text name="ads_dash_numeric" text="LCD cyfrowy"/>
+        <text name="ads_dash_amber" text="LCD bursztyn"/>
+        <text name="ads_dash_color" text="LCD kolor"/>
+        <text name="ads_dash_matrix" text="Matryca"/>
+        <text name="ads_dash_framed" text="Łuk cyfrowy"/>
+        <text name="ads_dash_modern" text="Nowoczesna"/>
+        <text name="ads_def_dashboard" text="Deska rozdzielcza ADS"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
         <text name="ads_unit_lb_ac" text="lb/ac"/>
@@ -579,12 +611,24 @@
         <text name="ads_settings_section_battery_alternator" text="Elektryka"/>
         <text name="ads_settings_section_other" text="Pracownik AI"/>
         <text name="ads_settings_section_hud" text="Wskaźniki na ekranie (ustawienia osobiste)"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Krycie tła wskaźników"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Jak gęste jest tło za wskaźnikami ADS przy prędkościomierzu. Przy 100% prawie nic przez nie nie widać."/>
-        <text name="ads_hudHideEngineLoad_label" text="Ukryj obciążenie silnika"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Usuwa liczbę pod kontrolką silnika na prędkościomierzu."/>
-        <text name="ads_hudShowLightSymbols_label" text="Pokaż symbole świateł"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Pasek po lewej stronie prędkościomierza: kierunkowskazy, światła mijania i drogowe, robocze, sygnał błyskowy."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Krycie tła panelu wskaźników"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Ustawia krycie tła lewego panelu ADS i obramowania lampek ostrzegawczych oraz wskazań stanu, zużycia paliwa i interwału serwisowego."/>
+        <text name="ads_hudSpeedMeterOpacity_label" text="Krycie tła prędkościomierza"/>
+        <text name="ads_hudSpeedMeterOpacity_tooltip" text="Ustawia krycie tła głównego prędkościomierza oraz obszaru za wskaźnikami biegów i paliwa w starszych i standardowych prędkościomierzach."/>
+        <text name="ads_hudShowLightSymbols_label" text="Kontrolki świateł"/>
+        <text name="ads_hudShowLightSymbols_off" text="Wyłączone"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Wybierz styl kontrolek świateł według roku modelowego, użyj jednego stylu we wszystkich zgodnych pojazdach lub wyłącz kontrolki. To ustawienie jest niezależne od deski rozdzielczej i prędkościomierza. Pasek kontrolek korzysta z ustawienia krycia tła panelu wskaźników."/>
+        <text name="ads_hudLightStyle_ivory" text="Bursztynowa lampka"/>
+        <text name="ads_hudLightStyle_sector" text="Chromowane lampki"/>
+        <text name="ads_hudLightStyle_lamps" text="Strzałki kierunkowskazów"/>
+        <text name="ads_hudLightStyle_rocker" text="Przełączniki kołyskowe"/>
+        <text name="ads_hudLightStyle_lcd" text="Podświetlane przełączniki"/>
+        <text name="ads_hudLightStyle_numeric" text="Okienka LCD"/>
+        <text name="ads_hudLightStyle_amber" text="Bursztynowy LCD"/>
+        <text name="ads_hudLightStyle_color" text="Kolorowy LCD"/>
+        <text name="ads_hudLightStyle_matrix" text="Matryca"/>
+        <text name="ads_hudLightStyle_framed" text="TFT"/>
+        <text name="ads_hudLightStyle_modern" text="Cyfrowe"/>
         <text name="ads_dealerWorkshopAvailable_label" text="Dealer czynny całą dobę"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Warsztat dealera jest otwarty o każdej porze, godziny poniżej go nie dotyczą."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Mobilny Warsztat 24/7"/>
@@ -610,9 +654,11 @@
         <text name="ads_aiWorkerSelfService_label" text="Pracownik sam serwisuje pojazd"/>
         <text name="ads_aiWorkerSelfService_tooltip" text="Przed pracą i w jej trakcie pracownik smaruje przeguby i łańcuchy, dokręca mocowania maszyn oraz przedmuchuje filtr powietrza i chłodnicę. Płacisz tylko za zużyty smar i olej do łańcuchów. W pojazdach zleceniowych oba są bezpłatne."/>
         <text name="ads_aiWorkerRefusal_label" text="Odmowa pracy zaniedbanym pojazdem"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="Pracownik nie rozpocznie pracy lub ją przerwie, jeśli płyny lub filtry są w złym stanie, mocowania są luźne, smarowanie jest niewystarczające lub brakuje pieniędzy na smar albo olej do łańcuchów. Nie dotyczy pojazdów zleceniowych."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Pracownik nie rozpocznie pracy lub ją przerwie, jeśli płyny lub filtry są w złym stanie, mocowania są luźne, smarowanie jest niewystarczające lub brakuje pieniędzy na smar albo olej do łańcuchów. Nie dotyczy pojazdów zleceniowych. Niskie ciśnienie oleju silnikowego zatrzymuje pracujących pomocników niezależnie od tego ustawienia, również podczas zleceń."/>
         <text name="ads_aiWorker_refusal_message" text="%s: pojazd jest w złym stanie, pracownik nie weźmie za niego odpowiedzialności. Wykonaj obsługę pojazdu."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: za mało pieniędzy na smar lub olej do łańcuchów."/>
+        <text name="ads_aiWorker_oil_pressure_stop_message" text="%s przerwał pracę z powodu niskiego ciśnienia oleju silnikowego!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s zatrzymał się automatycznie z powodu niskiego ciśnienia oleju silnikowego!"/>
         <text name="ads_debugMode_label" text="Tryb debugowania"/>
         <text name="ads_debugMode_tooltip" text="Pokazuje panel z wewnętrznymi danymi pojazdu i zapisuje szczegółowy dziennik. Służy do szukania błędów, w zwykłej grze go nie włączaj."/>
         <text name="ads_warningMessages_label" text="Ostrzeżenia na ekranie"/>
@@ -1363,8 +1409,8 @@
         <text name="ads_ws_tip_component_engineOilPump_passive" text="Na otwartym postoju niewielkie zużycie utrzymuje się nawet przy wyłączonym silniku; przechowywanie pod dachem przed nim chroni."/>
         <text name="ads_ws_tip_component_engineOilPump_no_passive" text="Na postoju z wyłączonym silnikiem nie występuje zużycie, również na otwartej przestrzeni."/>
         <text name="ads_ws_tip_component_engineOilPump_factors" text="niski poziom lub zły stan oleju silnikowego, duże obciążenie, praca na zimnym silniku i przegrzanie przyspieszają utratę zasobu i narastanie stresu."/>
-        <text name="ads_ws_tip_component_engineOilPump_wear" text="duże zużycie pogarsza smarowanie silnika i może powodować stuki. Niedostateczne smarowanie przyspiesza zużycie innych podzespołów."/>
-        <text name="ads_ws_tip_component_engineOilPump_failure" text="smarowanie pogarsza się jeszcze bardziej, stuki nasilają się, a silnik mocniej się nagrzewa. Przyspiesza to zużycie innych podzespołów; poważna awaria uniemożliwia pracę silnika."/>
+        <text name="ads_ws_tip_component_engineOilPump_wear" text="przy dużym zużyciu pompa tłoczy mniej oleju i spada jego ciśnienie."/>
+        <text name="ads_ws_tip_component_engineOilPump_failure" text="po całkowitej awarii pompy ciśnienie oleju spada do zera. Silnik może dalej pracować bez smarowania i się zatrzeć. Natychmiast go wyłącz."/>
         <text name="ads_ws_tip_component_engineOilPump_service" text="kontroluj poziom i stan oleju silnikowego oraz terminowo wymieniaj filtr. Przy stukach lub oznakach złego smarowania wykonaj diagnostykę z demontażem: dolanie oleju nie naprawia uszkodzonej pompy. Dostępne są naprawa i szybka naprawa; wymiana wymaga nowej części."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Wytwarza wysokie ciśnienie paliwa potrzebne do zasilania wtryskiwaczy."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_life" text="Przy obecnych ustawieniach około [b]%s godzin aktywnej pracy[/b] dla nowej oryginalnej części w warunkach bazowych. Rzeczywisty czas zależy od niezawodności pojazdu, klasy części i warunków pracy."/>
@@ -1959,7 +2005,7 @@
         <text name="ads_inspection_tip_coolant_depleted" text="Jakość jest wyczerpana; dalsze pogorszenie obniża wydajność chłodzenia."/>
         <text name="ads_inspection_tip_coolant_below_minimum" text="Wydajność chłodzenia spada. Uzupełnij przed pracą."/>
         <text name="ads_inspection_tip_fluid_not_applicable" text="Ten pojazd nie używa tego płynu."/>
-        <text name="ads_inspection_tip_motorOil_info" text="Smaruje silnik i ogranicza zużycie. Ubywa go i starzeje się podczas pracy; duże obciążenia, przegrzanie i usterki zwiększają zużycie oleju. Zapchany filtr przyspiesza utratę jakości."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Smaruje silnik i ogranicza zużycie. Ubywa go i starzeje się podczas pracy; duże obciążenia, przegrzanie i usterki zwiększają zużycie oleju. Zapchany filtr przyspiesza utratę jakości.&#10;&#10;Uzupełnij olej, gdy kontrolka świeci na żółto. Wyłącz silnik, jeśli podczas jego pracy ciśnienie oleju jest zbyt niskie lub kontrolka zapali się na czerwono. Migająca czerwona kontrolka ostrzega przed zatarciem, zwłaszcza pod obciążeniem. Dalsza praca może skutkować odmową gwarancji i wyższymi kosztami zwrotu pojazdu z leasingu."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Napędza hydraulikę i smaruje odpowiednie podzespoły przekładni. Ubywa go i starzeje się; obciążenie, przegrzanie i usterki zwiększają zużycie płynu. Zapchany filtr przyspiesza utratę jakości."/>
         <text name="ads_inspection_tip_hvlpOil_info" text="Osobny olej hydrauliki roboczej (HVLP 46): napędza pompę, siłowniki i rozdzielacze; skrzynia biegów ma własny olej UTTO. Zużywa się i starzeje podczas pracy; wysokie ciśnienie, przegrzanie i wycieki to przyspieszają. Zapchany filtr hydrauliczny przyspiesza utratę jakości. Na mrozie olej jest gęsty, a hydraulika działa wolno."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Smaruje przekładnię i ogranicza zużycie. Ubywa go i starzeje się; obciążenie, przegrzanie i usterki zwiększają zużycie płynu. Zapchany filtr przyspiesza utratę jakości."/>
@@ -2296,7 +2342,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Wymagane pilne smarowanie"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Twój %s pilnie wymaga smarowania.&#10;&#10;W ADS poziom smarowania różnych komponentów stopniowo spada z czasem, zwłaszcza gdy dany komponent jest intensywnie używany i przy wilgotnej pogodzie.&#10;&#10;Kup smarownicę w sklepie i regularnie smaruj swój sprzęt.&#10;&#10;Poziom smarowania sprawdzisz w inspekcji: przytrzymaj klawisz R, patrząc na pojazd, lub uruchom ręczną inspekcję z menu kołowego pojazdu."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Pojazd w leasingu"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Znaczne obciążenie przez brak oleju lub smaru albo zatkane filtry może wykluczyć powiązaną awarię z gwarancji i wymagać naprawy zapobiegawczej lub wymiany po zwykłej cenie dealera przy zwrocie leasingu. Wady fabryczne mają pierwszeństwo. Prawidłowy serwis samodzielny jest dozwolony. Pełna naprawa lub wymiana rozpoczyna nowy okres oceny; sam serwis materiałów eksploatacyjnych nie usuwa historii obciążeń."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Znaczne obciążenie przez brak oleju lub smaru albo zatkane filtry może wykluczyć powiązaną awarię z gwarancji i wymagać naprawy zapobiegawczej lub wymiany po zwykłej cenie dealera przy zwrocie leasingu. Wady fabryczne mają pierwszeństwo. Prawidłowy serwis samodzielny jest dozwolony. Pełna naprawa lub wymiana rozpoczyna nowy okres oceny; sam serwis materiałów eksploatacyjnych nie usuwa historii obciążeń. Nadmierne obciążenie wskutek pracy przy niskim ciśnieniu oleju silnikowego może również podnieść koszt zwrotu."/>
         <text name="ads_tutorial_needs_repair_title" text="Usterka pojazdu"/>
         <text name="ads_tutorial_needs_repair_message" text="Wygląda na to, że coś jest nie tak z Twoim %s. Jedna z jego części mogła ulec awarii.&#10;&#10;Sprawdź podzespoły kluczem udarowym lub zleć przegląd w warsztacie. Nie odkładaj napraw: usterka będzie postępować, a koszt naprawy wzrośnie. Jeśli zbyt długo zwlekasz, część stanie się niezdatna do użytku i będzie potrzebna kosztowna wymiana."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Praca jałowa i postój"/>
@@ -2314,7 +2360,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Zużycie materiałów eksploatacyjnych"/>
         <text name="ads_tutorial_consumables_wear_message" text="Czy wiesz, że warunki pracy wpływają na więcej niż komponenty pojazdu? Dotyczą też materiałów eksploatacyjnych, każdy na swój sposób. Na przykład przy dużym obciążeniu i wysokiej temperaturze silnika olej silnikowy szybciej się wypala i traci jakość. Zużyty silnik może dodatkowo zwiększyć zużycie oleju.&#10;&#10;Częściej sprawdzaj stan materiałów eksploatacyjnych w oknie inspekcji przed pracą: patrz na pojazd i przytrzymaj R."/>
         <text name="ads_tutorial_warranty_title" text="Gwarancja"/>
-        <text name="ads_tutorial_warranty_message" text="Pamiętaj, że gwarancja na nowy pojazd kończy się po %s mies. gry lub %s godz. pracy, zależnie od tego, co nastąpi wcześniej. Dealer usuwa objęte nią usterki za darmo. Dozwolony jest prawidłowy serwis we własnym zakresie. Duże obciążenie przez brak oleju lub smaru albo zatkane filtry grozi utratą gwarancji na daną usterkę i kosztami wg stawek dealera przy zwrocie leasingu. Wady fabryczne mają pierwszeństwo. Ocena zaczyna się od nowa dopiero po naprawie lub wymianie części."/>
+        <text name="ads_tutorial_warranty_message" text="Pamiętaj, że gwarancja na nowy pojazd kończy się po %s mies. gry lub %s godz. pracy, zależnie od tego, co nastąpi wcześniej. Dealer usuwa objęte nią usterki za darmo. Dozwolony jest prawidłowy serwis we własnym zakresie. Duże obciążenie przez brak oleju lub smaru albo zatkane filtry grozi utratą gwarancji na daną usterkę i kosztami wg stawek dealera przy zwrocie leasingu. Wady fabryczne mają pierwszeństwo. Ocena zaczyna się od nowa dopiero po naprawie lub wymianie części. Dalsza praca przy niskim ciśnieniu oleju silnikowego może też skutkować odmową gwarancji na uszkodzony podzespół."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Niezawodność i łatwość serwisowania"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Nawiasem mówiąc, w ADS liczy się marka i wiek pojazdu. Wiele modeli premium jest bardziej niezawodnych: ich komponenty wolniej się zużywają i rzadziej ulegają awariom. Serwis i naprawy bywają jednak droższe i trwają dłużej.&#10;&#10;Prostsze maszyny, zwłaszcza starsze modele, są zwykle tańsze i szybsze w serwisowaniu. Pojazdy o wyjątkowo wysokiej łatwości serwisowania można naprawić nawet w terenie warsztatem mobilnym."/>
         <text name="ads_tutorial_hot_weather_title" text="Upalna pogoda"/>
@@ -2322,9 +2368,9 @@
         <text name="ads_tutorial_wet_weather_title" text="Co za pogoda"/>
         <text name="ads_tutorial_wet_weather_message" text="Ale dziś paskudna pogoda. Wilgoć szkodzi przewodom, alternatorowi i chłodnicy, więc te elementy zużywają się szybciej przy pracującym silniku.&#10;&#10;W taką pogodę smar także szybciej ubywa z odsłoniętych podzespołów — części ruchomych, zaczepów i ładowarek. Nawiasem mówiąc, trzymanie maszyny pod dachem przy wyłączonym silniku zmniejsza ubytek smaru i zapobiega skutkom opadów."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Niski poziom oleju silnikowego"/>
-        <text name="ads_tutorial_motor_oil_level_message" text="Poziom oleju silnikowego spada. Zanim problem stanie się poważny, uzupełnij olej sam lub w warsztacie. Mało oleju oznacza gorsze smarowanie silnika, który pracuje cieplej i szybciej się zużywa.&#10;&#10;Aktualny poziom sprawdzisz w oknie inspekcji przed pracą: przytrzymaj klawisz R, patrząc na pojazd."/>
-        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Krytycznie niski poziom oleju silnikowego"/>
-        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Zostało bardzo mało oleju silnikowego. Niewystarczające smarowanie zwiększa temperaturę i przyspiesza zużycie silnika, więc nie zwlekaj z uzupełnieniem. Olej możesz dolać sam lub w warsztacie.&#10;&#10;Aktualny poziom sprawdzisz w oknie inspekcji przed pracą: przytrzymaj klawisz R, patrząc na pojazd."/>
+        <text name="ads_tutorial_motor_oil_level_message" text="Poziom oleju silnikowego zbliża się do oznaczenia MIN. Sprawdź poziom i uzupełnij olej samodzielnie lub w warsztacie.&#10;&#10;Aktualny poziom sprawdzisz w oknie inspekcji przed pracą: przytrzymaj klawisz R, patrząc na pojazd."/>
+        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Poziom oleju silnikowego poniżej MIN"/>
+        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Uzupełnij olej silnikowy przed rozpoczęciem pracy. Zbyt niski poziom może obniżyć ciśnienie i przyspieszyć zużycie. Olej możesz dolać samodzielnie lub w warsztacie.&#10;&#10;Aktualny poziom sprawdzisz w oknie inspekcji przed pracą: przytrzymaj klawisz R, patrząc na pojazd."/>
         <text name="ads_tutorial_motor_oil_quality_title" text="Spada jakość oleju silnikowego"/>
         <text name="ads_tutorial_motor_oil_quality_message" text="Twój olej silnikowy stopniowo traci właściwości ochronne. Zaplanuj wymianę oleju: w miarę spadku jakości gorzej smaruje silnik, co zwiększa temperaturę i zużycie komponentów.&#10;&#10;Aktualną jakość oleju sprawdzisz w oknie inspekcji przed pracą: przytrzymaj klawisz R, patrząc na pojazd."/>
         <text name="ads_tutorial_motor_oil_quality_urgent_title" text="Krytycznie niska jakość oleju silnikowego"/>
@@ -2401,6 +2447,8 @@
         <text name="ads_tutorial_wheel_slip_message" text="Wygląda na to, że koła mocno się ślizgają. Może właśnie utknąłeś i nie masz nastroju na porady, ale zapamiętaj jedno: poślizg kół to jeden z najbardziej destrukcyjnych czynników dla przekładni i znacząco przybliża następną wizytę w warsztacie."/>
         <text name="ads_tutorial_battery_low_title" text="Słaby akumulator"/>
         <text name="ads_tutorial_battery_low_message" text="Rozrusznikowi może brakować prądu. Przyczyną może być zimno, długi postój, zużycie akumulatora lub usterka elektryczna. Uruchom maszynę z drugiego pojazdu za pomocą przewodów lub użyj urządzenia rozruchowego. Możesz też wymienić akumulator. Przed długim postojem odłącz klemy w menu kołowym, by pojazd przestał pobierać prąd. Samorozładowanie trwa dalej. Podłącz klemy przed rozruchem."/>
+        <text name="ads_tutorial_service_points_hidden_title" text="Ukryto punkty interakcji"/>
+        <text name="ads_tutorial_service_points_hidden_message" text="Wszystkie punkty interakcji ADS są ukryte. Naciśnij ponownie %s, aby je wyświetlić."/>
         <text name="ads_tutorial_throttle_control_title" text="Sterowanie gazem"/>
         <text name="ads_tutorial_throttle_control_message" text="Chcesz odciążyć silnik? Domyślnie przytrzymaj lewy Alt i zakręć kółkiem myszy, by ograniczyć gaz i tempomat, nawet podczas jazdy. Limit zapisuje się dla każdego pojazdu i widać go obok obciążenia silnika. 0% blokuje gaz, 100% znosi limit. Aby chwilowo dać pełny gaz, przytrzymaj Ctrl podczas ręcznego przyspieszania."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Skręcanie z opuszczoną maszyną"/>
@@ -2877,18 +2925,18 @@
         <text name="ads_outlet_post3_name" text="Słupek z 3 gniazdami"/>
         <text name="ads_outlet_post5_name" text="Słupek z 5 gniazdami"/>
         <text name="ads_powerOutlet_wallPlacementRequired" text="Wybierz pionową ścianę do montażu gniazda."/>
-        <text name="ads_roomHeater_w03_name" text="ADS W03 Termowentylator ścienny"/>
+        <text name="ads_roomHeater_w03_name" text="ADS W03 (3 kW) Termowentylator ścienny"/>
         <text name="ads_roomHeater_wall_function" text="Termowentylator ścienny do ogrzewania zamkniętych pomieszczeń."/>
-        <text name="ads_roomHeater_w15_name" text="ADS W15 Termowentylator ścienny"/>
-        <text name="ads_roomHeater_w60_name" text="ADS W60 Termowentylator ścienny"/>
+        <text name="ads_roomHeater_w15_name" text="ADS W15 (15 kW) Termowentylator ścienny"/>
+        <text name="ads_roomHeater_w60_name" text="ADS W60 (60 kW) Termowentylator ścienny"/>
         <text name="ads_heater_delivery_install" text="Zamontuj nagrzewnicę"/>
         <text name="ads_heater_delivery_confirm" text="Przymocuj nagrzewnicę"/>
         <text name="ads_heater_delivery_cancel" text="Anuluj montaż"/>
         <text name="ads_heater_delivery_blocked" text="Nie można tutaj zamontować nagrzewnicy"/>
-        <text name="ads_roomHeater_m03_name" text="ADS M03 Przenośny termowentylator elektryczny"/>
+        <text name="ads_roomHeater_m03_name" text="ADS M03 (3 kW) Przenośny termowentylator elektryczny"/>
         <text name="ads_roomHeater_portable_function" text="Przenośny termowentylator elektryczny do ogrzewania zamkniętych pomieszczeń."/>
-        <text name="ads_roomHeater_m15_name" text="ADS M15 Przenośny termowentylator elektryczny"/>
-        <text name="ads_roomHeater_m60_name" text="ADS M60 Przemysłowy termowentylator elektryczny"/>
+        <text name="ads_roomHeater_m15_name" text="ADS M15 (15 kW) Przenośny termowentylator elektryczny"/>
+        <text name="ads_roomHeater_m60_name" text="ADS M60 (60 kW) Przemysłowy termowentylator elektryczny"/>
         <text name="ads_roomHeater_m60_function" text="Termowentylator elektryczny na kółkach do ogrzewania zamkniętych pomieszczeń."/>
         <text name="ads_roomHeater_controls" text="Sterowanie nagrzewnicą"/>
         <text name="ads_wallMount_pack" text="Zdemontuj i zapakuj"/>
@@ -3276,6 +3324,7 @@
         <text name="ads_ws_badge_queue_hours" text="kolejka: ~%d godz"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Teraz nie ma kolejki"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Odmowa dla tej awarii: przed jej wystąpieniem część doznała znacznego obciążenia przez brak oleju lub smaru albo zatkane filtry. Właściciel płaci za naprawę. Gwarancja pozostałych podzespołów pozostaje ważna."/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure_description" text="Silnik pracował dalej przy niskim ciśnieniu oleju. Za tę naprawę płaci właściciel. Gwarancja na pozostałe podzespoły pozostaje w mocy."/>
         <text name="ads_ws_vehicle_under_warranty" text="Na gwarancji"/>
         <text name="ads_ws_vehicle_leased" text="W leasingu"/>
         <text name="ads_header_inspected" text="Przegląd: %s"/>
@@ -3295,11 +3344,12 @@
         <text name="ads_header_contract_note" text="Zwrot po kontrakcie"/>
         <text name="ads_summary_tip_warranty" text="Pojazd jest objęty gwarancją fabryczną. Objęte nią usterki są usuwane bezpłatnie u dealera. Gwarancję ograniczają czas i motogodziny; kończy się po osiągnięciu dowolnego z tych limitów."/>
         <text name="ads_summary_tip_warranty_remaining" text="Pozostało: %s mies. gry / %s motogodzin."/>
-        <text name="ads_summary_tip_warranty_note" text="Obsługa materiałów eksploatacyjnych i samo naturalne zużycie nie są objęte gwarancją. Roszczenie dotyczące konkretnej usterki może zostać odrzucone, jeśli przyczyniło się do niej znaczne obciążenie wynikające z niedostatecznej obsługi. Ochrona pozostałych podzespołów pozostaje aktywna."/>
+        <text name="ads_summary_tip_warranty_note" text="Obsługa materiałów eksploatacyjnych i samo naturalne zużycie nie są objęte gwarancją. Roszczenie dotyczące konkretnej usterki może zostać odrzucone, jeśli przyczyniło się do niej znaczne obciążenie wynikające z niedostatecznej obsługi. Ochrona pozostałych podzespołów pozostaje aktywna. Dalsza praca przy niskim ciśnieniu oleju silnikowego może też skutkować odmową gwarancji na uszkodzony podzespół."/>
         <text name="ads_summary_tip_leasing" text="Pojazd jest w leasingu. Przy zwrocie oceniane są usterki i rzeczywisty stan materiałów eksploatacyjnych. Samo naturalne zużycie podzespołów nie jest karane. Koszt napraw uwzględnia aktywną gwarancję."/>
-        <text name="ads_summary_tip_leasing_note" text="Przed zwrotem obsłuż materiały eksploatacyjne i usuń usterki — zwrot bez obsługi może kosztować więcej. Znaczne obciążenie wynikające ze złej obsługi może wymagać naprawy zapobiegawczej nawet bez aktywnej usterki. Dolewanie płynów i smarowanie nie usuwa nagromadzonej historii tego obciążenia."/>
+        <text name="ads_summary_tip_leasing_note" text="Przed zwrotem obsłuż materiały eksploatacyjne i usuń usterki — zwrot bez obsługi może kosztować więcej. Znaczne obciążenie wynikające ze złej obsługi może wymagać naprawy zapobiegawczej nawet bez aktywnej usterki. Dolewanie płynów i smarowanie nie usuwa nagromadzonej historii tego obciążenia. Nadmierne obciążenie wskutek pracy przy niskim ciśnieniu oleju silnikowego może również podnieść koszt zwrotu."/>
         <text name="ads_ws_warranty_claim_denied" text="Odmowa gwarancji"/>
-        <text name="ads_ws_badge_warranty_claims_denied" text="odrzucone roszczenia z powodu zaniedbań: %d"/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure" text="Odmowa gwarancji · niskie ciśnienie oleju"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="Odrzucone roszczenia gwarancyjne: %d"/>
         <text name="ads_ws_warranty_line" text="Gwarancja"/>
         <text name="ads_ws_badge_warranty_factory" text="gwarancja fabryczna: pozostało %d mies. / %d godz"/>
         <text name="ads_ws_badge_warranty_parts" text="części na gwarancji: %d"/>
@@ -3409,8 +3459,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Kara za materiały eksploatacyjne przy zwrocie (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="części z unieważnioną gwarancją: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Naruszenie warunków konserwacji"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Znaczne obciążenie przez brak oleju lub smaru albo zatkane filtry może wykluczyć powiązaną awarię z gwarancji i wymagać naprawy zapobiegawczej lub wymiany po zwykłej cenie dealera przy zwrocie leasingu. Wady fabryczne mają pierwszeństwo. Prawidłowy serwis samodzielny jest dozwolony. Pełna naprawa lub wymiana rozpoczyna nowy okres oceny; sam serwis materiałów eksploatacyjnych nie usuwa historii obciążeń."/>
-        <text name="ads_sell_dialog_service_penalty" text="Naprawy zapobiegawcze (zaniedbania serwisowe)"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Znaczne obciążenie przez brak oleju lub smaru albo zatkane filtry może wykluczyć powiązaną awarię z gwarancji i wymagać naprawy zapobiegawczej lub wymiany po zwykłej cenie dealera przy zwrocie leasingu. Wady fabryczne mają pierwszeństwo. Prawidłowy serwis samodzielny jest dozwolony. Pełna naprawa lub wymiana rozpoczyna nowy okres oceny; sam serwis materiałów eksploatacyjnych nie usuwa historii obciążeń. Wyłącz silnik, gdy ciśnienie oleju spadnie zbyt nisko. Dalsza praca może skutkować odmową gwarancji i wyższymi kosztami zwrotu pojazdu z leasingu."/>
+        <text name="ads_sell_dialog_service_penalty" text="Naprawy zapobiegawcze (nadmierne obciążenie)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Silnik jest zimny! Wysokie obroty powodują zużycie!"/>
@@ -3764,6 +3814,9 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Trzypunktowy układ zawieszenia"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Własne wyposażenie robocze (wysięgnik)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Rozmiar akumulatora"/>
+        <text name="ads_vs_field_electrical_nominalVoltage" text="Napięcie znamionowe instalacji"/>
+        <text name="ads_vs_value_12" text="12 V"/>
+        <text name="ads_vs_value_24" text="24 V"/>
         <text name="ads_vs_field_equipment_hasCabTerminal" text="Terminal w kabinie"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Kompresor pokładowy"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Pojemność oleju silnikowego"/>

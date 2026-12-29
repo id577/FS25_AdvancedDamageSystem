@@ -48,6 +48,38 @@
         <text name="ads_units_tooltip" text="Unités de volume, de pression, de masse, de distance et de consommation dans ADS. La vitesse et la température suivent les réglages du jeu."/>
         <text name="ads_hudFuelUnit_label" text="Consommation"/>
         <text name="ads_hudFuelUnit_tooltip" text="Afficher la consommation instantanée et moyenne par heure ou la distance par volume de carburant."/>
+        <text name="ads_hudDashboard" text="Tableau de bord"/>
+        <text name="ads_hudDashboard_tooltip" text="Choisir selon l’année de fabrication ou utiliser le même tableau de bord pour tous les véhicules. Ce choix modifie les instruments et les signaux d’alerte."/>
+        <text name="ads_hudSpeedMeter_label" text="Compteur de vitesse"/>
+        <text name="ads_hudSpeedMeter_vanilla" text="Standard"/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Utilisez le compteur standard du jeu, choisissez un style ADS selon l’année du modèle ou appliquez un style ADS à tous les véhicules compatibles. Les compteurs ADS sont disponibles sur les véhicules à moteur thermique et se règlent indépendamment du tableau de bord."/>
+        <text name="ads_hudSpeedStyle_ivory" text="Laiton"/>
+        <text name="ads_hudSpeedStyle_sector" text="Chrome"/>
+        <text name="ads_hudSpeedStyle_lamps" text="Graduation colorée"/>
+        <text name="ads_hudSpeedStyle_four" text="Aiguille orange"/>
+        <text name="ads_hudSpeedStyle_bars" text="Jauge à segments"/>
+        <text name="ads_hudSpeedStyle_lcd" text="LCD monochrome"/>
+        <text name="ads_hudSpeedStyle_numeric" text="LCD numérique"/>
+        <text name="ads_hudSpeedStyle_amber" text="LCD ambré"/>
+        <text name="ads_hudSpeedStyle_color" text="Acier"/>
+        <text name="ads_hudSpeedStyle_matrix" text="Matrice de points"/>
+        <text name="ads_hudSpeedStyle_framed" text="Arc lumineux"/>
+        <text name="ads_hudSpeedStyle_modern" text="Numérique"/>
+        <text name="ads_vs_dashboard_hud" text="Selon le HUD"/>
+        <text name="ads_dash_auto" text="Selon l’année"/>
+        <text name="ads_dash_ivory" text="Ivoire"/>
+        <text name="ads_dash_sector" text="Secteurs"/>
+        <text name="ads_dash_lamps" text="Voyants"/>
+        <text name="ads_dash_four" text="4 jauges"/>
+        <text name="ads_dash_bars" text="Segments"/>
+        <text name="ads_dash_lcd" text="LCD mono"/>
+        <text name="ads_dash_numeric" text="LCD chiffré"/>
+        <text name="ads_dash_amber" text="LCD ambre"/>
+        <text name="ads_dash_color" text="LCD couleur"/>
+        <text name="ads_dash_matrix" text="Matrice"/>
+        <text name="ads_dash_framed" text="Arc numérique"/>
+        <text name="ads_dash_modern" text="Moderne"/>
+        <text name="ads_def_dashboard" text="Tableau de bord ADS"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
         <text name="ads_unit_lb_ac" text="lb/ac"/>
@@ -579,12 +611,24 @@
         <text name="ads_settings_section_battery_alternator" text="Électricité"/>
         <text name="ads_settings_section_other" text="Ouvrier IA"/>
         <text name="ads_settings_section_hud" text="Indicateurs à l'écran (réglages personnels)"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Opacité du fond des indicateurs"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Densité du fond derrière les indicateurs ADS près du compteur. À 100%, presque rien ne transparaît."/>
-        <text name="ads_hudHideEngineLoad_label" text="Masquer la charge moteur"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Retire le chiffre sous le voyant moteur sur le compteur."/>
-        <text name="ads_hudShowLightSymbols_label" text="Afficher les symboles de feux"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Bande à gauche du compteur : clignotants, feux de croisement et de route, phares de travail, gyrophare."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Opacité du fond du panneau d’instruments"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Règle l’opacité du fond du panneau ADS gauche et de l’encadrement des voyants et des affichages d’état, de consommation et d’intervalle d’entretien."/>
+        <text name="ads_hudSpeedMeterOpacity_label" text="Opacité du fond du compteur de vitesse"/>
+        <text name="ads_hudSpeedMeterOpacity_tooltip" text="Règle l’opacité du fond du compteur principal et de la zone derrière les indicateurs de rapport et de carburant des compteurs anciens et standard."/>
+        <text name="ads_hudShowLightSymbols_label" text="Témoins de feux"/>
+        <text name="ads_hudShowLightSymbols_off" text="Désactivés"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Choisissez le style des témoins selon l’année du modèle, appliquez un style à tous les véhicules compatibles ou désactivez les témoins. Ce réglage est indépendant du tableau de bord et du compteur de vitesse. La bande de témoins reprend l’opacité du fond du panneau d’instruments."/>
+        <text name="ads_hudLightStyle_ivory" text="Témoin ambré"/>
+        <text name="ads_hudLightStyle_sector" text="Témoins chromés"/>
+        <text name="ads_hudLightStyle_lamps" text="Flèches de clignotants"/>
+        <text name="ads_hudLightStyle_rocker" text="Interrupteurs à bascule"/>
+        <text name="ads_hudLightStyle_lcd" text="Interrupteurs éclairés"/>
+        <text name="ads_hudLightStyle_numeric" text="Fenêtres LCD"/>
+        <text name="ads_hudLightStyle_amber" text="LCD ambré"/>
+        <text name="ads_hudLightStyle_color" text="LCD couleur"/>
+        <text name="ads_hudLightStyle_matrix" text="Matrice"/>
+        <text name="ads_hudLightStyle_framed" text="TFT"/>
+        <text name="ads_hudLightStyle_modern" text="Numérique"/>
         <text name="ads_dealerWorkshopAvailable_label" text="Concessionnaire ouvert 24 h/24"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="L'atelier du concessionnaire est ouvert à toute heure, les horaires ci-dessous ne s'y appliquent pas."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Atelier Mobile 24 H/24"/>
@@ -610,9 +654,11 @@
         <text name="ads_aiWorkerSelfService_label" text="L'ouvrier entretient le véhicule"/>
         <text name="ads_aiWorkerSelfService_tooltip" text="Avant et pendant le travail, l'ouvrier graisse les articulations, huile les chaînes, resserre les fixations des outils et souffle le filtre à air et le radiateur. Vous ne payez que la graisse et l'huile pour chaînes utilisées. Tout est gratuit sur les véhicules de contrat."/>
         <text name="ads_aiWorkerRefusal_label" text="Refuser les véhicules négligés"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="L'ouvrier refuse de commencer ou s'arrête si les fluides, les filtres ou les fixations sont en mauvais état, si la lubrification est insuffisante ou si l'argent manque pour la graisse ou l'huile pour chaînes. Les véhicules de contrat sont exemptés."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="L'ouvrier refuse de commencer ou s'arrête si les fluides, les filtres ou les fixations sont en mauvais état, si la lubrification est insuffisante ou si l'argent manque pour la graisse ou l'huile pour chaînes. Les véhicules de contrat sont exemptés. Une pression d’huile moteur trop basse arrête les ouvriers actifs quel que soit ce réglage, même en mission."/>
         <text name="ads_aiWorker_refusal_message" text="%s : le véhicule est en mauvais état, l'ouvrier refuse d'en prendre la responsabilité. Entretenez le véhicule."/>
         <text name="ads_aiWorker_no_money_notification" text="%s : pas assez d'argent pour la graisse ou l'huile pour chaînes."/>
+        <text name="ads_aiWorker_oil_pressure_stop_message" text="%s a arrêté de travailler à cause d’une pression d’huile moteur trop basse !"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s s’est arrêté automatiquement à cause d’une pression d’huile moteur trop basse !"/>
         <text name="ads_debugMode_label" text="Mode débogage"/>
         <text name="ads_debugMode_tooltip" text="Affiche un panneau avec les données internes du véhicule et écrit un journal détaillé. Sert à chercher des erreurs, à laisser désactivé en jeu normal."/>
         <text name="ads_warningMessages_label" text="Avertissements à l'écran"/>
@@ -1363,8 +1409,8 @@
         <text name="ads_ws_tip_component_engineOilPump_passive" text="Une faible usure persiste en stationnement à l’extérieur, même moteur arrêté ; le stockage sous abri protège contre celle-ci."/>
         <text name="ads_ws_tip_component_engineOilPump_no_passive" text="Il n’y a aucune usure en stationnement moteur arrêté, même à l’extérieur."/>
         <text name="ads_ws_tip_component_engineOilPump_factors" text="un niveau trop bas ou un mauvais état de l’huile moteur, les fortes charges, le travail à froid et la surchauffe accélèrent la perte de durée de vie et l’accumulation de stress."/>
-        <text name="ads_ws_tip_component_engineOilPump_wear" text="une usure importante dégrade la lubrification du moteur et peut provoquer des cognements. Cette mauvaise lubrification accélère l’usure des autres composants."/>
-        <text name="ads_ws_tip_component_engineOilPump_failure" text="la lubrification se dégrade davantage, les cognements augmentent et le moteur chauffe plus. Cela accélère l’usure des autres composants ; une défaillance grave empêche le fonctionnement du moteur."/>
+        <text name="ads_ws_tip_component_engineOilPump_wear" text="en cas d’usure importante, le débit de la pompe et la pression d’huile diminuent."/>
+        <text name="ads_ws_tip_component_engineOilPump_failure" text="en cas de panne totale de la pompe, la pression d’huile tombe à zéro. Le moteur peut continuer à tourner sans lubrification et gripper. Coupez-le immédiatement."/>
         <text name="ads_ws_tip_component_engineOilPump_service" text="surveillez le niveau et l’état de l’huile moteur et remplacez son filtre à temps. En cas de cognements ou de mauvaise lubrification, faites réaliser un diagnostic avec démontage : un appoint ne répare pas une pompe défectueuse. Réparation et réparation rapide sont disponibles ; le remplacement exige une pièce neuve."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Crée la haute pression de carburant nécessaire à l’alimentation des injecteurs."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_life" text="Avec les réglages actuels, environ [b]%s heures de fonctionnement actif[/b] pour une pièce d’origine neuve en conditions de référence. La durée réelle dépend de la fiabilité du véhicule, de la gamme et des conditions d’utilisation."/>
@@ -1959,7 +2005,7 @@
         <text name="ads_inspection_tip_coolant_depleted" text="La qualité est épuisée ; une dégradation supplémentaire réduit le refroidissement."/>
         <text name="ads_inspection_tip_coolant_below_minimum" text="Le refroidissement est moins efficace. Faire l’appoint avant de travailler."/>
         <text name="ads_inspection_tip_fluid_not_applicable" text="Ce véhicule n’utilise pas ce liquide."/>
-        <text name="ads_inspection_tip_motorOil_info" text="Lubrifie le moteur et réduit l’usure. L’huile se consomme et vieillit en service ; fortes charges, surchauffe et pannes augmentent sa consommation. Un filtre à huile colmaté accélère sa dégradation."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Lubrifie le moteur et réduit l’usure. L’huile se consomme et vieillit en service ; fortes charges, surchauffe et pannes augmentent sa consommation. Un filtre à huile colmaté accélère sa dégradation.&#10;&#10;Faites l’appoint si le voyant d’huile est orange. Coupez le moteur si, en marche, la pression d’huile est trop basse ou si le voyant passe au rouge. Un voyant rouge clignotant indique un risque de grippage, surtout sous charge. Continuer à le faire tourner peut compromettre la garantie et augmenter les frais de restitution en leasing."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Fait fonctionner l’hydraulique et lubrifie les organes de transmission concernés. Le liquide se consomme et vieillit ; charge, surchauffe et pannes augmentent sa consommation. Un filtre colmaté accélère sa dégradation."/>
         <text name="ads_inspection_tip_hvlpOil_info" text="Huile propre à l&apos;hydraulique de travail (HVLP 46) : elle entraîne la pompe, les vérins et les distributeurs ; la transmission garde sa propre huile UTTO. Elle se consomme et vieillit en fonctionnement ; la haute pression, la surchauffe et les fuites accélèrent ce processus. Un filtre hydraulique colmaté accélère la perte de qualité. Par temps froid, l&apos;huile est épaisse et l&apos;hydraulique est lente."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Lubrifie la transmission et réduit l’usure. Le liquide se consomme et vieillit ; charge, surchauffe et pannes augmentent sa consommation. Un filtre colmaté accélère sa dégradation."/>
@@ -2296,7 +2342,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Graissage urgent requis"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Votre %s a un besoin urgent de graissage.&#10;&#10;Dans ADS, le niveau de graissage de divers composants diminue avec le temps, surtout lorsque le composant concerné est fortement utilisé et par temps humide.&#10;&#10;Achetez une graisseuse dans la boutique et graissez régulièrement votre matériel.&#10;&#10;Vous pouvez vérifier le niveau de graissage par l&apos;inspection : maintenez la touche R enfoncée en regardant le véhicule, ou lancez une inspection manuelle depuis le menu radial du véhicule."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Véhicule en location"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Des contraintes importantes dues au manque d’huile ou de graisse ou aux filtres colmatés peuvent exclure la panne concernée de la garantie et imposer une réparation préventive ou un remplacement au tarif normal du concessionnaire au retour de location. Les défauts de fabrication sont prioritaires. Un entretien correct effectué soi-même est valable. Une réparation correcte ou un remplacement ouvre une nouvelle période d’évaluation ; l’entretien des consommables seul n’efface pas les contraintes passées."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Des contraintes importantes dues au manque d’huile ou de graisse ou aux filtres colmatés peuvent exclure la panne concernée de la garantie et imposer une réparation préventive ou un remplacement au tarif normal du concessionnaire au retour de location. Les défauts de fabrication sont prioritaires. Un entretien correct effectué soi-même est valable. Une réparation correcte ou un remplacement ouvre une nouvelle période d’évaluation ; l’entretien des consommables seul n’efface pas les contraintes passées. Les contraintes excessives dues à un fonctionnement prolongé avec une pression d’huile moteur trop basse peuvent aussi être facturées à la restitution."/>
         <text name="ads_tutorial_needs_repair_title" text="Défaut du véhicule"/>
         <text name="ads_tutorial_needs_repair_message" text="Il semble qu'il y ait un problème avec votre %s. L'une de ses pièces a peut-être lâché.&#10;&#10;Contrôlez les composants avec la clé à chocs ou commandez une inspection en atelier. Ne remettez pas les réparations : la défaillance progressera et le coût de la réparation augmentera. Si vous attendez trop longtemps, la pièce deviendra inutilisable et exigera un remplacement coûteux."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Ralenti et immobilisation"/>
@@ -2314,7 +2360,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Usure des consommables"/>
         <text name="ads_tutorial_consumables_wear_message" text="Le saviez-vous ? Les conditions de travail influent sur plus que les composants de votre véhicule : elles touchent aussi les consommables, chacun à sa manière. Par exemple, sous forte charge moteur et à hautes températures, l&apos;huile moteur brûle plus vite et perd plus rapidement sa qualité. Un moteur usé peut encore accroître la consommation d&apos;huile.&#10;&#10;Vérifiez plus souvent l&apos;état de vos consommables dans la fenêtre d&apos;inspection avant prise de service : regardez le véhicule et maintenez R."/>
         <text name="ads_tutorial_warranty_title" text="Garantie"/>
-        <text name="ads_tutorial_warranty_message" text="Pensez à la garantie du neuf. Elle dure %s mois de jeu ou %s h de service, selon la première échéance. Le concessionnaire répare gratuitement les pannes couvertes. Vous pouvez faire l’entretien. Un manque grave d’huile ou de graisse ou des filtres colmatés peuvent exclure la panne liée et entraîner des frais au retour de location. Les défauts d’usine priment. Une nouvelle évaluation ne commence qu’après réparation ou remplacement de la pièce."/>
+        <text name="ads_tutorial_warranty_message" text="Pensez à la garantie du neuf. Elle dure %s mois de jeu ou %s h de service, selon la première échéance. Le concessionnaire répare gratuitement les pannes couvertes. Vous pouvez faire l’entretien. Un manque grave d’huile ou de graisse ou des filtres colmatés peuvent exclure la panne liée et entraîner des frais au retour de location. Les défauts d’usine priment. Une nouvelle évaluation ne commence qu’après réparation ou remplacement de la pièce. L’utilisation prolongée avec une pression d’huile moteur trop basse peut également entraîner un refus de garantie pour le composant touché."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Fiabilité et facilité d&apos;entretien"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="À propos : dans ADS, la marque et l&apos;âge du véhicule comptent. Beaucoup de modèles premium sont plus fiables : leurs composants s&apos;usent plus lentement et tombent moins souvent en panne. En revanche, leur entretien et leurs réparations coûtent souvent plus cher et prennent plus de temps.&#10;&#10;Les machines plus simples, surtout les modèles anciens, sont généralement moins chères et plus rapides à entretenir. Les véhicules très faciles à entretenir peuvent même être réparés sur le terrain avec un atelier mobile."/>
         <text name="ads_tutorial_hot_weather_title" text="Temps chaud"/>
@@ -2322,9 +2368,9 @@
         <text name="ads_tutorial_wet_weather_title" text="Quel temps !"/>
         <text name="ads_tutorial_wet_weather_message" text="Quel temps affreux aujourd'hui. L'humidité est mauvaise pour le câblage, l'alternateur et le radiateur, si bien que ces éléments s'usent plus vite lorsque le moteur tourne.&#10;&#10;Par ce temps, la lubrification s'épuise aussi plus vite dans les pièces exposées — pièces mobiles, attelages et chargeurs. D'ailleurs, stocker la machine à l'abri, moteur coupé, réduit la perte de lubrifiant et évite les effets des précipitations."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Niveau d&apos;huile moteur bas"/>
-        <text name="ads_tutorial_motor_oil_level_message" text="Le niveau d&apos;huile moteur baisse. Avant que le problème ne devienne sérieux, complétez l&apos;huile vous-même ou à l&apos;atelier. Peu d&apos;huile lubrifie moins le moteur, qui chauffe davantage et s&apos;use plus vite.&#10;&#10;Vous pouvez vérifier le niveau actuel dans la fenêtre d&apos;inspection avant prise de service : maintenez la touche R en regardant le véhicule."/>
-        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Niveau d&apos;huile moteur très bas"/>
-        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Il reste très peu d&apos;huile moteur. Une lubrification insuffisante augmente la chaleur et accélère l&apos;usure du moteur : ne tardez pas à compléter. Vous pouvez ajouter de l&apos;huile vous-même ou à l&apos;atelier.&#10;&#10;Vérifiez le niveau actuel dans la fenêtre d&apos;inspection avant prise de service : maintenez la touche R en regardant le véhicule."/>
+        <text name="ads_tutorial_motor_oil_level_message" text="Le niveau d’huile moteur approche du repère MIN. Vérifiez le niveau et faites l’appoint vous-même ou en atelier.&#10;&#10;Vous pouvez vérifier le niveau actuel dans la fenêtre d&apos;inspection avant prise de service : maintenez la touche R en regardant le véhicule."/>
+        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Niveau d’huile moteur sous le repère MIN"/>
+        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Faites l’appoint d’huile moteur avant de travailler. Un niveau trop bas peut faire chuter la pression et accélérer l’usure. Faites l’appoint vous-même ou en atelier.&#10;&#10;Vérifiez le niveau actuel dans la fenêtre d&apos;inspection avant prise de service : maintenez la touche R en regardant le véhicule."/>
         <text name="ads_tutorial_motor_oil_quality_title" text="Qualité de l&apos;huile moteur en baisse"/>
         <text name="ads_tutorial_motor_oil_quality_message" text="Votre huile moteur perd progressivement ses propriétés protectrices. Planifiez une vidange : à mesure que sa qualité baisse, elle lubrifie moins bien le moteur, ce qui augmente la chaleur et l&apos;usure des composants.&#10;&#10;Vous pouvez vérifier la qualité actuelle de l&apos;huile dans la fenêtre d&apos;inspection avant prise de service : maintenez la touche R en regardant le véhicule."/>
         <text name="ads_tutorial_motor_oil_quality_urgent_title" text="Qualité de l&apos;huile moteur très basse"/>
@@ -2401,6 +2447,8 @@
         <text name="ads_tutorial_wheel_slip_message" text="On dirait que vos roues patinent fortement. Vous êtes peut-être même déjà enlisé et peu réceptif aux conseils, mais gardez cela en tête : le patinage des roues est l'un des facteurs les plus destructeurs pour la transmission et rapprochera nettement votre prochaine visite à l'atelier."/>
         <text name="ads_tutorial_battery_low_title" text="Batterie faible"/>
         <text name="ads_tutorial_battery_low_message" text="Le démarreur semble manquer de tension. Le froid, un long arrêt, l’usure ou un défaut électrique peuvent empêcher le démarrage. Essayez les câbles depuis un autre véhicule, un booster ou une batterie neuve. Avant un long arrêt, débranchez les bornes via le menu radial pour couper la consommation. La batterie se décharge quand même lentement. Rebranchez avant de démarrer."/>
+        <text name="ads_tutorial_service_points_hidden_title" text="Points d’interaction masqués"/>
+        <text name="ads_tutorial_service_points_hidden_message" text="Vous avez masqué tous les points d’interaction ADS. Appuyez à nouveau sur %s pour les réafficher."/>
         <text name="ads_tutorial_throttle_control_title" text="Contrôle de l’accélérateur"/>
         <text name="ads_tutorial_throttle_control_message" text="Vous voulez ménager le moteur ? Par défaut, maintenez Alt gauche et tournez la molette, même en roulant, pour limiter la pédale et le régulateur de vitesse. La limite est mémorisée par véhicule et affichée près de la charge moteur. À 0 %, la pédale est bloquée. À 100 %, elle est libre. En conduite manuelle, maintenez Ctrl en accélérant pour disposer de toute la course."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Virages avec outil abaissé"/>
@@ -2877,18 +2925,18 @@
         <text name="ads_outlet_post3_name" text="Borne à 3 prises"/>
         <text name="ads_outlet_post5_name" text="Borne à 5 prises"/>
         <text name="ads_powerOutlet_wallPlacementRequired" text="Choisissez un mur vertical pour la prise."/>
-        <text name="ads_roomHeater_w03_name" text="ADS W03 Radiateur soufflant mural"/>
+        <text name="ads_roomHeater_w03_name" text="ADS W03 (3 kW) Radiateur soufflant mural"/>
         <text name="ads_roomHeater_wall_function" text="Radiateur soufflant mural pour chauffer les locaux fermés."/>
-        <text name="ads_roomHeater_w15_name" text="ADS W15 Radiateur soufflant mural"/>
-        <text name="ads_roomHeater_w60_name" text="ADS W60 Radiateur soufflant mural"/>
+        <text name="ads_roomHeater_w15_name" text="ADS W15 (15 kW) Radiateur soufflant mural"/>
+        <text name="ads_roomHeater_w60_name" text="ADS W60 (60 kW) Radiateur soufflant mural"/>
         <text name="ads_heater_delivery_install" text="Installer le radiateur"/>
         <text name="ads_heater_delivery_confirm" text="Fixer le radiateur"/>
         <text name="ads_heater_delivery_cancel" text="Annuler le montage"/>
         <text name="ads_heater_delivery_blocked" text="Impossible d’installer le radiateur ici"/>
-        <text name="ads_roomHeater_m03_name" text="ADS M03 Radiateur soufflant électrique portable"/>
+        <text name="ads_roomHeater_m03_name" text="ADS M03 (3 kW) Radiateur soufflant électrique portable"/>
         <text name="ads_roomHeater_portable_function" text="Radiateur soufflant électrique portable pour chauffer les locaux fermés."/>
-        <text name="ads_roomHeater_m15_name" text="ADS M15 Radiateur soufflant électrique portable"/>
-        <text name="ads_roomHeater_m60_name" text="ADS M60 Radiateur soufflant électrique industriel"/>
+        <text name="ads_roomHeater_m15_name" text="ADS M15 (15 kW) Radiateur soufflant électrique portable"/>
+        <text name="ads_roomHeater_m60_name" text="ADS M60 (60 kW) Radiateur soufflant électrique industriel"/>
         <text name="ads_roomHeater_m60_function" text="Radiateur soufflant électrique mobile pour chauffer les locaux fermés."/>
         <text name="ads_roomHeater_controls" text="Commandes du chauffage"/>
         <text name="ads_wallMount_pack" text="Démonter et emballer"/>
@@ -3276,6 +3324,7 @@
         <text name="ads_ws_badge_queue_hours" text="file : ~%d h"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Pas de file d&apos;attente pour le moment"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Cette demande est refusée : avant la panne, la pièce a subi des contraintes importantes dues au manque d’huile ou de graisse ou aux filtres colmatés. Le propriétaire paie la réparation ; les autres composants restent garantis."/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure_description" text="Le moteur a continué à tourner avec une pression d’huile trop basse. Le propriétaire paie cette réparation. Les autres composants restent couverts."/>
         <text name="ads_ws_vehicle_under_warranty" text="Sous garantie"/>
         <text name="ads_ws_vehicle_leased" text="En location"/>
         <text name="ads_header_inspected" text="Inspecté : %s"/>
@@ -3295,11 +3344,12 @@
         <text name="ads_header_contract_note" text="Rendue après le contrat"/>
         <text name="ads_summary_tip_warranty" text="Ce véhicule bénéficie de la garantie d’usine. Les défauts couverts sont réparés gratuitement chez le concessionnaire. La garantie est limitée par le temps et les heures de fonctionnement et prend fin dès qu’une de ces limites est atteinte."/>
         <text name="ads_summary_tip_warranty_remaining" text="Reste : %s mois de jeu / %s heures de fonctionnement."/>
-        <text name="ads_summary_tip_warranty_note" text="L’entretien des consommables et l’usure naturelle seuls ne sont pas couverts. Une demande concernant un défaut précis peut être refusée si des contraintes importantes dues à un entretien insuffisant y ont contribué. La couverture des autres composants reste active."/>
+        <text name="ads_summary_tip_warranty_note" text="L’entretien des consommables et l’usure naturelle seuls ne sont pas couverts. Une demande concernant un défaut précis peut être refusée si des contraintes importantes dues à un entretien insuffisant y ont contribué. La couverture des autres composants reste active. L’utilisation prolongée avec une pression d’huile moteur trop basse peut également entraîner un refus de garantie pour le composant touché."/>
         <text name="ads_summary_tip_leasing" text="Ce véhicule est en location. Les défauts et l’état réel des consommables sont évalués au retour. L’usure naturelle des composants seule n’est pas pénalisée. Le coût des réparations tient compte de la garantie active."/>
-        <text name="ads_summary_tip_leasing_note" text="Entretenez les consommables et réparez les défauts avant le retour — rendre le véhicule sans entretien peut coûter plus cher. Des contraintes importantes dues à un mauvais entretien peuvent exiger une réparation préventive même sans défaut actif. Les appoints et le graissage n’effacent pas cet historique de contraintes."/>
+        <text name="ads_summary_tip_leasing_note" text="Entretenez les consommables et réparez les défauts avant le retour — rendre le véhicule sans entretien peut coûter plus cher. Des contraintes importantes dues à un mauvais entretien peuvent exiger une réparation préventive même sans défaut actif. Les appoints et le graissage n’effacent pas cet historique de contraintes. Les contraintes excessives dues à un fonctionnement prolongé avec une pression d’huile moteur trop basse peuvent aussi être facturées à la restitution."/>
         <text name="ads_ws_warranty_claim_denied" text="Garantie refusée"/>
-        <text name="ads_ws_badge_warranty_claims_denied" text="demandes refusées pour entretien insuffisant : %d"/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure" text="Garantie refusée · pression d’huile basse"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="Demandes de garantie refusées : %d"/>
         <text name="ads_ws_warranty_line" text="Garantie"/>
         <text name="ads_ws_badge_warranty_factory" text="garantie constructeur : %d mois / %d h restantes"/>
         <text name="ads_ws_badge_warranty_parts" text="pièces sous garantie : %d"/>
@@ -3409,8 +3459,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Pénalité pour consommables au retour (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="pièces avec garantie annulée : %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Conditions d’entretien non respectées"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Des contraintes importantes dues au manque d’huile ou de graisse ou aux filtres colmatés peuvent exclure la panne concernée de la garantie et imposer une réparation préventive ou un remplacement au tarif normal du concessionnaire au retour de location. Les défauts de fabrication sont prioritaires. Un entretien correct effectué soi-même est valable. Une réparation correcte ou un remplacement ouvre une nouvelle période d’évaluation ; l’entretien des consommables seul n’efface pas les contraintes passées."/>
-        <text name="ads_sell_dialog_service_penalty" text="Réparations préventives (entretien insuffisant)"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Des contraintes importantes dues au manque d’huile ou de graisse ou aux filtres colmatés peuvent exclure la panne concernée de la garantie et imposer une réparation préventive ou un remplacement au tarif normal du concessionnaire au retour de location. Les défauts de fabrication sont prioritaires. Un entretien correct effectué soi-même est valable. Une réparation correcte ou un remplacement ouvre une nouvelle période d’évaluation ; l’entretien des consommables seul n’efface pas les contraintes passées. Coupez le moteur dès que la pression d’huile est trop basse. Continuer à le faire tourner peut compromettre la garantie et augmenter les frais de restitution en leasing."/>
+        <text name="ads_sell_dialog_service_penalty" text="Réparations préventives (contraintes excessives)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Moteur froid ! Les hauts régimes causent de l'usure !"/>
@@ -3764,6 +3814,9 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Attelage trois points"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Équipement de travail propre (bras)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Taille de la batterie"/>
+        <text name="ads_vs_field_electrical_nominalVoltage" text="Tension nominale du circuit"/>
+        <text name="ads_vs_value_12" text="12 V"/>
+        <text name="ads_vs_value_24" text="24 V"/>
         <text name="ads_vs_field_equipment_hasCabTerminal" text="Terminal en cabine"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Compresseur embarqué"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Capacité d'huile moteur"/>

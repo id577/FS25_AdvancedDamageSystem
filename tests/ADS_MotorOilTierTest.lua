@@ -1,5 +1,6 @@
 -- Motor oil balance: load-dependent burn, ageing by tier, filter capacity
 -- and bypass, oil film protection and consumption from worn components.
+-- Engine oil pressure limits the film once the shaft has spun up.
 -- Run with a Lua 5.1+ host: dofile("tests/ADS_MotorOilTierTest.lua")
 
 local function assertTrue(condition, message)
@@ -274,14 +275,59 @@ local function oilAfterHour(pistons, head, turbo, condition, tier)
 end
 
 local healthy = oilAfterHour(1, 1, 1)
-assertNear(healthy.level, 0.984, 1e-6, "healthy engine keeps normal burn")
-assertNear(oilAfterHour(0.55, 0.55, 0.55).level, healthy.level, 1e-6, "no jump at wear onset")
-assertNear(oilAfterHour(0.50, 1, 1).level, 0.98128, 1e-6, "piston wear raises burn before severe wear")
+local newEngineScale = 2 / 8.5625
+assertNear(1 - healthy.level, 0.016 * newEngineScale, 1e-6, "new engine uses little oil")
 local worn = oilAfterHour(0.275, 0.275, 0.275)
-assertNear(worn.level, 0.9576, 1e-6, "halfway through the wear range each part adds half its maximum")
 assertNear(worn.quality, healthy.quality, 1e-6, "oil burn alone does not age oil faster")
-assertNear(oilAfterHour(0, 0).level, 0.944, 1e-6, "naturally aspirated engine has no turbo contribution")
-assertNear(oilAfterHour(0, 0, 0).level, 0.9312, 1e-6, "full wear gives 4.3 times normal burn")
+
+do
+    local work = {load = 0.80, temperature = 90}
+    for _, sample in ipairs({
+        {1, 2}, {0.75, 4}, {0.55, 8}, {0.50, 11}, {0.40, 17}, {0.30, 26},
+        {0.275, 28}, {0.20, 34}, {0.10, 40}, {0, 47}
+    }) do
+        local r = sample[1]
+        local oil = oilAfterHour(r, r, r, work)
+        assertNear((1 - oil.level) * 500, sample[2], 1e-6, "interval loss at resource " .. r)
+    end
+    local pistons = oilAfterHour(0.50, 1, 1, work)
+    assertNear((1 - pistons.level) * 500, 2 + 9 * 17 / 33, 1e-6, "pistons contribute only their share")
+    local atmospheric = oilAfterHour(0, 0, nil, work)
+    assertNear((1 - atmospheric.level) * 500, 2 + 45 * 25 / 33, 1e-6, "no turbo contribution")
+    local extreme = oilAfterHour(0, 0, 0, {load = 1.15, temperature = 90}, "LIZARD")
+    assertNear(1 - extreme.level, 0.235260516, 1e-7, "extreme burn retains the full load response")
+end
+
+do
+    local V = ADS_VehiclePerformance
+    local id = "MOTOR_OIL_CONSUMPTION_MODIFIER"
+    local unit = makeVehicle("ORIGINAL", 1)
+    local spec = applyCondition(unit, CONDITIONS.light)
+    V.initializeState(unit)
+    spec.components = {cylinderPistonCranktrain = {resource = 1}}
+    assertTrue(V.resolveEffect(unit, id) == nil, "no wear loss on a new engine")
+    local def = ADS_Components.getComponentDefinition("cylinderPistonCranktrain", unit)
+    spec.components.cylinderPistonCranktrain.resource = 0.9
+    local first = V.resolveEffect(unit, id, true)
+    spec.resolvedEffectCache[id] = {revision = spec.effectRevision, effect = first}
+    spec.components.cylinderPistonCranktrain.resource = 0.89
+    local changed, discrete = V.didResolvedEffectBucketChange(unit, def, 0.10, 0.11)
+    assertTrue(not changed and not discrete and V.resolveEffect(unit, id).value > first.value,
+        "small wear changes refresh oil alone without forcing a component packet")
+
+    spec.activeBreakdowns.TURBOCHARGER_FAILURE = {componentId = "turbocharger", breakdownProgress = 1}
+    spec.resolvedEffectCache = {}
+    local extra = V.resolveEffect(unit, id).value
+    assertNear(extra, 1 + (0.88 / 8.5625) * 17 / 33, 1e-6, "turbo failure stacks with wear")
+    M.updateEngineConsumables(unit, 60000)
+    assertNear(spec.debugData.engineConsumables.levelToReducePerInterval,
+        0.08 * (newEngineScale + extra), 1e-6, "failure adds its full reference loss")
+    spec.activeBreakdowns = {MOTOR_OIL_OVERFILL = {breakdownProgress = 1}}
+    spec.resolvedEffectCache = {}
+    M.updateEngineConsumables(unit, 60000)
+    assertNear(spec.debugData.engineConsumables.levelToReducePerInterval,
+        0.08 * (newEngineScale + 10), 1e-6, "overfill retains the original additive cap")
+end
 
 -- ----------------------------------------------------------
 --                   OIL CONSUMPTION BY LOAD
@@ -289,31 +335,31 @@ assertNear(oilAfterHour(0, 0, 0).level, 0.9312, 1e-6, "full wear gives 4.3 times
 
 local idle = {load = 0.15, temperature = 90, fuelUsage = 0.08, stationary = true}
 local idling, idleState = oilAfterHour(1, 1, 1, idle)
-assertNear(idling.level, 0.9912, 1e-6, "idle at 15% load burns 55% of the reference rate")
+assertNear(1 - idling.level, 0.0088 * newEngineScale, 1e-6, "idle at 15% load burns 55% of the reference rate")
 assertNear(idleState.engineDeposits.level, 1, 1e-6, "reduced idle burn leaves deposits intact")
-assertNear(oilAfterHour(0.275, 0.275, 0.275, idle).level, 0.97668, 1e-6, "wear still raises idle burn")
-assertNear(oilAfterHour(1, 1, 1, {load = 0, temperature = 90}).level, 0.9936, 1e-6,
+assertNear(1 - oilAfterHour(0.275, 0.275, 0.275, idle).level, (1 - worn.level) * 0.55, 1e-6, "wear still raises idle burn")
+assertNear(1 - oilAfterHour(1, 1, 1, {load = 0, temperature = 90}).level, 0.0064 * newEngineScale, 1e-6,
     "running without load still burns oil")
-assertNear(oilAfterHour(1, 1, 1, {load = 0.15, temperature = 105}).level, 0.98864, 1e-6,
+assertNear(1 - oilAfterHour(1, 1, 1, {load = 0.15, temperature = 105}).level, 0.01136 * newEngineScale, 1e-6,
     "low load does not discount the heat penalty")
 
 local _, reference = oilAfterHour(1, 1, 1)
 local working, workState = oilAfterHour(1, 1, 1, {load = 0.80, temperature = 88, fuelUsage = 0.35})
-assertNear(working.level, 0.982875, 1e-6, "halfway from 60% to full load adds a quarter of full-load burn increase")
+assertNear(working.level, 0.996, 1e-6, "halfway from 60% to full load adds a quarter of full-load burn increase")
 assertNear(working.quality, healthy.quality, 1e-6, "the burn curve does not advance oil ageing")
 assertNear(workState.oilFilter.clogging, reference.oilFilter.clogging, 1e-6, "unchanged soot at equal fuel use")
 
 -- Lizard matches Original through medium loads. Heat and ageing still use
 -- Lizard's own response even when both oils burn at the same normal rate.
-assertNear(oilAfterHour(0.275, 0.275, 0.275, idle, "LIZARD").level, 0.97668, 1e-6,
+assertNear(1 - oilAfterHour(0.275, 0.275, 0.275, idle, "LIZARD").level, (1 - worn.level) * 0.55, 1e-6,
     "worn engines burn Lizard and Original equally at idle without overheating")
-assertNear(oilAfterHour(1, 1, 1, {load = 0.60, temperature = 105}, "LIZARD").level, 0.9725, 1e-6,
+assertNear(1 - oilAfterHour(1, 1, 1, {load = 0.60, temperature = 105}, "LIZARD").level, 0.0275 * newEngineScale, 1e-6,
     "Lizard keeps its full heat penalty at moderate load")
 local overloaded, overloadState = oilAfterHour(1, 1, 1, {load = 1.15, temperature = 90, fuelUsage = 0.95})
 assertNear(overloaded.quality, 0.8045, 1e-6, "Original oil ageing under overload is unchanged")
 assertNear(overloadState.oilFilter.clogging, 0.27846, 1e-6, "overload still fills the filter at the same rate")
 
--- Hourly loss at 90 C, in tier order. The transition has flat blend
+-- Hourly loss per reference multiplier at 90 C, in tier order. The transition has flat blend
 -- weights at both ends and reaches each tier's own rate at full load.
 for _, sample in ipairs({
     {0.60, 0.016, 0.016, 0.0136},
@@ -328,8 +374,118 @@ for _, sample in ipairs({
 }) do
     for index, tier in ipairs(TIERS) do
         local oil = oilAfterHour(1, 1, 1, {load = sample[1], temperature = 90}, tier)
-        assertNear(1 - oil.level, sample[index + 1], 1e-6, tier .. " oil loss at load " .. sample[1])
+        assertNear(1 - oil.level, sample[index + 1] * newEngineScale, 1e-6, tier .. " oil loss at load " .. sample[1])
     end
+end
+
+-- ----------------------------------------------------------
+--                   ENGINE OIL PRESSURE
+-- ----------------------------------------------------------
+
+do
+    local vehicle = makeVehicle("ORIGINAL")
+    local spec = applyCondition(vehicle, CONDITIONS.light)
+    ADS_VehiclePerformance.initializeState(vehicle)
+    local oil = spec.consumables.motorOil
+    local motor = {minRpm = 800, maxRpm = 2200}
+    function vehicle:getMotor() return motor end
+    local function sample(rpm, temperature, level)
+        motor.lastMotorRpm, spec.engineTemperature, oil.level = rpm, temperature, level
+        M.updateEngineOilPressure(vehicle)
+        return spec.engineOilPressureBar, spec.engineOilPressureFactor
+    end
+    local function check(rpm, temperature, level, bar, factor, label)
+        local pressure, adequacy = sample(rpm, temperature, level)
+        assertNear(pressure, bar, 1e-6, label .. " pressure")
+        assertNear(adequacy, factor, 1e-6, label .. " adequacy")
+    end
+
+    check(800, 90, 1, 1.5, 1, "warm idle")
+    check(1500, 90, 1, 2.5, 1, "warm midrange")
+    check(2200, 90, 0.8, 3.5, 1, "pickup still covered")
+    check(2200, -15, 1, 6, 1, "cold relief valve")
+    check(2200, 0, 0.8, 6, 1, "cold pickup still fully covered")
+    check(2200, 0, 0.4, 2.375, 0.95, "cold bonus limited before pickup loss")
+    assertNear(spec.engineOilFullPickupRatio, 2.4, 1e-6, "serviced comparison uses full pickup")
+    check(800, 0, 0.4, 1.65, 1, "idle cold bonus below relief pressure")
+    check(2200, 45, 0.4, 2.275, 0.91, "partly warmed oil")
+    check(2200, 0, 0.25, 0.946250558, 0.378500223, "cold oil cannot conceal severe underfill")
+    assertNear(spec.engineLubricationLevel, 0.189250112, 1e-6, "cold pressure limits the oil film")
+
+    -- Test Lab must place its three marks on the same curve as the engine.
+    for _, temperature in ipairs({0, 45, 89.999, 90, 120}) do
+        sample(2200, temperature, 1)
+        for _, delivery in ipairs({1, 0.53, 0}) do
+            local maximum = M.previewEngineOilPressure(vehicle, 1, delivery)
+            for _, limit in ipairs({1, 0.6, 0.5}) do
+                local level = M.getOilInputsForLubrication("motorOil", limit * 0.5, vehicle, delivery)
+                if maximum >= limit then
+                    local ratio = M.previewEngineOilPressure(vehicle, level, delivery)
+                    assertNear(ratio, limit, 1e-8, "pressure mark at " .. temperature .. " C")
+                else
+                    assertTrue(level == nil, "unreachable pressure has no level mark")
+                end
+            end
+        end
+    end
+    check(2200, 120, 1, 2.275, 0.91, "hot oil")
+    check(800, 90, 0.4, 0.75, 0.75, "starved idle")
+    check(2200, 90, 0.4, 1.75, 0.7, "higher demand at rated speed")
+    check(2200, 0, 0, 0, 0, "empty sump")
+    assertTrue(spec.engineOilPressureSampled, "a dry running pump gives a real zero pressure reading")
+    check(0, 90, 1, 0, 0, "no shaft rotation")
+    assertTrue(not spec.engineOilPressureSampled, "no pressure warning before shaft rotation")
+    spec.isCranking = true
+    check(800, 90, 0, 0, 0, "cranking")
+    assertTrue(not M.isEngineOilPressureActive(vehicle), "cranking cannot arm a seizure")
+    spec.isCranking = false
+    check(400, 90, 1, 0.75, 0.75, "below idle")
+    assertTrue(not M.isEngineOilPressureActive(vehicle), "no starvation during spin-up")
+    M.updateEngineOilPressure(vehicle, 2000)
+    assertTrue(M.isEngineOilPressureActive(vehicle), "persistent low RPM is actionable")
+    assertNear(spec.engineLubricationLevel, 0.375, 1e-6, "below idle after startup allowance")
+    check(2200, 90, 0.54, 2.631234375, 1, "adequate pressure below MIN")
+    assertNear(spec.engineLubricationLevel, 0.5656171875, 1e-6, "margin above minimum")
+    check(2200, 90, 0.2, 0.546875, 0.21875, "critical starvation")
+    assertNear(spec.engineLubricationLevel, 0.109375, 1e-6, "low pressure limits lubrication")
+
+    oil.quality = 0.2
+    M.updateEngineConsumables(vehicle, 0)
+    check(2200, 90, 1, 3.5, 1, "degraded oil can retain pressure")
+    assertNear(spec.engineLubricationLevel, 0.2, 1e-6, "pressure cannot mask poor lubrication")
+    oil.quality = 1
+    spec.activeBreakdowns.ENGINE_OIL_PUMP_FAILURE = {breakdownProgress = 0}
+    ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+    check(2200, 90, 1, 2.8, 1, "pump failure onset")
+    M.updateEngineConsumables(vehicle, 0)
+    assertNear(spec.engineLubricationLevel, 0.65, 1e-6, "pump only affects lubrication through pressure")
+    spec.components = {engineOilPump = {resource = 0.1}}
+    spec.activeBreakdowns = {}
+    ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+    check(2200, 90, 1, 3.052, 1, "natural pump wear")
+    assertTrue(ADS_VehiclePerformance.resolveEffect(vehicle, "ENGINE_KNOCKING_NOISE_EFFECT") == nil,
+        "natural pump wear alone cannot cause bearing knock")
+    spec.activeBreakdowns.ENGINE_OIL_PUMP_FAILURE = {breakdownProgress = 0.7}
+    ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+    check(2200, 90, 1, 1.85675, 0.7427, "failure supersedes pump wear")
+    assertNear(spec.engineLubricationLevel, 0.37135, 1e-6, "no additive pump penalty")
+    spec.components = {}
+    spec.activeBreakdowns.ENGINE_OIL_PUMP_FAILURE.breakdownProgress = 0.9
+    ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+    check(2200, 90, 1, 1.022, 0.4088, "late failure loses remaining delivery")
+    spec.activeBreakdowns.ENGINE_OIL_PUMP_FAILURE.breakdownProgress = 1
+    spec.activeBreakdowns.MOTOR_OIL_OVERFILL = {breakdownProgress = 1}
+    ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+    check(2200, 90, 1.1, 0, 0, "overfill cannot restore delivery from a failed pump")
+    check(2200, 0, 1, 0, 0, "cold oil cannot compensate for a failed pump")
+    spec.activeBreakdowns = {}
+    ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+    vehicle.isServer, vehicle.isClient = false, true
+    check(2200, 90, 1, 3.5, 1, "client after repair")
+    vehicle.getIsMotorStarted = function() return false end
+    vehicle.getMotor = function() error("parked vehicle sampled RPM") end
+    check(2200, 90, 1, 0, 0, "stopped with stale RPM")
+    assertTrue(not spec.engineOilPressureSampled, "parked pressure cannot arm the next start")
 end
 
 print("ADS_MotorOilTierTest: PASS")

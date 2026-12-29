@@ -6,7 +6,9 @@ local M = ADS_VehicleProfile
 -- existing ADS XML/game evidence/heuristics -> existing defaults. Runtime
 -- consumers reuse the profile; hardware references are always derived locally.
 -- The bundled catalog is identical on every peer, not persistent vehicle state.
+-- Nominal bus voltage is a model feature independent of battery size and capacity.
 -- Dashboard XML supplies cab terminal evidence on both clients and servers.
+-- Model HUD choices are resolved separately from the machine's actual year.
 -- Workshop changes to the service outlet leave the model's compressor intact.
 -- Reversible-fan outlets use XML/model hints, then a bounded cooling-node scan,
 -- then size/type estimates. Only local placement is cached, never GPU geometry.
@@ -148,12 +150,16 @@ local ENGINE_FUEL_TYPES = {DIESEL = "diesel", RED_DIESEL = "diesel", PETROL = "p
     METHANE = "methane", ELECTRICCHARGE = "electric"}
 
 local FEATURE_RULES = {
+    dashboard = {values = enum(unpack(ADS_Config.MODEL_DASHBOARDS))},
+    speedMeter = {values = enum(unpack(ADS_Config.MODEL_SPEED_METERS))},
+    lightSymbols = {values = enum(unpack(ADS_Config.MODEL_LIGHT_SYMBOLS))},
     year = {kind = "number", minimum = 1900, maximum = 2200, integer = true},
     reliability = {kind = "number", minimum = 0, exclusiveMinimum = true},
     maintainability = {kind = "number", minimum = 0, exclusiveMinimum = true},
     ["engine.turbocharger"] = {kind = "boolean"},
     ["engine.electronicControl"] = {kind = "boolean"},
     ["engine.fuelType"] = {values = enum("diesel", "petrol", "methane", "electric", "unknown")},
+    ["electrical.nominalVoltage"] = {values = enum(12, 24)},
     ["servicePoints.motorOilHose"] = {kind = "boolean"},
     ["servicePoints.coolantHose"] = {kind = "boolean"},
     ["servicePoints.hydraulicOilHose"] = {kind = "boolean"},
@@ -1466,6 +1472,40 @@ function M.getTransmissionNameFromXML(vehicle)
     return name
 end
 
+-- Returns the untranslated "$l10n_..." reference, or nil for a literal name.
+local function getTransmissionNameKey(vehicle)
+    local xmlFile = vehicle.xmlFile
+    if xmlFile == nil or xmlFile.getString == nil then
+        return nil
+    end
+
+    local path = "vehicle.motorized.motorConfigurations.motorConfiguration(%d).transmission#name"
+    local motorConfigIndex = math.max(tonumber(vehicle.configurations ~= nil and vehicle.configurations.motor) or 1, 1)
+    local name = xmlFile:getString(string.format(path, motorConfigIndex - 1)) or xmlFile:getString(string.format(path, 0))
+    return name ~= nil and string.sub(name, 1, 6) == "$l10n_" and name or nil
+end
+
+local function classifyTransmission(name)
+    if name == nil then
+        return nil
+    end
+
+    local function has(word)
+        return string.find(name, word, 1, true) ~= nil
+    end
+    name = string.lower(tostring(name))
+    if has("powershift") or has("power shift") then
+        return has("manual") and "MANUAL_POWERSHIFT" or "POWERSHIFT"
+    elseif has("variable") or has("cvt") then
+        return "VARIABLE"
+    elseif has("auto") then
+        return "AUTOMATIC"
+    elseif has("manual") then
+        return "MANUAL"
+    end
+    return nil
+end
+
 function M.getTransmissionType(vehicle)
     local transmissionTypes = AdvancedDamageSystem.TRANSMISSION_TYPES
     if vehicle == nil or vehicle.getMotor == nil then
@@ -1486,25 +1526,16 @@ function M.getTransmissionType(vehicle)
         return cacheTransmissionType(vehicle, declared, declaredSource)
     end
 
-    local transmissionName = M.getTransmissionNameFromXML(vehicle)
-    if transmissionName ~= nil then
-        local normalizedName = string.lower(tostring(transmissionName))
-        if string.find(normalizedName, "manual", 1, true) ~= nil
-            and (string.find(normalizedName, "powershift", 1, true) ~= nil
-            or string.find(normalizedName, "power shift", 1, true) ~= nil) then
-            return cacheTransmissionType(vehicle, transmissionTypes.MANUAL_POWERSHIFT, "heuristic:transmissionName")
-        elseif string.find(normalizedName, "powershift", 1, true) ~= nil
-            or string.find(normalizedName, "power shift", 1, true) ~= nil then
-            return cacheTransmissionType(vehicle, transmissionTypes.POWERSHIFT, "heuristic:transmissionName")
-        elseif string.find(normalizedName, "variable", 1, true) ~= nil
-            or string.find(normalizedName, "cvt", 1, true) ~= nil then
-            return cacheTransmissionType(vehicle, transmissionTypes.VARIABLE, "heuristic:transmissionName")
-        elseif string.find(normalizedName, "automatic", 1, true) ~= nil
-            or string.find(normalizedName, "auto", 1, true) ~= nil then
-            return cacheTransmissionType(vehicle, transmissionTypes.AUTOMATIC, "heuristic:transmissionName")
-        elseif string.find(normalizedName, "manual", 1, true) ~= nil then
-            return cacheTransmissionType(vehicle, transmissionTypes.MANUAL, "heuristic:transmissionName")
-        end
+    -- Shop names are translated, their l10n keys are not. The key also keeps
+    -- the type identical on a server and clients using different languages.
+    local source = "heuristic:transmissionKey"
+    local kind = classifyTransmission(getTransmissionNameKey(vehicle))
+    if kind == nil then
+        source = "heuristic:transmissionName"
+        kind = classifyTransmission(M.getTransmissionNameFromXML(vehicle))
+    end
+    if kind ~= nil then
+        return cacheTransmissionType(vehicle, transmissionTypes[kind], source)
     end
 
     if motor.gearType == VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT
@@ -2864,6 +2895,13 @@ function M.refresh(vehicle, resolveTransmission)
     -- Without a store or catalog year the 2000 fallback is a placeholder,
     -- not a fact: year-dependent instrument thresholds must not apply to it.
     profile.isYearKnown = yearSource ~= "default"
+    -- Cache only the model override. The HUD preference can change while driving.
+    local dashboard = M.resolveFeature(vehicle, "dashboard", "hud")
+    local speedMeter = M.resolveFeature(vehicle, "speedMeter", "hud")
+    local lightSymbols = M.resolveFeature(vehicle, "lightSymbols", "hud")
+    spec.dashboardIndex = ADS_Config.DASHBOARD_INDEX[dashboard]
+    spec.speedMeterIndex = speedMeter == "vanilla" and 0 or ADS_Config.DASHBOARD_INDEX[speedMeter]
+    spec.lightSymbolIndex = lightSymbols == "off" and 0 or ADS_Config.DASHBOARD_INDEX[lightSymbols]
     profile.reliability, profile.maintainability = M.getBrandReliability(vehicle)
     profile.transmissionName = nil
     profile.transmissionType = nil

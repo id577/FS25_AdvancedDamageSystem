@@ -53,8 +53,9 @@ ADS_Consumables.isConsumableApplicable = function(v, key)
 end
 ADS_VehicleProfile = {getFluidCapacity = function() return 10 end}
 ADS_VehiclePerformance = {
-    ConditionRegistry = {FAIL = {kind = "COMPONENT"}, FAIL2 = {kind = "COMPONENT"}},
-    isComponentBreakdown = function(id) return id == "FAIL" or id == "FAIL2" end
+    ConditionRegistry = {FAIL = {kind = "COMPONENT"}, FAIL2 = {kind = "COMPONENT"},
+        ENGINE_SEIZURE = {kind = "COMPONENT", componentId = "cylinderPistonCranktrain"}},
+    isComponentBreakdown = function(id) return id == "FAIL" or id == "FAIL2" or id == "ENGINE_SEIZURE" end
 }
 dofile("scripts/core/workshop/ADS_Workshop.lua")
 dofile("scripts/core/workshop/ADS_WorkshopState.lua")
@@ -247,6 +248,30 @@ v.faults = {}
 v.spec_AdvancedDamageSystem.activeBreakdowns = v.faults
 equal(M.getReturnBreakdown(v).raw.preventiveRepairs, 0, "factory defect cannot create preventive bill")
 
+do
+    local id = "cylinderPistonCranktrain"
+    local pressure = vehicle()
+    local part = pressure.spec_AdvancedDamageSystem.components[id]
+    setStress(pressure, 0.30, 0)
+    part.operationStress, part.operationReason = 0.20, "lowEngineOilPressure"
+    M.refreshService(pressure)
+    equal(M.getReturnBreakdown(pressure).raw.preventiveRepairs, 0, "pre-lease pressure damage excluded")
+    setStress(pressure, 0.55, 0)
+    part.operationStress = 0.29
+    equal(M.getReturnBreakdown(pressure).raw.preventiveRepairs, 0, "minor pressure stress tolerated")
+    part.operationStress = 0.30
+    near(M.getReturnBreakdown(pressure).raw.preventiveRepairs, repairPrice,
+        "continued low pressure incurs one preventive repair")
+    fail(pressure, id, "ENGINE_SEIZURE")
+    equal(ADS_Warranty.getClaimDenialReason(pressure, id), "lowEngineOilPressure",
+        "frozen ignored warning explains this claim")
+    local pressureBill = M.getReturnBreakdown(pressure)
+    assert(pressureBill.raw.repairs > 0 and pressureBill.raw.warranty == 0, "seizure costs one uncovered repair")
+    equal(pressureBill.raw.preventiveRepairs, 0, "seizure already billed as a fault")
+    part.defect = true
+    equal(ADS_Warranty.getClaimDenialReason(pressure, id), nil, "defect overrides pressure stress")
+end
+
 local postFailure = vehicle()
 M.getReturnBreakdown(postFailure)
 fail(postFailure, "cylinderPistonCranktrain")
@@ -309,8 +334,16 @@ near(drainedBill.raw.consumables, price(drained, types.TOP_UP_FLUID, "motorOil")
 near(drainedBill.raw.consumablePenalty, MathUtil.round(drainedBill.raw.consumables * 0.25),
     "consumable return surcharge stays at 25 percent")
 equal(drainedBill.raw.preventiveRepairs, 0, "bad consumable without generated stress has no preventive bill")
+drained.spec_AdvancedDamageSystem.consumables.motorOil.level = 0.7999
+near(M.getReturnBreakdown(drained).raw.consumables, price(drained, types.TOP_UP_FLUID, "motorOil"),
+    "lease return still requires an oil top-up below 80 percent")
 drained.spec_AdvancedDamageSystem.consumables.motorOil = {level = 0.8, quality = 0.5}
 equal(M.getReturnBreakdown(drained).raw.consumables, 0, "exact return thresholds are tolerated")
+drained.spec_AdvancedDamageSystem.consumables.oilFilter.clogging = 0.65
+local filterBill = M.getReturnBreakdown(drained)
+near(filterBill.raw.consumables, price(drained, types.REPLACE_CONSUMABLE, "oilFilter"),
+    "a clogged engine oil filter still requires replacement on return")
+equal(filterBill.raw.preventiveRepairs, 0, "filter replacement alone cannot trigger a preventive repair")
 local excluded = vehicle()
 excluded.excluded = true
 setStress(excluded, 1, 1)

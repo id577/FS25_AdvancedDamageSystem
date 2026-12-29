@@ -222,3 +222,134 @@ vehicles["basegame:data/vehicles/agi/utx44/utx44.xml"] = {
         "Vanguard BIG BLOCK data: 40 hp option uses electronic fuel injection: https://www.vanguardpower.com/content/dam/vanguardengines/na/en_us/files/product-literature/2023/VAN_Big_Block_Brochure_2023.pdf",
     }
 }
+
+-- ==========================================================
+--         TRAILED HARVESTERS WITH MODEL YEARS ONLY
+-- ==========================================================
+
+vehicles["basegame:data/vehicles/dewulf/gcci/gcciGii.xml"] = {
+    features = {year = 2010},
+    references = {
+        "Year: A November 2010 trade advertisement documents the GCCI with the same single-row lift and 4 or 8 box conveyor. https://www.eppenberger-media.ch/wp-content/uploads/2010/12/GEMUE42692D_ZGB_610_L.pdf#page=14"
+    }
+}
+
+vehicles["FS25_specialHarvestersPack:xml/2720MF.xml"] = {
+    features = {year = 2020},
+    references = {
+        "ModHub 342169: https://www.farming-simulator.com/mod.php?mod_id=342169&title=fs2025",
+        "Year: The XML offers Amity branding for the 2720 donor model, which Amity launched in 2020. https://www.farmprogress.com/farming-equipment/new-amity-sugarbeet-harvester-has-more-capacity-flotation"
+    }
+}
+
+vehicles["FS25_grimmeGT170pack:vehicles/grimme/gt170/grimmeGT170.xml"] = {
+    features = {year = 2005},
+    references = {
+        "ModHub 350287: https://www.farming-simulator.com/mod.php?mod_id=350287&title=fs2025",
+        "Year: Farmers Weekly covered the launch of the Grimme GT170 range in August 2005. https://www.fwi.co.uk/machinery/grimme-replaces-gz-range"
+    }
+}
+
+vehicles["FS25_grimmeGT170pack:vehicles/grimme/gt170/grimmeGT170V.xml"] = {
+    features = {year = 2005},
+    references = {
+        "ModHub 350287: https://www.farming-simulator.com/mod.php?mod_id=350287&title=fs2025",
+        "Year: The vegetable variant uses the GT170 chassis introduced in 2005. https://www.fwi.co.uk/machinery/grimme-replaces-gz-range"
+    }
+}
+
+vehicles["FS25_Lizard_Z609:Z609.xml"] = {
+    features = {year = 1967},
+    references = {
+        "ModHub 370413: https://www.farming-simulator.com/mod.php?mod_id=370413&title=fs2025",
+        "Year: Rebadged Agromet Z-609 double-row digger. The 1988 Nowiny auction register records a Z-609/02 manufactured in 1967. https://sbc.org.pl/Content/574194/PDF/Nowiny_1988_46.pdf#page=7"
+    }
+}
+
+vehicles["FS25_Agromet_Z609:Z609.xml"] = {
+    features = {year = 1967},
+    references = {
+        "ModHub 370412: https://www.farming-simulator.com/mod.php?mod_id=370412&title=fs2025",
+        "Year: The 1988 Nowiny auction register records a Z-609/02 manufactured in 1967. https://sbc.org.pl/Content/574194/PDF/Nowiny_1988_46.pdf#page=7"
+    }
+}
+
+vehicles["FS25_Z644_Crossplay:z644.xml"] = {
+    features = {year = 1973},
+    references = {
+        "ModHub 352214: https://www.farming-simulator.com/mod.php?mod_id=352214&title=fs2025",
+        "Year: Anna Z-644 first production in 1973 is corroborated by a 1973 machine documented in a state farm auction register. https://www.bibliotekacyfrowa.eu/Content/4490/Image001.pdf#page=6"
+    }
+}
+
+vehicles["FS25_GET_GrimmePack:xml/evo290.xml"] = {
+    features = {year = 2017},
+    references = {
+        "ModHub 344962: https://www.farming-simulator.com/mod.php?mod_id=344962&title=fs2025",
+        "Year: Grimme unveiled the EVO 290 at Agritechnica 2017. https://www.profi.co.uk/test-centre/grimme-evo-290-potato-harvester-space-ship/"
+    }
+}
+
+vehicles["FS25_GrimmeEvo290:evo290.xml"] = {
+    features = {year = 2017},
+    references = {
+        "ModHub 350906: https://www.farming-simulator.com/mod.php?mod_id=350906&title=fs2025",
+        "Year: Grimme unveiled the EVO 290 at Agritechnica 2017. https://www.profi.co.uk/test-centre/grimme-evo-290-potato-harvester-space-ship/"
+    }
+}
+
+local stormBeetHeads = {
+    features = {year = 2017},
+    references = {
+        "ModHub 338705: https://www.farming-simulator.com/mod.php?mod_id=338705&title=fs2025",
+        "Year: ROPA RR-XL 9 crop variants share the base model from Vehicle Years 1.0.0.6 data/base_data_vehicles_ropa_rrXL9_rrXL9.xml"
+    }
+}
+vehicles["FS25_Titan_Harvesterpack:xml/rrXL9special.xml"] = stormBeetHeads
+vehicles["FS25_Titan_Harvesterpack:xml/rrXL9special1.xml"] = stormBeetHeads
+vehicles["FS25_Titan_Harvesterpack:xml/rrXL9special2.xml"] = stormBeetHeads
+
+vehicles["FS25_grimmeGT170pack:vehicles/grimme/ks752/ks752.xml"] = {
+    features = {year = 2004},
+    references = {
+        "ModHub 350287: https://www.farming-simulator.com/mod.php?mod_id=350287&title=fs2025",
+        "Year: Grimme KS 75-2 exact model documented in the 2004 parts catalogue: https://agricolatrivino.com/recambios-por-maquina/grimme/"
+    }
+}
+
+vehicles["FS25_grimmeGT170pack:vehicles/grimme/ks754/ks754.xml"] = {
+    features = {year = 2000},
+    references = {
+        "ModHub 350287: https://www.farming-simulator.com/mod.php?mod_id=350287&title=fs2025",
+        "Year: Grimme KS 75-4 exact model with documented 2000 build year: https://www.duijndam-machines.com/de/automaten/12792/grimme-ks-75-4-krautschl%C3%A4ger/"
+    }
+}
+
+local harvestGiantHeads = {
+    features = {year = 2017},
+    references = {
+        "ModHub 344751: https://www.farming-simulator.com/mod.php?mod_id=344751&title=fs2025",
+        "Year: Node mappings match the ROPA RR-XL 9 in Vehicle Years 1.0.0.6 data/base_data_vehicles_ropa_rrXL9_rrXL9.xml"
+    }
+}
+vehicles["FS25_harvestgiant:xml/rmf9R.xml"] = harvestGiantHeads
+vehicles["FS25_harvestgiant:xml/rmf9RP.xml"] = harvestGiantHeads
+vehicles["FS25_harvestgiant:xml/rmf9RS.xml"] = harvestGiantHeads
+vehicles["FS25_harvestgiant:xml/rmf9RV.xml"] = harvestGiantHeads
+vehicles["FS25_harvestgiant:xml/rmf9RZ.xml"] = harvestGiantHeads
+
+vehicles["FS25_harvestgiant:xml/rmfTrailer.xml"] = {
+    features = {year = 2017},
+    references = {
+        "ModHub 344751: https://www.farming-simulator.com/mod.php?mod_id=344751&title=fs2025",
+        "Year: Node mappings match the ROPA RR-XL trailer in Vehicle Years 1.0.0.6 data/base_data_vehicles_ropa_rrXLTrailer_rrXLTrailer.xml"
+    }
+}
+
+vehicles["FS25_specialHarvestersPack:xml/3750ProTop.xml"] = {
+    features = {year = 2014},
+    references = {
+        "ModHub 342169: https://www.farming-simulator.com/mod.php?mod_id=342169&title=fs2025",
+        "Year: Rebranded Amity 3750 Defoliator with additional crops. See Vehicle Years 1.0.0.6 data/base_data_vehicles_amityTechnology_defoliator3750_defoliator3750.xml"
+    }
+}

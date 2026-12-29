@@ -9,6 +9,7 @@ ADS_ConsumableTooltip = {COLORS = {
     CRITICAL = {1, 0, 0, 1}, MUTED = {0.4, 0.4, 0.4, 1}
 }}
 
+dofile("scripts/ADS_Config.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
 dofile("gui/elements/ADS_VehicleSummaryTooltip.lua")
 dofile("gui/dialogs/ADS_InspectionDialog.lua")
@@ -109,8 +110,9 @@ checkSummary("warn", "Oil film on the fittings")
 assert(report.inspectionSummaryFindings.text:match("1$") and not report.inspectionSummaryFindings.disabled)
 
 local oil = {
-    title = "Engine oil", conditionStatusKey = "ads_inspection_status_oil_degraded", supported = true,
-    showBar = true, barMode = "dipstick", value = ADS_ServicePoints.DIPSTICK_MIN_LEVEL - 0.01
+    title = "Engine oil", consumableKey = "motorOil",
+    conditionStatusKey = "ads_inspection_status_oil_degraded", supported = true,
+    showBar = true, barMode = "dipstick", value = 0.749
 }
 report.technicalFluidsData = {oil}
 checkSummary("critical", "Engine oil – [ads_inspection_status_below_minimum]")
@@ -124,12 +126,37 @@ oil.conditionStatusKey = "ads_inspection_status_serviceable"
 oil.value = ADS_ServicePoints.DIPSTICK_MAX_LEVEL + 0.01
 checkSummary("warn", "Engine oil – [ads_ws_detail_dipstick_above_maximum]")
 
+report.findingsData, report.lubricationData = {}, {}
+oil.value = 0.75
+checkSummary("warn", "Engine oil – [ads_inspection_status_near_minimum]")
+oil.value = 0.799
+checkSummary("warn", "Engine oil – [ads_inspection_status_near_minimum]")
+oil.value = 0.80
+checkSummary("ok", "")
+
+local minPosition = ADS_InspectionDialog.DIPSTICK_MIN_POSITION
+assert(math.abs(ADS_InspectionDialog.getDipstickBarPosition(0.75, "motorOil") - minPosition) < 1e-9)
+assert(ADS_InspectionDialog.getDipstickBarPosition(0.75, "coolant") < minPosition)
+assert(ADS_InspectionDialog.getDipstickBarColor(0.749, "motorOil")
+    == ADS_InspectionDialog.getDipstickBarColor(0.75, "coolant"))
+assert(ADS_InspectionDialog.getDipstickBarColor(0.75, "motorOil")
+    == ADS_InspectionDialog.getDipstickBarColor(0.80, "coolant"))
+assert(ADS_InspectionDialog.getDipstickBarColor(0.80, "motorOil")
+    == ADS_InspectionDialog.getDipstickBarColor(0.85, "coolant"))
+
+oil.title, oil.consumableKey, oil.value = "Coolant", "coolant", 0.799
+checkSummary("critical", "Coolant – [ads_inspection_status_below_minimum]")
+oil.value = 0.80
+checkSummary("warn", "Coolant – [ads_inspection_status_near_minimum]")
+oil.value = 0.85
+checkSummary("ok", "")
+
 report.filtersData[1].conditionStatusKey = "ads_inspection_status_dismantled"
 checkSummary("critical", "Internal filter – [ads_inspection_status_dismantled]")
 
 -- The calculation also tolerates a report with no fluid or filter rows.
 report.technicalFluidsData, report.filtersData = nil, nil
-report.lubricationData[1].conditionStatusKey = "ads_inspection_status_fasteners_loose"
+report.lubricationData = {{title = "Hitch grease", conditionStatusKey = "ads_inspection_status_fasteners_loose"}}
 checkSummary("warn", "Hitch grease – [ads_inspection_status_fasteners_loose]")
 
 print("ADS inspection summary checks passed")

@@ -1091,3 +1091,86 @@ end
     ADS_Config.MAINTENANCE.INSTANT_INSPECTION = saved
     print("ADS_PlayerWorkshop: instant inspection passed")
 end)()
+
+-- A wrench scan has no work order to identify the mechanic's farm.
+;(function()
+    local M = ADS_Maintenance
+    local level = M.INSPECTION_LEVELS.COMPONENTS
+    local zoneId = "engineFront"
+    local vehicle = newVehicle(0, 0)
+    vehicle.isServer = true
+    vehicle.getIsSynchronized = function() return true end
+    vehicle.getPrice = tractor.getPrice
+    vehicle.getConditionLevel = function() return 1 end
+    vehicle.getActiveBreakdowns = function() return {} end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.maintainability, spec.maintenanceLog, spec.activeIndicators = 1, {}, {}
+    AdvancedDamageSystem.INSPECTION_TYPES = {COMPLETE = "complete"}
+    ADS_Components = {
+        ORDERED_COMPONENTS = {{id = "radiator", assemblyId = "coolingCircuit"}},
+        hasComponent = function() return true end,
+        revealPartDefects = function() end,
+        createComponentSnapshot = function() return {radiator = {resource = 1}} end
+    }
+    ADS_VehiclePerformance = {createEffectSnapshot = function() return {} end}
+
+    local grants = {["2"] = true, ["4"] = true}
+    ADS_WorkshopState = {get = function(module, farmId)
+        if module == W.SERVICE_PARTNERS_MODULE and farmId == 1 then return grants end
+    end}
+    local sites = {[2] = {}, [3] = {}}
+    local records = {[2] = {bench = true}, [3] = {bench = true}}
+    ADS_OwnWorkshop = {
+        getSite = function(_, farmId)
+            if sites[farmId] ~= nil then return sites[farmId], AdvancedDamageSystem.WORKSHOP.OWN end
+        end,
+        getRecord = function(farmId) return records[farmId] end,
+        getWorkNeed = function() return {equipment = "diagnosticBench"} end,
+        hasEquipment = function(record, equipment)
+            return equipment == "diagnosticBench" and record ~= nil and record.bench == true
+        end
+    }
+    FarmManager = {SPECTATOR_FARM_ID = 0}
+    g_farmManager = {getFarmByUserId = function(_, userId) return {farmId = userId} end}
+    g_currentMission.userManager = {getUserIdByConnection = function(_, peer) return peer.farmId end}
+    g_currentMission.connectionsToPlayer = {}
+    local function newPeer(farmId)
+        local peer = {farmId = farmId, getIsServer = function() return false end}
+        g_currentMission.connectionsToPlayer[peer] = {
+            rootNode = vehicle.rootNode,
+            getHeldHandTool = function() return wrench end
+        }
+        return peer
+    end
+    Class = function(class) return {__index = class} end
+    Event = {new = function(mt) return setmetatable({}, mt) end}
+    InitEventClass = function() end
+    dofile("scripts/events/ADS_InspectionZoneEvent.lua")
+
+    local event = ADS_InspectionZoneEvent.new(vehicle, zoneId, level, 1)
+    local partner, outsider, otherPartner = newPeer(2), newPeer(3), newPeer(4)
+    g_localPlayer = nil
+    equal(M.getInspectionZoneQuote(vehicle, level).reason, "playerWorkshopRequired", "owner has no workshop here")
+    event:run(outsider)
+    equal(#spec.maintenanceLog, 0, "an equipped workshop does not grant access to the vehicle")
+    event:run(partner)
+    equal(#spec.maintenanceLog, 1, "dedicated server records a scan using the connected partner's bench")
+    equal(spec.maintenanceLog[1].inspectionLevel, level, "dedicated server records full component depth")
+    grants["2"] = nil
+    event:run(partner)
+    equal(#spec.maintenanceLog, 1, "revoked access blocks the next scan")
+    grants["2"] = true
+
+    g_currentMission.getFarmId = function() return 2 end
+    g_localPlayer = g_currentMission.connectionsToPlayer[partner]
+    equal(M.getInspectionZoneQuote(vehicle, level).allowed, true, "listen host sees its own bench in the quote")
+    event:run(otherPartner)
+    equal(#spec.maintenanceLog, 1, "a different partner cannot use the listen host's workshop")
+    sites[4] = {}
+    equal(M.getInspectionZoneQuote(vehicle, level, 4).reason, "playerNeedsEquipment", "the actor needs its own bench")
+    event:run(otherPartner)
+    equal(#spec.maintenanceLog, 1, "an unequipped workshop refuses the full scan")
+    equal(ADS_InspectionZoneEvent.send(vehicle, zoneId, level, 1), true, "a local host can use its own bench")
+    equal(#spec.maintenanceLog, 2, "the local host scan records the result")
+    print("ADS_PlayerWorkshop: zone inspection uses the authenticated mechanic's equipment")
+end)()

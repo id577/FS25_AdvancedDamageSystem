@@ -48,6 +48,38 @@
         <text name="ads_units_tooltip" text="Unidades de volume, pressão, peso, distância e consumo no ADS. A velocidade e a temperatura seguem as definições do jogo."/>
         <text name="ads_hudFuelUnit_label" text="Consumo de combustível"/>
         <text name="ads_hudFuelUnit_tooltip" text="Mostrar o consumo instantâneo e médio por hora ou a distância por volume de combustível."/>
+        <text name="ads_hudDashboard" text="Painel de instrumentos"/>
+        <text name="ads_hudDashboard_tooltip" text="Escolha consoante o ano de fabrico ou use o mesmo painel em todos os veículos. A escolha altera os instrumentos e os sinais de aviso."/>
+        <text name="ads_hudSpeedMeter_label" text="Velocímetro"/>
+        <text name="ads_hudSpeedMeter_vanilla" text="Predefinido"/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Utilize o velocímetro padrão do jogo, escolha um estilo do ADS pelo ano do modelo ou aplique um estilo do ADS a todos os veículos compatíveis. Os velocímetros do ADS estão disponíveis em veículos com motor de combustão e podem ser definidos independentemente do painel de instrumentos."/>
+        <text name="ads_hudSpeedStyle_ivory" text="Latão"/>
+        <text name="ads_hudSpeedStyle_sector" text="Cromado"/>
+        <text name="ads_hudSpeedStyle_lamps" text="Escala a cores"/>
+        <text name="ads_hudSpeedStyle_four" text="Ponteiro laranja"/>
+        <text name="ads_hudSpeedStyle_bars" text="Combustível em barras"/>
+        <text name="ads_hudSpeedStyle_lcd" text="LCD monocromático"/>
+        <text name="ads_hudSpeedStyle_numeric" text="LCD numérico"/>
+        <text name="ads_hudSpeedStyle_amber" text="LCD âmbar"/>
+        <text name="ads_hudSpeedStyle_color" text="Aço"/>
+        <text name="ads_hudSpeedStyle_matrix" text="Matriz de pontos"/>
+        <text name="ads_hudSpeedStyle_framed" text="Arco luminoso"/>
+        <text name="ads_hudSpeedStyle_modern" text="Digital"/>
+        <text name="ads_vs_dashboard_hud" text="Usar HUD"/>
+        <text name="ads_dash_auto" text="Por ano"/>
+        <text name="ads_dash_ivory" text="Marfim"/>
+        <text name="ads_dash_sector" text="Setores"/>
+        <text name="ads_dash_lamps" text="Luzes de aviso"/>
+        <text name="ads_dash_four" text="4 mostradores"/>
+        <text name="ads_dash_bars" text="Segmentos"/>
+        <text name="ads_dash_lcd" text="LCD mono"/>
+        <text name="ads_dash_numeric" text="LCD numérico"/>
+        <text name="ads_dash_amber" text="LCD âmbar"/>
+        <text name="ads_dash_color" text="LCD a cores"/>
+        <text name="ads_dash_matrix" text="Matriz"/>
+        <text name="ads_dash_framed" text="Arco digital"/>
+        <text name="ads_dash_modern" text="Moderno"/>
+        <text name="ads_def_dashboard" text="Painel de instrumentos ADS"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
         <text name="ads_unit_lb_ac" text="lb/ac"/>
@@ -579,12 +611,24 @@
         <text name="ads_settings_section_battery_alternator" text="Sistema elétrico"/>
         <text name="ads_settings_section_other" text="Trabalhador IA"/>
         <text name="ads_settings_section_hud" text="Indicadores no ecrã (definições pessoais)"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Opacidade do fundo dos indicadores"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Quão denso é o fundo atrás dos indicadores ADS junto ao velocímetro. A 100% quase nada se vê através dele."/>
-        <text name="ads_hudHideEngineLoad_label" text="Ocultar a carga do motor"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Retira o número por baixo da luz do motor no velocímetro."/>
-        <text name="ads_hudShowLightSymbols_label" text="Mostrar símbolos das luzes"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Faixa à esquerda do velocímetro: piscas, médios e máximos, faróis de trabalho, luz rotativa."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Opacidade do fundo do painel de instrumentos"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Ajusta a opacidade do fundo do painel esquerdo do ADS e do contorno das luzes de aviso e dos indicadores de estado, consumo de combustível e intervalo de manutenção."/>
+        <text name="ads_hudSpeedMeterOpacity_label" text="Opacidade do fundo do velocímetro"/>
+        <text name="ads_hudSpeedMeterOpacity_tooltip" text="Ajusta a opacidade do fundo do velocímetro principal e da área atrás dos indicadores de mudança e combustível nos velocímetros antigos e de origem."/>
+        <text name="ads_hudShowLightSymbols_label" text="Indicadores de luzes"/>
+        <text name="ads_hudShowLightSymbols_off" text="Desligados"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Escolha o estilo dos indicadores de luzes pelo ano do modelo, aplique um estilo a todos os veículos compatíveis ou desligue os indicadores. Esta definição é independente do painel de instrumentos e do velocímetro. A faixa de indicadores usa a opacidade do fundo do painel de instrumentos."/>
+        <text name="ads_hudLightStyle_ivory" text="Luz âmbar"/>
+        <text name="ads_hudLightStyle_sector" text="Luzes cromadas"/>
+        <text name="ads_hudLightStyle_lamps" text="Setas dos piscas"/>
+        <text name="ads_hudLightStyle_rocker" text="Interruptores basculantes"/>
+        <text name="ads_hudLightStyle_lcd" text="Interruptores iluminados"/>
+        <text name="ads_hudLightStyle_numeric" text="Visores LCD"/>
+        <text name="ads_hudLightStyle_amber" text="LCD âmbar"/>
+        <text name="ads_hudLightStyle_color" text="LCD a cores"/>
+        <text name="ads_hudLightStyle_matrix" text="Matriz"/>
+        <text name="ads_hudLightStyle_framed" text="TFT"/>
+        <text name="ads_hudLightStyle_modern" text="Digital"/>
         <text name="ads_dealerWorkshopAvailable_label" text="Concessionário aberto 24 horas"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="A oficina do concessionário está aberta a qualquer hora e não segue o horário abaixo."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Oficina Móvel 24/7"/>
@@ -610,9 +654,11 @@
         <text name="ads_aiWorkerSelfService_label" text="O trabalhador cuida do veículo"/>
         <text name="ads_aiWorkerSelfService_tooltip" text="Antes e durante o trabalho, o trabalhador aplica massa lubrificante nos pontos de lubrificação e óleo nas correntes, aperta as fixações das alfaias e limpa o filtro de ar e o radiador com ar comprimido. Só paga pela massa e pelo óleo para correntes utilizados. Nos veículos de contrato, ambos são gratuitos."/>
         <text name="ads_aiWorkerRefusal_label" text="Recusar veículos descuidados"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="O trabalhador não inicia ou interrompe o trabalho se os fluidos, os filtros ou as fixações estiverem em mau estado, se a lubrificação for insuficiente ou se faltar dinheiro para massa lubrificante ou óleo para correntes. Não se aplica a veículos de contrato."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="O trabalhador não inicia ou interrompe o trabalho se os fluidos, os filtros ou as fixações estiverem em mau estado, se a lubrificação for insuficiente ou se faltar dinheiro para massa lubrificante ou óleo para correntes. Não se aplica a veículos de contrato. A baixa pressão do óleo do motor faz parar os ajudantes ativos independentemente desta definição, mesmo em contratos."/>
         <text name="ads_aiWorker_refusal_message" text="%s: o veículo está em mau estado, o trabalhador não assume a responsabilidade. Faça a manutenção do veículo."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: dinheiro insuficiente para massa lubrificante ou óleo para correntes."/>
+        <text name="ads_aiWorker_oil_pressure_stop_message" text="%s interrompeu o trabalho devido à baixa pressão do óleo do motor!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s parou automaticamente devido à baixa pressão do óleo do motor!"/>
         <text name="ads_debugMode_label" text="Modo de depuração"/>
         <text name="ads_debugMode_tooltip" text="Mostra um painel com dados internos do veículo e escreve um registo detalhado. Serve para procurar erros, não o ligue no jogo normal."/>
         <text name="ads_warningMessages_label" text="Avisos no ecrã"/>
@@ -1363,8 +1409,8 @@
         <text name="ads_ws_tip_component_engineOilPump_passive" text="Continua a haver um ligeiro desgaste em estacionamento ao ar livre, mesmo com o motor desligado; o armazenamento sob cobertura protege contra esse desgaste."/>
         <text name="ads_ws_tip_component_engineOilPump_no_passive" text="Não há desgaste em estacionamento com o motor desligado, mesmo ao ar livre."/>
         <text name="ads_ws_tip_component_engineOilPump_factors" text="um nível baixo ou mau estado do óleo, cargas elevadas, trabalho a frio e sobreaquecimento aceleram a perda de vida útil e a acumulação de esforço."/>
-        <text name="ads_ws_tip_component_engineOilPump_wear" text="o desgaste acentuado prejudica a lubrificação do motor e pode provocar batidas. A lubrificação deficiente acelera o desgaste de outros componentes."/>
-        <text name="ads_ws_tip_component_engineOilPump_failure" text="a lubrificação piora ainda mais, as batidas aumentam e o motor aquece mais. Isto acelera o desgaste de outros componentes; uma falha grave impede o funcionamento do motor."/>
+        <text name="ads_ws_tip_component_engineOilPump_wear" text="o desgaste acentuado reduz o caudal da bomba e a pressão do óleo."/>
+        <text name="ads_ws_tip_component_engineOilPump_failure" text="se a bomba avariar por completo, a pressão do óleo desce até zero. O motor pode continuar a trabalhar sem lubrificação e gripar. Desligue-o imediatamente."/>
         <text name="ads_ws_tip_component_engineOilPump_service" text="vigie o nível e o estado do óleo do motor e substitua o filtro a tempo. Se houver batidas ou sinais de má lubrificação, faça um diagnóstico com desmontagem: atestar óleo não repara uma bomba avariada. Reparação e reparação rápida estão disponíveis; a substituição exige uma peça nova."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Cria a alta pressão de combustível necessária para alimentar os injetores."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência. A duração real depende da fiabilidade do veículo, classe da peça e condições de utilização."/>
@@ -1959,7 +2005,7 @@
         <text name="ads_inspection_tip_coolant_depleted" text="A qualidade está esgotada; mais deterioração reduz o arrefecimento."/>
         <text name="ads_inspection_tip_coolant_below_minimum" text="O arrefecimento está menos eficiente. Complete antes de trabalhar."/>
         <text name="ads_inspection_tip_fluid_not_applicable" text="Este veículo não utiliza este fluido."/>
-        <text name="ads_inspection_tip_motorOil_info" text="Lubrifica o motor e reduz o desgaste. É consumido e envelhece durante o uso; cargas elevadas, sobreaquecimento e avarias aumentam o consumo. Um filtro de óleo entupido acelera a perda de qualidade."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Lubrifica o motor e reduz o desgaste. É consumido e envelhece durante o uso; cargas elevadas, sobreaquecimento e avarias aumentam o consumo. Um filtro de óleo entupido acelera a perda de qualidade.&#10;&#10;Ateste o óleo se o avisador acender a amarelo. Com o motor em funcionamento, desligue-o se a pressão do óleo for demasiado baixa ou se o avisador acender a vermelho. Se o avisador vermelho piscar, há risco de gripagem, sobretudo sob carga. Continuar a trabalhar pode afetar a garantia e aumentar o custo de devolução do veículo alugado."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Aciona o sistema hidráulico e lubrifica os órgãos de transmissão associados. É consumido e envelhece; carga, sobreaquecimento e avarias aumentam o consumo. Um filtro entupido acelera a perda de qualidade."/>
         <text name="ads_inspection_tip_hvlpOil_info" text="Óleo próprio da hidráulica de trabalho (HVLP 46): aciona a bomba, os cilindros e as válvulas; a transmissão mantém o seu óleo UTTO. É consumido e envelhece durante a utilização; alta pressão, sobreaquecimento e fugas aceleram isso. Um filtro hidráulico entupido acelera a perda de qualidade. Com frio o óleo fica espesso e a hidráulica trabalha devagar."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Lubrifica a transmissão e reduz o desgaste. É consumido e envelhece; carga, sobreaquecimento e avarias aumentam o consumo. Um filtro entupido acelera a perda de qualidade."/>
@@ -2295,7 +2341,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubrificação urgente necessária"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="O seu %s precisa urgentemente de lubrificação.&#10;&#10;No ADS, o nível de lubrificação de vários componentes diminui com o tempo, sobretudo quando o componente em causa é muito solicitado e com tempo húmido.&#10;&#10;Compre uma pistola de graxa na loja e lubrifique a sua maquinaria regularmente.&#10;&#10;Pode verificar o nível de lubrificação através da inspeção: mantenha premida a tecla R enquanto observa o veículo, ou inicie a inspeção manual no menu radial do veículo."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Veículo em locação financeira"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Esforço significativo por falta de óleo ou massa lubrificante ou filtros obstruídos pode excluir a avaria relacionada da garantia e exigir reparação preventiva ou substituição ao preço normal do concessionário na devolução do leasing. Defeitos de fabrico têm prioridade. A manutenção correta pelo proprietário é válida. Uma reparação completa ou substituição inicia um novo período de avaliação; só a manutenção dos consumíveis não apaga o esforço anterior."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Esforço significativo por falta de óleo ou massa lubrificante ou filtros obstruídos pode excluir a avaria relacionada da garantia e exigir reparação preventiva ou substituição ao preço normal do concessionário na devolução do leasing. Defeitos de fabrico têm prioridade. A manutenção correta pelo proprietário é válida. Uma reparação completa ou substituição inicia um novo período de avaliação; só a manutenção dos consumíveis não apaga o esforço anterior. O esforço excessivo causado pelo funcionamento com baixa pressão do óleo do motor também pode ser cobrado na devolução."/>
         <text name="ads_tutorial_needs_repair_title" text="Falha no veículo"/>
         <text name="ads_tutorial_needs_repair_message" text="Parece que há algo de errado com o seu %s. Uma das peças pode ter falhado.&#10;&#10;Verifique os componentes com a chave de impacto ou solicite uma inspeção na oficina. Não adie as reparações: a falha irá progredir e o custo da reparação vai aumentar. Se esperar demasiado tempo, a peça ficará inservível e será necessária uma substituição dispendiosa."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Ralenti e tempo parado"/>
@@ -2313,7 +2359,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Desgaste dos consumíveis"/>
         <text name="ads_tutorial_consumables_wear_message" text="Sabia que as condições de trabalho afetam mais do que os componentes do veículo? Também afetam os consumíveis, cada um à sua maneira. Por exemplo, com carga elevada do motor e temperaturas altas, o óleo do motor queima mais depressa e perde qualidade mais depressa. Um motor gasto pode ainda aumentar o consumo de óleo.&#10;&#10;Verifique mais vezes o estado dos seus consumíveis na janela da inspeção antes do turno: olhe para o veículo e mantenha R premido."/>
         <text name="ads_tutorial_warranty_title" text="Garantia"/>
-        <text name="ads_tutorial_warranty_message" text="Conte com a garantia nos veículos novos. Dura %s meses de jogo ou %s h de serviço, consoante o que ocorrer primeiro. Avarias cobertas reparadas grátis no concessionário. Manutenção própria correta é válida. Esforço elevado (óleo ou massa lubrificante insuficientes, filtros obstruídos) pode excluir a avaria associada e custar a tarifa do concessionário na devolução do leasing. Defeitos de fabrico prioritários. A avaliação só recomeça após a reparação ou substituição da peça."/>
+        <text name="ads_tutorial_warranty_message" text="Conte com a garantia nos veículos novos. Dura %s meses de jogo ou %s h de serviço, consoante o que ocorrer primeiro. Avarias cobertas reparadas grátis no concessionário. Manutenção própria correta é válida. Esforço elevado (óleo ou massa lubrificante insuficientes, filtros obstruídos) pode excluir a avaria associada e custar a tarifa do concessionário na devolução do leasing. Defeitos de fabrico prioritários. A avaliação só recomeça após a reparação ou substituição da peça. Continuar a trabalhar com baixa pressão do óleo do motor também pode levar à recusa da garantia do componente afetado."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Fiabilidade e facilidade de manutenção"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="A propósito: no ADS contam a marca e a idade do veículo. Muitos modelos premium são mais fiáveis: os seus componentes desgastam-se mais devagar e avariam com menos frequência. Porém, a manutenção e a reparação custam frequentemente mais e demoram mais tempo.&#10;&#10;Máquinas mais simples, sobretudo os modelos antigos, costumam ser mais baratas e rápidas de manter. Os veículos com facilidade de manutenção especialmente elevada podem mesmo ser reparados em campo com uma oficina móvel."/>
         <text name="ads_tutorial_hot_weather_title" text="Tempo quente"/>
@@ -2321,9 +2367,9 @@
         <text name="ads_tutorial_wet_weather_title" text="Que tempo!"/>
         <text name="ads_tutorial_wet_weather_message" text="Que tempo horrível hoje. A humidade é má para a cablagem, o alternador e o radiador, por isso estes componentes desgastam-se mais depressa com o motor a trabalhar.&#10;&#10;Com este tempo, a lubrificação também se esgota mais depressa nos componentes expostos — peças móveis, engates e carregadores. A propósito, guardar a máquina sob cobertura com o motor desligado reduz a perda de lubrificante e evita os efeitos da precipitação."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Nível do óleo do motor baixo"/>
-        <text name="ads_tutorial_motor_oil_level_message" text="O nível do óleo do motor está a descer. Antes de o problema se tornar sério, complete o óleo por conta própria ou numa oficina. Pouco óleo deixa o motor pior lubrificado, fazendo com que trabalhe mais quente e se desgate mais depressa.&#10;&#10;Pode verificar o nível atual na janela da inspeção antes do turno: mantenha premida a tecla R enquanto observa o veículo."/>
-        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Nível do óleo do motor criticamente baixo"/>
-        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Resta muito pouco óleo do motor. A lubrificação insuficiente aumenta o calor e acelera o desgaste do motor, por isso não adie o completamento. Pode adicionar óleo por conta própria ou numa oficina.&#10;&#10;Verifique o nível atual na janela da inspeção antes do turno: mantenha premida a tecla R enquanto observa o veículo."/>
+        <text name="ads_tutorial_motor_oil_level_message" text="O nível do óleo do motor está a aproximar-se da marca MIN. Verifique o nível e ateste o óleo por conta própria ou numa oficina.&#10;&#10;Pode verificar o nível atual na janela da inspeção antes do turno: mantenha premida a tecla R enquanto observa o veículo."/>
+        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Nível do óleo do motor abaixo de MIN"/>
+        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Ateste o óleo do motor antes de trabalhar. Um nível demasiado baixo pode reduzir a pressão e acelerar o desgaste. Pode atestar o óleo por conta própria ou numa oficina.&#10;&#10;Verifique o nível atual na janela da inspeção antes do turno: mantenha premida a tecla R enquanto observa o veículo."/>
         <text name="ads_tutorial_motor_oil_quality_title" text="Qualidade do óleo do motor em declínio"/>
         <text name="ads_tutorial_motor_oil_quality_message" text="O seu óleo do motor está a perder progressivamente as suas propriedades protetoras. Programe a mudança de óleo: à medida que a qualidade desce, lubrifica pior o motor, o que aumenta o calor e o desgaste dos componentes.&#10;&#10;Pode verificar a qualidade atual do óleo na janela da inspeção antes do turno: mantenha premida a tecla R enquanto observa o veículo."/>
         <text name="ads_tutorial_motor_oil_quality_urgent_title" text="Qualidade do óleo do motor criticamente baixa"/>
@@ -2400,6 +2446,8 @@
         <text name="ads_tutorial_wheel_slip_message" text="Parece que as suas rodas estão a patinar bastante. Talvez até esteja atolado agora e sem muita paciência para conselhos, mas lembre-se disto: a patinagem das rodas é um dos fatores mais destrutivos para a transmissão e vai aproximar bastante a sua próxima visita à oficina."/>
         <text name="ads_tutorial_battery_low_title" text="Bateria fraca"/>
         <text name="ads_tutorial_battery_low_message" text="A bateria pode não ter carga suficiente para ligar o motor. Use cabos de ligação à bateria de outro veículo, um arrancador auxiliar ou uma bateria de substituição. O frio, uma paragem prolongada, o desgaste ou uma falha elétrica podem reduzir a tensão. Antes de uma paragem longa, desligue os terminais no menu radial para cortar o consumo. A bateria continua a descarregar-se por si própria. Volte a ligar os terminais antes de arrancar."/>
+        <text name="ads_tutorial_service_points_hidden_title" text="Pontos de interação ocultos"/>
+        <text name="ads_tutorial_service_points_hidden_message" text="Ocultaste todos os pontos de interação do ADS. Prime novamente %s para os mostrar."/>
         <text name="ads_tutorial_throttle_control_title" text="Controlo do acelerador"/>
         <text name="ads_tutorial_throttle_control_message" text="Quer reduzir a carga do motor? Por predefinição, mantenha Alt esquerdo premido e rode a roda do rato, mesmo em marcha, para limitar o pedal e o controlo de velocidade. O limite fica guardado por veículo e aparece junto à carga. A 0% o pedal bloqueia. A 100% fica livre. Em condução manual, mantenha Ctrl premido ao acelerar para usar todo o curso."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Curvas com alfaia descida"/>
@@ -2876,18 +2924,18 @@
         <text name="ads_outlet_post3_name" text="Poste com 3 tomadas"/>
         <text name="ads_outlet_post5_name" text="Poste com 5 tomadas"/>
         <text name="ads_powerOutlet_wallPlacementRequired" text="Escolha uma parede vertical para instalar a tomada."/>
-        <text name="ads_roomHeater_w03_name" text="ADS W03 Aquecedor de parede com ventilador"/>
+        <text name="ads_roomHeater_w03_name" text="ADS W03 (3 kW) Aquecedor de parede com ventilador"/>
         <text name="ads_roomHeater_wall_function" text="Termoventilador de parede para aquecer espaços fechados."/>
-        <text name="ads_roomHeater_w15_name" text="ADS W15 Aquecedor de parede com ventilador"/>
-        <text name="ads_roomHeater_w60_name" text="ADS W60 Aquecedor de parede com ventilador"/>
+        <text name="ads_roomHeater_w15_name" text="ADS W15 (15 kW) Aquecedor de parede com ventilador"/>
+        <text name="ads_roomHeater_w60_name" text="ADS W60 (60 kW) Aquecedor de parede com ventilador"/>
         <text name="ads_heater_delivery_install" text="Instalar aquecedor"/>
         <text name="ads_heater_delivery_confirm" text="Fixar aquecedor"/>
         <text name="ads_heater_delivery_cancel" text="Cancelar montagem"/>
         <text name="ads_heater_delivery_blocked" text="Não é possível instalar o aquecedor aqui"/>
-        <text name="ads_roomHeater_m03_name" text="ADS M03 Termoventilador elétrico portátil"/>
+        <text name="ads_roomHeater_m03_name" text="ADS M03 (3 kW) Termoventilador elétrico portátil"/>
         <text name="ads_roomHeater_portable_function" text="Termoventilador elétrico portátil para aquecer espaços fechados."/>
-        <text name="ads_roomHeater_m15_name" text="ADS M15 Termoventilador elétrico portátil"/>
-        <text name="ads_roomHeater_m60_name" text="ADS M60 Termoventilador elétrico industrial"/>
+        <text name="ads_roomHeater_m15_name" text="ADS M15 (15 kW) Termoventilador elétrico portátil"/>
+        <text name="ads_roomHeater_m60_name" text="ADS M60 (60 kW) Termoventilador elétrico industrial"/>
         <text name="ads_roomHeater_m60_function" text="Termoventilador elétrico móvel para aquecer espaços fechados."/>
         <text name="ads_roomHeater_controls" text="Controlos do aquecedor"/>
         <text name="ads_wallMount_pack" text="Desmontar e embalar"/>
@@ -3275,6 +3323,7 @@
         <text name="ads_ws_badge_queue_hours" text="fila: ~%d h"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Não há fila neste momento"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Este pedido é recusado: antes da avaria, a peça acumulou esforço significativo por falta de óleo ou massa lubrificante ou filtros obstruídos. O proprietário paga a reparação. Os outros componentes mantêm a garantia."/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure_description" text="O motor continuou a trabalhar com baixa pressão do óleo. O proprietário paga esta reparação. Os restantes componentes mantêm a garantia."/>
         <text name="ads_ws_vehicle_under_warranty" text="Na garantia"/>
         <text name="ads_ws_vehicle_leased" text="Em aluguer"/>
         <text name="ads_header_inspected" text="Inspeção: %s"/>
@@ -3294,11 +3343,12 @@
         <text name="ads_header_contract_note" text="Devolvida após o contrato"/>
         <text name="ads_summary_tip_warranty" text="Este veículo tem garantia de fábrica. As avarias cobertas são reparadas gratuitamente no concessionário. A garantia é limitada pelo tempo e pelas horas de funcionamento e termina quando um dos limites é atingido."/>
         <text name="ads_summary_tip_warranty_remaining" text="Restam: %s meses de jogo / %s horas de funcionamento."/>
-        <text name="ads_summary_tip_warranty_note" text="A manutenção dos consumíveis e o desgaste natural, por si só, não estão cobertos. Um pedido relativo a uma avaria específica pode ser recusado se um esforço significativo por manutenção insuficiente tiver contribuído para ela. A cobertura dos restantes componentes mantém-se."/>
+        <text name="ads_summary_tip_warranty_note" text="A manutenção dos consumíveis e o desgaste natural, por si só, não estão cobertos. Um pedido relativo a uma avaria específica pode ser recusado se um esforço significativo por manutenção insuficiente tiver contribuído para ela. A cobertura dos restantes componentes mantém-se. Continuar a trabalhar com baixa pressão do óleo do motor também pode levar à recusa da garantia do componente afetado."/>
         <text name="ads_summary_tip_leasing" text="Este veículo está alugado. No retorno são avaliadas as avarias e o estado real dos consumíveis. O desgaste natural dos componentes, por si só, não é penalizado. Os custos de reparação consideram a garantia ativa."/>
-        <text name="ads_summary_tip_leasing_note" text="Faça a manutenção dos consumíveis e repare as avarias antes de devolver o veículo — devolvê-lo sem manutenção pode sair mais caro. Esforço significativo por má manutenção pode exigir reparações preventivas mesmo sem avaria ativa. Atestar e lubrificar não apaga o histórico acumulado desse esforço."/>
+        <text name="ads_summary_tip_leasing_note" text="Faça a manutenção dos consumíveis e repare as avarias antes de devolver o veículo — devolvê-lo sem manutenção pode sair mais caro. Esforço significativo por má manutenção pode exigir reparações preventivas mesmo sem avaria ativa. Atestar e lubrificar não apaga o histórico acumulado desse esforço. O esforço excessivo causado pelo funcionamento com baixa pressão do óleo do motor também pode ser cobrado na devolução."/>
         <text name="ads_ws_warranty_claim_denied" text="Garantia recusada"/>
-        <text name="ads_ws_badge_warranty_claims_denied" text="pedidos recusados por manutenção: %d"/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure" text="Garantia recusada · baixa pressão do óleo"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="Pedidos de garantia recusados: %d"/>
         <text name="ads_ws_warranty_line" text="Garantia"/>
         <text name="ads_ws_badge_warranty_factory" text="garantia de fábrica: restam %d meses / %d h"/>
         <text name="ads_ws_badge_warranty_parts" text="peças em garantia: %d"/>
@@ -3408,8 +3458,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Penalização por consumíveis na devolução (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="peças com garantia anulada: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Violação das condições de manutenção"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Esforço significativo por falta de óleo ou massa lubrificante ou filtros obstruídos pode excluir a avaria relacionada da garantia e exigir reparação preventiva ou substituição ao preço normal do concessionário na devolução do leasing. Defeitos de fabrico têm prioridade. A manutenção correta pelo proprietário é válida. Uma reparação completa ou substituição inicia um novo período de avaliação; só a manutenção dos consumíveis não apaga o esforço anterior."/>
-        <text name="ads_sell_dialog_service_penalty" text="Reparações preventivas (manutenção deficiente)"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Esforço significativo por falta de óleo ou massa lubrificante ou filtros obstruídos pode excluir a avaria relacionada da garantia e exigir reparação preventiva ou substituição ao preço normal do concessionário na devolução do leasing. Defeitos de fabrico têm prioridade. A manutenção correta pelo proprietário é válida. Uma reparação completa ou substituição inicia um novo período de avaliação; só a manutenção dos consumíveis não apaga o esforço anterior. Desligue o motor assim que a pressão do óleo ficar demasiado baixa. Continuar a trabalhar pode afetar a garantia e aumentar o custo de devolução do veículo alugado."/>
+        <text name="ads_sell_dialog_service_penalty" text="Reparações preventivas (esforço excessivo)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motor frio! Altas rotações causam desgaste!"/>
@@ -3763,6 +3813,9 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Engate de três pontos"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Equipamento de trabalho próprio (lança)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Tamanho da bateria"/>
+        <text name="ads_vs_field_electrical_nominalVoltage" text="Tensão nominal do sistema"/>
+        <text name="ads_vs_value_12" text="12 V"/>
+        <text name="ads_vs_value_24" text="24 V"/>
         <text name="ads_vs_field_equipment_hasCabTerminal" text="Terminal na cabina"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Compressor de bordo"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Capacidade de óleo do motor"/>

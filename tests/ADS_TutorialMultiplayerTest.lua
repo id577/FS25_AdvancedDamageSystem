@@ -123,6 +123,28 @@ local function expectShown(id, configure)
     equal(#notifications, 1, "remote client does not repeat " .. id)
 end
 
+do
+    fresh("SERVICE_POINTS_HIDDEN")
+    currentVehicle = nil
+    local binding = {axisNames = {"KEY_lshift", "KEY_g"}}
+    ADS_Tutorial.messageDowntime = 500
+    ADS_Tutorial:onServicePointsHidden(binding)
+    tick(1000)
+    equal(#notifications, 0, "blocked marker reminder is discarded")
+    local original = g_i18n.getText
+    g_i18n.getText = function(self, key)
+        if key == "ads_tutorial_service_points_hidden_message" then return "Press %s" end
+        return original(self, key)
+    end
+    ADS_Tutorial:onServicePointsHidden(binding)
+    g_i18n.getText = original
+    equal(notifications[1].message, "Press Shift+G", "marker reminder uses the actual shortcut")
+    equal(saves, 1, "marker reminder saves personal progress")
+    ADS_Tutorial.messageDowntime = 0
+    ADS_Tutorial:onServicePointsHidden(binding)
+    equal(#notifications, 1, "learned marker reminder does not repeat")
+end
+
 expectShown("THROTTLE_CONTROL", function(v, s)
     v.speed, v.running = 0, false
     s.acceleratorPedalLimit = 0.95

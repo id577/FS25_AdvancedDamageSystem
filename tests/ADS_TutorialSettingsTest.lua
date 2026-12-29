@@ -105,7 +105,7 @@ for messageId in pairs(ADS_Config.TUTORIAL.MESSAGE_DEFAULTS) do
     expected[messageId] = index % 2 == 0
     messages[messageId] = expected[messageId]
 end
-equal(index, 69, "all current messages covered")
+equal(index, 70, "all current messages covered")
 equal(ADS_Config.saveTutorialSettings(), true, "save all message values")
 ADS_Config.unloadTutorialSettings()
 mission(false, true, "mapB")
@@ -316,7 +316,8 @@ local function openPage(multiplayer, client, server, admin)
 end
 local personalControls = {
     ads_tutorialMode = true, ads_tutorialResetTips = true,
-    ads_hudBackgroundOpacity = true, ads_hudHideEngineLoad = true, ads_hudFuelUnit = true,
+    ads_hudDashboard = true, ads_hudSpeedMeter = true, ads_hudBackgroundOpacity = true, ads_hudSpeedMeterOpacity = true,
+    ads_hudFuelUnit = true,
     ads_hudUnitSystem = true, ads_hudShowLightSymbols = true
 }
 for _, role in ipairs({
@@ -382,12 +383,24 @@ equal(pageModule.ads_hasPendingSettingsChange, false, "history reset leaves shar
 confirmation = nil
 pageModule:onResetSettingsClicked()
 equal(confirmation, nil, "ordinary player cannot open shared reset")
-pageModule:onHudHideEngineLoadChanged(2)
-equal(hudSaves, 1, "ordinary MP player saves personal HUD settings")
+pageModule:onHudDashboardChanged(7)
+equal(hudSaves, 1, "ordinary MP player can choose a local dashboard")
+pageModule:onHudSpeedMeterChanged(1)
+equal(ADS_Config.HUD.CUSTOM_SPEED_METER, false, "speedometer can be disabled independently")
+equal(ADS_Config.HUD.DASHBOARD, 7, "switching speedometer preserves dashboard")
+pageModule:onHudShowLightSymbolsChanged(13)
+pageModule:onHudSpeedMeterChanged(8)
+pageModule:onHudBackgroundOpacityChanged(3)
+pageModule:onHudSpeedMeterOpacityChanged(6)
 pageModule:onHudFuelUnitChanged(2)
 pageModule:onHudUnitSystemChanged(2)
 equal(page.ads_hudFuelUnit.texts[1], "ads_unit_gal_hour", "hourly choice follows gallons")
 equal(page.ads_hudFuelUnit.texts[2], "ads_hud_fuel_unit_mpg", "distance choice follows gallons")
+equal(page.ads_hudDashboard.state, 7, "HUD refresh retains the selected dashboard")
+equal(page.ads_hudSpeedMeter.state, 8, "HUD refresh retains the dial")
+equal(page.ads_hudShowLightSymbols.state, 13, "HUD refresh retains the light strip")
+equal(page.ads_hudBackgroundOpacity.state, 3, "HUD refresh retains the gauge panel opacity")
+equal(page.ads_hudSpeedMeterOpacity.state, 6, "HUD refresh retains the separate speedometer opacity")
 equal(page.ads_hudFuelUnit.state, 2, "system change retains distance mode")
 pageModule:onHudUnitSystemChanged(1)
 equal(page.ads_hudFuelUnit.texts[2], "ads_hud_fuel_unit_km_per_100l", "switching back restores metric")

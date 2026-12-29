@@ -10,8 +10,10 @@ SpeedMeterDisplay = {draw = function() end}
 InputHelpDisplay = {drawInputHelpElement = function() end}
 Utils = {appendedFunction = function(first) return first end,
     overwrittenFunction = function(first) return first end}
-RenderText = {ALIGN_LEFT = 0, ALIGN_CENTER = 1, VERTICAL_ALIGN_BOTTOM = 0, VERTICAL_ALIGN_TOP = 1}
+RenderText = {ALIGN_LEFT = 0, ALIGN_CENTER = 1, ALIGN_RIGHT = 2,
+    VERTICAL_ALIGN_BOTTOM = 0, VERTICAL_ALIGN_TOP = 1}
 g_screenHeight = 1000
+g_screenWidth = 1600
 GameSettings = {SETTING = {USE_FAHRENHEIT = 1}}
 g_gameSettings = {getValue = function() return false end}
 local texts, bars, color, bold, measurements = {}, {}, {}, false, 0
@@ -29,9 +31,8 @@ end
 function drawFilledRect(x, y, width, height, ...)
     bars[#bars + 1] = {x = x, y = y, width = width, height = height, color = {...}}
 end
-g_i18n = {getText = function(_, key) assert(key == "ads_ws_hours_unit"); return "h" end}
-ADS_VehiclePerformance = {COLORS = {
-    DEFAULT = {0.1, 0.1, 0.1, 1}, WARNING = {1, 0.7, 0, 1}, CRITICAL = {1, 0, 0, 1}, COOL = {0, 0, 1, 1}}}
+local hourUnit = "h"
+g_i18n = {getText = function(_, key) assert(key == "ads_ws_hours_unit"); return hourUnit end}
 AdvancedDamageSystem = {
     TRANSMISSION_TYPES = {MANUAL = 1},
     hasCVTAddon = function() return false end,
@@ -40,9 +41,12 @@ AdvancedDamageSystem = {
 }
 ADS_VehicleProfile = {getTransmissionType = function() return 1 end}
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Units.lua")
 dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/ADS_VehiclePerformance.lua")
 dofile("gui/hud/ADS_Hud.lua")
 
+MotorState = {ON = 4}
 local elapsed, interval, motorState, serviceActive = 3.6, 5, 4, false
 local lampRenders, blinkOff = 0, false
 local vehicle = {spec_AdvancedDamageSystem = {year = 2020, engineTemperature = 80,
@@ -78,6 +82,41 @@ end
 local function sameColor(actual, expected)
     for index = 1, 4 do near(actual[index], expected[index]) end
 end
+local glyphs, overlays, deletes, frames = {}, 0, 0, 0
+local glyphUVs, glyphLayouts = 0, 0
+GuiUtils = {getUVs = function(rect) return rect end}
+Overlay = {new = function(path)
+    local frame = path == "images/textures/ui/serviceBezels.dds"
+    assert(frame or path == "images/textures/ui/matrixReadings.dds")
+    overlays = overlays + 1
+    return {
+        setUVs = function(self, uvs)
+            if not frame then glyphUVs = glyphUVs + 1 end
+            self.uvs = uvs
+        end,
+        setDimension = function(self, width, height)
+            if not frame then glyphLayouts = glyphLayouts + 1 end
+            self.width, self.height = width, height
+        end,
+        setPosition = function(self, x, y) self.x, self.y = x, y end,
+        setColor = function(self, ...) self.color = {...} end,
+        render = function(self)
+            if frame then
+                frames = frames + 1
+                assert(#texts == 0 and #bars == 0 and #glyphs == 0, "bezel is behind the reading and track")
+                return
+            end
+            glyphs[#glyphs + 1] = {x = self.x, y = self.y, width = self.width, height = self.height,
+                color = self.color, uvs = self.uvs}
+        end,
+        delete = function(self)
+            assert(not self.deleted, "each overlay is released once")
+            self.deleted = true
+            deletes = deletes + 1
+        end
+    }
+end}
+
 local function draw()
     texts, bars, lampRenders = {}, {}, 0
     hud:drawDashboard()
@@ -146,8 +185,7 @@ sameColor(bars[2].color, ADS_VehiclePerformance.COLORS.CRITICAL)
 sameColor(texts[2].color, ADS_Hud.SERVICE_INTERVAL_READOUT.secondaryColor)
 vehicle.spec_AdvancedDamageSystem.instrumentsOff = true
 draw()
-assert(texts[1].text == "0.0" and #bars == 1, "unpowered service display has no live hours or progress")
-near(texts[1].color[4], 0.20)
+assert(#texts == 0 and #bars == 0, "an unpowered service display cannot report a false reset")
 vehicle.spec_AdvancedDamageSystem.instrumentsOff = false
 
 motorState, elapsed = 4, 0
@@ -166,10 +204,82 @@ draw()
 checkLarge()
 assert(hud.serviceIntervalReadoutGeometry ~= oldGeometry, "HUD rescaling updates text fitting")
 
+local previousFrames = frames
 interval = 0
 draw()
+assert(frames == previousFrames, "no empty bezel when service intervals are disabled")
 assert(#texts == 0 and #bars == 0, "disabled interval has no readout")
 interval, vehicle.spec_AdvancedDamageSystem.year = 5, 1960
 draw()
 assert(#texts == 0 and #bars == 0, "vehicles without the service lamp keep their old visibility rules")
+
+AdvancedDamageSystem.getIsElectricVehicle = function() return false end
+vehicle.spec_AdvancedDamageSystem.isYearKnown = true
+for _, year in ipairs({2016, 2020, 2021}) do
+    vehicle.spec_AdvancedDamageSystem.year = year
+    local before = frames
+    texts, bars = {}, {}
+    hud:drawServiceIntervalReadout(0.5, 0.25, 3.6, 5, 1)
+    assert(#texts == 2 and #glyphs == 0 and #bars == 2)
+    near(texts[1].size / texts[2].size, 13.3 / 7.7)
+    checkLarge()
+    if year == 2021 then
+        assert(frames == before, "the modern dashboard has an unboxed service readout even on the stock dial")
+    else
+        local frame = hud.serviceHousing
+        assert(frames == before + 1 and frame.styleIndex == ADS_Config.DASHBOARD_INDEX.framed)
+        near(frame.x + frame.width * 0.5, 0.5)
+        assert(frame.x < bars[1].x and frame.x + frame.width > bars[1].x + bars[1].width)
+        assert(frame.y < bars[1].y and frame.y + frame.height > texts[1].y)
+    end
+    near(bars[#bars].width / bars[#bars - 1].width, 0.72)
+end
+vehicle.spec_AdvancedDamageSystem.year = 2011
+texts, bars = {}, {}
+hud:drawServiceIntervalReadout(0.5, 0.25, 3.6, 5, 0.7)
+assert(#glyphs == 6 and #texts == 0 and #bars == 2 and overlays == 7,
+    "matrix interval draws six visible glyphs, a dark inset, a track and a fill")
+sameColor(glyphs[1].color, {1, 1, 1, 0.7})
+sameColor(bars[2].color, ADS_Hud.COLOR_GAME_GREEN)
+near(bars[2].width / bars[1].width, 0.72)
+near((glyphs[1].x + glyphs[6].x + glyphs[6].width) * 0.5, 0.5)
+assert(bars[1].y + bars[1].height < glyphs[1].y, "matrix track stays under the glyphs")
+glyphs, bars = {}, {}
+hud:drawServiceIntervalReadout(0.5, 0.25, 3.6, 5, 1)
+assert(#glyphs == 6 and overlays == 7 and glyphUVs == 6 and glyphLayouts == 6,
+    "a change of opacity draws every digit without rebuilding its layout")
+sameColor(glyphs[6].color, {1, 1, 1, 1})
+
+vehicle.spec_AdvancedDamageSystem.year = 2015
+hourUnit, glyphs, texts, bars = "ч", {}, {}, {}
+hud:drawServiceIntervalReadout(0.5, 0.25, 1296, 1800, 1)
+assert(#glyphs == 11 and #texts == 1 and texts[1].text == " ч", "localized unit stays visible with matrix digits")
+assert(glyphs[1].x > bars[1].x and texts[1].x + getTextWidth(texts[1].size, texts[1].text)
+    < bars[1].x + bars[1].width, "long interval fits inside the inset")
+assert(overlays == 12 and hud.serviceHousing.styleIndex == ADS_Config.DASHBOARD_INDEX.matrix,
+    "a longer interval only adds the five missing glyph slots")
+
+glyphs = {}
+assert(hud:drawMatrixText("-6,5°F", 0.5, 0.25, 0.01, {1, 1, 1}, RenderText.ALIGN_RIGHT, 1, 0.012))
+assert(#glyphs == 6, "degree signs and punctuation occupy one glyph each")
+for _, glyph in ipairs(glyphs) do near(glyph.height, 0.01) end
+near(glyphs[1].x, 0.5 - 0.012)
+near(glyphs[6].x + glyphs[6].width, 0.5)
+assert(not hud:drawMatrixText("6" .. string.char(194), 0.5, 0.25, 0.01, {1, 1, 1}, RenderText.ALIGN_CENTER)
+    and #glyphs == 6, "unsupported text falls back before drawing any characters")
+local previousUVs, previousCount = glyphUVs, overlays
+glyphs = {}
+hud:drawMatrixText("-6,4°F", 0.5, 0.25, 0.01, {1, 1, 1}, RenderText.ALIGN_RIGHT, 1, 0.012)
+assert(glyphUVs == previousUVs + 1 and #glyphs == 6, "one changed digit updates one atlas region")
+glyphs = {}
+hud:drawMatrixText("1", 0.5, 0.25, 0.01, {1, 0, 0}, RenderText.ALIGN_RIGHT)
+assert(#glyphs == 1, "shorter readings hide the old trailing glyphs")
+glyphs = {}
+hud:drawMatrixText("-6,4°F", 0.6, 0.25, 0.01, {1, 0, 0}, RenderText.ALIGN_RIGHT, 1, 0.02)
+assert(overlays == previousCount and #glyphs == 6)
+near(glyphs[1].x, 0.6 - 0.02)
+sameColor(glyphs[6].color, {1, 0, 0, 1})
+hud:releaseDashboardInstruments()
+assert(deletes == overlays and not hud.serviceHousing and not hud.matrixLines,
+    "all glyph slots and the bezel are released with the HUD")
 print("ADS service interval HUD tests passed")

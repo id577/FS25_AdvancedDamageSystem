@@ -22,6 +22,7 @@ local M = ADS_PlayerWorkshop
 -- Wrench orders start only on successful submission. Both sides bind a
 -- session and its menu pause to the same vehicle and work order ID.
 -- Service partners can fit spare parts from either farm, using their own tools.
+-- Zone inspections resolve the workshop equipment of the player who scans.
 -- Stock belongs to the servicing farm (the provider for paid guest work).
 -- Spending always checks the live server inventory and the order's farm.
 -- Loose batteries and air filters leave stock as soon as deletion starts.
@@ -245,32 +246,32 @@ end)
 --                          RULES
 -- ==========================================================
 
---- Whether the player works inside an own workshop of the vehicle's farm.
-local function isInOwnWorkshop(vehicle)
-    return vehicle ~= nil and M.getLocation(vehicle) == M.LOCATIONS.OWN_WORKSHOP
-end
-
 -- Workshop definition (OWN or OWN_MOBILE) and the site the vehicle stands in.
-local function getSiteDefinition(vehicle)
+local function getSiteDefinition(vehicle, farmId)
     if vehicle == nil or ADS_OwnWorkshop == nil or ADS_OwnWorkshop.getSite == nil then
         return nil
     end
-    local farmId = getMechanicFarmId(vehicle) or ADS_Workshop.getServiceFarmId(vehicle)
+    farmId = farmId or getMechanicFarmId(vehicle) or ADS_Workshop.getServiceFarmId(vehicle)
     local site, siteType = ADS_OwnWorkshop.getSite(vehicle, farmId)
     return siteType ~= nil and ADS_Workshop.getType(siteType) or nil, site, farmId
 end
 
--- Equipment level of the own site (the type's level), nil in the field.
-local function getSiteEquipmentLevel(vehicle)
-    local definition = getSiteDefinition(vehicle)
-    return definition ~= nil and tonumber(definition.equipmentLevel) or nil
+-- The zone scan's actor supplies the site and equipment independently of
+-- any workshop order on the vehicle.
+local function getSiteEquipmentLevel(vehicle, options)
+    local definition, site, farmId = getSiteDefinition(vehicle, options ~= nil and options.inspectionFarmId or nil)
+    if definition ~= nil then
+        local isWorkshopBuilding = site ~= nil and definition.id ~= AdvancedDamageSystem.WORKSHOP.OWN_MOBILE
+        return tonumber(definition.equipmentLevel), isWorkshopBuilding, farmId
+    end
 end
 
 -- At an own site the player works with its tools (C2): the context's field
 -- level rises to the level of the site for that vehicle.
-ADS_Workshop.registerEquipmentLevelResolver(M.PROVIDER_ID, function(ctx, vehicle)
+ADS_Workshop.registerEquipmentLevelResolver(M.PROVIDER_ID, function(ctx, vehicle, options)
     if M.isSelfService(ctx) then
-        return getSiteEquipmentLevel(vehicle)
+        local level = getSiteEquipmentLevel(vehicle, options)
+        return level
     end
     return nil
 end)
@@ -307,7 +308,7 @@ end)
 -- that work also needs the bought equipment the staff would need (crane,
 -- diagnostic bench, paint booth), but no staff. Field work stays possible
 -- anywhere.
-ADS_Workshop.registerRule("playerEquipment", {priority = 9, check = function(ctx, vehicle, procedure, requirements)
+ADS_Workshop.registerRule("playerEquipment", {priority = 9, check = function(ctx, vehicle, procedure, requirements, options)
     if not M.isSelfService(ctx) then
         return true
     end
@@ -319,17 +320,16 @@ ADS_Workshop.registerRule("playerEquipment", {priority = 9, check = function(ctx
     if required == nil or required <= ADS_Workshop.getEquipmentLevel(ctx) then
         return true
     end
-    local siteLevel = getSiteEquipmentLevel(vehicle)
+    local siteLevel, isWorkshopBuilding, farmId = getSiteEquipmentLevel(vehicle, options)
     if siteLevel == nil or required > siteLevel then
         return false, "playerWorkshopRequired"
     end
     -- The bought equipment counts in the own workshop building only.
-    if not isInOwnWorkshop(vehicle) then
+    if not isWorkshopBuilding then
         return true
     end
     if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getWorkNeed ~= nil then
         local need = ADS_OwnWorkshop.getWorkNeed(vehicle, procedure, requirements)
-        local farmId = getMechanicFarmId(vehicle) or ADS_Workshop.getServiceFarmId(vehicle)
         if need ~= nil and need.equipment ~= nil
             and not ADS_OwnWorkshop.hasEquipment(ADS_OwnWorkshop.getRecord(farmId), need.equipment) then
             return false, "playerNeedsEquipment", {"$l10n_ads_own_equipment_" .. need.equipment}

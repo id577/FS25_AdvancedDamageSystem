@@ -3,6 +3,8 @@
 -- ==========================================================
 
 -- Data entries only; the format is documented in ADS_VehicleCatalog.lua.
+-- Year-only entries supplement Vehicle Years 1.0.0.6 by exact store XML.
+-- Use the represented generation's year unless the selected configuration dates it more precisely.
 local vehicles = ADS_VehicleCatalog.vehicles
 
 -- Landini Rex 4 (70-102 hp). Standard tandem pump: 50 l/min for the lift and
@@ -82,6 +84,7 @@ vehicles["basegame:data/vehicles/caseIH/farmall120C/farmall120C.xml"] = {
 -- The listed Vestrum 130 CVX has a separate 36 l/min steering pump; steering evidence is dealer specification.
 vehicles["basegame:data/vehicles/caseIH/vestrum130/vestrum130.xml"] = {
     features = {
+        year = 2019,
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -91,7 +94,11 @@ vehicles["basegame:data/vehicles/caseIH/vestrum130/vestrum130.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"Case IH Vestrum brochure, hydraulic specifications: https://jhfitzpatrick.ie/wp-content/uploads/2019/07/Vestrum_cvxdrive.pdf", "Vestrum 130 CVX dealer specification (36 l/min steering pump, common gearbox/hydraulic oil): https://www.intractor.com/ads/open-field-tractors-up-to-130-hp/case-ih-vestrum-130-cvx-new.htm"}
+    references = {
+        "Case IH Vestrum 100-130 CVXDrive launch at SIMA 2019: https://media.cnh.com/emea/case-ih/new-case-ih-vestrum-cvxdrive-combines-big-tractor-features--with-premium-specifications-and-compact-/s/2d3c0d70-334c-4b51-a44a-01ea15cc99b9",
+        "Case IH Vestrum brochure, hydraulic specifications: https://jhfitzpatrick.ie/wp-content/uploads/2019/07/Vestrum_cvxdrive.pdf",
+        "Vestrum 130 CVX dealer specification (36 l/min steering pump, common gearbox/hydraulic oil): https://www.intractor.com/ads/open-field-tractors-up-to-130-hp/case-ih-vestrum-130-cvx-new.htm"
+    }
 }
 
 -- Claas Arion 410-470: base open-centre system 60 l/min, 195 bar. Optional systems deliver 100, 110 or 150 l/min.
@@ -235,6 +242,7 @@ vehicles["basegame:data/vehicles/johnDeere/series3650/series3650.xml"] = {
 -- rear hitch 6000 kg (6125M, optional) and front hitch 4000 kg. Pressure is not published.
 vehicles["basegame:data/vehicles/johnDeere/series6M/series6M.xml"] = {
     features = {
+        year = 2025,
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -244,7 +252,10 @@ vehicles["basegame:data/vehicles/johnDeere/series6M/series6M.xml"] = {
             autoThrottle = "none"
         }
     },
-    references = {"deere.com 6M brochure (4p-tractor-6m-eng)", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {
+        "Year: Deere lists the new compact 6M series as MY2025. https://www.deere.com/assets/pdfs/region-4/industries/government-and-military-sales/contracts/price-pages/agricultural/Tractors_6Ms_excluding6M_115_01Jul2024.pdf#page=1",
+        "deere.com 6M brochure (4p-tractor-6m-eng)", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
+    }
 }
 
 -- Lindner Lintrac 130 (136 hp): Bosch variable-displacement pump 88 l/min (100 optional), rear lift 4900 kg.
@@ -345,6 +356,7 @@ vehicles["basegame:data/vehicles/same/virtus135RVShift/virtus135RVShift.xml"] = 
 -- rear lift 4000 kg at lower-link ends. The separate PTO-speed micropump is not added to implement flow.
 vehicles["basegame:data/vehicles/zetor/crystal16045/crystal16045.xml"] = {
     features = {
+        year = 1978,
         components = {glowPlugSet = false},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = true},
@@ -357,6 +369,7 @@ vehicles["basegame:data/vehicles/zetor/crystal16045/crystal16045.xml"] = {
         }
     },
     references = {
+        "Year: Zetor 16045 Crystal production began in 1978. https://www.tractordata.com/farm-tractors/001/7/3/1733-zetor-16045.html",
         "Cold start: Zetor 16045 operator manual, winter starting with START PILOT or JIKOV injector: https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
         "Zetor 10011/10045/16045 operator manual, section VII (31 l/min at 1870 rpm, 15.7 MPa, 4000 kgf): https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
         "Claude estimate: separateSteeringPump, sharedTransmissionCircuit",
@@ -658,12 +671,14 @@ vehicles["FS25_International_2Plus2Series:IH_EYM_6x88.xml"] = {
 -- New Holland TM120-155: standard CCLS effective supply about 106 l/min at 190 bar.
 vehicles["FS25_NewHollandTM_series:tm_series.xml"] = {
     features = {
+        year = 2002,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 106, reliefPressureBar = 190
         }
     },
     references = {
         "ModHub 351137 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=351137&title=fs2025",
+        "Year: TM120-155 generation introduced in 2002. https://www.tractordata.com/farm-tractors/tractor-brands/newholland/newholland-tractors-year-sorted.html",
         "https://ihsg.acepumps.com/newHolland/tm155",
         "Model estimate: 106 l/min from ACE tractor maximum 28 US gpm, 190 bar from 2750 psi."
     }
@@ -715,12 +730,14 @@ vehicles["FS25_International1455XL:xml/caseIH1455.xml"] = {
 -- separate supply.
 vehicles["FS25_ValtraPackage:vehicles/gSeries/gSeries.xml"] = {
     features = {
+        year = 2020,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 110, ratedRpm = 2200, sharedTransmissionCircuit = true
         }
     },
     references = {
         "ModHub 362847 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=362847&title=fs2025",
+        "Year: Original G Series powershift launch in 2020. https://www.valtra.com/news-and-events/News/Valtra-g-series-g125-cvt-active-model-wins-tractor-of-the-Year-2026-utility-category.html",
         "https://www.valtra.nl/content/dam/Brands/Valtra/en/Products/Brochures/2025/Valtra-g5-series-brochure-en-screen.pdf"
     }
 }
@@ -729,12 +746,14 @@ vehicles["FS25_ValtraPackage:vehicles/gSeries/gSeries.xml"] = {
 -- separate supply.
 vehicles["FS25_ValtraPackage:vehicles/gSeries/g2B5Series.xml"] = {
     features = {
+        year = 2025,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 110, ratedRpm = 2200, sharedTransmissionCircuit = false
         }
     },
     references = {
         "ModHub 362847 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=362847&title=fs2025",
+        "Year: G Series CVT unveiled at Agritechnica 2025. https://www.valtra.com/news-and-events/News/Valtra-g-series-g125-cvt-active-model-wins-tractor-of-the-Year-2026-utility-category.html",
         "https://www.valtra.nl/content/dam/Brands/Valtra/en/Products/Brochures/2025/Valtra-g5-series-brochure-en-screen.pdf"
     }
 }
@@ -743,12 +762,18 @@ vehicles["FS25_ValtraPackage:vehicles/gSeries/g2B5Series.xml"] = {
 -- hydraulic oils.
 vehicles["FS25_ValtraPackage:vehicles/nSeries/nSeries.xml"] = {
     features = {
+        year = 2021,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 115, ratedRpm = 2200, sharedTransmissionCircuit = false
         }
     },
+    variants = {
+        {configurations = {beaconLight = 2}, features = {year = 2025}},
+    },
     references = {
         "ModHub 362847 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=362847&title=fs2025",
+        "Year: Fifth-generation N Series unveiled in 2021. https://www.valtra.com/int/en/stories/news/valtra-n-series-tractor-wins-red-dot-design-award-2022.html",
+        "Year: nSeries.xml uses beaconLight for its MY21/MY25 model year selector.",
         "https://www.valtra.co.uk/content/dam/Brands/Valtra/en/Products/Brochures/2021/Valtra-n5-series-tractor-brochure-en-screen-2021.pdf"
     }
 }
@@ -814,12 +839,14 @@ vehicles["FS25_valtraNSeries:nSeries.xml"] = {
 -- option.
 vehicles["FS25_valtraNSeriesJT:nSeries.xml"] = {
     features = {
+        year = 2021,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 115, ratedRpm = 2200, sharedTransmissionCircuit = false
         }
     },
     references = {
         "ModHub 375666 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=375666&title=fs2025",
+        "Year: Fifth-generation N Series unveiled in 2021. https://www.valtra.com/int/en/stories/news/valtra-n-series-tractor-wins-red-dot-design-award-2022.html",
         "https://www.valtra.co.uk/content/dam/Brands/Valtra/en/Products/Brochures/2021/Valtra-n5-series-tractor-brochure-en-screen-2021.pdf"
     }
 }
@@ -828,12 +855,14 @@ vehicles["FS25_valtraNSeriesJT:nSeries.xml"] = {
 -- option.
 vehicles["FS25_valtra_N_Series:nSeries.xml"] = {
     features = {
+        year = 2021,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 115, ratedRpm = 2200, sharedTransmissionCircuit = false
         }
     },
     references = {
         "ModHub 351767 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=351767&title=fs2025",
+        "Year: Fifth-generation N Series unveiled in 2021. https://www.valtra.com/int/en/stories/news/valtra-n-series-tractor-wins-red-dot-design-award-2022.html",
         "https://www.valtra.co.uk/content/dam/Brands/Valtra/en/Products/Brochures/2021/Valtra-n5-series-tractor-brochure-en-screen-2021.pdf"
     }
 }
@@ -842,6 +871,7 @@ vehicles["FS25_valtra_N_Series:nSeries.xml"] = {
 -- transmission oil.
 vehicles["FS25_ValtraA5:ValtraA5.xml"] = {
     features = {
+        year = 2021,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 98, ratedRpm = 2200, rearLiftCapacityKg = 5200,
             sharedTransmissionCircuit = true
@@ -849,6 +879,7 @@ vehicles["FS25_ValtraA5:ValtraA5.xml"] = {
     },
     references = {
         "ModHub 373097 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=373097&title=fs2025",
+        "Year: Fifth-generation A Series launch in 2021. https://brandhub.agcocorp.com/content/valtra/en/news-and-events/valtra-introduces-5th-generation-a-series.html",
         "https://www.valtra.com/content/dam/Brands/Valtra/en/Products/Brochures/2021/Valtra-a5-series-tractor-brochure-en-2021.pdf",
         "Equipment assumption: A135 heavy-frame package for the single 135 hp A5 motor supplied by this mod; lift values are published kg despite the brochure table heading saying kN."
     }
@@ -872,6 +903,7 @@ vehicles["FS25_Valtra_G_Series:xml/gSeries.xml"] = {
 -- implied by power.
 vehicles["FS25_vario500_Communal:vario500.xml"] = {
     features = {
+        year = 2021,
         hydraulics = {
             reliefPressureBar = 200, sharedTransmissionCircuit = false, pumpType = "loadSensing",
             pumpFlowLpm = 110
@@ -879,6 +911,7 @@ vehicles["FS25_vario500_Communal:vario500.xml"] = {
     },
     references = {
         "ModHub 376873 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=376873&title=fs2025",
+        "Year: FendtONE 500 Vario generation introduced in 2021 (oneDisplays.xml). https://www.fendt.com/uk/fendtone-fendt-500-900-1000-vario-2021",
         "ModHub 317547 v1.0.0.2; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=317547&title=fs2025",
         "https://www.fendt.com/au/geneva-assets/article/125539/699832-fendt500vario-2101-en.pdf",
         "Equipment assumption: Profi 110 l/min where the XML does not expose Power/Profi hydraulic selection. Power baseline would be 75 l/min."
@@ -1094,6 +1127,7 @@ vehicles["FS25_Fendt300VarioSeries:i3d/vario300S4.xml"] = {
 -- Fendt 207-211 V Vario narrow tractor: original hydraulic family retained, including tuning options.
 vehicles["FS25_Fendt200_palatina:xml/vario200.xml"] = {
     features = {
+        year = 2021,
         hydraulics = {
             rearLiftCapacityKg = 2828, sharedTransmissionCircuit = false, pumpFlowLpm = 75,
             separateSteeringPump = true, pumpType = "gear", frontLiftCapacityKg = 2426
@@ -1101,6 +1135,7 @@ vehicles["FS25_Fendt200_palatina:xml/vario200.xml"] = {
     },
     references = {
         "ModHub 362935 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=362935&title=fs2025",
+        "Year: 200 V Vario with FendtONE (oneDisplays.xml), Gen3 MY2021. https://www.landtechnikmagazin.de/traktoren/fendt-lanciert-generation-200-vario-standard-spezialtraktoren-8866",
         "Fendt 200 V/F/P Vario technical data (lift values converted from daN)",
         "Fendt 200 V/F/P separate transmission/hydraulic oil: https://www.fendt.com/us/products/tractors/fendt-200-vfp-vario",
         "Claude estimate: separateSteeringPump"
@@ -1125,6 +1160,7 @@ vehicles["FS25_ACTonyTTR10900_ISGM:tony10900TTR.xml"] = {
 -- Lindner Lintrac 130: variable pump 88 l/min, not optional 100; separate working oil.
 vehicles["FS25_Lintrac_130:lintrac130.xml"] = {
     features = {
+        year = 2019,
         hydraulics = {
             rearLiftCapacityKg = 4900, sharedTransmissionCircuit = false, pumpFlowLpm = 88,
             separateSteeringPump = false, pumpType = "loadSensing"
@@ -1132,6 +1168,7 @@ vehicles["FS25_Lintrac_130:lintrac130.xml"] = {
     },
     references = {
         "ModHub 369004 v1.0.0.2; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=369004&title=fs2025",
+        "Year: Lintrac 130 production from 2019. https://www.lectura-specs.com/en/model/agricultural-machinery/4wd-tractors-lindner/lintrac-130-11741056",
         "top agrar: Lindner praesentierte stufenlosen Lintrac 130",
         "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
     }
@@ -1140,6 +1177,7 @@ vehicles["FS25_Lintrac_130:lintrac130.xml"] = {
 -- CLAAS ARION 400: base 60 l/min open centre, not optional 100/110/150; power boost does not install LS.
 vehicles["FS25_Claas_Arion_400:arion400.xml"] = {
     features = {
+        year = 2021,
         hydraulics = {
             reliefPressureBar = 195, sharedTransmissionCircuit = true, pumpFlowLpm = 60,
             separateSteeringPump = true, pumpType = "gear", rearLiftCapacityKg = 4500
@@ -1147,6 +1185,7 @@ vehicles["FS25_Claas_Arion_400:arion400.xml"] = {
     },
     references = {
         "ModHub 369877 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=369877&title=fs2025",
+        "Year: ARION 470 joined the updated 400 range in 2021. https://www.claas.com/caas/v1/media/1126670/data/585b360452476d97f30f627aa4308dee#page=1",
         "CLAAS Arion 400 brochure (base 60 l/min, optional 100/110/150): https://www.claas.com/caas/claas/media/67316/data/32160d34c40a75a7a5fbf6620b221834",
         "Konedata: Claas Arion 410-470 (2021), 410/420 rear lift 4500 kg",
         "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
@@ -1173,6 +1212,7 @@ vehicles["FS25_CaseIH_Farmall_C_Series:farmall120C.xml"] = {
 -- Zetor Crystal 16045: vintage lift pump 31 l/min at 1870 rpm, 157 bar, 4000 kg lift; not modern Crystal HD.
 vehicles["FS25_Zetor_Crystal_16045:xml/crystal16045.xml"] = {
     features = {
+        year = 1978,
         hydraulics = {
             reliefPressureBar = 157, sharedTransmissionCircuit = true, pumpFlowLpm = 31,
             separateSteeringPump = true, rearLiftCapacityKg = 4000, ratedRpm = 1870, pumpType = "gear"
@@ -1180,6 +1220,7 @@ vehicles["FS25_Zetor_Crystal_16045:xml/crystal16045.xml"] = {
     },
     references = {
         "ModHub 355076 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=355076&title=fs2025",
+        "Year: Zetor 16045 Crystal production began in 1978. https://www.tractordata.com/farm-tractors/001/7/3/1733-zetor-16045.html",
         "Zetor 10011/10045/16045 operator manual, section VII (31 l/min at 1870 rpm, 15.7 MPa, 4000 kgf): https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
         "Claude estimate: separateSteeringPump, sharedTransmissionCircuit",
         "Family analogy: 12011/12045/12111/12145/16145 use the original 10011-16045 manual hydraulic envelope; precise lift by build is unconfirmed."
@@ -1189,6 +1230,7 @@ vehicles["FS25_Zetor_Crystal_16045:xml/crystal16045.xml"] = {
 -- Zetor Crystal 16045: vintage lift pump 31 l/min at 1870 rpm, 157 bar, 4000 kg lift; not modern Crystal HD.
 vehicles["FS25_Zetor_crystal16045:crystal_16045.xml"] = {
     features = {
+        year = 1978,
         hydraulics = {
             reliefPressureBar = 157, sharedTransmissionCircuit = true, pumpFlowLpm = 31,
             separateSteeringPump = true, rearLiftCapacityKg = 4000, ratedRpm = 1870, pumpType = "gear"
@@ -1196,6 +1238,7 @@ vehicles["FS25_Zetor_crystal16045:crystal_16045.xml"] = {
     },
     references = {
         "ModHub 358214 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=358214&title=fs2025",
+        "Year: Zetor 16045 Crystal production began in 1978. https://www.tractordata.com/farm-tractors/001/7/3/1733-zetor-16045.html",
         "Zetor 10011/10045/16045 operator manual, section VII (31 l/min at 1870 rpm, 15.7 MPa, 4000 kgf): https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
         "Claude estimate: separateSteeringPump, sharedTransmissionCircuit",
         "Family analogy: 12011/12045/12111/12145/16145 use the original 10011-16045 manual hydraulic envelope; precise lift by build is unconfirmed."
@@ -1302,6 +1345,7 @@ vehicles["FS25_zetor6:xml/crystal16145.xml"] = {
 -- retain the same pump.
 vehicles["FS25_ursus4:xml/385.xml"] = {
     features = {
+        year = 1969,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 31, ratedRpm = 1870, reliefPressureBar = 157,
             rearLiftCapacityKg = 3000, sharedTransmissionCircuit = true
@@ -1309,6 +1353,7 @@ vehicles["FS25_ursus4:xml/385.xml"] = {
     },
     references = {
         "ModHub 354144 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=354144&title=fs2025",
+        "Year: C-385 production began in July 1969. https://profitechnika.pl/articles/raporty/ursus-historia-ciezkiej-serii-ciagnikow-2342372",
         "https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
         "Estimate: 31 l/min at 1870 rpm and 157 bar by related original Zetor 10011-16045 hydraulics; rear lift 3000 kg for the 76-96 hp four-cylinder chassis. Exact smaller Zetor/Ursus build ratings unconfirmed."
     }
@@ -1318,6 +1363,7 @@ vehicles["FS25_ursus4:xml/385.xml"] = {
 -- retain the same pump.
 vehicles["FS25_ursus4:xml/385A.xml"] = {
     features = {
+        year = 1975,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 31, ratedRpm = 1870, reliefPressureBar = 157,
             rearLiftCapacityKg = 3000, sharedTransmissionCircuit = true
@@ -1325,6 +1371,7 @@ vehicles["FS25_ursus4:xml/385A.xml"] = {
     },
     references = {
         "ModHub 354144 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=354144&title=fs2025",
+        "Year: Four-wheel-drive C-385A production began in 1975. https://profitechnika.pl/articles/raporty/ursus-historia-ciezkiej-serii-ciagnikow-2342372",
         "https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
         "Estimate: 31 l/min at 1870 rpm and 157 bar by related original Zetor 10011-16045 hydraulics; rear lift 3000 kg for the 76-96 hp four-cylinder chassis. Exact smaller Zetor/Ursus build ratings unconfirmed."
     }
@@ -1334,6 +1381,7 @@ vehicles["FS25_ursus4:xml/385A.xml"] = {
 -- retain the same pump.
 vehicles["FS25_ursus4:xml/902.xml"] = {
     features = {
+        year = 1981,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 31, ratedRpm = 1870, reliefPressureBar = 157,
             rearLiftCapacityKg = 3000, sharedTransmissionCircuit = true
@@ -1341,6 +1389,7 @@ vehicles["FS25_ursus4:xml/902.xml"] = {
     },
     references = {
         "ModHub 354144 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=354144&title=fs2025",
+        "Year: Ursus 902/904 and 1002/1004 production from 1981. https://www.tractordata.com/farm-tractors/tractor-brands/ursus/ursus-tractors-series.html",
         "https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
         "Estimate: 31 l/min at 1870 rpm and 157 bar by related original Zetor 10011-16045 hydraulics; rear lift 3000 kg for the 76-96 hp four-cylinder chassis. Exact smaller Zetor/Ursus build ratings unconfirmed."
     }
@@ -1350,6 +1399,7 @@ vehicles["FS25_ursus4:xml/902.xml"] = {
 -- retain the same pump.
 vehicles["FS25_ursus4:xml/904.xml"] = {
     features = {
+        year = 1981,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 31, ratedRpm = 1870, reliefPressureBar = 157,
             rearLiftCapacityKg = 3000, sharedTransmissionCircuit = true
@@ -1357,6 +1407,7 @@ vehicles["FS25_ursus4:xml/904.xml"] = {
     },
     references = {
         "ModHub 354144 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=354144&title=fs2025",
+        "Year: Ursus 902/904 and 1002/1004 production from 1981. https://www.tractordata.com/farm-tractors/tractor-brands/ursus/ursus-tractors-series.html",
         "https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
         "Estimate: 31 l/min at 1870 rpm and 157 bar by related original Zetor 10011-16045 hydraulics; rear lift 3000 kg for the 76-96 hp four-cylinder chassis. Exact smaller Zetor/Ursus build ratings unconfirmed."
     }
@@ -1366,6 +1417,7 @@ vehicles["FS25_ursus4:xml/904.xml"] = {
 -- retain the same pump.
 vehicles["FS25_ursus4:xml/1002.xml"] = {
     features = {
+        year = 1981,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 31, ratedRpm = 1870, reliefPressureBar = 157,
             rearLiftCapacityKg = 3000, sharedTransmissionCircuit = true
@@ -1373,6 +1425,7 @@ vehicles["FS25_ursus4:xml/1002.xml"] = {
     },
     references = {
         "ModHub 354144 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=354144&title=fs2025",
+        "Year: Ursus 902/904 and 1002/1004 production from 1981. https://www.tractordata.com/farm-tractors/tractor-brands/ursus/ursus-tractors-series.html",
         "https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
         "Estimate: 31 l/min at 1870 rpm and 157 bar by related original Zetor 10011-16045 hydraulics; rear lift 3000 kg for the 76-96 hp four-cylinder chassis. Exact smaller Zetor/Ursus build ratings unconfirmed."
     }
@@ -1382,6 +1435,7 @@ vehicles["FS25_ursus4:xml/1002.xml"] = {
 -- retain the same pump.
 vehicles["FS25_ursus4:xml/1004.xml"] = {
     features = {
+        year = 1981,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 31, ratedRpm = 1870, reliefPressureBar = 157,
             rearLiftCapacityKg = 3000, sharedTransmissionCircuit = true
@@ -1389,6 +1443,7 @@ vehicles["FS25_ursus4:xml/1004.xml"] = {
     },
     references = {
         "ModHub 354144 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=354144&title=fs2025",
+        "Year: Ursus 902/904 and 1002/1004 production from 1981. https://www.tractordata.com/farm-tractors/tractor-brands/ursus/ursus-tractors-series.html",
         "https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
         "Estimate: 31 l/min at 1870 rpm and 157 bar by related original Zetor 10011-16045 hydraulics; rear lift 3000 kg for the 76-96 hp four-cylinder chassis. Exact smaller Zetor/Ursus build ratings unconfirmed."
     }
@@ -1398,6 +1453,7 @@ vehicles["FS25_ursus4:xml/1004.xml"] = {
 -- retain the same pump.
 vehicles["FS25_ursus4:xml/912.xml"] = {
     features = {
+        year = 1985,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 31, ratedRpm = 1870, reliefPressureBar = 157,
             rearLiftCapacityKg = 3000, sharedTransmissionCircuit = true
@@ -1405,6 +1461,7 @@ vehicles["FS25_ursus4:xml/912.xml"] = {
     },
     references = {
         "ModHub 354144 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=354144&title=fs2025",
+        "Year: Ursus 912 production from 1985. https://www.tractordata.com/farm-tractors/tractor-brands/ursus/ursus-tractors-series.html",
         "https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
         "Estimate: 31 l/min at 1870 rpm and 157 bar by related original Zetor 10011-16045 hydraulics; rear lift 3000 kg for the 76-96 hp four-cylinder chassis. Exact smaller Zetor/Ursus build ratings unconfirmed."
     }
@@ -1414,6 +1471,7 @@ vehicles["FS25_ursus4:xml/912.xml"] = {
 -- retain the same pump.
 vehicles["FS25_ursus4:xml/914.xml"] = {
     features = {
+        year = 1984,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 31, ratedRpm = 1870, reliefPressureBar = 157,
             rearLiftCapacityKg = 3000, sharedTransmissionCircuit = true
@@ -1421,6 +1479,7 @@ vehicles["FS25_ursus4:xml/914.xml"] = {
     },
     references = {
         "ModHub 354144 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=354144&title=fs2025",
+        "Year: Ursus 914 and 1014 production from 1984. https://www.tractordata.com/farm-tractors/tractor-brands/ursus/ursus-tractors-series.html",
         "https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
         "Estimate: 31 l/min at 1870 rpm and 157 bar by related original Zetor 10011-16045 hydraulics; rear lift 3000 kg for the 76-96 hp four-cylinder chassis. Exact smaller Zetor/Ursus build ratings unconfirmed."
     }
@@ -1430,6 +1489,7 @@ vehicles["FS25_ursus4:xml/914.xml"] = {
 -- retain the same pump.
 vehicles["FS25_ursus4:xml/1012.xml"] = {
     features = {
+        year = 1984,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 31, ratedRpm = 1870, reliefPressureBar = 157,
             rearLiftCapacityKg = 3000, sharedTransmissionCircuit = true
@@ -1437,6 +1497,7 @@ vehicles["FS25_ursus4:xml/1012.xml"] = {
     },
     references = {
         "ModHub 354144 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=354144&title=fs2025",
+        "Year: Ursus 1012 production from 1984. https://www.xn--meb.pisz.pl/Ursus_1012",
         "https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
         "Estimate: 31 l/min at 1870 rpm and 157 bar by related original Zetor 10011-16045 hydraulics; rear lift 3000 kg for the 76-96 hp four-cylinder chassis. Exact smaller Zetor/Ursus build ratings unconfirmed."
     }
@@ -1446,6 +1507,7 @@ vehicles["FS25_ursus4:xml/1012.xml"] = {
 -- retain the same pump.
 vehicles["FS25_ursus4:xml/1014.xml"] = {
     features = {
+        year = 1984,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 31, ratedRpm = 1870, reliefPressureBar = 157,
             rearLiftCapacityKg = 3000, sharedTransmissionCircuit = true
@@ -1453,6 +1515,7 @@ vehicles["FS25_ursus4:xml/1014.xml"] = {
     },
     references = {
         "ModHub 354144 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=354144&title=fs2025",
+        "Year: Ursus 914 and 1014 production from 1984. https://www.tractordata.com/farm-tractors/tractor-brands/ursus/ursus-tractors-series.html",
         "https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
         "Estimate: 31 l/min at 1870 rpm and 157 bar by related original Zetor 10011-16045 hydraulics; rear lift 3000 kg for the 76-96 hp four-cylinder chassis. Exact smaller Zetor/Ursus build ratings unconfirmed."
     }
@@ -1605,6 +1668,7 @@ vehicles["FS25_Zetor_Major_CL80:xml/majorCL80.xml"] = {
 -- l/min services pump is not added.
 vehicles["FS25_masseyFerguson5S:series5S.xml"] = {
     features = {
+        year = 2021,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 58, reliefPressureBar = 200, rearLiftCapacityKg = 6000,
             frontLiftCapacityKg = 3000, separateSteeringPump = true
@@ -1612,6 +1676,7 @@ vehicles["FS25_masseyFerguson5S:series5S.xml"] = {
     },
     references = {
         "ModHub 351657 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=351657&title=fs2025",
+        "Year: MF 5S.105-145 range introduced in 2021. https://www.masseyferguson.com/en_us/discover-mf/news/news/5s-press-release.html",
         "https://www.masseyferguson.com/content/dam/public/masseyfergusonglobal/markets/en_gb/assets/product-brochures/tractors/mf-5s/A-A-17244_MF_5_S_Bro_2025_V7_UB.pdf",
         "Equipment assumption: baseline Essential package, unless the mod explicitly selects Exclusive/LS; optional 100/110 l/min is not inferred from engine power."
     }
@@ -1650,12 +1715,14 @@ vehicles["FS25_masseyFergusonSeries6S:series6S.xml"] = {
 -- Kubota M7-132/152/172 KVT: CCLS 110 l/min; unreal engine tuning does not install a different pump.
 vehicles["FS25_kubotaSeries:kubotaM7.xml"] = {
     features = {
+        year = 2018,
         hydraulics = {
             reliefPressureBar = 200, rearLiftCapacityKg = 9400, pumpType = "loadSensing", pumpFlowLpm = 110
         }
     },
     references = {
         "ModHub 351661 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=351661&title=fs2025",
+        "Year: M7-132 and the M7-2 generation from 2018. https://www.tractordata.com/farm-tractors/010/1/0/10107-kubota-m7-132.html",
         "ModHub 367117 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=367117&title=fs2025",
         "https://www.kubotausa.com/docs/default-source/spec-sheets/m7-gen-2-spec-page.pdf",
         "https://data.powerequipmentdata.com/assets/EQASSID_117_Kubota_M7-2_Operating_Manual.pdf"
@@ -1708,12 +1775,14 @@ vehicles["FS25_JohnDeere6M:series6M.xml"] = {
 -- John Deere 6M 95-125 (2024/2025): standard PFC 114 l/min; no optional high-flow pump inferred.
 vehicles["FS25_JohnDeere_6MSeries:series6M.xml"] = {
     features = {
+        year = 2025,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 114
         }
     },
     references = {
         "ModHub 364079 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=364079&title=fs2025",
+        "Year: Deere lists the new compact 6M series as MY2025. https://www.deere.com/assets/pdfs/region-4/industries/government-and-military-sales/contracts/price-pages/agricultural/Tractors_6Ms_excluding6M_115_01Jul2024.pdf#page=1",
         "https://www.deere.ca/en/tractors/utility-tractors/6-family-utility-tractors/6m-series-overview/"
     }
 }
@@ -1721,12 +1790,14 @@ vehicles["FS25_JohnDeere_6MSeries:series6M.xml"] = {
 -- John Deere 6M 95-125 (2024/2025): standard PFC 114 l/min; no optional high-flow pump inferred.
 vehicles["FS25_JohnDeereSeries6M2025:series6M.xml"] = {
     features = {
+        year = 2025,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 114
         }
     },
     references = {
         "ModHub 364845 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=364845&title=fs2025",
+        "Year: Deere lists the new compact 6M series as MY2025. https://www.deere.com/assets/pdfs/region-4/industries/government-and-military-sales/contracts/price-pages/agricultural/Tractors_6Ms_excluding6M_115_01Jul2024.pdf#page=1",
         "https://www.deere.ca/en/tractors/utility-tractors/6-family-utility-tractors/6m-series-overview/"
     }
 }
@@ -1764,12 +1835,14 @@ vehicles["FS25_JohnDeere_5Mseries:series5M.xml"] = {
 -- John Deere 5080R-5100R: first 5R generation fixed-flow PC system, not the later 113 l/min variable pump.
 vehicles["FS25_johnDeere5R:series5R.xml"] = {
     features = {
+        year = 2009,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 56, reliefPressureBar = 200
         }
     },
     references = {
         "ModHub 366459 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=366459&title=fs2025",
+        "Year: First 5R generation, 5080R from 2009. https://www.tractordata.com/farm-tractors/006/5/9/6599-john-deere-5080r.html",
         "https://www.slideshare.net/slideshow/john-deere5000usermanual/251087305",
         "Model estimate: 56 l/min standard fixed-flow package, 200 bar; optional 65 l/min not inferred from engine choice."
     }
@@ -1832,13 +1905,38 @@ vehicles["FS25_JohnDeere3X50Series:series3X50.xml"] = {
 -- open-centre gear pump.
 vehicles["FS25_JohnDeere3X50Series:series3X50_2WD.xml"] = {
     features = {
+        year = 1980,
         hydraulics = {
             reliefPressureBar = 190, sharedTransmissionCircuit = true, pumpFlowLpm = 84,
             separateSteeringPump = false, pumpType = "loadSensing", rearLiftCapacityKg = 5690
         }
     },
+    variants = {
+        {configurations = {motor = 7}, features = {year = 1984}},
+        {configurations = {motor = 8}, features = {year = 1984}},
+        {configurations = {motor = 9}, features = {year = 1984}},
+        {configurations = {motor = 10}, features = {year = 1984}},
+        {configurations = {motor = 11}, features = {year = 1986}},
+        {configurations = {motor = 12}, features = {year = 1986}},
+        {configurations = {motor = 13}, features = {year = 1986}},
+        {configurations = {motor = 14}, features = {year = 1986}},
+        {configurations = {motor = 15}, features = {year = 1986}},
+        {configurations = {motor = 16}, features = {year = 1986}},
+        {configurations = {motor = 17}, features = {year = 1986}},
+        {configurations = {motor = 18}, features = {year = 1986}},
+        {configurations = {motor = 19}, features = {year = 1986}},
+        {configurations = {motor = 20}, features = {year = 1986}},
+        {configurations = {motor = 21}, features = {year = 1986}},
+        {configurations = {motor = 22}, features = {year = 1986}},
+        {configurations = {motor = 23}, features = {year = 1986}},
+        {configurations = {motor = 24}, features = {year = 1986}},
+    },
     references = {
         "ModHub 343799 v1.0.0.3; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=343799&title=fs2025",
+        "Year: European 3040 and 3140 first sold in 1980. https://www.koneviesti.fi/en/konedata/traktorit/john-deere/john-deere-1640-3140-1979-81",
+        "Year: 3340 from 1980. https://www.tractordata.com/farm-tractors/006/8/8/6885-john-deere-3340.html",
+        "Year: 3640 joined the range in 1984. https://www.koneviesti.fi/en/konedata/traktorit/john-deere/john-deere-3040-3640-sg2-1981-87",
+        "Year: 3050-3650 generation introduced in 1986. https://www.koneviesti.fi/en/konedata/traktorit/john-deere/john-deere-3050-3650",
         "John Deere TM4443 (December 1988), hydraulic specifications: https://www.powershow.com/view0/9bfb74-ZTNlN/JOHN_DEERE_3650_TRACTOR_Service_Repair_Manual_Instant_Download_tm4443_powerpoint_ppt_presentation",
         "Konedata: John Deere 3050-3650 (84 l/min, 190 bar, 5690 kg)",
         "TractorData (different pump/lift specification): https://www.tractordata.com/farm-tractors/005/0/0/5000-john-deere-3650.html",
@@ -1853,13 +1951,22 @@ vehicles["FS25_JohnDeere3X50Series:series3X50_2WD.xml"] = {
 -- open-centre gear pump.
 vehicles["FS25_johnDeere2X50series:series2X50.xml"] = {
     features = {
+        year = 1980,
         hydraulics = {
             reliefPressureBar = 190, sharedTransmissionCircuit = true, pumpFlowLpm = 84,
             separateSteeringPump = false, pumpType = "loadSensing", rearLiftCapacityKg = 5690
         }
     },
+    variants = {
+        {configurations = {motor = 4}, features = {year = 1986}},
+        {configurations = {motor = 5}, features = {year = 1986}},
+        {configurations = {motor = 6}, features = {year = 1986}},
+        {configurations = {motor = 7}, features = {year = 1986}},
+    },
     references = {
         "ModHub 366656 v2.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=366656&title=fs2025",
+        "Year: European 2040 and 2140 first sold in 1980. https://www.koneviesti.fi/en/konedata/traktorit/john-deere/john-deere-1640-3140-1979-81",
+        "Year: 2250 and 2850 introduced in 1986. https://www.koneviesti.fi/en/konedata/traktorit/john-deere/john-deere-2250-2850",
         "John Deere TM4443 (December 1988), hydraulic specifications: https://www.powershow.com/view0/9bfb74-ZTNlN/JOHN_DEERE_3650_TRACTOR_Service_Repair_Manual_Instant_Download_tm4443_powerpoint_ppt_presentation",
         "Konedata: John Deere 3050-3650 (84 l/min, 190 bar, 5690 kg)",
         "TractorData (different pump/lift specification): https://www.tractordata.com/farm-tractors/005/0/0/5000-john-deere-3650.html",
@@ -1874,13 +1981,22 @@ vehicles["FS25_johnDeere2X50series:series2X50.xml"] = {
 -- open-centre gear pump.
 vehicles["FS25_johnDeere2X50series:series2X50_2WD.xml"] = {
     features = {
+        year = 1980,
         hydraulics = {
             reliefPressureBar = 190, sharedTransmissionCircuit = true, pumpFlowLpm = 84,
             separateSteeringPump = false, pumpType = "loadSensing", rearLiftCapacityKg = 5690
         }
     },
+    variants = {
+        {configurations = {motor = 4}, features = {year = 1986}},
+        {configurations = {motor = 5}, features = {year = 1986}},
+        {configurations = {motor = 6}, features = {year = 1986}},
+        {configurations = {motor = 7}, features = {year = 1986}},
+    },
     references = {
         "ModHub 366656 v2.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=366656&title=fs2025",
+        "Year: European 2040 and 2140 first sold in 1980. https://www.koneviesti.fi/en/konedata/traktorit/john-deere/john-deere-1640-3140-1979-81",
+        "Year: 2250 and 2850 introduced in 1986. https://www.koneviesti.fi/en/konedata/traktorit/john-deere/john-deere-2250-2850",
         "John Deere TM4443 (December 1988), hydraulic specifications: https://www.powershow.com/view0/9bfb74-ZTNlN/JOHN_DEERE_3650_TRACTOR_Service_Repair_Manual_Instant_Download_tm4443_powerpoint_ppt_presentation",
         "Konedata: John Deere 3050-3650 (84 l/min, 190 bar, 5690 kg)",
         "TractorData (different pump/lift specification): https://www.tractordata.com/farm-tractors/005/0/0/5000-john-deere-3650.html",
@@ -1908,12 +2024,14 @@ vehicles["FS25_CaseIH_Maxxum_Series:xml/maxxum145CVX.xml"] = {
 -- Case IH Maxxum CVX / Steyr Profi CVT: 125 l/min PFC family pump, not an engine-horsepower estimate.
 vehicles["FS25_profiCVT:profiCVT.xml"] = {
     features = {
+        year = 2016,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 125
         }
     },
     references = {
         "ModHub 368617 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=368617&title=fs2025",
+        "Year: STEYR 4115 Profi CVT generation introduced in 2016. https://media.cnh.com/EMEA/steyr/st-latest-news/efficiency-and-versatility-in-a-fresh-new-design/s/726fd9ec-48ca-4457-822e-1974699212cf",
         "https://media.cnh.com/EMEA/case-ih/maxxum-cvx-efficient-power---versatile-and-cost-efficient-with-continuously-variable-cvx-transmissio/s/7976c542-d246-40ac-836c-c39d96e4b16a",
         "Model analogy: 125 l/min CVX/Profi CVT standard package; exact later 145 model/region pump option not independently confirmed."
     }
@@ -1922,12 +2040,14 @@ vehicles["FS25_profiCVT:profiCVT.xml"] = {
 -- New Holland T6 Auto Command: original standard 125 l/min CCLS; not a generic gear pump below 120 hp.
 vehicles["FS25_nhT6:t6.xml"] = {
     features = {
+        year = 2016,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 125
         }
     },
     references = {
         "ModHub 364823 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=364823&title=fs2025",
+        "Year: Tier 4B T6 range including the T6.125 from 2016. https://www.deloonwerker.be/trekkers-en-mechanisatie/new-holland/nieuwe-new-holland-t6-tier-4b/",
         "https://media.cnh.com/emea/new-holland/new-holland-launches-t6-auto-command---enhanced-efficiency-and-productivity-in-a-compact-format/s/d98b7b4d-eec3-4f1c-bc07-482c73bcd06c",
         "Equipment assumption: Auto Command family package where the mod represents a CVT; Electro Command base gear packages are not inferred to be CVT hydraulics."
     }
@@ -1936,12 +2056,14 @@ vehicles["FS25_nhT6:t6.xml"] = {
 -- New Holland T6 Auto Command: original standard 125 l/min CCLS; not a generic gear pump below 120 hp.
 vehicles["FS25_NH_T6_Series:t6.xml"] = {
     features = {
+        year = 2016,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 125
         }
     },
     references = {
         "ModHub 368369 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=368369&title=fs2025",
+        "Year: Tier 4B T6 range including the T6.125 from 2016. https://www.deloonwerker.be/trekkers-en-mechanisatie/new-holland/nieuwe-new-holland-t6-tier-4b/",
         "https://media.cnh.com/emea/new-holland/new-holland-launches-t6-auto-command---enhanced-efficiency-and-productivity-in-a-compact-format/s/d98b7b4d-eec3-4f1c-bc07-482c73bcd06c",
         "Equipment assumption: Auto Command family package where the mod represents a CVT; Electro Command base gear packages are not inferred to be CVT hydraulics."
     }
@@ -1950,12 +2072,14 @@ vehicles["FS25_NH_T6_Series:t6.xml"] = {
 -- New Holland T6 Auto Command: original standard 125 l/min CCLS; not a generic gear pump below 120 hp.
 vehicles["FS25_NH_T6_Series:t6p.xml"] = {
     features = {
+        year = 2016,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 125
         }
     },
     references = {
         "ModHub 368369 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=368369&title=fs2025",
+        "Year: Tier 4B T6 range including the T6.125 from 2016. https://www.deloonwerker.be/trekkers-en-mechanisatie/new-holland/nieuwe-new-holland-t6-tier-4b/",
         "https://media.cnh.com/emea/new-holland/new-holland-launches-t6-auto-command---enhanced-efficiency-and-productivity-in-a-compact-format/s/d98b7b4d-eec3-4f1c-bc07-482c73bcd06c",
         "Equipment assumption: Auto Command family package where the mod represents a CVT; Electro Command base gear packages are not inferred to be CVT hydraulics."
     }
@@ -1964,12 +2088,14 @@ vehicles["FS25_NH_T6_Series:t6p.xml"] = {
 -- New Holland T6 Auto Command: original standard 125 l/min CCLS; not a generic gear pump below 120 hp.
 vehicles["FS25_nhT6_2WD:t6.xml"] = {
     features = {
+        year = 2016,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 125
         }
     },
     references = {
         "ModHub 371162 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=371162&title=fs2025",
+        "Year: Tier 4B T6 range including the T6.125 from 2016. https://www.deloonwerker.be/trekkers-en-mechanisatie/new-holland/nieuwe-new-holland-t6-tier-4b/",
         "https://media.cnh.com/emea/new-holland/new-holland-launches-t6-auto-command---enhanced-efficiency-and-productivity-in-a-compact-format/s/d98b7b4d-eec3-4f1c-bc07-482c73bcd06c",
         "Equipment assumption: Auto Command family package where the mod represents a CVT; Electro Command base gear packages are not inferred to be CVT hydraulics."
     }
@@ -1992,12 +2118,17 @@ vehicles["FS25_New_Holland_T6_Series:xml/T6_Series.xml"] = {
 -- New Holland T6 Auto Command: original standard 125 l/min CCLS; not a generic gear pump below 120 hp.
 vehicles["FS25_newHollandT6:t6.xml"] = {
     features = {
+        year = 2026,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 125
         }
     },
+    variants = {
+        {configurations = {design = 1}, features = {year = 2021}},
+    },
     references = {
         "ModHub 366621 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=366621&title=fs2025",
+        "Year: t6.xml model year selector uses design 1 for 2021 and design 2 (default) for 2026.",
         "https://media.cnh.com/emea/new-holland/new-holland-launches-t6-auto-command---enhanced-efficiency-and-productivity-in-a-compact-format/s/d98b7b4d-eec3-4f1c-bc07-482c73bcd06c",
         "Equipment assumption: Auto Command family package where the mod represents a CVT; Electro Command base gear packages are not inferred to be CVT hydraulics."
     }
@@ -2074,6 +2205,7 @@ vehicles["FS25_FD_SDF_6C:xml/tractor/6115C_6135C.xml"] = {
 -- separate work oil.
 vehicles["FS25_Fendt_Xylon:vehicles/fendt/xylon/xylon.xml"] = {
     features = {
+        year = 1995,
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 112, reliefPressureBar = 204, ratedRpm = 2300,
             sharedTransmissionCircuit = false
@@ -2081,6 +2213,7 @@ vehicles["FS25_Fendt_Xylon:vehicles/fendt/xylon/xylon.xml"] = {
     },
     references = {
         "ModHub 374037 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=374037&title=fs2025",
+        "Year: Fendt introduced the original Xylon 520/522/524 series in 1995. https://www.tractorbook.de/traktoren/fendt/xylon-520-522-524-technische-daten/",
         "https://pruefberichte.dlg.org/filestorage/fendt-xylon524.pdf",
         "Model estimate: 112 l/min effective supply rounded from the measured 524; applied to 520/522 siblings without assuming exact build pump options."
     }
@@ -2153,6 +2286,7 @@ vehicles["FS25_rigitracSKH150:skh150.xml"] = {
 -- T-25 / Lizard rebrand: original small working pump, not the generic 41-42 l/min utility-tractor estimate.
 vehicles["FS25_t25_wladymirec:t25.xml"] = {
     features = {
+        year = 1973,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 14, ratedRpm = 1800, reliefPressureBar = 140,
             rearLiftCapacityKg = 600, sharedTransmissionCircuit = false, powerSteering = false
@@ -2160,6 +2294,7 @@ vehicles["FS25_t25_wladymirec:t25.xml"] = {
     },
     references = {
         "ModHub 359315 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=359315&title=fs2025",
+        "Year: Vladimir T-25A cab generation entered production in 1973. https://www.trackmuseum.ru/news/index.php?ELEMENT_ID=1494",
         "https://beltrakt.ru/images/documents/knigi/gerasimov%20a.d.%20i%20dr.%20traktor%20t-25%20%28ustrojstvo%20i%20ekspluataciya%29%20%281972%29.pdf",
         "14 l/min at pump speed 1565 rpm and maximum high-clearance hitch 600 kg from the 1972 T-25 technical book. Model estimate: engine operating point 1800 rpm, relief 140 bar; fixed-flow NSH-10 represented by gear. Separate work-oil circuit.",
         "Steering model: baseline mechanical steering, no power-steering retrofit established. A hydraulic working lift does not imply hydraulic steering."
@@ -2169,6 +2304,7 @@ vehicles["FS25_t25_wladymirec:t25.xml"] = {
 -- T-25 / Lizard rebrand: original small working pump, not the generic 41-42 l/min utility-tractor estimate.
 vehicles["FS25_lizard_t25:t25.xml"] = {
     features = {
+        year = 1973,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 14, ratedRpm = 1800, reliefPressureBar = 140,
             rearLiftCapacityKg = 600, sharedTransmissionCircuit = false, powerSteering = false
@@ -2176,6 +2312,7 @@ vehicles["FS25_lizard_t25:t25.xml"] = {
     },
     references = {
         "ModHub 355752 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=355752&title=fs2025",
+        "Year: Lizard counterpart of the Vladimir T-25A cab generation introduced in 1973. https://www.trackmuseum.ru/news/index.php?ELEMENT_ID=1494",
         "https://beltrakt.ru/images/documents/knigi/gerasimov%20a.d.%20i%20dr.%20traktor%20t-25%20%28ustrojstvo%20i%20ekspluataciya%29%20%281972%29.pdf",
         "14 l/min at pump speed 1565 rpm and maximum high-clearance hitch 600 kg from the 1972 T-25 technical book. Model estimate: engine operating point 1800 rpm, relief 140 bar; fixed-flow NSH-10 represented by gear. Separate work-oil circuit.",
         "Steering model: baseline mechanical steering, no power-steering retrofit established. A hydraulic working lift does not imply hydraulic steering."
@@ -2186,13 +2323,20 @@ vehicles["FS25_lizard_t25:t25.xml"] = {
 -- hitch.
 vehicles["FS25_C355_C360:C360.xml"] = {
     features = {
+        year = 1971,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 20, reliefPressureBar = 120, rearLiftCapacityKg = 1200,
             sharedTransmissionCircuit = true, powerSteering = false
         }
     },
+    variants = {
+        {configurations = {motor = 2}, features = {year = 1975}},
+        {configurations = {motor = 3}, features = {year = 1976}},
+    },
     references = {
         "ModHub 371344 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=371344&title=fs2025",
+        "Year: The default C-355 entered series production in 1971. https://mbc.cyfrowemazowsze.pl/Content/74944/PDF/00079499_Domzalski-Jerzy_Dzieje-Ursusa-w-zarysie_-a.pdf#page=144",
+        "Year: motor 2 is the 1975 C-355M, motor 3 the 1976 C-360. https://www.tractorbook.de/traktoren/ursus/",
         "https://beltrakt.ru/images/documents/knigi/gerasimov%20a.d.%20i%20dr.%20traktor%20t-25%20%28ustrojstvo%20i%20ekspluataciya%29%20%281972%29.pdf",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Estimate: 20 l/min, 120 bar and 1200 kg lift for this 45-52 hp conventional utility chassis, between the smaller T25 14 l/min/600 kg system and larger MF fixed-piston systems. Exact original Ursus factory ratings not verified.",
@@ -2204,13 +2348,20 @@ vehicles["FS25_C355_C360:C360.xml"] = {
 -- hitch.
 vehicles["FS25_Ursus_C355_C360:Ursus.xml"] = {
     features = {
+        year = 1971,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 20, reliefPressureBar = 120, rearLiftCapacityKg = 1200,
             sharedTransmissionCircuit = true, powerSteering = false
         }
     },
+    variants = {
+        {configurations = {motor = 2}, features = {year = 1975}},
+        {configurations = {motor = 3}, features = {year = 1976}},
+    },
     references = {
         "ModHub 365905 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=365905&title=fs2025",
+        "Year: The default C-355 entered series production in 1971. https://mbc.cyfrowemazowsze.pl/Content/74944/PDF/00079499_Domzalski-Jerzy_Dzieje-Ursusa-w-zarysie_-a.pdf#page=144",
+        "Year: motor 2 is the 1975 C-355M, motor 3 the 1976 C-360. https://www.tractorbook.de/traktoren/ursus/",
         "https://beltrakt.ru/images/documents/knigi/gerasimov%20a.d.%20i%20dr.%20traktor%20t-25%20%28ustrojstvo%20i%20ekspluataciya%29%20%281972%29.pdf",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Estimate: 20 l/min, 120 bar and 1200 kg lift for this 45-52 hp conventional utility chassis, between the smaller T25 14 l/min/600 kg system and larger MF fixed-piston systems. Exact original Ursus factory ratings not verified.",
@@ -2222,6 +2373,7 @@ vehicles["FS25_Ursus_C355_C360:Ursus.xml"] = {
 -- hitch.
 vehicles["FS25_C360:c360.xml"] = {
     features = {
+        year = 1976,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 20, reliefPressureBar = 120, rearLiftCapacityKg = 1200,
             sharedTransmissionCircuit = true, powerSteering = false
@@ -2229,6 +2381,7 @@ vehicles["FS25_C360:c360.xml"] = {
     },
     references = {
         "ModHub 367182 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=367182&title=fs2025",
+        "Year: The first series-production Ursus C-360 dates to 1976. https://muzeum-szreniawa.pl/wp-content/uploads/2022/06/Folder-audioprzewodnikWLASCIWY.pdf#page=47",
         "https://beltrakt.ru/images/documents/knigi/gerasimov%20a.d.%20i%20dr.%20traktor%20t-25%20%28ustrojstvo%20i%20ekspluataciya%29%20%281972%29.pdf",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Estimate: 20 l/min, 120 bar and 1200 kg lift for this 45-52 hp conventional utility chassis, between the smaller T25 14 l/min/600 kg system and larger MF fixed-piston systems. Exact original Ursus factory ratings not verified.",
@@ -2257,6 +2410,7 @@ vehicles["FS25_zetor3011:zetor.xml"] = {
 -- constant delivery, not actual pump construction.
 vehicles["FS25_MasseyFerguson100:MF105.xml"] = {
     features = {
+        year = 1964,
         hydraulics = {
             pumpType = "gear", rearLiftCapacityKg = 1800, sharedTransmissionCircuit = true
         }
@@ -2280,45 +2434,47 @@ vehicles["FS25_MasseyFerguson100:MF105.xml"] = {
         {configurations = {motor = 6}, features = {hydraulics = {
             pumpFlowLpm = 20, reliefPressureBar = 175
         }}},
-        {configurations = {motor = 7}, features = {hydraulics = {
+        {configurations = {motor = 7}, features = {year = 1972, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 8}, features = {hydraulics = {
+        {configurations = {motor = 8}, features = {year = 1972, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 9}, features = {hydraulics = {
+        {configurations = {motor = 9}, features = {year = 1972, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 10}, features = {hydraulics = {
+        {configurations = {motor = 10}, features = {year = 1968, hydraulics = {
             pumpFlowLpm = 20, reliefPressureBar = 175
         }}},
-        {configurations = {motor = 11}, features = {hydraulics = {
+        {configurations = {motor = 11}, features = {year = 1968, hydraulics = {
             pumpFlowLpm = 20, reliefPressureBar = 175
         }}},
-        {configurations = {motor = 12}, features = {hydraulics = {
+        {configurations = {motor = 12}, features = {year = 1968, hydraulics = {
             pumpFlowLpm = 20, reliefPressureBar = 175
         }}},
-        {configurations = {motor = 13}, features = {hydraulics = {
+        {configurations = {motor = 13}, features = {year = 1971, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 14}, features = {hydraulics = {
+        {configurations = {motor = 14}, features = {year = 1971, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 15}, features = {hydraulics = {
+        {configurations = {motor = 15}, features = {year = 1971, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 16}, features = {hydraulics = {
+        {configurations = {motor = 16}, features = {year = 1972, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 17}, features = {hydraulics = {
+        {configurations = {motor = 17}, features = {year = 1972, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 18}, features = {hydraulics = {
+        {configurations = {motor = 18}, features = {year = 1972, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
     },
     references = {
         "ModHub 364062 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=364062&title=fs2025",
+        "Year: The default MF 165 debuted in the original 100 Series in 1964. https://www.koneviesti.fi/en/konedata/traktorit/massey-ferguson/massey-ferguson-165-168",
+        "Year: motor groups follow the 165/175, 168, 178, 185 and 188 models, including tuned versions. https://www.tractordata.com/farm-tractors/tractor-brands/massey-ferguson/massey-ferguson-tractors.html",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Factory main lift pump 14.1 l/min at 2000 engine rpm and Mark III 3000 psi (207 bar), confirmed for 165/185/188. Auxiliary pump 28.6 l/min is not added. Model estimates: 175/178 earlier-build 20 l/min, 175 bar; common rear lift 1800 kg. Exact build options unconfirmed."
     }
@@ -2328,6 +2484,7 @@ vehicles["FS25_MasseyFerguson100:MF105.xml"] = {
 -- constant delivery, not actual pump construction.
 vehicles["FS25_MasseyFerguson100:MF105_4WD.xml"] = {
     features = {
+        year = 1964,
         hydraulics = {
             pumpType = "gear", rearLiftCapacityKg = 1800, sharedTransmissionCircuit = true
         }
@@ -2351,45 +2508,47 @@ vehicles["FS25_MasseyFerguson100:MF105_4WD.xml"] = {
         {configurations = {motor = 6}, features = {hydraulics = {
             pumpFlowLpm = 20, reliefPressureBar = 175
         }}},
-        {configurations = {motor = 7}, features = {hydraulics = {
+        {configurations = {motor = 7}, features = {year = 1972, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 8}, features = {hydraulics = {
+        {configurations = {motor = 8}, features = {year = 1972, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 9}, features = {hydraulics = {
+        {configurations = {motor = 9}, features = {year = 1972, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 10}, features = {hydraulics = {
+        {configurations = {motor = 10}, features = {year = 1968, hydraulics = {
             pumpFlowLpm = 20, reliefPressureBar = 175
         }}},
-        {configurations = {motor = 11}, features = {hydraulics = {
+        {configurations = {motor = 11}, features = {year = 1968, hydraulics = {
             pumpFlowLpm = 20, reliefPressureBar = 175
         }}},
-        {configurations = {motor = 12}, features = {hydraulics = {
+        {configurations = {motor = 12}, features = {year = 1968, hydraulics = {
             pumpFlowLpm = 20, reliefPressureBar = 175
         }}},
-        {configurations = {motor = 13}, features = {hydraulics = {
+        {configurations = {motor = 13}, features = {year = 1971, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 14}, features = {hydraulics = {
+        {configurations = {motor = 14}, features = {year = 1971, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 15}, features = {hydraulics = {
+        {configurations = {motor = 15}, features = {year = 1971, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 16}, features = {hydraulics = {
+        {configurations = {motor = 16}, features = {year = 1972, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 17}, features = {hydraulics = {
+        {configurations = {motor = 17}, features = {year = 1972, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
-        {configurations = {motor = 18}, features = {hydraulics = {
+        {configurations = {motor = 18}, features = {year = 1972, hydraulics = {
             pumpFlowLpm = 14.1, reliefPressureBar = 207, ratedRpm = 2000
         }}},
     },
     references = {
         "ModHub 364062 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=364062&title=fs2025",
+        "Year: MF 165 base chassis debuted in 1964 and an optional 4WD conversion could be fitted to existing tractors. https://www.koneviesti.fi/en/konedata/traktorit/massey-ferguson/massey-ferguson-165-168 and https://queenslandtractorspares.com.au/wp-content/uploads/2022/03/Selene-4wd-logo.pdf#page=6",
+        "Year: motor groups follow the 165/175, 168, 178, 185 and 188 models, including tuned versions. https://www.tractordata.com/farm-tractors/tractor-brands/massey-ferguson/massey-ferguson-tractors.html",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Factory main lift pump 14.1 l/min at 2000 engine rpm and Mark III 3000 psi (207 bar), confirmed for 165/185/188. Auxiliary pump 28.6 l/min is not added. Model estimates: 175/178 earlier-build 20 l/min, 175 bar; common rear lift 1800 kg. Exact build options unconfirmed."
     }
@@ -2399,12 +2558,14 @@ vehicles["FS25_MasseyFerguson100:MF105_4WD.xml"] = {
 -- replace hydraulics.
 vehicles["FS25_VolvoBm_Pack:T500.xml"] = {
     features = {
+        year = 1975,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 35, reliefPressureBar = 180, rearLiftCapacityKg = 2500
         }
     },
     references = {
         "ModHub 356807 v1.0.0.3; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=356807&title=fs2025",
+        "Year: Volvo BM T 500 series production began in 1975. https://www.otmv.nl/wp-content/uploads/2020/04/Volvo-en-Volvo-BM-tractoren.pdf#page=32",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "https://beltrakt.ru/images/documents/knigi/gerasimov%20a.d.%20i%20dr.%20traktor%20t-25%20%28ustrojstvo%20i%20ekspluataciya%29%20%281972%29.pdf",
         "Estimate: 35 l/min, 180 bar, 2500 kg rear lift as an intermediate mechanical utility-class envelope; exact model/year hydraulic specification unconfirmed. Fixed piston/gear pumps both use ADS gear behavior."
@@ -2415,12 +2576,14 @@ vehicles["FS25_VolvoBm_Pack:T500.xml"] = {
 -- replace hydraulics.
 vehicles["FS25_VolvoBm_Pack:T500i.xml"] = {
     features = {
+        year = 1976,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 35, reliefPressureBar = 180, rearLiftCapacityKg = 2500
         }
     },
     references = {
         "ModHub 356807 v1.0.0.3; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=356807&title=fs2025",
+        "Year: Volvo BM T 500 I industrial variant entered production in 1976. https://www.otmv.nl/wp-content/uploads/2020/04/Volvo-en-Volvo-BM-tractoren.pdf#page=32",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "https://beltrakt.ru/images/documents/knigi/gerasimov%20a.d.%20i%20dr.%20traktor%20t-25%20%28ustrojstvo%20i%20ekspluataciya%29%20%281972%29.pdf",
         "Estimate: 35 l/min, 180 bar, 2500 kg rear lift as an intermediate mechanical utility-class envelope; exact model/year hydraulic specification unconfirmed. Fixed piston/gear pumps both use ADS gear behavior."
@@ -2431,12 +2594,14 @@ vehicles["FS25_VolvoBm_Pack:T500i.xml"] = {
 -- replace hydraulics.
 vehicles["FS25_VolvoBm_Pack:2250.xml"] = {
     features = {
+        year = 1978,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 35, reliefPressureBar = 180, rearLiftCapacityKg = 2500
         }
     },
     references = {
         "ModHub 356807 v1.0.0.3; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=356807&title=fs2025",
+        "Year: Volvo BM 2200 and 2250 arrived with the 1978 2200-series renewal. https://www.koneviesti.fi/en/konedata/traktorit/volvo-bm/volvo-bm-2200-2254",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "https://beltrakt.ru/images/documents/knigi/gerasimov%20a.d.%20i%20dr.%20traktor%20t-25%20%28ustrojstvo%20i%20ekspluataciya%29%20%281972%29.pdf",
         "Estimate: 35 l/min, 180 bar, 2500 kg rear lift as an intermediate mechanical utility-class envelope; exact model/year hydraulic specification unconfirmed. Fixed piston/gear pumps both use ADS gear behavior."
@@ -2447,12 +2612,14 @@ vehicles["FS25_VolvoBm_Pack:2250.xml"] = {
 -- replace hydraulics.
 vehicles["FS25_VolvoBm_Pack:2254.xml"] = {
     features = {
+        year = 1979,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 35, reliefPressureBar = 180, rearLiftCapacityKg = 2500
         }
     },
     references = {
         "ModHub 356807 v1.0.0.3; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=356807&title=fs2025",
+        "Year: Volvo BM 2254 four-wheel-drive model began production in 1979. https://www.tractordata.com/farm-tractors/tractor-brands/volvo/volvo-tractors-series.html",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "https://beltrakt.ru/images/documents/knigi/gerasimov%20a.d.%20i%20dr.%20traktor%20t-25%20%28ustrojstvo%20i%20ekspluataciya%29%20%281972%29.pdf",
         "Estimate: 35 l/min, 180 bar, 2500 kg rear lift as an intermediate mechanical utility-class envelope; exact model/year hydraulic specification unconfirmed. Fixed piston/gear pumps both use ADS gear behavior."
@@ -2479,12 +2646,14 @@ vehicles["FS25_Valmet_685:valmet.xml"] = {
 -- replace hydraulics.
 vehicles["FS25_huerlimann_H488:huerlimannH488.xml"] = {
     features = {
+        year = 1989,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 35, reliefPressureBar = 180, rearLiftCapacityKg = 2500
         }
     },
     references = {
         "ModHub 346911 v1.1.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=346911&title=fs2025",
+        "Year: The H 488 matches the 90 hp H-488T Prestige generation introduced in 1989. https://www.tractorbook.de/traktoren/h%C3%BCrlimann/h%C3%BCrlimann-traktoren-ab-bj-1975-bis-2000/technische-daten/",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "https://beltrakt.ru/images/documents/knigi/gerasimov%20a.d.%20i%20dr.%20traktor%20t-25%20%28ustrojstvo%20i%20ekspluataciya%29%20%281972%29.pdf",
         "Estimate: 35 l/min, 180 bar, 2500 kg rear lift as an intermediate mechanical utility-class envelope; exact model/year hydraulic specification unconfirmed. Fixed piston/gear pumps both use ADS gear behavior."
@@ -2623,12 +2792,14 @@ vehicles["FS25_NH_TLSeries2014:NewHollandTL.xml"] = {
 -- replace hydraulics.
 vehicles["FS25_Fiat_480:fiat480.xml"] = {
     features = {
+        year = 1973,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 35, reliefPressureBar = 180, rearLiftCapacityKg = 2500
         }
     },
     references = {
         "ModHub 359093 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=359093&title=fs2025",
+        "Year: Fiat 480 entered production in 1973. https://tractordata.com/farm-tractors/001/9/7/1976-fiat-480.html",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "https://beltrakt.ru/images/documents/knigi/gerasimov%20a.d.%20i%20dr.%20traktor%20t-25%20%28ustrojstvo%20i%20ekspluataciya%29%20%281972%29.pdf",
         "Estimate: 35 l/min, 180 bar, 2500 kg rear lift as an intermediate mechanical utility-class envelope; exact model/year hydraulic specification unconfirmed. Fixed piston/gear pumps both use ADS gear behavior."
@@ -2783,12 +2954,14 @@ vehicles["FS25_VolvoBmValmet2105:VolvoBMValmet2105.xml"] = {
 -- it to modern high-flow LS.
 vehicles["FS25_Valmet_6400:series6400.xml"] = {
     features = {
+        year = 1991,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 55, reliefPressureBar = 180
         }
     },
     references = {
         "ModHub 348762 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=348762&title=fs2025",
+        "Year: Valmet 6400 and 6600 were among the original Mezzo models introduced in 1991. https://www.koneviesti.fi/konedata/traktorit/valmet-valtra/valmetvaltra-mezzo-6000-6400",
         "https://pruefberichte.dlg.org/filestorage/Fendt-Favorit-615-LSA_Nr985_1985.pdf",
         "https://unearthag.com/wp-content/uploads/2024/08/VALTRA_8050_8150_8400_8450_8550_8750.pdf",
         "Estimate: 55 l/min and 180 bar for this mechanical 100-170 hp era, below the contemporary Fendt 72 and Valmet 73 l/min combined working systems. Exact model pump unconfirmed; other fields retain fallback."
@@ -2863,12 +3036,14 @@ vehicles["FS25_IHC_C_Family:xml/C_Familie_81_85.xml"] = {
 -- it to modern high-flow LS.
 vehicles["FS25_FiatAgri_F140_DT:xml/FiatAgri_F140.xml"] = {
     features = {
+        year = 1993,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 55, reliefPressureBar = 180
         }
     },
     references = {
         "ModHub 354300 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=354300&title=fs2025",
+        "Year: The F140 joined the second Fiatagri Winner series in 1993. https://www.eilbote-online.com/landmaschine/fiatagri-f140-6071",
         "https://pruefberichte.dlg.org/filestorage/Fendt-Favorit-615-LSA_Nr985_1985.pdf",
         "https://unearthag.com/wp-content/uploads/2024/08/VALTRA_8050_8150_8400_8450_8550_8750.pdf",
         "Estimate: 55 l/min and 180 bar for this mechanical 100-170 hp era, below the contemporary Fendt 72 and Valmet 73 l/min combined working systems. Exact model pump unconfirmed; other fields retain fallback."
@@ -3007,12 +3182,14 @@ vehicles["FS25_Same_LamborghiniPack:laser.xml"] = {
 -- describe engines, not pump replacements.
 vehicles["FS25_Landini1X000_MF10X0_Series:xml/Landini10000.xml"] = {
     features = {
+        year = 1987,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 45, reliefPressureBar = 180, rearLiftCapacityKg = 3500
         }
     },
     references = {
         "ModHub 368449 v1.0.1.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=368449&title=fs2025",
+        "Year: The 103 hp Landini 10000 matches the 10000 S Mk II that began in 1987. https://www.koneviesti.fi/en/konedata/traktorit/landini/landini-10000-14500-1978-95",
         "https://pruefberichte.dlg.org/filestorage/Fendt-Favorit-615-LSA_Nr985_1985.pdf",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Estimate: 45 l/min, 180 bar, 3500 kg rear lift for the 70-130 hp conventional chassis. 150 hp engine tuning retains the same hardware; exact individual build ratings unconfirmed."
@@ -3023,12 +3200,14 @@ vehicles["FS25_Landini1X000_MF10X0_Series:xml/Landini10000.xml"] = {
 -- describe engines, not pump replacements.
 vehicles["FS25_Landini1X000_MF10X0_Series:xml/Landini13000.xml"] = {
     features = {
+        year = 1990,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 45, reliefPressureBar = 180, rearLiftCapacityKg = 3500
         }
     },
     references = {
         "ModHub 368449 v1.0.1.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=368449&title=fs2025",
+        "Year: The mod specifies 130 hp for its standard Landini 13000, matching the later 127 hp Mk II introduced in 1990. https://www.koneviesti.fi/en/konedata/traktorit/landini/landini-10000-14500-1978-95",
         "https://pruefberichte.dlg.org/filestorage/Fendt-Favorit-615-LSA_Nr985_1985.pdf",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Estimate: 45 l/min, 180 bar, 3500 kg rear lift for the 70-130 hp conventional chassis. 150 hp engine tuning retains the same hardware; exact individual build ratings unconfirmed."
@@ -3039,12 +3218,14 @@ vehicles["FS25_Landini1X000_MF10X0_Series:xml/Landini13000.xml"] = {
 -- describe engines, not pump replacements.
 vehicles["FS25_Landini1X000_MF10X0_Series:xml/MasseyFerguson1014.xml"] = {
     features = {
+        year = 1978,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 45, reliefPressureBar = 180, rearLiftCapacityKg = 3500
         }
     },
     references = {
         "ModHub 368449 v1.0.1.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=368449&title=fs2025",
+        "Year: Massey Ferguson 1014 production began in 1978. https://www.tractordata.com/farm-tractors/004/1/3/4139-massey-ferguson-1014.html",
         "https://pruefberichte.dlg.org/filestorage/Fendt-Favorit-615-LSA_Nr985_1985.pdf",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Estimate: 45 l/min, 180 bar, 3500 kg rear lift for the 70-130 hp conventional chassis. 150 hp engine tuning retains the same hardware; exact individual build ratings unconfirmed."
@@ -3055,12 +3236,14 @@ vehicles["FS25_Landini1X000_MF10X0_Series:xml/MasseyFerguson1014.xml"] = {
 -- describe engines, not pump replacements.
 vehicles["FS25_Landini1X000_MF10X0_Series:xml/MasseyFerguson1024.xml"] = {
     features = {
+        year = 1978,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 45, reliefPressureBar = 180, rearLiftCapacityKg = 3500
         }
     },
     references = {
         "ModHub 368449 v1.0.1.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=368449&title=fs2025",
+        "Year: Massey Ferguson 1024 production began in 1978. https://www.tractordata.com/farm-tractors/004/1/4/4140-massey-ferguson-1024.html",
         "https://pruefberichte.dlg.org/filestorage/Fendt-Favorit-615-LSA_Nr985_1985.pdf",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Estimate: 45 l/min, 180 bar, 3500 kg rear lift for the 70-130 hp conventional chassis. 150 hp engine tuning retains the same hardware; exact individual build ratings unconfirmed."
@@ -3338,12 +3521,14 @@ vehicles["FS25_MF_4700_5700_Series:xml/mf5700.xml"] = {
 -- class retained across engine tuning.
 vehicles["FS25_ValtraA3F:ValtraA3F.xml"] = {
     features = {
+        year = 2019,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 50, reliefPressureBar = 180
         }
     },
     references = {
         "ModHub 370414 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=370414&title=fs2025",
+        "Year: The Valtra A3F orchard range launched in 2019, with its cab version debuting at Agrishow. https://revistacultivar.com.br/noticias/especial-agrishow-lancamentos-da-valtra-na-agrishow-privilegiam-tecnologia-e-alto-desempenho",
         "https://www.valtra.com/content/dam/Brands/Valtra/en/Products/Brochures/2021/Valtra-a5-series-tractor-brochure-en-2021.pdf",
         "Estimate: 50 l/min, 180 bar for regional conventional utility hydraulic packages, not the European A5 98 l/min package. Exact model-specific pump/relief unconfirmed; no steering or charge flows added."
     }
@@ -3353,12 +3538,14 @@ vehicles["FS25_ValtraA3F:ValtraA3F.xml"] = {
 -- class retained across engine tuning.
 vehicles["FS25_ValtraBM135:ValtraBm.xml"] = {
     features = {
+        year = 2022,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 50, reliefPressureBar = 180
         }
     },
     references = {
         "ModHub 348929 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=348929&title=fs2025",
+        "Year: Valtra debuted the fourth-generation BM135 at Agrishow 2022. https://eaemaq.com.br/noticias-do-mercado/valtra-lanca-tecnologias-em-tratores-e-pulverizadores-na-agrishow-2022/",
         "https://www.valtra.com/content/dam/Brands/Valtra/en/Products/Brochures/2021/Valtra-a5-series-tractor-brochure-en-2021.pdf",
         "Estimate: 50 l/min, 180 bar for regional conventional utility hydraulic packages, not the European A5 98 l/min package. Exact model-specific pump/relief unconfirmed; no steering or charge flows added."
     }
@@ -3520,6 +3707,7 @@ vehicles["FS25_newHolland85_series:newHolland85.xml"] = {
 -- claimed original factory hydraulic option.
 vehicles["FS25_JICaseCC:CC.xml"] = {
     features = {
+        year = 1929,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 10, reliefPressureBar = 100, rearLiftCapacityKg = 600,
             powerSteering = false
@@ -3527,6 +3715,7 @@ vehicles["FS25_JICaseCC:CC.xml"] = {
     },
     references = {
         "ModHub 358883 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=358883&title=fs2025",
+        "Year: J.I. Case CC row-crop tractor production began in 1929. https://www.tractordata.com/farm-tractors/001/8/0/1800-ji-case-cc.html",
         "https://beltrakt.ru/images/documents/knigi/gerasimov%20a.d.%20i%20dr.%20traktor%20t-25%20%28ustrojstvo%20i%20ekspluataciya%29%20%281972%29.pdf",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Retrofit estimate: 10 l/min, 100 bar, 600 kg rear lift for the game-added hydraulic functions of a 20-35 hp historic tractor; original hydraulic equipment was not confirmed. No factory specification is implied.",
@@ -3664,13 +3853,24 @@ vehicles["FS25_InternationalIH_70:internationalIH70.xml"] = {
 -- envelope.
 vehicles["FS25_Farmall_M:IH_EYM_FarmallM.xml"] = {
     features = {
+        year = 1939,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 25, reliefPressureBar = 100, rearLiftCapacityKg = 1200,
             powerSteering = false
         }
     },
+    variants = {
+        {configurations = {motor = 1}, features = {year = 1941}},
+        {configurations = {motor = 3}, features = {year = 1952}},
+        {configurations = {motor = 4}, features = {year = 1954}},
+        {configurations = {motor = 5}, features = {year = 1954}},
+        {configurations = {motor = 6}, features = {year = 1952}},
+    },
     references = {
         "ModHub 363686 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=363686&title=fs2025",
+        "Year: The Farmall M chassis entered production in 1939. https://www.tractordata.com/farm-tractors/000/2/9/291-farmall-m.html",
+        "Year: Super M series from 1952, torque amplifier versions from 1954. https://tractordata.com/farm-tractors/000/2/9/295-farmall-super-m.html",
+        "Year: diesel MD production began in 1941. https://www.tractordata.com/farm-tractors/001/1/1/1113-farmall-md.html",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Estimate: 25 l/min, 100 bar and 1200 kg rear lift for original/game-added Farmall M-family hydraulics. Not a claim that the original factory machine had this three-point hitch; exact Lift-All versus live-pump configuration unconfirmed.",
         "Steering model: baseline mechanical steering, no power-steering retrofit established. A hydraulic working lift does not imply hydraulic steering."
@@ -3681,13 +3881,22 @@ vehicles["FS25_Farmall_M:IH_EYM_FarmallM.xml"] = {
 -- envelope.
 vehicles["FS25_Farmall_M:IH_EYM_FarmallMV.xml"] = {
     features = {
+        year = 1942,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 25, reliefPressureBar = 100, rearLiftCapacityKg = 1200,
             powerSteering = false
         }
     },
+    variants = {
+        {configurations = {motor = 3}, features = {year = 1954}},
+        {configurations = {motor = 4}, features = {year = 1954}},
+        {configurations = {motor = 5}, features = {year = 1952}},
+        {configurations = {motor = 6}, features = {year = 1952}},
+    },
     references = {
         "ModHub 363686 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=363686&title=fs2025",
+        "Year: International Harvester authorized regular production of the high-clearance Farmall MV in 1942. https://bundybearsshed.com.au/wp-content/uploads/2023/05/FARMAll-Serial-Numbers.pdf#page=22",
+        "Year: Super M series from 1952, torque amplifier versions from 1954. https://tractordata.com/farm-tractors/000/2/9/295-farmall-super-m.html",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Estimate: 25 l/min, 100 bar and 1200 kg rear lift for original/game-added Farmall M-family hydraulics. Not a claim that the original factory machine had this three-point hitch; exact Lift-All versus live-pump configuration unconfirmed.",
         "Steering model: baseline mechanical steering, no power-steering retrofit established. A hydraulic working lift does not imply hydraulic steering."
@@ -3782,6 +3991,7 @@ vehicles["FS25_ClassicTractorsPack:junior108.xml"] = {
 -- tractor hydraulics.
 vehicles["FS25_Fortschritt_RS09:xml/rs09.xml"] = {
     features = {
+        year = 1957,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 12, reliefPressureBar = 120, rearLiftCapacityKg = 600,
             powerSteering = false
@@ -3789,6 +3999,7 @@ vehicles["FS25_Fortschritt_RS09:xml/rs09.xml"] = {
     },
     references = {
         "ModHub 354716 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=354716&title=fs2025",
+        "Year: The first RS 09 implement-carrier generation appeared in 1957. https://www.tractorbook.de/traktoren/fortschritt/",
         "https://beltrakt.ru/images/documents/knigi/gerasimov%20a.d.%20i%20dr.%20traktor%20t-25%20%28ustrojstvo%20i%20ekspluataciya%29%20%281972%29.pdf",
         "Estimate: 12 l/min, 120 bar, 600 kg rear lift for period 14-25 hp equipment and game-added lift functions. Exact original model specifications unconfirmed.",
         "Steering model: baseline mechanical steering, no power-steering retrofit established. A hydraulic working lift does not imply hydraulic steering."
@@ -3863,12 +4074,14 @@ vehicles["FS25_JohnDeere4320:JD_EYM_4320.xml"] = {
 -- flow hydraulics.
 vehicles["FS25_JohnDeere710:xml/series710.xml"] = {
     features = {
+        year = 1966,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 40, reliefPressureBar = 180, rearLiftCapacityKg = 2000
         }
     },
     references = {
         "ModHub 365090 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=365090&title=fs2025",
+        "Year: The Mannheim-built John Deere 710 was released in 1966 following the range presentation in 1965. https://www.tractordata.com/farm-tractors/001/8/0/1805-john-deere-710.html",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "https://www.jensales.com/content/ppp/john-deere-1630-tractor-service-manual.pdf",
         "Estimate: 40 l/min, 180 bar, 2000 kg rear lift for 50-70 hp period utility hardware. Exact pump design/control and build ratings unconfirmed; ADS gear is a provisional fixed-flow approximation, not a verified physical pump type."
@@ -4015,12 +4228,14 @@ vehicles["FS25_IH_mcCormick423:international_423.xml"] = {
 -- upgrade above 120 hp.
 vehicles["FS25_CaseFarmall:CaseFarmall.xml"] = {
     features = {
+        year = 2021,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 80, reliefPressureBar = 190
         }
     },
     references = {
         "ModHub 341721 v1.2.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=341721&title=fs2025",
+        "Year: Revised Brazilian Farmall 110A 4.5 L and 130A 6.7 L were listed in the 2021 market yearbook. https://pt.scribd.com/document/558301433/Anuario-de-tratores-2021-2022",
         "https://www.caseih.com/en-us/unitedstates/products/tractors/farmall-series",
         "Estimate: 80 l/min, 190 bar for the 120-140 hp conventional Farmall family. Exact regional model and fitted hydraulic package unconfirmed."
     }
@@ -4044,12 +4259,14 @@ vehicles["FS25_CaseIH_FarmallMax140:CaseIH_Farmall.xml"] = {
 -- Steyr Plus 4080-4120: 82 l/min open-centre package; independent of the 120 hp threshold.
 vehicles["FS25_Steyr_Plus_Series:Steyr_Plus.xml"] = {
     features = {
+        year = 2023,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 82
         }
     },
     references = {
         "ModHub 351284 v1.0.0.3; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=351284&title=fs2025",
+        "Year: STEYR launched the new Plus 4080-4120 generation at Agritechnica 2023. https://media.cnh.com/emea/steyr/st-latest-news/steyr--at-agritechnica--the-most-powerful-model-ever--a-radical-drivetrain-design---and-a-legend-ret/s/e3521330-9a65-44b5-aa15-2fe5713f5116",
         "https://assets.cnhindustrial.com/steyr/assets/Agriculture/Products/Tractors/Plus/Brochures/23s0018bfo_steyr_plus_p8_lowres.pdf",
         "Equipment assumption: published 82 l/min package; some regions/builds offer a lower-flow 64 l/min baseline, which is not separately selectable in this XML."
     }
@@ -4058,12 +4275,14 @@ vehicles["FS25_Steyr_Plus_Series:Steyr_Plus.xml"] = {
 -- New Holland T4.75-95: conventional open-centre utility working package.
 vehicles["FS25_New_Holland_T4Series:newHollandT4Series.xml"] = {
     features = {
+        year = 2012,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 64
         }
     },
     references = {
         "ModHub 348141 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=348141&title=fs2025",
+        "Year: The New Holland T4.75/T4.85/T4.95 generation was presented at the end of 2012. https://www.koneviesti.fi/en/konedata/traktorit/new-holland/new-holland-t4-75-t4-115",
         "https://agriculture.newholland.com/en-gb/europe/products/agricultural-tractors/t4",
         "Estimate: 64 l/min working pump for the 75-95 hp T4 utility family; exact build pressure/lift and optional high-flow package unconfirmed."
     }
@@ -4073,12 +4292,14 @@ vehicles["FS25_New_Holland_T4Series:newHollandT4Series.xml"] = {
 -- Command hydraulics.
 vehicles["FS25_NewHolland_T6110_665TL:newHolland_T6.xml"] = {
     features = {
+        year = 2014,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 80, reliefPressureBar = 190
         }
     },
     references = {
         "ModHub 354436 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=354436&title=fs2025",
+        "Year: The Brazilian T6.110/T6.130 generation launched at Agrishow 2014. https://www.agriworld-revista.com/agriworld/wp-content/uploads/2016/06/AW17.pdf#page=39",
         "https://assets.cnhindustrial.com/nhag/eu/en-uk/assets/pdf/agricultural-tractors/T6_130008_INB_3.pdf",
         "Equipment estimate: standard open-centre 80 l/min, 190 bar package; optional CCLS is not established by the mod XML."
     }
@@ -4419,12 +4640,14 @@ vehicles["FS25_Fortschritt_ZT300_Pack:xml/ZT_303.xml"] = {
 -- Renault 751/781 and Lizard equivalents: period 75-78 hp conventional mechanical hydraulics.
 vehicles["FS25_PackRenault_7X14s:renault7X1s.xml"] = {
     features = {
+        year = 1979,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 40, reliefPressureBar = 180, rearLiftCapacityKg = 3000
         }
     },
     references = {
         "ModHub 363194 v2.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=363194&title=fs2025",
+        "Year: Renault began producing the default two-wheel-drive 751 S in April 1979. https://www.atr-agri.com/cata_ta.php?atrnum=0160",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Estimate: 40 l/min, 180 bar and 3000 kg rear lift by contemporary 75-80 hp mechanical utility tractors; exact Renault build specifications unconfirmed."
     }
@@ -4433,12 +4656,14 @@ vehicles["FS25_PackRenault_7X14s:renault7X1s.xml"] = {
 -- Renault 751/781 and Lizard equivalents: period 75-78 hp conventional mechanical hydraulics.
 vehicles["FS25_PackRenault_7X14s:renault7X14s.xml"] = {
     features = {
+        year = 1979,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 40, reliefPressureBar = 180, rearLiftCapacityKg = 3000
         }
     },
     references = {
         "ModHub 363194 v2.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=363194&title=fs2025",
+        "Year: Renault began producing the default four-wheel-drive 751-4 S in April 1979. https://www.atr-agri.com/cata_ta.php?atrnum=0159",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Estimate: 40 l/min, 180 bar and 3000 kg rear lift by contemporary 75-80 hp mechanical utility tractors; exact Renault build specifications unconfirmed."
     }
@@ -4447,12 +4672,14 @@ vehicles["FS25_PackRenault_7X14s:renault7X14s.xml"] = {
 -- Renault 751/781 and Lizard equivalents: period 75-78 hp conventional mechanical hydraulics.
 vehicles["FS25_PackLizard_7X14s_crossplay:Lizard7X1s.xml"] = {
     features = {
+        year = 1979,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 40, reliefPressureBar = 180, rearLiftCapacityKg = 3000
         }
     },
     references = {
         "ModHub 363210 v2.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=363210&title=fs2025",
+        "Year: Lizard counterpart of the two-wheel-drive Renault 751 S introduced in April 1979. https://www.atr-agri.com/cata_ta.php?atrnum=0160",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Estimate: 40 l/min, 180 bar and 3000 kg rear lift by contemporary 75-80 hp mechanical utility tractors; exact Renault build specifications unconfirmed."
     }
@@ -4461,12 +4688,14 @@ vehicles["FS25_PackLizard_7X14s_crossplay:Lizard7X1s.xml"] = {
 -- Renault 751/781 and Lizard equivalents: period 75-78 hp conventional mechanical hydraulics.
 vehicles["FS25_PackLizard_7X14s_crossplay:Lizard7X14s.xml"] = {
     features = {
+        year = 1979,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 40, reliefPressureBar = 180, rearLiftCapacityKg = 3000
         }
     },
     references = {
         "ModHub 363210 v2.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=363210&title=fs2025",
+        "Year: Lizard counterpart of the four-wheel-drive Renault 751-4 S introduced in April 1979. https://www.atr-agri.com/cata_ta.php?atrnum=0159",
         "https://castlebellingham.ie/wp-content/uploads/2025/12/Searchable-MF-165-168-185-188-Workshop-manual.pdf",
         "Estimate: 40 l/min, 180 bar and 3000 kg rear lift by contemporary 75-80 hp mechanical utility tractors; exact Renault build specifications unconfirmed."
     }
@@ -4583,12 +4812,14 @@ vehicles["FS25_IHTX_178:IH_EYM_TX_178.i3d.xml"] = {
 -- hydraulic pumps.
 vehicles["FS25_carraroCompactVLB75:compact75.xml"] = {
     features = {
+        year = 2018,
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 50, separateSteeringPump = true, rearLiftCapacityKg = 1800
         }
     },
     references = {
         "ModHub 347875 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=347875&title=fs2025",
+        "Year: The Compact VLB version of Carraro's new Stage V Compact range debuted at EIMA 2018. https://www.trattoriweb.com/carraro-agritalia-lancia-la-nuova-gamma-compact/",
         "https://agricortes.com/wp-content/uploads/2023/05/Carraro-Compact-ES.pdf",
         "Model approximation: 50 l/min working budget, 30 l/min secondary/services circuit kept separate as independent steering; not fictitious unrestricted 80 l/min implement flow. Exact oil routing unconfirmed."
     }
@@ -4636,5 +4867,120 @@ vehicles["FS25_lindnerGeotrac134EP:geotrac134EP.xml"] = {
     references = {
         "ModHub 327420 v1.0.0.2; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=327420&title=fs2025",
         "https://pimcore.lindner-traktoren.at/PDFs/Prospekte/alt/Prospekt_Geotrac_124-134_ep_A4.pdf"
+    }
+}
+
+-- ==========================================================
+--              MODHUB TRACTORS WITH MODEL YEARS ONLY
+-- ==========================================================
+
+vehicles["FS25_Universal_445DTC:utb_445dtc.xml"] = {
+    features = {year = 1981},
+    references = {
+        "Year: The author explicitly modeled the Slovenian 1981 Universal 445-DTC version. https://www.farming-simulator.com/mod.php?mod_id=384209&title=fs2025"
+    }
+}
+
+vehicles["FS25_Lizard5000:xml/Ford5000_4x4.xml"] = {
+    features = {year = 1964},
+    references = {
+        "ModHub 377736: https://www.farming-simulator.com/mod.php?mod_id=377736&title=fs2025",
+        "Year: The Ford 5000 platform and its Roadless four-wheel-drive counterpart both appeared in 1964. https://www.koneviesti.fi/en/konedata/traktorit/ford/roadless-ploughmaster-65-90"
+    }
+}
+
+vehicles["FS25_Lizard5000:xml/Ford5000_2x4.xml"] = {
+    features = {year = 1964},
+    references = {
+        "ModHub 377736: https://www.farming-simulator.com/mod.php?mod_id=377736&title=fs2025",
+        "Year: Lizard counterpart of the Ford 5000 introduced with the Basildon 6X range in 1964. https://media.cnh.com/emea/new-holland/nha-latest-news/basildon-new-holland-plant-commemorates-six-decades-of-production-with-special-edition-tractor/s/0e508f95-a1cf-4f0c-a7ac-50f7fd64bf47"
+    }
+}
+
+vehicles["FS25_Ford5000:xml/Ford5000_4x4.xml"] = {
+    features = {year = 1964},
+    references = {
+        "ModHub 377733: https://www.farming-simulator.com/mod.php?mod_id=377733&title=fs2025",
+        "Year: The Ford 5000 platform and its Roadless four-wheel-drive counterpart both appeared in 1964. https://www.koneviesti.fi/en/konedata/traktorit/ford/roadless-ploughmaster-65-90"
+    }
+}
+
+vehicles["FS25_Ford5000:xml/Ford5000_2x4.xml"] = {
+    features = {year = 1964},
+    references = {
+        "ModHub 377733: https://www.farming-simulator.com/mod.php?mod_id=377733&title=fs2025",
+        "Year: Ford introduced the 5000 with the Basildon 6X range in 1964. https://media.cnh.com/emea/new-holland/nha-latest-news/basildon-new-holland-plant-commemorates-six-decades-of-production-with-special-edition-tractor/s/0e508f95-a1cf-4f0c-a7ac-50f7fd64bf47"
+    }
+}
+
+vehicles["FS25_steyrProfiCVT_JT:profiCVT.xml"] = {
+    features = {year = 2016},
+    references = {
+        "ModHub 380087: https://www.farming-simulator.com/mod.php?mod_id=380087&title=fs2025",
+        "Year: STEYR presented the Stage IV Profi CVT generation spanning 4115 to 4145 in June 2016. https://media.cnh.com/EMEA/steyr/st-latest-news/efficiency-and-versatility-in-a-fresh-new-design/s/726fd9ec-48ca-4457-822e-1974699212cf"
+    }
+}
+
+vehicles["FS25_NewHollandT6000_2WD:newHollandT6.xml"] = {
+    features = {year = 2012},
+    references = {
+        "ModHub 378748: https://www.farming-simulator.com/mod.php?mod_id=378748&title=fs2025",
+        "Year: The default T6.140 entered production with the first T6 generation in 2012. https://www.tractordata.com/farm-tractors/007/6/2/7626-new-holland-t6140-engine.html"
+    }
+}
+
+vehicles["FS25_Fortschritt_RS01_Pionier:Xml/RS01_Pionier.xml"] = {
+    features = {year = 1949},
+    references = {
+        "ModHub 376861: https://www.farming-simulator.com/mod.php?mod_id=376861&title=fs2025",
+        "Year: RS 01/40 Pionier production began in Zwickau in 1949. https://www.koneviesti.fi/en/konedata/traktorit/fortschritt-ja-muut-ddr-traktorit/rs-01"
+    }
+}
+
+vehicles["FS25_Fortschritt_RS01_Pionier:Xml/RS01_TypHarz.xml"] = {
+    features = {year = 1957},
+    references = {
+        "ModHub 376861: https://www.farming-simulator.com/mod.php?mod_id=376861&title=fs2025",
+        "Year: The improved RS 01/40 II Typ Harz entered production in 1957. https://www.ifa-museum-nordhausen.de/index-c.php?ID=131"
+    }
+}
+
+vehicles["FS25_ValtraASeries:aSeries.xml"] = {
+    features = {year = 2021},
+    references = {
+        "ModHub 376345: https://www.farming-simulator.com/mod.php?mod_id=376345&title=fs2025",
+        "Year: Valtra introduced the fifth-generation A Series with A105 and A115 HiTech 4 in 2021. https://brandhub.agcocorp.com/content/valtra/en/news-and-events/valtra-introduces-5th-generation-a-series.html"
+    }
+}
+
+vehicles["FS25_fendt_300variogen4:data/fendt300VarioGen4.xml"] = {
+    features = {year = 2020},
+    references = {
+        "ModHub 374529: https://www.farming-simulator.com/mod.php?mod_id=374529&title=fs2025",
+        "Year: The fourth-generation Fendt 311 Vario became available when Fendt expanded the FendtONE 300 lineup in 2020. https://www.fendt.com/za/new-generation-for-all-models-of-the-fendt-300-vario-series"
+    }
+}
+
+vehicles["FS25_Fendt200VarioGen3:vario200.xml"] = {
+    features = {year = 2021},
+    references = {
+        "ModHub 374649: https://www.farming-simulator.com/mod.php?mod_id=374649&title=fs2025",
+        "Year: The third-generation Fendt 200 Vario entered production in January 2021. https://www.fendt.com/za/12-fendt-200-vario"
+    }
+}
+
+vehicles["FS25_johnDeere5MSeries:series5M.xml"] = {
+    features = {year = 2008},
+    references = {
+        "ModHub 376143: https://www.farming-simulator.com/mod.php?mod_id=376143&title=fs2025",
+        "Year: The original John Deere 5M generation including the 5085M, 5095M and 5105M debuted in 2008. https://www.tractordata.com/farm-tractors/tractor-brands/johndeere/johndeere-tractors-year-sorted.html"
+    }
+}
+
+vehicles["FS25_Steyr_ProfiCVT:profiCVT.xml"] = {
+    features = {year = 2016},
+    references = {
+        "ModHub 374868: https://www.farming-simulator.com/mod.php?mod_id=374868&title=fs2025",
+        "Year: The default four-cylinder 4115 belongs to the Stage IV Profi CVT generation introduced in 2016. https://media.cnh.com/EMEA/steyr/st-latest-news/efficiency-and-versatility-in-a-fresh-new-design/s/726fd9ec-48ca-4457-822e-1974699212cf"
     }
 }

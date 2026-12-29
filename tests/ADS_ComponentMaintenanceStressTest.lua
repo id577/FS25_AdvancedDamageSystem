@@ -20,9 +20,10 @@ ADS_VehiclePerformance = {
     didResolvedEffectBucketChange = function() return false end
 }
 local factors = {engineLoad = 1, engineLubricationDeficit = 1}
-ADS_Factors = {get = function(_, id) return factors[id] or 0 end}
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/ADS_Factors.lua")
+ADS_Factors.get = function(_, id) return factors[id] or 0 end
 dofile("scripts/core/ADS_Components.lua")
 dofile("scripts/core/ADS_Consumables.lua")
 local M = ADS_Components
@@ -212,6 +213,202 @@ near(assessment(hooked, true).maintenanceStress, 0.1, "real addition hook captur
 state(hooked).totalStress, state(hooked).maintenanceStress = 0.8, 0.3
 equal(hooked:addBreakdown("ALTERNATOR_FAILURE"), false, "duplicate real addition is rejected")
 near(assessment(hooked, true).maintenanceStress, 0.1, "rejected additions cannot overwrite evidence")
+
+-- Exercise the pressure model and the real oil factor at a fixed load.
+-- Only the measured increase over the same engine after service is evidence.
+do
+    local pump = "ENGINE_OIL_PUMP_FAILURE"
+    local function sample(progress, level, quality, clogging, load, temperature)
+        local unit = vehicle()
+        local spec = unit.spec_AdvancedDamageSystem
+        ADS_VehiclePerformance.initializeState(unit)
+        local motor = {minRpm = 800, maxRpm = 2200, lastMotorRpm = 2200}
+        function unit:getMotor() return motor end
+        function unit:getIsMotorStarted() return true end
+        spec.engineTemperature, spec.dynamicMotorLoad = temperature or 90, load or 1
+        spec.consumables.motorOil.level, spec.consumables.motorOil.quality = level, quality
+        spec.consumables.oilFilter.clogging = clogging
+        if progress then spec.activeBreakdowns[pump] = {breakdownProgress = progress, componentId = "engineOilPump"} end
+        ADS_Consumables.updateEngineOilPressure(unit, 100)
+        local actual = ADS_Factors.getEngineLubricationDeficit(spec.engineLubricationLevel, spec.dynamicMotorLoad)
+        factors.engineLubricationDeficit = actual
+        motor.lastMotorRpm, spec.engineTemperature = 800, 0
+        local selected = ADS_Consumables.getMaintenanceStressFactors(unit)
+        local share = selected.engineLubricationDeficit
+        near(spec.consumables.motorOil.level, level, "assessment does not refill the sump")
+        near(spec.consumables.motorOil.quality, quality, "assessment does not change oil quality")
+        return share == true and 1 or share or 0, actual, unit
+    end
+
+    local share, actual = sample(0.7, 1, 1, 0.65)
+    near(actual, 0.2573, "pump alone causes wear")
+    near(share, 0, "a clogged filter cannot take credit for pump damage")
+    near(sample(0.7, 0.65, 0.4, 1), 0, "exact operating limits are allowed even with a clogged filter")
+    near(sample(nil, 0.4, 1, 0), 1, "low level alone causes the entire deficit")
+    near(sample(nil, 0.64, 1, 0), 0, "low level with no deficit is not evidence")
+    near(sample(0.7, 1, 0.3, 0), 0.1427 / 0.4, "bad quality only explains its marginal contribution")
+    near(sample(0.7, 0.65, 1, 0), 0, "the operating minimum does not implicate the owner")
+    near(sample(0.7, 0.64, 1, 0), 1 - 0.2573 / 0.3345408, "correct only the low level")
+    near(sample(0.7, 0.4, 0.3, 1), 1 - 0.2573 / 0.62865, "two oil issues are corrected together once")
+    near(sample(nil, 0.64, 0.45, 0), 0, "a top-up cannot repair permitted oil quality")
+    near(sample(0.7, 0.65, 0.3, 0), (0.7427 * 0.90771484375 - 0.6) / 0.4,
+        "a quality issue does not authorize charging for a tolerated level")
+    near(sample(1, 0, 0.1, 1), 0, "no service can restore pressure with a dead pump")
+    near(sample(0.7, 0, 1, 0, 1.15), 1 - 0.2573 * 1.15, "overload applies the same cap to both cases")
+    near(sample(0.7, 0, 1, 0, 0), 0.7427, "idle applies the same load floor")
+    near(sample(0.7, 0, 1, 0, 1, 120), 0.7427 * 0.65, "retain temperature from the pressure sample")
+
+    local _, measured, mixed = sample(0.7, 0.4, 1, 1)
+    M.update(mixed, hour / 4)
+    near(state(mixed).totalStress, 0.05 * (1 + measured), "physical stress is unchanged")
+    near(state(mixed).maintenanceStress, 0.05 * (measured - 0.2573), "only additional oil stress is attributed")
+    M.recordMaintenanceFailure(mixed, "alternator")
+    near(assessment(mixed, true).maintenanceStress, state(mixed).maintenanceStress, "claim freezes proportional evidence")
+    -- Use the same sampled pressure, runtime warning, factor and seizure
+    -- handler as gameplay. Only the random failure roll is forced.
+    local V = ADS_VehiclePerformance
+    local defs, reason = V.RUNTIME_STATE_DEFINITIONS, "lowEngineOilPressure"
+    V.RUNTIME_STATE_DEFINITIONS = {}
+    for _, entry in ipairs(defs) do
+        if entry.id == "LOW_ENGINE_OIL_PRESSURE" then V.RUNTIME_STATE_DEFINITIONS[1] = entry end
+    end
+    local crank = "cylinderPistonCranktrain"
+    local function prepare(unit)
+        unit.spec_wearable = {}
+        unit.getIsMotorStarted = function(self) return not self.stopped end
+        unit.getIsControlled = function(self) return not self.unoccupied end
+        unit.addBreakdown, unit.removeBreakdown = V.addBreakdown, V.removeBreakdown
+        unit.getActiveBreakdowns, unit.hasBreakdown = V.getActiveBreakdowns, V.hasBreakdown
+        unit.setBreakdownProgress = V.setBreakdownProgress
+        local spec = unit.spec_AdvancedDamageSystem
+        spec.components[crank] = {resource = 1, totalStress = 0, stressBaseline = 0}
+        spec.components.engineOilPump = {resource = 1, totalStress = 0, stressBaseline = 0}
+        V.syncRuntimeStates(unit, 100)
+        return spec
+    end
+    local function exposure(unit, dt, expected)
+        V.syncRuntimeStates(unit, dt)
+        near(V.getOperationResponsibility(unit, reason), expected, "warning response after " .. dt .. " ms")
+    end
+    local function seize(unit)
+        local handler = V.EffectRegistry.ENGINE_SEIZURE_CHANCE.handler
+        handler.apply(unit, nil, handler)
+        local random = math.random
+        math.random = function() return 0 end
+        unit.spec_AdvancedDamageSystem.activeFunctions.ENGINE_SEIZURE_CHANCE(unit, 100)
+        math.random = random
+        equal(unit:hasBreakdown("ENGINE_SEIZURE"), true, "pressure seizure actually recorded")
+        return M.getComponentMaintenanceAssessment(unit, crank, true)
+    end
+    local _, deficit, active = sample(0.7, 0.4, 1, 0)
+    local spec = prepare(active)
+    exposure(active, 10000, 0)
+    exposure(active, 5000, 0.25)
+    exposure(active, 5000, 0.50)
+    M.update(active, hour / 4)
+    near(state(active).totalStress, 0.05 * (1 + deficit), "physical stress counted once")
+    near(state(active).maintenanceStress, 0.05 * (deficit - 0.2573), "maintenance retains its share")
+    near(state(active).operationStress, 0.05 * 0.2573 * 0.5, "warning covers half of remaining loss")
+    near(spec.components.engineOilPump.operationStress or 0, 0, "source pump never blamed for its own failure")
+    exposure(active, 5000, 0.75)
+    exposure(active, 5000, 1)
+    local shares = ADS_Consumables.getMaintenanceStressFactors(active)
+    near(shares.operation.engineLubricationDeficit.share + shares.engineLubricationDeficit, 1,
+        "proportions add up to measured loss")
+    spec.engineOilPressureRatio, spec.engineOilPressureFactor = 1, 1
+    exposure(active, 9999, 0)
+    exposure(active, 1, 0)
+    equal(spec.operationWarnings[reason], nil, "sustained normal pressure closes episode")
+    equal(state(active).operationStress > 0, true, "recovery keeps accrued damage")
+
+    local _, _, quality = sample(0.7, 1, 0.4, 0)
+    prepare(quality)
+    exposure(quality, 30000, 1)
+    local attributed = ADS_Consumables.getMaintenanceStressFactors(quality)
+    near(attributed.operation.engineLubricationDeficit.share, (0.2573 - 0.2) / 0.2573,
+        "tolerated quality limits pressure contribution")
+
+    local _, _, early = sample(1, 1, 1, 0)
+    prepare(early)
+    exposure(early, 29999, 0.99995)
+    equal(seize(early).requiresRepair, false, "early seizure stays covered")
+    local _, _, late = sample(1, 1, 1, 0)
+    prepare(late)
+    exposure(late, 20000, 0.5)
+    late.stopped = true
+    exposure(late, 60000, 0)
+    late.stopped = false
+    exposure(late, 100, 0.5)
+    V.saveState(late, xml, "live")
+    local _, _, resumed = sample(1, 1, 1, 0)
+    local resumedSpec = prepare(resumed)
+    V.loadState(resumed, xml, "live")
+    exposure(resumed, 100, 0.5)
+    exposure(resumed, 10000, 1)
+    local denied = seize(resumed)
+    equal(denied.requiresRepair, true, "critical seizure does not need a large stress history")
+    equal(denied.operationReason, reason, "claim specifies ignored pressure")
+    equal(M.getComponentMaintenanceAssessment(resumed, "engineOilPump", true).requiresRepair, false,
+        "initial pump claim stays intact")
+    local remote, packet = vehicle(), {}
+    local originalApplicable = M.getApplicableComponents
+    M.getApplicableComponents = function()
+        return {M.getComponentDefinition(crank), M.getComponentDefinition("engineOilPump"), definition}
+    end
+    M.saveState(resumed, xml, "seized")
+    M.loadState(remote, xml, "seized")
+    equal(M.getComponentMaintenanceAssessment(remote, crank, true).operationReason, reason,
+        "direct seizure exception survives save and load without minimum stress")
+    M.getApplicableComponents = originalApplicable
+    remote.isServer = false
+    M.writeStream(resumed, packet)
+    M.readStream(remote, packet)
+    equal(M.getComponentMaintenanceAssessment(remote, crank, true).operationReason, reason,
+        "joining client sees pressure denial")
+    resumedSpec.components[crank].defect = true
+    equal(M.getComponentMaintenanceAssessment(resumed, crank, true).requiresRepair, false,
+        "defective seized component stays covered")
+    M.writeUpdateStream(resumed, packet, 1)
+    M.readUpdateStream(remote, packet)
+    equal(M.getComponentMaintenanceAssessment(remote, crank, true).requiresRepair, false,
+        "updated component retains defect precedence")
+
+    local _, _, idle = sample(1, 1, 1, 0, 0)
+    local idleSpec = prepare(idle)
+    idle.unoccupied = true
+    exposure(idle, 100000, 0)
+    idle.unoccupied = false
+    exposure(idle, 100, 0)
+    local worker = ADS_AIWorker
+    ADS_AIWorker = {isOilPressureAutomationActive = function() return true end}
+    exposure(idle, 30000, 0)
+    ADS_AIWorker = worker
+    exposure(idle, 100, 0)
+    exposure(idle, 60000, 1)
+    near(idleSpec.operationWarnings[reason].critical, 15000, "idle accrues at quarter speed")
+    exposure(idle, 60000, 1)
+    equal(seize(idle).operationReason, reason, "two minutes at zero load meet the critical limit")
+
+    local part = state(active)
+    part.totalStress, part.maintenanceStress, part.operationStress = 0.4, 0.06, 0.04
+    M.recordMaintenanceFailure(active, "alternator")
+    equal(assessment(active, true).operationReason, reason, "combined loss crosses both thresholds")
+    part.operationStress = 0.05
+    near(assessment(active, true).operationStress, 0.04, "frozen warning evidence")
+    M.saveState(active, xml, "evidence")
+    M.loadState(restored, xml, "evidence")
+    equal(assessment(restored, true).operationReason, reason, "save preserves frozen reason")
+    near(assessment(restored).operationStress, 0.05, "save preserves current operation stress")
+    equal(M.repairComponent(active, "alternator"), true, "repair succeeds")
+    near(assessment(active).operationStress, 0, "proper repair resets operating assessment")
+    equal(assessment(active, true).operationReason, nil, "proper repair clears failure evidence")
+    equal(M.repairComponent(resumed, crank), true, "seized cranktrain repaired")
+    equal(M.getComponentMaintenanceAssessment(resumed, crank, true).requiresRepair, false,
+        "critical claim cannot follow the repaired part")
+    equal(resumedSpec.operationWarnings[reason], nil, "new part gets a fresh reaction window")
+    V.RUNTIME_STATE_DEFINITIONS = defs
+    factors.engineLubricationDeficit = 1
+end
 
 -- Lease penalties use a later start than the component's general history.
 Mission00 = {}

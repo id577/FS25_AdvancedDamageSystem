@@ -18,6 +18,7 @@ end
 local function gallonFactors(liters, ounces)
     return {
         l = 1 / liters, ["l/h"] = 1 / liters, ["l/min"] = 1 / liters,
+        ["l/s"] = 1 / liters, ["ha/h"] = 1 / 0.40468564224,
         ["price/l"] = liters, ml = ounces / (1000 * liters),
         ["kg/ha"] = 0.40468564224 / 0.45359237, ["km/kg"] = 0.45359237 / 1.609344,
         ["l/ha"] = 0.40468564224 / liters, ["km/l"] = liters / 1.609344,

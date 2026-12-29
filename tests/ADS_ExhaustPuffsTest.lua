@@ -869,7 +869,11 @@ for _, remoteClient in ipairs({false, true}) do
     drive(v, 1000, 10)
     check(state.startupBurstAtMs == nil and births - before <= cfg.IDLE_RATE + 1,
         "late ON transition does not replay the startup burst")
+    local spec = v.spec_AdvancedDamageSystem
+    spec.engineOilPressureBar, spec.engineOilPressureFactor, spec.engineOilPressureSampled = 3.5, 1, true
     setMotorState(v, MotorState.OFF)
+    check(spec.engineOilPressureBar == 0 and spec.engineOilPressureFactor == 0 and not spec.engineOilPressureSampled,
+        "motor shutdown clears pressure even if there is no further runtime tick")
     setMotorState(v, MotorState.IGNITION)
     setMotorState(v, MotorState.STARTING)
     check(state.startupBurstAtMs ~= nil, "a new ignition cycle arms a new impulse")

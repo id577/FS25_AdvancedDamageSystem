@@ -18,11 +18,14 @@
 -- it is active and is stopped there like a breakdown stop.
 -- Servicing is silent; insufficient funds are reported once per shift, the
 -- refusal once per stop. Shift state is transient and never saved.
+-- The runtime-state cycle stops active automation and its engine when gallery
+-- pressure triggers a warning, independently of the shift rules.
 -- Load the seeder's front hopper stop reasons on every peer for native AI jobs.
 ADS_AIWorker = ADS_AIWorker or {}
 
 local M = ADS_AIWorker
 local frontHopperStopMessages = {}
+local oilPressureStopMessage
 
 -- ==========================================================
 --                         HELPERS
@@ -493,6 +496,9 @@ M.AI_MESSAGE_NAME = "ADS_ERROR_POOR_MAINTENANCE"
 M.REFUSAL_TEXT_KEY = "ads_aiWorker_refusal_message"
 M.MISSING_MONEY_TEXT_KEY = "ads_aiWorker_no_money_notification"
 
+local OIL_PRESSURE_MESSAGE_NAME = "ADS_ERROR_LOW_ENGINE_OIL_PRESSURE"
+local OIL_PRESSURE_NOTIFICATION_KEY = "ads_aiWorker_oil_pressure_stop_notification"
+
 -- Contract (mission) vehicles: the property state the cruise control uses.
 local CONTRACT_PROPERTY_STATE = 4
 
@@ -542,6 +548,11 @@ end
 local function isAutoDriveActive(vehicle)
     local stateModule = vehicle.ad ~= nil and vehicle.ad.stateModule or nil
     return stateModule ~= nil and stateModule.isActive ~= nil and stateModule:isActive() == true
+end
+
+local function isAIJobActive(vehicle)
+    return (vehicle.getIsAIActive ~= nil and vehicle:getIsAIActive() == true)
+        or (vehicle.getIsCpActive ~= nil and vehicle:getIsCpActive() == true)
 end
 
 --- AutoDrive first: it is stopped through its own module, not as an AIJob.
@@ -782,25 +793,68 @@ function M.getRefusalReasons(vehicle)
     return reasons
 end
 
---- Stops AutoDrive as an error stop with the refusal notification, and an
---- AIJob with the refusal message (the engine notifies the owner).
-function M.stopAutomation(vehicle)
-    local stopped = false
-    if isAutoDriveActive(vehicle) and vehicle.stopAutoDrive ~= nil then
-        vehicle.ad.isStoppingWithError = true
-        if vehicle.ad.stateModule.setLoopsDone ~= nil then
-            vehicle.ad.stateModule:setLoopsDone(0)
-        end
-        vehicle:stopAutoDrive()
-        notifyOwner(vehicle, M.REFUSAL_TEXT_KEY)
-        stopped = true
+local function stopAutoDriveWithError(vehicle, textKey)
+    if not isAutoDriveActive(vehicle) or vehicle.stopAutoDrive == nil then return false end
+    vehicle.ad.isStoppingWithError = true
+    if vehicle.ad.stateModule.setLoopsDone ~= nil then
+        vehicle.ad.stateModule:setLoopsDone(0)
     end
+    vehicle:stopAutoDrive()
+    notifyOwner(vehicle, textKey)
+    return true
+end
+
+--- Stops AutoDrive with the refusal notification and an AIJob with the native
+--- refusal message.
+function M.stopAutomation(vehicle)
+    local stopped = stopAutoDriveWithError(vehicle, M.REFUSAL_TEXT_KEY)
     if vehicle.getIsAIActive ~= nil and vehicle:getIsAIActive() and vehicle.stopCurrentAIJob ~= nil
         and ADS_AIMessageErrorPoorMaintenance ~= nil then
         vehicle:stopCurrentAIJob(ADS_AIMessageErrorPoorMaintenance.new())
         stopped = true
     end
     return stopped
+end
+
+-- ----------------------------------------------------------
+--                   LOW OIL PRESSURE STOP
+-- ----------------------------------------------------------
+
+function M.isOilPressureAutomationActive(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return spec ~= nil and (spec.aiWorkerOilPressureStopping == true
+        or isAutoDriveActive(vehicle) or isAIJobActive(vehicle))
+end
+
+local function isMotorRunning(vehicle)
+    return vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
+end
+
+--- Server, after the runtime pressure state has been updated. Latch the stop
+--- before releasing the driver: job stop callbacks can drop the active flag
+--- while the engine still runs.
+function M.syncOilPressureStop(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or not vehicle.isServer or vehicle.stopMotor == nil then return false end
+
+    if not spec.aiWorkerOilPressureStopping then
+        if not ADS_VehiclePerformance.getOilPressureWarning(spec) or not isMotorRunning(vehicle)
+            or not M.isOilPressureAutomationActive(vehicle) then
+            return false
+        end
+        spec.aiWorkerOilPressureStopping = true
+
+        stopAutoDriveWithError(vehicle, OIL_PRESSURE_NOTIFICATION_KEY)
+        if isAIJobActive(vehicle) and vehicle.stopCurrentAIJob ~= nil then
+            local message = oilPressureStopMessage ~= nil and oilPressureStopMessage.new()
+                or (AIMessageErrorVehicleBroken ~= nil and AIMessageErrorVehicleBroken.new() or nil)
+            vehicle:stopCurrentAIJob(message)
+        end
+    end
+
+    if isMotorRunning(vehicle) then vehicle:stopMotor() end
+    if not isMotorRunning(vehicle) then spec.aiWorkerOilPressureStopping = nil end
+    return true
 end
 
 -- ----------------------------------------------------------
@@ -932,6 +986,10 @@ function M.installMissionHooks()
                 messageManager:registerMessage(entry.name, entry.class)
             end
         end
+        if oilPressureStopMessage ~= nil
+            and (messageManager.nameToIndex == nil or messageManager.nameToIndex[OIL_PRESSURE_MESSAGE_NAME] == nil) then
+            messageManager:registerMessage(OIL_PRESSURE_MESSAGE_NAME, oilPressureStopMessage)
+        end
     end
 end
 
@@ -989,7 +1047,7 @@ if AIMessage ~= nil then
         return g_i18n:getText(ADS_AIWorker.REFUSAL_TEXT_KEY)
     end
 
-    local function addFrontHopperStopMessage(name, textKey)
+    local function createStopMessage(textKey)
         local message = {}
         local messageMt = Class(message, AIMessage)
         function message.new()
@@ -998,12 +1056,15 @@ if AIMessage ~= nil then
         function message:getI18NText()
             return g_i18n:getText(textKey)
         end
-        table.insert(frontHopperStopMessages, {name = name, class = message})
+        return message
     end
 
-    addFrontHopperStopMessage("ADS_ERROR_FRONT_HOPPER_SEED_DELIVERY", "ads_ai_front_hopper_seed_delivery_failed")
-    addFrontHopperStopMessage("ADS_ERROR_FRONT_HOPPER_FERTILIZER_DELIVERY",
-        "ads_ai_front_hopper_fertilizer_delivery_failed")
+    frontHopperStopMessages = {
+        {name = "ADS_ERROR_FRONT_HOPPER_SEED_DELIVERY", class = createStopMessage("ads_ai_front_hopper_seed_delivery_failed")},
+        {name = "ADS_ERROR_FRONT_HOPPER_FERTILIZER_DELIVERY",
+            class = createStopMessage("ads_ai_front_hopper_fertilizer_delivery_failed")}
+    }
+    oilPressureStopMessage = createStopMessage("ads_aiWorker_oil_pressure_stop_message")
 end
 
 function M.createFrontHopperStopMessage(isFertilizer)

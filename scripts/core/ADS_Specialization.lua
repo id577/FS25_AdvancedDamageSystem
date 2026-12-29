@@ -11,6 +11,10 @@
 -- Electric vehicles stay outside ADS, including used stock and legacy UEY purchases.
 -- The server frames both ADS streams independently of client-side exclusion checks.
 -- Joining clients resolve wear effects from the received components before finalizing lubrication.
+-- Engine oil pressure follows the existing runtime sample on server and clients.
+-- Loader instruments use the machine's own coupling, type or shop category.
+-- Forestry machines share the loader dashboard without changing their equipment profiles.
+-- Only self-propelled field sprayers carry the dedicated spray-line gauge.
 -- Cab changes release temporary driver inputs on the server. The pedal limit stays with the vehicle.
 -- Periodic effects consume the elapsed time since the last observation once,
 -- even when a frame crosses several update intervals.
@@ -319,6 +323,8 @@ end
 
 function AdvancedDamageSystem.fillGeneralMechanicCapabilities(capabilities)
     local resolvedVehicleType = capabilities.resolvedVehicleType
+    capabilities.isSelfPropelledSprayer = AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities, "selfPropelledSprayer", "sprayers")
 
     if resolvedVehicleType == "truck" then
         capabilities.requiresBlowOut = false
@@ -468,11 +474,7 @@ function AdvancedDamageSystem.fillLubricationCapabilities(capabilities)
         capabilities,
         "selfPropelledManureBarrel",
         "slurryTanks"
-    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
-        capabilities,
-        "selfPropelledSprayer",
-        "sprayers"
-    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+    ) or capabilities.isSelfPropelledSprayer or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
         capabilities,
         "seedTreater",
         "belts"
@@ -585,6 +587,15 @@ function AdvancedDamageSystem.fillExclusionCapabilities(vehicle, capabilities)
     return capabilities.isADSExcluded
 end
 
+-- Dashboard family only. A chipper can share the hydraulic instruments
+-- without acquiring a loader boom, and a timber truck keeps its road panel.
+local FORESTRY_LOADER_DASHBOARDS = {
+    woodHarvester = true, forwarder = true, selfPropelledFellerBuncher = true,
+    forestryExcavator = true, forestryExcavatorGrapple = true,
+    forestryExcavatorHarvester = true, forestryExcavatorHarvesterGrapple = true,
+    tractorForestry = true, woodCrusherDrivable = true
+}
+
 function AdvancedDamageSystem.initializeVehicleCapabilities(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
@@ -599,6 +610,21 @@ function AdvancedDamageSystem.initializeVehicleCapabilities(vehicle)
         return capabilities
     end
     AdvancedDamageSystem.fillResolvedVehicleType(capabilities)
+    -- Fluid capacity families also cover forestry machines and excavators.
+    -- A tractor's bracket for a detachable front loader is not a tool coupling.
+    local kind = string.lower(capabilities.resolvedVehicleType)
+    capabilities.isSelfPropelledLoader = ADS_Hydraulic.getBoomCoupling(vehicle) ~= false
+        or AdvancedDamageSystem.hasStoreCategory(capabilities, "wheelLoaderVehicles", "frontLoaderVehicles",
+            "teleLoaderVehicles", "skidSteerVehicles", "forklifts")
+        or kind == "wheelloader" or kind == "loader" or kind == "telehandler" or kind == "teleloader"
+        or kind == "skidsteer" or kind == "forklift"
+    capabilities.usesLoaderDashboard = capabilities.isSelfPropelledLoader
+    for typeName in pairs(capabilities.vehicleTypeHierarchy) do
+        if FORESTRY_LOADER_DASHBOARDS[typeName] then
+            capabilities.usesLoaderDashboard = true
+            break
+        end
+    end
     capabilities.harvestProfile = ADS_VehicleProfile.detectHarvestProfile(vehicle, capabilities)
 
     -- Horsepower and vehicle type are the only aspiration evidence FS25 provides.
@@ -803,6 +829,7 @@ function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
 
     if self:getIsADSExcluded() then
         spec.parkedLeaks = nil
+        ADS_Consumables.resetEngineOilPressure(spec)
         spec.engineBlockHeater = nil
         if spec.glowPlugCycle ~= nil then ADS_GlowPlugs.reset(self) end
         if spec.radiatorFanReversal ~= nil then
@@ -1920,6 +1947,7 @@ function AdvancedDamageSystem:onUpdate(dt, isActiveForInput, isActiveForInputIgn
     self:getSmoothedTemperature(updateDt)
 
     ADS_VehicleState.updateFuelConsumption(self)
+    ADS_Consumables.updateEngineOilPressure(self, updateDt)
 
     ADS_VehiclePerformance.syncRuntimeStates(self, updateDt)
 

@@ -38,8 +38,8 @@ ADS_DealerQueue = ADS_DealerQueue or {}
 -- A covered component is repaired or replaced free of charge at a
 -- "warrantyService" workshop when it has an active failure, and replaced
 -- free of charge when the complete inspection revealed a defective part.
--- Direct maintenance stress can decline only the current component claim,
--- after both shared stress thresholds are met. The first unresolved failure
+-- Maintenance and continued operation with low engine oil pressure can
+-- decline an individual component claim. The first unresolved failure
 -- freezes its assessment; factory defects take priority. Coverage elsewhere
 -- remains active. A proper repair or replacement starts a new assessment.
 --
@@ -141,9 +141,17 @@ local function isCoverageActive(coverage, operatingHours, now)
         and operatingHours < (tonumber(coverage.opHoursLimit) or 0)
 end
 
+local function getMaintenanceClaimDenialReason(vehicle, componentId)
+    local assessment = ADS_Components.getComponentMaintenanceAssessment(vehicle, componentId, true)
+    if assessment.requiresRepair then
+        return assessment.operationReason or "maintenance"
+    end
+    return nil
+end
+
 local function hasMaintenanceClaimViolation(vehicle, componentId)
     return hasActiveBreakdown(vehicle, componentId)
-        and ADS_Components.getComponentMaintenanceAssessment(vehicle, componentId, true).requiresRepair
+        and getMaintenanceClaimDenialReason(vehicle, componentId) ~= nil
 end
 
 -- ----------------------------------------------------------
@@ -237,16 +245,21 @@ function M.getRepairCoverage(vehicle, componentId, record)
     return type(coverage) == "table" and coverage or nil
 end
 
---- Declines this unresolved claim, never the remaining factory/part term.
---- No factory defect can be used as evidence against its own coverage.
-function M.isClaimDenied(vehicle, componentId)
-    if not isEnabled() or not hasActiveBreakdown(vehicle, componentId) then return false end
+--- Read-only reason for denying an unresolved claim that would otherwise be covered.
+function M.getClaimDenialReason(vehicle, componentId)
+    if not isEnabled() or not hasActiveBreakdown(vehicle, componentId) then return nil end
     local record = M.getRecord(vehicle)
     local coverage = M.getCoverage(vehicle, componentId, record)
     local repair = M.getRepairCoverage(vehicle, componentId, record)
     local hours, now = getOperatingHours(vehicle), ADS_Workshop.getCalendarHours()
-    return (isCoverageActive(coverage, hours, now) or isCoverageActive(repair, hours, now))
-        and hasMaintenanceClaimViolation(vehicle, componentId)
+    if isCoverageActive(coverage, hours, now) or isCoverageActive(repair, hours, now) then
+        return getMaintenanceClaimDenialReason(vehicle, componentId)
+    end
+    return nil
+end
+
+function M.isClaimDenied(vehicle, componentId)
+    return M.getClaimDenialReason(vehicle, componentId) ~= nil
 end
 
 --- Active (not expired, not voided) coverage of a component, or nil. The
@@ -635,10 +648,13 @@ ADS_Workshop.registerQuoteAdjuster(M.PRICE_LINE_ID, {
             target = ADS_Maintenance.getComponentProcedureTarget(vehicle, procedure)
         end
         if (procedure.type == types.REPAIR_COMPONENT or procedure.type == types.REPLACE_COMPONENT)
-            and target ~= nil and ADS_Workshop.hasFeature(ctx, M.FEATURE)
-            and M.isClaimDenied(target, procedure.targetId) then
-            return {{id = "warrantyDenied", labelKey = "ads_ws_warranty_claim_denied",
-                kind = "information", amount = 0}}
+            and target ~= nil and ADS_Workshop.hasFeature(ctx, M.FEATURE) then
+            local reason = M.getClaimDenialReason(target, procedure.targetId)
+            if reason ~= nil then
+                local labelKey = reason == "lowEngineOilPressure"
+                    and "ads_ws_warranty_claim_denied_low_engine_oil_pressure" or "ads_ws_warranty_claim_denied"
+                return {{id = "warrantyDenied", labelKey = labelKey, kind = "information", amount = 0}}
+            end
         end
         if not M.isProcedureCovered(ctx, vehicle, procedure) then return nil end
         return {{

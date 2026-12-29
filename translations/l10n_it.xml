@@ -48,6 +48,38 @@
         <text name="ads_units_tooltip" text="Unità di volume, pressione, peso, distanza e consumo in ADS. Velocità e temperatura seguono le impostazioni del gioco."/>
         <text name="ads_hudFuelUnit_label" text="Consumo carburante"/>
         <text name="ads_hudFuelUnit_tooltip" text="Mostra il consumo istantaneo e medio all’ora o la distanza per volume di carburante."/>
+        <text name="ads_hudDashboard" text="Quadro strumenti"/>
+        <text name="ads_hudDashboard_tooltip" text="Scegli in base all’anno di produzione o usa lo stesso quadro per tutti i veicoli. La scelta cambia gli strumenti e i segnali di avviso."/>
+        <text name="ads_hudSpeedMeter_label" text="Tachimetro"/>
+        <text name="ads_hudSpeedMeter_vanilla" text="Standard"/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Usa il tachimetro standard del gioco, scegli uno stile ADS in base all’anno del modello o usa uno stile ADS per tutti i veicoli compatibili. I tachimetri ADS sono disponibili sui veicoli con motore a combustione e si impostano indipendentemente dal quadro strumenti."/>
+        <text name="ads_hudSpeedStyle_ivory" text="Ottone"/>
+        <text name="ads_hudSpeedStyle_sector" text="Cromato"/>
+        <text name="ads_hudSpeedStyle_lamps" text="Scala a colori"/>
+        <text name="ads_hudSpeedStyle_four" text="Lancetta arancione"/>
+        <text name="ads_hudSpeedStyle_bars" text="Carburante a segmenti"/>
+        <text name="ads_hudSpeedStyle_lcd" text="LCD monocromatico"/>
+        <text name="ads_hudSpeedStyle_numeric" text="LCD numerico"/>
+        <text name="ads_hudSpeedStyle_amber" text="LCD ambra"/>
+        <text name="ads_hudSpeedStyle_color" text="Acciaio"/>
+        <text name="ads_hudSpeedStyle_matrix" text="Matrice di punti"/>
+        <text name="ads_hudSpeedStyle_framed" text="Arco luminoso"/>
+        <text name="ads_hudSpeedStyle_modern" text="Digitale"/>
+        <text name="ads_vs_dashboard_hud" text="Come HUD"/>
+        <text name="ads_dash_auto" text="Per anno"/>
+        <text name="ads_dash_ivory" text="Avorio"/>
+        <text name="ads_dash_sector" text="Settori"/>
+        <text name="ads_dash_lamps" text="Spie"/>
+        <text name="ads_dash_four" text="4 strumenti"/>
+        <text name="ads_dash_bars" text="Segmenti"/>
+        <text name="ads_dash_lcd" text="LCD mono"/>
+        <text name="ads_dash_numeric" text="LCD numerico"/>
+        <text name="ads_dash_amber" text="LCD ambra"/>
+        <text name="ads_dash_color" text="LCD a colori"/>
+        <text name="ads_dash_matrix" text="Matrice"/>
+        <text name="ads_dash_framed" text="Arco digitale"/>
+        <text name="ads_dash_modern" text="Moderno"/>
+        <text name="ads_def_dashboard" text="Quadro strumenti ADS"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
         <text name="ads_unit_lb_ac" text="lb/ac"/>
@@ -579,12 +611,24 @@
         <text name="ads_settings_section_battery_alternator" text="Impianto elettrico"/>
         <text name="ads_settings_section_other" text="Operaio IA"/>
         <text name="ads_settings_section_hud" text="Indicatori sullo schermo (impostazioni personali)"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Opacità dello sfondo degli indicatori"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Quanto è fitto lo sfondo dietro gli indicatori ADS vicino al tachimetro. Al 100% non si vede quasi nulla attraverso."/>
-        <text name="ads_hudHideEngineLoad_label" text="Nascondi il carico motore"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Rimuove il numero sotto la spia motore sul tachimetro."/>
-        <text name="ads_hudShowLightSymbols_label" text="Mostra i simboli delle luci"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Striscia a sinistra del tachimetro: frecce, anabbaglianti e abbaglianti, fari da lavoro, lampeggiante."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Opacità dello sfondo del quadro strumenti"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Regola l’opacità dello sfondo del pannello ADS sinistro e della cornice delle spie e degli indicatori di stato, consumo di carburante e intervallo di manutenzione."/>
+        <text name="ads_hudSpeedMeterOpacity_label" text="Opacità dello sfondo del tachimetro"/>
+        <text name="ads_hudSpeedMeterOpacity_tooltip" text="Regola l’opacità dello sfondo del tachimetro principale e della zona dietro gli indicatori di marcia e carburante nei tachimetri d’epoca e di serie."/>
+        <text name="ads_hudShowLightSymbols_label" text="Spie delle luci"/>
+        <text name="ads_hudShowLightSymbols_off" text="Disattivate"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Scegli lo stile delle spie delle luci in base all’anno del modello, usa uno stile per tutti i veicoli compatibili o disattiva le spie. Questa impostazione è indipendente dal quadro strumenti e dal tachimetro. La barra delle spie usa l’opacità dello sfondo del pannello strumenti."/>
+        <text name="ads_hudLightStyle_ivory" text="Spia ambra"/>
+        <text name="ads_hudLightStyle_sector" text="Spie cromate"/>
+        <text name="ads_hudLightStyle_lamps" text="Frecce direzionali"/>
+        <text name="ads_hudLightStyle_rocker" text="Interruttori a bilanciere"/>
+        <text name="ads_hudLightStyle_lcd" text="Interruttori illuminati"/>
+        <text name="ads_hudLightStyle_numeric" text="Finestre LCD"/>
+        <text name="ads_hudLightStyle_amber" text="LCD ambra"/>
+        <text name="ads_hudLightStyle_color" text="LCD a colori"/>
+        <text name="ads_hudLightStyle_matrix" text="Matrice"/>
+        <text name="ads_hudLightStyle_framed" text="TFT"/>
+        <text name="ads_hudLightStyle_modern" text="Digitale"/>
         <text name="ads_dealerWorkshopAvailable_label" text="Concessionario aperto 24 ore su 24"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="L'officina del concessionario è aperta a ogni ora e non segue gli orari qui sotto."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Officina Mobile 24/7"/>
@@ -610,9 +654,11 @@
         <text name="ads_aiWorkerSelfService_label" text="L'operaio cura il veicolo da solo"/>
         <text name="ads_aiWorkerSelfService_tooltip" text="Prima e durante il lavoro, l'operaio lubrifica i punti di ingrassaggio e le catene, serra i fissaggi degli attrezzi e pulisce con aria compressa il filtro dell'aria e il radiatore. Paghi solo il grasso e l'olio per catene usati. Sui veicoli dei contratti è tutto gratis."/>
         <text name="ads_aiWorkerRefusal_label" text="Rifiuta i veicoli trascurati"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="L'operaio non inizia o interrompe il lavoro se i fluidi, i filtri o i fissaggi sono in cattive condizioni, se la lubrificazione è insufficiente o se mancano i soldi per il grasso o l'olio per catene. Non riguarda i veicoli dei contratti."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="L'operaio non inizia o interrompe il lavoro se i fluidi, i filtri o i fissaggi sono in cattive condizioni, se la lubrificazione è insufficiente o se mancano i soldi per il grasso o l'olio per catene. Non riguarda i veicoli dei contratti. La bassa pressione dell’olio motore ferma gli aiutanti attivi indipendentemente da questa impostazione, anche durante i contratti."/>
         <text name="ads_aiWorker_refusal_message" text="%s: il veicolo è in cattive condizioni, l'operaio non se ne assume la responsabilità. Esegui la manutenzione del veicolo."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: soldi insufficienti per il grasso o l'olio per catene."/>
+        <text name="ads_aiWorker_oil_pressure_stop_message" text="%s ha interrotto il lavoro per la bassa pressione dell’olio motore!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s si è fermato automaticamente per la bassa pressione dell’olio motore!"/>
         <text name="ads_debugMode_label" text="Modalità debug"/>
         <text name="ads_debugMode_tooltip" text="Mostra un pannello con i dati interni del veicolo e scrive un registro dettagliato. Serve a cercare errori, lasciala disattivata nel gioco normale."/>
         <text name="ads_warningMessages_label" text="Avvisi sullo schermo"/>
@@ -1363,8 +1409,8 @@
         <text name="ads_ws_tip_component_engineOilPump_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
         <text name="ads_ws_tip_component_engineOilPump_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
         <text name="ads_ws_tip_component_engineOilPump_factors" text="un livello basso o cattive condizioni dell’olio, carichi elevati, lavoro a freddo e surriscaldamento accelerano la perdita di durata utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_engineOilPump_wear" text="un’usura elevata peggiora la lubrificazione del motore e può causare battiti. La scarsa lubrificazione accelera l’usura degli altri componenti."/>
-        <text name="ads_ws_tip_component_engineOilPump_failure" text="la lubrificazione peggiora ancora, i battiti aumentano e il motore scalda di più. Questo accelera l’usura degli altri componenti; un guasto grave impedisce il funzionamento del motore."/>
+        <text name="ads_ws_tip_component_engineOilPump_wear" text="una forte usura riduce la portata della pompa e la pressione dell’olio."/>
+        <text name="ads_ws_tip_component_engineOilPump_failure" text="se la pompa si guasta del tutto, la pressione dell’olio scende a zero. Il motore può continuare a girare senza lubrificazione e grippare. Spegnilo subito."/>
         <text name="ads_ws_tip_component_engineOilPump_service" text="controlla livello e condizioni dell’olio motore e cambia il filtro in tempo. In caso di battiti o scarsa lubrificazione, esegui una diagnosi con smontaggio: rabboccare l’olio non ripara una pompa guasta. Sono disponibili riparazione e riparazione rapida; la sostituzione richiede un ricambio nuovo."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Genera l’alta pressione del carburante necessaria ad alimentare gli iniettori."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
@@ -1959,7 +2005,7 @@
         <text name="ads_inspection_tip_coolant_depleted" text="La qualità è esaurita; un ulteriore deterioramento riduce il raffreddamento."/>
         <text name="ads_inspection_tip_coolant_below_minimum" text="Il raffreddamento è meno efficace. Rabboccare prima del lavoro."/>
         <text name="ads_inspection_tip_fluid_not_applicable" text="Questo veicolo non utilizza questo liquido."/>
-        <text name="ads_inspection_tip_motorOil_info" text="Lubrifica il motore e riduce l’usura. Si consuma e invecchia durante l’uso; carichi elevati, surriscaldamento e guasti aumentano il consumo. Un filtro dell’olio intasato accelera il calo di qualità."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Lubrifica il motore e riduce l’usura. Si consuma e invecchia durante l’uso; carichi elevati, surriscaldamento e guasti aumentano il consumo. Un filtro dell’olio intasato accelera il calo di qualità.&#10;&#10;Rabbocca l’olio se la spia è gialla. Se a motore acceso la pressione dell’olio è troppo bassa o la spia diventa rossa, spegni il motore. La spia rossa lampeggiante indica il rischio di grippaggio, soprattutto sotto carico. Continuare a usarlo può compromettere la garanzia e aumentare i costi alla restituzione del veicolo in leasing."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Aziona l’impianto idraulico e lubrifica gli organi di trasmissione interessati. Si consuma e invecchia; carico, surriscaldamento e guasti aumentano il consumo. Un filtro intasato accelera il calo di qualità."/>
         <text name="ads_inspection_tip_hvlpOil_info" text="Olio dedicato dell&apos;idraulica di lavoro (HVLP 46): aziona pompa, cilindri e distributori; la trasmissione mantiene il suo olio UTTO. Si consuma e invecchia con l&apos;uso; pressione elevata, surriscaldamento e perdite lo accelerano. Un filtro idraulico intasato accelera la perdita di qualità. Al freddo l&apos;olio è denso e l&apos;idraulica lavora lentamente."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Lubrifica la trasmissione e riduce l’usura. Si consuma e invecchia; carico, surriscaldamento e guasti aumentano il consumo. Un filtro intasato accelera il calo di qualità."/>
@@ -2296,7 +2342,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubrificazione urgente necessaria"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Il tuo %s ha urgente bisogno di lubrificazione.&#10;&#10;In ADS, il livello di lubrificazione di vari componenti diminuisce col tempo, soprattutto quando il componente è molto sollecitato e con tempo umido.&#10;&#10;Compra una grassatrice nel negozio e lubrifica regolarmente le tue macchine.&#10;&#10;Puoi controllare il livello di lubrificazione con l&apos;ispezione: tieni premuto il tasto R mentre guardi il veicolo, oppure avvia un’ispezione manuale dal menu radiale del veicolo."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Veicolo in leasing"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Uno stress significativo da olio o grasso insufficiente o filtri intasati può escludere il guasto correlato dalla garanzia e richiedere riparazione preventiva o sostituzione al normale prezzo del concessionario alla restituzione del leasing. I difetti di fabbrica hanno priorità. La manutenzione autonoma corretta è valida. Una riparazione completa o sostituzione avvia un nuovo periodo di valutazione; la sola manutenzione dei consumabili non cancella lo stress passato."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Uno stress significativo da olio o grasso insufficiente o filtri intasati può escludere il guasto correlato dalla garanzia e richiedere riparazione preventiva o sostituzione al normale prezzo del concessionario alla restituzione del leasing. I difetti di fabbrica hanno priorità. La manutenzione autonoma corretta è valida. Una riparazione completa o sostituzione avvia un nuovo periodo di valutazione; la sola manutenzione dei consumabili non cancella lo stress passato. Anche le sollecitazioni eccessive dovute alla bassa pressione dell’olio motore possono comportare un addebito alla restituzione."/>
         <text name="ads_tutorial_needs_repair_title" text="Guasto del veicolo"/>
         <text name="ads_tutorial_needs_repair_message" text="Sembra che qualcosa non vada nel tuo %s. Una delle sue parti potrebbe essersi guastata.&#10;&#10;Controlla i componenti con l’avvitatore a impulsi oppure richiedi un’ispezione in officina. Non rimandare le riparazioni: il guasto progredirà e il costo della riparazione aumenterà. Se aspetti troppo a lungo, la parte diventerà inutilizzabile e servirà una sostituzione costosa."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Minimo e fermo macchina"/>
@@ -2314,7 +2360,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Usura dei materiali di consumo"/>
         <text name="ads_tutorial_consumables_wear_message" text="Lo sapevi? Le condizioni di lavoro influiscono su più dei componenti del veicolo: riguardano anche i materiali di consumo, ciascuno a modo suo. Per esempio, con carico elevato e alte temperature del motore, l&apos;olio motore brucia prima e perde qualità più in fretta. Un motore consumato può aumentare ancora il consumo d&apos;olio.&#10;&#10;Controlla più spesso lo stato dei tuoi materiali di consumo nella finestra dell&apos;ispezione pre-turno: guarda il veicolo e tieni premuto R."/>
         <text name="ads_tutorial_warranty_title" text="Garanzia"/>
-        <text name="ads_tutorial_warranty_message" text="Veicolo nuovo? La garanzia dura %s mesi di gioco o %s ore di lavoro, alla prima scadenza. Guasti coperti riparati gratis dal concessionario. Vale la manutenzione fai da te corretta. Forti sollecitazioni (poco olio o grasso, filtri intasati) possono escludere il guasto correlato e costare la tariffa del concessionario al reso del leasing. Difetti di fabbrica prioritari. La valutazione riparte solo dopo la riparazione o la sostituzione del pezzo."/>
+        <text name="ads_tutorial_warranty_message" text="Veicolo nuovo? La garanzia dura %s mesi di gioco o %s ore di lavoro, alla prima scadenza. Guasti coperti riparati gratis dal concessionario. Vale la manutenzione fai da te corretta. Forti sollecitazioni (poco olio o grasso, filtri intasati) possono escludere il guasto correlato e costare la tariffa del concessionario al reso del leasing. Difetti di fabbrica prioritari. La valutazione riparte solo dopo la riparazione o la sostituzione del pezzo. Continuare a lavorare con una pressione dell’olio motore troppo bassa può anche causare il rifiuto della garanzia sul componente interessato."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Affidabilità e facilità di manutenzione"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="A proposito: in ADS contano marca e età del veicolo. Molti modelli premium sono più affidabili: i loro componenti si consumano più lentamente e si guastano meno. Tuttavia, la loro manutenzione e riparazione spesso costa di più e richiede più tempo.&#10;&#10;Le macchine più semplici, specialmente i modelli più vecchi, sono di solito più economiche e rapide da mantenere. I veicoli particolarmente facili da mantenere possono essere riparati persino sul campo con un&apos;officina mobile."/>
         <text name="ads_tutorial_hot_weather_title" text="Clima caldo"/>
@@ -2322,9 +2368,9 @@
         <text name="ads_tutorial_wet_weather_title" text="Che tempo!"/>
         <text name="ads_tutorial_wet_weather_message" text="Che tempo terribile oggi. L'umidità fa male al cablaggio, all'alternatore e al radiatore, quindi questi componenti si usurano più in fretta a motore acceso.&#10;&#10;Con questo tempo anche la lubrificazione si esaurisce più rapidamente nei componenti esposti — parti in movimento, attacchi e caricatori. A proposito, ricoverare la macchina al coperto con il motore spento riduce la perdita di lubrificante ed evita gli effetti delle precipitazioni."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Livello dell&apos;olio motore basso"/>
-        <text name="ads_tutorial_motor_oil_level_message" text="Il livello dell&apos;olio motore sta scendendo. Prima che il problema diventi serio, rabbocca l&apos;olio da te o in officina. Poco olio lascia il motore meno lubrificato, così lavora più caldo e si consuma più in fretta.&#10;&#10;Puoi controllare il livello attuale nella finestra dell&apos;ispezione pre-turno: tieni premuto il tasto R mentre guardi il veicolo."/>
-        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Livello dell&apos;olio motore criticamente basso"/>
-        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Resta pochissimo olio motore. La lubrificazione insufficiente aumenta il calore e accelera l&apos;usura del motore, quindi non rimandare il rabbocco. Puoi aggiungere olio da te o in officina.&#10;&#10;Controlla il livello attuale nella finestra dell&apos;ispezione pre-turno: tieni premuto il tasto R mentre guardi il veicolo."/>
+        <text name="ads_tutorial_motor_oil_level_message" text="Il livello dell’olio motore si avvicina alla tacca MIN. Controllalo e rabbocca l’olio da te o in officina.&#10;&#10;Puoi controllare il livello attuale nella finestra dell&apos;ispezione pre-turno: tieni premuto il tasto R mentre guardi il veicolo."/>
+        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Livello dell’olio motore sotto MIN"/>
+        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Rabbocca l’olio motore prima di lavorare. Un livello troppo basso può ridurre la pressione e accelerare l’usura. Puoi rabboccare l’olio da te o in officina.&#10;&#10;Controlla il livello attuale nella finestra dell&apos;ispezione pre-turno: tieni premuto il tasto R mentre guardi il veicolo."/>
         <text name="ads_tutorial_motor_oil_quality_title" text="Qualità dell&apos;olio motore in calo"/>
         <text name="ads_tutorial_motor_oil_quality_message" text="Il tuo olio motore sta perdendo gradualmente le sue proprietà protettive. Programma un cambio olio: con la qualità in calo lubrifica peggio il motore, aumentando calore e usura dei componenti.&#10;&#10;Puoi controllare l&apos;attuale qualità dell&apos;olio nella finestra dell&apos;ispezione pre-turno: tieni premuto il tasto R mentre guardi il veicolo."/>
         <text name="ads_tutorial_motor_oil_quality_urgent_title" text="Qualità dell&apos;olio motore criticamente bassa"/>
@@ -2401,6 +2447,8 @@
         <text name="ads_tutorial_wheel_slip_message" text="Sembra che le tue ruote stiano pattinando parecchio. Potresti anche essere bloccato in questo momento e poco disposto ad ascoltare consigli, ma tienilo a mente: lo slittamento delle ruote è uno dei fattori più distruttivi per la trasmissione e avvicinerà sensibilmente la tua prossima visita in officina."/>
         <text name="ads_tutorial_battery_low_title" text="Batteria debole"/>
         <text name="ads_tutorial_battery_low_message" text="Forse al motorino di avviamento manca un po’ di tensione. Freddo, sosta prolungata, usura o guasti elettrici possono impedire l’avviamento. Prova con i cavi da un altro veicolo, un avviatore d’emergenza o una batteria nuova. Prima di una lunga sosta, scollega i morsetti nel menu radiale per togliere l’assorbimento. La batteria continua ad autoscaricarsi. Ricollega i morsetti prima di avviare."/>
+        <text name="ads_tutorial_service_points_hidden_title" text="Punti di interazione nascosti"/>
+        <text name="ads_tutorial_service_points_hidden_message" text="Hai nascosto tutti i punti di interazione di ADS. Premi di nuovo %s per mostrarli."/>
         <text name="ads_tutorial_throttle_control_title" text="Controllo dell’acceleratore"/>
         <text name="ads_tutorial_throttle_control_message" text="Vuoi alleggerire il carico del motore? Di default, tieni premuto Alt sinistro e gira la rotellina, anche in marcia, per limitare acceleratore e cruise control. Il limite si salva per veicolo e appare accanto al carico. A 0% l’acceleratore è bloccato. A 100% è libero. In guida manuale, tieni premuto Ctrl mentre acceleri per usare tutta la corsa."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Svolte con attrezzo abbassato"/>
@@ -2877,18 +2925,18 @@
         <text name="ads_outlet_post3_name" text="Colonnina con 3 prese"/>
         <text name="ads_outlet_post5_name" text="Colonnina con 5 prese"/>
         <text name="ads_powerOutlet_wallPlacementRequired" text="Scegli una parete verticale per la presa."/>
-        <text name="ads_roomHeater_w03_name" text="ADS W03 Termoventilatore da parete"/>
+        <text name="ads_roomHeater_w03_name" text="ADS W03 (3 kW) Termoventilatore da parete"/>
         <text name="ads_roomHeater_wall_function" text="Termoventilatore da parete per riscaldare locali chiusi."/>
-        <text name="ads_roomHeater_w15_name" text="ADS W15 Termoventilatore da parete"/>
-        <text name="ads_roomHeater_w60_name" text="ADS W60 Termoventilatore da parete"/>
+        <text name="ads_roomHeater_w15_name" text="ADS W15 (15 kW) Termoventilatore da parete"/>
+        <text name="ads_roomHeater_w60_name" text="ADS W60 (60 kW) Termoventilatore da parete"/>
         <text name="ads_heater_delivery_install" text="Installa termoventilatore"/>
         <text name="ads_heater_delivery_confirm" text="Fissa termoventilatore"/>
         <text name="ads_heater_delivery_cancel" text="Annulla montaggio"/>
         <text name="ads_heater_delivery_blocked" text="Non puoi installare il termoventilatore qui"/>
-        <text name="ads_roomHeater_m03_name" text="ADS M03 Termoventilatore elettrico portatile"/>
+        <text name="ads_roomHeater_m03_name" text="ADS M03 (3 kW) Termoventilatore elettrico portatile"/>
         <text name="ads_roomHeater_portable_function" text="Termoventilatore elettrico portatile per riscaldare locali chiusi."/>
-        <text name="ads_roomHeater_m15_name" text="ADS M15 Termoventilatore elettrico portatile"/>
-        <text name="ads_roomHeater_m60_name" text="ADS M60 Termoventilatore elettrico industriale"/>
+        <text name="ads_roomHeater_m15_name" text="ADS M15 (15 kW) Termoventilatore elettrico portatile"/>
+        <text name="ads_roomHeater_m60_name" text="ADS M60 (60 kW) Termoventilatore elettrico industriale"/>
         <text name="ads_roomHeater_m60_function" text="Termoventilatore elettrico mobile per riscaldare locali chiusi."/>
         <text name="ads_roomHeater_controls" text="Comandi del riscaldatore"/>
         <text name="ads_wallMount_pack" text="Smonta e imballa"/>
@@ -3276,6 +3324,7 @@
         <text name="ads_ws_badge_queue_hours" text="coda: ~%d h"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Al momento non c&apos;è coda"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Richiesta rifiutata: prima del guasto, il pezzo ha accumulato stress significativo per olio o grasso insufficiente o filtri intasati. Il proprietario paga la riparazione. Gli altri componenti restano in garanzia."/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure_description" text="Il motore ha continuato a funzionare con una pressione dell’olio troppo bassa. Il proprietario paga questa riparazione. Gli altri componenti restano coperti."/>
         <text name="ads_ws_vehicle_under_warranty" text="In garanzia"/>
         <text name="ads_ws_vehicle_leased" text="A noleggio"/>
         <text name="ads_header_inspected" text="Ispezione: %s"/>
@@ -3295,11 +3344,12 @@
         <text name="ads_header_contract_note" text="Da restituire a fine contratto"/>
         <text name="ads_summary_tip_warranty" text="Il veicolo è coperto dalla garanzia di fabbrica. I guasti coperti vengono riparati gratuitamente dal concessionario. La garanzia è limitata da tempo e ore di funzionamento e termina al raggiungimento di uno dei due limiti."/>
         <text name="ads_summary_tip_warranty_remaining" text="Rimangono: %s mesi di gioco / %s ore di funzionamento."/>
-        <text name="ads_summary_tip_warranty_note" text="La manutenzione dei consumabili e la sola usura naturale non sono coperte. Una richiesta per un guasto specifico può essere respinta se vi ha contribuito uno stress significativo dovuto a manutenzione insufficiente. La copertura degli altri componenti resta attiva."/>
+        <text name="ads_summary_tip_warranty_note" text="La manutenzione dei consumabili e la sola usura naturale non sono coperte. Una richiesta per un guasto specifico può essere respinta se vi ha contribuito uno stress significativo dovuto a manutenzione insufficiente. La copertura degli altri componenti resta attiva. Continuare a lavorare con una pressione dell’olio motore troppo bassa può anche causare il rifiuto della garanzia sul componente interessato."/>
         <text name="ads_summary_tip_leasing" text="Il veicolo è a noleggio. Alla restituzione si valutano i guasti e le condizioni reali dei consumabili. La sola usura naturale dei componenti non è penalizzata. Il costo delle riparazioni considera la garanzia attiva."/>
-        <text name="ads_summary_tip_leasing_note" text="Esegui la manutenzione dei consumabili e ripara i guasti prima della restituzione: restituire senza manutenzione può costare di più. Uno stress significativo dovuto a scarsa manutenzione può richiedere riparazioni preventive anche senza guasti attivi. Rabbocchi e ingrassaggio non cancellano la storia accumulata di tale stress."/>
+        <text name="ads_summary_tip_leasing_note" text="Esegui la manutenzione dei consumabili e ripara i guasti prima della restituzione: restituire senza manutenzione può costare di più. Uno stress significativo dovuto a scarsa manutenzione può richiedere riparazioni preventive anche senza guasti attivi. Rabbocchi e ingrassaggio non cancellano la storia accumulata di tale stress. Anche le sollecitazioni eccessive dovute alla bassa pressione dell’olio motore possono comportare un addebito alla restituzione."/>
         <text name="ads_ws_warranty_claim_denied" text="Garanzia rifiutata"/>
-        <text name="ads_ws_badge_warranty_claims_denied" text="richieste rifiutate per manutenzione: %d"/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure" text="Garanzia negata · bassa pressione olio"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="Richieste di garanzia respinte: %d"/>
         <text name="ads_ws_warranty_line" text="Garanzia"/>
         <text name="ads_ws_badge_warranty_factory" text="garanzia di fabbrica: %d mesi / %d h residue"/>
         <text name="ads_ws_badge_warranty_parts" text="ricambi in garanzia: %d"/>
@@ -3409,8 +3459,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Penale per consumabili alla restituzione (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="parti con garanzia annullata: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Condizioni di manutenzione violate"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Uno stress significativo da olio o grasso insufficiente o filtri intasati può escludere il guasto correlato dalla garanzia e richiedere riparazione preventiva o sostituzione al normale prezzo del concessionario alla restituzione del leasing. I difetti di fabbrica hanno priorità. La manutenzione autonoma corretta è valida. Una riparazione completa o sostituzione avvia un nuovo periodo di valutazione; la sola manutenzione dei consumabili non cancella lo stress passato."/>
-        <text name="ads_sell_dialog_service_penalty" text="Riparazioni preventive (scarsa manutenzione)"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Uno stress significativo da olio o grasso insufficiente o filtri intasati può escludere il guasto correlato dalla garanzia e richiedere riparazione preventiva o sostituzione al normale prezzo del concessionario alla restituzione del leasing. I difetti di fabbrica hanno priorità. La manutenzione autonoma corretta è valida. Una riparazione completa o sostituzione avvia un nuovo periodo di valutazione; la sola manutenzione dei consumabili non cancella lo stress passato. Spegni subito il motore se la pressione dell’olio scende troppo. Continuare a usarlo può compromettere la garanzia e aumentare i costi alla restituzione del veicolo in leasing."/>
+        <text name="ads_sell_dialog_service_penalty" text="Riparazioni preventive (sollecitazioni eccessive)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motore freddo! I giri elevati causano usura!"/>
@@ -3764,6 +3814,9 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Attacco a tre punti"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Attrezzatura di lavoro propria (braccio)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Dimensione della batteria"/>
+        <text name="ads_vs_field_electrical_nominalVoltage" text="Tensione nominale dell'impianto"/>
+        <text name="ads_vs_value_12" text="12 V"/>
+        <text name="ads_vs_value_24" text="24 V"/>
         <text name="ads_vs_field_equipment_hasCabTerminal" text="Terminale in cabina"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Compressore di bordo"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Capacità olio motore"/>

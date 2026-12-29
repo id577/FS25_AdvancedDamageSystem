@@ -105,9 +105,13 @@ vehicles["basegame:data/vehicles/caseIH/rb456/rb456.xml"] = {
 -- cylinder-cycle demand proxy.
 vehicles["basegame:data/vehicles/johnDeere/v452R/v452R.xml"] = {
     features = {
+        year = 2025,
         hydraulics = {strokeFlowLpm = 60}
     },
-    references = {"John Deere HAY & FORAGE price/specification pages, 5 February 2026: V452R minimum hydraulic flow 60 l/min (https://www.deere.com/assets/pdfs/region-4/industries/government-and-military-sales/contracts/price-pages/agricultural/HAY_FORAGE_05FEB2026.pdf)", "Review selection: whole-machine minimum flow used for strokeFlowLpm; model-year detail may differ from FS25"}
+    references = {
+        "Year: V452R launch in June 2025. https://www.deere.co.uk/en-gb/our-company/news/next-generation-of-round-balers",
+        "John Deere HAY & FORAGE price/specification pages, 5 February 2026: V452R minimum hydraulic flow 60 l/min (https://www.deere.com/assets/pdfs/region-4/industries/government-and-military-sales/contracts/price-pages/agricultural/HAY_FORAGE_05FEB2026.pdf)", "Review selection: whole-machine minimum flow used for strokeFlowLpm; model-year detail may differ from FS25"
+    }
 }
 
 -- John Deere C441R is a baler-wrapper; ring/table drive was missing. Retain cylinder flow 35 l/min and estimate

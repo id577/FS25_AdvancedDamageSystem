@@ -111,4 +111,37 @@ assert(A.getExpiryCalendarHours(A.getRecord(legacy).repairs.fan) == W.getCalenda
 date(9, 7, 0, 58)
 assert(A.getFactoryWarrantyRemaining(legacy).months == 0.5, "another change keeps the same expiry")
 assert(A.getExpiryCalendarHours(A.getRecord(legacy).repairs.fan) < W.getCalendarHours())
+
+-- A denied engine claim explains pressure-related operation separately from
+-- routine maintenance violations and contributes no extra price line charge.
+local engine = machine("engine", 1)
+local componentId = "cylinderPistonCranktrain"
+local assessment = {requiresRepair = true, operationReason = "lowEngineOilPressure"}
+ADS_Components.getComponentMaintenanceAssessment = function(_, id, forFailure)
+    assert(id == componentId and forFailure, "warranty uses the frozen component claim")
+    return assessment
+end
+engine.getActiveBreakdowns = function()
+    return {{componentId = componentId}}
+end
+A.refresh(engine)
+local dealer = W.getContext(AdvancedDamageSystem.WORKSHOP.DEALER)
+local procedure = {type = types.REPAIR_COMPONENT, targetId = componentId}
+local function claimLine()
+    return W.collectQuoteAdjustmentLines(dealer, engine, procedure, {price = 2000})[1]
+end
+assert(A.getClaimDenialReason(engine, componentId) == "lowEngineOilPressure")
+assert(A.isClaimDenied(engine, componentId))
+assert(A.getActiveCoverage(engine, "radiator"), "another component stays covered")
+local line = claimLine()
+assert(line.id == "warrantyDenied" and line.amount == 0)
+assert(line.labelKey == "ads_ws_warranty_claim_denied_low_engine_oil_pressure")
+assessment.operationReason = nil
+assert(claimLine().labelKey == "ads_ws_warranty_claim_denied", "maintenance keeps its generic explanation")
+assessment.requiresRepair = false
+assert(claimLine().id == A.PRICE_LINE_ID, "eligible fault gets the warranty discount")
+assessment.requiresRepair = true
+engine.hours = A.getRecord(engine).factory.opHoursLimit
+assert(A.getClaimDenialReason(engine, componentId) == nil and claimLine() == nil,
+    "expired coverage has no claim denial line")
 print("ADS_WarrantyCalendarTest: PASS")

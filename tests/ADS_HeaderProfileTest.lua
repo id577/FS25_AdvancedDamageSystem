@@ -61,6 +61,27 @@ local function newHeader(path, forage, extra)
     return header, header.spec_AdvancedDamageSystemImplement
 end
 
+-- ModHub may use the same filename for different generations or expose a model year in the shop.
+do
+    local function year(path, design, stripe)
+        local _, spec = newHeader("", false, {
+            configFileName = g_modsDirectory .. path,
+            configurations = {design = design, design2 = stripe}
+        })
+        if spec.isYearKnown then return spec.year end
+    end
+    local airFlex = "FS25_AirFlex_Series/AF225.xml"
+    equal(year(airFlex, 1), 2026, "AirFLEX newest option first")
+    equal(year(airFlex, 8), 2019, "AirFLEX oldest option")
+    equal(year("FS25_AirFlex_Series/AF260.xml", 2), 2025, "shared AirFLEX model years")
+    equal(year("FS25_OtherPack/AF225.xml", 1), nil, "no basename-only match")
+    equal(year("FS25_CaseIH_3020/terraFlex3020_20.xml", 2), 2021, "later TerraFlex generation")
+    equal(year("FS25_CaseIH_4400F/4412F.xml", 1, 3), 2014, "stripe does not change model year")
+    equal(year("FS25_CaseIH_4400F/4412F.xml", 3, 1), 2021, "both later 4412F options use 2021")
+    equal(year("FS25_NewHollandTX32/tx32Header/tx32Header.xml"), nil, "original TX 32 uses Vehicle Years")
+    equal(year("FS25_NewHollandTX32/tx32Header/tx32Header_4_5m.xml"), 1988, "4.5 m TX 32 has its own XML")
+end
+
 for _, row in ipairs({
     {"claas/vario620/vario620", false, "auger", "headerKnife", 6},
     {"macDon/fd250/fd250", false, "draper", "headerKnife", 6},

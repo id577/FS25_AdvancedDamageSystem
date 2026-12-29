@@ -274,6 +274,14 @@ function ADS_Utils.serializeBreakdowns(breakdownsTable, preservePrecision)
         if id == "OVERHEAT_PROTECTION" then
             local stop = ADS_Config.RUNTIME_STATES.OVERHEAT_PROTECTION.ENGINE_STOP_PROGRESS
             exact = exact or (breakdownProgress >= stop - 0.00005 and breakdownProgress < stop)
+        elseif ADS_Config and ADS_Config.HARVEST_PROCESSING_BY_FAULT and ADS_Config.HARVEST_PROCESSING_BY_FAULT[id] then
+            -- Saving just under a lamp threshold must not advance the warning on reload.
+            local unit = ADS_Config.COMPONENTS.HARVEST.THRESHING
+            exact = exact or (breakdownProgress >= unit.WARNING_PROGRESS - 0.00005 and breakdownProgress < unit.WARNING_PROGRESS)
+                or (breakdownProgress >= unit.CRITICAL_PROGRESS - 0.00005 and breakdownProgress < unit.CRITICAL_PROGRESS)
+        elseif id == "HARVEST_DRIVE_FAILURE" then
+            local warning = ADS_Config.COMPONENTS.HARVEST.DRIVE.LAMP_PROGRESS
+            exact = exact or (breakdownProgress >= warning - 0.00005 and breakdownProgress < warning)
         end
         local format = exact and "v4,%s,%d,%d,%s,%.17g" or "v4,%s,%d,%d,%s,%.4f"
         local system = string.format(format, id, visible, selected, componentId, breakdownProgress)

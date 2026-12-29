@@ -48,6 +48,38 @@
         <text name="ads_units_tooltip" text="Einheiten für Volumen, Druck, Gewicht, Entfernung und Verbrauch in ADS. Geschwindigkeit und Temperatur folgen den Spieleinstellungen."/>
         <text name="ads_hudFuelUnit_label" text="Verbrauchsanzeige"/>
         <text name="ads_hudFuelUnit_tooltip" text="Aktuellen und mittleren Verbrauch pro Stunde oder Reichweite pro Kraftstoffmenge anzeigen."/>
+        <text name="ads_hudDashboard" text="Instrumententafel"/>
+        <text name="ads_hudDashboard_tooltip" text="Nach Baujahr auswählen oder dieselbe Instrumententafel für alle Fahrzeuge verwenden. Die Auswahl ändert Instrumente und Warnsignale."/>
+        <text name="ads_hudSpeedMeter_label" text="Tacho"/>
+        <text name="ads_hudSpeedMeter_vanilla" text="Standard"/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Verwende den Standardtacho des Spiels, wähle den ADS-Stil nach Modelljahr oder nutze einen ADS-Stil für alle kompatiblen Fahrzeuge. ADS-Tachos sind für Fahrzeuge mit Verbrennungsmotor verfügbar und lassen sich unabhängig vom Armaturenbrett einstellen."/>
+        <text name="ads_hudSpeedStyle_ivory" text="Messing"/>
+        <text name="ads_hudSpeedStyle_sector" text="Chrom"/>
+        <text name="ads_hudSpeedStyle_lamps" text="Farbskala"/>
+        <text name="ads_hudSpeedStyle_four" text="Oranger Zeiger"/>
+        <text name="ads_hudSpeedStyle_bars" text="Tankbalken"/>
+        <text name="ads_hudSpeedStyle_lcd" text="Mono-LCD"/>
+        <text name="ads_hudSpeedStyle_numeric" text="Ziffern-LCD"/>
+        <text name="ads_hudSpeedStyle_amber" text="Bernstein-LCD"/>
+        <text name="ads_hudSpeedStyle_color" text="Stahl"/>
+        <text name="ads_hudSpeedStyle_matrix" text="Punktmatrix"/>
+        <text name="ads_hudSpeedStyle_framed" text="Leuchtbogen"/>
+        <text name="ads_hudSpeedStyle_modern" text="Digital"/>
+        <text name="ads_vs_dashboard_hud" text="Wie im HUD"/>
+        <text name="ads_dash_auto" text="Nach Baujahr"/>
+        <text name="ads_dash_ivory" text="Elfenbein"/>
+        <text name="ads_dash_sector" text="Sektoren"/>
+        <text name="ads_dash_lamps" text="Warnlampen"/>
+        <text name="ads_dash_four" text="4 Anzeigen"/>
+        <text name="ads_dash_bars" text="Segmente"/>
+        <text name="ads_dash_lcd" text="S/W-LCD"/>
+        <text name="ads_dash_numeric" text="Ziffern-LCD"/>
+        <text name="ads_dash_amber" text="Bernstein-LCD"/>
+        <text name="ads_dash_color" text="Farb-LCD"/>
+        <text name="ads_dash_matrix" text="Punktmatrix"/>
+        <text name="ads_dash_framed" text="Digitalbogen"/>
+        <text name="ads_dash_modern" text="Modern"/>
+        <text name="ads_def_dashboard" text="ADS-Armaturenbrett"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
         <text name="ads_unit_lb_ac" text="lb/ac"/>
@@ -579,12 +611,24 @@
         <text name="ads_settings_section_battery_alternator" text="Elektrik"/>
         <text name="ads_settings_section_other" text="KI-Helfer"/>
         <text name="ads_settings_section_hud" text="Anzeigen auf dem Bildschirm (persönliche Einstellungen)"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Deckkraft des Anzeigenhintergrunds"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Wie dicht der Hintergrund hinter den ADS-Anzeigen am Tacho ist. Bei 100% scheint fast nichts durch."/>
-        <text name="ads_hudHideEngineLoad_label" text="Motorlast ausblenden"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Entfernt die Zahl unter der Motorleuchte am Tacho."/>
-        <text name="ads_hudShowLightSymbols_label" text="Lichtsymbole anzeigen"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Leiste links vom Tacho: Blinker, Abblend- und Fernlicht, Arbeitsscheinwerfer, Rundumleuchte."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Deckkraft des Instrumentenhintergrunds"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Regelt die Hintergrunddeckkraft der linken ADS-Tafel und der Einfassung um Warnleuchten sowie Anzeigen für Status, Verbrauch und Serviceintervall."/>
+        <text name="ads_hudSpeedMeterOpacity_label" text="Deckkraft des Tachohintergrunds"/>
+        <text name="ads_hudSpeedMeterOpacity_tooltip" text="Regelt die Hintergrunddeckkraft des Haupttachos und des Bereichs hinter Gang- und Kraftstoffanzeige bei historischen und Standardtachos."/>
+        <text name="ads_hudShowLightSymbols_label" text="Lichtkontrollleuchten"/>
+        <text name="ads_hudShowLightSymbols_off" text="Aus"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Wähle die Lichtkontrollleuchten nach Modelljahr, nutze einen Stil für alle kompatiblen Fahrzeuge oder schalte die Anzeigen aus. Diese Einstellung ist unabhängig von Armaturenbrett und Tacho. Für die Leiste gilt die Hintergrunddeckkraft der Instrumententafel."/>
+        <text name="ads_hudLightStyle_ivory" text="Bernsteinleuchte"/>
+        <text name="ads_hudLightStyle_sector" text="Chromleuchten"/>
+        <text name="ads_hudLightStyle_lamps" text="Blinkerpfeile"/>
+        <text name="ads_hudLightStyle_rocker" text="Wippschalter"/>
+        <text name="ads_hudLightStyle_lcd" text="Beleuchtete Schalter"/>
+        <text name="ads_hudLightStyle_numeric" text="LCD-Fenster"/>
+        <text name="ads_hudLightStyle_amber" text="Bernstein-LCD"/>
+        <text name="ads_hudLightStyle_color" text="Farb-LCD"/>
+        <text name="ads_hudLightStyle_matrix" text="Matrix"/>
+        <text name="ads_hudLightStyle_framed" text="TFT"/>
+        <text name="ads_hudLightStyle_modern" text="Digital"/>
         <text name="ads_dealerWorkshopAvailable_label" text="Händler rund um die Uhr geöffnet"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Die Händlerwerkstatt ist jederzeit geöffnet, die Uhrzeiten darunter gelten für sie nicht."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Mobile Werkstatt 24/7"/>
@@ -610,9 +654,11 @@
         <text name="ads_aiWorkerSelfService_label" text="Helfer wartet das Fahrzeug selbst"/>
         <text name="ads_aiWorkerSelfService_tooltip" text="Vor und während der Arbeit schmiert der Helfer die Schmierstellen, ölt Ketten, zieht Gerätebefestigungen nach und bläst Luftfilter und Kühler aus. Du zahlst nur für das verbrauchte Fett und Kettenöl. Bei Auftragsfahrzeugen ist beides kostenlos."/>
         <text name="ads_aiWorkerRefusal_label" text="Vernachlässigte Fahrzeuge ablehnen"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="Der Helfer beginnt nicht oder bricht die Arbeit ab, wenn Flüssigkeiten oder Filter in schlechtem Zustand sind, die Schmierung mangelhaft ist, Befestigungen locker sind oder das Geld für Fett oder Kettenöl fehlt. Gilt nicht für Auftragsfahrzeuge."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Der Helfer beginnt nicht oder bricht die Arbeit ab, wenn Flüssigkeiten oder Filter in schlechtem Zustand sind, die Schmierung mangelhaft ist, Befestigungen locker sind oder das Geld für Fett oder Kettenöl fehlt. Gilt nicht für Auftragsfahrzeuge. Bei zu niedrigem Motoröldruck halten aktive Helfer unabhängig von dieser Einstellung an, auch bei Aufträgen."/>
         <text name="ads_aiWorker_refusal_message" text="%s: Das Fahrzeug ist in schlechtem Zustand, der Helfer übernimmt keine Verantwortung dafür. Warte das Fahrzeug."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: Nicht genug Geld für Fett oder Kettenöl."/>
+        <text name="ads_aiWorker_oil_pressure_stop_message" text="%s hat die Arbeit wegen zu niedrigen Motoröldrucks eingestellt!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s wurde wegen zu niedrigen Motoröldrucks automatisch angehalten!"/>
         <text name="ads_debugMode_label" text="Debug-Modus"/>
         <text name="ads_debugMode_tooltip" text="Zeigt ein Feld mit internen Fahrzeugdaten und schreibt ein ausführliches Protokoll. Dient der Fehlersuche und sollte im normalen Spiel aus bleiben."/>
         <text name="ads_warningMessages_label" text="Warnungen auf dem Bildschirm"/>
@@ -1363,8 +1409,8 @@
         <text name="ads_ws_tip_component_engineOilPump_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
         <text name="ads_ws_tip_component_engineOilPump_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
         <text name="ads_ws_tip_component_engineOilPump_factors" text="zu wenig oder gealtertes Motoröl, hohe Lasten, Betrieb vor dem Warmlaufen und Überhitzung beschleunigen Ressourcenverlust und Stressaufbau."/>
-        <text name="ads_ws_tip_component_engineOilPump_wear" text="starker Verschleiß verschlechtert die Motorschmierung und kann Klopfen verursachen. Die mangelnde Schmierung beschleunigt den Verschleiß anderer Bauteile."/>
-        <text name="ads_ws_tip_component_engineOilPump_failure" text="die Schmierung verschlechtert sich weiter, das Klopfen nimmt zu und der Motor wird heißer. Dies beschleunigt den Verschleiß anderer Bauteile; ein schwerer Ausfall verhindert den Motorbetrieb."/>
+        <text name="ads_ws_tip_component_engineOilPump_wear" text="bei starkem Verschleiß fördert die Pumpe weniger Öl und der Öldruck sinkt."/>
+        <text name="ads_ws_tip_component_engineOilPump_failure" text="bei einem Totalausfall der Pumpe fällt der Öldruck auf null. Der Motor kann ohne Schmierung weiterlaufen und festgehen. Stellen Sie ihn sofort ab."/>
         <text name="ads_ws_tip_component_engineOilPump_service" text="Motorölstand und Ölzustand überwachen und den Ölfilter rechtzeitig wechseln. Bei Klopfen oder Anzeichen mangelnder Schmierung eine Diagnose mit Demontage durchführen lassen: Nachfüllen behebt keine defekte Pumpe. Reparatur und Schnellreparatur sind möglich; zum Austausch wird ein Neuteil benötigt."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Erzeugt hohen Kraftstoffdruck zur Versorgung der Einspritzdüsen."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
@@ -1959,7 +2005,7 @@
         <text name="ads_inspection_tip_coolant_depleted" text="Die Qualität ist erschöpft; weitere Alterung verringert die Kühlleistung."/>
         <text name="ads_inspection_tip_coolant_below_minimum" text="Die Kühlleistung ist vermindert. Vor der Arbeit nachfüllen."/>
         <text name="ads_inspection_tip_fluid_not_applicable" text="Dieses Fahrzeug verwendet diese Flüssigkeit nicht."/>
-        <text name="ads_inspection_tip_motorOil_info" text="Schmiert den Motor und mindert den Verschleiß. Es wird im Betrieb verbraucht und altert; hohe Last, Überhitzung und Defekte erhöhen den Verbrauch. Ein verstopfter Ölfilter beschleunigt den Qualitätsverlust."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Schmiert den Motor und mindert den Verschleiß. Es wird im Betrieb verbraucht und altert; hohe Last, Überhitzung und Defekte erhöhen den Verbrauch. Ein verstopfter Ölfilter beschleunigt den Qualitätsverlust.&#10;&#10;Füllen Sie Öl nach, wenn die Ölkontrollleuchte gelb leuchtet. Stellen Sie den Motor ab, wenn bei laufendem Motor der Öldruck zu niedrig ist oder die Leuchte rot aufleuchtet. Blinkt sie rot, kann der Motor festgehen, besonders unter Last. Der Weiterbetrieb kann den Garantieanspruch beeinträchtigen und die Leasingrückgabe verteuern."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Betreibt die Hydraulik und schmiert die zugehörigen Getriebeteile. Es wird im Betrieb verbraucht und altert; Last, Überhitzung und Defekte erhöhen den Verbrauch. Ein verstopfter Filter beschleunigt den Qualitätsverlust."/>
         <text name="ads_inspection_tip_hvlpOil_info" text="Eigenes Öl der Arbeitshydraulik (HVLP 46): treibt Pumpe, Zylinder und Ventile an; das Getriebe behält sein UTTO-Öl. Es wird bei der Arbeit verbraucht und altert; hoher Druck, Überhitzung und Lecks beschleunigen das. Ein verstopfter Hydraulikfilter beschleunigt den Qualitätsverlust. Bei Kälte ist das Öl zäh und die Hydraulik arbeitet langsam."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Schmiert Getriebeteile und mindert den Verschleiß. Es wird im Betrieb verbraucht und altert; Last, Überhitzung und Defekte erhöhen den Verbrauch. Ein verstopfter Filter beschleunigt den Qualitätsverlust."/>
@@ -2296,7 +2342,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Dringendes Schmieren erforderlich"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Ihr %s braucht dringend eine Schmierung.&#10;&#10;Im ADS sinkt der Schmierstand verschiedener Komponenten mit der Zeit stetig, besonders wenn die entsprechende Komponente stark genutzt wird und bei nassem Wetter.&#10;&#10;Kaufen Sie im Shop eine Fettpresse und schmieren Sie Ihre Maschinen regelmäßig.&#10;&#10;Den Schmierstand prüfen Sie bei der Inspektion: Halten Sie die R-Taste gedrückt, während Sie das Fahrzeug ansehen, oder starten Sie die manuelle Prüfung über das Fahrzeug-Radialmenü."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Leasingfahrzeug"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Erhebliche Belastung durch Öl- oder Fettmangel oder verstopfte Filter kann die Garantie für den betroffenen Defekt ausschließen und bei Leasingrückgabe vorbeugende Reparatur oder Austausch zum normalen Händlerpreis erfordern. Herstellungsfehler haben Vorrang. Fachgerechte Eigenwartung ist zulässig. Ordnungsgemäße Reparatur oder Austausch beginnt einen neuen Bewertungszeitraum; Betriebsstoffwartung allein löscht keine frühere Belastung."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Erhebliche Belastung durch Öl- oder Fettmangel oder verstopfte Filter kann die Garantie für den betroffenen Defekt ausschließen und bei Leasingrückgabe vorbeugende Reparatur oder Austausch zum normalen Händlerpreis erfordern. Herstellungsfehler haben Vorrang. Fachgerechte Eigenwartung ist zulässig. Ordnungsgemäße Reparatur oder Austausch beginnt einen neuen Bewertungszeitraum; Betriebsstoffwartung allein löscht keine frühere Belastung. Übermäßige Belastung durch Weiterbetrieb bei zu niedrigem Motoröldruck kann bei der Rückgabe ebenfalls Kosten verursachen."/>
         <text name="ads_tutorial_needs_repair_title" text="Fahrzeugstörung"/>
         <text name="ads_tutorial_needs_repair_message" text="Mit Ihrem %s stimmt offenbar etwas nicht. Möglicherweise ist eines der Bauteile ausgefallen.&#10;&#10;Prüfe die Bauteile mit dem Schlagschrauber oder beauftrage eine Werkstatt mit der Inspektion. Verschieben Sie die Reparatur nicht: Der Defekt wird fortschreiten, und die Reparaturkosten steigen. Warten Sie zu lange, wird das Teil unbrauchbar und einen teuren Wechsel erfordern."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Leerlauf und Standzeit"/>
@@ -2314,7 +2360,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Verschleiß des Verbrauchsmaterials"/>
         <text name="ads_tutorial_consumables_wear_message" text="Schon gewusst? Die Einsatzbedingungen wirken sich auf mehr aus als nur auf die Komponenten: Sie beeinflussen auch das Verbrauchsmaterial, jedes auf seine Weise. Bei hoher Motorlast und hohen Motortemperaturen verbrennt Motoröl schneller und verliert schneller an Qualität. Ein verschlissener Motor kann den Ölverbrauch weiter erhöhen.&#10;&#10;Prüfen Sie den Zustand Ihres Verbrauchsmaterials öfter im Fenster der Inspektion vor Schichtbeginn: Schauen Sie das Fahrzeug an und halten Sie R."/>
         <text name="ads_tutorial_warranty_title" text="Garantie"/>
-        <text name="ads_tutorial_warranty_message" text="Wie lange gilt die Garantie für Neufahrzeuge? %s Spielmonate oder %s Betriebsstunden, je nachdem, was zuerst eintritt. Der Händler behebt Garantiedefekte gratis. Fachgerechte Eigenwartung ist erlaubt. Hohe Belastung durch Öl- oder Fettmangel oder verstopfte Filter kann den Defekt ausschließen und bei Leasingrückgabe Kosten zum Händlerpreis auslösen. Herstellungsfehler haben Vorrang. Die Bewertung beginnt erst nach Reparatur oder Austausch des Teils von vorn."/>
+        <text name="ads_tutorial_warranty_message" text="Wie lange gilt die Garantie für Neufahrzeuge? %s Spielmonate oder %s Betriebsstunden, je nachdem, was zuerst eintritt. Der Händler behebt Garantiedefekte gratis. Fachgerechte Eigenwartung ist erlaubt. Hohe Belastung durch Öl- oder Fettmangel oder verstopfte Filter kann den Defekt ausschließen und bei Leasingrückgabe Kosten zum Händlerpreis auslösen. Herstellungsfehler haben Vorrang. Die Bewertung beginnt erst nach Reparatur oder Austausch des Teils von vorn. Auch der Weiterbetrieb bei zu niedrigem Motoröldruck kann zur Ablehnung eines Garantieanspruchs für das betroffene Bauteil führen."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Zuverlässigkeit und Wartungsfreundlichkeit"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Nebenbei: Im ADS zählen Marke und Alter des Fahrzeugs. Viele Premiummodelle sind zuverlässiger: Ihre Komponenten verschleißen langsamer und fallen seltener aus. Dafür kosten Wartung und Reparatur oft mehr und dauern länger.&#10;&#10;Einfachere Maschinen, besonders ältere Modelle, sind meist günstiger und schneller zu warten. Fahrzeuge mit besonders hoher Wartungsfreundlichkeit lassen sich sogar im Feld mit einer mobilen Werkstatt reparieren."/>
         <text name="ads_tutorial_hot_weather_title" text="Heißes Wetter"/>
@@ -2322,9 +2368,9 @@
         <text name="ads_tutorial_wet_weather_title" text="Nasses Wetter"/>
         <text name="ads_tutorial_wet_weather_message" text="Was für ein furchtbares Wetter heute. Feuchtigkeit schadet Verkabelung, Lichtmaschine und Kühler, daher verschleißen diese Bauteile bei laufendem Motor schneller.&#10;&#10;Bei diesem Wetter geht auch die Schmierung in exponierten Bauteilen schneller zur Neige — bewegliche Teile, Anhängevorrichtungen und Lader. Übrigens verringert das Abstellen der Maschine unter Dach bei ausgeschaltetem Motor den Schmierstoffverlust und verhindert die Folgen von Niederschlag."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Motorölstand ist niedrig"/>
-        <text name="ads_tutorial_motor_oil_level_message" text="Ihr Motorölstand sinkt. Bevor das Problem ernst wird, füllen Sie das Öl selbst nach oder lassen es in der Werkstatt auffüllen. Wenig Öl schlechter schmiert den Motor, er läuft heißer und verschleißt schneller.&#10;&#10;Den aktuellen Stand prüfen Sie im Fenster der Inspektion vor Schichtbeginn: Halten Sie R gedrückt, während Sie das Fahrzeug ansehen."/>
-        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Motorölstand ist kritisch niedrig"/>
-        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Es ist nur noch sehr wenig Motoröl vorhanden. Unzureichende Schmierung erhöht die Wärme und beschleunigt den Motorverschleiß, zögern Sie das Auffüllen also nicht hinaus. Sie können Öl selbst nachfüllen oder in der Werkstatt.&#10;&#10;Den aktuellen Stand prüfen Sie im Fenster der Inspektion vor Schichtbeginn: Halten Sie R gedrückt, während Sie das Fahrzeug ansehen."/>
+        <text name="ads_tutorial_motor_oil_level_message" text="Der Motorölstand nähert sich der MIN-Markierung. Prüfen Sie den Stand und füllen Sie das Öl selbst oder in einer Werkstatt nach.&#10;&#10;Den aktuellen Stand prüfen Sie im Fenster der Inspektion vor Schichtbeginn: Halten Sie R gedrückt, während Sie das Fahrzeug ansehen."/>
+        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Motorölstand unter MIN"/>
+        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Füllen Sie vor dem Einsatz Motoröl nach. Zu wenig Öl kann den Druck senken und den Verschleiß beschleunigen. Sie können das Öl selbst oder in einer Werkstatt nachfüllen.&#10;&#10;Den aktuellen Stand prüfen Sie im Fenster der Inspektion vor Schichtbeginn: Halten Sie R gedrückt, während Sie das Fahrzeug ansehen."/>
         <text name="ads_tutorial_motor_oil_quality_title" text="Motorölqualität lässt nach"/>
         <text name="ads_tutorial_motor_oil_quality_message" text="Ihr Motoröl verliert nach und nach seine Schutzeigenschaften. Planen Sie einen Ölwechsel: Mit sinkender Qualität schmiert es den Motor schlechter, was Wärme und Komponentenverschleiß erhöht.&#10;&#10;Die aktuelle Ölqualität prüfen Sie im Fenster der Inspektion vor Schichtbeginn: Halten Sie R gedrückt, während Sie das Fahrzeug ansehen."/>
         <text name="ads_tutorial_motor_oil_quality_urgent_title" text="Motorölqualität ist kritisch niedrig"/>
@@ -2401,6 +2447,8 @@
         <text name="ads_tutorial_wheel_slip_message" text="Ihre Räder scheinen stark durchzudrehen. Vielleicht stecken Sie gerade sogar fest und haben wenig Lust auf Hinweise, aber behalten Sie das im Kopf: Radschlupf gehört zu den zerstörerischsten Belastungen für das Getriebe und bringt Ihren nächsten Werkstattbesuch deutlich näher."/>
         <text name="ads_tutorial_battery_low_title" text="Schwache Batterie"/>
         <text name="ads_tutorial_battery_low_message" text="Der Anlasser bekommt womöglich zu wenig Spannung. Das kann an Kälte, langer Standzeit, einer verschlissenen Batterie oder einem Elektrikfehler liegen. Nutzen Sie Starthilfekabel von einem anderen Fahrzeug, ein Starthilfegerät oder eine Ersatzbatterie. Vor langer Standzeit die Klemmen im Radialmenü trennen, um Stromverbrauch zu stoppen. Die Batterie entlädt sich weiter selbst. Vor dem Start wieder anklemmen."/>
+        <text name="ads_tutorial_service_points_hidden_title" text="Interaktionspunkte ausgeblendet"/>
+        <text name="ads_tutorial_service_points_hidden_message" text="Du hast alle ADS-Interaktionspunkte ausgeblendet. Drücke erneut %s, um sie wieder einzublenden."/>
         <text name="ads_tutorial_throttle_control_title" text="Gasbegrenzung"/>
         <text name="ads_tutorial_throttle_control_message" text="Willst du den Motor entlasten? Halte standardmäßig die linke Alt-Taste und drehe das Mausrad, um Gaspedal und Tempomat auch während der Fahrt zu begrenzen. Das Limit wird pro Fahrzeug gespeichert und steht neben der Motorlast. 0 % sperrt das Gas, 100 % hebt das Limit auf. Halte beim manuellen Gasgeben Strg für Vollgas."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Wenden mit abgesenktem Gerät"/>
@@ -2877,18 +2925,18 @@
         <text name="ads_outlet_post3_name" text="Steckdosensäule (3 Steckdosen)"/>
         <text name="ads_outlet_post5_name" text="Steckdosensäule (5 Steckdosen)"/>
         <text name="ads_powerOutlet_wallPlacementRequired" text="Wähle eine senkrechte Wand für die Steckdose."/>
-        <text name="ads_roomHeater_w03_name" text="ADS W03 Wandheizlüfter"/>
+        <text name="ads_roomHeater_w03_name" text="ADS W03 (3 kW) Wandheizlüfter"/>
         <text name="ads_roomHeater_wall_function" text="Wandheizlüfter zum Beheizen geschlossener Räume."/>
-        <text name="ads_roomHeater_w15_name" text="ADS W15 Wandheizlüfter"/>
-        <text name="ads_roomHeater_w60_name" text="ADS W60 Wandheizlüfter"/>
+        <text name="ads_roomHeater_w15_name" text="ADS W15 (15 kW) Wandheizlüfter"/>
+        <text name="ads_roomHeater_w60_name" text="ADS W60 (60 kW) Wandheizlüfter"/>
         <text name="ads_heater_delivery_install" text="Heizlüfter installieren"/>
         <text name="ads_heater_delivery_confirm" text="Heizlüfter befestigen"/>
         <text name="ads_heater_delivery_cancel" text="Montage abbrechen"/>
         <text name="ads_heater_delivery_blocked" text="Hier kann kein Heizlüfter installiert werden"/>
-        <text name="ads_roomHeater_m03_name" text="ADS M03 Tragbarer Elektroheizlüfter"/>
+        <text name="ads_roomHeater_m03_name" text="ADS M03 (3 kW) Tragbarer Elektroheizlüfter"/>
         <text name="ads_roomHeater_portable_function" text="Tragbarer elektrischer Heizlüfter zum Beheizen geschlossener Räume."/>
-        <text name="ads_roomHeater_m15_name" text="ADS M15 Tragbarer Elektroheizlüfter"/>
-        <text name="ads_roomHeater_m60_name" text="ADS M60 Industrieller Elektroheizlüfter"/>
+        <text name="ads_roomHeater_m15_name" text="ADS M15 (15 kW) Tragbarer Elektroheizlüfter"/>
+        <text name="ads_roomHeater_m60_name" text="ADS M60 (60 kW) Industrieller Elektroheizlüfter"/>
         <text name="ads_roomHeater_m60_function" text="Fahrbarer elektrischer Heizlüfter zum Beheizen geschlossener Räume."/>
         <text name="ads_roomHeater_controls" text="Heizgerät bedienen"/>
         <text name="ads_wallMount_pack" text="Abmontieren und verpacken"/>
@@ -3276,6 +3324,7 @@
         <text name="ads_ws_badge_queue_hours" text="Warteschlange: ~%d Std"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Gerade gibt es keine Warteschlange"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Dieser Anspruch wird abgelehnt: Vor dem Defekt wurde das Teil durch Öl- oder Fettmangel oder verstopfte Filter erheblich belastet. Der Eigentümer bezahlt die Reparatur. Die Garantie anderer Komponenten bleibt bestehen."/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure_description" text="Der Motor lief mit zu niedrigem Öldruck weiter. Der Halter zahlt diese Reparatur. Die Garantie der übrigen Bauteile bleibt bestehen."/>
         <text name="ads_ws_vehicle_under_warranty" text="Unter Garantie"/>
         <text name="ads_ws_vehicle_leased" text="Geleast"/>
         <text name="ads_header_inspected" text="Geprüft: %s"/>
@@ -3295,11 +3344,12 @@
         <text name="ads_header_contract_note" text="Rückgabe nach dem Auftrag"/>
         <text name="ads_summary_tip_warranty" text="Für dieses Fahrzeug gilt die Werksgarantie. Abgedeckte Defekte werden beim Händler kostenlos behoben. Die Garantie ist durch Zeit und Betriebsstunden begrenzt und endet beim Erreichen einer dieser Grenzen."/>
         <text name="ads_summary_tip_warranty_remaining" text="Verbleibend: %s Spielmonate / %s Betriebsstunden."/>
-        <text name="ads_summary_tip_warranty_note" text="Verbrauchsmaterialwartung und natürlicher Verschleiß allein sind nicht von der Garantie gedeckt. Ein Anspruch für einen bestimmten Defekt kann abgelehnt werden, wenn erhebliche Belastung durch mangelhafte Wartung dazu beigetragen hat. Der Schutz anderer Bauteile bleibt bestehen."/>
+        <text name="ads_summary_tip_warranty_note" text="Verbrauchsmaterialwartung und natürlicher Verschleiß allein sind nicht von der Garantie gedeckt. Ein Anspruch für einen bestimmten Defekt kann abgelehnt werden, wenn erhebliche Belastung durch mangelhafte Wartung dazu beigetragen hat. Der Schutz anderer Bauteile bleibt bestehen. Auch der Weiterbetrieb bei zu niedrigem Motoröldruck kann zur Ablehnung eines Garantieanspruchs für das betroffene Bauteil führen."/>
         <text name="ads_summary_tip_leasing" text="Dieses Fahrzeug ist geleast. Bei der Rückgabe werden Defekte und der tatsächliche Zustand der Verbrauchsmaterialien bewertet. Natürlicher Bauteilverschleiß allein wird nicht bestraft. Reparaturkosten berücksichtigen den aktiven Garantieschutz."/>
-        <text name="ads_summary_tip_leasing_note" text="Warten Sie Verbrauchsmaterialien und beheben Sie Defekte vor der Rückgabe — ohne Wartung kann die Rückgabe teurer werden. Erhebliche Belastung durch schlechte Wartung kann auch ohne aktiven Defekt vorbeugende Reparaturen erfordern. Nachfüllen und Schmieren löschen diese Belastungshistorie nicht."/>
+        <text name="ads_summary_tip_leasing_note" text="Warten Sie Verbrauchsmaterialien und beheben Sie Defekte vor der Rückgabe — ohne Wartung kann die Rückgabe teurer werden. Erhebliche Belastung durch schlechte Wartung kann auch ohne aktiven Defekt vorbeugende Reparaturen erfordern. Nachfüllen und Schmieren löschen diese Belastungshistorie nicht. Übermäßige Belastung durch Weiterbetrieb bei zu niedrigem Motoröldruck kann bei der Rückgabe ebenfalls Kosten verursachen."/>
         <text name="ads_ws_warranty_claim_denied" text="Garantie abgelehnt"/>
-        <text name="ads_ws_badge_warranty_claims_denied" text="wegen Wartungsmängeln abgelehnte Ansprüche: %d"/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure" text="Garantie abgelehnt · niedriger Öldruck"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="Abgelehnte Garantieansprüche: %d"/>
         <text name="ads_ws_warranty_line" text="Garantie"/>
         <text name="ads_ws_badge_warranty_factory" text="Werksgarantie: %d Mon. / %d Std übrig"/>
         <text name="ads_ws_badge_warranty_parts" text="Teile in Garantie: %d"/>
@@ -3409,8 +3459,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Strafe für Verbrauchsmittel bei Rückgabe (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="Teile mit erloschener Garantie: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Wartungsbedingungen verletzt"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Erhebliche Belastung durch Öl- oder Fettmangel oder verstopfte Filter kann die Garantie für den betroffenen Defekt ausschließen und bei Leasingrückgabe vorbeugende Reparatur oder Austausch zum normalen Händlerpreis erfordern. Herstellungsfehler haben Vorrang. Fachgerechte Eigenwartung ist zulässig. Ordnungsgemäße Reparatur oder Austausch beginnt einen neuen Bewertungszeitraum; Betriebsstoffwartung allein löscht keine frühere Belastung."/>
-        <text name="ads_sell_dialog_service_penalty" text="Vorbeugende Reparaturen (mangelnde Wartung)"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Erhebliche Belastung durch Öl- oder Fettmangel oder verstopfte Filter kann die Garantie für den betroffenen Defekt ausschließen und bei Leasingrückgabe vorbeugende Reparatur oder Austausch zum normalen Händlerpreis erfordern. Herstellungsfehler haben Vorrang. Fachgerechte Eigenwartung ist zulässig. Ordnungsgemäße Reparatur oder Austausch beginnt einen neuen Bewertungszeitraum; Betriebsstoffwartung allein löscht keine frühere Belastung. Stellen Sie den Motor sofort ab, wenn der Öldruck zu stark sinkt. Der Weiterbetrieb kann den Garantieanspruch beeinträchtigen und die Leasingrückgabe verteuern."/>
+        <text name="ads_sell_dialog_service_penalty" text="Vorbeugende Reparaturen (Überlastung)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motor ist kalt! Hohe Drehzahlen verursachen Verschleiß!"/>
@@ -3764,6 +3814,9 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Dreipunktaufhängung"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Eigene Arbeitsausrüstung (Ausleger)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Batteriegröße"/>
+        <text name="ads_vs_field_electrical_nominalVoltage" text="Bordnetzspannung"/>
+        <text name="ads_vs_value_12" text="12 V"/>
+        <text name="ads_vs_value_24" text="24 V"/>
         <text name="ads_vs_field_equipment_hasCabTerminal" text="Bedienterminal in der Kabine"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Bordkompressor"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Motorölmenge"/>

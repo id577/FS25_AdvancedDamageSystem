@@ -62,6 +62,56 @@ local function componentIds(vehicle)
     return ids
 end
 
+do
+    local vestrum = makeVehicle({configFileName = "data/vehicles/caseIH/vestrum130/vestrum130.xml"},
+        {categoryName = "tractorsS", specs = {power = 100}})
+    equal(profile(vestrum).year, 2019, "Vestrum series launch year without store data")
+    equal(profile(vestrum).isYearKnown, true, "Vestrum uses a dated dashboard")
+end
+
+-- The same large battery fits trucks with different nominal bus voltages.
+do
+    local E = ADS_Electrical
+    local function makeTruck(model)
+        return makeVehicle({configFileName = "data/vehicles/" .. model .. ".xml",
+            type = {name = "truck"}, getIsMotorStarted = function() return false end},
+            {categoryName = "trucks", specs = {power = 500}})
+    end
+    local trucks = {
+        ["mack/anthem/anthem"] = 12,
+        ["mack/superliner1979/superliner1979"] = 12,
+        ["volvo/fh16/fh16"] = 24,
+        ["volvo/fhElectric/fhElectric"] = 24,
+        ["international/cvSeries/cvSeries"] = 12,
+        ["volvo/vnx300/vnx300"] = 12,
+        ["lizard/multiPurposeTruck/multiPurposeTruck"] = 24,
+        ["mack/anthem/anthemBlack"] = 12,
+        ["international/transtarII/transtarIIEagle"] = 12,
+        ["riedler/timberFrameFH16/timberFrameFH16"] = 24,
+    }
+    for model, nominal in pairs(trucks) do
+        local vehicle = makeTruck(model)
+        local spec = vehicle.spec_AdvancedDamageSystem
+        equal(M.getCatalogValue(vehicle, "electrical.nominalVoltage"), nominal, model .. " bus voltage")
+        equal(M.getConsumableGrade(vehicle, "battery"), "L", model .. " battery size")
+        equal(spec.batteryCapacityAh, 225, model .. " battery capacity")
+        spec.components = {alternator = {}}
+        spec.consumables = {battery = {installed = true, health = 1}}
+        spec.batterySoc, spec.batteryTerminalVoltageV, spec.systemVoltageV = 0.8, 12.6, 14.1
+        local terminal, bus = nominal == 12 and 12.6 or 25.2, nominal == 12 and 14.1 or 28.2
+        equal(E.toDisplayVoltage(vehicle, spec.systemVoltageV), bus, model .. " dashboard")
+        equal(E.getBatteryTesterReadout(vehicle), terminal, model .. " battery tester")
+        equal(E.getMobileChargerReadout(vehicle).voltageV, terminal, model .. " charger")
+        equal(E.getLabTelemetry(vehicle).systemV, bus, model .. " diagnostics")
+        equal(spec.batteryTerminalVoltageV, 12.6, model .. " unchanged simulation")
+    end
+    local unknown = makeTruck("unknown/test")
+    equal(E.toDisplayVoltage(unknown, 12.6), 25.2, "uncatalogued truck still uses grade L")
+    unknown.spec_AdvancedDamageSystem.consumableGrades.battery = "M"
+    equal(E.toDisplayVoltage(unknown, 12.6), 12.6, "uncatalogued grade M still uses 12 V")
+    equal(M.validateFeature("electrical.nominalVoltage", 18), false, "unsupported bus voltage")
+end
+
 -- Bundled entries can describe tractor hardware, hydraulics and inspection geometry/construction.
 local reviewedMotorDrives = {
     ["basegame:data/vehicles/amazone/zats3200/zats3200.xml"] = true,
@@ -76,7 +126,7 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
     for group in pairs(entry.features or {}) do
         if group == "year" then
             equal(M.validateFeature(group, entry.features[group]), true, "valid catalog year: " .. identity)
-        elseif identity:lower() == dailyKey or group == "fluidCapacities"
+        elseif identity:lower() == dailyKey or group == "fluidCapacities" or group == "electrical"
             or (group == "equipment" and identity:match("^[Ff][Ss]25_")) then
             local filename = identity:gsub("^basegame:", ""):gsub("^([Ff][Ss]25_[^:]+):", "C:/Mods/%1/")
             local object = {configFileName = filename}
@@ -146,7 +196,7 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
             elseif group == "year" then
                 equal(M.validateFeature(group, variant.features.year), true, "valid variant year: " .. identity)
             elseif group == "seeding" or group == "servicePoints" or group == "components"
-                or group == "fluidCapacities" or group == "cooling" then
+                or group == "fluidCapacities" or group == "cooling" or group == "electrical" then
                 local filename = identity:gsub("^basegame:", ""):gsub("^([Ff][Ss]25_[^:]+):", "C:/Mods/%1/")
                 local object = {configFileName = filename, configurations = variant.configurations}
                 for key in pairs(variant.features[group]) do
@@ -279,6 +329,78 @@ do
     local function data(identity, field, motorIndex)
         return ADS_Hydraulic.getDataValue(modObject(identity, motorIndex), field)
     end
+    do
+        local function modelYear(identity, configuration, index)
+            local vehicle = modObject(identity)
+            if configuration ~= nil then vehicle.configurations[configuration] = index end
+            return M.getObjectCatalogValue(vehicle, "year")
+        end
+        local valtra = "FS25_ValtraPackage:vehicles/"
+        equal(modelYear(valtra .. "gSeries/gSeries.xml"), 2020, "original Valtra G powershift")
+        equal(modelYear(valtra .. "gSeries/g2B5Series.xml"), 2025, "Valtra G CVT has its own launch year")
+        equal(modelYear(valtra .. "nSeries/nSeries.xml", "beaconLight", 2), 2025, "N Series MY25 selector")
+        local t6 = "FS25_newHollandT6:t6.xml"
+        equal(modelYear(t6), 2026, "T6 default model year without a selection")
+        equal(modelYear(t6, "design", 1), 2021, "T6 original model year")
+        equal(modelYear(t6, "design2", 1), 2026, "Blue Power trim does not choose the model year")
+        local deere = "FS25_JohnDeere3X50Series:series3X50"
+        equal(modelYear(deere .. ".xml", "motor", 11), nil, "Vehicle Years covers the standard XML")
+        equal(modelYear(deere .. "_2WD.xml", "motor", 10), 1984, "last tuned 3640")
+        equal(modelYear(deere .. "_2WD.xml", "motor", 11), 1986, "first 3050")
+        local fendt700 = "FS25_Fendt700VarioSeries:i3d/vario700S4.xml"
+        equal(modelYear(fendt700, "beaconLight", 1), 2015, "700 S4 MY15")
+        equal(modelYear(fendt700, "beaconLight", 2), 2019, "700 S4 MY19")
+        local fendt800 = "FS25_Fendt800VarioS4:i3d/vario800S4.xml"
+        equal(modelYear(fendt800), 2016, "800 S4 representative year without selection")
+        equal(modelYear(fendt800, "design10", 1), 2014, "800 S4 MY14")
+        equal(modelYear(fendt800, "design10", 2), 2018, "800 S4 MY18")
+        local slh = modObject("FS25_SLHSCA:SLH150_190.xml", 3)
+        slh.configurations.design = 1
+        equal(M.getObjectCatalogValue(slh, "year"), 1998, "Same Titan 165")
+        local racing = modObject("FS25_SLHSCA:SLH150_190.xml", 3)
+        racing.configurations.design = 3
+        equal(M.getObjectCatalogValue(racing, "year"), 1991, "Lamborghini Racing 165")
+        local mf = "FS25_MF7400:MF7400.xml"
+        equal(modelYear(mf, "motor", 1), 2003, "7465 Tier 2")
+        equal(modelYear(mf, "motor", 2), 2007, "7465 Tier 3")
+        equal(modelYear(mf, "motor", 14), 2009, "7499 Tier 3")
+        local largeDeere = "FS25_series9R:series9R.xml"
+        equal(modelYear(largeDeere, "design", 7), 2015, "9R trim does not select the model year")
+        equal(modelYear(largeDeere, "design2", 7), 2021, "9R last model year")
+        equal(modelYear("FS25_4WD_Series:4WD.xml", "design", 5), 2026, "Versatile 4WD model year")
+        equal(modelYear("FS25_JohnDeere7RPack:series7RX.xml"), 2021, "tracked 7R Gen2 donor year")
+        local xerion = "FS25_ClaasXerion2500:xerion.xml"
+        equal(modelYear(xerion, "motor", 2), 1997, "original Xerion 3000")
+        equal(modelYear(xerion, "motor", 3), 1999, "updated Xerion 2500")
+        equal(data(xerion, "pumpFlowLpm", 3), nil, "year alone does not declare a pump")
+        for _, xml in ipairs({"mf9030.xml", "mf9030_sprayer.xml"}) do
+            local sprayer = "FS25_MF9030_valtraBS2225H:" .. xml
+            equal(modelYear(sprayer), 2011, "MF 9030 without a selection")
+            equal(modelYear(sprayer, "design", 2), 2021, "Valtra BS2225H body")
+            equal(modelYear(sprayer, "motor", 2), 2011, "motor does not select the Valtra body")
+        end
+        local carrier = "FS25_holmerTVPack:holmer/terraVariant585/terraVariant585.xml"
+        equal(modelYear(carrier, "motor", 1), 2017, "Terra Variant 585")
+        equal(modelYear(carrier, "motor", 2), 2021, "Terra Variant 650")
+        local jcb = "FS25_JCB435s:wheelLoader435S.xml"
+        equal(modelYear(jcb, "motor", 1), 2016, "435S Stage IV")
+        equal(modelYear(jcb, "motor", 2), 2019, "435S Stage V")
+        equal(modelYear("FS25_JCB_435S:wheelLoader435S.xml"), 2019, "separate Stage V pack")
+        equal(data(jcb, "boomLiftCapacityKg", 2), nil, "loader year does not declare a lift rating")
+        local kramer = "FS25_Kramer_KT577:xml/kt557.xml"
+        equal(modelYear(kramer, "motor", 2), 2018, "agricultural KT557")
+        equal(modelYear(kramer, "motor", 3), 2015, "construction 5507")
+        equal(modelYear("FS25_Weidemann1140:loader1140/loader1140.xml", "motor", 4), 2012, "1140 33 PS")
+        local axial = "FS25_AxialFlow_Series:axialFlow.xml"
+        equal(modelYear(axial, "design2", 1), 2026, "Axial-Flow model years run newest first")
+        equal(modelYear(axial, "design2", 8), 2019, "Axial-Flow oldest model year")
+        equal(modelYear(axial, "motor", 1), 2019, "Axial-Flow class does not select the model year")
+        local cruiser = "FS25_NH_FR:fr780.xml"
+        equal(modelYear(cruiser, "motor", 5), 2025, "last FR MY2025 motor")
+        equal(modelYear(cruiser, "motor", 6), 2018, "first FR MY2018 motor")
+        equal(modelYear("FS25_claasTrion700:trion700.xml"), nil, "Vehicle Years covers the standard Trion")
+        equal(modelYear("FS25_claasTrion700:trion700Montana.xml"), 2022, "Montana has a distinct XML")
+    end
     local fendt1000 = "FS25_Fendt1000VarioSeries:i3d/vario1000Gen3.xml"
     local fendt1000New = "FS25_Fendt1000VarioSeries:i3d/vario1000Gen4.xml"
     equal(data(fendt1000, "pumpFlowLpm"), 165, "ModHub Fendt Gen3 stock pump")
@@ -349,7 +471,9 @@ do
         equal(data(identity, "pumpFlowLpm", 6), 72, "612 inherits combined working flow")
         equal(data(identity, "steeringFlowLpm", 6), 21, "steering has its own pump")
         for _, index in ipairs({1, 2, 3, 4, 5, 7, 8, 9}) do
-            equal(M.getObjectCatalogValue(modObject(identity, index), "year"), nil, "612 LSA only")
+            local expectedYear = suffix == "_real" and (index < 5 and 1979 or 1987) or nil
+            equal(M.getObjectCatalogValue(modObject(identity, index), "year"), expectedYear,
+                "only the alternate Favorit XML lacks a Vehicle Years entry")
         end
     end
     equal(data("FS25_JD4755:JD_4755_2WD.xml", "pumpFlowLpm"), 114,
@@ -450,6 +574,50 @@ do
     equal(electric.sharedTransmissionCircuit, false, "electric SKE50 has dedicated working oil")
 end
 equal(ADS_VehicleCatalog.vehicles[key], nil, "fixture is not a product entry")
+do
+    local oldJoint = AttacherJoints.JOINTTYPE_WHEELLOADER
+    AttacherJoints.JOINTTYPE_WHEELLOADER = 70
+    local function machine(kind, category, joint, gearbox)
+        local v = makeVehicle({type = {name = kind},
+            spec_attacherJoints = {attacherJoints = {{jointType = joint}}}},
+            {categoryName = category, specs = {year = 1965, weight = 10000, power = 135, transmission = {gearbox}}})
+        ADS_Components.initializeState(v)
+        ADS_Components.finalizeLoadedState(v)
+        return v
+    end
+    local loader = machine("tractor", "tractorsM", 70, "Automatic")
+    equal(caps(loader).isSelfPropelledLoader, true, "own tool coupling on an uncatalogued loader")
+    equal(ADS_Components.hasComponent(loader, "torqueConverter"), true, "automatic includes converter")
+    equal(ADS_Thermal.hasHydraulicOilNode(loader), true, "1965 loader defaults to separate work oil")
+    local manual = machine("tractor", "wheelLoaderVehicles", 1, "Manual")
+    equal(caps(manual).isSelfPropelledLoader, true, "loader shop category without a standard coupling")
+    equal(ADS_Components.hasComponent(manual, "torqueConverter"), false, "manual lacks converter")
+    equal(ADS_Thermal.hasHydraulicOilNode(manual), true, "separate oil does not imply a converter")
+    local tractor = machine("tractor", "tractorsM", 1, "Automatic")
+    equal(caps(tractor).isSelfPropelledLoader, false, "tractor without its own boom")
+    equal(caps(machine("selfPropelledSprayer", "sprayers", 1, "Automatic")).isSelfPropelledSprayer,
+        true, "self-propelled field sprayer has a spray-line gauge")
+    equal(caps(machine("selfPropelledSprayer", "fertilizerSpreaders", 1, "Automatic")).isSelfPropelledSprayer,
+        false, "dry spreaders have no spray-line gauge")
+    equal(caps(machine("tractor", "sprayers", 1, "Manual")).isSelfPropelledSprayer,
+        false, "the sprayer category alone cannot change tractor instruments")
+    equal(ADS_Thermal.hasHydraulicOilNode(tractor), false, "tractor defaults to shared oil")
+    equal(caps(loader).usesLoaderDashboard, true, "loader coupling selects the hydraulic dashboard")
+    equal(caps(tractor).usesLoaderDashboard, false, "ordinary tractor keeps its dashboard")
+    for _, name in ipairs({"woodHarvester", "forwarder", "selfPropelledFellerBuncher", "forestryExcavator",
+        "forestryExcavatorGrapple", "forestryExcavatorHarvester", "forestryExcavatorHarvesterGrapple",
+        "tractorForestry", "woodCrusherDrivable"}) do
+        local forestry = machine(name, "forestryMisc", 1, "Automatic")
+        equal(caps(forestry).usesLoaderDashboard, true, name .. " uses loader instruments without a tool coupling")
+        equal(caps(forestry).resolvedVehicleType, name, name .. " retains its mechanical profile")
+        equal(ADS_Hydraulic.hasWorkHydraulics(forestry), true, name .. " has a working pump")
+    end
+    equal(caps(makeVehicle({type = {name = "mod.customCrane", parent = "forwarder"}})).usesLoaderDashboard,
+        true, "derived forestry types inherit the dashboard")
+    equal(caps(machine("woodTruck", "forestryMisc", 1, "Automatic")).usesLoaderDashboard,
+        false, "forestry category alone does not select loader instruments")
+    AttacherJoints.JOINTTYPE_WHEELLOADER = oldJoint
+end
 equal(M.getCatalogKey({configFileName = "$data/vehicles/test/fixture.xml"}), key, "data token")
 equal(M.getCatalogKey({configFileName = "C:\\Game\\data\\vehicles\\test\\fixture.xml"}), key, "absolute game path")
 equal(M.getCatalogKey({configFileName = "C:/Mods/FS25_A/vehicles/fixture.xml"}), "fs25_a:vehicles/fixture.xml", "mod root")
@@ -463,6 +631,28 @@ local baseline = makeVehicle()
 equal(baseline.spec_AdvancedDamageSystem.year, 2010, "store year remains")
 equal(M.getTransmissionType(baseline), "manual", "ordinary transmission")
 equal(M.getThermostatType(baseline), "electronic", "ordinary thermostat")
+do
+    -- The shop name is translated, the XML keeps the l10n key.
+    local function gearbox(names, shopName, motor)
+        return M.getTransmissionType(makeVehicle({
+            configurations = {motor = motor or 1},
+            xmlFile = {getString = function(_, path)
+                local index = path:match("motorConfiguration%((%d+)%)%.transmission#name$")
+                return index and names[tonumber(index) + 1]
+            end}
+        }, {categoryName = "tractorsM", specs = {year = 2010, weight = 8000, power = 180, transmission = {shopName}}}))
+    end
+    local prefix = "$l10n_info_transmission_"
+    for key, expected in pairs({cvt = "variable", variableCustom = "variable", powerShift = "powershift",
+        manualWithPowerShiftGroups = "manual_powershift", automatic = "automatic", manual = "manual"}) do
+        equal(gearbox({prefix .. key}, "Коробка передач"), expected, key .. " in a translated game")
+    end
+    equal(gearbox({prefix .. "manual", prefix .. "automatic"}, "Коробка", 2), "automatic", "selected motor's gearbox")
+    equal(gearbox({prefix .. "powerShift"}, "Коробка", 2), "powershift", "motor inherits the first gearbox")
+    equal(gearbox({"$l10n_myGearbox"}, "Automatic 6"), "automatic", "unclear mod key falls back to the shop name")
+    equal(gearbox({"Power Shift 16"}, "Power Shift 16"), "powershift", "literal mod name")
+    equal(gearbox({}, "Коробка"), "manual", "no usable name falls back to the gears")
+end
 equal(caps(baseline).hasTurbocharger, true, "ordinary turbo")
 equal(M.getHasAirCompressor(baseline), false, "no evidence of onboard air")
 do

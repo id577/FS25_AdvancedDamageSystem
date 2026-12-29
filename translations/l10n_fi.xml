@@ -48,6 +48,38 @@
         <text name="ads_units_tooltip" text="ADS:n tilavuuden, paineen, massan, etäisyyden ja kulutuksen yksiköt. Nopeus ja lämpötila noudattavat pelin asetuksia."/>
         <text name="ads_hudFuelUnit_label" text="Polttoaineen kulutus"/>
         <text name="ads_hudFuelUnit_tooltip" text="Näytä hetkellinen ja keskimääräinen tuntikulutus tai ajomatka polttoainemäärää kohti."/>
+        <text name="ads_hudDashboard" text="Mittaristo"/>
+        <text name="ads_hudDashboard_tooltip" text="Valitse valmistusvuoden mukaan tai käytä samaa mittaristoa kaikissa ajoneuvoissa. Valinta muuttaa mittareita ja varoitussignaaleja."/>
+        <text name="ads_hudSpeedMeter_label" text="Nopeusmittari"/>
+        <text name="ads_hudSpeedMeter_vanilla" text="Oletus"/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Käytä pelin alkuperäistä nopeusmittaria, valitse ADS-tyyli mallivuoden mukaan tai käytä samaa ADS-tyyliä kaikissa yhteensopivissa ajoneuvoissa. ADS-nopeusmittarit ovat käytettävissä polttomoottoriajoneuvoissa, ja ne voi valita kojelaudasta riippumatta."/>
+        <text name="ads_hudSpeedStyle_ivory" text="Messinki"/>
+        <text name="ads_hudSpeedStyle_sector" text="Kromi"/>
+        <text name="ads_hudSpeedStyle_lamps" text="Väriasteikko"/>
+        <text name="ads_hudSpeedStyle_four" text="Oranssi viisari"/>
+        <text name="ads_hudSpeedStyle_bars" text="Polttoainepalkit"/>
+        <text name="ads_hudSpeedStyle_lcd" text="Yksivärinen LCD"/>
+        <text name="ads_hudSpeedStyle_numeric" text="Numeerinen LCD"/>
+        <text name="ads_hudSpeedStyle_amber" text="Oranssi LCD"/>
+        <text name="ads_hudSpeedStyle_color" text="Teräs"/>
+        <text name="ads_hudSpeedStyle_matrix" text="Pistematriisi"/>
+        <text name="ads_hudSpeedStyle_framed" text="Valokaari"/>
+        <text name="ads_hudSpeedStyle_modern" text="Digitaalinen"/>
+        <text name="ads_vs_dashboard_hud" text="Kuten HUD"/>
+        <text name="ads_dash_auto" text="Vuosimallin mukaan"/>
+        <text name="ads_dash_ivory" text="Norsunluu"/>
+        <text name="ads_dash_sector" text="Sektorit"/>
+        <text name="ads_dash_lamps" text="Merkkivalot"/>
+        <text name="ads_dash_four" text="4 mittaria"/>
+        <text name="ads_dash_bars" text="Segmentit"/>
+        <text name="ads_dash_lcd" text="MV-LCD"/>
+        <text name="ads_dash_numeric" text="Numero-LCD"/>
+        <text name="ads_dash_amber" text="Oranssi LCD"/>
+        <text name="ads_dash_color" text="Väri-LCD"/>
+        <text name="ads_dash_matrix" text="Pistematriisi"/>
+        <text name="ads_dash_framed" text="Digikaari"/>
+        <text name="ads_dash_modern" text="Moderni"/>
+        <text name="ads_def_dashboard" text="ADS-mittaristo"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
         <text name="ads_unit_lb_ac" text="lb/ac"/>
@@ -579,12 +611,24 @@
         <text name="ads_settings_section_battery_alternator" text="Sähköjärjestelmä"/>
         <text name="ads_settings_section_other" text="Tekoälytyöntekijä"/>
         <text name="ads_settings_section_hud" text="Mittarit näytöllä (henkilökohtaiset asetukset)"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Mittareiden taustan peittävyys"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Kuinka tiivis tausta on ADS-ilmaisimien takana nopeusmittarin luona. Arvolla 100% sen läpi ei näy juuri mitään."/>
-        <text name="ads_hudHideEngineLoad_label" text="Piilota moottorin kuormitus"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Poistaa luvun nopeusmittarin moottorivalon alta."/>
-        <text name="ads_hudShowLightSymbols_label" text="Näytä valosymbolit"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Palkki nopeusmittarin vasemmalla puolella: vilkut, lähi- ja kaukovalot, työvalot, majakka."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Mittaripaneelin taustan peittävyys"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Säätää ADS:n vasemman paneelin taustan sekä varoitusvalojen, tilan, polttoaineenkulutuksen ja huoltovälin näyttöjen kehysten peittävyyttä."/>
+        <text name="ads_hudSpeedMeterOpacity_label" text="Nopeusmittarin taustan peittävyys"/>
+        <text name="ads_hudSpeedMeterOpacity_tooltip" text="Säätää päänopeusmittarin taustan sekä vanhojen ja vakiomittarien vaihde- ja polttoainemittarien taustan peittävyyttä."/>
+        <text name="ads_hudShowLightSymbols_label" text="Valojen merkkivalot"/>
+        <text name="ads_hudShowLightSymbols_off" text="Pois"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Valitse merkkivalojen tyyli mallivuoden mukaan, käytä samaa tyyliä kaikissa yhteensopivissa ajoneuvoissa tai kytke merkkivalot pois. Asetus on riippumaton kojelaudasta ja nopeusmittarista. Merkkivalorivin tausta käyttää mittaripaneelin taustan peittävyyttä."/>
+        <text name="ads_hudLightStyle_ivory" text="Oranssi merkkivalo"/>
+        <text name="ads_hudLightStyle_sector" text="Kromivalot"/>
+        <text name="ads_hudLightStyle_lamps" text="Vilkkunuolet"/>
+        <text name="ads_hudLightStyle_rocker" text="Keinukytkimet"/>
+        <text name="ads_hudLightStyle_lcd" text="Valaistut kytkimet"/>
+        <text name="ads_hudLightStyle_numeric" text="LCD-ikkunat"/>
+        <text name="ads_hudLightStyle_amber" text="Oranssi LCD"/>
+        <text name="ads_hudLightStyle_color" text="Väri-LCD"/>
+        <text name="ads_hudLightStyle_matrix" text="Matriisi"/>
+        <text name="ads_hudLightStyle_framed" text="TFT"/>
+        <text name="ads_hudLightStyle_modern" text="Digitaalinen"/>
         <text name="ads_dealerWorkshopAvailable_label" text="Jälleenmyyjä auki ympäri vuorokauden"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Jälleenmyyjän korjaamo on aina auki, eivätkä alla olevat ajat koske sitä."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Liikkuva Korjaamo 24/7"/>
@@ -610,9 +654,11 @@
         <text name="ads_aiWorkerSelfService_label" text="Työntekijä huoltaa ajoneuvon itse"/>
         <text name="ads_aiWorkerSelfService_tooltip" text="Ennen työtä ja sen aikana työntekijä rasvaa voitelukohteet, öljyää ketjut, kiristää työkoneiden kiinnitykset ja puhaltaa ilmansuodattimen ja jäähdyttimen puhtaiksi. Maksat vain käytetystä rasvasta ja ketjuöljystä. Sopimusajoneuvoissa molemmat ovat ilmaisia."/>
         <text name="ads_aiWorkerRefusal_label" text="Kieltäydy laiminlyödyistä ajoneuvoista"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="Työntekijä ei aloita työtä tai keskeyttää sen, jos nesteet tai suodattimet ovat huonossa kunnossa, voitelu on riittämätöntä, kiinnitykset ovat löysällä tai rahat eivät riitä rasvaan tai ketjuöljyyn. Ei koske sopimusajoneuvoja."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Työntekijä ei aloita työtä tai keskeyttää sen, jos nesteet tai suodattimet ovat huonossa kunnossa, voitelu on riittämätöntä, kiinnitykset ovat löysällä tai rahat eivät riitä rasvaan tai ketjuöljyyn. Ei koske sopimusajoneuvoja. Moottoriöljyn alhainen paine pysäyttää työskentelevät avustajat tästä asetuksesta riippumatta myös urakoissa."/>
         <text name="ads_aiWorker_refusal_message" text="%s: ajoneuvo on huonossa kunnossa, työntekijä ei ota siitä vastuuta. Huolla ajoneuvo."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: rahat eivät riitä rasvaan tai ketjuöljyyn."/>
+        <text name="ads_aiWorker_oil_pressure_stop_message" text="%s keskeytti työn moottoriöljyn alhaisen paineen vuoksi!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s pysähtyi automaattisesti moottoriöljyn alhaisen paineen vuoksi!"/>
         <text name="ads_debugMode_label" text="Virheenkorjaustila"/>
         <text name="ads_debugMode_tooltip" text="Näyttää paneelin ajoneuvon sisäisistä tiedoista ja kirjoittaa yksityiskohtaista lokia. Tarkoitettu virheiden etsintään, älä käytä sitä tavallisessa pelissä."/>
         <text name="ads_warningMessages_label" text="Varoitukset näytöllä"/>
@@ -1363,8 +1409,8 @@
         <text name="ads_ws_tip_component_engineOilPump_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
         <text name="ads_ws_tip_component_engineOilPump_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
         <text name="ads_ws_tip_component_engineOilPump_factors" text="vähäinen tai huonokuntoinen moottoriöljy, suuri kuorma, työ kylmällä moottorilla ja ylikuumeneminen nopeuttavat käyttöiän lyhenemistä ja rasituksen kertymistä."/>
-        <text name="ads_ws_tip_component_engineOilPump_wear" text="voimakas kuluminen heikentää moottorin voitelua ja voi aiheuttaa nakutusta. Huono voitelu nopeuttaa muiden osien kulumista."/>
-        <text name="ads_ws_tip_component_engineOilPump_failure" text="voitelu heikkenee entisestään, nakutus lisääntyy ja moottori kuumenee enemmän. Tämä nopeuttaa muiden osien kulumista; vakava vika estää moottorin toiminnan."/>
+        <text name="ads_ws_tip_component_engineOilPump_wear" text="voimakas kuluminen vähentää pumpun tuottoa ja laskee öljynpainetta."/>
+        <text name="ads_ws_tip_component_engineOilPump_failure" text="jos pumppu lakkaa kokonaan toimimasta, öljynpaine laskee nollaan. Moottori voi jatkaa käyntiä ilman voitelua ja leikata kiinni. Sammuta moottori heti."/>
         <text name="ads_ws_tip_component_engineOilPump_service" text="seuraa moottoriöljyn määrää ja kuntoa ja vaihda suodatin ajoissa. Jos ilmenee nakutusta tai heikkoa voitelua, teetä vianmääritys purkamalla: öljyn lisääminen ei korjaa viallista pumppua. Korjaus ja pikakorjaus ovat käytettävissä; vaihtoon tarvitaan uusi osa."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Tuottaa korkean polttoainepaineen suuttimien syöttöä varten."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
@@ -1959,7 +2005,7 @@
         <text name="ads_inspection_tip_coolant_depleted" text="Laatu on kulunut loppuun; lisäheikkeneminen vähentää jäähdytystehoa."/>
         <text name="ads_inspection_tip_coolant_below_minimum" text="Jäähdytysteho heikkenee. Lisää nestettä ennen työtä."/>
         <text name="ads_inspection_tip_fluid_not_applicable" text="Tämä ajoneuvo ei käytä tätä nestettä."/>
-        <text name="ads_inspection_tip_motorOil_info" text="Voitelee moottorin ja vähentää kulumista. Kuluu ja vanhenee käytössä; kova kuormitus, ylikuumeneminen ja viat lisäävät kulutusta. Tukkeutunut öljynsuodatin nopeuttaa laadun heikkenemistä."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Voitelee moottorin ja vähentää kulumista. Kuluu ja vanhenee käytössä; kova kuormitus, ylikuumeneminen ja viat lisäävät kulutusta. Tukkeutunut öljynsuodatin nopeuttaa laadun heikkenemistä.&#10;&#10;Lisää öljyä, jos öljyn merkkivalo palaa keltaisena. Sammuta moottori, jos käynnin aikana öljynpaine on liian matala tai merkkivalo syttyy punaisena. Vilkkuva punainen valo varoittaa kiinnileikkautumisen vaarasta etenkin kuormituksessa. Käytön jatkaminen voi vaikuttaa takuuseen ja nostaa leasingajoneuvon palautuskustannuksia."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Mahdollistaa hydrauliikan toiminnan ja voitelee siihen liittyvät voimansiirron osat. Kuluu ja vanhenee käytössä; kuormitus, ylikuumeneminen ja viat lisäävät kulutusta. Tukkeutunut suodatin heikentää laatua nopeammin."/>
         <text name="ads_inspection_tip_hvlpOil_info" text="Työhydrauliikan oma öljy (HVLP 46): käyttää pumppua, sylintereitä ja venttiilejä; vaihteistolla on oma UTTO-öljynsä. Kuluu ja vanhenee käytössä; korkea paine, ylikuumeneminen ja vuodot nopeuttavat tätä. Tukkeutunut hydrauliikkasuodatin nopeuttaa laadun heikkenemistä. Pakkasella öljy on paksua ja hydrauliikka toimii hitaasti."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Voitelee voimansiirron ja vähentää kulumista. Kuluu ja vanhenee käytössä; kuormitus, ylikuumeneminen ja viat lisäävät kulutusta. Tukkeutunut suodatin heikentää laatua nopeammin."/>
@@ -2296,7 +2342,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Kiireellistä voitelua tarvitaan"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s:si tarvitsee kiireellisesti voitelua.&#10;&#10;ADS:ssä eri komponenttien voitelun taso laskee ajan myötä, erityisesti kun kyseistä komponenttia käytetään paljon ja sää on märkä.&#10;&#10;Osta kaupasta rasvaprässi ja voitele koneesi säännöllisesti.&#10;&#10;Voit tarkistaa voitelun tason tarkastuksessa: pidä R-näppäintä pohjassa katsoessasi ajoneuvoa tai käynnistä manuaalinen tarkastus ajoneuvon säteisvalikosta."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Operatiivinen leasing-ajoneuvo"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Öljyn tai rasvan puutteen tai tukkeutuneiden suodattimien aiheuttama merkittävä rasitus voi sulkea siihen liittyvän vian takuun ulkopuolelle ja edellyttää ennaltaehkäisevää korjausta tai vaihtoa tavalliseen jälleenmyyjän hintaan leasingpalautuksessa. Valmistusvirheillä on etusija. Asianmukainen oma huolto on sallittu. Kunnollinen korjaus tai vaihto aloittaa uuden arviointijakson; pelkkä kulutustarvikkeiden huolto ei poista aiempaa rasitushistoriaa."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Öljyn tai rasvan puutteen tai tukkeutuneiden suodattimien aiheuttama merkittävä rasitus voi sulkea siihen liittyvän vian takuun ulkopuolelle ja edellyttää ennaltaehkäisevää korjausta tai vaihtoa tavalliseen jälleenmyyjän hintaan leasingpalautuksessa. Valmistusvirheillä on etusija. Asianmukainen oma huolto on sallittu. Kunnollinen korjaus tai vaihto aloittaa uuden arviointijakson; pelkkä kulutustarvikkeiden huolto ei poista aiempaa rasitushistoriaa. Moottoriöljyn alhaisen paineen aiheuttamasta liiallisesta rasituksesta voidaan periä maksu palautuksen yhteydessä."/>
         <text name="ads_tutorial_needs_repair_title" text="Ajoneuvon vika"/>
         <text name="ads_tutorial_needs_repair_message" text="Näyttää siltä, että %s:ssä on jotain vialla. Yksi sen osista on saattanut vikaantua.&#10;&#10;Tarkasta osat mutterinvääntimellä tai tilaa tarkastus korjaamolta. Älä lykkää korjausta: vika pahenee ja korjauskustannukset kasvavat. Jos odotat liian kauan, osa muuttuu käyttökelvottomaksi ja edellyttää kalliin vaihdon."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Käyttämättömyysaika ja varastointi"/>
@@ -2314,7 +2360,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Kuluvien tarvikkeiden kuluminen"/>
         <text name="ads_tutorial_consumables_wear_message" text="Tiesitkö? Työolot vaikuttavat enempään kuin ajoneuvon komponentteihin: ne vaikuttavat myös kuluvista tarvikkeisiin, kukin tavallaan. Esimerkiksi suurella moottorikuormalla ja korkeilla lämpötiloilla moottoriöljy palaa nopeammin ja menettää laatuansa nopeammin. Kulunut moottori voi lisätä öljynkulutusta entisestään.&#10;&#10;Tarkista kuluvien tarvikkeiden kunto useammin vuoroa edeltävän tarkastuksen ikkunassa: katso ajoneuvoa ja pidä R pohjassa."/>
         <text name="ads_tutorial_warranty_title" text="Takuu"/>
-        <text name="ads_tutorial_warranty_message" text="Kauanko uuden ajoneuvon takuu kestää? %s pelikuukautta tai %s käyttötuntia, kumpi täyttyy ensin. Jälleenmyyjä korjaa takuuviat maksutta. Asianmukainen oma huolto on sallittu. Öljy- tai rasvapulan tai tukkoisten suodattimien aiheuttama kova rasitus voi jättää vian takuun ulkopuolelle. Leasingpalautuksessa saatat maksaa jälleenmyyjän hinnan. Valmistusvirheet ovat etusijalla. Uusi arviointijakso alkaa vasta osan korjauksesta tai vaihdosta."/>
+        <text name="ads_tutorial_warranty_message" text="Kauanko uuden ajoneuvon takuu kestää? %s pelikuukautta tai %s käyttötuntia, kumpi täyttyy ensin. Jälleenmyyjä korjaa takuuviat maksutta. Asianmukainen oma huolto on sallittu. Öljy- tai rasvapulan tai tukkoisten suodattimien aiheuttama kova rasitus voi jättää vian takuun ulkopuolelle. Leasingpalautuksessa saatat maksaa jälleenmyyjän hinnan. Valmistusvirheet ovat etusijalla. Uusi arviointijakso alkaa vasta osan korjauksesta tai vaihdosta. Käytön jatkaminen moottoriöljyn paineen ollessa alhainen voi myös johtaa vaurioituneen osan takuuvaatimuksen hylkäämiseen."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Luotettavuus ja huollettavuus"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Muuten: ADS:ssä ajoneuvon merkillä ja iällä on väliä. Monet premium-mallit ovat luotettavampia: niiden komponentit kuluvat hitaammin ja hajoavat harvemmin. Niiden huolto ja korjaus kuitenkin maksavat usein enemmän ja kestävät kauemmin.&#10;&#10;Yksinkertaisemmat koneet, erityisesti vanhemmat mallit, ovat yleensä halvempia ja nopeampia huoltaa. Erityisen hyvin huollettavat ajoneuvot voi korjata jopa kentällä liikkuvalla korjaamolla."/>
         <text name="ads_tutorial_hot_weather_title" text="Kuuma sää"/>
@@ -2322,9 +2368,9 @@
         <text name="ads_tutorial_wet_weather_title" text="Huhhuh mikä keli!"/>
         <text name="ads_tutorial_wet_weather_message" text="Onpa kauhea ilma tänään. Kosteus on haitallista johdotukselle, laturille ja jäähdyttimelle, joten nämä osat kuluvat moottorin käydessä nopeammin.&#10;&#10;Tällaisella säällä voiteluaine myös vähenee nopeammin alttiissa osissa — liikkuvat osat, kiinnitykset ja kuormaajat. Muuten: koneen säilyttäminen katoksen alla moottori sammutettuna vähentää voiteluaineen häviötä ja estää sateen vaikutukset."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Moottoriöljyn taso on matala"/>
-        <text name="ads_tutorial_motor_oil_level_message" text="Moottoriöljyn taso laskee. Ennen kuin ongelma vakavuu, täydennä öljy itse tai korjaamossa. Vähäinen öljy huonontaa moottorin voitelua, jolloin se käy kuumemmin ja kuluu nopeammin.&#10;&#10;Voit tarkistaa nykyisen tason vuoroa edeltävän tarkastuksen ikkunassa: pidä R-näppäintä pohjassa katsoessasi ajoneuvoa."/>
-        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Moottoriöljyn taso on kriittisen matala"/>
-        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Moottoriöljyä on jäljellä hyvin vähän. Riittämätön voitelu lisää lämpöä ja nopeuttaa moottorin kulumista, joten älä lykkää täydennystä. Voit lisätä öljyä itse tai korjaamossa.&#10;&#10;Tarkista nykyinen taso vuoroa edeltävän tarkastuksen ikkunassa: pidä R-näppäintä pohjassa katsoessasi ajoneuvoa."/>
+        <text name="ads_tutorial_motor_oil_level_message" text="Moottoriöljyn taso lähestyy MIN-merkkiä. Tarkista taso ja lisää öljyä itse tai korjaamossa.&#10;&#10;Voit tarkistaa nykyisen tason vuoroa edeltävän tarkastuksen ikkunassa: pidä R-näppäintä pohjassa katsoessasi ajoneuvoa."/>
+        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Moottoriöljyn taso on MIN-merkin alapuolella"/>
+        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Lisää moottoriöljyä ennen työn aloittamista. Liian vähäinen öljymäärä voi laskea painetta ja nopeuttaa kulumista. Voit lisätä öljyä itse tai korjaamossa.&#10;&#10;Tarkista nykyinen taso vuoroa edeltävän tarkastuksen ikkunassa: pidä R-näppäintä pohjassa katsoessasi ajoneuvoa."/>
         <text name="ads_tutorial_motor_oil_quality_title" text="Moottoriöljyn laatu heikkenee"/>
         <text name="ads_tutorial_motor_oil_quality_message" text="Moottoriöljysi menettää vähitellen suojaavia ominaisuuksiaan. Aikatauluta öljynvaihto: laadun laskiessa se voitelee moottoria huonommin, mikä lisää lämpöä ja komponenttien kulumista.&#10;&#10;Voit tarkistaa öljyn nykyisen laadun vuoroa edeltävän tarkastuksen ikkunassa: pidä R-näppäintä pohjassa katsoessasi ajoneuvoa."/>
         <text name="ads_tutorial_motor_oil_quality_urgent_title" text="Moottoriöljyn laatu on kriittisen huono"/>
@@ -2401,6 +2447,8 @@
         <text name="ads_tutorial_wheel_slip_message" text="Näyttää siltä, että pyörät luistavat pahasti. Olet ehkä jumiutunut juuri nyt eikä sinua huvita neuvot, mutta pidä tämä mielessä: pyörän luistaminen on yksi tuhoisimmista tekijöistä vaihteistolle ja tuo seuraavan huoltokäynnin paljon lähemmäksi."/>
         <text name="ads_tutorial_battery_low_title" text="Heikko akku"/>
         <text name="ads_tutorial_battery_low_message" text="Starttimoottorille ei ehkä riitä jännitettä. Syynä voi olla kylmyys, pitkä seisonta, kulunut akku tai sähkövika. Käytä käynnistyskaapeleita toisesta ajoneuvosta, käynnistysavustinta tai vaihda akku. Irrota akun liittimet valintakehästä ennen pitkää seisontaa, jotta virtaa ei kulu. Akku purkautuu silti itsestään. Kytke liittimet ennen käynnistystä."/>
+        <text name="ads_tutorial_service_points_hidden_title" text="Toimintopisteet piilotettu"/>
+        <text name="ads_tutorial_service_points_hidden_message" text="Piilotit kaikki ADS-toimintopisteet. Saat ne takaisin näkyviin painamalla uudelleen %s."/>
         <text name="ads_tutorial_throttle_control_title" text="Kaasun hallinta"/>
         <text name="ads_tutorial_throttle_control_message" text="Haluatko keventää moottorin kuormaa? Pidä oletusasetuksilla vasen Alt pohjassa ja pyöritä hiiren rullaa. Voit rajoittaa kaasua ja vakionopeudensäädintä myös ajossa. Raja tallentuu ajoneuvokohtaisesti ja näkyy moottorin kuormituksen vieressä. 0 % estää kaasun, 100 % poistaa rajan. Pidä itse kaasuttaessasi Ctrl pohjassa saadaksesi täyden kaasun."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Kääntyminen työkone alhaalla"/>
@@ -2877,18 +2925,18 @@
         <text name="ads_outlet_post3_name" text="Pistorasiatolppa, 3 paikkaa"/>
         <text name="ads_outlet_post5_name" text="Pistorasiatolppa, 5 paikkaa"/>
         <text name="ads_powerOutlet_wallPlacementRequired" text="Valitse pistorasialle pystysuora seinä."/>
-        <text name="ads_roomHeater_w03_name" text="ADS W03 Seinään asennettava lämpöpuhallin"/>
+        <text name="ads_roomHeater_w03_name" text="ADS W03 (3 kW) Seinään asennettava lämpöpuhallin"/>
         <text name="ads_roomHeater_wall_function" text="Seinään asennettava lämpöpuhallin suljettujen tilojen lämmittämiseen."/>
-        <text name="ads_roomHeater_w15_name" text="ADS W15 Seinään asennettava lämpöpuhallin"/>
-        <text name="ads_roomHeater_w60_name" text="ADS W60 Seinään asennettava lämpöpuhallin"/>
+        <text name="ads_roomHeater_w15_name" text="ADS W15 (15 kW) Seinään asennettava lämpöpuhallin"/>
+        <text name="ads_roomHeater_w60_name" text="ADS W60 (60 kW) Seinään asennettava lämpöpuhallin"/>
         <text name="ads_heater_delivery_install" text="Asenna lämmitin"/>
         <text name="ads_heater_delivery_confirm" text="Kiinnitä lämmitin"/>
         <text name="ads_heater_delivery_cancel" text="Peruuta asennus"/>
         <text name="ads_heater_delivery_blocked" text="Lämmitintä ei voi asentaa tähän"/>
-        <text name="ads_roomHeater_m03_name" text="ADS M03 Kannettava sähkölämpöpuhallin"/>
+        <text name="ads_roomHeater_m03_name" text="ADS M03 (3 kW) Kannettava sähkölämpöpuhallin"/>
         <text name="ads_roomHeater_portable_function" text="Kannettava sähkökäyttöinen lämpöpuhallin suljettujen tilojen lämmittämiseen."/>
-        <text name="ads_roomHeater_m15_name" text="ADS M15 Kannettava sähkölämpöpuhallin"/>
-        <text name="ads_roomHeater_m60_name" text="ADS M60 Teollisuuskäyttöön tarkoitettu sähkölämpöpuhallin"/>
+        <text name="ads_roomHeater_m15_name" text="ADS M15 (15 kW) Kannettava sähkölämpöpuhallin"/>
+        <text name="ads_roomHeater_m60_name" text="ADS M60 (60 kW) Teollisuuskäyttöön tarkoitettu sähkölämpöpuhallin"/>
         <text name="ads_roomHeater_m60_function" text="Pyörillä varustettu sähkökäyttöinen lämpöpuhallin suljettujen tilojen lämmittämiseen."/>
         <text name="ads_roomHeater_controls" text="Lämmittimen säätimet"/>
         <text name="ads_wallMount_pack" text="Irrota ja pakkaa"/>
@@ -3276,6 +3324,7 @@
         <text name="ads_ws_badge_queue_hours" text="jono: ~%d t"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Juuri nyt ei ole jonoa"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Tämä vaatimus on hylätty: ennen vikaa osaan kertyi merkittävää rasitusta öljyn tai rasvan puutteen tai tukkeutuneiden suodattimien takia. Omistaja maksaa korjauksen. Muiden osien takuu säilyy."/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure_description" text="Moottoria käytettiin edelleen alhaisella öljynpaineella. Omistaja maksaa tämän korjauksen. Muiden osien takuu pysyy voimassa."/>
         <text name="ads_ws_vehicle_under_warranty" text="Takuun piirissä"/>
         <text name="ads_ws_vehicle_leased" text="Vuokrattu"/>
         <text name="ads_header_inspected" text="Tarkastettu: %s"/>
@@ -3295,11 +3344,12 @@
         <text name="ads_header_contract_note" text="Palautetaan urakan jälkeen"/>
         <text name="ads_summary_tip_warranty" text="Ajoneuvolla on tehdastakuu. Sen kattamat viat korjataan jälleenmyyjällä maksutta. Takuuta rajoittavat aika ja käyttötunnit, ja se päättyy jommankumman rajan täyttyessä."/>
         <text name="ads_summary_tip_warranty_remaining" text="Jäljellä: %s pelikuukautta / %s käyttötuntia."/>
-        <text name="ads_summary_tip_warranty_note" text="Kulutusosien huolto ja pelkkä luonnollinen kuluminen eivät kuulu takuuseen. Tietyn vian takuuvaatimus voidaan hylätä, jos puutteellisen huollon aiheuttama huomattava rasitus on vaikuttanut vikaan. Muiden osien takuu pysyy voimassa."/>
+        <text name="ads_summary_tip_warranty_note" text="Kulutusosien huolto ja pelkkä luonnollinen kuluminen eivät kuulu takuuseen. Tietyn vian takuuvaatimus voidaan hylätä, jos puutteellisen huollon aiheuttama huomattava rasitus on vaikuttanut vikaan. Muiden osien takuu pysyy voimassa. Käytön jatkaminen moottoriöljyn paineen ollessa alhainen voi myös johtaa vaurioituneen osan takuuvaatimuksen hylkäämiseen."/>
         <text name="ads_summary_tip_leasing" text="Ajoneuvo on vuokrattu. Palautettaessa arvioidaan viat ja kulutusosien todellinen kunto. Pelkkää osien luonnollista kulumista ei rangaista. Korjauskustannuksissa huomioidaan voimassa oleva takuu."/>
-        <text name="ads_summary_tip_leasing_note" text="Huolla kulutusosat ja korjaa viat ennen palautusta — huoltamaton palautus voi maksaa enemmän. Huonon huollon aiheuttama huomattava rasitus voi vaatia ennaltaehkäisevää korjausta ilman aktiivista vikaakin. Nesteiden lisääminen ja rasvaus eivät poista kertyneen rasituksen historiaa."/>
+        <text name="ads_summary_tip_leasing_note" text="Huolla kulutusosat ja korjaa viat ennen palautusta — huoltamaton palautus voi maksaa enemmän. Huonon huollon aiheuttama huomattava rasitus voi vaatia ennaltaehkäisevää korjausta ilman aktiivista vikaakin. Nesteiden lisääminen ja rasvaus eivät poista kertyneen rasituksen historiaa. Moottoriöljyn alhaisen paineen aiheuttamasta liiallisesta rasituksesta voidaan periä maksu palautuksen yhteydessä."/>
         <text name="ads_ws_warranty_claim_denied" text="Takuu hylätty"/>
-        <text name="ads_ws_badge_warranty_claims_denied" text="huollon vuoksi hylätyt takuuvaatimukset: %d"/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure" text="Takuu evätty · alhainen öljynpaine"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="Hylätyt takuuvaatimukset: %d"/>
         <text name="ads_ws_warranty_line" text="Takuu"/>
         <text name="ads_ws_badge_warranty_factory" text="tehdastakuu: %d kk / %d t jäljellä"/>
         <text name="ads_ws_badge_warranty_parts" text="osat takuussa: %d"/>
@@ -3409,8 +3459,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="Kulutustarvikkeiden palautusmaksu (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="osia, joiden takuu on rauennut: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Huoltoehtojen rikkominen"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Öljyn tai rasvan puutteen tai tukkeutuneiden suodattimien aiheuttama merkittävä rasitus voi sulkea siihen liittyvän vian takuun ulkopuolelle ja edellyttää ennaltaehkäisevää korjausta tai vaihtoa tavalliseen jälleenmyyjän hintaan leasingpalautuksessa. Valmistusvirheillä on etusija. Asianmukainen oma huolto on sallittu. Kunnollinen korjaus tai vaihto aloittaa uuden arviointijakson; pelkkä kulutustarvikkeiden huolto ei poista aiempaa rasitushistoriaa."/>
-        <text name="ads_sell_dialog_service_penalty" text="Ennaltaehkäisevät korjaukset (puutteellinen huolto)"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Öljyn tai rasvan puutteen tai tukkeutuneiden suodattimien aiheuttama merkittävä rasitus voi sulkea siihen liittyvän vian takuun ulkopuolelle ja edellyttää ennaltaehkäisevää korjausta tai vaihtoa tavalliseen jälleenmyyjän hintaan leasingpalautuksessa. Valmistusvirheillä on etusija. Asianmukainen oma huolto on sallittu. Kunnollinen korjaus tai vaihto aloittaa uuden arviointijakson; pelkkä kulutustarvikkeiden huolto ei poista aiempaa rasitushistoriaa. Sammuta moottori heti, jos öljynpaine laskee liian alas. Käytön jatkaminen voi vaikuttaa takuuseen ja nostaa leasingajoneuvon palautuskustannuksia."/>
+        <text name="ads_sell_dialog_service_penalty" text="Ennakoivat korjaukset (liiallinen rasitus)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Moottori on kylmä! Suuret kierrokset aiheuttavat kulumista!"/>
@@ -3764,6 +3814,9 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Kolmipistenostolaite"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Oma työlaite (puomi)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Akun koko"/>
+        <text name="ads_vs_field_electrical_nominalVoltage" text="Sähköjärjestelmän nimellisjännite"/>
+        <text name="ads_vs_value_12" text="12 V"/>
+        <text name="ads_vs_value_24" text="24 V"/>
         <text name="ads_vs_field_equipment_hasCabTerminal" text="Ohjaamon näyttöpääte"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Ajoneuvon kompressori"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Moottoriöljyn määrä"/>

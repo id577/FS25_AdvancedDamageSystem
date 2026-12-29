@@ -58,6 +58,12 @@ local function transition(key, from, to, dirty)
                 key .. " grease gun")
         else
             assert(M.canTopUpFluid(client, key) == M.canTopUpFluid(server, key), key .. " top-up")
+            if key == "motorOil" then
+                assert(M.getMaintenanceCondition(client, key, true).lowLevel == (level < 0.65), "oil operating limit")
+                for _, t in ipairs({0.8, 0.75, 0.69, 0.65, 0.35}) do
+                    assert((actual < t) == (level < t) and (actual > t) == (level > t), "oil warning " .. t)
+                end
+            end
         end
     end
     local stream = {pos = 0}
@@ -89,6 +95,16 @@ for _, key in ipairs({"motorOil", "coolant", "transmissionHydraulicOil", "hydrau
     bothWays(key, 0.9, 0.9 + delta, false)
     bothWays(key, 0.899, 0.898, false)
     bothWays(key, 1.1, 1.102, false)
+end
+for _, level in ipairs({0.8, 0.75, 0.65}) do
+    bothWays("motorOil", level - delta, level, true)
+end
+bothWays("motorOil", 0.65 - 1e-12, 0.65, true)
+bothWays("motorOil", 0.65, 0.65 + delta, false)
+bothWays("motorOil", 0.699, 0.701, false)
+bothWays("coolant", 0.65 - delta, 0.65, false)
+for _, level in ipairs({0.69, 0.35}) do
+    bothWays("motorOil", level, level + delta, true)
 end
 ADS_Config.CONSUMABLES.FLUID_TOP_UP_MAX_LEVEL = 0.8
 bothWays("motorOil", 0.8 - delta, 0.8, true)

@@ -292,6 +292,21 @@ nodes[18].z = nodes[18].z + 0.2
 local _, _, afterShiftZ = SP.getOffsetPosition(loader, marker)
 assert(math.abs(afterShiftZ - beforeShiftZ - 0.2) < 1e-6, "the marker stays on the mounting frame")
 assert(SP.getLubricationPointOffset(loader, BEARING) == nil, "loader has only the boom point")
+do
+    local oldMaintenance = ADS_Maintenance
+    ADS_Maintenance = {getInspectionZones = function(target)
+        assert(target == loader)
+        return {{id = "workEquipment", definition = {}}}
+    end}
+    local zone = assert(SP.getInspectionZoneOffset(loader, "workEquipment"), "detached boom has a wrench marker")
+    assert(zone.node == marker.node and zone[2] ~= marker[2], "inspection follows the hinge clear of its grease point")
+    loader.getAttacherVehicle = function() return cultivator end
+    assert(SP.getInspectionZoneOffset(loader, "workEquipment") == zone, "mounting keeps the marker on the loader")
+    loaderSpec.isExcludedByPlayer = true
+    assert(SP.getInspectionZoneOffset(loader, "workEquipment") == nil, "excluded loaders have no wrench marker")
+    loaderSpec.isExcludedByPlayer, loader.getAttacherVehicle = false, nil
+    ADS_Maintenance = oldMaintenance
+end
 local savedOverrides = ADS_ServicePointOverrides
 ADS_ServicePointOverrides = {
     pointId = function(family, key, role) return family .. "/" .. key .. "/" .. role end,

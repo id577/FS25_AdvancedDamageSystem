@@ -2527,6 +2527,8 @@ function ADS_WorkshopDialog:buildServiceData()
     local attachedId = loaderId or headerId
     local headerReport = header ~= nil and getInspectionReport(header) or nil
     self.lastLoaderLubricationId = loaderId
+    self.lastLoaderKnowledgeRevision = loader ~= nil
+        and loader.spec_AdvancedDamageSystemImplement.inspectionKnowledgeRevision or nil
     self.lastHeaderId = headerId
     self.lastHeaderKnowledgeRevision = header ~= nil
         and header.spec_AdvancedDamageSystemImplement.inspectionKnowledgeRevision or nil
@@ -3163,15 +3165,25 @@ function ADS_WorkshopDialog:buildServiceData()
         ) then
             warrantyBadge = ADS_Utils.getWarrantyBadge()
         end
+        local denialReason = nil
+        if hasFault and ADS_Warranty ~= nil then
+            if ADS_Warranty.getClaimDenialReason ~= nil then
+                denialReason = ADS_Warranty.getClaimDenialReason(target, definition.id)
+            elseif ADS_Warranty.isClaimDenied ~= nil and ADS_Warranty.isClaimDenied(target, definition.id) then
+                denialReason = "maintenance"
+            end
+        end
+        local denialKey = denialReason == "lowEngineOilPressure"
+            and "ads_ws_warranty_claim_denied_low_engine_oil_pressure_description"
+            or "ads_ws_warranty_claim_denied_description"
         local row = {
             expansionKey = "component:" .. componentKey,
             name = componentName,
             sizeBadge = modelBadge,
             tierBadge = ADS_Utils.getTierBadge("component", badgePartType),
             warrantyBadge = warrantyBadge,
-            warrantyDenialDescription = hasFault and ADS_Warranty ~= nil
-                and ADS_Warranty.isClaimDenied ~= nil and ADS_Warranty.isClaimDenied(target, definition.id)
-                and getLocalizedText("ads_ws_warranty_claim_denied_description", "") or nil,
+            warrantyDenialReason = denialReason,
+            warrantyDenialDescription = denialReason ~= nil and getLocalizedText(denialKey, "") or nil,
             status = statusText,
             statusColor = statusPresentation.color,
             statusIcon = statusPresentation.icon,
@@ -4005,8 +4017,13 @@ local COMPONENT_PROCEDURE_WARNING_KEYS = {
 
 local function getProcedureTooltip(self, row, hoverKind)
     if hoverKind == "componentWarranty" then
-        return {kind = hoverKind, warning = row.warrantyDenialDescription ~= nil
-            and row.warrantyDenialDescription ~= "" and g_i18n:getText("ads_ws_tip_component_warranty_denied") or nil}
+        local warning = row.warrantyDenialDescription
+        if warning == "" then
+            warning = nil
+        elseif warning ~= nil and row.warrantyDenialReason ~= "lowEngineOilPressure" then
+            warning = g_i18n:getText("ads_ws_tip_component_warranty_denied")
+        end
+        return {kind = hoverKind, warning = warning}
     end
     local prefix = hoverKind:match("^action:(%a+)$")
     local cardIndex = tonumber(hoverKind:match("^card:(%d)$"))
@@ -5978,7 +5995,8 @@ function ADS_WorkshopDialog:update(dt)
     -- workshop upgrades, time based quote adjusters). The dialog relies on
     -- the revision-backed context cache: it polls the cached context
     -- signature and the quote epoch once per second and rebuilds the screen
-    -- when either moved.
+    -- when either changes. Mounted equipment can gain inspection knowledge
+    -- independently of the carrier, so check its revisions in the same poll.
     self.contextSignatureElapsed = (self.contextSignatureElapsed or 0) + dt
     if self.contextSignatureElapsed >= 1000 and self.vehicle ~= nil then
         self.contextSignatureElapsed = 0
@@ -5989,14 +6007,17 @@ function ADS_WorkshopDialog:update(dt)
         )
         local freshSignature = ADS_Workshop.getContextSignature(freshContext)
         local freshEpoch = ADS_Workshop.getQuoteEpoch()
-        local _, loaderId
+        local loader, loaderId
         if self.vehicle.spec_AdvancedDamageSystem ~= nil and ADS_Maintenance.getLubricationTarget ~= nil then
-            _, loaderId = ADS_Maintenance.getLubricationTarget(self.vehicle, "implementJointLubrication")
+            loader, loaderId = ADS_Maintenance.getLubricationTarget(self.vehicle, "implementJointLubrication")
         end
+        local loaderRevision = loader ~= nil
+            and loader.spec_AdvancedDamageSystemImplement.inspectionKnowledgeRevision or nil
         local header, headerId = ADS_Maintenance.getWorkshopHeader(self.vehicle)
         local headerRevision = header ~= nil and header.spec_AdvancedDamageSystemImplement.inspectionKnowledgeRevision or nil
         if freshSignature ~= self.screenContextSignature
             or freshEpoch ~= self.screenQuoteEpoch or loaderId ~= self.lastLoaderLubricationId
+            or loaderRevision ~= self.lastLoaderKnowledgeRevision
             or headerId ~= self.lastHeaderId or headerRevision ~= self.lastHeaderKnowledgeRevision then
             self:updateScreen()
             self:buildServiceData()

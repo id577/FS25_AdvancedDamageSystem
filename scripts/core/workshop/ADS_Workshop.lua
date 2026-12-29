@@ -1185,7 +1185,7 @@ function M.checkProcedure(ctx, vehicle, procedure, requirements, options)
     return true
 end
 
--- Equipment by place: a resolver(ctx, vehicle) may raise the equipment level
+-- Equipment by place: a resolver(ctx, vehicle, options) may raise the equipment level
 -- of a context for one vehicle (the player inside the own workshop works
 -- with its equipment). The highest level wins.
 local equipmentLevelResolvers = {}
@@ -1199,10 +1199,10 @@ function M.registerEquipmentLevelResolver(id, resolver)
 end
 
 --- The equipment level of the context at this vehicle.
-function M.getEquipmentLevelAt(ctx, vehicle)
+function M.getEquipmentLevelAt(ctx, vehicle, options)
     local level = M.getEquipmentLevel(ctx)
     for _, resolver in pairs(equipmentLevelResolvers) do
-        local resolved = tonumber(resolver(ctx, vehicle))
+        local resolved = tonumber(resolver(ctx, vehicle, options))
         if resolved ~= nil and resolved > level then
             level = resolved
         end
@@ -1210,10 +1210,10 @@ function M.getEquipmentLevelAt(ctx, vehicle)
     return level
 end
 
-M.registerRule("equipment", {priority = 10, check = function(ctx, vehicle, procedure, requirements)
+M.registerRule("equipment", {priority = 10, check = function(ctx, vehicle, procedure, requirements, options)
     local required = requirements ~= nil
         and tonumber(requirements.equipmentLevel) or nil
-    if required ~= nil and required > M.getEquipmentLevelAt(ctx, vehicle) then
+    if required ~= nil and required > M.getEquipmentLevelAt(ctx, vehicle, options) then
         return false, "workshopEquipmentInsufficient"
     end
     return true

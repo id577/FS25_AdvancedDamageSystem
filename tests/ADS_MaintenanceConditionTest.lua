@@ -106,6 +106,32 @@ vehicle.motorState, vehicle.speed = MotorState.ON, 0
 vehicle.spec_AdvancedDamageSystem.consumables.transmissionHydraulicOil.level = 1
 vehicle.spec_AdvancedDamageSystem.consumables.chassisLubrication.level = 1
 equal(ADS_Consumables.hasMaintenanceViolation(vehicle), false, "healthy running systems have no violation")
+do
+    local fluids = vehicle.spec_AdvancedDamageSystem.consumables
+    fluids.motorOil = {level = 0.65, quality = 1}
+    for _, level in ipairs({0.699, 0.69, 0.65}) do
+        fluids.motorOil.level = level
+        equal(ADS_Consumables.hasMaintenanceViolation(vehicle), false, "oil level within operating tolerance")
+        equal(#ADS_AIWorker.getRefusalReasons(vehicle), 0, "no refusal at or above 65 percent")
+    end
+    fluids.motorOil.level = 0.6499
+    equal(ADS_Consumables.hasMaintenanceViolation(vehicle), true, "oil below operating minimum")
+    local reasons = ADS_AIWorker.getRefusalReasons(vehicle)
+    equal(#reasons, 1, "low engine oil alone justifies refusal")
+    equal(reasons[1].key, "motorOil", "engine oil is identified")
+    equal(reasons[1].operation, "topUp", "worker requests a top-up")
+    fluids.motorOil.level, fluids.motorOil.quality = 0.65, 0.399
+    equal(ADS_AIWorker.getRefusalReasons(vehicle)[1].operation, "replace", "oil quality threshold unchanged")
+    fluids.motorOil = nil
+    fluids.transmissionHydraulicOil.level = 0.699
+    equal(ADS_Consumables.hasMaintenanceViolation(vehicle), true, "other fluids still require 70 percent")
+    fluids.transmissionHydraulicOil.level = 1
+end
+vehicle.spec_AdvancedDamageSystem.consumables.oilFilter = {clogging = 0.65}
+equal(ADS_Consumables.hasMaintenanceViolation(vehicle), true, "clogged filter still prompts service")
+equal(next(ADS_Consumables.updateMaintenanceCondition(vehicle, 250)), nil, "no component exposure from the filter")
+equal(ADS_Consumables.getMaintenanceRecord(vehicle).badMs.oilFilter, 250, "filter service timer is independent")
+vehicle.spec_AdvancedDamageSystem.consumables.oilFilter.clogging = 0
 vehicle.spec_AdvancedDamageSystem.consumables.transmissionHydraulicOil.level = 0.1
 vehicle.isServer = false
 equal(next(ADS_Consumables.updateMaintenanceCondition(vehicle, 250)), nil, "client cannot accrue exposure")

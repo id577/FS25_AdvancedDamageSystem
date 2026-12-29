@@ -94,7 +94,8 @@
 -- flags and pump readings are synchronized to clients.
 -- Instrument warning flags compare those readings with nominal load-sensing
 -- pump flow and relief pressure on the server; open-centre flow stays white.
--- Temperature uses the circuit's wear threshold.
+-- Analog and digital thermometers use the same circuit-specific warning
+-- threshold. The analog gauge needs only the thermal sample.
 ADS_Hydraulic = ADS_Hydraulic or {}
 
 local M = ADS_Hydraulic
@@ -2180,15 +2181,8 @@ local function updateReadings(vehicle, state)
     end
 end
 
--- Current pump outlet pressure, not the pressure trapped behind individual
--- valves. Oil temperature already travels through ADS_Thermal's stream.
--- Returns the three readings, their warning flags and the oil temperature state.
-function M.getReadings(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local readings = spec ~= nil and spec.hydraulicReadings or nil
-    if readings == nil then return nil end
-    local separate = M.hasSeparateCircuit(vehicle) and spec.hydraulicOilTemperature ~= nil
-    local temperature = separate and spec.hydraulicOilTemperature or spec.transmissionTemperature
+-- The start of the amber band also sets the analog needle's scale.
+function M.getOilTemperatureState(temperature, separate)
     local overheat = ADS_Config.FACTORS.HYDRAULIC_OVERHEAT
     local limits = separate and overheat.SEPARATE or overheat.SHARED
     local temperatureState
@@ -2201,6 +2195,19 @@ function M.getReadings(vehicle)
             temperatureState = "COOL"
         end
     end
+    return temperatureState, limits.TEMPERATURE_THRESHOLD
+end
+
+-- Current pump outlet pressure, not the pressure trapped behind individual
+-- valves. Oil temperature already travels through ADS_Thermal's stream.
+-- Returns the three readings, their warning flags and the oil temperature state.
+function M.getReadings(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local readings = spec ~= nil and spec.hydraulicReadings or nil
+    if readings == nil then return nil end
+    local separate = M.hasSeparateCircuit(vehicle) and spec.hydraulicOilTemperature ~= nil
+    local temperature = separate and spec.hydraulicOilTemperature or spec.transmissionTemperature
+    local temperatureState = M.getOilTemperatureState(temperature, separate)
     local temperatureWarning = temperatureState == "WARNING" or temperatureState == "CRITICAL"
     return temperature, readings.flow / 10, readings.pressure,
         temperatureWarning, readings.flowWarning == true, readings.pressureWarning == true, temperatureState

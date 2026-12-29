@@ -15,6 +15,10 @@
 -- Confirmed gate leaves invalidate the perimeter immediately. For other
 -- animations, check unresolved openings and unassigned moving collisions
 -- under the normal ray budget while keeping the last heat graph active.
+-- Refine narrow seams in two passes and infer closed, non-colliding
+-- pedestrian doors from their hinge and mesh inside an animated gate.
+-- Paired swing gates can also confirm the extent of short colliders
+-- from the two fixed hinges and a neighbouring physical hit.
 -- Sample the roof first to keep both wall bands inside low garages.
 -- Fit marked sides by consensus, then measure across the
 -- actual bay where the painted area also covers neighbouring rooms. Follow
@@ -87,6 +91,55 @@ local function selectArea(room, onlyBuilding, mountedHeight)
     end
 end
 
+-- AnimatedObject discards its frames after building the animation curve.
+local function hingeTurn(curve)
+    if not curve or not curve.get then return end
+    local x, y, z, rx, ry, rz = curve:get(0)
+    local bx, by, bz, brx, bry, brz = curve:get(1)
+    if ry and bry and math.abs(bry-ry) > 0.5 and x == bx and y == by and z == bz
+            and rx == brx and rz == brz then return bry-ry end
+end
+
+local function pairedHinges(parts)
+    if not parts or #parts ~= 2 then return end
+    local a, b = parts[1], parts[2]
+    local left, right = hingeTurn(a.animCurve), hingeTurn(b.animCurve)
+    if not left or not right or left*right >= 0 or not valid(a.node) or not valid(b.node) then return end
+    local x, y, z = getWorldTranslation(a.node)
+    local bx, by, bz = getWorldTranslation(b.node)
+    local dx, dz = bx-x, bz-z
+    local width = math.sqrt(dx*dx + dz*dz)
+    if width < 1 or math.abs(y-by) > 0.2 then return end
+    return {x = x, z = z, ux = dx/width, uz = dz/width, width = width}
+end
+
+-- Only consider independently hinged, visual-only shapes on another leaf.
+local function findInsetDoors(room)
+    room.insetDoors = nil
+    if not ClassIds then return end
+    for _, entry in ipairs(room.animations) do
+        for _, part in pairs(entry.object.animation.parts or {}) do
+            local curve, node = part.animCurve, part.node
+            if curve and valid(node) then
+                local parent = room.parts[getParent(node)]
+                if parent and parent ~= entry and hingeTurn(curve)
+                        and getHasClassId(node, ClassIds.SHAPE) and not getIsNonRenderable(node) then
+                    local door = {node = node, part = entry, parent = parent}
+                    if parent.pair then
+                        -- Multiple independent doors need their own mesh bounds.
+                        if parent.pair.door == nil then parent.pair.door = door else parent.pair.door = false end
+                    end
+                    if getShapeBoundingSphere and getRigidBodyType(node) == RigidBodyType.NONE
+                            and getNumOfChildren(node) == 0 then
+                        room.insetDoors = room.insetDoors or {}
+                        table.insert(room.insetDoors, door)
+                    end
+                end
+            end
+        end
+    end
+end
+
 local function trackBuilding(room, building)
     room.building = building
     room.root = building and building.rootNode
@@ -94,11 +147,13 @@ local function trackBuilding(room, building)
     if building then room.roots = nil end
     room.mapOnly = not building
     room.animations, room.parts = {}, {}
+    room.hasPairs = false
     local spec = building and building.spec_animatedObjects
     for _, object in ipairs(spec and spec.animatedObjects or {}) do
         local anim = object.animation
         if anim then
-            local entry = {object = object, time = anim.time}
+            local entry = {object = object, time = anim.time, pair = pairedHinges(anim.parts)}
+            if entry.pair then room.hasPairs = true end
             table.insert(room.animations, entry)
             for _, part in pairs(anim.parts or {}) do
                 if part.node then room.parts[part.node] = entry end
@@ -108,6 +163,7 @@ local function trackBuilding(room, building)
             end
         end
     end
+    findInsetDoors(room)
 end
 
 -- ==========================================================
@@ -326,6 +382,46 @@ local function fitWallHeight(room)
     end
 end
 
+-- The hinge-to-centre distance estimates half the width of a flat leaf.
+-- Cache only the closed pose. An open leaf must never seal its own hole.
+local function measureInsetDoor(door)
+    local node = door.node
+    local x, y, z, radius = getShapeBoundingSphere(node)
+    if not radius or radius <= 0 then return end
+    local hx, _, hz = getWorldTranslation(node)
+    local cx, cy, cz = localToWorld(node, x, y, z)
+    local dx, dz = cx-hx, cz-hz
+    local half = math.sqrt(dx*dx + dz*dz)
+    if half < 0.25 or half > 0.9 then return end
+    local _, top = localToWorld(node, x, y + math.sqrt(math.max(0, radius*radius - x*x - z*z)), z)
+    local height = math.abs(top-cy)
+    if height < 0.75 or height > 1.6 then return end
+    door.x, door.y, door.z = cx, cy, cz
+    door.ux, door.uz, door.half, door.height = dx/half, dz/half, half, height
+end
+
+local function insetHit(room, job, x, y, z)
+    local doors = (room.probe or room).insetDoors
+    if not doors then return end
+    for _, door in ipairs(doors) do
+        if door.part.object.animation.time == 0 and door.parent.object.animation.time == 0 then
+            if not door.measured then
+                door.measured = true
+                measureInsetDoor(door)
+            end
+            if door.x and math.abs(y-door.y) <= door.height
+                    and math.abs(door.ux*job.dx + door.uz*job.dz) < 0.15 then
+                local dx, dz = door.x-x, door.z-z
+                local depth = dx*job.dx + dz*job.dz
+                if math.abs(depth) <= job.inset and math.abs(dx*door.ux + dz*door.uz) <= door.half then
+                    return {x = x + depth*job.dx, y = y, z = z + depth*job.dz,
+                        moving = true, part = door.part, parent = door.parent}
+                end
+            end
+        end
+    end
+end
+
 -- A background check needs the same reverse and jamb tests as a scan,
 -- but must not overwrite live hits or advance the scanner's cursor.
 local function readSample(room, job, cursor)
@@ -337,7 +433,7 @@ local function readSample(room, job, cursor)
         local sign = cursor.reverse and -1 or 1
         local dx, dz = job.dx*sign, job.dz*sign
         if cursor.jamb then
-            x, z = x + job.sx*cursor.jamb, z + job.sz*cursor.jamb
+            x, z = x + job.dz*cursor.jamb, z - job.dx*cursor.jamb
         end
         hit = cast(room, x - dx*job.inset, y, z - dz*job.inset, dx, 0, dz, 2*job.inset)
     elseif cursor.reverse then
@@ -350,24 +446,27 @@ local function readSample(room, job, cursor)
         return
     end
     cursor.reverse = false
-    -- A ray can pass through the collision seam at a closed door jamb.
-    -- Check both flanks a few centimetres away, under the same frame limit.
-    -- Require a moving leaf and a matching plane. Keep the leaf as the hit
-    -- so opening that door invalidates this sample as well.
+    -- Probe each flank at half reach first, extending only the missing
+    -- flank. A miss in a long open run needs no further seam checks.
     if job.side then
+        hit = hit or insetHit(room, job, x, y, z)
         local previous = room.jobs[cursor.index - 1]
+        local reach = ADS_Config.ROOM_PROBE.JAMB_REACH_M
         if not cursor.jamb and not hit and previous and previous.hit
                 and previous.side == job.side and previous.height == job.height then
-            cursor.jamb = -0.25
+            cursor.jamb = -reach/2
             return
-        elseif cursor.jamb == -0.25 and hit then
-            cursor.flank, cursor.jamb = hit, 0.25
+        elseif cursor.jamb and not hit and math.abs(cursor.jamb) < reach then
+            cursor.jamb = cursor.jamb*2
+            return
+        elseif cursor.jamb and cursor.jamb < 0 and hit then
+            cursor.flank, cursor.jamb = hit, reach/2
             return
         elseif cursor.jamb then
             local flank = cursor.flank
             if hit and flank and (flank.moving or hit.moving)
-                    and math.abs((hit.x-flank.x)*job.dx + (hit.z-flank.z)*job.dz) < 0.45 then
-                if flank.moving then hit = flank end
+                    and math.abs((hit.x-flank.x)*job.dx + (hit.z-flank.z)*job.dz) < ADS_Config.ROOM_PROBE.JAMB_DEPTH_M then
+                if flank.parent or (not hit.parent and flank.moving) then hit = flank end
             else
                 hit = nil
             end
@@ -377,18 +476,25 @@ local function readSample(room, job, cursor)
     return true, hit
 end
 
+local function queueCheck(room, job, index)
+    local probe = room.probe or room
+    job.bay, job.index = room, index
+    probe.checks[#probe.checks + 1] = job
+end
+
 local function sample(room, job)
     local done, hit = readSample(room, job, room)
     if not done then return end
     job.hit = hit
     if hit and job.side and hit.part then
         room.leaves[hit.part] = true
+        if hit.parent then
+            room.leaves[hit.parent], hit.parent.active = true, true
+        end
         -- A newly discovered leaf can move before the scan finishes.
         hit.part.active = true
-    elseif not hit or hit.moving then
-        local probe = room.probe or room
-        job.bay, job.index = room, room.index
-        probe.checks[#probe.checks + 1] = job
+    elseif (not hit and (not job.side or not (room.probe or room).hasPairs)) or (hit and hit.moving) then
+        queueCheck(room, job, room.index)
     end
     room.index = room.index + 1
 end
@@ -405,11 +511,77 @@ local function opening(job)
     return part and part.time and part.time > 0 and part.time < 1
 end
 
+-- Without mesh bounds a hinge alone cannot tell which way the panel
+-- extends. Prefer the closest lower opening and keep a separate hole on
+-- the opposite side open, including its upper band.
+local function oppositeOpening(room, index, job, pair, offset)
+    local step = 2*(job.sx*pair.ux + job.sz*pair.uz)
+    local delta = math.floor(offset/step + 0.5)
+    if delta == 0 then return false end
+    if job.height ~= ADS_Config.ROOM_PROBE.WALL_HEIGHTS[1] then
+        local length = job.side <= 2 and room.w or room.h
+        index = index - math.ceil(length/ADS_Config.ROOM_PROBE.WALL_STEP)
+    end
+    local near = room.jobs[index + delta]
+    if not near or near.side ~= job.side or near.height ~= ADS_Config.ROOM_PROBE.WALL_HEIGHTS[1] then return false end
+    local other = offset - delta*step
+    return offset*other < 0 and math.abs(other) > 0.1 and (not near.hit or near.hit.inferred or near.hit.parent ~= nil)
+end
+
+-- Use the completed row so either scan direction works. Never extend an
+-- inferred hit into another gap or bridge the space between unrelated gates.
+local function pairedHit(room, index, job, adjacent)
+    if not adjacent or adjacent.side ~= job.side or adjacent.height ~= job.height then return end
+    local hit = adjacent.hit
+    local gate = hit and hit.part
+    local pair = gate and gate.pair
+    if not pair or hit.inferred or gate.time ~= 0 then return end
+    local dx, dz = job.x-pair.x, job.z-pair.z
+    local along = dx*pair.ux + dz*pair.uz
+    local depth = dx*pair.uz - dz*pair.ux
+    if math.abs(pair.ux*job.dx + pair.uz*job.dz) > 0.05 or math.abs(depth) > job.inset
+            or math.abs((hit.x-pair.x)*pair.uz - (hit.z-pair.z)*pair.ux) > 0.3 then return end
+    local edge = math.min(along, pair.width-along)
+    if edge < -0.10 then return end
+    local part = gate
+    -- Both leaves meet at the centre. A narrow joint here can miss both
+    -- colliders just as the sample at an outer hinge can miss its jamb.
+    if edge > 0.35 and math.abs(along-pair.width/2) > 0.10 then
+        local door = pair.door
+        if not door then return end
+        if not door.hx then
+            local x, _, z = getWorldTranslation(door.node)
+            door.hx, door.hz = x, z
+        end
+        local offset = (door.hx-job.x)*pair.ux + (door.hz-job.z)*pair.uz
+        if math.abs(offset) > 1.2 or oppositeOpening(room, index, job, pair, offset) then return end
+        if job.height == ADS_Config.ROOM_PROBE.WALL_HEIGHTS[1] then
+            -- An initially open visual door has no collider to change on
+            -- closure. Track its animation as soon as the gap identifies it.
+            room.leaves[door.part], door.part.active = true, true
+            if door.part.time ~= 0 then return end
+            part = door.part
+        end
+    end
+    return {moving = true, inferred = true, part = part, x = job.x-depth*pair.uz,
+        y = job.y, z = job.z+depth*pair.ux}
+end
+
 local function collectGaps(room)
     local gaps, sides = {}, {}
+    local hasPairs = (room.probe or room).hasPairs
     local run
     for i = room.roofCount + 1, #room.jobs do
         local job = room.jobs[i]
+        if hasPairs and not job.hit then
+            job.hit = pairedHit(room, i, job, room.jobs[i-1]) or pairedHit(room, i, job, room.jobs[i+1])
+            if job.hit then
+                local part = job.hit.part
+                room.leaves[part], part.active = true, true
+            else
+                queueCheck(room, job, i)
+            end
+        end
         if opening(job) then
             if not run or run.side ~= job.side or run.height ~= job.height then
                 run = {room = room, side = job.side, height = job.height, first = job,
@@ -1505,6 +1677,11 @@ function M.info(site)
     for _, entry in ipairs(room.animations) do
         print(string.format("  %s  t=%.3f  perimeter=%s", entry.object.saveId or "?", entry.time or 0,
             tostring(entry.active == true)))
+        if entry.pair then
+            local door = entry.pair.door
+            print(string.format("    Hinge span=%.2f m | inset=%s | mesh bounds=%s", entry.pair.width,
+                door and door.part.object.saveId or "-", tostring(door and door.x ~= nil or false)))
+        end
     end
     if room.jobs and (room.status == "open" or room.status == "closed") then
         for i, bay in ipairs(room.rooms) do

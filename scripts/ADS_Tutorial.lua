@@ -1,3 +1,4 @@
+-- Hiding interaction markers offers a one-time reminder using the triggering binding.
 -- Both pre-start voltage checks share the same battery hint.
 -- Personal history and display decisions stay on the local client in SP/MP.
 -- Remote clients use only native or already replicated data. Server-derived
@@ -774,6 +775,37 @@ end
 --                         TUTORIAL UPDATE
 -- ==========================================================
 
+local function getServicePointsShortcut(binding)
+    local axes = binding and binding.axisNames
+    if axes == nil or #axes == 0 then return "Shift+R" end
+    local keys = {}
+    for i, axis in ipairs(axes) do
+        if axis:sub(1, 4) ~= "KEY_" then
+            return g_i18n:getText("input_ADS_TOGGLE_SERVICE_POINTS")
+        end
+        local key = Input and Input[axis]
+        local name = key and KeyboardHelper and KeyboardHelper.getDisplayKeyName
+            and KeyboardHelper.getDisplayKeyName(key)
+        keys[i] = name or (axis == "KEY_lshift" and "Shift" or axis:sub(5):upper())
+    end
+    return table.concat(keys, "+")
+end
+
+local function onServicePointsHidden(self, binding)
+    local messages = ADS_Config.TUTORIAL.MESSAGES
+    if messages.SERVICE_POINTS_HIDDEN ~= false or not canShowTipNow(self) then return end
+
+    local message = string.format(g_i18n:getText("ads_tutorial_service_points_hidden_message"),
+        getServicePointsShortcut(binding))
+    showTutorialNotification(message, 0, g_i18n:getText("ads_tutorial_service_points_hidden_title"), true)
+    messages.SERVICE_POINTS_HIDDEN = true
+    finishTutorialMessage(self)
+end
+
+function M:onServicePointsHidden(binding)
+    return runProtected(self, onServicePointsHidden, binding)
+end
+
 local function showThrottleTip(self)
     showTutorialNotification(g_i18n:getText("ads_tutorial_throttle_control_message"), 0,
         g_i18n:getText("ads_tutorial_throttle_control_title"), true)
@@ -1348,7 +1380,7 @@ local function updateTutorial(self, dt)
                 and ADS_Consumables.isConsumableApplicable(vehicle, "motorOil")
                 and spec.consumables ~= nil
                 and spec.consumables.motorOil ~= nil
-                and (tonumber(spec.consumables.motorOil.level) or 1) < 0.80 then
+                and (tonumber(spec.consumables.motorOil.level) or 1) < ADS_Config.CONSUMABLES.MOTOR_OIL_LOW_LEVEL_THRESHOLD then
                 showTutorialNotification(
                     g_i18n:getText("ads_tutorial_motor_oil_level_urgent_message"),
                     0,
@@ -1487,7 +1519,7 @@ local function updateTutorial(self, dt)
                 and ADS_Consumables.isConsumableApplicable(vehicle, "motorOil")
                 and spec.consumables ~= nil
                 and spec.consumables.motorOil ~= nil
-                and (tonumber(spec.consumables.motorOil.level) or 1) < 0.85 then
+                and (tonumber(spec.consumables.motorOil.level) or 1) < ADS_Config.CONSUMABLES.MOTOR_OIL_NEAR_MIN_LEVEL then
                 showTutorialNotification(
                     g_i18n:getText("ads_tutorial_motor_oil_level_message"),
                     0,

@@ -80,6 +80,8 @@ end
 
 local calls, gateMissing, roofHole, oneSided, foreign, openEnd = 0, false, false, false, false, false
 local posts, seam, staticCrack, sideBay = false, 0, false, false
+local wicket, hinge, recess = nil, 51.5*50/67 - 0.09, 0
+local pairCenter, separateHole
 local ceilingHeight, highestRay, bayCeiling = 7, 0, nil
 function raycastAll(x, y, z, dx, dy, dz, range, callback, context, mask)
     calls = calls + 1
@@ -108,6 +110,20 @@ function raycastAll(x, y, z, dx, dy, dz, range, callback, context, mask)
     if y >= 10 + roofHeight then return end
     local function wall(pos, dir, plane, isFront)
         if math.abs(dir) < 0.0001 then return end
+        if pairCenter and isFront and math.abs(u-pairCenter) < 3 then
+            local across = u-pairCenter
+            local t = (plane-recess-pos)/dir
+            if t < 0 or t > range or anim.time ~= 0 then return end
+            if separateHole then
+                if math.abs(across) > 2.75 or (across > 1.55 and across < 2.20)
+                        or (y < 12.4 and across > 0.6 and across < 1.3) then return end
+            elseif math.abs(across) > 2.4 or (across > (y < 12.4 and 0.1 or 0.85) and across < 1.4) then
+                return
+            end
+            hit(29, 23, t)
+            return
+        end
+        if isFront and u > 48.5*50/67 and u < 41 then plane = plane - recess end
         local t = (plane-pos)/dir
         if t < 0 or t > range then return end
         if isFront and openEnd then return end
@@ -115,6 +131,8 @@ function raycastAll(x, y, z, dx, dy, dz, range, callback, context, mask)
         local jamb = seam > 0 and 48.5 * 50/67 or 36
         if isFront and math.abs(u - jamb) < seam then return end
         if isFront and u > jamb and u < 41 then
+            if wicket and ((y < 12.4 and u > hinge-1 and u < hinge+0.12)
+                    or (y >= 12.4 and math.abs(u-50.5*50/67) < 0.12)) then return end
             if staticCrack then hit(20, 20, t)
             elseif not gateMissing and u >= jamb + (41-jamb)*anim.time then hit(29, 23, t) end
         elseif not oneSided or (plane == 0) == (dir > 0) then
@@ -323,6 +341,98 @@ cmd()
 waitFor("open")
 assert(contains(lines, "gap"), "a wider gap by a door must remain open")
 posts, seam = false, 0
+
+-- A recessed gate on a rotated building. Five rays miss the physics:
+-- two at the jamb, one at the lintel joint and two through a visual leaf.
+do
+    local reads = 0
+    local curve = {get = function(_, t) return 0,0,0, 0,t*math.pi/2,0, 1,1,1,1 end}
+    wicket = {time = 0, parts = {{node = 31, animCurve = curve}}}
+    local objects = shed.spec_animatedObjects.animatedObjects
+    objects[#objects + 1] = {animation = wicket, saveId = "pedestrian"}
+    local translation, body = getWorldTranslation, getRigidBodyType
+    parents[31], ClassIds, RigidBodyType.NONE = 21, {SHAPE = 1}, 0
+    function getRigidBodyType(node) if node == 31 then return 0 end return body(node) end
+    function getHasClassId(node) return node == 31 end
+    function getIsNonRenderable() return false end
+    function getNumOfChildren() return 0 end
+    function getWorldTranslation(node)
+        if pairCenter and (node == 21 or node == 32) then
+            return world(pairCenter + (node == 21 and 2.85 or -2.85), 0, -recess)
+        end
+        if node == 31 then return world(hinge, 0.4, -recess) end
+        return translation(node)
+    end
+    function getShapeBoundingSphere(node)
+        assert(node == 31 and wicket.time == 0 and anim.time == 0)
+        reads = reads + 1
+        return -0.5, 1, 0, math.sqrt(1.25)
+    end
+    function localToWorld(node, x, y, z) return world(hinge+x, 0.4+y, z-recess) end
+    seam, recess = 0.12, 0.52
+    cmd()
+    waitFor("closed")
+    assert(contains(hud, "408/408") and reads == 1)
+    local idle = calls
+    for i = 1, 40 do step() end
+    assert(calls == idle and reads == 1)
+    wicket.time = 1
+    waitFor("open")
+    assert(contains(hud, "406/408"), "only the pedestrian opening should leak")
+    cmd()
+    waitFor("open")
+    wicket.time = 0
+    waitFor("closed")
+    anim.time = 1
+    waitFor("open")
+    assert(not contains(hud, "406/408"), "the open gate must expose its full span")
+    anim.time = 0
+    waitFor("closed")
+    assert(reads == 2, "closed mesh geometry should be cached per site")
+    recess = 1.2
+    cmd()
+    waitFor("open")
+    assert(contains(hud, "406/408"), "a deep setback must not be bridged at the jamb")
+    -- Short colliders at both hinges, a split header, no usable mesh bounds.
+    -- Require a real neighbouring gate hit, including on the far jamb.
+    local originalParts = anim.parts
+    pairCenter, recess = 51*50/67, 0.52
+    hinge = pairCenter+1.35
+    parents[32] = 1
+    local reverse = {get = function(_, t) return curve:get(-t) end}
+    anim.parts = {{node = 21, animCurve = curve}, {node = 32, animCurve = reverse}}
+    getShapeBoundingSphere = nil
+    wicket.time = 1
+    cmd()
+    waitFor("open")
+    assert(contains(hud, "406/408"))
+    wicket.time = 0
+    waitFor("closed")
+    assert(contains(hud, "408/408"))
+    idle = calls
+    for i = 1, 60 do step() end
+    assert(calls == idle)
+    wicket.time = 1
+    waitFor("open")
+    assert(contains(hud, "406/408"))
+    wicket.time = 0
+    waitFor("closed")
+    anim.time = 1
+    waitFor("open")
+    assert(contains(hud, "392/408"))
+    anim.time = 0
+    waitFor("closed")
+    separateHole = true
+    cmd()
+    waitFor("open")
+    assert(contains(hud, "406/408"), "a separate opening beyond the wicket hinge must stay open")
+    separateHole = nil
+    anim.parts, parents[32], pairCenter = originalParts, nil, nil
+    objects[#objects], wicket, seam, recess = nil, nil, 0, 0
+    getWorldTranslation, getRigidBodyType = translation, body
+    parents[31], ClassIds, RigidBodyType.NONE = nil, nil, nil
+    getShapeBoundingSphere, localToWorld, getHasClassId, getIsNonRenderable, getNumOfChildren = nil,nil,nil,nil,nil
+end
 
 sideBay, overhang = true, 0
 feetU, feetV = 8, 2

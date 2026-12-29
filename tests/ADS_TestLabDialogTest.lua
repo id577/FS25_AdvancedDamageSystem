@@ -441,8 +441,7 @@ dialog.searchBox:setText("CYLINDER_PISTON_CRANKTRAIN_FAILURE")
 dialog:onSearch()
 assert(dialog.failureControl.visible and not dialog.failureOption.visible and dialog.progressControl.visible and dialog.progressSlider.disabled)
 assert(dialog.part.failure.id == "CYLINDER_PISTON_CRANKTRAIN_FAILURE")
--- Smoke and torque share one threshold. Oil consumption starts earlier,
--- at 45% wear, so its tick is at 55% remaining resource.
+-- Smoke and torque share one threshold. Oil burn rises from the first wear.
 checkTicks(dialog.resourceSlider, {0.4, 1 - ADS_Config.COMPONENTS.MOTOR_OIL_WEAR_EFFECT.START_PROGRESS})
 checkTicks(dialog.progressSlider, {0, 0.25, 0.5, 0.75, 1})
 assert(dialog.currentValue1.text == "Active" and not dialog.changeBadge1.visible, "unchanged seizure is neutral")
@@ -453,7 +452,9 @@ assert(#dialog.part.changes == 8 and dialog.effectRow8.visible and not dialog.no
 assert(dialog.effectName8.text == dialog.part.changes[8].name)
 dialog:onMetricSlider(56, dialog.resourceSlider)
 setFault(false)
-assert(dialog.notePage == 1 and not dialog.noteNext.visible and not dialog.effectRow2.visible)
+assert(dialog.notePage == 1 and not dialog.noteNext.visible and not dialog.effectRow3.visible)
+assert(dialog.effectRow2.visible and dialog.part.changes[2].id == "MOTOR_OIL_CONSUMPTION_MODIFIER"
+    and dialog.part.changes[2].direction == 0, "restoring 55% resource retains the unchanged oil burn effect")
 dialog.searchBox:setText("alternator")
 dialog:onSearch()
 checkTicks(dialog.resourceSlider, {0.4}) -- hide the reused oil consumption tick
@@ -516,8 +517,8 @@ assert(filter.rowValue.text == "Clogging  20%" and filter.rowBadge.color == colo
 assert(battery.rowValue.text == "Charge  40%" and battery.rowDetail.text == "Health  95%")
 assert(dialog.consumableInput2.text == "60" and dialog.tierOption.state == 2)
 assert(dialog.readingControl.visible and dialog.readingTitle.text == "Engine lubrication")
-checkTicks(dialog.consumableSlider1, {0.32/1.25, 0.6/1.25, 0.8/1.25, 1.05/1.25})
-checkTicks(dialog.consumableSlider2, {0.2, 0.375, 0.5, 1})
+checkTicks(dialog.consumableSlider1, {0.322854/1.25, 0.361789/1.25, 0.517682/1.25, 0.75/1.25, 1.05/1.25})
+checkTicks(dialog.consumableSlider2, {0.5, 1})
 assert(#dialog.consumableSlider1.texts == 126 and #dialog.consumableSlider2.texts == 101)
 local count = #calls
 dialog:onApply()
@@ -631,7 +632,7 @@ dialog:onConsumableSlider(31, dialog.consumableSlider1)
 assert(change("ENGINE_KNOCKING_NOISE_EFFECT") and change("ENGINE_SEIZURE_CHANCE"))
 dialog:onConsumableSlider(70, dialog.consumableSlider1)
 assert(not change("ENGINE_SEIZURE_CHANCE") and not change("ENGINE_KNOCKING_NOISE_EFFECT"))
-assert(change("ENGINE_TORQUE_MODIFIER"))
+assert(not change("ENGINE_TORQUE_MODIFIER"), "adequate pressure at 69% fill")
 local tools = ADS_TestLabTools
 local function preview(key, state)
     return tools.previewConsumable(tractor, key, state, tools.consumablePreviewContext(tractor, key))

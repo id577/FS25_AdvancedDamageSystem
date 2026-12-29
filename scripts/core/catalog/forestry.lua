@@ -326,3 +326,91 @@ vehicles["basegame:data/vehicles/pfanzelt/pmTraclll/pmTraclll.xml"] = {
         "Both FS25 Pm Trac III engines use SCR and the modeled front steering linkage; the red trailer air supply is fitted in hitch configurations 2 through 4",
     }
 }
+
+-- ==========================================================
+--            MODHUB HARVESTERS AND FORWARDERS
+-- ==========================================================
+
+vehicles["FS25_timberproTF840B:tf840b.xml"] = {
+    features = {year = 2008},
+    references = {
+        "TimberPro TF840-B on ModHub: https://www.farming-simulator.com/mod.php?mod_id=357212&title=fs2025",
+        "TimberPro B-series parts manual lists the TF840-B model in May 2008: https://shop.timberpro.com/PublicStore/images/pdfs/PartsBookFiles800B/UP.pdf#page=83",
+    }
+}
+
+vehicles["FS25_lizardTF840B:tf840b.xml"] = {
+    features = {year = 2008},
+    references = {
+        "Lizard TF840-B is the unbranded console version of the TimberPro mod: https://www.farming-simulator.com/mod.php?mod_id=357310&title=fs2025",
+        "TimberPro B-series parts manual lists the TF840-B model in May 2008: https://shop.timberpro.com/PublicStore/images/pdfs/PartsBookFiles800B/UP.pdf#page=83",
+    }
+}
+
+vehicles["FS25_komatsu911:harvester911.xml"] = {
+    features = {year = 2011},
+    references = {
+        "Komatsu 911 on ModHub, named 911.5 (2011) by the vehicle XML: https://www.farming-simulator.com/mod.php?mod_id=364849&title=fs2025",
+        "Komatsu announced the 911.5 harvester in 2011: https://www.oemoffhighway.com/engineering-manufacturing/press-release/10633071/komatsu-introduces-its-9115-harvester",
+    }
+}
+
+vehicles["FS25_Impex_Hannibal_T50_MY18:hannibalT50_MY18.xml"] = {
+    features = {year = 2018},
+    references = {
+        "Impex Hannibal T50, model year 2018 explicitly specified by the author: https://www.farming-simulator.com/mod.php?mod_id=365594&title=fs2025",
+        "Impex Hannibal T50 displayed at Interforst 2018: https://www.sennebogen.com/en/news/news-press/sennebogen-presents-timber-harvesting-solutions-at-interforst-in-munich-from-18-to-22-july",
+    }
+}
+
+vehicles["FS25_JD_1210G:1210G.xml"] = {
+    features = {year = 2016},
+    references = {
+        "John Deere 1210G on ModHub: https://www.farming-simulator.com/mod.php?mod_id=373260&title=fs2025",
+        "John Deere announced the 1210G in November 2016: https://lectura.press/en/article/more-power-and-torque-with-john-deere-s-g-series-mid-size-forwarders/34539",
+    }
+}
+
+vehicles["FS25_l632H:l632H.xml"] = {
+    features = {year = 2020},
+    references = {
+        "Lizard 632H skidder on ModHub: https://www.farming-simulator.com/mod.php?mod_id=362070&title=fs2025",
+        "Tigercat released the 632H skidder in August 2020: https://tigercat.com/tigercat-releases-highly-anticipated-h-series-skidders/",
+    }
+}
+
+-- ==========================================================
+--                     MODHUB MODEL YEARS
+-- ==========================================================
+
+vehicles["FS25_JCB_8030_Excavator:JCB_8030.xml"] = {
+    features = {year = 2006},
+    references = {
+        "ModHub 351873: https://www.farming-simulator.com/mod.php?mod_id=351873&title=fs2025",
+        "Year: ModHub specifies 2006-2020 for this 8030 ZTS."
+    }
+}
+
+vehicles["FS25_LiebherrLH110:liebherrLH110.xml"] = {
+    features = {year = 2016},
+    references = {
+        "ModHub 377317: https://www.farming-simulator.com/mod.php?mod_id=377317&title=fs2025",
+        "Year: The LH 110 C port handler debuted at Bauma 2016. The mod uses a gantry undercarriage. https://www.liebherr.com/en-nz/n/new-liebherr-port-material-handler-for-powerful-work-cycles-the-lh-110-c-high-rise-port-23570-5852433"
+    }
+}
+
+vehicles["FS25_LiebherrR924Compact:liebherrR924Compact.xml"] = {
+    features = {year = 2008},
+    references = {
+        "ModHub 368564: https://www.farming-simulator.com/mod.php?mod_id=368564&title=fs2025",
+        "Year: The R 924 Compact was produced from 2008 to 2013. https://www.lectura-specs.com/en/model/construction-machinery/crawler-excavators-liebherr/r-924-compact-1031501"
+    }
+}
+
+vehicles["FS25_LiebherrR924Compact:liebherrR924Mobile.xml"] = {
+    features = {year = 2008},
+    references = {
+        "ModHub 368564: https://www.farming-simulator.com/mod.php?mod_id=368564&title=fs2025",
+        "Year: The mod adapts the R 924 Compact to wheels. Use the original tracked model generation. https://www.lectura-specs.com/en/model/construction-machinery/crawler-excavators-liebherr/r-924-compact-1031501"
+    }
+}

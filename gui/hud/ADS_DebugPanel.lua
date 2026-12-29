@@ -6,6 +6,7 @@ local M = ADS_DebugPanel
 -- The total comes from synchronized component state, never from HUD deltas.
 -- Selected components show saved factor attribution, sorted by contribution.
 -- Engine oil shows the burn and ageing multipliers separately.
+-- Gallery pressure and its RPM-dependent adequacy are independent of oil film quality.
 
 M.COMPONENT_SHORT_NAMES = {
     engine = "ENGINE",
@@ -1181,8 +1182,8 @@ local function buildConsumableDebugView(vehicle, spec)
     local C_MAINT = ADS_Config ~= nil and ADS_Config.MAINTENANCE or {}
     local critGeneral = tonumber(C_MAINT.CONSUMABLE_STATUS_CRITICAL_CONDITION) or 0.50
     local warnGeneral = tonumber(C_MAINT.CONSUMABLE_STATUS_NORMAL_CONDITION) or 0.65
-    local critFluidLevel = tonumber(C_CONS.MOTOR_OIL_LOW_LEVEL_THRESHOLD) or 0.80
-    local warnFluidLevel = 0.85
+    local critFluidLevel, warnFluidLevel = ADS_Config.getDipstickLevelThresholds()
+    local critMotorOilLevel, warnMotorOilLevel = ADS_Config.getDipstickLevelThresholds("motorOil")
     local critFluidQuality = tonumber(C_CONS.MOTOR_OIL_BAD_QUALITY_THRESHOLD) or 0.50
     local warnFluidQuality = warnGeneral
     local critLube = tonumber(C_CONS.MOTOR_OIL_BAD_LUBRICATION_THRESHOLD) or 0.50
@@ -1256,10 +1257,12 @@ local function buildConsumableDebugView(vehicle, spec)
                 tonumber(dbg.depositQualityDegradationInfluence) or 0
             ),
             string.format(
-                "lubrication: base %.3f | modifier %+.3f | final %.3f",
+                "lubrication: base %.3f | modifier %+.3f | final %.3f | pressure %.2f bar | adequacy %.1f%%",
                 tonumber(dbg.engineLubricationBaseLevel) or 1,
                 tonumber(dbg.engineLubricationModifier) or 0,
-                tonumber(dbg.engineLubricationLevel) or lubricationLevel
+                tonumber(dbg.engineLubricationLevel) or lubricationLevel,
+                spec.engineOilPressureBar or 0,
+                (spec.engineOilPressureFactor or 0) * 100
             )
         }
         oilDetailLines[#oilDetailLines + 1] = string.format(
@@ -1287,9 +1290,9 @@ local function buildConsumableDebugView(vehicle, spec)
             name = "Oil Level",
             condition = math.clamp(tonumber(motorOil.level) or 1.0, 0, 1),
             ratePerHour = -levelLossRate,
-            warningThreshold = warnFluidLevel,
-            criticalThreshold = critFluidLevel,
-            threshold = critFluidLevel,
+            warningThreshold = warnMotorOilLevel,
+            criticalThreshold = critMotorOilLevel,
+            threshold = critMotorOilLevel,
             detailTitle = oilDetailTitle,
             detailLines = oilDetailLines
         })

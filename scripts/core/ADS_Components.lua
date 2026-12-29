@@ -6,9 +6,10 @@ local M = ADS_Components
 -- Parked wear uses the roof state for the elapsed interval, including the
 -- last outdoor interval before a vehicle moves into shelter.
 -- Only an engaged external shaft can incur wear from poor shaft lubrication.
--- Piston, valve train and turbo wear raise oil consumption independently
--- before wear causes visible exhaust smoke or loss of torque.
--- Severe pump, injector and starter wear prolongs every manual start.
+-- Piston, valve train and turbo wear each follow the oil burn curve.
+-- Only the increase above new-engine burn is attributed to the parts.
+-- Engine oil pump wear reduces delivery. Only low pressure causes starvation knock.
+-- Severe fuel pump, injector and starter wear prolongs every manual start.
 -- Cold fuel adds load-dependent wear and stress to the pump and injectors.
 -- Long or closely repeated cranking adds wear and stress beyond the per-start cost.
 -- Starter current draw increases earlier and feeds the loaded voltage model.
@@ -47,7 +48,10 @@ local M = ADS_Components
 -- stressHistory records each factor's actual contribution to the same total.
 -- Older totals retain a separate unattributed entry instead of invented causes.
 -- maintenanceStress counts the subset attributable to unsuitable oil, filters
--- or grease. Assessment baselines restart after installation/proper repair;
+-- or grease. operationStress is a disjoint share caused by continued use
+-- after a credible warning. A prolonged critical episode can establish the
+-- cause of a direct failure before the usual stress thresholds are reached.
+-- Assessment baselines restart after installation/proper repair;
 -- lifetime history stays intact. The first unresolved failure freezes its
 -- pre-failure assessment, so later operation cannot revoke that claim.
 -- Header oil attribution can cover part of a shared drive factor. The
@@ -509,6 +513,10 @@ local function normalizeComponentState(componentId, state)
     state.stressBaseline = sanitizeNumber(state.stressBaseline, state.totalStress, 0, state.totalStress)
     state.maintenanceStressBaseline = sanitizeNumber(state.maintenanceStressBaseline,
         state.maintenanceStress, 0, state.maintenanceStress)
+    if state.operationStress ~= nil then
+        state.operationStress = sanitizeNumber(state.operationStress, 0, 0, state.totalStress - state.maintenanceStress)
+        state.operationStressBaseline = sanitizeNumber(state.operationStressBaseline, 0, 0, state.operationStress)
+    end
     if state.failureTotalStress ~= nil then
         state.failureTotalStress = sanitizeNumber(state.failureTotalStress, 0, 0)
         state.failureMaintenanceStress = sanitizeNumber(state.failureMaintenanceStress,
@@ -518,7 +526,19 @@ local function normalizeComponentState(componentId, state)
     return state
 end
 
-local function resetMaintenanceAssessment(state)
+local function resetMaintenanceAssessment(state, vehicle)
+    state.operationStressBaseline = state.operationStress
+    state.operationReason = nil
+    state.failureOperationStress, state.failureOperationReason, state.failureOperationCritical = nil, nil, nil
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec and spec.operationWarnings then
+        for reason in pairs(spec.operationWarnings) do
+            local rule = ADS_Config.MAINTENANCE.CONDITION_MONITOR.OPERATION_WARNINGS[reason]
+            if rule and (state.id == rule.SOURCE_COMPONENT or state.id == rule.CRITICAL_COMPONENT) then
+                spec.operationWarnings[reason] = nil
+            end
+        end
+    end
     state.stressBaseline = state.totalStress or 0
     state.maintenanceStressBaseline = state.maintenanceStress or 0
     state.failureTotalStress, state.failureMaintenanceStress, state.failureDefect = nil, nil, nil
@@ -1246,12 +1266,29 @@ end
 
 local oilWear = ADS_Config.COMPONENTS.MOTOR_OIL_WEAR_EFFECT
 
-local function motorOilWearEffect(maxValue)
+local function motorOilWearEffect(weight)
+    local totalWeight = oilWear.CYLINDER_PISTON_CRANKTRAIN + oilWear.CYLINDER_HEAD_VALVE_TRAIN
+        + oilWear.TURBOCHARGER
+    local scale = weight / (totalWeight * oilWear.REFERENCE_LOSS)
+    local points = oilWear.CURVE
+    local function extraBurn(_, wear)
+        for i = 2, #points do
+            local right = points[i]
+            if wear <= right[1] then
+                local left = points[i - 1]
+                local t = (wear - left[1]) / (right[1] - left[1])
+                return (left[2] - points[1][2] + t * (right[2] - left[2])) * scale
+            end
+        end
+        return (points[#points][2] - points[1][2]) * scale
+    end
     return {
         id = "MOTOR_OIL_CONSUMPTION_MODIFIER",
         startProgress = oilWear.START_PROGRESS,
+        exclusiveStart = true,
+        continuous = true,
         curve = "linear",
-        parameters = { value = { min = 0, max = maxValue } }
+        parameters = { value = extraBurn }
     }
 end
 
@@ -1620,15 +1657,7 @@ M.REGISTRY = {
                         startProgress = 0.55,
                         curve = "quadratic",
                         parameters = {
-                            value = { min = -0.02, max = -0.20 }
-                        }
-                    },
-                    {
-                        id = "ENGINE_KNOCKING_NOISE_EFFECT",
-                        startProgress = 0.70,
-                        curve = "quadratic",
-                        parameters = {
-                            value = { min = 0.05, max = 0.25 }
+                            value = { min = -0.02, max = -ADS_Config.CONSUMABLES.MOTOR_OIL_PRESSURE.PUMP_INITIAL_LOSS }
                         }
                     }
                 },
@@ -4638,6 +4667,19 @@ local function serializeState(components, tyres)
             state.installed == false and "0" or "1",
             state.defectRevealed and "1" or "0"
         }, "|"))
+        -- A sparse extension immediately follows its component. Older readers
+        -- ignore the unknown record and can still load every v10 part.
+        if state.operationStress or state.failureOperationReason then
+            entries[#entries + 1] = table.concat({
+                "@operation", ADS_Utils.encodeDelimitedString(componentId),
+                string.format("%.17g", state.operationStress or 0),
+                string.format("%.17g", state.operationStressBaseline or 0),
+                state.operationReason or "",
+                string.format("%.17g", state.failureOperationStress or 0),
+                state.failureOperationReason or "",
+                state.failureOperationCritical and "1" or "0"
+            }, "|")
+        end
     end
     return table.concat(entries, ";")
 end
@@ -4683,7 +4725,21 @@ local function deserializeState(serialized, sourceVersion, tyres)
         local isCurrentVersion = isDefectVersion or (version == 4 and #fields == 5)
         local isLegacyVersion = version >= 2 and version <= 3 and #fields == 7
         local tyre = tyres ~= nil and tyres.byRecord[componentId] or nil
-        if tyre ~= nil and isDiscoveryVersion then
+        if version == 10 and componentId == "@operation" and #fields == 8 then
+            local state = result[ADS_Utils.decodeDelimitedString(fields[2])]
+            local rules = ADS_Config.MAINTENANCE.CONDITION_MONITOR.OPERATION_WARNINGS
+            if state ~= nil then
+                state.operationStress = sanitizeNumber(fields[3], 0, 0, state.totalStress - state.maintenanceStress)
+                state.operationStressBaseline = sanitizeNumber(fields[4], 0, 0, state.operationStress)
+                state.operationReason = rules[fields[5]] and fields[5] or nil
+                if state.failureTotalStress ~= nil and rules[fields[7]] then
+                    state.failureOperationStress = sanitizeNumber(fields[6], 0, 0,
+                        state.failureTotalStress - state.failureMaintenanceStress)
+                    state.failureOperationReason = fields[7]
+                    state.failureOperationCritical = fields[8] == "1"
+                end
+            end
+        elseif tyre ~= nil and isDiscoveryVersion then
             -- Only tread is simulated. Never import stress or failure metadata.
             tyre.state.resource = sanitizeNumber(fields[2], tyre.state.resource, 0, 1)
         elseif (isCurrentVersion or isLegacyVersion) and M.COMPONENTS_BY_ID[componentId] ~= nil then
@@ -4811,37 +4867,49 @@ end
 
 local function evaluateMaintenanceStress(state, forFailure, periodBaseline)
     local source = type(state) == "table" and state or {}
-    local total, maintenance
+    local total, maintenance, operation, reason
     local defect = source.defect == true
     if forFailure then
         -- The failure snapshot already covers the period up to the first fault.
         total = sanitizeNumber(source.failureTotalStress, 0, 0)
         maintenance = sanitizeNumber(source.failureMaintenanceStress, 0, 0)
+        operation = source.failureOperationStress or 0
+        reason = source.failureOperationReason
         defect = defect or source.failureDefect == true
     else
         total = sanitizeNumber(source.totalStress, 0, 0)
         maintenance = sanitizeNumber(source.maintenanceStress, 0, 0)
+        local operationBaseline = source.operationStressBaseline or 0
         local totalBaseline = sanitizeNumber(source.stressBaseline, total, 0)
         local maintenanceBaseline = sanitizeNumber(source.maintenanceStressBaseline, maintenance, 0)
         if type(periodBaseline) == "table" then
+            operationBaseline = math.max(operationBaseline, sanitizeNumber(periodBaseline.operationStress, 0, 0))
             totalBaseline = math.max(totalBaseline, sanitizeNumber(periodBaseline.totalStress, 0, 0))
             maintenanceBaseline = math.max(maintenanceBaseline, sanitizeNumber(periodBaseline.maintenanceStress, 0, 0))
         end
+        operation = math.max((source.operationStress or 0) - operationBaseline, 0)
+        reason = source.operationReason
         total = math.max(total - totalBaseline, 0)
         maintenance = math.max(maintenance - maintenanceBaseline, 0)
     end
     maintenance = math.min(maintenance, total)
-    local share = total > 0 and maintenance / total or 0
-    if defect or maintenance <= 0 then
-        return total, maintenance, share, defect, false
+    operation = math.min(operation, total - maintenance)
+    local responsible = maintenance + operation
+    local share = total > 0 and responsible / total or 0
+    local direct = forFailure and source.failureOperationCritical == true and reason ~= nil
+    if defect or (responsible <= 0 and not direct) then
+        return total, maintenance, share, defect, false, operation
     end
 
     local maintenanceConfig = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
     local config = maintenanceConfig ~= nil and maintenanceConfig.CONDITION_MONITOR or {}
     local minimum = sanitizeNumber(config.MIN_MAINTENANCE_STRESS, 0.10, 0)
     local minimumShare = sanitizeNumber(config.MIN_MAINTENANCE_STRESS_SHARE, 0.25, 0, 1)
-    local requiresRepair = maintenance + 1e-9 >= minimum and share + 1e-9 >= minimumShare
-    return total, maintenance, share, defect, requiresRepair
+    local requiresRepair = direct or (responsible + 1e-9 >= minimum and share + 1e-9 >= minimumShare)
+    -- An old maintenance-only denial must not be relabelled by a tiny warning contribution.
+    local dueToOperation = direct or (requiresRepair and operation > 0
+        and (maintenance + 1e-9 < minimum or maintenance / total + 1e-9 < minimumShare))
+    return total, maintenance, share, defect, requiresRepair, operation, dueToOperation and reason or nil
 end
 
 local function hasStressHistoryChanged(cachedHistory, liveHistory, epsilon)
@@ -4890,6 +4958,11 @@ local function hasComponentEntryChanged(cached, state, leaseBaseline)
         or cached.defect ~= defect
         or cached.installed ~= installed
         or cached.failureDefect ~= failureDefect
+        or cached.operationReason ~= state.operationReason
+        or cached.failureOperationReason ~= state.failureOperationReason
+        or cached.failureOperationCritical ~= state.failureOperationCritical
+        or cached.failureOperationStress ~= state.failureOperationStress
+        or cached.operationStressBaseline ~= state.operationStressBaseline
         or cached.defectRevealed ~= defectRevealed then
         return true, true
     end
@@ -4924,6 +4997,7 @@ local function hasComponentEntryChanged(cached, state, leaseBaseline)
         or syncFloatChanged(cached.stress, stress, M.SYNC_STRESS_EPSILON)
         or syncFloatChanged(cached.totalStress, totalStress, M.SYNC_TOTAL_STRESS_EPSILON)
         or syncFloatChanged(cached.maintenanceStress, maintenanceStress, M.SYNC_TOTAL_STRESS_EPSILON)
+        or syncFloatChanged(cached.operationStress, state.operationStress, M.SYNC_TOTAL_STRESS_EPSILON)
         or syncFloatChanged(cached.stressBaseline, stressBaseline, M.SYNC_TOTAL_STRESS_EPSILON)
         or syncFloatChanged(cached.maintenanceStressBaseline, maintenanceStressBaseline, M.SYNC_TOTAL_STRESS_EPSILON)
         or syncFloatChanged(cached.failureTotalStress, failureTotalStress, M.SYNC_TOTAL_STRESS_EPSILON)
@@ -4940,6 +5014,7 @@ local function hasComponentEntryChanged(cached, state, leaseBaseline)
     -- assessment. Compare both states over the same lease and repair period.
     if leaseBaseline ~= nil and (cached.totalStress ~= totalStress
         or cached.maintenanceStress ~= maintenanceStress
+        or cached.operationStress ~= state.operationStress
         or cached.stressBaseline ~= stressBaseline
         or cached.maintenanceStressBaseline ~= maintenanceStressBaseline) then
         local _, _, _, _, previousRepair = evaluateMaintenanceStress(cached, false, leaseBaseline)
@@ -4954,6 +5029,7 @@ local function hasComponentEntryChanged(cached, state, leaseBaseline)
         or syncFloatChanged(cached.stress, stress, M.SYNC_MINOR_EPSILON)
         or syncFloatChanged(cached.totalStress, totalStress, M.SYNC_MINOR_EPSILON)
         or syncFloatChanged(cached.maintenanceStress, maintenanceStress, M.SYNC_MINOR_EPSILON)
+        or syncFloatChanged(cached.operationStress, state.operationStress, M.SYNC_MINOR_EPSILON)
         or syncFloatChanged(cached.stressBaseline, stressBaseline, M.SYNC_MINOR_EPSILON)
         or syncFloatChanged(cached.maintenanceStressBaseline, maintenanceStressBaseline, M.SYNC_MINOR_EPSILON)
         or syncFloatChanged(cached.failureTotalStress, failureTotalStress, M.SYNC_MINOR_EPSILON)
@@ -5025,6 +5101,12 @@ local function captureComponentMapSnapshot(targetMap, liveMap)
         entry.failureMaintenanceStress = failureTotalStress ~= nil
             and sanitizeNumber(state.failureMaintenanceStress, 0.0, 0.0) or nil
         entry.failureDefect = state.failureDefect == true
+        entry.operationStress = state.operationStress
+        entry.operationStressBaseline = state.operationStressBaseline
+        entry.operationReason = state.operationReason
+        entry.failureOperationStress = state.failureOperationStress
+        entry.failureOperationReason = state.failureOperationReason
+        entry.failureOperationCritical = state.failureOperationCritical
         entry.defectRevealed = state.defectRevealed == true
         local _, _, _, _, requiresRepair = evaluateMaintenanceStress(state, false, nil)
         local _, _, _, _, failureRequiresRepair = evaluateMaintenanceStress(state, true, nil)
@@ -5809,6 +5891,18 @@ local function addOperationalStress(state, factorId, stress, maintenanceFactors)
     if share then
         state.maintenanceStress = state.maintenanceStress + (share == true and stress or stress * share)
     end
+    local operation = maintenanceFactors and maintenanceFactors.operation and maintenanceFactors.operation[factorId]
+    if operation and share ~= true then
+        local rule = ADS_Config.MAINTENANCE.CONDITION_MONITOR.OPERATION_WARNINGS[operation.reason]
+        if state.id ~= rule.SOURCE_COMPONENT then
+            local fraction = math.min(operation.share, 1 - (share or 0))
+            if fraction > 0 then
+                state.operationStressBaseline = state.operationStressBaseline or 0
+                state.operationStress = (state.operationStress or 0) + stress * fraction
+                state.operationReason = operation.reason
+            end
+        end
+    end
     return stress
 end
 
@@ -6487,9 +6581,11 @@ end
 --- a failure; the later of lease start and proper repair owns the period.
 function M.getComponentMaintenanceAssessment(vehicle, componentId, forFailure, periodBaseline)
     local state = M.getComponentState(vehicle, componentId)
-    local total, maintenance, share, defect, requiresRepair =
+    local total, maintenance, share, defect, requiresRepair, operation, reason =
         evaluateMaintenanceStress(state, forFailure, periodBaseline)
     return {
+        operationStress = operation,
+        operationReason = reason,
         totalStress = total,
         maintenanceStress = maintenance,
         share = share,
@@ -6500,7 +6596,7 @@ end
 
 --- Called when the first unresolved component failure is added, before any
 --- subsequent operation. Several faults of one component need one recovery.
-function M.recordMaintenanceFailure(vehicle, componentId)
+function M.recordMaintenanceFailure(vehicle, componentId, breakdownId, warning)
     local state = M.getComponentState(vehicle, componentId)
     local spec = getComponentSpec(vehicle)
     if vehicle == nil or not vehicle.isServer or state == nil or spec == nil then return end
@@ -6513,6 +6609,20 @@ function M.recordMaintenanceFailure(vehicle, componentId)
     local assessment = M.getComponentMaintenanceAssessment(vehicle, componentId)
     state.failureTotalStress = assessment.totalStress
     state.failureMaintenanceStress = assessment.maintenanceStress
+    state.failureOperationStress = assessment.operationStress > 0 and assessment.operationStress or nil
+    state.failureOperationReason = state.failureOperationStress and state.operationReason or nil
+    state.failureOperationCritical = nil
+    -- A direct seizure can precede enough cumulative stress for the normal
+    -- threshold. The physical failure handler identifies its actual cause.
+    local exposure = warning and spec.operationWarnings and spec.operationWarnings[warning]
+    if exposure and exposure.active and exposure.wasCritical then
+        local rule = ADS_Config.MAINTENANCE.CONDITION_MONITOR.OPERATION_WARNINGS[warning]
+        if rule and rule.ENABLED and rule.CRITICAL_FAILURE == breakdownId and rule.CRITICAL_COMPONENT == componentId
+            and exposure.critical >= rule.CRITICAL_MS then
+            state.failureOperationReason = warning
+            state.failureOperationCritical = true
+        end
+    end
     state.failureDefect = assessment.defect
     M.raiseDirty(vehicle)
 end
@@ -6706,9 +6816,10 @@ function M.repairComponent(vehicle, componentId, options)
         vehicle:removeBreakdown(unpack(breakdownIds))
     end
     if type(options) ~= "table" or options.badRepair ~= true then
-        resetMaintenanceAssessment(state)
+        resetMaintenanceAssessment(state, vehicle)
     else
         state.failureTotalStress, state.failureMaintenanceStress, state.failureDefect = nil, nil, nil
+        state.failureOperationStress, state.failureOperationReason, state.failureOperationCritical = nil, nil, nil
     end
     M.recalculateSystemResources(vehicle)
     M.raiseDirty(vehicle)
@@ -6773,7 +6884,7 @@ function M.replaceComponent(vehicle, componentId, partType, options)
     state.installed = true
     state.resource = initialState.resource
     state.stress = initialState.stress
-    resetMaintenanceAssessment(state)
+    resetMaintenanceAssessment(state, vehicle)
 
     state.partType = getInstalledPartType(normalizedType)
     local hasRemovedState = initialState.isUsed == true
@@ -6842,7 +6953,7 @@ function M.dismantleComponent(vehicle, componentId)
     state.stress = 0.0
     state.defect = false
     state.defectRevealed = false
-    resetMaintenanceAssessment(state)
+    resetMaintenanceAssessment(state, vehicle)
     state.lastStressTime = sanitizeNumber(
         getComponentSpec(vehicle).componentSimulationTime,
         0.0,

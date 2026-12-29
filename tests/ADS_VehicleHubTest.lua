@@ -78,6 +78,7 @@ values = {
     ["engine.fuelType"] = {"diesel", "store"}, ["engine.turbocharger"] = {false, "power"},
     ["engine.electronicControl"] = {true, "catalog:model"}, ["cooling.thermostatType"] = {"electronic", "year"},
     ["transmission.type"] = {"unknown", "default"}, ["consumableGrades.battery"] = {"S", "catalog:model"},
+    ["electrical.nominalVoltage"] = {12, "catalog:model"},
     ["fluidCapacities.motorOilLiters"] = {8, "estimate"}, ["fluidCapacities.hydraulicOilLiters"] = {40, "estimate"},
     ["hydraulics.pumpFlowLpm"] = {50, "catalog:model"}, ["hydraulics.rearLiftCapacityKg"] = {2700, "catalog:model"},
     ["hydraulics.frontLiftCapacityKg"] = {1300, "estimate"}, ["hydraulics.powerSteering"] = {false, "construction"},
@@ -87,7 +88,7 @@ ADS_VehicleSetup = {
     FIELDS_BY_PATH = setmetatable({}, {__index = function(fields, path)
         local field = {path = path, kind = "number", unit = path:match("Kg$") and "kg" or nil}
         if type((values[path] or {})[1]) == "boolean" then field.kind = "boolean" end
-        if type((values[path] or {})[1]) == "string" then field.kind = "enum" end
+        if type((values[path] or {})[1]) == "string" or path == "electrical.nominalVoltage" then field.kind = "enum" end
         rawset(fields, path, field)
         return field
     end}),
@@ -150,13 +151,18 @@ equal(rows.ads_hub_drive.value, "ads_hub_drive_all", "all wheels are on a differ
 equal(rows.ads_hub_max_speed.value, "42 km/h", "the factory speed, not the reduced one")
 equal(rows.ads_hub_weight.value, "2900 ads_vs_unit_kg", "own weight")
 equal(rows.ads_hub_pto.value, "ads_hub_pto_rear", "power take-off")
-equal(rows.ads_ws_consumable_battery.value, "S · 110 ads_unit_ampere_hour", "battery")
+equal(rows.ads_ws_consumable_battery.value, "S · 110 ads_unit_ampere_hour · ads_vs_value_12", "battery and bus voltage")
 equal(rows.ads_vs_field_fluidCapacities_hydraulicOilLiters, nil, "no separate oil on a shared circuit")
 equal(rows.ads_vs_field_hydraulics_rearLiftCapacityKg.value, "2700 ads_vs_unit_kg", "the hitch it has")
 equal(rows.ads_vs_field_hydraulics_frontLiftCapacityKg, nil, "not the one it has not")
 equal(rows.ads_vs_field_hydraulics_separateSteeringPump, nil, "no steering pump without power steering")
 equal(rows.ads_vs_field_year, nil, "an unknown year is left out")
 for label, row in pairs(rows) do equal(row.mark, nil, label .. ": a factory value carries no mark") end
+values["electrical.nominalVoltage"] = {24, "player"}
+rows = collect(M.buildColumns(newTractor()))
+equal(rows.ads_ws_consumable_battery.value, "S · 110 ads_unit_ampere_hour · ads_vs_value_24", "voltage alone changes")
+equal(rows.ads_ws_consumable_battery.mark, "player", "mark a voltage override on the battery row")
+values["electrical.nominalVoltage"] = {12, "catalog:model"}
 
 tuning = {ENGINE_TORQUE_MODIFIER = 0.1, FUEL_CONSUMPTION_MODIFIER = 0.1, speed = 0.08}
 rows = collect(M.buildColumns(newTractor()))
@@ -403,6 +409,34 @@ do
     equal(elements.hubSettingsBox.visible, false, "an implement has no settings")
     equal(elements.hubNoSettingsText.visible, true, "and says so")
     dialog.isImplement = nil
+end
+
+-- A model edit from another client does not cover the open hub.
+do
+    local reloads = 0
+    for _, list in ipairs({dialog.hubListLeft, dialog.hubListMiddle, dialog.hubListRight}) do
+        list.setDataSource, list.setDelegate = function() end, function() end
+        list.reloadData = function() reloads = reloads + 1 end
+    end
+    local oldTooltip = ADS_VehicleSummaryTooltip
+    ADS_VehicleSummaryTooltip = {update = function() end}
+    dialog.isDialogOpen, dialog.sectionsByList = true, {}
+    g_gui.currentListener = {target = dialog}
+    tractor.spec_AdvancedDamageSystem.vehicleProfile = {catalogValues = {}}
+    dialog:updateScreen()
+    dialog:update(250)
+    equal(reloads, 3, "stable model leaves all three columns alone")
+    tractor.spec_AdvancedDamageSystem.vehicleProfile.catalogValues = {["electrical.nominalVoltage"] = 24}
+    values["electrical.nominalVoltage"] = {24, "player"}
+    dialog:update(250)
+    dialog:update(250)
+    equal(reloads, 6, "one model edit refreshes each column once")
+    local updated = collect({dialog.sectionsByList[dialog.hubListLeft], dialog.sectionsByList[dialog.hubListMiddle],
+        dialog.sectionsByList[dialog.hubListRight]})
+    equal(updated.ads_ws_consumable_battery.value, "S · 110 ads_unit_ampere_hour · ads_vs_value_24", "remote voltage")
+    values["electrical.nominalVoltage"] = {12, "catalog:model"}
+    ADS_VehicleSummaryTooltip = oldTooltip
+    dialog.isDialogOpen, g_gui.currentListener = false, nil
 end
 
 ADS_Workshop = {getWorkshopSite = function() return nil end, getSiteType = function() return "own" end}

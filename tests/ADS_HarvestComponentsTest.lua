@@ -161,6 +161,377 @@ end
 local sample = upvalue(ADS_VehicleState.updateVehicleStateSnapshot, "updateHarvestState")
 
 do
+    local VS = ADS_VehicleState
+    local oldTime, oldMissionInfo, oldFillTypeManager = g_currentMission.time, g_currentMission.missionInfo, g_fillTypeManager
+    local oldResolveEffect, oldGetHeader = P.resolveEffect, ADS_Headers.getAttachedHeader
+    g_currentMission.missionInfo = {timeScale = 120}
+    local densities = {[1] = {massPerLiter = 0.0008}, [2] = {massPerLiter = 0.001}}
+    g_fillTypeManager = {getFillTypeByIndex = function(_, index) return densities[index] end}
+    P.resolveEffect = function(subject, name, ...)
+        if subject.testDrumLoss ~= nil and name == "YIELD_REDUCTION_MODIFIER" then
+            return {value = -subject.testDrumLoss}
+        end
+        if subject.testHeaderLoss ~= nil and name == "HEADER_YIELD_LOSS" then
+            return {value = subject.testHeaderLoss}
+        end
+        local modifier = subject.testHarvestModifiers and subject.testHarvestModifiers[name]
+        if modifier ~= nil then return {value = modifier} end
+        return oldResolveEffect(subject, name, ...)
+    end
+    ADS_Headers.getAttachedHeader = function(subject) return subject.testHeader or oldGetHeader(subject) end
+
+    local function admit(subject, area, liters)
+        local combine = subject.spec_combine
+        combine.lastCuttersAreaTime = g_currentMission.time
+        if combine.workedHectars ~= nil then
+            combine.workedHectars = combine.workedHectars + area * 0.00025
+        end
+        local credited = liters * combine.threshingScale * 0.8 -- Independent native yield adjustment.
+        if subject.testQueueSlotAvailable then
+            combine.loadingDelaySlotsDelayedInsert = not combine.loadingDelaySlotsDelayedInsert
+        end
+        -- Simulated concurrent unload leaves the grain tank unchanged.
+        return credited
+    end
+    local function intake(subject, liters, crop)
+        return P.addCutterAreaOverwrite(subject, admit, 2, liters, crop, crop)
+    end
+    local function readouts(subject, throughput, efficiency, stage, context)
+        local state = subject.spec_AdvancedDamageSystem.harvestState
+        near(state.throughputTph, throughput, context .. " throughput")
+        near(state.harvestEfficiency, efficiency, context .. " efficiency")
+        equal(state.lossStage, stage, context .. " loss stage")
+    end
+
+    local subject = vehicle("harvesters")
+    subject.testDrumLoss, subject.testHeader = 0.10, {testHeaderLoss = 0.05}
+    subject.getIsControlled = function() return false end
+    local state = subject.spec_AdvancedDamageSystem
+    state.adsDirtyFlag_vehicleState = 1
+    VS.initializeSyncState(subject)
+    g_currentMission.time = 20000
+    intake(subject, 1000, 1)
+    sample(subject)
+    readouts(subject, 0, 0, 0, "first frame has no measured interval")
+    for now = 20100, 26000, 100 do
+        g_currentMission.time = now
+        local credited = intake(subject, 3, 1) + intake(subject, 2, 1)
+        if now == 20100 then near(credited, 3.06, "native yield unchanged on two same-frame cuts") end
+        sample(subject)
+    end
+    readouts(subject, 88.1, 0.85, 1, "15% ADS loss while unloading at 120x game time")
+    equal(VS.markDirty(subject), true, "active throughput uses existing vehicle state dirty group")
+    equal(VS.markDirty(subject), false, "unchanged throughput emits no update")
+
+    local replica = vehicle("harvesters")
+    replica.isServer, replica.isClient = false, true
+    replica.setOperatingTime = function(self, value) self.operatingTime = value end
+    local streamGlobals = {"streamWriteBool", "streamReadBool", "streamWriteFloat32", "streamReadFloat32",
+        "streamWriteUIntN", "streamReadUIntN", "bitAND"}
+    local oldGlobals = {}
+    for _, name in ipairs(streamGlobals) do oldGlobals[name] = _G[name] end
+    local function write(stream, value, bits)
+        stream[#stream + 1] = {value, bits}
+        return value
+    end
+    local function read(stream, bits)
+        stream.cursor = (stream.cursor or 0) + 1
+        equal(stream[stream.cursor][2], bits, "stream field width")
+        return stream[stream.cursor][1]
+    end
+    streamWriteBool, streamWriteFloat32, streamWriteUIntN = write, write, write
+    streamReadBool, streamReadFloat32, streamReadUIntN = read, read, read
+    bitAND = function(a, b) return a == b and a or 0 end
+    local full = {}
+    VS.writeStream(subject, full)
+    VS.readStream(replica, full)
+    equal(full.cursor, #full, "late join consumes the complete state")
+    VS.updateVehicleStateSnapshot(replica, 600)
+    readouts(replica, 88.1, 0.85, 1, "late join holds server readings through client sampling")
+
+    subject.testDrumLoss = 0.1001
+    for now = 26100, 31400, 100 do
+        g_currentMission.time = now
+        intake(subject, 5, 1)
+        sample(subject)
+    end
+    readouts(subject, 88.1, 0.85, 2, "slightly above 15% changes stage before display rounding")
+    equal(VS.markDirty(subject), true, "severity changes trigger replication with the same rounded values")
+    local update = {}
+    VS.writeUpdateStream(subject, update, 1)
+    VS.readUpdateStream(replica, update)
+    equal(update.cursor, #update, "active update consumes the complete state")
+    readouts(replica, 88.1, 0.85, 2, "multiplayer critical stage")
+
+    for now = 31500, 32400, 100 do
+        g_currentMission.time = now
+        subject.testDrumLoss = 0
+        intake(subject, 5, 2)
+        sample(subject)
+        if now == 31500 then readouts(subject, 0, 0, 0, "crop switch clears the rolling state") end
+    end
+    readouts(subject, 123.1, 0.95, 1, "5% header-only loss uses the new crop density")
+    g_currentMission.time = 33000
+    sample(subject)
+    readouts(subject, 0, 0, 0, "empty crop path clears throughput while the drive remains on")
+    equal(VS.markDirty(subject), true, "clearing a displayed reading is dirty")
+    local stopped = {}
+    VS.writeUpdateStream(subject, stopped, 1)
+    VS.readUpdateStream(replica, stopped)
+    equal(stopped.cursor, #stopped, "inactive update consumes the complete state")
+    readouts(replica, 0, 0, 0, "multiplayer inactive update clears an old reading")
+    equal(VS.markDirty(subject), false, "steady idle reuses the clean state")
+
+    local buffered = vehicle("riceHarvesters")
+    buffered.spec_combine.loadingDelay = 1000
+    buffered.spec_combine.loadingDelaySlotsDelayedInsert = false
+    buffered.testQueueSlotAvailable = true
+    for now = 34000, 36000, 200 do
+        g_currentMission.time = now
+        buffered.testDrumLoss = now <= 35000 and 0 or 0.20
+        intake(buffered, now <= 35000 and 10 or 30, 1)
+        sample(buffered)
+    end
+    readouts(buffered, 176.3, 0.85, 1, "rice loading slots and yield-weighted losses")
+    buffered.testQueueSlotAvailable = false
+    for now = 36200, 36600, 200 do
+        g_currentMission.time = now
+        intake(buffered, 30, 1)
+        sample(buffered)
+    end
+    readouts(buffered, 0, 0, 0, "a full delayed-loading queue cannot report credited grain")
+
+    local healthy = vehicle("harvesters")
+    healthy.testDrumLoss = 0.0499
+    for now = 37000, 38000, 200 do
+        g_currentMission.time = now
+        intake(healthy, 10, 1)
+        sample(healthy)
+    end
+    readouts(healthy, 98.5, 0.95, 0, "slightly below 5% suppresses the warning before display rounding")
+    healthy.turnedOn = false
+    sample(healthy)
+    readouts(healthy, 0, 0, 0, "switching off clears recent crop immediately")
+
+    for _, category in ipairs({"beetHarvesters", "potatoHarvesting", "vegetableHarvesters", "sugarcaneHarvesters",
+            "grapeHarvesters", "oliveHarvesters", "cottonHarvesters"}) do
+        local machine = vehicle(category)
+        for now = 39000, 40000, 200 do
+            g_currentMission.time = now
+            intake(machine, 10, 1)
+            sample(machine)
+        end
+        readouts(machine, 103.7, 1, 0, category)
+    end
+
+    -- Chopped output has a different density from the crop entering the header.
+    local fodder = vehicle("forageHarvesters")
+    for now = 39000, 40000, 200 do
+        g_currentMission.time = now
+        P.addCutterAreaOverwrite(fodder, admit, 2, 10, 1, 2)
+        sample(fodder)
+    end
+    readouts(fodder, 129.6, 1, 0, "forage uses density of chopped output")
+    fodder.spec_combine.lastDischargeTime, fodder.spec_combine.fillLevelBufferTime = 37000, 2000
+    fodder.getIsAIActive = function() return false end
+    fodder.getFillUnitFillLevel = function() return 10 end
+    for now = 40200, 40800, 200 do
+        g_currentMission.time = now
+        P.addCutterAreaOverwrite(fodder, admit, 2, 10, 1, 2)
+        sample(fodder)
+    end
+    readouts(fodder, 0, 0, 0, "expired direct transfer buffer rejects computed yield")
+    fodder.spec_combine.lastDischargeTime = 40800
+    fodder.testHeader = {testHeaderLoss = 0.1}
+    for now = 41000, 42000, 200 do
+        g_currentMission.time = now
+        P.addCutterAreaOverwrite(fodder, admit, 2, 10, 1, 2)
+        sample(fodder)
+    end
+    readouts(fodder, 116.6, 0.9, 1, "header loss after forage discharge resumes")
+    local forageStream = {}
+    VS.writeStream(fodder, forageStream)
+    VS.readStream(replica, forageStream)
+    readouts(replica, 116.6, 0.9, 1, "remote driver receives forage throughput and loss")
+
+    -- Exercise the real cleaning-unit effect, including the direct-delivery
+    -- profile where the same fault only limits working speed.
+    for _, direct in ipairs({false, true}) do
+        local roots = vehicle("beetHarvesters", true, true, direct)
+        assert(roots:addBreakdown("ROOT_CROP_CLEANING_UNIT_FAILURE"))
+        roots.spec_AdvancedDamageSystem.activeBreakdowns.ROOT_CROP_CLEANING_UNIT_FAILURE.breakdownProgress = 0.9
+        P.invalidateResolvedEffects(roots)
+        for now = 43000, 44000, 200 do
+            g_currentMission.time = now
+            intake(roots, 10, 1)
+            sample(roots)
+        end
+        if direct then
+            readouts(roots, 103.7, 1, 0, "direct delivery does not invent losses from reduced work speed")
+        else
+            local readings = roots.spec_AdvancedDamageSystem.harvestState
+            equal(readings.lossStage, 2, "cleaning-unit yield loss turns the scale red")
+            assert(readings.throughputTph > 0 and readings.throughputTph < 103.7 * 0.85)
+        end
+    end
+    local generic = vehicle("misc")
+    intake(generic, 10, 1)
+    equal(generic.spec_AdvancedDamageSystem.harvestState.throughputWindow, nil, "no invented processor for an unknown machine")
+
+    local function transfer(subject, node, liters)
+        return VS.discharge(subject, function(_, _, amount) return -amount, true, true end, node, liters)
+    end
+
+    for _, category in ipairs({"harvesters", "riceHarvesters", "forageHarvesters", "beetHarvesters", "vegetableHarvesters",
+            "sugarcaneHarvesters", "grapeHarvesters", "cottonHarvesters"}) do
+        local machine = vehicle(category)
+        local state = machine.spec_AdvancedDamageSystem.harvestState
+        machine.spec_combine.workedHectars = 300 -- An existing lifetime counter is not current work.
+        machine.testHarvestModifiers = {HARVEST_WORK_SPEED_MODIFIER = -0.15}
+        machine.getLastSpeed = function() return 1 end -- Travelling slowly doesn't change ADS's limit reduction.
+        machine.tipperMoving = false
+        if category == "cottonHarvesters" then machine.spec_baler.unloadingState = Baler.UNLOADING_CLOSED end
+        g_currentMission.time = 45000
+        intake(machine, 100, 1)
+        sample(machine)
+        near(state.areaHaH, 0, category .. " first cut has no area measurement interval")
+        -- Nonuniform frame times, two simultaneous cuts and a non-default native pixel-area conversion.
+        for _, now in ipairs({45100, 45250, 45450, 45750, 46000}) do
+            g_currentMission.time = now
+            intake(machine, 2, 1)
+            intake(machine, 200, 1)
+            sample(machine)
+        end
+        near(state.areaHaH, 18, category .. " counts actual area independently of crop volume and scaled game time")
+        equal(state.workSpeedStage, 1, category .. " working-speed warning begins at 15 percent loss")
+        if category == "harvesters" then
+            local areaStream = {}
+            VS.writeStream(machine, areaStream)
+            VS.readStream(replica, areaStream)
+            near(replica.spec_AdvancedDamageSystem.harvestState.areaHaH, 18, "join restores measured area")
+            equal(replica.spec_AdvancedDamageSystem.harvestState.workSpeedStage, 1, "join restores work speed warning")
+        end
+        machine.getSpeedLimit = function() return math.huge end
+        sample(machine)
+        equal(state.workSpeedStage, 0, category .. " no loss against an unlimited native work speed")
+        machine.getSpeedLimit = nil
+        machine.testHeader = {testHarvestModifiers = {IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER = -0.40},
+            doCheckSpeedLimit = function(self) return self.working end, working = true}
+        sample(machine)
+        equal(state.workSpeedStage, 2, category .. " critical header work limit takes precedence")
+        machine.testHeader.working = false
+        sample(machine)
+        equal(state.workSpeedStage, 0, category .. " raised cutter has no active speed reduction")
+        g_currentMission.time = 46600
+        sample(machine)
+        near(state.areaHaH, 0, category .. " empty path resets measured area")
+    end
+
+    local matrix = vehicle("harvesters")
+    local matrixSpec = matrix.spec_AdvancedDamageSystem
+    local matrixState, replicaState = matrixSpec.harvestState, replica.spec_AdvancedDamageSystem.harvestState
+    matrixSpec.adsDirtyFlag_vehicleState = 1
+    VS.initializeSyncState(matrix)
+    matrix.spec_combine.workedHectars = 0
+    matrix.spec_dischargeable.currentDischargeState = Dischargeable.DISCHARGE_STATE_OFF
+    matrix.testHarvestModifiers = {UNLOADING_SPEED_MODIFIER = -0.4}
+    local main = matrix.spec_dischargeable.dischargeNodes[1]
+    for now = 47000, 48000, 100 do
+        g_currentMission.time = now
+        P.addCutterAreaOverwrite(matrix, admit, 0, 100, 1, 1) -- Pickup intake supplies no area.
+        local amount, minDrop, hasFill = transfer(matrix, main, 10)
+        equal(amount, -10, "preserve native discharge amount and sign")
+        equal(minDrop and hasFill, true, "preserve native discharge flags")
+        transfer(matrix, {fillUnitIndex = 2}, 1000)
+        sample(matrix)
+    end
+    equal(matrixState.areaHaH, nil, "pickup area is unavailable during successful intake")
+    near(matrixState.unloadingLps, 100, "measure main outlet only, independent of the discharge flag")
+    equal(matrixState.unloadingStage, 2, "critical unloading speed reduction begins at 40 percent")
+    VS.initializeSyncState(matrix)
+    matrix.testHarvestModifiers.UNLOADING_SPEED_MODIFIER = -0.15
+    sample(matrix)
+    equal(matrixState.unloadingStage, 1, "unloading stage follows the reduction, not observed rate")
+    equal(VS.markDirty(matrix), true, "stage-only change synchronizes with steady raw rates")
+    equal(VS.markDirty(matrix), false, "unchanged stage and rates emit no extra state update")
+
+    local active = {}
+    VS.writeStream(matrix, active)
+    VS.readStream(replica, active)
+    equal(active.cursor, #active, "join consumes the matrix payload")
+    equal(replicaState.areaHaH, nil, "join distinguishes missing area from idle")
+    near(replicaState.unloadingLps, 100, "join restores finite hopper flow")
+    equal(replicaState.unloadingStage, 1, "join restores active unloading stage")
+
+    matrix.testHarvestModifiers.UNLOADING_SPEED_MODIFIER = 0
+    for now = 48100, 48600, 100 do
+        g_currentMission.time = now
+        transfer(matrix, main, 0.1) -- A trailer reaching capacity lowers flow without an ADS penalty.
+        sample(matrix)
+    end
+    near(matrixState.unloadingLps, 1, "low flow still uses actual transfer")
+    equal(matrixState.unloadingStage, 0, "recipient capacity does not cause a slowdown warning")
+    g_currentMission.time = 49200
+    sample(matrix)
+    equal(matrixState.unloadingLps, nil, "no recent transfer leaves the unloading display blank")
+    assert(matrix:addBreakdown("UNLOADING_AUGER_MALFUNCTION"))
+    matrixSpec.activeBreakdowns.UNLOADING_AUGER_MALFUNCTION.breakdownProgress = 1
+    P.invalidateResolvedEffects(matrix)
+    sample(matrix)
+    near(matrixState.unloadingLps, 0, "terminal auger becomes a measured zero even after the outlet stops")
+    equal(matrixState.unloadingStage, 2, "terminal auger remains critical while idle")
+
+    local broken = {}
+    VS.writeUpdateStream(matrix, broken, 1)
+    VS.readUpdateStream(replica, broken)
+    equal(broken.cursor, #broken, "update consumes the matrix payload")
+    near(replicaState.areaHaH, 0, "update distinguishes idle area from a pickup")
+    near(replicaState.unloadingLps, 0, "update distinguishes stopped auger from absent flow")
+    matrix:removeBreakdown("UNLOADING_AUGER_MALFUNCTION")
+    sample(matrix)
+    equal(matrixState.unloadingLps, nil, "repair clears zero reading without requiring discharge")
+
+    for _, category in ipairs({"grapeHarvesters", "cottonHarvesters"}) do
+        local machine = vehicle(category)
+        local state = machine.spec_AdvancedDamageSystem.harvestState
+        machine.testHarvestModifiers = {HARVEST_TIPPER_SPEED_MODIFIER = -0.40, COTTON_MODULE_UNLOADING_SPEED_MODIFIER = -0.15}
+        machine.tipperMoving = true
+        if machine.spec_baler ~= nil then machine.spec_baler.unloadingState = Baler.UNLOADING_OPENING end
+        sample(machine)
+        equal(state.unloadingCycle, true, category .. " shows active discrete unloading cycle")
+        equal(state.unloadingLps, nil, category .. " cycle supplies no flow reading")
+        equal(state.unloadingStage, category == "grapeHarvesters" and 2 or 1, category .. " uses the relevant cycle effect")
+        local cycle = {}
+        VS.writeStream(machine, cycle)
+        VS.readStream(replica, cycle)
+        equal(replicaState.unloadingCycle, true, category .. " replicates the active cycle")
+        machine.tipperMoving = false
+        if machine.spec_baler ~= nil then machine.spec_baler.unloadingState = Baler.UNLOADING_OPEN end
+        sample(machine)
+        equal(state.unloadingCycle, false, category .. " stationary unloading pose is not a cycle")
+        equal(state.unloadingStage, 0, category .. " clears the cycle reduction when idle")
+    end
+
+    for _, category in ipairs({"beetHarvesters", "forageHarvesters"}) do
+        for _, direct in ipairs({false, true}) do
+            local machine = vehicle(category, true, true, direct)
+            local state = machine.spec_AdvancedDamageSystem.harvestState
+            for now = 50000, 50600, 200 do
+                g_currentMission.time = now
+                transfer(machine, machine.spec_dischargeable.dischargeNodes[1], 20)
+                sample(machine)
+            end
+            local hasHopperConveyor = category == "beetHarvesters" and not direct
+            equal(state.unloadingLps, hasHopperConveyor and 100 or nil, "only the finite hopper conveyor measures outflow")
+        end
+    end
+
+    for _, name in ipairs(streamGlobals) do _G[name] = oldGlobals[name] end
+    P.resolveEffect, ADS_Headers.getAttachedHeader = oldResolveEffect, oldGetHeader
+    g_currentMission.time, g_currentMission.missionInfo, g_fillTypeManager = oldTime, oldMissionInfo, oldFillTypeManager
+end
+
+do
     local oldFillTypeManager, oldFruitTypeManager, oldAttacherJoints = g_fillTypeManager, g_fruitTypeManager, AttacherJoints
     local grainHeader, forageHeader = 101, 102
     AttacherJoints = {JOINTTYPE_CUTTER = grainHeader, JOINTTYPE_CUTTERHARVESTER = forageHeader}
@@ -970,11 +1341,17 @@ for _, resource in ipairs({0, 0.2, 1}) do
     equal(warning(0.249, true, resource), nil, "warning absent below fault threshold")
     local yellow = warning(0.25, true, resource)
     equal(yellow.color, P.COLORS.WARNING, "warning follows 25% fault progress")
+    equal(yellow.withoutHarvest, false, "dedicated drum alert replaces the general buzzer")
     equal(yellow.switchOn(warningVehicle), true, "warning activates during processing")
     equal(warning(0.749, true, resource).color, P.COLORS.WARNING, "warning stays yellow below critical progress")
     equal(warning(0.75, true, resource).color, P.COLORS.CRITICAL, "critical follows 75% fault progress")
     equal(warning(1, false, resource), nil, "no harvest warning outside crop processing")
 end
+warning(0.75, true)
+ws.activeBreakdowns.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE = {breakdownProgress = 0.25}
+P.recalculateAndApplyIndicators(warningVehicle)
+equal(ws.activeIndicators[P.DASHBOARD.WARNING].color, P.COLORS.CRITICAL, "standard warning keeps highest priority")
+equal(ws.activeIndicators[P.DASHBOARD.WARNING].withoutHarvest, P.COLORS.WARNING, "independent warning remains audible")
 warning(nil, true, 0)
 ws.debugEffects = {YIELD_REDUCTION_MODIFIER = {value = -0.4}}
 P.recalculateAndApplyIndicators(warningVehicle)
@@ -983,6 +1360,148 @@ warning(0.75, true, 1)
 warningVehicle:removeBreakdown("HARVEST_PROCESSING_SYSTEM_WEAR")
 P.recalculateAndApplyIndicators(warningVehicle)
 equal(ws.activeIndicators[P.DASHBOARD.WARNING], nil, "repair removes warning")
+
+-- A remote driver has no server crop-intake cache. The existing breakdown
+-- stream carries only stage changes, including those inside a single sync step.
+do
+    local server, client = vehicle("harvesters"), vehicle("harvesters")
+    client.isServer = false
+    -- The regular lifecycle rebuilds indicators on join and fault transitions.
+    -- A crop intake change alone does not cross a breakdown threshold.
+    client.reconcileEffectLifecycle = P.recalculateAndApplyIndicators
+    client.recalculateAndApplyIndicators = P.recalculateAndApplyIndicators
+    local host, remote = server.spec_AdvancedDamageSystem, client.spec_AdvancedDamageSystem
+    local fault = {breakdownProgress = 0.24999, componentId = "threshingSeparationUnit"}
+    host.activeBreakdowns = {HARVEST_PROCESSING_SYSTEM_WEAR = fault}
+    host.harvestState.isProcessing = true
+    for _, progress in ipairs({0.74999, 0.24999}) do
+        fault.breakdownProgress = progress
+        P.saveState(server, xml, "threshing")
+        local saved = xml:getValue("threshing#breakdowns")
+        assert(not saved:find("tw,", 1, true), "crop intake must not persist")
+        equal(ADS_Utils.deserializeBreakdowns(saved).HARVEST_PROCESSING_SYSTEM_WEAR.breakdownProgress,
+            progress, "save keeps lamp just below threshold")
+    end
+    P.initializeSyncState(server)
+    local function transfer(stage, join, otherWarning)
+        stream, cursor = {}, 1
+        if join then
+            P.writeStream(server, 1)
+            P.readStream(client, 1)
+        else
+            equal(P.markDirty(server), true, "threshing lamp transition is sent")
+            P.writeUpdateStream(server, 1, 8)
+            P.readUpdateStream(client, 1)
+        end
+        equal(cursor, #stream + 1, "threshing stream symmetry")
+        equal(P.getThreshingWarningStage(host), stage, "local threshing lamp")
+        equal(P.getThreshingWarningStage(remote), stage, "remote threshing lamp")
+        if client.configFileName == "harvesters" then
+            if join then client:reconcileEffectLifecycle() end
+            local general = remote.activeIndicators[P.DASHBOARD.WARNING]
+            local expected = stage == 2 and P.COLORS.CRITICAL or stage == 1 and P.COLORS.WARNING or otherWarning
+            equal(general and general.color, expected, "remote GENERAL follows the synchronized threshing stage")
+        end
+        equal(P.markDirty(server), false, "steady lamp never resends its blink")
+    end
+    transfer(0, true)
+    fault.breakdownProgress = 0.25
+    transfer(1)
+    transfer(1, true)
+    host.harvestState.isProcessing = false
+    transfer(0)
+    host.harvestState.isProcessing = true
+    transfer(1)
+    fault.breakdownProgress = 0.74999
+    transfer(1)
+    fault.breakdownProgress = 0.75
+    transfer(2)
+    transfer(2, true)
+    host.activeBreakdowns.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE = {breakdownProgress = 0.25}
+    transfer(2)
+    equal(remote.activeIndicators[P.DASHBOARD.WARNING].withoutHarvest, P.COLORS.WARNING,
+        "remote drum warning preserves the separate transmission alarm")
+    host.harvestState.isProcessing = false
+    transfer(0, false, P.COLORS.WARNING)
+    host.activeBreakdowns.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE = nil
+    host.harvestState.isProcessing = true
+    transfer(2)
+    fault.breakdownProgress = 0.99999
+    transfer(2)
+    assert(remote.activeBreakdowns.HARVEST_PROCESSING_SYSTEM_WEAR.breakdownProgress < 1, "steady red before stoppage")
+    fault.breakdownProgress = 1
+    transfer(2)
+    equal(remote.activeBreakdowns.HARVEST_PROCESSING_SYSTEM_WEAR.breakdownProgress, 1, "flash on remote stoppage")
+    fault.breakdownProgress = 0.75
+    host.harvestState.isProcessing = false
+    transfer(0)
+    fault.breakdownProgress = 1
+    transfer(2)
+    host.activeBreakdowns = {}
+    transfer(0)
+
+    -- Drive engagement already travels with TurnOnVehicle. Only progress
+    -- thresholds need to cross the ADS stream, even with no incoming crop.
+    local drive = {componentId = "harvestDrive", breakdownProgress = 0.74999}
+    host.activeBreakdowns = {HARVEST_DRIVE_FAILURE = drive}
+    P.initializeSyncState(server)
+    P.saveState(server, xml, "harvestDrive")
+    equal(ADS_Utils.deserializeBreakdowns(xml:getValue("harvestDrive#breakdowns")).HARVEST_DRIVE_FAILURE.breakdownProgress,
+        drive.breakdownProgress, "save below drive warning threshold")
+    transfer(0, true)
+    equal(P.getHarvestDriveWarningStage(client), 0, "joining driver below threshold")
+    drive.breakdownProgress = 0.75
+    transfer(0)
+    equal(P.getHarvestDriveWarningStage(client), 1, "engaged drive without crop")
+    client.turnedOn = false
+    equal(P.getHarvestDriveWarningStage(client), 0, "disengaged drive")
+    drive.breakdownProgress = 1
+    transfer(0)
+    equal(P.getHarvestDriveWarningStage(client), 2, "stoppage persists with drive off")
+    transfer(0, true)
+    equal(P.getHarvestDriveWarningStage(client), 2, "joining after drive failure")
+    host.activeBreakdowns = {}
+    transfer(0)
+    equal(P.getHarvestDriveWarningStage(client), 0, "repaired drive")
+
+    for _, fields in ipairs({
+        {"forageHarvesters", "FORAGE_CHOPPING_UNIT_FAILURE", "forageChoppingUnit"},
+        {"beetHarvesters", "ROOT_CROP_CLEANING_UNIT_FAILURE", "rootCropCleaningUnit"},
+        {"vegetableHarvesters", "VEGETABLE_HARVESTING_UNIT_FAILURE", "vegetableHarvestingUnit"},
+        {"sugarcaneHarvesters", "SUGARCANE_CHOPPING_UNIT_FAILURE", "sugarcaneChoppingUnit"},
+        {"grapeHarvesters", "VINE_SHAKING_UNIT_FAILURE", "vineShakingUnit"},
+        {"cottonHarvesters", "COTTON_PICKING_UNIT_FAILURE", "cottonPickingUnit"},
+        {"cottonHarvesters", "COTTON_PICKING_INTERNAL_FAILURE", "cottonPickingUnit"}
+    }) do
+        server, client = vehicle(fields[1]), vehicle(fields[1])
+        client.isServer = false
+        host, remote = server.spec_AdvancedDamageSystem, client.spec_AdvancedDamageSystem
+        fault = {breakdownProgress = 0.24999, componentId = fields[3]}
+        host.activeBreakdowns = {[fields[2]] = fault}
+        host.harvestState.isProcessing = true
+        -- Seed the separate baler pose before comparing lamp-only stream changes.
+        P.captureCottonModuleState(server)
+        P.initializeSyncState(server)
+        transfer(0, true)
+        equal(remote.activeBreakdowns[fields[2]].breakdownProgress, 0.24999, "no rounding up to first warning")
+        fault.breakdownProgress = 0.25
+        transfer(1)
+        fault.breakdownProgress = 0.74999
+        transfer(1)
+        fault.breakdownProgress = 0.75
+        transfer(2)
+        transfer(2, true)
+        host.harvestState.isProcessing = false
+        transfer(0)
+        fault.breakdownProgress = 1
+        transfer(2)
+        host.activeBreakdowns = {}
+        transfer(0)
+    end
+    host.harvestState.isProcessing = true
+    host.activeBreakdowns = {COTTON_MODULE_HANDLING_UNIT_FAILURE = fault, HARVEST_PROCESSING_SYSTEM_WEAR = fault}
+    equal(P.getThreshingWarningStage(host), 0, "forming and unrelated drum faults cannot light the cotton picking lamp")
+end
 
 -- Execute the actual inspection collector rather than reproduce its rules.
 local dialogFile = assert(io.open("gui/dialogs/ADS_InspectionDialog.lua", "r"))

@@ -48,6 +48,38 @@
         <text name="ads_units_tooltip" text="ADS의 부피, 압력, 무게, 거리 및 연료 소비 단위입니다. 속도와 온도는 게임 설정을 따릅니다."/>
         <text name="ads_hudFuelUnit_label" text="연료 소비 표시"/>
         <text name="ads_hudFuelUnit_tooltip" text="순간 및 평균 연료 소비량을 시간당 소비량 또는 연료량당 주행 거리로 표시합니다."/>
+        <text name="ads_hudDashboard" text="계기판"/>
+        <text name="ads_hudDashboard_tooltip" text="제조 연도에 따라 선택하거나 모든 차량에 같은 계기판을 사용합니다. 선택에 따라 계기와 경고 신호가 달라집니다."/>
+        <text name="ads_hudSpeedMeter_label" text="속도계"/>
+        <text name="ads_hudSpeedMeter_vanilla" text="기본"/>
+        <text name="ads_hudSpeedMeter_tooltip" text="게임 기본 속도계를 사용하거나, 모델 연식에 따라 ADS 스타일을 선택하거나, 호환되는 모든 차량에 동일한 ADS 스타일을 적용합니다. ADS 속도계는 내연기관 차량에서 사용할 수 있으며 계기판과 별도로 설정할 수 있습니다."/>
+        <text name="ads_hudSpeedStyle_ivory" text="황동"/>
+        <text name="ads_hudSpeedStyle_sector" text="크롬"/>
+        <text name="ads_hudSpeedStyle_lamps" text="컬러 눈금"/>
+        <text name="ads_hudSpeedStyle_four" text="주황색 바늘"/>
+        <text name="ads_hudSpeedStyle_bars" text="분할형 연료계"/>
+        <text name="ads_hudSpeedStyle_lcd" text="단색 LCD"/>
+        <text name="ads_hudSpeedStyle_numeric" text="숫자형 LCD"/>
+        <text name="ads_hudSpeedStyle_amber" text="황색 LCD"/>
+        <text name="ads_hudSpeedStyle_color" text="강철"/>
+        <text name="ads_hudSpeedStyle_matrix" text="도트 매트릭스"/>
+        <text name="ads_hudSpeedStyle_framed" text="발광 아크"/>
+        <text name="ads_hudSpeedStyle_modern" text="디지털"/>
+        <text name="ads_vs_dashboard_hud" text="HUD 설정 사용"/>
+        <text name="ads_dash_auto" text="제조 연도 기준"/>
+        <text name="ads_dash_ivory" text="아이보리"/>
+        <text name="ads_dash_sector" text="부채꼴 계기"/>
+        <text name="ads_dash_lamps" text="경고등"/>
+        <text name="ads_dash_four" text="계기 4개"/>
+        <text name="ads_dash_bars" text="분할형 계기"/>
+        <text name="ads_dash_lcd" text="흑백 LCD"/>
+        <text name="ads_dash_numeric" text="숫자형 LCD"/>
+        <text name="ads_dash_amber" text="호박색 LCD"/>
+        <text name="ads_dash_color" text="컬러 LCD"/>
+        <text name="ads_dash_matrix" text="도트 매트릭스"/>
+        <text name="ads_dash_framed" text="디지털 아크"/>
+        <text name="ads_dash_modern" text="현대식"/>
+        <text name="ads_def_dashboard" text="ADS 계기판"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
         <text name="ads_unit_lb_ac" text="lb/ac"/>
@@ -579,12 +611,24 @@
         <text name="ads_settings_section_battery_alternator" text="전기 장치"/>
         <text name="ads_settings_section_other" text="AI 작업자"/>
         <text name="ads_settings_section_hud" text="화면 계기 (개인 설정)"/>
-        <text name="ads_hudBackgroundOpacity_label" text="계기 배경 불투명도"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="속도계 옆 ADS 표시등 뒤 배경의 진하기입니다. 100%에서는 뒤가 거의 보이지 않습니다."/>
-        <text name="ads_hudHideEngineLoad_label" text="엔진 부하 숨기기"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="속도계의 엔진 표시등 아래 숫자를 없앱니다."/>
-        <text name="ads_hudShowLightSymbols_label" text="조명 기호 표시"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="속도계 왼쪽의 띠입니다: 방향지시등, 하향등과 상향등, 작업등, 경광등."/>
+        <text name="ads_hudBackgroundOpacity_label" text="계기판 배경 불투명도"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="왼쪽 ADS 패널과 경고등, 상태 표시, 연료 소비 표시 및 정비 주기 표시 주변 테두리의 배경 불투명도를 조절합니다."/>
+        <text name="ads_hudSpeedMeterOpacity_label" text="속도계 배경 불투명도"/>
+        <text name="ads_hudSpeedMeterOpacity_tooltip" text="중앙 속도계와 구형 및 기본 속도계의 기어 및 연료 표시 뒤쪽 배경 불투명도를 조절합니다."/>
+        <text name="ads_hudShowLightSymbols_label" text="조명 표시등"/>
+        <text name="ads_hudShowLightSymbols_off" text="끄기"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="모델 연식에 따라 조명 표시등 스타일을 선택하거나, 호환되는 모든 차량에 동일한 스타일을 적용하거나, 표시등을 끕니다. 이 설정은 계기판 및 속도계와 별개입니다. 표시등 바의 배경에는 계기판 패널의 배경 불투명도 설정이 적용됩니다."/>
+        <text name="ads_hudLightStyle_ivory" text="황색 표시등"/>
+        <text name="ads_hudLightStyle_sector" text="크롬 표시등"/>
+        <text name="ads_hudLightStyle_lamps" text="방향지시 화살표"/>
+        <text name="ads_hudLightStyle_rocker" text="로커 스위치"/>
+        <text name="ads_hudLightStyle_lcd" text="백라이트 스위치"/>
+        <text name="ads_hudLightStyle_numeric" text="LCD 표시창"/>
+        <text name="ads_hudLightStyle_amber" text="황색 LCD"/>
+        <text name="ads_hudLightStyle_color" text="컬러 LCD"/>
+        <text name="ads_hudLightStyle_matrix" text="매트릭스"/>
+        <text name="ads_hudLightStyle_framed" text="TFT"/>
+        <text name="ads_hudLightStyle_modern" text="디지털"/>
         <text name="ads_dealerWorkshopAvailable_label" text="판매점 24시간 운영"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="판매점 정비소가 언제나 열려 있으며 아래 시간은 적용되지 않습니다."/>
         <text name="ads_mobileWorkshopAvailable_label" text="이동식 정비소 24/7"/>
@@ -610,9 +654,11 @@
         <text name="ads_aiWorkerSelfService_label" text="작업자가 직접 차량 정비"/>
         <text name="ads_aiWorkerSelfService_tooltip" text="작업 전과 작업 중에 작업자가 윤활 지점에 그리스를 바르고 체인에 오일을 보충하며 작업기 체결부를 조이고 에어 필터와 라디에이터를 압축 공기로 청소합니다. 사용한 그리스와 체인 오일 비용만 내면 됩니다. 계약 차량은 무료입니다."/>
         <text name="ads_aiWorkerRefusal_label" text="방치된 차량 거부"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="유체나 필터 상태가 나쁘거나 윤활이 부족하거나 체결부가 느슨하면 작업자가 작업을 시작하지 않거나 중단합니다. 그리스나 체인 오일을 살 돈이 부족할 때도 마찬가지입니다. 계약 차량에는 적용되지 않습니다."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="유체나 필터 상태가 나쁘거나 윤활이 부족하거나 체결부가 느슨하면 작업자가 작업을 시작하지 않거나 중단합니다. 그리스나 체인 오일을 살 돈이 부족할 때도 마찬가지입니다. 계약 차량에는 적용되지 않습니다. 엔진 오일 압력이 낮으면 이 설정과 관계없이 작업 중인 도우미가 멈춥니다. 계약 작업에도 적용됩니다."/>
         <text name="ads_aiWorker_refusal_message" text="%s: 차량 상태가 나빠 작업자가 책임질 수 없습니다. 차량을 정비하세요."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: 그리스나 체인 오일을 살 돈이 부족합니다."/>
+        <text name="ads_aiWorker_oil_pressure_stop_message" text="%s 작업자가 엔진 오일 압력 부족으로 작업을 중단했습니다!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s 차량이 엔진 오일 압력 부족으로 자동 정지했습니다!"/>
         <text name="ads_debugMode_label" text="디버그 모드"/>
         <text name="ads_debugMode_tooltip" text="차량 내부 데이터 패널을 표시하고 자세한 로그를 기록합니다. 오류를 찾을 때 사용하며 일반 플레이에서는 켜지 마세요."/>
         <text name="ads_warningMessages_label" text="화면 경고"/>
@@ -1363,8 +1409,8 @@
         <text name="ads_ws_tip_component_engineOilPump_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
         <text name="ads_ws_tip_component_engineOilPump_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
         <text name="ads_ws_tip_component_engineOilPump_factors" text="엔진 오일 부족이나 상태 악화, 높은 부하, 예열 전 작업과 과열은 수명 감소와 스트레스 축적을 가속합니다."/>
-        <text name="ads_ws_tip_component_engineOilPump_wear" text="마모가 심해지면 엔진 윤활이 나빠지고 노킹이 발생할 수 있습니다. 윤활 불량은 다른 부품의 마모도 가속합니다."/>
-        <text name="ads_ws_tip_component_engineOilPump_failure" text="윤활이 더 나빠지고 노킹이 심해지며 엔진 온도가 더 높아집니다. 다른 부품의 마모가 빨라지고, 심각한 고장은 엔진 작동을 막습니다."/>
+        <text name="ads_ws_tip_component_engineOilPump_wear" text="마모가 심해지면 펌프의 오일 공급량이 줄고 오일 압력이 떨어집니다."/>
+        <text name="ads_ws_tip_component_engineOilPump_failure" text="펌프가 완전히 고장 나면 오일 압력이 0으로 떨어집니다. 윤활이 되지 않아도 엔진이 계속 돌아가다가 고착될 수 있습니다. 즉시 엔진을 끄세요."/>
         <text name="ads_ws_tip_component_engineOilPump_service" text="엔진 오일의 양과 상태를 확인하고 필터를 제때 교환하세요. 노킹이나 윤활 불량의 징후가 있으면 분해 진단을 받으세요. 오일 보충으로 고장 난 펌프가 고쳐지지는 않습니다. 수리와 간이 수리가 가능하며 교체에는 새 부품이 필요합니다."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="인젝터에 연료를 공급하기 위한 높은 연료 압력을 만듭니다."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
@@ -1959,7 +2005,7 @@
         <text name="ads_inspection_tip_coolant_depleted" text="품질이 소진되었으며 더 저하되면 냉각 효율이 낮아집니다."/>
         <text name="ads_inspection_tip_coolant_below_minimum" text="냉각 효율이 낮아집니다. 작업 전에 보충하십시오."/>
         <text name="ads_inspection_tip_fluid_not_applicable" text="이 차량은 이 유체를 사용하지 않습니다."/>
-        <text name="ads_inspection_tip_motorOil_info" text="엔진을 윤활하고 부품 마모를 줄입니다. 작동 중 소모되고 노화되며 높은 부하, 과열 및 고장은 소모를 늘립니다. 막힌 오일 필터는 품질 저하를 가속합니다."/>
+        <text name="ads_inspection_tip_motorOil_info" text="엔진을 윤활하고 부품 마모를 줄입니다. 작동 중 소모되고 노화되며 높은 부하, 과열 및 고장은 소모를 늘립니다. 막힌 오일 필터는 품질 저하를 가속합니다.&#10;&#10;오일 경고등이 노란색이면 오일을 보충하세요. 엔진이 작동 중일 때 오일 압력이 너무 낮거나 경고등이 빨간색으로 켜지면 엔진을 끄세요. 빨간색 경고등이 깜박이면 엔진이 고착될 위험이 있으며, 부하가 높을수록 위험이 커집니다. 계속 사용하면 보증에 영향을 주고 임대 차량 반납 비용이 늘어날 수 있습니다."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="유압 계통을 작동시키고 관련 변속기 부품을 윤활합니다. 작동 중 소모되고 노화되며 부하, 과열 및 고장은 소모를 늘립니다. 막힌 필터는 품질 저하를 가속합니다."/>
         <text name="ads_inspection_tip_hvlpOil_info" text="작업 유압 전용 오일(HVLP 46): 펌프, 실린더, 밸브를 구동하며 변속기는 별도의 UTTO 오일을 사용합니다. 작업 중 소모되고 노화되며 고압, 과열, 누유가 이를 가속합니다. 막힌 유압 필터는 품질 저하를 앞당깁니다. 추운 날씨에는 오일이 끈적해져 유압이 느리게 작동합니다."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="변속기 부품을 윤활하고 마모를 줄입니다. 작동 중 소모되고 노화되며 부하, 과열 및 고장은 소모를 늘립니다. 막힌 필터는 품질 저하를 가속합니다."/>
@@ -2296,7 +2342,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="긴급 윤활 필요"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s에 긴급히 윤활이 필요합니다.&#10;&#10;ADS에서는 다양한 구성품의 윤활 수준이 시간이 지남에 따라 꾸준히 줄어듭니다. 특히 해당 구성품을 많이 사용하거나 날씨가 습할 때 더욱 그렇습니다.&#10;&#10;상점에서 그리스건을 구입해 장비를 정기적으로 윤활하세요.&#10;&#10;윤활 수준은 점검으로 확인할 수 있습니다. 차량을 바라보는 상태에서 R 키를 누르고 계세요. 또는 차량의 원형 메뉴에서 수동 점검을 시작하세요."/>
         <text name="ads_tutorial_leased_vehicle_title" text="리스 차량"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: 오일이나 그리스 부족 또는 막힌 필터로 인한 상당한 스트레스는 관련 고장의 보증을 제외하고 리스 반납 시 일반 딜러 가격의 예방 수리 또는 교체를 요구할 수 있습니다. 제조 결함이 우선 적용됩니다. 올바른 자가 정비는 허용됩니다. 완전한 수리 또는 교체는 새 평가 기간을 시작하며 소모품 정비만으로 과거 스트레스가 지워지지 않습니다."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: 오일이나 그리스 부족 또는 막힌 필터로 인한 상당한 스트레스는 관련 고장의 보증을 제외하고 리스 반납 시 일반 딜러 가격의 예방 수리 또는 교체를 요구할 수 있습니다. 제조 결함이 우선 적용됩니다. 올바른 자가 정비는 허용됩니다. 완전한 수리 또는 교체는 새 평가 기간을 시작하며 소모품 정비만으로 과거 스트레스가 지워지지 않습니다. 엔진 오일 압력이 낮은 상태로 운행해 부품에 과도한 부담이 쌓이면 반납 시 비용이 청구될 수 있습니다."/>
         <text name="ads_tutorial_needs_repair_title" text="차량 이상"/>
         <text name="ads_tutorial_needs_repair_message" text="%s 차량에 뭔가 문제가 있는 것 같습니다. 부품 하나가 고장 났을 수 있습니다.&#10;&#10;임팩트 렌치로 부품을 점검하거나 정비소에 점검을 의뢰하세요. 수리를 미루지 마세요. 문제가 계속 진행되고 수리 비용도 올라갑니다. 너무 오래 기다리면 부품을 사용할 수 없게 되어 비싼 교체가 필요합니다."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="공회전과 보관"/>
@@ -2314,7 +2360,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="소모품 마모"/>
         <text name="ads_tutorial_consumables_wear_message" text="알고 계셨나요? 작업 환경은 차량 구성품에만 영향을 주는 것이 아닙니다. 소모품에도 각각 다른 방식으로 영향을 줍니다. 예를 들어 높은 엔진 부하와 높은 엔진 온도에서는 엔진오일이 더 빨리 연소되어 품질이 빨리 떨어집니다. 마모된 엔진은 오일 소비를 더욱 늘릴 수 있습니다.&#10;&#10;작업 전 점검 창에서 소모품 상태를 더 자주 확인하세요. 차량을 바라보며 R 키를 누르세요."/>
         <text name="ads_tutorial_warranty_title" text="보증"/>
-        <text name="ads_tutorial_warranty_message" text="새 차량의 보증 기간은 게임 내 %s개월과 운행 %s시간 중 먼저 도달하는 시점까지라는 점을 기억하세요. 보증 대상 고장은 딜러가 무료로 수리합니다. 올바른 자가 정비는 허용됩니다. 오일이나 그리스 부족 또는 필터 막힘으로 부품에 무리가 많이 가면 관련 고장이 보증에서 제외되고 리스 반납 때 딜러 요금이 청구될 수 있습니다. 제조 결함이 우선이며 부품을 수리하거나 교체해야 새 평가 기간이 시작됩니다."/>
+        <text name="ads_tutorial_warranty_message" text="새 차량의 보증 기간은 게임 내 %s개월과 운행 %s시간 중 먼저 도달하는 시점까지라는 점을 기억하세요. 보증 대상 고장은 딜러가 무료로 수리합니다. 올바른 자가 정비는 허용됩니다. 오일이나 그리스 부족 또는 필터 막힘으로 부품에 무리가 많이 가면 관련 고장이 보증에서 제외되고 리스 반납 때 딜러 요금이 청구될 수 있습니다. 제조 결함이 우선이며 부품을 수리하거나 교체해야 새 평가 기간이 시작됩니다. 엔진 오일 압력이 낮은 상태로 계속 운행하면 영향을 받은 부품의 보증 청구가 거절될 수 있습니다."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="신뢰성과 정비 용이성"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="참고로 ADS에서는 차량의 브랜드와 연식이 중요합니다. 많은 프리미엄 모델이 더 신뢰할 수 있습니다. 구성품의 마모가 느리고 고장이 적습니다. 다만 정비와 수리는 종종 더 비싸고 오래 걸립니다.&#10;&#10;단순한 기계, 특히 구형 모델은 대개 더 저렴하고 빠르게 정비할 수 있습니다. 정비 용이성이 특히 높은 차량은 이동식 작업장으로 현장 수리도 가능합니다."/>
         <text name="ads_tutorial_hot_weather_title" text="더운 날씨"/>
@@ -2322,9 +2368,9 @@
         <text name="ads_tutorial_wet_weather_title" text="정말 궂은 날씨"/>
         <text name="ads_tutorial_wet_weather_message" text="오늘 날씨가 정말 안 좋네요. 습기는 배선, 발전기, 라디에이터에 좋지 않아 엔진이 돌아가는 동안 이 부품들이 더 빨리 마모됩니다.&#10;&#10;이런 날씨에는 노출된 부품 — 움직이는 부분, 견인 장치, 로더 — 의 윤활도 더 빨리 소모됩니다. 참고로 엔진을 끄고 실내에 보관하면 윤활 손실이 줄고 강수의 영향도 막을 수 있습니다."/>
         <text name="ads_tutorial_motor_oil_level_title" text="엔진오일 수준이 낮음"/>
-        <text name="ads_tutorial_motor_oil_level_message" text="엔진오일 수준이 떨어지고 있습니다. 문제가 심각해지기 전에 직접 또는 작업장에서 오일을 보충하세요. 오일이 부족하면 엔진 윤활이 부족해져 더 뜨겁게 작동하고 마모가 빨라집니다.&#10;&#10;현재 수준은 작업 전 점검 창에서 확인할 수 있습니다. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
-        <text name="ads_tutorial_motor_oil_level_urgent_title" text="엔진오일 수준이 위험 수준으로 낮음"/>
-        <text name="ads_tutorial_motor_oil_level_urgent_message" text="엔진오일이 거의 남지 않았습니다. 윤활 부족은 열을 높이고 엔진 마모를 가속하므로 보충을 미루지 마세요. 직접 또는 작업장에서 오일을 넣을 수 있습니다.&#10;&#10;현재 수준은 작업 전 점검 창에서 확인하세요. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
+        <text name="ads_tutorial_motor_oil_level_message" text="엔진오일 레벨이 MIN 표시선에 가까워지고 있습니다. 레벨을 확인하고 직접 또는 작업장에서 오일을 보충하세요.&#10;&#10;현재 수준은 작업 전 점검 창에서 확인할 수 있습니다. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
+        <text name="ads_tutorial_motor_oil_level_urgent_title" text="엔진오일 레벨이 MIN 표시선 아래입니다"/>
+        <text name="ads_tutorial_motor_oil_level_urgent_message" text="작업 전에 엔진오일을 보충하세요. 오일이 부족하면 압력이 떨어지고 마모가 빨라질 수 있습니다. 직접 보충하거나 작업장에 맡길 수 있습니다.&#10;&#10;현재 수준은 작업 전 점검 창에서 확인하세요. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
         <text name="ads_tutorial_motor_oil_quality_title" text="엔진오일 품질이 저하 중"/>
         <text name="ads_tutorial_motor_oil_quality_message" text="엔진오일이 서서히 보호 성능을 잃고 있습니다. 오일 교체를 계획하세요. 품질이 떨어지면 엔진 윤활이 부족해져 열과 구성품 마모가 늘어납니다.&#10;&#10;현재 오일 품질은 작업 전 점검 창에서 확인할 수 있습니다. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
         <text name="ads_tutorial_motor_oil_quality_urgent_title" text="엔진오일 품질이 위험 수준으로 낮음"/>
@@ -2401,6 +2447,8 @@
         <text name="ads_tutorial_wheel_slip_message" text="바퀴가 심하게 헛돌고 있는 것 같습니다. 지금 이미 빠져서 조언을 들을 기분이 아닐 수도 있지만, 이것만은 기억하세요. 휠 슬립은 변속기에 가장 치명적인 요인 중 하나이며, 다음 정비소 방문 시점을 훨씬 앞당기게 됩니다."/>
         <text name="ads_tutorial_battery_low_title" text="배터리 약함"/>
         <text name="ads_tutorial_battery_low_message" text="시동 모터에 전력이 부족한 것 같습니다. 추위, 장기 주차, 배터리 노후 또는 전기 계통 고장이 원인일 수 있습니다. 점프 케이블로 다른 차량의 전원을 쓰거나 시동 보조기를 사용하거나 배터리를 교체하세요. 장기 주차 전에는 원형 메뉴에서 단자를 분리해 차량의 전력 소모를 막으세요. 자연 방전은 계속됩니다. 시동 전에 단자를 다시 연결하세요."/>
+        <text name="ads_tutorial_service_points_hidden_title" text="상호작용 지점 숨김"/>
+        <text name="ads_tutorial_service_points_hidden_message" text="모든 ADS 상호작용 지점을 숨겼습니다. 다시 표시하려면 %s 키를 한 번 더 누르세요."/>
         <text name="ads_tutorial_throttle_control_title" text="스로틀 제어"/>
         <text name="ads_tutorial_throttle_control_message" text="엔진 부하를 줄이고 싶으신가요? 기본 설정에서는 왼쪽 Alt를 누른 채 마우스 휠을 돌려 가속 페달과 크루즈 컨트롤을 제한할 수 있습니다. 주행 중에도 조절할 수 있습니다. 한도는 차량별로 저장되며 엔진 부하 옆에 표시됩니다. 0%는 가속 차단, 100%는 제한 해제입니다. 수동으로 가속할 때 Ctrl을 누르면 최대로 가속할 수 있습니다."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="작업기를 내린 상태에서의 회전"/>
@@ -2877,18 +2925,18 @@
         <text name="ads_outlet_post3_name" text="기둥형 콘센트 (3구)"/>
         <text name="ads_outlet_post5_name" text="기둥형 콘센트 (5구)"/>
         <text name="ads_powerOutlet_wallPlacementRequired" text="콘센트를 설치할 수직 벽면을 선택하세요."/>
-        <text name="ads_roomHeater_w03_name" text="ADS W03 벽걸이 온풍기"/>
+        <text name="ads_roomHeater_w03_name" text="ADS W03 (3 kW) 벽걸이 온풍기"/>
         <text name="ads_roomHeater_wall_function" text="밀폐된 공간을 난방하는 벽걸이형 온풍기입니다."/>
-        <text name="ads_roomHeater_w15_name" text="ADS W15 벽걸이 온풍기"/>
-        <text name="ads_roomHeater_w60_name" text="ADS W60 벽걸이 온풍기"/>
+        <text name="ads_roomHeater_w15_name" text="ADS W15 (15 kW) 벽걸이 온풍기"/>
+        <text name="ads_roomHeater_w60_name" text="ADS W60 (60 kW) 벽걸이 온풍기"/>
         <text name="ads_heater_delivery_install" text="온풍기 설치"/>
         <text name="ads_heater_delivery_confirm" text="온풍기 고정"/>
         <text name="ads_heater_delivery_cancel" text="설치 취소"/>
         <text name="ads_heater_delivery_blocked" text="여기에는 온풍기를 설치할 수 없습니다"/>
-        <text name="ads_roomHeater_m03_name" text="ADS M03 휴대용 전기 온풍기"/>
+        <text name="ads_roomHeater_m03_name" text="ADS M03 (3 kW) 휴대용 전기 온풍기"/>
         <text name="ads_roomHeater_portable_function" text="밀폐된 공간을 난방하는 휴대용 전기 온풍기입니다."/>
-        <text name="ads_roomHeater_m15_name" text="ADS M15 휴대용 전기 온풍기"/>
-        <text name="ads_roomHeater_m60_name" text="ADS M60 산업용 전기 온풍기"/>
+        <text name="ads_roomHeater_m15_name" text="ADS M15 (15 kW) 휴대용 전기 온풍기"/>
+        <text name="ads_roomHeater_m60_name" text="ADS M60 (60 kW) 산업용 전기 온풍기"/>
         <text name="ads_roomHeater_m60_function" text="밀폐된 공간을 난방하는 바퀴 달린 전기 온풍기입니다."/>
         <text name="ads_roomHeater_controls" text="히터 제어"/>
         <text name="ads_wallMount_pack" text="분리 후 포장"/>
@@ -3276,6 +3324,7 @@
         <text name="ads_ws_badge_queue_hours" text="대기열: 약 %d시간"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="현재 대기열이 없습니다"/>
         <text name="ads_ws_warranty_claim_denied_description" text="이 청구는 거절되었습니다. 고장 전에 부품이 오일이나 그리스 부족 또는 막힌 필터로 상당한 스트레스를 받았습니다. 수리비는 소유자가 부담하며 다른 부품의 보증은 유지됩니다."/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure_description" text="오일 압력이 낮은 상태에서 엔진을 계속 가동했습니다. 이 수리 비용은 소유자가 부담합니다. 다른 부품의 보증은 유지됩니다."/>
         <text name="ads_ws_vehicle_under_warranty" text="보증 적용 중"/>
         <text name="ads_ws_vehicle_leased" text="임대 중"/>
         <text name="ads_header_inspected" text="점검: %s"/>
@@ -3295,11 +3344,12 @@
         <text name="ads_header_contract_note" text="계약 종료 후 반납"/>
         <text name="ads_summary_tip_warranty" text="이 차량에는 공장 보증이 적용됩니다. 보증 대상 고장은 대리점에서 무료로 수리합니다. 보증은 기간과 가동 시간으로 제한되며 둘 중 하나라도 한도에 도달하면 끝납니다."/>
         <text name="ads_summary_tip_warranty_remaining" text="남은 보증: 게임 내 %s개월 / 가동 %s시간."/>
-        <text name="ads_summary_tip_warranty_note" text="소모품 정비와 자연 마모 자체는 보증 대상이 아닙니다. 불충분한 정비로 인한 상당한 스트레스가 특정 고장에 기여했다면 해당 고장의 보증 청구가 거절될 수 있습니다. 다른 부품의 보증은 유지됩니다."/>
+        <text name="ads_summary_tip_warranty_note" text="소모품 정비와 자연 마모 자체는 보증 대상이 아닙니다. 불충분한 정비로 인한 상당한 스트레스가 특정 고장에 기여했다면 해당 고장의 보증 청구가 거절될 수 있습니다. 다른 부품의 보증은 유지됩니다. 엔진 오일 압력이 낮은 상태로 계속 운행하면 영향을 받은 부품의 보증 청구가 거절될 수 있습니다."/>
         <text name="ads_summary_tip_leasing" text="이 차량은 임대 중입니다. 반납할 때 고장과 소모품의 실제 상태를 평가합니다. 부품의 자연 마모 자체에는 벌금이 없습니다. 수리비는 유효한 보증을 고려해 계산합니다."/>
-        <text name="ads_summary_tip_leasing_note" text="반납 전에 소모품을 정비하고 고장을 수리하세요. 정비하지 않고 반납하면 비용이 더 들 수 있습니다. 정비 불량으로 인한 상당한 스트레스는 현재 고장이 없어도 예방 수리를 요구할 수 있습니다. 보충과 그리스 주입으로 누적된 스트레스 이력이 지워지지는 않습니다."/>
+        <text name="ads_summary_tip_leasing_note" text="반납 전에 소모품을 정비하고 고장을 수리하세요. 정비하지 않고 반납하면 비용이 더 들 수 있습니다. 정비 불량으로 인한 상당한 스트레스는 현재 고장이 없어도 예방 수리를 요구할 수 있습니다. 보충과 그리스 주입으로 누적된 스트레스 이력이 지워지지는 않습니다. 엔진 오일 압력이 낮은 상태로 운행해 부품에 과도한 부담이 쌓이면 반납 시 비용이 청구될 수 있습니다."/>
         <text name="ads_ws_warranty_claim_denied" text="보증 거절"/>
-        <text name="ads_ws_badge_warranty_claims_denied" text="관리 소홀로 거절된 보증 청구: %d"/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure" text="보증 거절 · 오일 압력 부족"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="거절된 보증 청구 %d건"/>
         <text name="ads_ws_warranty_line" text="보증"/>
         <text name="ads_ws_badge_warranty_factory" text="공장 보증: %d개월 / %d시간 남음"/>
         <text name="ads_ws_badge_warranty_parts" text="보증 부품: %d개"/>
@@ -3409,8 +3459,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="반납 시 소모품 상태 벌금 (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="보증이 무효화된 부품: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="정비 조건 위반"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="오일이나 그리스 부족 또는 막힌 필터로 인한 상당한 스트레스는 관련 고장의 보증을 제외하고 리스 반납 시 일반 딜러 가격의 예방 수리 또는 교체를 요구할 수 있습니다. 제조 결함이 우선 적용됩니다. 올바른 자가 정비는 허용됩니다. 완전한 수리 또는 교체는 새 평가 기간을 시작하며 소모품 정비만으로 과거 스트레스가 지워지지 않습니다."/>
-        <text name="ads_sell_dialog_service_penalty" text="예방 정비 (관리 소홀)"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="오일이나 그리스 부족 또는 막힌 필터로 인한 상당한 스트레스는 관련 고장의 보증을 제외하고 리스 반납 시 일반 딜러 가격의 예방 수리 또는 교체를 요구할 수 있습니다. 제조 결함이 우선 적용됩니다. 올바른 자가 정비는 허용됩니다. 완전한 수리 또는 교체는 새 평가 기간을 시작하며 소모품 정비만으로 과거 스트레스가 지워지지 않습니다. 오일 압력이 너무 낮으면 즉시 엔진을 끄십시오. 계속 사용하면 보증에 영향을 주고 임대 차량 반납 비용이 늘어날 수 있습니다."/>
+        <text name="ads_sell_dialog_service_penalty" text="예방 수리 (과도한 부하)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="엔진이 차갑습니다! 고 RPM은 마모의 원인이 됩니다!"/>
@@ -3764,6 +3814,9 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="3점 히치"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="자체 작업 장비 (붐)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="배터리 크기"/>
+        <text name="ads_vs_field_electrical_nominalVoltage" text="전기 계통 정격 전압"/>
+        <text name="ads_vs_value_12" text="12 V"/>
+        <text name="ads_vs_value_24" text="24 V"/>
         <text name="ads_vs_field_equipment_hasCabTerminal" text="운전실 단말기"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="탑재 압축기"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="엔진 오일 용량"/>

@@ -6,7 +6,7 @@ local M = ADS_Leasing
 -- are billed on return. Extended Leasing alone owns its deposit and wash
 -- transactions; ADS displays them but adds only its own charges.
 -- Consumable recovery plus a return surcharge is billed from actual state.
--- Substantial direct maintenance stress requires preventive recovery at the
+-- Substantial maintenance or ignored-warning stress requires preventive recovery at the
 -- ordinary dealer price, without a return surcharge. An existing failure of
 -- that component is billed once through the shared failure estimate instead.
 -- Proper repair/replacement closes the period; topping up or greasing alone
@@ -108,7 +108,8 @@ function M.refreshService(vehicle)
             for id, state in pairs(spec ~= nil and spec.components or {}) do
                 data.componentBaselines[id] = {
                     totalStress = getNumber(state.totalStress, 0),
-                    maintenanceStress = getNumber(state.maintenanceStress, 0)
+                    maintenanceStress = getNumber(state.maintenanceStress, 0),
+                    operationStress = state.operationStress
                 }
             end
         end)

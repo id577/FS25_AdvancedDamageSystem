@@ -38,6 +38,8 @@ local M = ADS_VehicleCatalog
 --       transmissionHydraulicOilLiters = number, coolantLiters = number,
 --       hydraulicOilLiters = number (tank of separate work hydraulics)}
 --   consumableGrades = {airFilter = "S" | "M" | "L", battery = "S" | "M" | "L"}
+--   electrical = {nominalVoltage = 12 | 24}: low-voltage vehicle bus for
+--       instruments and diagnostics. Without it, display scaling follows battery grade.
 --   servicePoints = {motorOilDrain, coolantDrain, transmissionHydraulicOilDrain, hydraulicOilDrain}
 --   servicePoints.<fluid>Hose = bool: captive service hose replaces that fluid's ratchet plug.
 --       Large self-propelled harvesters and mowers default to hoses for engine oil,

@@ -106,10 +106,14 @@ ADS_SettingsSyncEvent.applyConfigValues(modified)
 ADS_Config.TUTORIAL.MODE = not tutorialDefault
 ADS_Config.TUTORIAL.MESSAGES.ENGINE_OVERLOAD = true
 ADS_Config.HUD.BACKGROUND_OPACITY_BOOST = 3
-ADS_Config.HUD.HIDE_ENGINE_LOAD = true
+ADS_Config.HUD.SPEED_METER_OPACITY_BOOST = 4
 ADS_Config.HUD.FUEL_MODE = 2
+ADS_Config.HUD.DASHBOARD = 12
+ADS_Config.HUD.CUSTOM_SPEED_METER = false
 ADS_Config.HUD.UNIT_SYSTEM = 3
-ADS_Config.HUD.SHOW_LIGHT_SYMBOLS = true
+ADS_Config.HUD.SHOW_LIGHT_SYMBOLS = false
+ADS_Config.HUD.SPEED_METER_STYLE = 9
+ADS_Config.HUD.LIGHT_SYMBOL_STYLE = 7
 ADS_Config.HUD.READINGS_REPLACE_UNLIT_LAMPS = true
 assertConfig(ADS_SettingsSyncEvent.captureDefaultConfig(), defaults, "defaults survive live changes")
 local copy = ADS_SettingsSyncEvent.captureDefaultConfig()
@@ -240,17 +244,66 @@ getXMLFloat = getXMLBool
 ADS_Config.saveHudSettings = saveHudSettings
 assertEqual(#ADS_SettingsPage.steps.hudUnitSystem, 3, "settings offer three measurement systems")
 local previousBroadcasts = broadcasts
+assertEqual(#ADS_SettingsPage.steps.hudDashboard, 13, "automatic and twelve dashboards")
+assertEqual(#ADS_SettingsPage.steps.hudSpeedMeter, 14, "stock, automatic and twelve dials")
+assertEqual(#ADS_SettingsPage.steps.hudLightSymbols, 13, "off, automatic and eleven distinct light plates")
+assertEqual(ADS_SettingsPage.steps.hudLightSymbols[2], ADS_SettingsPage.steps.hudDashboard[1], "automatic light label")
+assertEqual(ADS_SettingsPage.steps.hudSpeedMeter[2], ADS_SettingsPage.steps.hudDashboard[1], "automatic dial label")
+ADS_SettingsPage:onHudDashboardChanged(8)
+assertEqual(hudDocument["adsHudSettings.dashboard"], 8, "dashboard saved locally")
+ADS_SettingsPage:onHudSpeedMeterChanged(1)
+assertEqual(hudDocument["adsHudSettings.customSpeedMeter"], false, "vanilla speedometer saved locally")
+local opacitySteps = ADS_SettingsPage.steps.hudBackgroundOpacity.values
+assertEqual(ADS_Config.HUD_DEFAULTS.BACKGROUND_OPACITY_BOOST, opacitySteps[7], "panel starts at 90%")
+assertEqual(ADS_Config.HUD_DEFAULTS.SPEED_METER_OPACITY_BOOST, opacitySteps[7], "speedometer starts at 90%")
+ADS_SettingsPage:onHudBackgroundOpacityChanged(2)
+ADS_SettingsPage:onHudSpeedMeterOpacityChanged(8)
+assertEqual(hudDocument["adsHudSettings.backgroundOpacityBoost"], opacitySteps[2], "gauge panel opacity saved locally")
+assertEqual(hudDocument["adsHudSettings.speedMeterOpacityBoost"], opacitySteps[8], "speedometer opacity saved locally")
 ADS_SettingsPage:onHudUnitSystemChanged(3)
 ADS_SettingsPage:onHudFuelUnitChanged(2)
 assertEqual(hudDocument["adsHudSettings.unitSystem"], 3, "system saved locally")
 assertEqual(hudDocument["adsHudSettings.fuelMode"], 2, "mode saved locally")
 assertEqual(broadcasts, previousBroadcasts, "unit settings never broadcast")
-ADS_Config.HUD.UNIT_SYSTEM, ADS_Config.HUD.FUEL_MODE = 1, 1
+ADS_Config.HUD.UNIT_SYSTEM, ADS_Config.HUD.FUEL_MODE, ADS_Config.HUD.DASHBOARD = 1, 1, 1
 ADS_Config.loadHudSettings()
 assertEqual(ADS_Config.HUD.UNIT_SYSTEM, 3, "system survives restart")
 assertEqual(ADS_Config.HUD.FUEL_MODE, 2, "distance mode survives restart")
-hudDocument = {["adsHudSettings.unitSystem"] = 1.5, ["adsHudSettings.fuelMode"] = 4}
+assertEqual(ADS_Config.HUD.DASHBOARD, 8, "dashboard survives restart")
+assertEqual(ADS_Config.HUD.CUSTOM_SPEED_METER, false, "vanilla speedometer survives restart")
+assertEqual(ADS_Config.HUD.BACKGROUND_OPACITY_BOOST, opacitySteps[2], "gauge panel opacity survives restart")
+assertEqual(ADS_Config.HUD.SPEED_METER_OPACITY_BOOST, opacitySteps[8], "speedometer opacity survives restart")
+ADS_SettingsPage:onHudShowLightSymbolsChanged(10)
+ADS_SettingsPage:onHudSpeedMeterChanged(14)
 ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.SPEED_METER_STYLE, ADS_Config.DASHBOARD_INDEX.modern, "fixed dial survives restart")
+assertEqual(ADS_Config.HUD_LIGHT_STYLES[ADS_Config.HUD.LIGHT_SYMBOL_STYLE], ADS_Config.DASHBOARD_INDEX.color,
+    "fixed light style survives restart")
+assertEqual(ADS_Config.HUD.DASHBOARD, 8, "style picks preserve the dashboard")
+ADS_SettingsPage:onHudShowLightSymbolsChanged(1)
+ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.SHOW_LIGHT_SYMBOLS, false, "light strip can be disabled")
+assertEqual(ADS_Config.HUD.CUSTOM_SPEED_METER, true, "disabling lights leaves the selected dial on")
+assertEqual(broadcasts, previousBroadcasts, "style changes remain local")
+hudDocument = {["adsHudSettings.customSpeedMeter"] = false, ["adsHudSettings.showLightSymbols"] = false}
+ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.CUSTOM_SPEED_METER, false, "legacy vanilla preference retained")
+assertEqual(ADS_Config.HUD.SHOW_LIGHT_SYMBOLS, false, "legacy disabled strip retained")
+hudDocument = {["adsHudSettings.speedMeterStyle"] = 14, ["adsHudSettings.lightSymbolStyle"] = 1.5}
+ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.SPEED_METER_STYLE, 1, "invalid dial uses model year")
+assertEqual(ADS_Config.HUD.LIGHT_SYMBOL_STYLE, 1, "invalid light style uses model year")
+assertEqual(ADS_Config.HUD.SHOW_LIGHT_SYMBOLS, true, "lights enabled by default")
+hudDocument = {["adsHudSettings.backgroundOpacityBoost"] = 0}
+ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.BACKGROUND_OPACITY_BOOST, 0, "old gauge panel opacity is retained")
+assertEqual(ADS_Config.HUD.SPEED_METER_OPACITY_BOOST, 0, "old opacity is copied to the speedometer")
+hudDocument = {["adsHudSettings.dashboard"] = 14, ["adsHudSettings.unitSystem"] = 1.5, ["adsHudSettings.fuelMode"] = 4}
+ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.DASHBOARD, 1, "invalid dashboard falls back to automatic")
+assertEqual(ADS_Config.HUD.CUSTOM_SPEED_METER, true, "old profile uses the default speedometer preference")
+assertEqual(ADS_Config.HUD.SPEED_METER_OPACITY_BOOST, ADS_Config.HUD_DEFAULTS.BACKGROUND_OPACITY_BOOST,
+    "profile without opacity settings uses the shared default")
 assertEqual(ADS_Config.HUD.UNIT_SYSTEM, 1, "invalid system falls back to metric")
 assertEqual(ADS_Config.HUD.FUEL_MODE, 1, "invalid mode falls back to hourly")
 for _, legacy in ipairs({{1,1,1}, {2,3,2}, {3,2,2}, {4,1,2}, {2.5,1,1}, {nil,1,1}}) do

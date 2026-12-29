@@ -48,6 +48,38 @@
         <text name="ads_units_tooltip" text="ADS hacim, basınç, ağırlık, mesafe ve tüketim birimleri. Hız ve sıcaklık oyun ayarlarına bağlıdır."/>
         <text name="ads_hudFuelUnit_label" text="Yakıt tüketimi"/>
         <text name="ads_hudFuelUnit_tooltip" text="Anlık ve ortalama saatlik tüketimi veya yakıt hacmi başına gidilen mesafeyi göster."/>
+        <text name="ads_hudDashboard" text="Gösterge paneli"/>
+        <text name="ads_hudDashboard_tooltip" text="Üretim yılına göre seç veya tüm araçlarda aynı paneli kullan. Seçim, göstergeleri ve uyarı sinyallerini değiştirir."/>
+        <text name="ads_hudSpeedMeter_label" text="Hız göstergesi"/>
+        <text name="ads_hudSpeedMeter_vanilla" text="Standart"/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Oyunun standart hız göstergesini kullanın, model yılına göre bir ADS stili seçin veya tüm uyumlu araçlarda tek bir ADS stili kullanın. ADS hız göstergeleri içten yanmalı motorlu araçlarda kullanılabilir ve gösterge panelinden bağımsız olarak ayarlanır."/>
+        <text name="ads_hudSpeedStyle_ivory" text="Pirinç"/>
+        <text name="ads_hudSpeedStyle_sector" text="Krom"/>
+        <text name="ads_hudSpeedStyle_lamps" text="Renkli ölçek"/>
+        <text name="ads_hudSpeedStyle_four" text="Turuncu ibre"/>
+        <text name="ads_hudSpeedStyle_bars" text="Kademeli yakıt"/>
+        <text name="ads_hudSpeedStyle_lcd" text="Tek renk LCD"/>
+        <text name="ads_hudSpeedStyle_numeric" text="Sayısal LCD"/>
+        <text name="ads_hudSpeedStyle_amber" text="Kehribar LCD"/>
+        <text name="ads_hudSpeedStyle_color" text="Çelik"/>
+        <text name="ads_hudSpeedStyle_matrix" text="Nokta matris"/>
+        <text name="ads_hudSpeedStyle_framed" text="Işıklı yay"/>
+        <text name="ads_hudSpeedStyle_modern" text="Dijital"/>
+        <text name="ads_vs_dashboard_hud" text="HUD ayarı"/>
+        <text name="ads_dash_auto" text="Üretim yılına göre"/>
+        <text name="ads_dash_ivory" text="Fildişi"/>
+        <text name="ads_dash_sector" text="Dilimli"/>
+        <text name="ads_dash_lamps" text="İkaz lambaları"/>
+        <text name="ads_dash_four" text="4 gösterge"/>
+        <text name="ads_dash_bars" text="Segmentli"/>
+        <text name="ads_dash_lcd" text="Tek renk LCD"/>
+        <text name="ads_dash_numeric" text="Sayısal LCD"/>
+        <text name="ads_dash_amber" text="Kehribar LCD"/>
+        <text name="ads_dash_color" text="Renkli LCD"/>
+        <text name="ads_dash_matrix" text="Nokta matris"/>
+        <text name="ads_dash_framed" text="Dijital yay"/>
+        <text name="ads_dash_modern" text="Modern"/>
+        <text name="ads_def_dashboard" text="ADS gösterge paneli"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
         <text name="ads_unit_lb_ac" text="lb/ac"/>
@@ -579,12 +611,24 @@
         <text name="ads_settings_section_battery_alternator" text="Elektrik"/>
         <text name="ads_settings_section_other" text="Yapay zeka işçisi"/>
         <text name="ads_settings_section_hud" text="Ekran göstergeleri (kişisel ayarlar)"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Gösterge arka planının opaklığı"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Hız göstergesinin yanındaki ADS göstergelerinin arka planının ne kadar yoğun olduğu. %100 değerinde arkası neredeyse hiç görünmez."/>
-        <text name="ads_hudHideEngineLoad_label" text="Motor yükünü gizle"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Hız göstergesindeki motor lambasının altındaki sayıyı kaldırır."/>
-        <text name="ads_hudShowLightSymbols_label" text="Işık simgelerini göster"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Hız göstergesinin solundaki şerit: sinyaller, kısa ve uzun farlar, çalışma farları, tepe lambası."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Gösterge paneli arka planının opaklığı"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Sol ADS panelinin ve uyarı lambaları ile durum, yakıt tüketimi ve bakım aralığı göstergelerinin çerçevesinin arka plan opaklığını ayarlar."/>
+        <text name="ads_hudSpeedMeterOpacity_label" text="Hız göstergesi arka planının opaklığı"/>
+        <text name="ads_hudSpeedMeterOpacity_tooltip" text="Ana hız göstergesinin ve eski ve standart hız göstergelerinde vites ve yakıt göstergelerinin arkasındaki alanın opaklığını ayarlar."/>
+        <text name="ads_hudShowLightSymbols_label" text="Işık göstergeleri"/>
+        <text name="ads_hudShowLightSymbols_off" text="Kapalı"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Işık göstergesi stilini model yılına göre seçin, tüm uyumlu araçlarda tek bir stil kullanın veya göstergeleri kapatın. Bu ayar gösterge panelinden ve hız göstergesinden bağımsızdır. Işık göstergesi şeridi, gösterge panelinin arka plan opaklığını kullanır."/>
+        <text name="ads_hudLightStyle_ivory" text="Kehribar lamba"/>
+        <text name="ads_hudLightStyle_sector" text="Krom lambalar"/>
+        <text name="ads_hudLightStyle_lamps" text="Sinyal okları"/>
+        <text name="ads_hudLightStyle_rocker" text="Basmalı anahtarlar"/>
+        <text name="ads_hudLightStyle_lcd" text="Aydınlatmalı anahtarlar"/>
+        <text name="ads_hudLightStyle_numeric" text="LCD pencereler"/>
+        <text name="ads_hudLightStyle_amber" text="Kehribar LCD"/>
+        <text name="ads_hudLightStyle_color" text="Renkli LCD"/>
+        <text name="ads_hudLightStyle_matrix" text="Matris"/>
+        <text name="ads_hudLightStyle_framed" text="TFT"/>
+        <text name="ads_hudLightStyle_modern" text="Dijital"/>
         <text name="ads_dealerWorkshopAvailable_label" text="Bayi günün her saati açık"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Bayi atölyesi her zaman açıktır, aşağıdaki saatler onun için geçerli değildir."/>
         <text name="ads_mobileWorkshopAvailable_label" text="7/24 Mobil Servis"/>
@@ -610,9 +654,11 @@
         <text name="ads_aiWorkerSelfService_label" text="İşçi aracın bakımını kendisi yapar"/>
         <text name="ads_aiWorkerSelfService_tooltip" text="İşçi, işten önce ve iş sırasında yağlama noktalarını gresler, zincirleri yağlar, ekipman bağlantılarını sıkar ve hava filtresiyle radyatörü basınçlı havayla temizler. Yalnızca kullanılan gres ve zincir yağı için ödeme yaparsın. Sözleşmeli araçlarda ikisi de ücretsizdir."/>
         <text name="ads_aiWorkerRefusal_label" text="Bakımsız araçları reddet"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="Sıvılar veya filtreler kötü durumdaysa, yağlama yetersizse, bağlantılar gevşekse ya da gres veya zincir yağı alacak para yoksa işçi işe başlamaz veya işi durdurur. Sözleşmeli araçlar için geçerli değildir."/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Sıvılar veya filtreler kötü durumdaysa, yağlama yetersizse, bağlantılar gevşekse ya da gres veya zincir yağı alacak para yoksa işçi işe başlamaz veya işi durdurur. Sözleşmeli araçlar için geçerli değildir. Düşük motor yağı basıncı, bu ayardan bağımsız olarak sözleşmeli işlerde de çalışan yardımcıları durdurur."/>
         <text name="ads_aiWorker_refusal_message" text="%s: araç kötü durumda, işçi bunun sorumluluğunu almayacak. Aracın bakımını yapın."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: gres veya zincir yağı almak için yeterli para yok."/>
+        <text name="ads_aiWorker_oil_pressure_stop_message" text="%s, düşük motor yağı basıncı nedeniyle çalışmayı durdurdu!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s, düşük motor yağı basıncı nedeniyle otomatik olarak durdu!"/>
         <text name="ads_debugMode_label" text="Hata ayıklama modu"/>
         <text name="ads_debugMode_tooltip" text="Aracın iç verilerini gösteren bir panel açar ve ayrıntılı günlük yazar. Hata aramak içindir, normal oyunda açma."/>
         <text name="ads_warningMessages_label" text="Ekrandaki uyarılar"/>
@@ -1363,8 +1409,8 @@
         <text name="ads_ws_tip_component_engineOilPump_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
         <text name="ads_ws_tip_component_engineOilPump_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
         <text name="ads_ws_tip_component_engineOilPump_factors" text="motor yağının az veya kötü durumda olması, yüksek yük, soğuk motorla çalışma ve aşırı ısınma ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_engineOilPump_wear" text="ileri aşınma motor yağlamasını bozar ve vuruntuya neden olabilir. Yetersiz yağlama diğer bileşenlerin aşınmasını hızlandırır."/>
-        <text name="ads_ws_tip_component_engineOilPump_failure" text="yağlama daha da bozulur, vuruntu artar ve motor daha çok ısınır. Bu, diğer bileşenlerin aşınmasını hızlandırır; ciddi bir arıza motorun çalışmasını engeller."/>
+        <text name="ads_ws_tip_component_engineOilPump_wear" text="aşırı aşınma pompanın debisini ve yağ basıncını düşürür."/>
+        <text name="ads_ws_tip_component_engineOilPump_failure" text="pompa tamamen arızalanırsa yağ basıncı sıfıra düşer. Motor yağlama olmadan çalışmaya devam edebilir ve kilitlenebilir. Motoru hemen durdurun."/>
         <text name="ads_ws_tip_component_engineOilPump_service" text="motor yağının seviyesini ve durumunu izleyin, filtreyi zamanında değiştirin. Vuruntu veya yetersiz yağlama belirtisinde sökümle teşhis yaptırın: yağ eklemek arızalı pompayı düzeltmez. Onarım ve hızlı onarım yapılabilir; değişim için yeni parça gerekir."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_purpose" text="Enjektörleri beslemek için yüksek yakıt basıncı oluşturur."/>
         <text name="ads_ws_tip_component_highPressureFuelPump_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
@@ -1959,7 +2005,7 @@
         <text name="ads_inspection_tip_coolant_depleted" text="Kalite tükenmiştir; daha fazla bozulma soğutma verimini düşürür."/>
         <text name="ads_inspection_tip_coolant_below_minimum" text="Soğutma verimi düşüyor. Çalışmadan önce tamamlayın."/>
         <text name="ads_inspection_tip_fluid_not_applicable" text="Bu araç bu sıvıyı kullanmaz."/>
-        <text name="ads_inspection_tip_motorOil_info" text="Motoru yağlar ve aşınmayı azaltır. Kullanımda tüketilir ve eskir; yüksek yük, aşırı ısınma ve arızalar tüketimi artırır. Tıkalı yağ filtresi kalite kaybını hızlandırır."/>
+        <text name="ads_inspection_tip_motorOil_info" text="Motoru yağlar ve aşınmayı azaltır. Kullanımda tüketilir ve eskir; yüksek yük, aşırı ısınma ve arızalar tüketimi artırır. Tıkalı yağ filtresi kalite kaybını hızlandırır.&#10;&#10;Yağ lambası sarı yanıyorsa yağı tamamlayın. Motor çalışırken yağ basıncı çok düşükse veya lamba kırmızı yanarsa motoru durdurun. Yanıp sönen kırmızı lamba, özellikle yük altında motorun kilitlenme riskini bildirir. Çalışmaya devam etmek garantiyi etkileyebilir ve kiralık aracın iade masrafını artırabilir."/>
         <text name="ads_inspection_tip_hydraulicOil_info" text="Hidrolik sistemi çalıştırır ve ilgili şanzıman parçalarını yağlar. Kullanımda tüketilir ve eskir; yük, aşırı ısınma ve arızalar tüketimi artırır. Tıkalı filtre kalite kaybını hızlandırır."/>
         <text name="ads_inspection_tip_hvlpOil_info" text="İş hidroliğinin ayrı yağı (HVLP 46): pompayı, silindirleri ve valfleri çalıştırır; şanzıman kendi UTTO yağını korur. Çalışırken tükenir ve yaşlanır; yüksek basınç, aşırı ısınma ve sızıntılar bunu hızlandırır. Tıkalı hidrolik filtre kalite kaybını hızlandırır. Soğukta yağ koyulaşır ve hidrolik yavaş çalışır."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Şanzıman parçalarını yağlar ve aşınmayı azaltır. Kullanımda tüketilir ve eskir; yük, aşırı ısınma ve arızalar tüketimi artırır. Tıkalı filtre kalite kaybını hızlandırır."/>
@@ -2296,7 +2342,7 @@
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Acil Yağlama Gerekli"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s aracınızın acilen yağlamaya ihtiyacı var.&#10;&#10;ADS&apos;de çeşitli bileşenlerin yağlama seviyesi zamanla istikrarlı biçimde düşer; özellikle ilgili bileşen çok kullanıldığında ve hava nemliyken.&#10;&#10;Mağazadan bir gres tabancası alın ve makinelerinizi düzenli olarak yağlayın.&#10;&#10;Yağlama seviyesini denetimle kontrol edebilirsiniz: araca bakarken R tuşuna basılı tutun veya aracın dairesel menüsünden manuel incelemeyi başlatın."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Kiralık Araç"/>
-        <text name="ads_tutorial_leased_vehicle_message" text="%s: Yetersiz yağ veya gres ya da tıkalı filtrelerin neden olduğu önemli stres, ilgili arızayı garanti dışında bırakabilir ve kiralık araç iadesinde normal bayi fiyatıyla önleyici onarım veya değişim gerektirebilir. Fabrika kusurları önceliklidir. Doğru şekilde kendi bakımınızı yapmanız geçerlidir. Tam onarım veya değişim yeni değerlendirme dönemini başlatır; yalnızca sarf malzemesi bakımı geçmiş stresi silmez."/>
+        <text name="ads_tutorial_leased_vehicle_message" text="%s: Yetersiz yağ veya gres ya da tıkalı filtrelerin neden olduğu önemli stres, ilgili arızayı garanti dışında bırakabilir ve kiralık araç iadesinde normal bayi fiyatıyla önleyici onarım veya değişim gerektirebilir. Fabrika kusurları önceliklidir. Doğru şekilde kendi bakımınızı yapmanız geçerlidir. Tam onarım veya değişim yeni değerlendirme dönemini başlatır; yalnızca sarf malzemesi bakımı geçmiş stresi silmez. Düşük motor yağı basıncıyla çalışmanın yol açtığı aşırı zorlanma da iade sırasında ek ücrete neden olabilir."/>
         <text name="ads_tutorial_needs_repair_title" text="Araç Arızası"/>
         <text name="ads_tutorial_needs_repair_message" text="Görünüşe göre %s’nizde bir sorun var. Parçalarından biri arızalanmış olabilir.&#10;&#10;Parçaları darbeli anahtarla kontrol edin veya atölyede inceleme yaptırın. Onarımı ertelemeyin: arıza ilerleyecek, onarım maliyetleri artacaktır. Çok beklerseniz parça kullanılamaz hale gelir ve pahalı bir değişim gerekir."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Bekleme Süresi ve Depolama"/>
@@ -2314,7 +2360,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Sarf Malzemelerinin Aşınması"/>
         <text name="ads_tutorial_consumables_wear_message" text="Biliyor muydunuz? Çalışma koşulları yalnızca araç bileşenlerini değil, sarf malzemelerini de etkiler; her birini farklı şekilde. Örneğin ağır motor yükü ve yüksek motor sıcaklıklarında motor yağı daha hızlı yanar ve kalitesini daha çabuk kaybeder. Yıpranmış bir motor yağ tüketimini daha da artırabilir.&#10;&#10;Sarf malzemelerinizin durumunu vardiya öncesi denetim penceresinde daha sık kontrol edin: araca bakın ve R tuşuna basılı tutun."/>
         <text name="ads_tutorial_warranty_title" text="Garanti"/>
-        <text name="ads_tutorial_warranty_message" text="Unutmayın, yeni araç garantisi %s oyun ayı veya %s çalışma saatinden hangisi önce dolarsa o zaman biter. Bayi kapsamdaki arızaları ücretsiz onarır. Doğru yapıldığında kendi bakımınız geçerlidir. Az yağ, gres eksikliği veya tıkalı filtrelerden doğan ağır stres, ilgili arızayı kapsam dışı bırakabilir ve araç kiradan dönünce bayi tarifesiyle masraf çıkarabilir. Fabrika kusurları önceliklidir. Değerlendirme ancak parça onarılınca veya değiştirilince yeniden başlar."/>
+        <text name="ads_tutorial_warranty_message" text="Unutmayın, yeni araç garantisi %s oyun ayı veya %s çalışma saatinden hangisi önce dolarsa o zaman biter. Bayi kapsamdaki arızaları ücretsiz onarır. Doğru yapıldığında kendi bakımınız geçerlidir. Az yağ, gres eksikliği veya tıkalı filtrelerden doğan ağır stres, ilgili arızayı kapsam dışı bırakabilir ve araç kiradan dönünce bayi tarifesiyle masraf çıkarabilir. Fabrika kusurları önceliklidir. Değerlendirme ancak parça onarılınca veya değiştirilince yeniden başlar. Düşük motor yağı basıncıyla çalışmaya devam etmek, etkilenen parçanın garanti talebinin reddedilmesine de yol açabilir."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Güvenilirlik ve Bakım Kolaylığı"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Bu arada ADS&apos;de aracın markası ve yaşı önemlidir. Birçok premium model daha güvenilirdir: bileşenleri daha yavaş aşınır ve daha az arızalanır. Ancak bakımları ve onarımları genellikle daha pahalıdır ve daha uzun sürer.&#10;&#10;Daha basit makineler, özellikle eski modeller, genellikle daha ucuz ve daha hızlı bakılır. Bakım kolaylığı özellikle yüksek olan araçlar mobil servisle sahada bile onarılabilir."/>
         <text name="ads_tutorial_hot_weather_title" text="Sıcak Hava"/>
@@ -2322,9 +2368,9 @@
         <text name="ads_tutorial_wet_weather_title" text="Ne hava ama!"/>
         <text name="ads_tutorial_wet_weather_message" text="Bugün hava berbat. Nem; kablolara, alternatöre ve radyatöre zarar verir, bu yüzden motor çalışırken bu parçalar daha hızlı aşınır.&#10;&#10;Bu havada açıkta kalan parçalarda — hareketli aksam, askı düzenekleri ve yükleyiciler — yağlama da daha hızlı tükenir. Bu arada, makineyi motor kapalıyken kapalı bir alanda saklamak yağ kaybını azaltır ve yağışın etkilerini önler."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Motor Yağı Seviyesi Düşük"/>
-        <text name="ads_tutorial_motor_oil_level_message" text="Motor yağı seviyeniz düşüyor. Sorun ciddileşmeden yağı kendiniz veya bir serviste tamamlayın. Az yağ motorun yağlanmasını azaltır; motor daha sıcak çalışır ve daha hızlı aşınır.&#10;&#10;Mevcut seviyeyi vardiya öncesi denetim penceresinde kontrol edebilirsiniz: araca bakarken R tuşuna basılı tutun."/>
-        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Motor Yağı Seviyesi Kritik Düzeyde Düşük"/>
-        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Motor yağından çok az kaldı. Yetersiz yağlama ısıyı artırır ve motor aşınmasını hızlandırır, bu yüzden tamamlamayı geciktirmeyin. Yağı kendiniz veya bir serviste ekleyebilirsiniz.&#10;&#10;Mevcut seviyeyi vardiya öncesi denetim penceresinde kontrol edin: araca bakarken R tuşuna basılı tutun."/>
+        <text name="ads_tutorial_motor_oil_level_message" text="Motor yağı seviyesi MIN işaretine yaklaşıyor. Seviyeyi kontrol edin ve yağı kendiniz veya bir serviste tamamlayın.&#10;&#10;Mevcut seviyeyi vardiya öncesi denetim penceresinde kontrol edebilirsiniz: araca bakarken R tuşuna basılı tutun."/>
+        <text name="ads_tutorial_motor_oil_level_urgent_title" text="Motor Yağı Seviyesi MIN İşaretinin Altında"/>
+        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Çalışmaya başlamadan önce motor yağını tamamlayın. Düşük yağ seviyesi basıncı düşürebilir ve aşınmayı hızlandırabilir. Yağı kendiniz veya bir serviste tamamlayabilirsiniz.&#10;&#10;Mevcut seviyeyi vardiya öncesi denetim penceresinde kontrol edin: araca bakarken R tuşuna basılı tutun."/>
         <text name="ads_tutorial_motor_oil_quality_title" text="Motor Yağı Kalitesi Düşüyor"/>
         <text name="ads_tutorial_motor_oil_quality_message" text="Motor yağınız koruyucu özelliklerini yavaş yavaş kaybediyor. Yağ değişimi planlayın: kalite düştükçe motoru daha kötü yağlar; bu da ısıyı ve bileşen aşınmasını artırır.&#10;&#10;Yağın mevcut kalitesini vardiya öncesi denetim penceresinde kontrol edebilirsiniz: araca bakarken R tuşuna basılı tutun."/>
         <text name="ads_tutorial_motor_oil_quality_urgent_title" text="Motor Yağı Kalitesi Kritik Düzeyde Düşük"/>
@@ -2401,6 +2447,8 @@
         <text name="ads_tutorial_wheel_slip_message" text="Görünüşe göre tekerlekleriniz ciddi şekilde kayıyor. Şu anda sıkışmış durumda olabilirsiniz ve tavsiye dinleyecek havada olmayabilirsiniz, ancak şunu unutmayın: Tekerlek kayması, şanzıman için en yıkıcı faktörlerden biridir ve bir sonraki servis ziyaretinizi çok daha yakına çekecektir."/>
         <text name="ads_tutorial_battery_low_title" text="Pil Zayıf"/>
         <text name="ads_tutorial_battery_low_message" text="Marş motoruna yeterli akım gitmiyor olabilir. Soğuk, uzun süre park, akü aşınması veya elektrik arızası buna yol açabilir. Akü Kablosu ile başka araçtan takviye yapın, Marş Yardımı kullanın ya da aküyü değiştirin. Uzun süre park etmeden önce akım çekilmesini önlemek için kutup başlarını dairesel menüden ayırın. Akü kendi kendine boşalmaya devam eder. Marştan önce kutup başlarını bağlayın."/>
+        <text name="ads_tutorial_service_points_hidden_title" text="Etkileşim noktaları gizlendi"/>
+        <text name="ads_tutorial_service_points_hidden_message" text="Tüm ADS etkileşim noktalarını gizlediniz. Tekrar göstermek için %s tuşuna yeniden basın."/>
         <text name="ads_tutorial_throttle_control_title" text="Gaz kontrolü"/>
         <text name="ads_tutorial_throttle_control_message" text="Motor yükünü azaltmak ister misiniz? Varsayılan ayarda sol Alt’ı basılı tutup fare tekerleğini döndürerek dururken veya sürüşte gazı ve hız sabitleyiciyi sınırlayın. Sınır araca özel kaydedilir ve motor yükünün yanında görünür. %0 gazı keser, %100 sınırı kaldırır. Manuel hızlanmada tam gaz için Ctrl tuşunu basılı tutun."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Ekipman İnikken Dönüş"/>
@@ -2877,18 +2925,18 @@
         <text name="ads_outlet_post3_name" text="3 prizli direk"/>
         <text name="ads_outlet_post5_name" text="5 prizli direk"/>
         <text name="ads_powerOutlet_wallPlacementRequired" text="Priz için dikey bir duvar seç."/>
-        <text name="ads_roomHeater_w03_name" text="ADS W03 duvar tipi fanlı ısıtıcı"/>
+        <text name="ads_roomHeater_w03_name" text="ADS W03 (3 kW) duvar tipi fanlı ısıtıcı"/>
         <text name="ads_roomHeater_wall_function" text="Kapalı alanları ısıtmak için duvar tipi fanlı ısıtıcı."/>
-        <text name="ads_roomHeater_w15_name" text="ADS W15 duvar tipi fanlı ısıtıcı"/>
-        <text name="ads_roomHeater_w60_name" text="ADS W60 duvar tipi fanlı ısıtıcı"/>
+        <text name="ads_roomHeater_w15_name" text="ADS W15 (15 kW) duvar tipi fanlı ısıtıcı"/>
+        <text name="ads_roomHeater_w60_name" text="ADS W60 (60 kW) duvar tipi fanlı ısıtıcı"/>
         <text name="ads_heater_delivery_install" text="Isıtıcıyı monte et"/>
         <text name="ads_heater_delivery_confirm" text="Isıtıcıyı sabitle"/>
         <text name="ads_heater_delivery_cancel" text="Montajı iptal et"/>
         <text name="ads_heater_delivery_blocked" text="Isıtıcı buraya monte edilemez"/>
-        <text name="ads_roomHeater_m03_name" text="ADS M03 taşınabilir elektrikli fanlı ısıtıcı"/>
+        <text name="ads_roomHeater_m03_name" text="ADS M03 (3 kW) taşınabilir elektrikli fanlı ısıtıcı"/>
         <text name="ads_roomHeater_portable_function" text="Kapalı alanları ısıtmak için taşınabilir elektrikli fanlı ısıtıcı."/>
-        <text name="ads_roomHeater_m15_name" text="ADS M15 taşınabilir elektrikli fanlı ısıtıcı"/>
-        <text name="ads_roomHeater_m60_name" text="ADS M60 endüstriyel elektrikli fanlı ısıtıcı"/>
+        <text name="ads_roomHeater_m15_name" text="ADS M15 (15 kW) taşınabilir elektrikli fanlı ısıtıcı"/>
+        <text name="ads_roomHeater_m60_name" text="ADS M60 (60 kW) endüstriyel elektrikli fanlı ısıtıcı"/>
         <text name="ads_roomHeater_m60_function" text="Kapalı alanları ısıtmak için tekerlekli elektrikli fanlı ısıtıcı."/>
         <text name="ads_roomHeater_controls" text="Isıtıcı kontrolleri"/>
         <text name="ads_wallMount_pack" text="Sök ve paketle"/>
@@ -3276,6 +3324,7 @@
         <text name="ads_ws_badge_queue_hours" text="sıra: ~%d sa"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Şu anda sıra yok"/>
         <text name="ads_ws_warranty_claim_denied_description" text="Bu talep reddedildi: arızadan önce parça yetersiz yağ veya gres ya da tıkalı filtreler nedeniyle önemli stres biriktirdi. Onarımı araç sahibi öder. Diğer parçaların garantisi geçerliliğini korur."/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure_description" text="Motor düşük yağ basıncıyla çalışmaya devam etti. Bu onarımı araç sahibi öder. Diğer parçaların garantisi devam eder."/>
         <text name="ads_ws_vehicle_under_warranty" text="Garanti kapsamında"/>
         <text name="ads_ws_vehicle_leased" text="Kiralık"/>
         <text name="ads_header_inspected" text="Muayene: %s"/>
@@ -3295,11 +3344,12 @@
         <text name="ads_header_contract_note" text="Sözleşme sonunda iade edilir"/>
         <text name="ads_summary_tip_warranty" text="Bu araç fabrika garantisi kapsamındadır. Kapsanan arızalar bayide ücretsiz giderilir. Garanti süre ve çalışma saatiyle sınırlıdır; bu sınırlardan biri dolunca sona erer."/>
         <text name="ads_summary_tip_warranty_remaining" text="Kalan: %s oyun ayı / %s çalışma saati."/>
-        <text name="ads_summary_tip_warranty_note" text="Sarf malzemesi bakımı ve tek başına doğal aşınma garanti kapsamında değildir. Yetersiz bakımdan doğan önemli stres belirli bir arızaya katkıda bulunduysa o arızanın garanti talebi reddedilebilir. Diğer bileşenlerin kapsamı sürer."/>
+        <text name="ads_summary_tip_warranty_note" text="Sarf malzemesi bakımı ve tek başına doğal aşınma garanti kapsamında değildir. Yetersiz bakımdan doğan önemli stres belirli bir arızaya katkıda bulunduysa o arızanın garanti talebi reddedilebilir. Diğer bileşenlerin kapsamı sürer. Düşük motor yağı basıncıyla çalışmaya devam etmek, etkilenen parçanın garanti talebinin reddedilmesine de yol açabilir."/>
         <text name="ads_summary_tip_leasing" text="Bu araç kiralıktır. İadede arızalar ve sarf malzemelerinin gerçek durumu değerlendirilir. Tek başına doğal bileşen aşınması cezalandırılmaz. Onarım maliyetinde geçerli garanti dikkate alınır."/>
-        <text name="ads_summary_tip_leasing_note" text="İadeden önce sarf malzemelerine bakım yapın ve arızaları giderin; bakımsız iade daha pahalı olabilir. Kötü bakımdan doğan önemli stres, aktif arıza olmasa da önleyici onarım gerektirebilir. Tamamlama ve gresleme bu stresin birikmiş geçmişini silmez."/>
+        <text name="ads_summary_tip_leasing_note" text="İadeden önce sarf malzemelerine bakım yapın ve arızaları giderin; bakımsız iade daha pahalı olabilir. Kötü bakımdan doğan önemli stres, aktif arıza olmasa da önleyici onarım gerektirebilir. Tamamlama ve gresleme bu stresin birikmiş geçmişini silmez. Düşük motor yağı basıncıyla çalışmanın yol açtığı aşırı zorlanma da iade sırasında ek ücrete neden olabilir."/>
         <text name="ads_ws_warranty_claim_denied" text="Garanti reddedildi"/>
-        <text name="ads_ws_badge_warranty_claims_denied" text="bakım nedeniyle reddedilen talepler: %d"/>
+        <text name="ads_ws_warranty_claim_denied_low_engine_oil_pressure" text="Garanti reddedildi · düşük yağ basıncı"/>
+        <text name="ads_ws_badge_warranty_claims_denied" text="Reddedilen garanti talepleri: %d"/>
         <text name="ads_ws_warranty_line" text="Garanti"/>
         <text name="ads_ws_badge_warranty_factory" text="fabrika garantisi: %d ay / %d sa kaldı"/>
         <text name="ads_ws_badge_warranty_parts" text="garantili parça: %d"/>
@@ -3409,8 +3459,8 @@
         <text name="ads_sell_dialog_consumable_penalty" text="İadede sarf malzemesi cezası (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="garantisi iptal edilen parçalar: %d"/>
         <text name="ads_tutorial_maintenance_violation_title" text="Bakım koşullarının ihlali"/>
-        <text name="ads_tutorial_maintenance_violation_message" text="Yetersiz yağ veya gres ya da tıkalı filtrelerin neden olduğu önemli stres, ilgili arızayı garanti dışında bırakabilir ve kiralık araç iadesinde normal bayi fiyatıyla önleyici onarım veya değişim gerektirebilir. Fabrika kusurları önceliklidir. Doğru şekilde kendi bakımınızı yapmanız geçerlidir. Tam onarım veya değişim yeni değerlendirme dönemini başlatır; yalnızca sarf malzemesi bakımı geçmiş stresi silmez."/>
-        <text name="ads_sell_dialog_service_penalty" text="Önleyici onarım (yetersiz bakım)"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Yetersiz yağ veya gres ya da tıkalı filtrelerin neden olduğu önemli stres, ilgili arızayı garanti dışında bırakabilir ve kiralık araç iadesinde normal bayi fiyatıyla önleyici onarım veya değişim gerektirebilir. Fabrika kusurları önceliklidir. Doğru şekilde kendi bakımınızı yapmanız geçerlidir. Tam onarım veya değişim yeni değerlendirme dönemini başlatır; yalnızca sarf malzemesi bakımı geçmiş stresi silmez. Yağ basıncı çok düşerse motoru hemen durdurun. Çalışmaya devam etmek garantiyi etkileyebilir ve kiralık aracın iade masrafını artırabilir."/>
+        <text name="ads_sell_dialog_service_penalty" text="Önleyici onarımlar (aşırı zorlanma)"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motor soğuk! Yüksek devir aşınmaya neden olur!"/>
@@ -3764,6 +3814,9 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Üç nokta askı"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Kendi iş ekipmanı (bom)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Akü boyutu"/>
+        <text name="ads_vs_field_electrical_nominalVoltage" text="Anma sistem gerilimi"/>
+        <text name="ads_vs_value_12" text="12 V"/>
+        <text name="ads_vs_value_24" text="24 V"/>
         <text name="ads_vs_field_equipment_hasCabTerminal" text="Kabin terminali"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Araç kompresörü"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Motor yağı kapasitesi"/>

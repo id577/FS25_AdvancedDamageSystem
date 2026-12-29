@@ -2,7 +2,10 @@
 --                      VEHICLE SETUP
 -- ==========================================================
 
--- The electrical tab can override the cab terminal detected from dashboard XML.
+-- The general tab overrides the dashboard, dial and light strip independently
+-- for the model. Unspecified styles follow each player's local HUD.
+-- The electrical tab sets the nominal bus voltage independently of battery
+-- size and can override the cab terminal detected from dashboard XML.
 -- Seeders expose continuous hydraulic demand separately from cylinder motion.
 -- Fluid drain methods override each model's service point defaults per fluid.
 -- Implements with wheels and a three-point coupling expose the share of their
@@ -197,7 +200,10 @@ local function enumField(path, tab, values, read)
 end
 
 M.FIELDS = {
-    numberField("year", "general", 1940, 2060, 1, nil),
+    numberField("year", "general", 1900, 2060, 1, nil),
+    enumField("dashboard", "general", ADS_Config.MODEL_DASHBOARDS),
+    enumField("speedMeter", "general", ADS_Config.MODEL_SPEED_METERS),
+    enumField("lightSymbols", "general", ADS_Config.MODEL_LIGHT_SYMBOLS),
     numberField("reliability", "general", 0.1, 3.0, 0.05, nil),
     numberField("maintainability", "general", 0.1, 3.0, 0.05, nil),
 
@@ -235,6 +241,7 @@ M.FIELDS = {
 
     booleanField("equipment.hasCabTerminal", "electrical", featureReader(trigger("getHasCabTerminal"))),
     enumField("consumableGrades.battery", "electrical", {"S", "M", "L"}),
+    enumField("electrical.nominalVoltage", "electrical", {12, 24}, ADS_Electrical.getNominalVoltage),
 
     booleanField("equipment.hasAirCompressor", "pneumatics", featureReader(trigger("getHasAirCompressor"))),
 
@@ -247,7 +254,7 @@ M.FIELDS = {
 }
 
 M.IMPLEMENT_FIELDS = {
-    numberField("year", "general", 1940, 2060, 1, nil),
+    numberField("year", "general", 1900, 2060, 1, nil),
     numberField("reliability", "general", 0.1, 3.0, 0.05, nil),
     numberField("maintainability", "general", 0.1, 3.0, 0.05, nil),
 

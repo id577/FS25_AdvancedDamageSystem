@@ -1,4 +1,7 @@
 -- Active circuits, alternator output and Joule heat use real time.
+-- The electrical simulation uses a 12 V reference. Instruments and diagnostic
+-- devices use the model's bus voltage from Vehicle Setup, then the catalog,
+-- then the battery size. None of these voltage choices change battery capacity.
 -- The running battery exchanges heat with the engine bay; the parked battery
 -- exchanges heat with the vehicle's local air on the mission clock.
 -- During an ads_room heater test passive exchange follows the probe clock.
@@ -200,18 +203,27 @@ function M.getNominalAlternatorCurrent(vehicle)
     return math.floor(scaledOutputA / roundingStepA + 0.5) * roundingStepA
 end
 
-function M.getDisplayVoltageMultiplier(vehicle)
+-- Also used to preview a battery size change before applying Vehicle Setup.
+function M.getBatteryGradeVoltage(grade)
     local electricalConfig = ADS_Config.ELECTRICAL or {}
-    local grade = ADS_VehicleProfile ~= nil
-        and ADS_VehicleProfile.getConsumableGrade ~= nil
-        and ADS_VehicleProfile.getConsumableGrade(vehicle, "battery")
-        or nil
     local multipliers = electricalConfig.DISPLAY_VOLTAGE_MULTIPLIER_BY_GRADE or {}
     local multiplier = tonumber(multipliers[grade])
-    if multiplier == nil or multiplier <= 0 then
-        return 1
+    if multiplier == nil or multiplier <= 0 then return 12 end
+    return 12 * sanitizeNumber(multiplier, 1, 0.000001)
+end
+
+function M.getNominalVoltage(vehicle)
+    if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getCatalogValue ~= nil then
+        local voltage, source = ADS_VehicleProfile.getCatalogValue(vehicle, "electrical.nominalVoltage")
+        if voltage ~= nil then return voltage, source end
     end
-    return sanitizeNumber(multiplier, 1, 0.000001)
+    local grade = ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getConsumableGrade ~= nil
+        and ADS_VehicleProfile.getConsumableGrade(vehicle, "battery") or nil
+    return M.getBatteryGradeVoltage(grade), "estimate:batteryGrade"
+end
+
+function M.getDisplayVoltageMultiplier(vehicle)
+    return M.getNominalVoltage(vehicle) / 12
 end
 
 function M.toDisplayVoltage(vehicle, voltageV)

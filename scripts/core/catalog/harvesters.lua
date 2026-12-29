@@ -645,3 +645,693 @@ vehicles["basegame:data/vehicles/ropa/maus5/nawaRoMaus.xml"] = {
         "The separate 299 hp production NawaRo-Maus is described in ROPA's brochure: https://www.ropa-maschinenbau.de/site/assets/files/5860/ropa_nawaro-maus_04-2014_gb.pdf",
     }
 }
+
+-- ==========================================================
+--             HARVESTERS WITH MODEL YEARS ONLY
+-- ==========================================================
+
+vehicles["FS25_ClaasLexion700US:lexion701us.xml"] = {
+    features = {year = 2011},
+    references = {
+        "ModHub 379125: https://www.farming-simulator.com/mod.php?mod_id=379125&title=fs2025",
+        "Year: C48 identifies the first North American Lexion 740 generation, corresponding to the Lexion 700 model year 2011 debut: https://agripartsitaly.com/en/brands/claas/combine/claas-n-a-lexion-700-series/lexion-740-n-a-gen-1-2 and https://www.profi.co.uk/test-centre/claas-lexion-700-series-combines/"
+    }
+}
+
+vehicles["FS25_ClaasLexion700US:lexion702us.xml"] = {
+    features = {year = 2016},
+    references = {
+        "ModHub 379125: https://www.farming-simulator.com/mod.php?mod_id=379125&title=fs2025",
+        "Year: The C68 740-760 family introduced the Caterpillar Tier 4 Final engines for 2016: https://catalog.profilters.com/app/claas/lexion-serie"
+    }
+}
+
+vehicles["FS25_valtraBC8800:bc8800.xml"] = {
+    features = {year = 2014},
+    variants = {
+        {configurations = {design2 = 2}, features = {year = 2007}},
+        {configurations = {design2 = 3}, features = {year = 2012}}
+    },
+    references = {
+        "ModHub 377299: https://www.farming-simulator.com/mod.php?mod_id=377299&title=fs2025",
+        "Year: Valtra introduced the BC 8800 at Agrishow 2014. https://revistacultivar.com.br/noticias/especial-agrishow-valtra-amplia-familia-de-colheitadeiras-axiais-",
+        "MF 9895 introduction in Europe: https://www.koneviesti.fi/en/konedata/puimurit/massey-ferguson/massey-ferguson-9695-9895-fortia",
+        "Challenger 560C introduction: https://www.farmprogress.com/farming-equipment/agco-announces-new-challenger-massey-ferguson-gleaner-combine-updates-for-this-year"
+    }
+}
+
+vehicles["FS25_CLAAS_EVION_Pack:evion450.xml"] = {
+    features = {year = 2023},
+    references = {
+        "ModHub 376436: https://www.farming-simulator.com/mod.php?mod_id=376436&title=fs2025",
+        "Year: Matches the base EVION 450 in Vehicle Years data/base_data_vehicles_claas_evion450_evion450.xml"
+    }
+}
+
+vehicles["FS25_CaseIH_160_series:axialFlow6160.xml"] = {
+    features = {year = 2024},
+    references = {
+        "ModHub 354307: https://www.farming-simulator.com/mod.php?mod_id=354307&title=fs2025",
+        "Year: Axial-Flow 160 full release in 2024 per Case IH: https://media.cnh.com/EMEA/case-ih/case-ih-proves-that-2024-is-the--year-of-the-combine--with-the-full-release-of-the-axial-flow-160-an/s/f524b400-8be2-4cdc-8dd7-5fc398d0b6a6"
+    }
+}
+
+vehicles["FS25_CaseIH_160_series:axialFlow7160.xml"] = {
+    features = {year = 2024},
+    references = {
+        "ModHub 354307: https://www.farming-simulator.com/mod.php?mod_id=354307&title=fs2025",
+        "Year: Axial-Flow 160 full release in 2024 per Case IH: https://media.cnh.com/EMEA/case-ih/case-ih-proves-that-2024-is-the--year-of-the-combine--with-the-full-release-of-the-axial-flow-160-an/s/f524b400-8be2-4cdc-8dd7-5fc398d0b6a6"
+    }
+}
+
+vehicles["FS25_CaseIH_160_series:axialFlow150.xml"] = {
+    features = {year = 2019},
+    references = {
+        "ModHub 354307: https://www.farming-simulator.com/mod.php?mod_id=354307&title=fs2025",
+        "Year: Case IH documented the 5150, 6150 and 7150 for model year 2019. https://www.centralilag.com/wp-content/uploads/2024/07/Axial-Flow-50-Series-Combine-Brochure.pdf#page=5"
+    }
+}
+
+vehicles["FS25_CaseIH_160_series:axialFlow6160EU.xml"] = {
+    features = {year = 2024},
+    references = {
+        "ModHub 354307: https://www.farming-simulator.com/mod.php?mod_id=354307&title=fs2025",
+        "Year: Axial-Flow 160 full release in 2024 per Case IH: https://media.cnh.com/EMEA/case-ih/case-ih-proves-that-2024-is-the--year-of-the-combine--with-the-full-release-of-the-axial-flow-160-an/s/f524b400-8be2-4cdc-8dd7-5fc398d0b6a6"
+    }
+}
+
+vehicles["FS25_CaseIH_160_series:axialFlow7160EU.xml"] = {
+    features = {year = 2024},
+    references = {
+        "ModHub 354307: https://www.farming-simulator.com/mod.php?mod_id=354307&title=fs2025",
+        "Year: Axial-Flow 160 full release in 2024 per Case IH: https://media.cnh.com/EMEA/case-ih/case-ih-proves-that-2024-is-the--year-of-the-combine--with-the-full-release-of-the-axial-flow-160-an/s/f524b400-8be2-4cdc-8dd7-5fc398d0b6a6"
+    }
+}
+
+vehicles["FS25_CaseIH_160_series:axialFlow150EU.xml"] = {
+    features = {year = 2019},
+    references = {
+        "ModHub 354307: https://www.farming-simulator.com/mod.php?mod_id=354307&title=fs2025",
+        "Year: Case IH documented the 5150, 6150 and 7150 for model year 2019. https://www.centralilag.com/wp-content/uploads/2024/07/Axial-Flow-50-Series-Combine-Brochure.pdf#page=5"
+    }
+}
+
+vehicles["FS25_JactoKTR3000:JactoKTR3000.xml"] = {
+    features = {year = 2022},
+    references = {
+        "ModHub 371460: https://www.farming-simulator.com/mod.php?mod_id=371460&title=fs2025",
+        "Year: Jacto presented the K 3000 and KTR 3000 coffee harvesters at Agrishow 2022. https://jacto.com/brasil/company/linha-do-tempo"
+    }
+}
+
+vehicles["FS25_JactoKTR3000:JactoKTR3000_BeansAlpacas.xml"] = {
+    features = {year = 2022},
+    references = {
+        "ModHub 371460: https://www.farming-simulator.com/mod.php?mod_id=371460&title=fs2025",
+        "Year: Jacto presented the K 3000 and KTR 3000 coffee harvesters at Agrishow 2022. https://jacto.com/brasil/company/linha-do-tempo"
+    }
+}
+
+vehicles["FS25_JactoK3000:JactoK3000.xml"] = {
+    features = {year = 2022},
+    references = {
+        "ModHub 371462: https://www.farming-simulator.com/mod.php?mod_id=371462&title=fs2025",
+        "Year: Jacto presented the K 3000 and KTR 3000 coffee harvesters at Agrishow 2022. https://jacto.com/brasil/company/linha-do-tempo"
+    }
+}
+
+vehicles["FS25_JactoK3000:JactoK3000_BeansAlpacas.xml"] = {
+    features = {year = 2022},
+    references = {
+        "ModHub 371462: https://www.farming-simulator.com/mod.php?mod_id=371462&title=fs2025",
+        "Year: Jacto presented the K 3000 and KTR 3000 coffee harvesters at Agrishow 2022. https://jacto.com/brasil/company/linha-do-tempo"
+    }
+}
+
+vehicles["FS25_Jacto_K3500:xml/Jacto_K3500.xml"] = {
+    features = {year = 2015},
+    references = {
+        "ModHub 371461: https://www.farming-simulator.com/mod.php?mod_id=371461&title=fs2025",
+        "Year: Jacto launched the K 3500 at Agrishow 2015. https://revistacafeicultura.com.br/jacto-lanca-na-agrishow-2015-um-novo-conceito-em-mecanizacao-para-cafeicultura/"
+    }
+}
+
+vehicles["FS25_Jacto_K3500:xml/Jacto_K3500_BeansAlpacas.xml"] = {
+    features = {year = 2015},
+    references = {
+        "ModHub 371461: https://www.farming-simulator.com/mod.php?mod_id=371461&title=fs2025",
+        "Year: Jacto launched the K 3500 at Agrishow 2015. https://revistacafeicultura.com.br/jacto-lanca-na-agrishow-2015-um-novo-conceito-em-mecanizacao-para-cafeicultura/"
+    }
+}
+
+vehicles["FS25_Colombo_TwinMasterPeanut:Twin Master Peanut Combine.xml"] = {
+    features = {year = 2020},
+    references = {
+        "ModHub 371803: https://www.farming-simulator.com/mod.php?mod_id=371803&title=fs2025",
+        "Year: The mod represents the Twin Master S, launched in Argentina in 2020. https://maquinac.com/2020/07/colombo-lanzo-en-argentina-la-cosechadora-de-mani-twin-master-s/"
+    }
+}
+
+vehicles["FS25_Colombo_AvantiC410:AvantiC410.xml"] = {
+    features = {year = 2017},
+    references = {
+        "ModHub 371984: https://www.farming-simulator.com/mod.php?mod_id=371984&title=fs2025",
+        "Year: Colombo launched the Avanti C410 in South America in 2017. https://www.deere.com/international/en/stories/power-connect/propelling-into-new-markets/"
+    }
+}
+
+vehicles["FS25_claasTrion700:trion700Montana.xml"] = {
+    features = {year = 2022},
+    references = {
+        "ModHub 325712: https://www.farming-simulator.com/mod.php?mod_id=325712&title=fs2025",
+        "Year: Matches the standard version of the same pack in Vehicle Years data/FS25_claasTrion700_trion700.xml"
+    }
+}
+
+vehicles["FS25_JohnDeere_S7_Pack:seriesS7.xml"] = {
+    features = {year = 2025},
+    references = {
+        "ModHub 374142: https://www.farming-simulator.com/mod.php?mod_id=374142&title=fs2025",
+        "Year: S7 800, S7 850 and S7 900 were introduced for the 2025 harvest, with the same model names and horsepower as the mod: https://www.profi.co.uk/news/john-deere-updates-s7-combines-for-2025/"
+    }
+}
+
+vehicles["FS25_lexionSeries8000DBL:lexion.xml"] = {
+    features = {year = 2023},
+    references = {
+        "Year: ModHub and XML identify both regional options as model year 2023: https://www.farming-simulator.com/mod.php?mod_id=366585&title=fs2025"
+    }
+}
+
+vehicles["FS25_lexionSeries8000:lexion.xml"] = {
+    features = {year = 2023},
+    references = {
+        "Year: ModHub and XML identify both regional options as model year 2023: https://www.farming-simulator.com/mod.php?mod_id=367299&title=fs2025"
+    }
+}
+
+vehicles["FS25_ClaasLexion600700gen2:lexion602.xml"] = {
+    features = {year = 2014},
+    references = {
+        "ModHub 373750: https://www.farming-simulator.com/mod.php?mod_id=373750&title=fs2025",
+        "Year: The C64 Lexion 670 with the Caterpillar C9.3 entered production in January 2014: https://catalog.hifi-filter.com/pl-PL/aplikacja/claas/lexion-670"
+    }
+}
+
+vehicles["FS25_ClaasLexion600700gen2:lexion702.xml"] = {
+    features = {year = 2014},
+    variants = {
+        {configurations = {motor = 2}, features = {year = 2016}},
+        {configurations = {motor = 4}, features = {year = 2016}},
+        {configurations = {motor = 6}, features = {year = 2016}}
+    },
+    references = {
+        "ModHub 373750: https://www.farming-simulator.com/mod.php?mod_id=373750&title=fs2025",
+        "Year: The CLAAS 2014/2015 wear-parts catalog lists the C65 and C66 types. The C75 and C76 motors represent the Tier 4 Final update for 2016: https://agromarek.pl/agrotechnika24/CLAAS-pasy-%C5%82a%C5%84cuchy-filtry-2015.pdf#page=12 and https://www.koneviesti.fi/en/konedata/puimurit/claas/claas-lexion-740-780-2016"
+    }
+}
+
+vehicles["FS25_mfBeta7360AL4:mfBeta7360.xml"] = {
+    features = {year = 2020},
+    references = {
+        "ModHub 376397: https://www.farming-simulator.com/mod.php?mod_id=376397&title=fs2025",
+        "Year: Massey Ferguson presented its Stage V 7360 AL4 in October 2020: https://www.masseyferguson.com/fr_fr/discover-mf/news/news/mf-expands-combines-range-mf-beta-al4.html"
+    }
+}
+
+vehicles["FS25_caseIH1660:caseIH1660.xml"] = {
+    features = {year = 1989},
+    references = {
+        "ModHub 373932: https://www.farming-simulator.com/mod.php?mod_id=373932&title=fs2025",
+        "Year: Case IH identifies the 190 hp 1660 represented by the XML as the 1989 engine update: https://www.hoober.com/images/CurrentAds/AxialFlowTimeline.pdf#page=13"
+    }
+}
+
+vehicles["FS25_Titan_Harvesterpack:xml/bp2140e.xml"] = {
+    features = {year = 2019},
+    references = {
+        "ModHub 338705: https://www.farming-simulator.com/mod.php?mod_id=338705&title=fs2025",
+        "Year: Matches the base machine in Vehicle Years data/base_data_vehicles_oxbo_bp2140e_bp2140e.xml"
+    }
+}
+
+vehicles["FS25_Titan_Harvesterpack:xml/mkb4TR.xml"] = {
+    features = {year = 2014},
+    references = {
+        "ModHub 338705: https://www.farming-simulator.com/mod.php?mod_id=338705&title=fs2025",
+        "Year: Matches the base machine in Vehicle Years data/base_data_vehicles_oxbo_mkb4TR_mkb4TR.xml"
+    }
+}
+
+vehicles["FS25_Titan_Harvesterpack:xml/epd540E.xml"] = {
+    features = {year = 2020},
+    references = {
+        "ModHub 338705: https://www.farming-simulator.com/mod.php?mod_id=338705&title=fs2025",
+        "Year: Matches the base machine in Vehicle Years data/base_data_vehicles_oxbo_epd540E_epd540E.xml"
+    }
+}
+
+vehicles["FS25_Titan_Harvesterpack:xml/cp690.xml"] = {
+    features = {year = 2014},
+    references = {
+        "ModHub 338705: https://www.farming-simulator.com/mod.php?mod_id=338705&title=fs2025",
+        "Year: Matches the base machine in Vehicle Years data/base_data_vehicles_johnDeere_cp690_cp690.xml"
+    }
+}
+
+vehicles["FS25_Titan_Harvesterpack:xml/lexion8900.xml"] = {
+    features = {year = 2019},
+    references = {
+        "ModHub 338705: https://www.farming-simulator.com/mod.php?mod_id=338705&title=fs2025",
+        "Year: Matches the base machine in Vehicle Years data/base_data_vehicles_claas_lexion8900_lexion8900.xml"
+    }
+}
+
+vehicles["FS25_Titan_Harvesterpack:xml/tiger6S.xml"] = {
+    features = {year = 2019},
+    references = {
+        "ModHub 338705: https://www.farming-simulator.com/mod.php?mod_id=338705&title=fs2025",
+        "Year: ROPA unveiled the Tiger 6S at Agritechnica 2019. https://www.ropa-maschinenbau.de/en/news/ropa-presents-the-new-tiger-6s/"
+    }
+}
+
+vehicles["FS25_Titan_Harvesterpack:xml/katana.xml"] = {
+    features = {year = 2020},
+    variants = {
+        {configurations = {motor = 2}, features = {year = 2023}}
+    },
+    references = {
+        "ModHub 338705: https://www.farming-simulator.com/mod.php?mod_id=338705&title=fs2025",
+        "Year: The Katana 650 matches Vehicle Years data/base_data_vehicles_fendt_katana_katana.xml (MY2020); Fendt introduced the 847 hp Katana 850 in 2022 and specifies first deliveries for the 2023 season. https://www.fendt.com/de/neuvorstellung-des-fendt-katana-850-pressekonferenz-22"
+    }
+}
+
+vehicles["FS25_ClaasLexion600700:lexion601.xml"] = {
+    features = {year = 2011},
+    references = {
+        "ModHub 355345: https://www.farming-simulator.com/mod.php?mod_id=355345&title=fs2025",
+        "Year: First Lexion 600 generation launched for the 2011 season: https://www.koneviesti.fi/en/konedata/puimurit/claas/claas-lexion-620-670-2010"
+    }
+}
+
+vehicles["FS25_ClaasLexion600700:lexion701.xml"] = {
+    features = {year = 2011},
+    references = {
+        "ModHub 355345: https://www.farming-simulator.com/mod.php?mod_id=355345&title=fs2025",
+        "Year: First Lexion 700 generation launched for the 2011 season: https://www.profi.co.uk/test-centre/claas-lexion-700-series-combines/"
+    }
+}
+
+vehicles["FS25_JohnDeereW5x0:wSeries2014.xml"] = {
+    features = {year = 2014},
+    references = {
+        "ModHub 370866: https://www.farming-simulator.com/mod.php?mod_id=370866&title=fs2025",
+        "Year: The mod names its vehicle files wSeries2014; WIX identifies both W540 and W550 as model year 2014: https://www.wixfilters.com/pl-pl/catalog/results/product.html/57755_wix.html"
+    }
+}
+
+vehicles["FS25_fendtSeries5275csl:series5275csl.xml"] = {
+    features = {year = 2021},
+    references = {
+        "ModHub 372928: https://www.farming-simulator.com/mod.php?mod_id=372928&title=fs2025",
+        "Year: Matches the base 5275 C SL in Vehicle Years data/base_data_vehicles_fendt_series5275csl_series5275csl.xml"
+    }
+}
+
+vehicles["FS25_NewHollandCR990:newHollandCR990.xml"] = {
+    features = {year = 2014},
+    references = {
+        "ModHub 367150: https://www.farming-simulator.com/mod.php?mod_id=367150&title=fs2025",
+        "Year: New Holland introduced the CR9.90 with the matching 571 hp rating in August 2014: https://media.cnh.com/north-america/new-holland-agriculture/new-holland-raises-harvesting-stakes-with-new-cr-combine-series-and-new-16-row-corn-head/s/4e79f1e6-8d4a-49aa-aad4-9da92ff6c5c9"
+    }
+}
+
+vehicles["FS25_AxialFlow_Series:axialFlow.xml"] = {
+    features = {year = 2019},
+    variants = {
+        {configurations = {design2 = 1}, features = {year = 2026}},
+        {configurations = {design2 = 2}, features = {year = 2025}},
+        {configurations = {design2 = 3}, features = {year = 2024}},
+        {configurations = {design2 = 4}, features = {year = 2023}},
+        {configurations = {design2 = 5}, features = {year = 2022}},
+        {configurations = {design2 = 6}, features = {year = 2021}},
+        {configurations = {design2 = 7}, features = {year = 2020}}
+    },
+    references = {
+        "Year: ModHub identifies the selectable 2019-2026 model years; XML lists them in descending order under design2: https://www.farming-simulator.com/mod.php?mod_id=369476&title=fs2025"
+    }
+}
+
+vehicles["FS25_ClaasTucano550_580:tucano550.xml"] = {
+    features = {year = 2019},
+    references = {
+        "Year: ModHub identifies the series as model years 2019-2023 and explicitly dates the used 580 to 2019: https://www.farming-simulator.com/mod.php?mod_id=367559&title=fs2025"
+    }
+}
+
+vehicles["FS25_New_HollandCX580:cxSeries.xml"] = {
+    features = {year = 2017},
+    references = {
+        "ModHub 366489: https://www.farming-simulator.com/mod.php?mod_id=366489&title=fs2025",
+        "Year: The CX5.80-CX6.90 generation replaced the earlier CX5080-6090 at the end of 2017: https://www.koneviesti.fi/en/konedata/puimurit/new-holland/new-holland-cx5-80-cx6-90-2017"
+    }
+}
+
+vehicles["FS25_BizonZ056:xml/z056.xml"] = {
+    features = {year = 1976},
+    references = {
+        "ModHub 364388: https://www.farming-simulator.com/mod.php?mod_id=364388&title=fs2025",
+        "Year: Polish archival reporting dates series production of the Super Z056 to 1976-1994: https://bc.wbp.lodz.pl/Content/79950/NL_32_09-08-2012a.pdf#page=5"
+    }
+}
+
+vehicles["FS25_CaseIH_AxialFlow_Series:caseIH23884WD.xml"] = {
+    features = {year = 1999},
+    variants = {
+        {configurations = {motor = 2}, features = {year = 2003}},
+        {configurations = {motor = 3}, features = {year = 2003}},
+        {configurations = {motor = 4}, features = {year = 2006}},
+        {configurations = {motor = 5}, features = {year = 2006}},
+        {configurations = {motor = 6}, features = {year = 2006}},
+        {configurations = {motor = 7}, features = {year = 2008}},
+        {configurations = {motor = 8}, features = {year = 2008}}
+    },
+    references = {
+        "Year: The eight motor configuration names explicitly specify four model years, from the 1999 2388 to the 2008 2588: https://www.farming-simulator.com/mod.php?mod_id=363318&title=fs2025"
+    }
+}
+
+vehicles["FS25_Fortschritt_E516:E516.xml"] = {
+    features = {year = 1977},
+    references = {
+        "ModHub 364509: https://www.farming-simulator.com/mod.php?mod_id=364509&title=fs2025",
+        "Year: The 228 hp E 516 was introduced in 1977: https://www.koneviesti.fi/de/konedata/puimurit/fortschritt/fortschritt-e-512-e-516"
+    }
+}
+
+vehicles["FS25_claasLexionSeries:lexionMontana.xml"] = {
+    features = {year = 2023},
+    references = {
+        "ModHub 340753: https://www.farming-simulator.com/mod.php?mod_id=340753&title=fs2025",
+        "Year: The XML preset list names the 5500 and 7700 Montana, both introduced for model year 2023: https://presse.danishagro.dk/pressreleases/claas-lexion-with-a-new-cab-more-power-and-new-cemos-automatic-functions-3196840"
+    }
+}
+
+vehicles["FS25_JohnDeereTSeriesPack:tSeriesHillMaster.xml"] = {
+    features = {year = 2019},
+    references = {
+        "ModHub 310283: https://www.farming-simulator.com/mod.php?mod_id=310283&title=fs2025",
+        "Year: Matches the standard T-Series version of the same pack in Vehicle Years data/FS25_JohnDeereTSeriesPack_tSeries.xml"
+    }
+}
+
+vehicles["FS25_New_Holland_CX580:cx6Series.xml"] = {
+    features = {year = 2017},
+    references = {
+        "ModHub 356321: https://www.farming-simulator.com/mod.php?mod_id=356321&title=fs2025",
+        "Year: The CX5.80-CX6.90 generation replaced the earlier CX5080-6090 at the end of 2017: https://www.koneviesti.fi/en/konedata/puimurit/new-holland/new-holland-cx5-80-cx6-90-2017"
+    }
+}
+
+vehicles["FS25_New_Holland_CX580:cxSeries.xml"] = {
+    features = {year = 2017},
+    references = {
+        "ModHub 356321: https://www.farming-simulator.com/mod.php?mod_id=356321&title=fs2025",
+        "Year: The CX5.80-CX6.90 generation replaced the earlier CX5080-6090 at the end of 2017: https://www.koneviesti.fi/en/konedata/puimurit/new-holland/new-holland-cx5-80-cx6-90-2017"
+    }
+}
+
+vehicles["FS25_SlcJohnDeere1175:slc1175Mec.xml"] = {
+    features = {year = 1998},
+    references = {
+        "ModHub 356175: https://www.farming-simulator.com/mod.php?mod_id=356175&title=fs2025",
+        "Year: A Granja documented the SLC 1175 with optional cab in February 1998. https://zebu.org.br/PortalUploads/Revistas/A_Granja/1998_Fevereiro/revista.pdf#page=16"
+    }
+}
+
+vehicles["FS25_SlcJohnDeere1175:slc1175Hydro.xml"] = {
+    features = {year = 2001},
+    references = {
+        "ModHub 356175: https://www.farming-simulator.com/mod.php?mod_id=356175&title=fs2025",
+        "Year: Documented build year of a Brazilian SLC John Deere 1175 Hydro with factory cab. https://www.youtube.com/watch?v=G_ncARaD_5w"
+    }
+}
+
+vehicles["FS25_newHollandCR_The_Collector_Edition:vehicles/newHolland/crSeries/crSeries.xml"] = {
+    features = {year = 2018},
+    references = {
+        "ModHub 352459: https://www.farming-simulator.com/mod.php?mod_id=352459&title=fs2025",
+        "Year: ModHub models the CR10.90 Revelation; the dealer identification chart dates the Revelation generation to model year 2018: https://johnsontractorknowledge.document360.io/help/identification-and-models"
+    }
+}
+
+vehicles["FS25_ValtraBc4500:BC4500.xml"] = {
+    features = {year = 2007},
+    references = {
+        "ModHub 346500: https://www.farming-simulator.com/mod.php?mod_id=346500&title=fs2025",
+        "Year: Brazilian production of the Valtra BC 4500 began in October 2007. https://lexicarbrasil.com.br/valmet/"
+    }
+}
+
+vehicles["FS25_ValtraBc4500:BC45004X4.xml"] = {
+    features = {year = 2007},
+    references = {
+        "ModHub 346500: https://www.farming-simulator.com/mod.php?mod_id=346500&title=fs2025",
+        "Year: Brazilian production of the Valtra BC 4500 began in October 2007. https://lexicarbrasil.com.br/valmet/"
+    }
+}
+
+vehicles["FS25_claasJaguarSeries:jaguarSeries.xml"] = {
+    features = {year = 2020},
+    references = {
+        "ModHub 377124: https://www.farming-simulator.com/mod.php?mod_id=377124&title=fs2025",
+        "Year: The 462–925 hp seven-model range matches the Jaguar 900 MY2020 launch lineup with the new 990 flagship. https://www.farmmachinerylocator.co.uk/blog/ag-equipment-news/2019/10/claas-adds-new-flagship-jaguar-990-model-to-forage-harvester-lineup-numerous-other-jaguar-updates-announced"
+    }
+}
+
+vehicles["FS25_JD_9000Series:series9000.xml"] = {
+    features = {year = 2018},
+    references = {
+        "ModHub 374342: https://www.farming-simulator.com/mod.php?mod_id=374342&title=fs2025",
+        "Year: The 770/870/970 hp 9700/9800/9900 configurations match Vehicle Years data/base_data_vehicles_johnDeere_series9000_series9000.xml and the original 2018 9000-series launch. https://www.producer.com/crops/new-deere-forage-harvester-touches-1000-horsepower/"
+    }
+}
+
+vehicles["FS25_multiForagePack:xml/lhIIEvo.xml"] = {
+    features = {year = 2016},
+    references = {
+        "ModHub 375006: https://www.farming-simulator.com/mod.php?mod_id=375006&title=fs2025",
+        "Year: The XML uses the vanilla Lacotec LH II i3d with modified crop handling, matching Vehicle Years data/base_data_vehicles_lacotec_lhII_lhII.xml."
+    }
+}
+
+vehicles["FS25_ClaasJaguar900:jaguar900.xml"] = {
+    features = {year = 2020},
+    references = {
+        "ModHub 346152: https://www.farming-simulator.com/mod.php?mod_id=346152&title=fs2025",
+        "Year: The late Jaguar 900 model range includes the 925 hp Jaguar 990 introduced for MY2020. https://www.farmmachinerylocator.co.uk/blog/ag-equipment-news/2019/10/claas-adds-new-flagship-jaguar-990-model-to-forage-harvester-lineup-numerous-other-jaguar-updates-announced"
+    }
+}
+
+vehicles["FS25_ClaasPack:jaguar930_990/jaguar980.xml"] = {
+    features = {year = 2020},
+    references = {
+        "ModHub 327465: https://www.farming-simulator.com/mod.php?mod_id=327465&title=fs2025",
+        "Year: The wheeled 930–990 range matches the generation recorded by Vehicle Years in data/FS25_claasJaguarPack_jaguar980.xml; the Jaguar 990 debuted for MY2020. https://www.farmmachinerylocator.co.uk/blog/ag-equipment-news/2019/10/claas-adds-new-flagship-jaguar-990-model-to-forage-harvester-lineup-numerous-other-jaguar-updates-announced"
+    }
+}
+
+vehicles["FS25_NH_FX:FX300.xml"] = {
+    features = {year = 1995},
+    references = {
+        "ModHub 368962: https://www.farming-simulator.com/mod.php?mod_id=368962&title=fs2025",
+        "Year: The FX 300, FX 375 and FX 450 configurations all entered production in 1995. https://www.tractorbook.de/erntemaschinen/feldh%C3%A4cksler/new-holland/"
+    }
+}
+
+vehicles["FS25_JohnDeere9000_ContainerCarrier:series9000.xml"] = {
+    features = {year = 2018},
+    references = {
+        "ModHub 371051: https://www.farming-simulator.com/mod.php?mod_id=371051&title=fs2025",
+        "Year: The container-carrier conversion retains the 770/870/970 hp 9700/9800/9900 configurations from Vehicle Years data/base_data_vehicles_johnDeere_series9000_series9000.xml. https://www.producer.com/crops/new-deere-forage-harvester-touches-1000-horsepower/"
+    }
+}
+
+vehicles["FS25_Bizon_z056:z056.xml"] = {
+    features = {year = 1976},
+    references = {
+        "ModHub 366781: https://www.farming-simulator.com/mod.php?mod_id=366781&title=fs2025",
+        "Year: Polish archival reporting dates series production of the Super Z056 to 1976-1994: https://bc.wbp.lodz.pl/Content/79950/NL_32_09-08-2012a.pdf#page=5"
+    }
+}
+
+vehicles["FS25_NH_FR:fr780.xml"] = {
+    features = {year = 2025},
+    variants = {
+        {configurations = {motor = 6}, features = {year = 2018}},
+        {configurations = {motor = 7}, features = {year = 2018}},
+        {configurations = {motor = 8}, features = {year = 2018}},
+        {configurations = {motor = 9}, features = {year = 2018}},
+        {configurations = {motor = 10}, features = {year = 2018}}
+    },
+    references = {
+        "ModHub 344578: https://www.farming-simulator.com/mod.php?mod_id=344578&title=fs2025",
+        "Year: The XML explicitly names configurations 1–5 MY2025 and 6–10 MY2018; New Holland confirms the revised MY2025 FR Forage Cruiser lineup and showed the flagship FR920 for the 2018 season. https://media.cnh.com/north-america/nha-latest-news/enhanced-in-cab-operation--new-crop-blockage-prevention-tech--customizable-steering-and-more-on-mode/s/1f633857-f63f-43c4-a51e-53f8b967f082"
+    }
+}
+
+vehicles["FS25_Krone_BiGX_480_630:biGX580.xml"] = {
+    features = {year = 2014},
+    variants = {
+        {configurations = {motor = 2}, features = {year = 2015}},
+        {configurations = {motor = 4}, features = {year = 2015}}
+    },
+    references = {
+        "ModHub 352729: https://www.farming-simulator.com/mod.php?mod_id=352729&title=fs2025",
+        "Year: The original compact BiG X 480/580 generation debuted in late 2013, represented as 2014 in Vehicle Years data/FS25_Krone_BiGX_580_xml_BIGX_580.xml. KRONE presented the 530 and 630 in 2015. https://old.krone-agriculture.com/en/bigx25 and https://lectura.press/en/article/big-x-continues-to-grow/22037"
+    }
+}
+
+vehicles["FS25_NewHolland900ChopperPack:NewHolland900Chopper.xml"] = {
+    features = {year = 1984},
+    references = {
+        "ModHub 353998: https://www.farming-simulator.com/mod.php?mod_id=353998&title=fs2025",
+        "Year: The New Holland parts catalog dates this 900 pull-type forage harvester to July 1984 through September 1999. https://www.messicks.com/catalogs/new-holland/900-nh-pull-type-forage-harvester-07-84-09-99"
+    }
+}
+
+vehicles["FS25_ForageCruiserPack:foragecruiser.xml"] = {
+    features = {year = 2017},
+    references = {
+        "ModHub 342271: https://www.farming-simulator.com/mod.php?mod_id=342271&title=fs2025",
+        "Year: The XML references the vanilla FR780's store image and sound set and matches Vehicle Years data/base_data_vehicles_newHolland_fr780_fr780.xml. New Holland introduced the represented FR920 flagship in 2017. https://media.cnh.com/EMEA/new-holland/nha-latest-news/new-holland-extends-forage-harvester-range-with-new-flagship-fr920-forage-cruiser-and-introduces-new/s/fd4fa73c-eae0-4f9e-8809-653967af1eff"
+    }
+}
+
+vehicles["FS25_agrifacHarvester:lightOptitraxx.xml"] = {
+    features = {year = 2013},
+    references = {
+        "ModHub 356177: https://www.farming-simulator.com/mod.php?mod_id=356177&title=fs2025",
+        "Year: The LightTraxx and OptiTraxx premiered in Agrifac's Exxact range at SIMA 2013. https://www.landtechnikmagazin.de/erntemaschinen/neue-agrifac-zuckerruebenroder-baureihe-exxact-4026"
+    }
+}
+
+vehicles["FS25_specialHarvestersPack:xml/lightOptitraxxMF.xml"] = {
+    features = {year = 2013},
+    references = {
+        "ModHub 342169: https://www.farming-simulator.com/mod.php?mod_id=342169&title=fs2025",
+        "Year: The multifruit variant uses the Agrifac LightTraxx model introduced in 2013. https://www.landtechnikmagazin.de/erntemaschinen/neue-agrifac-zuckerruebenroder-baureihe-exxact-4026"
+    }
+}
+
+vehicles["FS25_specialHarvestersPack:xml/epd540MF.xml"] = {
+    features = {year = 2020},
+    references = {
+        "ModHub 342169: https://www.farming-simulator.com/mod.php?mod_id=342169&title=fs2025",
+        "Year: Matches the base machine in Vehicle Years data/base_data_vehicles_oxbo_epd540E_epd540E.xml"
+    }
+}
+
+vehicles["FS25_Case_A8800MR:a8800MR.xml"] = {
+    features = {year = 2015},
+    references = {
+        "ModHub 379115: https://www.farming-simulator.com/mod.php?mod_id=379115&title=fs2025",
+        "Year: Matches the base machine in Vehicle Years data/base_data_vehicles_caseIH_a8800MR_a8800MR.xml"
+    }
+}
+
+vehicles["FS25_Jacto_Hover_500:Jacto_Hover_500.xml"] = {
+    features = {year = 2020},
+    references = {
+        "ModHub 349718: https://www.farming-simulator.com/mod.php?mod_id=349718&title=fs2025",
+        "Year: Jacto presented the two-row Hover 500 in August 2020. https://www.revistacanavieiros.com.br/conheca-os-detalhes-da-colhedora-de-duas-linhas-simples-lancada-pela-jacto"
+    }
+}
+
+vehicles["FS25_PloegerEPD540:epd540.xml"] = {
+    features = {year = 2014},
+    references = {
+        "ModHub 363824: https://www.farming-simulator.com/mod.php?mod_id=363824&title=fs2025",
+        "Year: Farmers Weekly documented the 396 hp Ploeger EPD540 in July 2014. https://www.fwi.co.uk/machinery/pea-viner-s-bigger-drive-wheels-helps-steadiness"
+    }
+}
+
+vehicles["FS25_DewulfVegetableHarvesterExtra:DewulfHarvester.xml"] = {
+    features = {year = 2023},
+    references = {
+        "ModHub 365622: https://www.farming-simulator.com/mod.php?mod_id=365622&title=fs2025",
+        "Year: Dewulf unveiled this second-generation ZKIV(SE) in May 2023. https://www.dewulfgroup.com/nl/nieuws/?detail=tweede-generatie-zkiv-van-dewulf-ziet-het-daglicht"
+    }
+}
+
+vehicles["FS25_dewulfVegetableHarvester:zkivSe.xml"] = {
+    features = {year = 2023},
+    references = {
+        "ModHub 350933: https://www.farming-simulator.com/mod.php?mod_id=350933&title=fs2025",
+        "Year: Dewulf unveiled this second-generation ZKIV(SE) in May 2023. https://www.dewulfgroup.com/nl/nieuws/?detail=tweede-generatie-zkiv-van-dewulf-ziet-het-daglicht"
+    }
+}
+
+vehicles["FS25_harvestgiant:xml/harvestGIANT.xml"] = {
+    features = {year = 2019},
+    references = {
+        "ModHub 344751: https://www.farming-simulator.com/mod.php?mod_id=344751&title=fs2025",
+        "Year: The XML retains Tiger 6S sound and ROPA Tiger chassis nodes. ROPA unveiled the Tiger 6S donor at Agritechnica 2019. https://www.ropa-maschinenbau.de/en/news/ropa-presents-the-new-tiger-6s/"
+    }
+}
+
+vehicles["FS25_GET_GrimmePack:xml/ventor4150.xml"] = {
+    features = {year = 2017},
+    references = {
+        "ModHub 344962: https://www.farming-simulator.com/mod.php?mod_id=344962&title=fs2025",
+        "Year: Grimme debuted the Ventor 4150 at Agritechnica 2017. https://ausveg.com.au/app/uploads/publications/Potatoes-Australia_December-January-2018_Web.pdf#page=17"
+    }
+}
+
+vehicles["FS25_ClaasJaguar695:jaguar695_mower.xml"] = {
+    features = {year = 1992},
+    references = {
+        "ModHub 328366: https://www.farming-simulator.com/mod.php?mod_id=328366&title=fs2025",
+        "Year: Matching model in Vehicle Years 1.0.0.6 data/FS25_ClaasJaguar695_jaguar695.xml"
+    }
+}
+
+vehicles["FS25_E303_Pack:E303.xml"] = {
+    features = {year = 1985},
+    references = {
+        "ModHub 331429: https://www.farming-simulator.com/mod.php?mod_id=331429&title=fs2025",
+        "Year: Fortschritt E 303 complete swather system, DDR equipment register. https://www.ddr-landmaschinen.de/fahrzeugseiten/geraeteliste89.htm"
+    }
+}
+
+vehicles["FS25_RopaMausPack:maus5.xml"] = {
+    features = {year = 2015},
+    references = {
+        "ModHub 349780: https://www.farming-simulator.com/mod.php?mod_id=349780&title=fs2025",
+        "Year: ROPA Maus 5 counterpart in Vehicle Years 1.0.0.6 data/base_data_vehicles_ropa_maus5_maus5.xml"
+    }
+}
+
+vehicles["FS25_RopaMausPack:nawaRoMaus.xml"] = {
+    features = {year = 2015},
+    references = {
+        "ModHub 349780: https://www.farming-simulator.com/mod.php?mod_id=349780&title=fs2025",
+        "Year: ROPA NawaRo-Maus counterpart in Vehicle Years 1.0.0.6 data/base_data_vehicles_ropa_maus5_nawaRoMaus.xml"
+    }
+}
+
+vehicles["FS25_ropaMaus5:maus5.xml"] = {
+    features = {year = 2015},
+    references = {
+        "ModHub 349747: https://www.farming-simulator.com/mod.php?mod_id=349747&title=fs2025",
+        "Year: ROPA Maus 5 counterpart in Vehicle Years 1.0.0.6 data/base_data_vehicles_ropa_maus5_maus5.xml"
+    }
+}
+
+vehicles["FS25_oliveHarvestTrailer:oliveHarvestTrailer.xml"] = {
+    features = {year = 2022},
+    references = {
+        "ModHub 363076: https://www.farming-simulator.com/mod.php?mod_id=363076&title=fs2025",
+        "Year: The olive conversion retains all 86 node mappings of the Salek ANS 1900. Donor year from Vehicle Years 1.0.0.6 data/base_data_vehicles_salek_ans1900_ans1900.xml"
+    }
+}

@@ -5,6 +5,9 @@
 -- checks the farm, the wrench in the player's hands and the distance, then
 -- records each finished node. The knowledge stream synchronizes partial
 -- results; only the completed sweep uses ADS_LogEntrySyncEvent.
+-- The event always identifies the scanned object. For a mounted loader the
+-- server resolves the same-farm carrier again for access and working distance.
+-- The farm validated on the server also supplies the workshop equipment.
 
 ADS_InspectionZoneEvent = {}
 local ADS_InspectionZoneEvent_mt = Class(ADS_InspectionZoneEvent, Event)
@@ -78,14 +81,16 @@ function ADS_InspectionZoneEvent:run(connection)
     end
     local mission = g_currentMission
     local userId = mission.userManager:getUserIdByConnection(connection)
-    local farm = g_farmManager:getFarmByUserId(userId)
+    local farm = userId ~= nil and g_farmManager:getFarmByUserId(userId) or nil
+    local farmId = farm ~= nil and farm.farmId or nil
     local players = mission.connectionsToPlayer
     local player = players ~= nil and players[connection] or nil
-    if not isFarmAllowed(vehicle, farm ~= nil and farm.farmId or nil)
-        or not isPlayerAtVehicle(player, vehicle) then
+    local host = ADS_Maintenance.getInspectionZoneHost(vehicle)
+    if host == nil or not isFarmAllowed(host, farmId)
+        or not isPlayerAtVehicle(player, host) then
         return
     end
-    ADS_Maintenance.applyInspectionZone(vehicle, self.zoneId, self.inspectionLevel, self.count)
+    ADS_Maintenance.applyInspectionZone(vehicle, self.zoneId, self.inspectionLevel, self.count, farmId)
 end
 
 --- Records a zone scan: directly on the server, as a request from a client.
@@ -94,7 +99,8 @@ function ADS_InspectionZoneEvent.send(vehicle, zoneId, inspectionLevel, count)
         return false
     end
     if g_server ~= nil then
-        return ADS_Maintenance.applyInspectionZone(vehicle, zoneId, inspectionLevel, count) ~= nil
+        local farmId = g_currentMission:getFarmId()
+        return ADS_Maintenance.applyInspectionZone(vehicle, zoneId, inspectionLevel, count, farmId) ~= nil
     end
     if g_client ~= nil then
         g_client:getServerConnection():sendEvent(

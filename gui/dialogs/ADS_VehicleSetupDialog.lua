@@ -2,6 +2,7 @@
 --                    VEHICLE SETUP DIALOG
 -- ==========================================================
 -- The admin's window for the per-model construction values of ADS_VehicleSetup.
+-- The three HUD choices use the same style labels as personal settings.
 -- Tabs on the left (inventory navigation style), the fields of the tab on the
 -- right: the value to choose, the default (catalog, game data or estimate)
 -- and where the shown value comes from. Edits are a draft for the whole
@@ -13,6 +14,8 @@
 -- The first opening on this profile explains that this is a one-time
 -- correction, not a game mechanic (HUD.VEHICLE_SETUP_WARNING_SEEN).
 -- The Fluids tab keeps the model's default and explicit drain choices distinct.
+-- On models without a declared voltage, preview the selected battery size's
+-- voltage until the player sets an independent value.
 ADS_VehicleSetupDialog = ADS_VehicleSetupDialog or {}
 local M = ADS_VehicleSetupDialog
 local dialogMt = Class(M, MessageDialog)
@@ -145,8 +148,18 @@ local function formatMassShare(value, vehicle)
     return text .. " (" .. massText .. ")"
 end
 
+local HUD_FIELD_LABELS = {
+    dashboard = "ads_hudDashboard",
+    speedMeter = "ads_hudSpeedMeter_label",
+    lightSymbols = "ads_hudShowLightSymbols_label"
+}
+
 local function formatValue(field, value, vehicle)
     if value == nil then return "-" end
+    if HUD_FIELD_LABELS[field.path] then
+        local key, suffix = ADS_Config.getHudStyleLabel(field.path, value)
+        return getText(key) .. suffix
+    end
     if field.isMassShare and type(value) == "number" then return formatMassShare(value, vehicle) end
     if field.drainKey ~= nil then
         if value == "default" then return getText("ads_vs_drain_default") end
@@ -163,6 +176,7 @@ end
 M.formatValue = formatValue
 
 function M.getFieldLabel(field, vehicle)
+    if HUD_FIELD_LABELS[field.path] then return getText(HUD_FIELD_LABELS[field.path]) end
     local key = field.labelKey
         or (field.componentId ~= nil and field.name or "ads_vs_field_" .. field.path:gsub("%.", "_"))
     if field.drainKey ~= nil then
@@ -191,7 +205,8 @@ local function getChoices(field, defaultValue, shownValue)
     end
     local step, values = field.step or 1, {}
     local count = math.floor((field.maximum - field.minimum) / step + 0.5) + 1
-    if count <= FULL_LIST_MAX then
+    -- Calendar years must remain consecutive even across wide ranges.
+    if field.path == "year" or count <= FULL_LIST_MAX then
         for index = 0, count - 1 do values[#values + 1] = roundToStep(field.minimum + index * step, step) end
     else
         -- Prefer an in-range positive base so a 0 default (e.g. separate
@@ -351,9 +366,22 @@ function M:setVehicle(vehicle)
     return true
 end
 
+local function findState(self, path)
+    for _, state in ipairs(self.states) do
+        if state.path == path then return state end
+    end
+    return nil
+end
+
 -- Value the field would resolve to without its own player override (keeping
 -- other stored overrides). Uses explicit if/else because false is a valid value.
 local function getBaselineValue(self, state)
+    if state.defaultSource == "estimate:batteryGrade" then
+        local battery = findState(self, "consumableGrades.battery")
+        if battery ~= nil then
+            return ADS_Electrical.getBatteryGradeVoltage(self.draft[battery.path] or battery.defaultValue)
+        end
+    end
     if state.hasBaseValue == true then
         return state.baseValue
     end
@@ -376,15 +404,11 @@ local function getShown(self, state)
         end
         return draftValue, "pending"
     end
-    if self.stored[state.path] ~= nil then return getBaselineValue(self, state), "pending" end
-    return state.value, getSourceKind(state.source)
-end
-
-local function findState(self, path)
-    for _, state in ipairs(self.states) do
-        if state.path == path then return state end
+    if self.stored[state.path] ~= nil or state.defaultSource == "estimate:batteryGrade" then
+        local baseline = getBaselineValue(self, state)
+        if self.stored[state.path] ~= nil or baseline ~= state.value then return baseline, "pending" end
     end
-    return nil
+    return state.value, getSourceKind(state.source)
 end
 
 local HYDRAULICS_SWITCH = "capabilities.hydraulicsEnabled"

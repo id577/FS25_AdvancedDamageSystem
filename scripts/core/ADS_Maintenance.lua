@@ -11,6 +11,9 @@
 -- Vehicle and implement updates separate orders and progress from the last
 -- inspection, confirmed observations and partial zone sweep. Joins retain
 -- the complete maintenance block.
+-- A mounted front loader uses the tractor's inspection access and equipment.
+-- Boom scan time scales with component count. The boom retains its own
+-- zone readings, partial sweep and completed report.
 -- Savegames and both vehicle streams retain confirmed self-service steps
 -- and the automatic mode on the procedure that owns them.
 -- Tuning cards select an explicit installation, removal or switch operation.
@@ -442,12 +445,13 @@ function M.getConsumableRecommendation(state, kind, consumableId)
     local clogging = tonumber(state.clogging)
     local health = tonumber(state.health)
     if kind == "fluid" then
+        local minLevel, nearMinLevel = ADS_Config.getDipstickLevelThresholds(consumableId)
         if qualityCritical or (quality ~= nil and quality < 0.50) then
             return "critical", "replace"
-        elseif dipstickLow or (level ~= nil and level < 0.80) then
+        elseif dipstickLow or (level ~= nil and level < minLevel) then
             return "critical", "topUp"
         elseif dipstickNear or qualityWarning or (quality ~= nil and quality < 0.65)
-            or (level ~= nil and level < 0.85) then
+            or (level ~= nil and level < nearMinLevel) then
             return "recommended", "attention"
         end
     else
@@ -3912,8 +3916,9 @@ local function getConsumableFollowUpDescriptor(vehicle, consumableId, state,
             -- Degraded quality needs a replacement; a healthy but low fluid
             -- is only topped up. A coarse reading has no number: a fluid whose
             -- level is fine was flagged for its quality.
+            local _, nearMinLevel = ADS_Config.getDipstickLevelThresholds(consumableId)
             local isLevelLow = state.level == "ads_inspection_status_near_minimum"
-                or (tonumber(state.level) or 1) < 0.85
+                or (tonumber(state.level) or 1) < nearMinLevel
             if (tonumber(state.quality) or 1) < 0.65 or not isLevelLow then
                 return {type = M.PROCEDURE_TYPES.REPLACE_FLUID, targetId = consumableId}
             elseif ADS_Consumables.canTopUpFluid(vehicle, consumableId) then
@@ -4480,8 +4485,11 @@ function M.getWeakSpots(vehicle, report, limit)
             local isCoarse = recommendation ~= nil and (value == nil or value >= 0.8)
             -- Low fluid is no wear, so the dipstick band names it, as in the inspection.
             local levelKey = nil
-            if kind == "fluid" and weakField == "level" and value < ADS_ServicePoints.DIPSTICK_NEAR_MIN_LEVEL then
-                levelKey = ADS_ServicePoints.getDipstickLevelKey(value)
+            if kind == "fluid" and weakField == "level" then
+                local _, nearMinLevel = ADS_Config.getDipstickLevelThresholds(consumableId)
+                if value < nearMinLevel then
+                    levelKey = ADS_ServicePoints.getDipstickLevelKey(value, consumableId)
+                end
             elseif isCoarse and action == "topUp" and type(fields.level) == "string" then
                 levelKey = fields.level
             end
@@ -8015,9 +8023,9 @@ end
 --     within its scope like any other inspection.
 -- Scanning all zones records the same performance readings as a workshop
 -- inspection of that depth. Consumable checks still use their own points.
--- All zones at one depth take the time of one inspection of that depth; a
--- zone takes the share of its components' diagnostic difficulty, at least
--- MIN_SCAN_MS. Its components are revealed in order, so an interrupted scan
+-- A vehicle's inspection time is split by diagnostic difficulty. A front
+-- loader adds one average tractor component time per component. Each zone
+-- takes at least MIN_SCAN_MS. Components appear in order, so an interrupted scan
 -- keeps the ones it finished. Consecutive zone scans at one depth while the
 -- vehicle stands (no operating hours in between, the same day) extend one
 -- log record instead of filling the log with one record per zone.
@@ -8110,30 +8118,50 @@ function M.getInspectionZone(vehicle, zoneId, zones)
     return nil
 end
 
+--- Mounted booms share the tractor's wrench session, never its scan history.
+function M.getInspectionZoneHost(vehicle)
+    if vehicle == nil or vehicle.isDeleted then return nil end
+    if not isFrontLoader(vehicle) then return vehicle end
+    if not ADS_ImplementState.isSupportedFrontLoader(vehicle)
+        or (vehicle.spec_attachable ~= nil and vehicle.spec_attachable.detachingInProgress) then return nil end
+    local tractor = vehicle.getAttacherVehicle ~= nil and vehicle:getAttacherVehicle() or nil
+    if tractor == nil then return vehicle end
+    if M.getWorkshopFrontLoader(tractor) == vehicle then return tractor end
+end
+
 --- The self-service inspection quote of a depth at this vehicle: allowed,
 --- reason (ADS_Workshop.formatReason) and duration of the whole inspection.
-function M.getInspectionZoneQuote(vehicle, inspectionLevel)
-    return M.quoteProcedure(vehicle, {
+--- The workshop equipment belongs to the scanning farm. The server passes
+--- the validated request farm explicitly, including on a listen host.
+function M.getInspectionZoneQuote(vehicle, inspectionLevel, inspectionFarmId)
+    local host = M.getInspectionZoneHost(vehicle)
+    if host == nil then return {allowed = false, reason = "invalidVehicle"} end
+    if inspectionFarmId == nil and g_localPlayer ~= nil then
+        local mission = g_currentMission
+        inspectionFarmId = mission ~= nil and mission.getFarmId ~= nil and mission:getFarmId() or g_localPlayer.farmId
+    end
+    return M.quoteProcedure(host, {
         type = M.PROCEDURE_TYPES.INSPECTION,
         inspectionLevel = inspectionLevel
-    }, AdvancedDamageSystem.WORKSHOP.PLAYER)
+    }, AdvancedDamageSystem.WORKSHOP.PLAYER, {inspectionFarmId = inspectionFarmId})
 end
 
 --- Why a zone scan of this depth cannot run now: an l10n key, or the refused
 --- quote (its reason through ADS_Workshop.formatReason). Nil when it can.
 --- The vehicle conditions are those of the pre-shift inspection points.
-function M.getInspectionZoneBlock(vehicle, inspectionLevel)
-    if vehicle == nil or M.getVehicleSpec(vehicle) == nil then
+function M.getInspectionZoneBlock(vehicle, inspectionLevel, inspectionFarmId)
+    local host = M.getInspectionZoneHost(vehicle)
+    if host == nil or M.getVehicleSpec(vehicle) == nil then
         return "ads_service_point_unavailable"
     end
-    if M.isServiceTargetRunning(vehicle) then
+    if M.isServiceTargetRunning(host) then
         return "ads_field_inspection_engine_must_be_stopped"
     end
-    if vehicle.getCurrentStatus ~= nil
-        and vehicle:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then
+    if (vehicle.getCurrentStatus ~= nil and vehicle:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY)
+        or (host ~= vehicle and M.getCurrentStatus(host) ~= AdvancedDamageSystem.STATUS.READY) then
         return "ads_ws_work_status_active"
     end
-    local quote = M.getInspectionZoneQuote(vehicle, inspectionLevel)
+    local quote = M.getInspectionZoneQuote(host, inspectionLevel, inspectionFarmId)
     if not quote.allowed then
         return nil, quote
     end
@@ -8144,6 +8172,8 @@ end
 --- order, the time its reading is finished. quote: the inspection quote of
 --- this depth (M.getInspectionZoneQuote), taken when the caller has it.
 function M.getInspectionZoneScan(vehicle, zoneId, inspectionLevel, quote)
+    local host = M.getInspectionZoneHost(vehicle)
+    if host == nil then return nil end
     local zones = M.getInspectionZones(vehicle)
     local zone, totalWeight = nil, 0
     for _, candidate in ipairs(zones) do
@@ -8155,16 +8185,29 @@ function M.getInspectionZoneScan(vehicle, zoneId, inspectionLevel, quote)
     if zone == nil or totalWeight <= 0 then
         return nil
     end
-    quote = quote or M.getInspectionZoneQuote(vehicle, inspectionLevel)
-    local ctx = ADS_Workshop.resolveContext(AdvancedDamageSystem.WORKSHOP.PLAYER, vehicle)
+    quote = quote or M.getInspectionZoneQuote(host, inspectionLevel)
+    local ctx = ADS_Workshop.resolveContext(AdvancedDamageSystem.WORKSHOP.PLAYER, host)
     local secondsPerHour = ADS_Workshop.getRealSecondsPerWorkHour(ctx)
     if secondsPerHour <= 0 and ADS_PlayerWorkshop ~= nil then
         secondsPerHour = ADS_PlayerWorkshop.getSecondsPerNormHour()
     end
     local inspectionMs = math.max(tonumber(quote ~= nil and quote.duration or 0) or 0, 0)
         * math.max(secondsPerHour, 0) / 3600
-    local duration = math.max(inspectionMs * zone.weight / totalWeight,
-        tonumber(getZoneConfig().MIN_SCAN_MS) or 1000)
+    local config = getZoneConfig()
+    local zoneMs = inspectionMs * zone.weight / totalWeight
+    if isFrontLoader(vehicle) then
+        local count = 0
+        if host ~= vehicle then
+            for _, hostZone in ipairs(M.getInspectionZones(host)) do
+                count = count + #hostZone.components
+            end
+        end
+        if count == 0 then
+            count = math.max(tonumber(config.FRONT_LOADER_REFERENCE_COMPONENTS) or 1, 1)
+        end
+        zoneMs = inspectionMs * #zone.components / count
+    end
+    local duration = math.max(zoneMs, tonumber(config.MIN_SCAN_MS) or 1000)
     local steps, elapsedWeight = {}, 0
     for _, component in ipairs(zone.components) do
         elapsedWeight = elapsedWeight + getComponentDiagnosticWeight(component)
@@ -8276,7 +8319,7 @@ end
 --- Server: records the scan of a zone. count: how many of its components
 --- (in reveal order) were finished; nil for all of them. Returns true for
 --- an unfinished sweep, the log entry on completion, or nil if blocked.
-function M.applyInspectionZone(vehicle, zoneId, inspectionLevel, count)
+function M.applyInspectionZone(vehicle, zoneId, inspectionLevel, count, inspectionFarmId)
     if vehicle == nil or not vehicle.isServer or getInspectionType(inspectionLevel) == nil then
         return nil
     end
@@ -8285,7 +8328,7 @@ function M.applyInspectionZone(vehicle, zoneId, inspectionLevel, count)
     if zone == nil then
         return nil
     end
-    local blockKey, blockQuote = M.getInspectionZoneBlock(vehicle, inspectionLevel)
+    local blockKey, blockQuote = M.getInspectionZoneBlock(vehicle, inspectionLevel, inspectionFarmId)
     if blockKey ~= nil or blockQuote ~= nil then
         return nil
     end

@@ -87,6 +87,7 @@ source(modDirectory .. "gui/pages/ADS_SettingsPage.lua")
 source(modDirectory .. "scripts/input/ADS_ThrottleControl.lua")
 source(modDirectory .. "gui/hud/ADS_DebugPanel.lua")
 source(modDirectory .. "gui/hud/ADS_Hud.lua")
+source(modDirectory .. "gui/hud/ADS_SpeedMeter.lua")
 source(modDirectory .. "gui/hud/ADS_ServicePointHud.lua")
 source(modDirectory .. "scripts/input/ADS_PlayerInput.lua")
 
@@ -95,6 +96,7 @@ source(modDirectory .. "scripts/input/ADS_PlayerInput.lua")
 -- ----------------------------------------------------------
 
 source(modDirectory .. "scripts/compat/ADS_Compat.lua")
+source(modDirectory .. "scripts/compat/ADS_Compat_DefModPack.lua")
 source(modDirectory .. "scripts/compat/ADS_Compat_EnhancedVehicle.lua")
 source(modDirectory .. "scripts/compat/ADS_Compat_VariableTirePressure.lua")
 source(modDirectory .. "scripts/compat/ADS_Compat_EasyDevControls.lua")
@@ -1512,6 +1514,7 @@ function M:deleteMap()
     ADS_Config.unloadTutorialSettings()
     if M.hud ~= nil then
         M.hud:releasePreheatLamp()
+        M.hud:releaseDashboardInstruments()
         M.hud:releaseGunControls()
     end
     M.hud = nil

@@ -251,7 +251,7 @@ do
     loadSlice("function M.getGearRangeCounts(", "function M.selectAvailableGearStage(")
     loadSlice("local function getTransmissionMaximumSpeedLift(", "local function getTransmissionSpeedLift(")
     local engineFailure = {id = "ENGINE_FAILURE", startProgress = 1, activationProgress = 1}
-    ADS_VehiclePerformance.ConditionRegistry.ENGINE_OIL_PUMP_FAILURE = {effects = {engineFailure}}
+    ADS_VehiclePerformance.ConditionRegistry.CYLINDER_PISTON_CRANKTRAIN_FAILURE = {effects = {engineFailure}}
     ADS_VehiclePerformance.ConditionRegistry.DEAD_BATTERY = {
         kind = "state", effects = {{id = "ENGINE_FAILURE", startProgress = 0}}
     }
@@ -701,6 +701,40 @@ assertContains(
     "15 M3 2027",
     "card footer uses the source date"
 )
+;(function()
+    local originalWarranty, originalText, originalUpdate = ADS_Warranty, g_i18n.getText, ADS_ConsumableTooltip.update
+    local pressureKey = "ads_ws_warranty_claim_denied_low_engine_oil_pressure_description"
+    local genericKey = "ads_ws_warranty_claim_denied_description"
+    local descriptions = {
+        [pressureKey] = "Low oil pressure",
+        [genericKey] = "Maintenance-related failure"
+    }
+    g_i18n.getText = function(self, key)
+        return descriptions[key] or originalText(self, key)
+    end
+    local reason, tooltipWarning
+    ADS_Warranty = {
+        isComponentCovered = function() return false end,
+        getClaimDenialReason = function() return reason end
+    }
+    ADS_ConsumableTooltip.update = function(dialog, _, _, _, _, getTooltip)
+        local row = findRow(dialog.repairData, "radiator")
+        tooltipWarning = getTooltip(dialog, row, "componentWarranty").warning
+    end
+    reason = "lowEngineOilPressure"
+    local dialog = buildRows(staleVehicle)
+    assertEqual(findRow(dialog.repairData, "radiator").warrantyDenialDescription, descriptions[pressureKey],
+        "component card identifies a low pressure denial")
+    dialog:updateConsumableTooltip(0)
+    assertEqual(tooltipWarning, descriptions[pressureKey], "the denial tooltip identifies low oil pressure")
+    reason = "maintenance"
+    dialog = buildRows(staleVehicle)
+    assertEqual(findRow(dialog.repairData, "radiator").warrantyDenialDescription, descriptions[genericKey],
+        "generic maintenance claim keeps its own description")
+    dialog:updateConsumableTooltip(0)
+    assertEqual(tooltipWarning, "ads_ws_tip_component_warranty_denied", "maintenance keeps its generic tooltip")
+    ADS_Warranty, g_i18n.getText, ADS_ConsumableTooltip.update = originalWarranty, originalText, originalUpdate
+end)()
 local staleFilter = findConsumableRow(staleDialog.maintenanceData, "oilFilter")
 assertTrue(staleFilter ~= nil, "consumable row exists")
 assertEqual(
@@ -1766,7 +1800,7 @@ do
     assertSpeed(gearVehicle, {FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT = {value = 1}}, 0,
         "a separated final drive means no speed")
     assertEqual(readSpeed(gearVehicle, {ENGINE_FAILURE = {value = true}},
-        {ENGINE_OIL_PUMP_FAILURE = {breakdownProgress = 1}}).currentValue, 0,
+        {CYLINDER_PISTON_CRANKTRAIN_FAILURE = {breakdownProgress = 1}}).currentValue, 0,
         "a failed engine means no speed")
     local seizedSpec = readSpeed(gearVehicle, {WHEEL_SEIZURE_EFFECT = {value = 1}})
     assertEqual(seizedSpec.textKeys[1], "ads_report_wheel_seized", "a locked wheel is named")
@@ -2691,7 +2725,7 @@ do
         assertEqual(startingRatio, 0, "a dead starter empties the starting bar")
 
         local failedEngine = makeFailureEntry("ENGINE_FAILURE",
-            {ENGINE_OIL_PUMP_FAILURE = {breakdownProgress = 1}})
+            {CYLINDER_PISTON_CRANKTRAIN_FAILURE = {breakdownProgress = 1}})
         startingText = readTextSpec(failedEngine, "ads_report_system_condition_starting")
         stabilityText, stabilityRatio = readTextSpec(
             failedEngine, "ads_report_system_condition_engine_stability")
@@ -2703,7 +2737,7 @@ do
         -- A dead battery blocks the start, the engine itself stays sound even with
         -- an unfinished breakdown.
         local deadBattery = makeFailureEntry("ENGINE_FAILURE",
-            {ENGINE_OIL_PUMP_FAILURE = {breakdownProgress = 0.5}})
+            {CYLINDER_PISTON_CRANKTRAIN_FAILURE = {breakdownProgress = 0.5}})
         startingText = readTextSpec(deadBattery, "ads_report_system_condition_starting")
         stabilityText = readTextSpec(deadBattery, "ads_report_system_condition_engine_stability")
         assertEqual(startingText, "ads_report_starting_failed", "a dead battery blocks the start")
@@ -2946,32 +2980,86 @@ assertEqual(removedProviderCalls, 0, "removed provider is absent from the ordere
         }})
     }})
     function loader:getFullName() return "Quicke Q4M" end
+    local oldImplementState = ADS_ImplementState
+    dofile("scripts/core/ADS_ImplementState.lua")
+    local loaderSpec = loader.spec_AdvancedDamageSystem
+    loaderSpec.implementCapabilities = {isTractorFrontLoader = true}
+    loaderSpec.inspectionKnowledgeRevision = 1
+    loader.spec_AdvancedDamageSystemImplement, loader.spec_AdvancedDamageSystem = loaderSpec, nil
+    local attached, attachmentId = loader, "testLoader"
     local getLubricationTarget = ADS_Maintenance.getLubricationTarget
     ADS_Maintenance.getLubricationTarget = function(vehicle, ...)
-        if vehicle == tractor then return loader, "testLoader" end
+        if vehicle == tractor then return attached, attachmentId end
         return getLubricationTarget(vehicle, ...)
     end
     local dialog = buildRows(tractor)
     local rootRow = findRow(dialog.repairData, "radiator")
-    local loaderRow
-    for _, row in ipairs(dialog.repairData) do
-        if row.expansionKey == "component:radiator@testLoader" then loaderRow = row end
+    local function getLoaderRow(id)
+        for _, row in ipairs(dialog.repairData) do
+            if row.expansionKey == "component:radiator@" .. id then return row end
+        end
     end
+    local loaderRow = getLoaderRow("testLoader")
     assertTrue(loaderRow ~= nil, "maintenance dialog includes the attached model's component row")
     assertEqual(loaderRow.sizeBadge.text, "Quicke Q4M", "the row identifies the attached loader")
     assertEqual(loaderRow.secondaryId, "component_radiator@testLoader_replace", "cart action is scoped to the loader")
     assertNear(loaderRow.resource, 0.62, "row uses the loader's diagnostic reading")
     assertEqual(rootRow.secondaryId, "component_radiator_replace", "tractor action keeps its original identifier")
     assertEqual(rootRow.sizeBadge, nil, "tractor action has no loader badge")
+
+    local savedSuperClass = ADS_WorkshopDialog.superClass
+    ADS_WorkshopDialog.superClass = function() return {update = function() end} end
+    dialog.isDialogOpen = true
+    dialog.lastObservedCompletedCount, dialog.lastObservedPendingCount = 0, 0
+    dialog.lastObservedLogCount, dialog.lastObservedHoldKey = 0, ""
+    function tractor:getCurrentStatus() return "ready" end
+    dialog.lastObservedStatus = tractor:getCurrentStatus()
+    function dialog:updateScreen()
+        self.screenContextSignature = ADS_Workshop.getContextSignature(ADS_Workshop.getContext(self.workshopType, tractor))
+        self.screenQuoteEpoch = ADS_Workshop.getQuoteEpoch()
+    end
+    local function noop() end
+    dialog.updateHeaderTime, dialog.updateInspectionState, dialog.setupServiceLists = noop, noop, noop
+    dialog.syncOrderControls, dialog.refreshOrderSummary = noop, noop
+    dialog:updateScreen()
+    dialog:update(1000)
+    assertEqual(getLoaderRow("testLoader"), loaderRow, "unchanged diagnostic knowledge leaves the rows in place")
+
+    -- A partial scan from another client updates knowledge without appending a log entry.
+    local previousSource = loader:getLastInspectionReport().items.components.radiator.sources.resource
+    loaderSpec.inspectionKnowledge = {
+        resource = {
+            domain = "components", id = "radiator", field = "resource", value = 0.40,
+            source = {origin = "zone", kind = ADS_Maintenance.CONFIRMED_SOURCE_KINDS.INSPECTION,
+                level = ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, order = 2, operatingHours = 0,
+                date = previousSource.date, time = previousSource.time + 1}
+        }
+    }
+    loaderSpec.inspectionKnowledgeRevision = 2
+    dialog:update(1000)
+    local updatedRow = getLoaderRow("testLoader")
+    assertNear(updatedRow.resource, 0.40, "an open tractor workshop shows the loader's new reading")
+    dialog:update(1000)
+    assertEqual(getLoaderRow("testLoader"), updatedRow, "the received revision triggers only one refresh")
+
+    local replacement = makeVehicle({hours = 0})
+    local replacementSpec = replacement.spec_AdvancedDamageSystem
+    replacementSpec.implementCapabilities = {isTractorFrontLoader = true}
+    replacementSpec.inspectionKnowledgeRevision = 2
+    replacement.spec_AdvancedDamageSystemImplement, replacement.spec_AdvancedDamageSystem = replacementSpec, nil
+    attached, attachmentId = replacement, "replacement"
+    dialog:update(1000)
+    assertNil(getLoaderRow("testLoader"), "swap removes rows for the outgoing loader even when revisions match")
+    assertTrue(getLoaderRow("replacement") ~= nil, "swap displays the incoming loader's own rows")
+    attached, attachmentId = nil, nil
+    dialog:update(1000)
+    assertNil(getLoaderRow("replacement"), "detach removes the mounted loader's rows")
+    ADS_WorkshopDialog.superClass = savedSuperClass
+
     ADS_Maintenance.getLubricationTarget = getLubricationTarget
     assertEqual(findRow(buildRows(tractor).repairData, "radiator").sizeBadge, nil,
         "tractor without attachment retains its normal component row")
 
-    local oldImplementState = ADS_ImplementState
-    dofile("scripts/core/ADS_ImplementState.lua")
-    loader.spec_AdvancedDamageSystemImplement = loader.spec_AdvancedDamageSystem
-    loader.spec_AdvancedDamageSystemImplement.implementCapabilities = {isTractorFrontLoader = true}
-    loader.spec_AdvancedDamageSystem = nil
     local applicability = ADS_Consumables.isConsumableApplicable
     local getKind, getGrease = ADS_Consumables.getConsumableKind, ADS_Consumables.getRecommendedGreaseType
     local quoteProcedure = ADS_Maintenance.quoteProcedure

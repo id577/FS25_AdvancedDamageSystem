@@ -15,6 +15,7 @@
 -- are estimates is told by the setup window, not here. An excluded machine
 -- shows only the game's data. Values changed by an installed tuning include it
 -- and carry a green mark; those a player set in the setup window carry a blue one.
+-- The battery row includes the nominal bus voltage alongside size and capacity.
 --
 -- The settings apply at once, without a button. They are read again while the
 -- hub is open, because the server and other players change them too.
@@ -309,9 +310,12 @@ local function buildMotorizedColumns(context, icons)
 
         local grade, source = readPath(context, "consumableGrades.battery")
         if grade ~= nil then
-            addRow(electrical, getText("ads_ws_consumable_battery"), string.format("%s · %s", grade,
-                formatAmount(ADS_VehicleProfile.getBatteryGradeCapacityAh(grade), "ads_unit_ampere_hour")),
-                getSourceMark(source))
+            local voltageField = ADS_VehicleSetup.FIELDS_BY_PATH["electrical.nominalVoltage"]
+            local voltage, voltageSource = ADS_VehicleSetup.readValue(vehicle, voltageField, context)
+            addRow(electrical, getText("ads_ws_consumable_battery"), string.format("%s · %s · %s", grade,
+                formatAmount(ADS_VehicleProfile.getBatteryGradeCapacityAh(grade), "ads_unit_ampere_hour"),
+                ADS_VehicleSetupDialog.formatValue(voltageField, voltage, vehicle)),
+                getSourceMark(source) or getSourceMark(voltageSource))
         end
         addRow(electrical, getText("ads_hub_alternator"),
             formatAmount(ADS_Electrical.getNominalAlternatorCurrent(vehicle), "ads_unit_ampere"))
@@ -479,6 +483,7 @@ function M:onClose()
     self.isDialogOpen = false
     self:updatePendingSettings(SETTING_SEND_DELAY_MS)
     self.vehicle, self.owner, self.sectionsByList = nil, nil, {}
+    self.displayedCatalog = nil
     M:superClass().onClose(self)
 end
 
@@ -500,7 +505,15 @@ function M:update(dt)
     self:updatePendingSettings(dt)
     self.settingsTimer = self.settingsTimer + dt
     if self.settingsTimer >= SETTINGS_REFRESH_MS then
-        self:updateSettings()
+        -- A remote Vehicle Setup edit replaces the model's resolved catalog
+        -- even when this player has kept the hub open the entire time.
+        local spec = vehicle.spec_AdvancedDamageSystem
+        local profile = spec ~= nil and spec.vehicleProfile or nil
+        if not isCovered and profile ~= nil and self.displayedCatalog ~= profile.catalogValues then
+            self:updateScreen()
+        else
+            self:updateSettings()
+        end
     end
     ADS_VehicleSummaryTooltip.update(self, dt)
 end
@@ -515,6 +528,8 @@ function M:updateScreen()
     ADS_InspectionDialog.updateVehicleSummary(self)
 
     local columns = M.buildColumns(self.vehicle)
+    local spec = self.vehicle.spec_AdvancedDamageSystem
+    self.displayedCatalog = spec and spec.vehicleProfile and spec.vehicleProfile.catalogValues
     for index, id in ipairs(COLUMN_LISTS) do
         local list = self[id]
         self.sectionsByList[list] = columns[index]

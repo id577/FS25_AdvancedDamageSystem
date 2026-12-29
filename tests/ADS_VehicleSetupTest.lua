@@ -98,7 +98,7 @@ local function makeVehicle(extra)
         isServer = false
     }
     for field, value in pairs(extra or {}) do vehicle[field] = value end
-    items[vehicle.configFileName] = {categoryName = "tractorsM", specs = {
+    items[vehicle.configFileName] = {categoryName = vehicle.type.name == "truck" and "trucks" or "tractorsM", specs = {
         year = 2005, weight = 8000, power = 180, transmission = {"Manual"}
     }}
     P.initializeState(vehicle)
@@ -127,10 +127,15 @@ equal(P.getTransmissionType(vehicle), "manual", "game transmission")
 
 -- Validation: editable paths, profile rules and window ranges.
 equal(S.isValidValue("year", 1995), true, "valid year")
+equal(S.isValidValue("year", 1936), true, "pre-war tractor year")
+equal(S.isValidValue("year", 1900), true, "earliest supported profile year")
+equal(S.isValidValue("year", 1899), false, "below supported profile year")
 equal(S.isValidValue("year", 1995.5), false, "integer year")
 equal(S.isValidValue("year", 1800), false, "year range")
 equal(S.isValidValue("transmission.type", "variable"), true, "enum value")
 equal(S.isValidValue("transmission.type", "magic"), false, "unknown enum value")
+equal(S.isValidValue("electrical.nominalVoltage", 18), false, "no intermediate voltage")
+equal(S.isValidValue("electrical.nominalVoltage", "12"), false, "voltage must be numeric")
 equal(S.isValidValue("hydraulics.autoThrottle", "proportional"), true, "autoThrottle enum value")
 equal(S.isValidValue("hydraulics.autoThrottle", "turbo"), false, "unknown autoThrottle enum value")
 equal(S.isValidValue("hydraulics.pumpFlowLpm", 2), false, "pump flow below the window range")
@@ -140,6 +145,72 @@ equal(S.isValidValue("components.noSuchPart", false), false, "unknown component"
 
 -- The player layer wins over catalog, game data and estimates, per model.
 local other = makeVehicle()
+do
+    local path = "electrical.nominalVoltage"
+    local entry = ADS_VehicleCatalog.vehicles[key]
+    entry.features.electrical = {nominalVoltage = 12}
+    S.applyModelValues(key, {[path] = 24, ["consumableGrades.battery"] = "L"})
+    local voltage = stateByPath(S.getFieldStates(vehicle), path)
+    equal(voltage.defaultValue, 12, "catalog voltage in the default column")
+    equal(voltage.source, P.PLAYER_SOURCE, "player voltage overrides the catalog")
+    equal(voltage.value, 24, "selected voltage in the setup")
+    S.applyModelValues(key, {["consumableGrades.battery"] = "L"})
+    equal(ADS_Electrical.getNominalVoltage(other), 12, "reset follows the catalog even with a large battery")
+    entry.features.electrical = nil
+    S.applyModelValues(key, {})
+end
+equal(S.isValidValue("dashboard", "invented"), false, "reject unknown dashboard identifiers")
+ADS_Config.HUD.DASHBOARD = ADS_Config.DASHBOARD_INDEX.modern
+S.applyModelValues(key, {dashboard = "ivory"})
+for _, machine in ipairs({vehicle, other}) do
+    equal(ADS_Config.getDashboardYear(spec(machine)), 1959, "model overrides the personal dashboard")
+    equal(spec(machine).year, 2010, "dashboard leaves production year intact")
+end
+local dashboardState = stateByPath(S.getFieldStates(vehicle), "dashboard")
+equal(dashboardState.defaultValue, "hud", "model inherits the personal preference by default")
+equal(dashboardState.value, "ivory", "selected model dashboard")
+S.applyModelValues(key, {dashboard = "auto"})
+equal(ADS_Config.getDashboardYear(spec(other)), 2010, "model can force automatic selection")
+S.applyModelValues(key, {})
+equal(ADS_Config.getDashboardYear(spec(other)), 2021, "clearing restores personal preference")
+ADS_Config.HUD.DASHBOARD = 1
+equal(ADS_Config.getDashboardYear(spec(other)), 2010, "personal changes apply without rebuilding the model")
+equal(S.isValidValue("speedMeter", "off"), false, "dial cannot use a light-only option")
+equal(S.isValidValue("lightSymbols", "vanilla"), false, "light strip cannot use the stock dial option")
+equal(S.isValidValue("lightSymbols", "four"), false, "1971-84 uses one light strip")
+local speedState, lightState
+do
+    local hud, styles = ADS_Config.HUD, ADS_Config.DASHBOARD_INDEX
+    local oldSpeed, oldLights = hud.CUSTOM_SPEED_METER, hud.SHOW_LIGHT_SYMBOLS
+    hud.CUSTOM_SPEED_METER, hud.SHOW_LIGHT_SYMBOLS = false, false
+    S.applyModelValues(key, {dashboard = "matrix", speedMeter = "framed", lightSymbols = "amber"})
+    for _, machine in ipairs({vehicle, other}) do
+        local data = spec(machine)
+        equal(ADS_Config.getDashboardIndex(data), styles.matrix, "independent model dashboard")
+        equal(ADS_Config.getSpeedMeterIndex(data), styles.framed, "model dial overrides stock")
+        equal(ADS_Config.getLightSymbolIndex(data), styles.amber, "model strip overrides off")
+        equal(data.year, 2010, "model HUD leaves machine age alone")
+    end
+    local states = S.getFieldStates(vehicle)
+    speedState, lightState = stateByPath(states, "speedMeter"), stateByPath(states, "lightSymbols")
+    equal(speedState.defaultValue, "hud", "inherit dial")
+    equal(lightState.defaultValue, "hud", "inherit lights")
+    S.applyModelValues(key, {speedMeter = "auto", lightSymbols = "auto"})
+    equal(ADS_Config.getSpeedMeterIndex(spec(other)), 1, "force automatic dial")
+    equal(ADS_Config.getLightSymbolIndex(spec(other)), 1, "force automatic lights")
+    S.applyModelValues(key, {})
+    equal(ADS_Config.getSpeedMeterIndex(spec(other)), 0, "inherit stock again")
+    equal(ADS_Config.getLightSymbolIndex(spec(other)), 0, "inherit disabled lights again")
+    hud.CUSTOM_SPEED_METER, hud.SHOW_LIGHT_SYMBOLS = true, true
+    equal(ADS_Config.getSpeedMeterIndex(spec(other)), hud.SPEED_METER_STYLE, "personal dial updates immediately")
+    equal(ADS_Config.getLightSymbolIndex(spec(other)), ADS_Config.HUD_LIGHT_STYLES[hud.LIGHT_SYMBOL_STYLE],
+        "personal light selection updates immediately")
+    S.applyModelValues(key, {speedMeter = "vanilla", lightSymbols = "off"})
+    equal(ADS_Config.getSpeedMeterIndex(spec(other)), 0, "force stock despite active personal dial")
+    equal(ADS_Config.getLightSymbolIndex(spec(other)), 0, "force off despite active personal lights")
+    hud.CUSTOM_SPEED_METER, hud.SHOW_LIGHT_SYMBOLS = oldSpeed, oldLights
+    S.applyModelValues(key, {})
+end
 S.applyModelValues(key, {year = 1995, ["transmission.type"] = "variable", ["hydraulics.pumpFlowLpm"] = 95,
     ["hydraulics.autoThrottle"] = "stepped", ["consumableGrades.battery"] = "L", bogus = 1})
 equal(S.getOverrides(key).bogus, nil, "invalid entries are not stored")
@@ -277,7 +348,8 @@ equal(S.getOverrides(key)["engine.turbocharger"], false, "other values kept")
 
 -- Profile round trip; opening an old save adds unknown models and leaves
 -- conflicts to the already confirmed profile.
-S.applyModelValues(key, {year = 1999, ["hydraulics.reliefPressureBar"] = 190,
+S.applyModelValues(key, {year = 1999, dashboard = "sector", ["electrical.nominalVoltage"] = 24, ["hydraulics.reliefPressureBar"] = 190,
+    speedMeter = "vanilla", lightSymbols = "off",
     ["engine.fuelType"] = "petrol", ["components.thermostat"] = false})
 local otherKey = "fs25_mod:vehicles/other.xml"
 S.applyModelValues(otherKey, {["consumableGrades.airFilter"] = "S"})
@@ -290,6 +362,10 @@ end
 switchMission("C:/save1", false, true)
 local loaded = S.getOverrides(key)
 equal(loaded.year, 1999, "loaded number")
+equal(loaded.dashboard, "sector", "model dashboard survives reload")
+equal(loaded.speedMeter, "vanilla", "stock dial survives reload")
+equal(loaded.lightSymbols, "off", "disabled lights survive reload")
+equal(loaded["electrical.nominalVoltage"], 24, "nominal voltage survives reload")
 equal(loaded["hydraulics.reliefPressureBar"], 190, "loaded hydraulic value")
 equal(loaded["engine.fuelType"], "petrol", "loaded string")
 equal(loaded["components.thermostat"], false, "loaded component presence")
@@ -370,15 +446,25 @@ local function roundTrip(event)
     equal(#stream, 0, "stream fully read")
     return copy
 end
-local values = {year = 1999, ["engine.turbocharger"] = true, ["transmission.type"] = "powershift"}
+local values = {year = 1999, dashboard = "sector", ["electrical.nominalVoltage"] = 12,
+    speedMeter = "color", lightSymbols = "lamps",
+    ["engine.turbocharger"] = true, ["transmission.type"] = "powershift"}
 local request = roundTrip(E.newRequest(vehicle, values))
 equal(request.kind, E.KINDS.REQUEST, "request kind")
 equal(request.vehicle, vehicle, "request vehicle")
 equal(request.values.year, 1999, "request number")
+equal(request.values.dashboard, "sector", "dashboard request")
+equal(request.values.speedMeter, "color", "dial request")
+equal(request.values.lightSymbols, "lamps", "light strip request")
+equal(request.values["electrical.nominalVoltage"], 12, "voltage request")
 equal(request.values["engine.turbocharger"], true, "request boolean")
 equal(request.values["transmission.type"], "powershift", "request string")
 local model = roundTrip(E.newModel(key, values))
 equal(model.key, key, "model key")
+equal(model.values.dashboard, "sector", "dashboard broadcast")
+equal(model.values.speedMeter, "color", "dial broadcast and join")
+equal(model.values.lightSymbols, "lamps", "light strip broadcast and join")
+equal(model.values["electrical.nominalVoltage"], 12, "voltage broadcast and join")
 equal(model.values["transmission.type"], "powershift", "model values")
 equal(next(roundTrip(E.newModel(key, nil)).values), nil, "empty model clears")
 equal(roundTrip(E.newResult(S.RESULTS.ENGINE_RUNNING)).result, S.RESULTS.ENGINE_RUNNING, "result")
@@ -403,6 +489,23 @@ local function makeCell()
         sourceBadgeText = {setText = function(s, t) s.text = t end}
     }
     return {attrs = attrs, getAttribute = function(self, name) return self.attrs[name] end}
+end
+do
+    local setup, row = D.new(), makeCell()
+    local state = {path = "year", tab = "general", field = S.FIELDS_BY_PATH.year,
+        value = 2000, defaultValue = 2000, source = "default", defaultSource = "default"}
+    setup.stored, setup.draft, setup.states, setup.sections = {}, {}, {state}, {{items = {state}}}
+    setup.fieldList = {reloadData = function() end}
+    setup:populateCellForItemInSection(nil, 1, 1, row)
+    local option = row.attrs.fieldValue
+    equal(#option.adsChoices, 161, "all years from 1900 through 2060")
+    for i, value in ipairs(option.adsChoices) do equal(value, 1899 + i, "consecutive model year") end
+    equal(option.adsChoices[option.state], 2000, "fallback selected")
+    setup:onClickValue(120, option)
+    equal(setup.draft.year, 2019, "choose a precise production year")
+    setup:populateCellForItemInSection(nil, 1, 1, row)
+    equal(option.adsChoices[option.state - 1], 2018, "one year back after refresh")
+    equal(option.adsChoices[option.state + 1], 2020, "one year forward after refresh")
 end
 local dialog = D.new()
 dialog.stored, dialog.draft = {}, {}
@@ -450,6 +553,41 @@ g_i18n = {
         return textKey
     end
 }
+do
+    local setup, row = D.new(), makeCell()
+    setup.stored, setup.draft = {dashboard = "ivory"}, {dashboard = "ivory"}
+    setup.states, setup.sections = {dashboardState}, {{items = {dashboardState}}}
+    setup.fieldList = {reloadData = function() end}
+    setup:populateCellForItemInSection(nil, 1, 1, row)
+    local option = row.attrs.fieldValue
+    equal(#option.texts, 14, "inherit, automatic and twelve styles")
+    equal(option.state, 3, "current model style")
+    equal(option.texts[1], "ads_vs_dashboard_hud", "inherit local HUD")
+    setup:onClickValue(2, option)
+    equal(setup.draft.dashboard, "auto", "explicit automatic selection")
+    setup:onClickValue(1, option)
+    equal(setup.draft.dashboard, nil, "inherit removes model override")
+    for _, sample in ipairs({
+        {speedState, 15, "framed", "vanilla", "ads_hudSpeedMeter_vanilla", "ads_hudSpeedStyle_framed 16–20"},
+        {lightState, 14, "amber", "off", "ads_hudShowLightSymbols_off", "ads_hudLightStyle_amber 00–05"}
+    }) do
+        local state = sample[1]
+        setup.stored, setup.draft = {[state.path] = sample[3]}, {[state.path] = sample[3]}
+        setup.states, setup.sections = {state}, {{items = {state}}}
+        setup:populateCellForItemInSection(nil, 1, 1, row)
+        equal(#option.texts, sample[2], "model options including HUD inheritance")
+        equal(option.texts[option.state], sample[6], "named period matches HUD settings")
+        equal(option.texts[1], "ads_vs_dashboard_hud", "use HUD first")
+        equal(option.texts[2], sample[5], "stock or off second")
+        equal(option.texts[3], "ads_dash_auto", "automatic third")
+        setup:onClickValue(2, option)
+        equal(setup.draft[state.path], sample[4], "explicit stock or off")
+        setup:onClickValue(3, option)
+        equal(setup.draft[state.path], "auto", "force model year")
+        setup:onClickValue(1, option)
+        equal(setup.draft[state.path], nil, "clear model choice")
+    end
+end
 dialog.modelKey, dialog.draft.year = key, 2012
 dialog:onClickExport()
 equal(files[feedback][exportPrefix .. "(0).value(0)#value"], "2002", "export uses the applied value")
@@ -457,6 +595,53 @@ equal(dialog.draft.year, 2012, "export leaves the pending edit available")
 dialog.modelKey = otherKey
 dialog:onClickExport()
 equal(feedback, "ads_vs_exportEmpty", "an unconfigured model gives feedback even when another model has settings")
+
+-- Uncatalogued trucks derive the voltage from the battery size until overridden.
+do
+    switchMission("C:/save_voltage", false, true, true)
+    local path, battery = "electrical.nominalVoltage", "consumableGrades.battery"
+    local function truck()
+        local v = makeVehicle({configFileName = "C:/Mods/FS25_Road/tractor.xml", type = {name = "truck"}})
+        table.insert(g_currentMission.vehicleSystem.vehicles, v)
+        return v
+    end
+    local first, second = truck(), truck()
+    local setup, row = D.new(), makeCell()
+    setup.fieldList = {reloadData = function() end}
+    local function show(fieldPath)
+        local state = assert(stateByPath(setup.states, fieldPath))
+        setup.sections = {{items = {state}}}
+        setup:populateCellForItemInSection(nil, 1, 1, row)
+        return row.attrs.fieldValue
+    end
+    assert(setup:setVehicle(first))
+    equal(setup.modelKey, "fs25_road:tractor.xml", "mod truck key")
+    equal(stateByPath(setup.states, path).tab, "electrical", "voltage on Electrical tab")
+    local option = show(path)
+    equal(#option.texts, 2, "two voltage choices")
+    equal(option.texts[1], "ads_vs_value_12", "localized 12 V")
+    equal(option.texts[2], "ads_vs_value_24", "localized 24 V")
+    equal(option.state, 2, "large battery defaults to 24 V")
+    setup:onClickValue(1, option)
+    equal(S.handleRequest(first, setup.draft, true), S.RESULTS.OK, "apply 12 V")
+    for _, v in ipairs({first, second}) do
+        equal(ADS_Electrical.toDisplayVoltage(v, 12.6), 12.6, "every truck of the model switches to 12 V")
+        equal(spec(v).batteryCapacityAh, 225, "voltage leaves large battery capacity intact")
+    end
+    assert(setup:setVehicle(first))
+    equal(show(path).state, 1, "saved voltage selected")
+    setup:onClickReset({adsPath = path})
+    equal(show(path).state, 2, "reset previews battery-based voltage")
+    setup:onClickValue(2, show(battery))
+    equal(show(path).state, 1, "pending medium battery previews 12 V")
+    setup:onClickValue(2, show(path))
+    equal(setup.draft[path], 24, "can override the new battery's 12 V default in the same edit")
+    equal(S.handleRequest(first, setup.draft, true), S.RESULTS.OK, "apply both fields")
+    equal(ADS_Electrical.toDisplayVoltage(second, 12.6), 25.2, "24 V with medium battery")
+    equal(S.handleRequest(first, {[path] = S.RESET_VALUE}, true, true), S.RESULTS.OK, "reset voltage only")
+    equal(ADS_Electrical.toDisplayVoltage(second, 12.6), 12.6, "reset follows the saved medium battery")
+    equal(S.handleRequest(first, {}, true), S.RESULTS.OK, "reset mod truck")
+end
 
 -- Coupled boolean overrides: lowering year flips estimated powerSteering to false
 -- while defaultValue stays true; toggling to Yes, resetting, and overwriting
