@@ -1,5 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <servicePoints version="1">
+    <model key="basegame:data/vehicles/johndeere/series9rx/series9rx.xml" variant="*">
+        <point id="fuel/diesel/fill" anchor="root" x="-0.68166474320375126" y="1.523755582359452" z="-0.15612419119797694" />
+    </model>
     <model key="fs25_fendt900varios4:i3d/vario900s4.xml" variant="*">
         <point id="blowOut/airIntake/1" anchor="root" x="0.08341755391206462" y="1.4398533336912607" z="2.0787002486320265" />
         <point id="blowOut/radiator/2" anchor="root" x="0.3674644715939785" y="1.7214592354784861" z="1.6546204356297802" />
@@ -55,5 +58,8 @@
         <point id="zone/engineFront/marker" anchor="root" x="-0.07659660443633798" y="1.8501307207782591" z="2.2779671692180763" />
         <point id="zone/rearAxle/marker" anchor="root" x="-0.5918631684601686" y="1.0820755004882812" z="-1.725738525390625" />
         <point id="zone/transmission/marker" anchor="root" x="0.5820082865990522" y="1.1327797159563482" z="-1.8877266254721092" />
+    </model>
+    <model key="fs25_john_deere_8rx540highhorsepower:johndeere8rx540.xml" variant="*">
+        <point id="fuel/diesel/fill" anchor="root" x="1.1070157573375641" y="1.7962369477828957" z="-1.0777470886095633" />
     </model>
 </servicePoints>

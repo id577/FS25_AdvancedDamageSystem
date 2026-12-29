@@ -20,6 +20,7 @@ Changelog 0.13.7.0:
 - Set the electrical system to 12 V or 24 V independently of battery capacity. Truck gauges, battery testers and chargers use the selected voltage.
 - Inspect front loader cylinders and joints with the impact wrench even when detached. In multiplayer, service partners now use their own workshop equipment for full inspections performed there.
 - Added service points by shadow730 for Paul’s Fendt 900 Vario S4.
+- Adjusted the diesel refueling points on the base-game John Deere 9RX and all configurations of the John Deere 8RX540 High Horsepower mod.
 - Fixed automatic and powershift transmissions being identified as manual in some game languages.
 - Garage heating now accounts for pedestrian doors in gates and ignores narrow gaps around closed gates. Portable heaters display the selected color.
 
@@ -434,6 +435,7 @@ Changelog 0.13.7.0:
 - Die Bordspannung lässt sich unabhängig von der Batteriekapazität auf 12 V oder 24 V einstellen. Lkw-Instrumente, Batterietester und Ladegeräte berücksichtigen die gewählte Spannung.
 - Zylinder und Gelenke lassen sich auch bei abgebautem Frontlader mit dem Schlagschrauber prüfen. Bei vollständigen Prüfungen in der eigenen Werkstatt nutzen Servicepartner im Mehrspielermodus deren Ausstattung.
 - Servicepunkte von shadow730 für den Fendt 900 Vario S4 von Paul hinzugefügt.
+- Dieseltankpunkte beim John Deere 9RX aus dem Grundspiel und bei allen Konfigurationen der Mod John Deere 8RX540 High Horsepower angepasst.
 - Automatik- und Lastschaltgetriebe werden nun in allen Spielsprachen korrekt von Schaltgetrieben unterschieden.
 - Die Garagenheizung berücksichtigt Schlupftüren in Toren und ignoriert schmale Spalten an geschlossenen Toren. Mobile Heizgeräte zeigen die gewählte Farbe.
 
@@ -841,6 +843,7 @@ Changelog 0.13.7.0:
 - Réglez la tension de bord sur 12 V ou 24 V indépendamment de la capacité de la batterie. Les instruments des camions, les testeurs de batterie et les chargeurs tiennent compte de la tension choisie.
 - Contrôlez les vérins et les articulations du chargeur frontal avec la clé à chocs, même lorsqu’il est dételé. En multijoueur, les partenaires de service utilisent l’équipement de leur atelier pour les inspections complètes effectuées sur place.
 - Ajout des points d’entretien de shadow730 pour le Fendt 900 Vario S4 de Paul.
+- Ajustement des points de ravitaillement en gazole du John Deere 9RX du jeu de base et de toutes les configurations du mod John Deere 8RX540 High Horsepower.
 - Correction de la détection des boîtes automatiques et powershift, parfois identifiées comme manuelles selon la langue du jeu.
 - Le chauffage des garages tient compte des portillons intégrés aux portes et ignore les interstices étroits des portes fermées. Les chauffages mobiles affichent la couleur choisie.
 
