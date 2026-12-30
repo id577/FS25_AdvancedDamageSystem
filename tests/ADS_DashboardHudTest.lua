@@ -23,14 +23,21 @@ function setTextAlignment(value) currentAlignment = value end
 function setTextVerticalAlignment() end
 function setTextBold(value) currentBold = value end
 function setTextColor(...) currentColor = {...} end
+function getTextHeight(size) return size end
 function getTextWidth(size, text) widthChecks = widthChecks + 1; return size * #text * 0.5 * 1080 / 1920 end
 function renderText(x, y, size, text)
     texts[#texts + 1] = {x = x, y = y, size = size, text = text, color = currentColor,
         bold = currentBold, alignment = currentAlignment}
 end
 function drawFilledRect() end
+local previewOverlays
 local function overlay(name)
-    return {name = name, width = 0, height = 0, visible = true, a = 1, color = {1, 1, 1, 1},
+    if previewOverlays then previewOverlays[name] = (previewOverlays[name] or 0) + 1 end
+    return {name = name, delete = function(self)
+            assert(not self.deleted, self.name)
+            self.deleted = true
+            if previewOverlays then previewOverlays[self.name] = previewOverlays[self.name] - 1 end
+        end, width = 0, height = 0, visible = true, r = 1, g = 1, b = 1, a = 1, color = {1, 1, 1, 1},
         setRotation = function(self, angle, x, y)
             if self.name:match("framedRpmArc%.dds$") then
                 assert(x == self.width and y < 0, "TFT fill pivots below its right edge")
@@ -46,6 +53,7 @@ local function overlay(name)
         setUVs = function(self, uvs) self.uvs = uvs end,
         setColor = function(self, r, g, b, a)
             self.color = {r or self.color[1], g or self.color[2], b or self.color[3], a or self.a}
+            self.r, self.g, self.b = unpack(self.color)
             self.a = a or self.a
         end,
         setVisible = function(self, value) self.visible = value end,
@@ -62,7 +70,7 @@ local function overlay(name)
                     backingDraws[#backingDraws + 1] = {x1 or self.x, y1 or self.y, x2 or self.x + self.width,
                         y2 or self.y + self.height, self.a}
                 end
-                self.renderAlpha = self.a
+                self.renderAlpha, self.renderRed = self.a, self.r
                 draws[#draws + 1] = self
                 if self.name:find("dashboardSeparator.dds", 1, true) then
                     separatorDraws[#separatorDraws + 1] = {x = self.x,
@@ -177,8 +185,18 @@ local function draw()
         elseif text.text == "°C" or text.text == "°F" or text.text == "V" then
             assert(not spec.instrumentsOff and spec.systemVoltageV ~= 0, "unpowered units must dim with the digits")
             local digits = texts[#texts]
-            assert(text.color[4] == 1 and text.y == digits.y, "inline units retain full opacity")
-            assert(math.abs(text.x - digits.x - getTextWidth(digits.size, digits.text)) < 0.000001)
+            if hud.stackedReadings then
+                assert(text.size < digits.size and text.x > digits.x)
+                if hud.readingStyle == ADS_Config.DASHBOARD_INDEX.framed or hud.readingStyle == ADS_Config.DASHBOARD_INDEX.modern then
+                    assert(text.y == digits.y, "compact TFT and 2021+ units align with the digits")
+                else
+                    assert(text.y < digits.y)
+                end
+                digits.unit = text
+            else
+                assert(text.color[4] == 1 and text.y == digits.y, "inline units retain full opacity")
+                assert(math.abs(text.x - digits.x - getTextWidth(digits.size, digits.text)) < 0.000001)
+            end
             digits.text = digits.text .. text.text
         elseif text.alignment ~= RenderText.ALIGN_RIGHT and (text.text:match("^%s*L/min$") or text.text:match("^%s*GPM$")) then
             assert(flowUnit == nil, "at most one inline flow unit")
@@ -190,7 +208,8 @@ local function draw()
             harvestLossText = text
         elseif not text.bold and text.text:sub(-1) == "%" then
             pedalText = text
-        elseif text.alignment == RenderText.ALIGN_CENTER then
+        elseif text.alignment == RenderText.ALIGN_CENTER and not hud.stackedReadings
+            and (not hud.centeredReadings or text.field == "demand") then
             demandTexts[#demandTexts + 1] = text
         elseif text.text:match("^%s*/") then
             maximums = maximums + 1
@@ -200,7 +219,11 @@ local function draw()
         end
     end
     for i = 2, #captions do
-        assert(captions[i].size == captions[1].size, "all captions share the same size")
+        if hud.centeredReadings then
+            assert(captions[i].size <= hud.indicatorCaptionTextSize, "long captions fit within the dial")
+        else
+            assert(captions[i].size == captions[1].size, "all captions share the same size")
+        end
     end
     assert(#captions <= #texts, "only displayed readings have captions")
 end
@@ -306,9 +329,17 @@ for _, factor in ipairs({0.75, 1, 1.5}) do
     end
     assert(borderIndex > iconIndex, "the status contour is drawn after its icon")
     assert(math.abs(border.x + border.width * 0.5 - (meter.fuelIcon.x + meter.fuelIcon.width
-        - hud:scalePixelToScreenWidth(50.5))) < 0.000001
+        - hud:scalePixelToScreenWidth(54.5))) < 0.000001
         and math.abs(border.width - hud:scalePixelToScreenWidth(92)) < 0.000001,
-        "compact status stays centred in the live header span at each scale")
+        "compact status is four HUD pixels left of the header centre")
+    assert(math.abs(border.y + border.height / 2 - gear.y - gear.height / 2
+        - hud:scalePixelToScreenHeight(1)) < 0.000001, "status moves down four HUD pixels")
+    local inset = hud.modernStatus.panel
+    assert(wasRendered(inset) and inset.x == border.x and inset.y == border.y
+        and inset.width == border.width and inset.height == border.height)
+    for channel = 1, 3 do
+        assert(border.color[channel] == ADS_Hud.DASHBOARD_STATUS.idleContour[channel])
+    end
     assert(statusText.x > hud.indicators.warning.icon.x + hud.indicators.warning.icon.width,
         "horizontal panel places the label after its icon")
     assert(statusText.x + getTextWidth(statusText.size, statusText.text)
@@ -647,7 +678,7 @@ SpeedMeterDisplay.draw(meter)
 draws = {}
 gear:render(); meter.repairIcon:render(); meter.fuelIcon:render()
 assert(#draws == 0, "status panel replaces all three header icons without rendering duplicates")
-local savedBoost = ADS_Config.HUD.SPEED_METER_OPACITY_BOOST
+local savedBoost = ADS_Config.HUD.BACKGROUND_OPACITY_BOOST
 local speedBg = meter.speedBg
 local savedAlpha = speedBg.a
 local originalBgRender = speedBg.adsOriginalRender
@@ -659,7 +690,7 @@ end
 speedBg:setColor(nil, nil, nil, 0.5)
 -- 2.5 = two full passes plus a half pass over the base draw.
 for boost, expectedAlpha in pairs({[0] = 0.5, [2.5] = 1 - 0.5 ^ 3 * (1 - 0.5 * 0.5)}) do
-    ADS_Config.HUD.SPEED_METER_OPACITY_BOOST = boost
+    ADS_Config.HUD.BACKGROUND_OPACITY_BOOST = boost
     draws = {}
     speedBg:render()
     local materialCount, backgroundCount = 0, 0
@@ -678,7 +709,7 @@ for boost, expectedAlpha in pairs({[0] = 0.5, [2.5] = 1 - 0.5 ^ 3 * (1 - 0.5 * 0
 end
 speedBg.adsOriginalRender = originalBgRender
 speedBg:setColor(nil, nil, nil, savedAlpha)
-ADS_Config.HUD.SPEED_METER_OPACITY_BOOST = savedBoost
+ADS_Config.HUD.BACKGROUND_OPACITY_BOOST = savedBoost
 -- Retain the native dial call (including chained mods) and the left panel
 -- when switching just the central instrument. The base draw is a test double.
 do
@@ -704,17 +735,34 @@ do
         if stockAlpha > 0 then originalBgRender(self) end
     end
     local cx, cy = 0.6, 0.25
+    local nativeCalls, nativeLayouts = 0, 0
     SpeedMeterDisplay.drawSpeedMeter = function(self, x, y)
+        if self.adsPreviewHud then
+            nativeCalls = nativeCalls + 1
+            assert(self ~= meter and self.speedBg ~= meter.speedBg)
+            assert(math.abs(self.speedBg.x + self.speedGaugeCenterOffsetX - x) < 1e-8)
+            assert(math.abs(self.speedBg.y + self.speedGaugeCenterOffsetY - y) < 1e-8)
+            assert(self.vehicle:getLastSpeed() == 26 and self.vehicle:getOperatingTime() == 74.2 * 3600000)
+            assert(self.vehicle:getMotor().lastMotorRpm == 2500 * 0.58)
+            assert((self.workingHoursTextSize == 0) == ADS_Config.HUD.SHOW_ODOMETER)
+            self.workingHours:render()
+            self.cruiseControl:render()
+            self.speedIndicatorBg:render()
+            return
+        end
         calls = calls + 1
         assert(x == cx and y == cy and self.workingHoursOffsetY == -73 and self.cruiseControlOffsetY == -100)
         local digital = self.adsVintageDial and self.adsVintageDial.digital
         local dark = self.adsVintageDial and self.adsVintageDial.lcd and self.adsVintageDial.lostPower
-        assert(math.abs(self.speedTextSize - (dark and 0 or digital and 40 or custom and 16 or 52) / 1080) < 1e-8)
+        local paired = ADS_Config.HUD.SHOW_ODOMETER and vehicle.spec_drivable and vehicle.spec_drivable.odometerMilage
+        local printedSpeed = self.adsVintageDial and self.adsVintageDial.font and self.vehicle.getLastSpeed
+        assert(math.abs(self.speedTextSize - ((dark or printedSpeed) and 0 or digital and 40 or custom and 16 or 52) / 1080) < 1e-8)
         if custom then
             assert(math.abs(self.speedTextOffsetY * 1080 + (digital and 14 or 20.5)) < 1e-8)
         end
+        assert(self.speedUnitTextSize == ((custom or paired) and 0 or 15/1080))
         assert(self.speedUnitTextOffsetY == -27/1080, "native ODO gap is untouched")
-        assert(self.workingHoursTextSize == (custom and 0 or 17))
+        assert(self.workingHoursTextSize == ((custom or paired) and 0 or 17))
         assert(self.cruiseControlTextSize == (custom and 0 or 17))
         self.workingHours:render()
         if showCruise then self.cruiseControl:render() end
@@ -723,7 +771,143 @@ do
         self.speedIndicatorBg:render()
         return "chained"
     end
+    SpeedMeterDisplay.drawGearText = function(self, x, y)
+        return self:nativeGears(x, y)
+    end
     dofile("gui/hud/ADS_SpeedMeter.lua")
+    -- As with the matrix display, expose each composite reading to the layout
+    -- checks as one text run, after checking the actual sprites and native parts.
+    do
+        local drawReading = ADS_SpeedMeter.drawModernReading
+        function ADS_SpeedMeter.drawModernReading(owner, key, text, x, y, size, tint, alpha, alignment, vertical, style)
+            local before, count = #texts, #draws
+            local printed = drawReading(owner, key, text, x, y, size, tint, alpha, alignment, vertical, style)
+            if not printed then
+                assert(#texts == before and #draws == count, "native fallback must not print twice")
+                return false
+            end
+            local vehicle = owner.vehicle
+            local selected = ADS_Config.resolveHudStyle(vehicle, ADS_Config.getDashboardIndex(vehicle.spec_AdvancedDamageSystem))
+            local framed = selected == ADS_Config.DASHBOARD_INDEX.framed
+            assert(style == selected and (framed or selected == ADS_Config.DASHBOARD_INDEX.modern))
+            local atlas = framed and "framedDigits%.dds$" or "modernDigits%.dds$"
+            local line = (framed and owner.framedReadings or owner.modernReadings).printedLines[key]
+            assert(#draws == count + line.count and currentAlignment == alignment)
+            local width = size * #text * 0.5 * 1080 / 1920
+            local left = x - (alignment == RenderText.ALIGN_CENTER and width * 0.5
+                or alignment == RenderText.ALIGN_RIGHT and width or 0)
+            local height = getTextHeight(size, text)
+            local bottom = y - (vertical == RenderText.VERTICAL_ALIGN_TOP and height
+                or vertical == RenderText.VERTICAL_ALIGN_MIDDLE and height * 0.5 or 0)
+            for i = 1, line.count do
+                local digit = draws[count + i]
+                assert(digit == line[i] and digit.name:match(atlas))
+                assert(digit.x >= left - 1e-8 and digit.x + digit.width <= left + width + 1e-8)
+                assert(digit.y >= bottom - 1e-8 and digit.y + digit.height <= bottom + height + 1e-8)
+                assert(digit.r == currentColor[1] and digit.g == currentColor[2] and digit.b == currentColor[3]
+                    and digit.a == currentColor[4], "readings follow the live text colour and opacity")
+            end
+            local native = ""
+            for i = before + 1, #texts do
+                native = native .. texts[i].text
+                texts[i] = nil
+            end
+            local first, last = text:find(line.text, 1, true)
+            assert(native == text:sub(1, first - 1) .. text:sub(last + 1), "keep signs and units")
+            texts[before + 1] = {x = x, y = y, size = size, text = text, color = currentColor,
+                bold = currentBold, alignment = alignment, readingStyle = style, field = key}
+            return true
+        end
+    end
+    -- Setup draws into its own meter even when another vehicle owns the live HUD.
+    do
+        local oldText, oldAudio, previewTime = g_i18n.getText, ADS_Audio, g_time
+        g_time = 1000
+        g_i18n.getText = function(_, key) return key end
+        ADS_Audio = {play = function() error("setup preview must be silent") end}
+        local oldNew = SpeedMeterDisplay.new
+        SpeedMeterDisplay.new = function()
+            local native = setmetatable({}, {__index = SpeedMeterDisplay})
+            for _, key in ipairs({"speedBg", "speedBgScale", "speedBgRight", "speedIndicatorBg",
+                    "workingHours", "cruiseControl"}) do native[key] = overlay(key) end
+            function native:storeScaledValues()
+                nativeLayouts = nativeLayouts + 1
+                self.speedGaugeCenterOffsetX, self.speedGaugeCenterOffsetY = self:scalePixelValuesToScreenVector(117, 116)
+                self.workingHoursTextSize = self:scalePixelToScreenHeight(17)
+                self.speedUnitTextSize = self:scalePixelToScreenHeight(15)
+            end
+            return native
+        end
+        local source = setmetatable({spec_lights = {}, spec_motorized = {motor = {
+            lastMotorRpm = 0, getMaxRpm = function() return 2500 end}}, spec_AdvancedDamageSystem = {
+            year = 1950, hudPreview = {era = 2, speedMeter = 2}, hydraulicReadings = {},
+            activeBreakdowns = {}, systemVoltageV = 0}}, {__index = vehicle})
+        previewOverlays = {}
+        local preview = ADS_Hud.newSetupPreview()
+        local function checkHeaders(first, expected, style)
+            local gear, fuel = false, false
+            for i = first, #draws do
+                gear = gear or draws[i] == preview.gearIcon
+                fuel = fuel or draws[i] == preview.fuelIcon
+            end
+            assert(gear == expected and fuel == expected, "unexpected preview headers for " .. style)
+        end
+        local liveSize = meter.speedTextSize
+        for _, panel in ipairs(ADS_Config.HUD_DASHBOARDS) do
+            local first = #draws + 1
+            preview:setSetupPreview(source, 2012, true, panel.id, panel.id, panel.id)
+            preview:drawSetupPreview(0.5, 0.4, 292 / 1080)
+            if panel.id ~= "auto" then
+                local drive = preview.speedMeterSkins[panel.id].dial.gearLabels.printedLines[2]
+                assert(drive.text == "D" and wasRendered(drive[1]) and drive[1].name:match("gearLabels%.dds$"))
+            end
+            if panel.id == "matrix" or panel.id == "framed" or panel.id == "modern" then
+                checkHeaders(first, false, panel.id)
+            elseif panel.id == "ivory" then
+                checkHeaders(first, true, panel.id)
+            end
+            assert(preview.speedBg ~= meter.speedBg and meter.speedTextSize == liveSize)
+            assert(preview.vehicle.spec_AdvancedDamageSystem.hudPreview == nil)
+        end
+        local first = #draws + 1
+        preview:setSetupPreview(source, 2012, true, "auto", "ivory", "off")
+        preview:drawSetupPreview(0.5, 0.4, 232 / 1080)
+        checkHeaders(first, false, "2012 with ivory speedometer")
+        assert(preview.matrixDisplay and not ADS_Hud.getHasLightArc(preview.vehicle))
+        assert(ADS_Config.getSpeedMeterIndex(preview.vehicle.spec_AdvancedDamageSystem) == 2)
+        local odometer = ADS_Config.HUD.SHOW_ODOMETER
+        ADS_Config.HUD.SHOW_ODOMETER = false
+        preview:setSetupPreview(source, 2000, false, "auto", "vanilla", "modern")
+        preview:drawSetupPreview(0.5, 0.4, 232 / 1080)
+        assert(not preview.matrixDisplay and ADS_Hud.getHasLightArc(preview.vehicle))
+        assert(nativeCalls == 1 and nativeLayouts == 1)
+        local native, stock = preview.previewSpeedMeter, preview.speedMeterPreviewParts
+        assert(not stock.speedGaugeBg and stock.icon_usage ~= native.workingHours)
+        ADS_Config.HUD.SHOW_ODOMETER = true
+        preview:setSetupPreview(source, 1979, true, "amber", "vanilla", "hud")
+        preview:drawSetupPreview(0.5, 0.4, 292 / 1080)
+        preview:drawSetupPreview(0.5, 0.4, 292 / 1080)
+        assert(nativeCalls == 3 and nativeLayouts == 2 and native == preview.previewSpeedMeter)
+        assert(native.workingHoursTextSize > 0 and preview.stockRegisters ~= nil)
+        assert(source.spec_motorized.motor.lastMotorRpm == 0 and source.lastSpeed == nil)
+        ADS_Config.HUD.SHOW_ODOMETER = odometer
+        assert(stock.gearBg.r == HUD.COLOR.ACTIVE[1] and stock.gearBg.g == HUD.COLOR.ACTIVE[2])
+        assert(source.spec_AdvancedDamageSystem.year == 1950 and source.spec_AdvancedDamageSystem.hudPreview.era == 2)
+        assert(source.spec_lights.lightsTypesMask == nil and source.spec_AdvancedDamageSystem.systemVoltageV == 0)
+        electric = true
+        source.spec_lights = nil
+        preview:setSetupPreview(source, 1980, true, "auto", "matrix", "modern")
+        preview:drawSetupPreview(0.5, 0.4, 232 / 1080)
+        assert(not ADS_Hud.getHasLightArc(preview.vehicle) and not preview.matrixDisplay)
+        assert(preview.fuelIcon.name == "gui.icon_electricCharge")
+        assert(nativeCalls == 4 and nativeLayouts == 3, "EV uses the native dial")
+        SpeedMeterDisplay.new = oldNew
+        electric = false
+        preview:deleteSetupPreview()
+        for name, count in pairs(previewOverlays) do assert(count == 0, name .. ": " .. count) end
+        previewOverlays = nil
+        g_i18n.getText, ADS_Audio, g_time = oldText, oldAudio, previewTime
+    end
     Utils.overwrittenFunction = originalOverwrite
     local year, known, oldTime = spec.year, spec.isYearKnown, g_time
     local oldScale = scale
@@ -762,8 +946,12 @@ do
     meter.gearBg = overlay("gear button")
     meter.gearBg:setPosition(cx+125/1920, cy)
     meter.gearBg:setDimension(26/1920,26/1080)
-    local gearRender = meter.gearBg.render
     SpeedMeterDisplay.draw(meter)
+    local gearRender = meter.gearBg.render
+    meter.gearBg:setColor(nil, nil, nil, 0.5)
+    meter.gearBg:render()
+    assert(meter.gearBg.renderAlpha == 0.5 * ADS_Hud.getDashboardAlpha(true) and meter.gearBg.a == 0.5)
+    meter.gearBg:setColor(nil, nil, nil, 1)
     local fuelFraction, fuelX = 0.5, 168
     local function nativePanel()
         speedBg:render()
@@ -790,13 +978,15 @@ do
         return "panel"
     end
     local function frame()
+        local before, speedSize = calls, meter.speedTextSize
         draws = {}
         meter.adsAnalogHeaders = ADS_Config.usesClassicDashboard(vehicle)
         assert(ADS_SpeedMeter.drawPanel(meter, nativePanel) == "panel")
+        assert(calls == before + 1, "the native meter runs once per frame")
         if meter.adsAnalogHeaders then hud:drawDashboard() end
         assert(meter.gearBg.render == gearRender and meter.aiSeperatorWidth == 100/1920)
         assert(wasRendered(segment) == not custom)
-        assert(meter.speedTextSize == 52/1080 and meter.speedTextOffsetY == -12/1080)
+        assert(meter.speedTextSize == speedSize and meter.speedTextOffsetY == -12/1080)
         assert(meter.speedUnitTextSize == 15/1080 and meter.speedUnitTextOffsetY == -27/1080)
         assert(meter.gaugeUnitTextSize == 9/1080 and segment.render == originalSegmentRender)
         assert(meter.cruiseControl.render == originalCruise and meter.seperatorWidth == 78)
@@ -826,8 +1016,106 @@ do
     assert(wasRendered(backing.strip) and wasRendered(backing.cap) and wasRendered(dial.gear))
     assert(wasRendered(dial.glass) and wasRendered(dial.float) and math.abs(dial.liquid.height*1080-59)<1e-6)
     assert(wasRendered(dial.rule) and dial.rule.x > cx + 86/1920, "rule clears the dial")
-    local leftBoost = ADS_Config.HUD.BACKGROUND_OPACITY_BOOST
-    ADS_Config.HUD.SPEED_METER_OPACITY_BOOST = 2
+    local function checkPrintedDial(dial, atlas, speedAtlas)
+        do
+            local queries, automatic, failGear = 0, false, false
+            local function info()
+                queries = queries + 1
+                return "3H", "III", true, automatic, "2H", "4H", nil, "5H", true, false
+            end
+            local owner = setmetatable({}, {__index = {getGearInfoToDisplay = info}})
+            local size = 12/1080
+            local test = {adsVintageDial = dial, vehicle = owner, gearTextSize = size, gearBg = meter.gearBg,
+                gearTexts = {}, gearTextOffsetY = {9/1080, 37/1080, 65/1080}, gearGroupTextOffsetY = 102/1080}
+            function test:nativeGears()
+                local current, group, _, auto, prev, nextGear, _, last, shifting = self.vehicle:getGearInfoToDisplay()
+                assert(group == "III" and last == "5H" and shifting and self.gearTextSize == 0)
+                if failGear then error("gear test failure") end
+                self.gearTexts[1], self.gearTexts[2], self.gearTexts[3] = prev, current, nextGear
+                if auto then self.gearTexts[1], self.gearTexts[2], self.gearTexts[3] = "R", "N", "D" end
+                return "native"
+            end
+            local function gears()
+                draws = {}
+                assert(SpeedMeterDisplay.drawGearText(test, cx, cy) == "native")
+                assert(test.gearTextSize == size and rawget(owner, "getGearInfoToDisplay") == nil)
+            end
+            gears()
+            local lines = dial.gearLabels.printedLines
+            for i, value in ipairs({"2H", "3H", "4H", "III"}) do
+                local line = lines[i]
+                assert(line.text == value and wasRendered(line[1]) and line[1].name:match("gearLabels%.dds$"))
+                assert(line[1].height <= size and line[line.count].x + line[line.count].width - line[1].x <= 22/1920 + 1e-8)
+                assert(line[1].uvs[2] == 7 + (ADS_Config.DASHBOARD_INDEX[dial.id] - 2) * 42)
+            end
+            local checks = widthChecks
+            gears()
+            assert(queries == 2 and checks == widthChecks, "one query per frame, no refitting unchanged labels")
+            automatic = true
+            gears()
+            assert(lines[1].text == "R" and lines[2].text == "N" and lines[3].text == "D")
+            assert(not wasRendered(lines[4][1]) and not wasRendered(lines[1][2]))
+            failGear = true
+            assert(not pcall(gears) and test.gearTextSize == size and rawget(owner, "getGearInfoToDisplay") == nil)
+        end
+        local oldSpeed, oldRpm, oldUnit = vehicle.getLastSpeed, meter.rpmUnitText, g_i18n.getSpeed
+        local kmh = 0
+        vehicle.getLastSpeed = function() return kmh end
+        local function checkBounds(line, size)
+            local first, last = line[1], line[line.count]
+            assert(wasRendered(first) and wasRendered(last))
+            local expected = line == dial.printedLines.speed and speedAtlas or atlas
+            assert(first.name:find(expected, 1, true) and last.name:find(expected, 1, true))
+            assert(last.x + last.width - first.x <= getTextWidth(size / 1080, line.text) + 1e-8)
+            assert(first.height <= getTextHeight(size / 1080, line.text) + 1e-8)
+            assert(math.abs(first.x + last.x + last.width - 2 * line.x) < 1e-8)
+        end
+        for _, speed in ipairs({0, 29, 71, 180, 715, 7}) do -- includes 44 and 444 mph
+            kmh = speed
+            frame()
+            local line = dial.printedLines.speed
+            assert(line.text == tostring(math.floor(speed * 0.621371 + 0.5)))
+            checkBounds(line, dial.digital and 40 or 16)
+            if dial.digital then
+                assert(math.abs(line[1].y + line[1].height / 2 - cy) < 1e-8, "digital speed stays centred")
+                assert(math.abs(line.size * 1080 - 40) < 1e-8, "use the full digital speed slot")
+            end
+            for i = 1, 7 do
+                if dial.matrix then
+                    local scale = hud.matrixLines[dial.labels[i]]
+                    assert(not dial.printedLines[i] and wasRendered(scale[1]) and scale[1].name:match("matrixReadings%.dds$"))
+                else
+                    checkBounds(dial.printedLines[i], dial.digital and 11.5 or 13)
+                end
+            end
+            checkBounds(dial.printedLines.rpm, 9)
+            checkBounds(dial.printedLines.factor, 9)
+        end
+        assert(not wasRendered(dial.printedLines.speed[2]) and not wasRendered(dial.printedLines.speed[3]))
+        local measured = widthChecks
+        frame()
+        assert(widthChecks == measured, "stable printed glyphs keep their measurements")
+        meter.rpmUnitText, kmh = "об/мин", 18.6
+        g_i18n.getSpeed = function(_, speed) return speed end
+        texts = {}
+        frame()
+        assert(dial.printedLines.speed.text == "19" and not wasRendered(dial.printedLines.rpm[1]))
+        local localized = false
+        for _, item in ipairs(texts) do localized = localized or item.text == meter.rpmUnitText end
+        assert(localized, "localized RPM retains the native text")
+        meter.speedTextSize = 10 / 1080
+        frame()
+        checkBounds(dial.printedLines.speed, 10)
+        meter.speedTextSize = 0
+        frame()
+        assert(not wasRendered(dial.printedLines.speed[1]), "respect a hidden speed readout")
+        meter.speedTextSize = 52 / 1080
+        vehicle.getLastSpeed, meter.rpmUnitText, g_i18n.getSpeed = oldSpeed, oldRpm, oldUnit
+        -- Refresh the cruise register after restoring the original speed units.
+        frame()
+    end
+    checkPrintedDial(dial, "ivoryDigits.dds")
+    ADS_Config.HUD.BACKGROUND_OPACITY_BOOST = 2
     fuelFraction = 0.08
     rpm = 3000
     showCruise = false
@@ -835,13 +1123,22 @@ do
     assert(not wasRendered(dial.cruise.frame), "no reading when native cruise row is suppressed")
     assert(not wasRendered(dial.cruise.bezel), "no empty bezel when cruise is suppressed")
     assert(dial.liquid.color[2] < 0.2 and backing.face.a == backing.strip.a and backing.cap.a == backing.face.a)
+    do
+        local saved = spec.fuelReadings
+        spec.fuelReadings = {redDiesel = true}
+        frame()
+        assert(dial.liquid.color[2] < 0.05 and dial.liquid.color[4] == math.abs(math.cos(g_time / 300)))
+        spec.fuelReadings = saved
+    end
     spec.instrumentsOff = true
     frame()
     assert(wasRendered(dial.float) and dial.float.color[4] == 1 and dial.liquid.color[2] == 1,
         "the mechanical float stays visible without a powered reserve warning")
     spec.instrumentsOff = false
-    assert(backing.face.a > 0.9 and ADS_Config.HUD.BACKGROUND_OPACITY_BOOST == leftBoost)
-    ADS_Config.HUD.SPEED_METER_OPACITY_BOOST = savedBoost
+    assert(backing.face.a > 0.9 and dial.glass.renderAlpha == backing.face.a)
+    assert(dial.ticks.renderAlpha == backing.face.a and dial.rim.renderAlpha == hud.speedMeterDepth.renderAlpha)
+    assert(dial.gear.renderAlpha == dial.rim.renderAlpha and dial.rim.renderAlpha < backing.face.a)
+    ADS_Config.HUD.BACKGROUND_OPACITY_BOOST = savedBoost
     fuelFraction = 0
     assert(dial.needle.rotation == 0, "a second draw at the same time does not advance the needle")
     g_time = 1100
@@ -865,7 +1162,9 @@ do
     ADS_Config.HUD.CUSTOM_SPEED_METER, spec.year, custom = true, 1960, true
     frame()
     local chrome = hud.speedMeterSkins.sector.dial
-    assert(calls == 7 and not wasRendered(speedBg) and not wasRendered(backing.face))
+    assert(not wasRendered(speedBg) and not wasRendered(backing.face))
+    assert(not wasRendered(dial.printedLines.factor[1]), "Sector must not reuse Ivory sprites")
+    checkPrintedDial(chrome, "sectorDigits.dds")
     for _, part in ipairs({chrome.backing.face, chrome.backing.strip, chrome.backing.cap,
             chrome.ticks, chrome.needle, chrome.glass, chrome.gear, chrome.rule}) do
         assert(wasRendered(part) and part.name:match("sectorSpeedMeter%.dds$"))
@@ -915,12 +1214,14 @@ do
     end
     spec.year = 1970
     frame()
-    assert(wasRendered(chrome.needle))
+    assert(wasRendered(chrome.needle) and wasRendered(chrome.printedLines.factor[1]))
     spec.year = 1971
     cruiseSpeed, fuelFraction = 52, 0.5
     frame()
     local lampsDial = hud.speedMeterSkins.lamps.dial
     assert(wasRendered(lampsDial.needle) and not wasRendered(chrome.needle))
+    assert(not wasRendered(chrome.printedLines.factor[1]), "Lamps must not reuse Sector sprites")
+    checkPrintedDial(lampsDial, "lampsDigits.dds")
     assert(lampsDial.cruise.value == 32 and lampsDial.cruise.frame.uvs[3] < lampsDial.hours.frame.uvs[3],
         "the compact cruise frame does not squeeze the wide hour register's highlight")
     for _, key in ipairs({"ticks", "needle", "glass", "gear", "rule", "liquid", "float"}) do
@@ -933,12 +1234,145 @@ do
     end
     assert(wasRendered(hud.analogLamps.battery) and wasRendered(hud.analogLamps.brakes),
         "the 1971 panel keeps the warning lamps above the fuel and gear displays")
+    do
+        local clock, lights, voltage = g_time, vehicle.spec_lights, spec.systemVoltageV
+        local battery, lamp = hud.classicInstruments.battery, hud.analogLamps.battery
+        local fuel = lampsDial.float.y
+        vehicle.spec_lights = {lightsTypesMask = 1, maxLightStateMask = 1}
+        motorState, spec.batteryTerminalVoltageV = 3, 10.6
+        spec.starterVoice = {phase = 0.25, loopPitch = 0}
+        g_time = clock + 600
+        frame()
+        local low, dim, volts = lampsDial.position, lampsDial.ticks.renderRed, battery.position
+        assert(low > 0 and low < 0.15 and dim < 0.6 and lamp.renderRed < lamp.r * 0.6)
+        local labels = lampsDial.printedLines
+        assert(labels[1][1].renderRed == lampsDial.backing.ink[1] * dim
+            and labels.rpm[1].renderRed == labels[1][1].renderRed and labels.factor[1].renderRed == labels[1][1].renderRed,
+            "printed scale and legends dim with the ticks")
+        assert(lampsDial.ticks.r == 1 and spec.systemVoltageV == voltage and lampsDial.float.y == fuel)
+        spec.starterVoice.phase, g_time = 0.75, g_time + 73
+        frame()
+        assert(lampsDial.position > low and lampsDial.ticks.renderRed > dim and battery.position > volts,
+            "tachometer, voltmeter and backlight recover on the same beat")
+        spec.batteryTerminalVoltageV, g_time = 8.5, g_time + 145
+        frame()
+        assert(lampsDial.ticks.renderRed < dim, "weak supply produces a deeper dip")
+        do
+            local electrical, consumers = ADS_Electrical, spec.electricalConsumers
+            ADS_Electrical = {getCrankRpm = function(v) assert(v == 8.4) return 130 end}
+            spec.electricalConsumers = {STARTER = {voltageV = 8.4, isProspective = true}}
+            spec.starterVoice.phase, spec.starterVoice.loopPitch = 0, -0.65
+            g_time = g_time + 16
+            frame()
+            assert(hud.starterHud.rpm == 130, "shaft speed takes precedence over sample tuning")
+            ADS_Electrical, spec.electricalConsumers = electrical, consumers
+        end
+        spec.starterVoice, vehicle.spec_lights.lightsTypesMask = nil, 2
+        g_time = g_time + 35
+        frame()
+        assert(lampsDial.ticks.renderRed == 1 and lamp.renderRed < lamp.r,
+            "signal bits alone cannot light the scale, warning lamps still pulse")
+        local phase = hud.starterHud.phase
+        frame()
+        assert(hud.starterHud.phase == phase, "two HUD passes cannot advance the fallback beat")
+        g_time = g_time + 35
+        frame()
+        assert(hud.starterHud.phase > phase)
+        motorState, g_time = 2, g_time + 50
+        frame()
+        assert(not lampsDial.starterRpm and hud.starterHud.lamp < 1)
+        g_time = g_time + ADS_Config.HUD.STARTER_HUD.RECOVERY_MS
+        frame()
+        assert(not hud.starterHud and lamp.renderRed == lamp.r, "failed start releases the lamp tint")
+        motorState, g_time = 3, g_time + 50
+        frame()
+        assert(hud.starterHud and lampsDial.starterRpm)
+        spec.instrumentsOff = true
+        frame()
+        assert(not hud.starterHud and not lampsDial.starterRpm, "power cutoff overrides the visual ripple")
+        spec.instrumentsOff, g_time = false, g_time + 50
+        frame()
+        motorState, spec.isCranking = 4, true
+        frame()
+        assert(not lampsDial.starterRpm, "engine catch overrides a stale crank snapshot")
+        spec.isCranking, spec.batteryTerminalVoltageV, vehicle.spec_lights, g_time = nil, nil, lights, clock
+        frame()
+        assert(not hud.starterHud, "resetting the clock discards the old attempt")
+    end
+    do
+        local clock, missionTime, savedRpm = g_time, g_currentMission.time, rpm
+        local motorized = vehicle.spec_motorized
+        local function advance(ms)
+            g_time, g_currentMission.time = g_time + ms, g_currentMission.time + ms
+            frame()
+        end
+        motorized.motor.getMinRpm = function() return 800 end
+        rpm, g_currentMission.time = 0, 10000
+        for _, times in ipairs({{1000, 300}, {3500, 1050}, {4700, 1200}}) do
+            motorState, spec.isCranking = 2, true
+            advance(1800)
+            assert(lampsDial.starterRpm, "ADS cranking is not limited by the native window")
+            motorState = 3
+            motorized.motorStartDuration, motorized.motorStartTime = times[1], g_currentMission.time + times[1]
+            frame()
+            advance(times[2] - 1)
+            assert(lampsDial.starterRpm and hud.starterHud.volts)
+            advance(1)
+            assert(not lampsDial.starterRpm and not hud.starterHud.volts and lampsDial.runningUp)
+            advance(300)
+            assert(not hud.starterHud and lampsDial.position > 0.20 and lampsDial.position < 800 / 3000,
+                "during STARTING the needle approaches idle without further ripple")
+            assert(spec.isCranking and rpm == 0 and motorState == 3)
+            motorState, spec.isCranking = 4, nil
+            advance(500)
+            assert(not lampsDial.runningUp and lampsDial.position < 0.03, "ON restores live RPM")
+        end
+        -- A replica with a release deadline must not estimate the catch
+        -- again from the native duration or a slightly late sample.
+        local server, release = vehicle.isServer, spec.starterReleaseMs
+        vehicle.isServer, spec.starterReleaseMs = false, g_currentMission.time + 730
+        motorState, spec.isCranking = 3, true
+        motorized.motorStartDuration, motorized.motorStartTime = 6000, g_currentMission.time + 6000
+        frame()
+        advance(729)
+        assert(lampsDial.starterRpm)
+        advance(1)
+        assert(lampsDial.runningUp and not lampsDial.starterRpm, "replica uses the shared starter release")
+        vehicle.isServer, spec.starterReleaseMs = server, release
+        motorState, spec.isCranking = 4, nil
+        advance(500)
+        -- A slowed cold roll outlasts the normal 30% window and is already
+        -- underway when native STARTING begins. Its clock belongs to the clip.
+        motorState = 3
+        motorized.motorStartDuration, motorized.motorStartTime = 3000, g_currentMission.time + 3000
+        local smoke = spec.exhaustSmoke
+        spec.exhaustSmoke = {coldCatch = {elapsedMs = 491, speed = 0.8}}
+        frame()
+        advance(1249)
+        assert(lampsDial.starterRpm)
+        advance(1)
+        assert(lampsDial.runningUp and not lampsDial.starterRpm)
+        spec.exhaustSmoke = smoke
+        advance(400)
+        assert(not hud.starterHud and lampsDial.runningUp, "ending the catch sample cannot retrigger the starter")
+        motorState = 2
+        frame()
+        motorState, motorized.motorStartTime = 3, g_currentMission.time + 1000
+        frame()
+        assert(lampsDial.runningUp and not lampsDial.starterRpm, "entering mid-start respects mission time")
+        motorized.motorStartDuration, motorized.motorStartTime, motorized.motor.getMinRpm = nil, nil, nil
+        motorState, g_time, g_currentMission.time, rpm = 4, clock, missionTime, savedRpm
+        frame()
+    end
     spec.year = 1979
     frame()
     assert(wasRendered(lampsDial.needle) and lampsDial.backing.face.a == vintageAlpha)
+    assert(wasRendered(lampsDial.printedLines.factor[1]))
     spec.year = 1980
     frame()
     local four = hud.speedMeterSkins.four.dial
+    assert(not wasRendered(lampsDial.printedLines.factor[1]), "Four must not reuse Lamps sprites")
+    checkPrintedDial(four, "fourDigits.dds")
     assert(#hud.analogGauges == 4 and wasRendered(four.needle) and not wasRendered(lampsDial.needle))
     assert(four.backing.face.a == vintageAlpha and not wasRendered(speedBg))
     for _, key in ipairs({"ticks", "needle", "glass", "gear", "rule", "liquid", "float"}) do
@@ -949,6 +1383,7 @@ do
     spec.year, manual = 1984, true
     frame()
     assert(#hud.analogGauges == 3 and wasRendered(four.needle), "manual gearbox keeps the same 1980 dial")
+    assert(wasRendered(four.printedLines.factor[1]) and wasRendered(four.printedLines.rpm[1]))
     assert(four.hours.frame.x == dial.hours.frame.x and four.hours.frame.y == dial.hours.frame.y)
     assert(four.cruise.frame.x == dial.cruise.frame.x and four.cruise.frame.y == dial.cruise.frame.y)
     ADS_Config.HUD.CUSTOM_SPEED_METER, custom = false, false
@@ -957,6 +1392,8 @@ do
     ADS_Config.HUD.CUSTOM_SPEED_METER, spec.year, manual, custom = true, 1985, false, true
     frame()
     local bars = hud.speedMeterSkins.bars.dial
+    assert(not wasRendered(four.printedLines.factor[1]), "Bars must not reuse Four sprites")
+    checkPrintedDial(bars, "barsDigits.dds")
     assert(#hud.analogGauges == 4 and wasRendered(hud.analogGauges[1].bar))
     assert(wasRendered(bars.needle) and not wasRendered(four.needle) and not wasRendered(speedBg))
     assert(bars.backing.face.a == vintageAlpha and bars.float == nil)
@@ -987,15 +1424,32 @@ do
     spec.year, manual = 1989, true
     frame()
     assert(#hud.analogGauges == 3 and wasRendered(bars.needle))
+    assert(wasRendered(bars.printedLines.factor[1]) and wasRendered(bars.printedLines.rpm[1]))
     spec.year, manual, fuelFraction = 1990, false, 0.6
     local oldLights, oldPower, oldVoltage = vehicle.spec_lights, spec.instrumentsOff, spec.systemVoltageV
     vehicle.getServiceInterval = function() return 50 end
     spec.instrumentsOff, spec.systemVoltageV = false, 14
     frame()
     local lcdDial = hud.speedMeterSkins.lcd.dial
+    assert(not wasRendered(bars.printedLines.factor[1]), "LCD must not reuse Bars sprites")
+    checkPrintedDial(lcdDial, "lcdDigits.dds", "inverseReadings.dds")
     assert(wasRendered(lcdDial.needle) and not wasRendered(bars.needle) and not wasRendered(speedBg))
     assert(lcdDial.backing.face.a == vintageAlpha and lcdDial.lit == 6)
     assert(wasRendered(lcdDial.liquid) and lcdDial.glass.uvs == lcdDial.dayGlass)
+    do
+        local saved = spec.fuelReadings
+        spec.fuelReadings = {redDiesel = true}
+        frame()
+        assert(wasRendered(lcdDial.redSegments) and not wasRendered(lcdDial.liquid))
+        assert(lcdDial.redSegments.uvs == lcdDial.fuelUVs[6] and lcdDial.redSegments.color[2] < 0.05)
+        lcdDial.defWidth = 26 / 1920
+        ADS_SpeedMeter.drawDefGauge(meter, lcdDial, 0.4)
+        lcdDial.defWidth = nil
+        assert(wasRendered(lcdDial.liquid) and lcdDial.liquid.color[2] == 1)
+        spec.fuelReadings = saved
+        frame()
+        assert(wasRendered(lcdDial.liquid) and not wasRendered(lcdDial.redSegments) and lcdDial.lit == 6)
+    end
     assert(lcdDial.hours.value == 123456 and lcdDial.hours.count == 6)
     assert(wasRendered(lcdDial.hours.dot) and wasRendered(lcdDial.hours.hours))
     assert(lcdDial.cruise.value == 32 and not lcdDial.cruise.dot)
@@ -1014,16 +1468,23 @@ do
         end
     end
     assert(frameIndex and needleIndex and frameIndex < needleIndex and not wasRendered(hud.serviceDrums.frame))
+    local savedSpeed = vehicle.getLastSpeed
+    vehicle.getLastSpeed = function() return 29 end -- 18 mph
     vehicle.spec_lights = {lightsTypesMask = 64, maxLightStateMask = 15}
     frame()
     assert(not lcdDial.backlit and not lcdDial.hours.backlit)
+    local lcdLines = lcdDial.printedLines
+    assert(lcdLines.speed.text == "18" and lcdLines.speed[1].uvs[3] == 7 and lcdLines.speed[2].uvs == lcdDial.hours.digitUVs[8])
+    assert(lcdLines[1][1].g == lcdDial.backing.ink[2] and lcdLines.speed[1].g == 1)
     vehicle.spec_lights.lightsTypesMask = 65
     frame()
     assert(lcdDial.backlit and lcdDial.hours.backlit and lcdDial.cruise.backlit and hud.serviceLcd.backlit)
+    assert(lcdLines[1][1].g == 0.79 and lcdLines.speed[1].g == 1, "amber scale keeps the white speed readout")
     assert(lcdDial.glass.uvs == lcdDial.nightGlass and lcdDial.hours.frame.uvs == lcdDial.hours.frame.nightUVs)
     spec.systemVoltageV = 0
     frame()
     assert(not lcdDial.backlit and not wasRendered(lcdDial.liquid) and wasRendered(lcdDial.glass))
+    assert(not wasRendered(lcdLines.speed[1]) and wasRendered(lcdLines.factor[1]), "power loss leaves only the printed scale")
     assert(wasRendered(lcdDial.hours.frame) and not wasRendered(lcdDial.hours.digits[1]))
     assert(lcdDial.position == 0 and not wasRendered(meter.workingHours) and not wasRendered(meter.cruiseControl))
     assert(not wasRendered(hud.serviceLcd.track) and not wasRendered(lcdDial.cruise.digits[1]))
@@ -1031,6 +1492,8 @@ do
     vehicle.spec_lights = oldLights
     frame()
     assert(#hud.analogGauges == 3 and wasRendered(lcdDial.hours.digits[1]) and wasRendered(lcdDial.needle))
+    assert(wasRendered(lcdLines.speed[1]) and wasRendered(lcdLines.rpm[1]), "1994 speed returns with power")
+    vehicle.getLastSpeed = savedSpeed
     ADS_Config.HUD.CUSTOM_SPEED_METER, custom = false, false
     frame()
     assert(wasRendered(speedBg) and not wasRendered(lcdDial.needle))
@@ -1041,11 +1504,26 @@ do
     meter.speedBgRight:setPosition(cx+187/1920, speedBg.y)
     frame()
     local numericDial = hud.speedMeterSkins.numeric.dial
+    assert(not wasRendered(lcdLines.factor[1]), "Numeric must not reuse LCD sprites")
+    checkPrintedDial(numericDial, "numericDigits.dds", "inverseReadings.dds")
+    vehicle.getLastSpeed = function() return 29 end
+    frame()
+    assert(numericDial.printedLines[1][1].g == numericDial.backing.ink[2] and numericDial.printedLines.speed[1].g == 1)
     assert(#hud.analogGauges == 5 and wasRendered(numericDial.needle) and not wasRendered(lcdDial.needle))
     assert(numericDial.needle.name:match("numericSpeedMeter%.dds$") and not wasRendered(speedBg))
     assert(numericDial.backing.strip.width == meter.speedBgScale.width and numericDial.backing.face.a == vintageAlpha)
     assert(numericDial.glass.x == cx + fuelX/1920 - 9/1920 and numericDial.glass.uvs == numericDial.dayGlass)
     assert(numericDial.lit == 6 and wasRendered(numericDial.liquid))
+    for _, gauge in ipairs(hud.analogGauges) do
+        assert(gauge.icon.name:match("numericSymbols%.dds$") and wasRendered(gauge.icon), gauge.id)
+    end
+    do
+        local oil, symbols = hud.numericInstruments.oil, numericDial.lcdSymbols
+        assert(oil.icon.width == hud:scalePixelToScreenWidth(22.9))
+        assert(math.abs(oil.icon.x + oil.icon.width / 2 - oil.lcdBar.x - oil.lcdBar.width / 2) < 1e-8)
+        assert(wasRendered(symbols.cruise) and symbols.cruise.color[2] == 0.42)
+        assert(wasRendered(symbols.hourglass) and symbols.hourglass.color[2] == numericDial.backing.trim[2])
+    end
     for _, key in ipairs({"hours", "cruise"}) do
         local a, b = lcdDial[key].frame, numericDial[key].frame
         assert(a.x == b.x and a.y == b.y and a.width == b.width and a.height == b.height, key)
@@ -1057,10 +1535,26 @@ do
     assert(#hud.analogGauges == 4 and wasRendered(numericDial.needle))
     assert(numericDial.glass.uvs == numericDial.nightGlass and numericDial.hours.backlit
         and numericDial.cruise.backlit and hud.serviceLcd.backlit)
+    assert(numericDial.printedLines.factor[1].g == 0.79 and numericDial.printedLines.speed[1].g == 1)
+    assert(wasRendered(hud.numericInstruments.coolant.icon) and hud.numericInstruments.coolant.icon.color[2] == 0.09)
+    spec.systemVoltageV = 0
+    frame()
+    assert(not wasRendered(numericDial.printedLines.speed[1]) and wasRendered(numericDial.printedLines.rpm[1]))
+    spec.systemVoltageV = 14
+    frame()
+    assert(wasRendered(numericDial.printedLines.speed[1]))
+    vehicle.getLastSpeed = savedSpeed
     g_time = g_time + ADS_Config.HUD.SEGMENT_CHECK_MS -- allow the previous power-up check to finish
     spec.year, manual, vehicle.spec_lights = 2000, false, nil
     frame()
     local amber = hud.speedMeterSkins.amber.dial
+    assert(not wasRendered(numericDial.printedLines.factor[1]), "Amber must not reuse Numeric sprites")
+    checkPrintedDial(amber, "amberDigits.dds")
+    vehicle.getLastSpeed = function() return 29 end -- 18 mph
+    frame()
+    assert(amber.printedLines.speed[1].uvs[3] == 12 and amber.printedLines.speed[2].uvs[3] == 42)
+    assert(amber.printedLines[1][1].g == amber.tint[2] and amber.printedLines.speed[1].g == 1)
+    assert(not wasRendered(numericDial.lcdSymbols.hourglass) and not wasRendered(numericDial.lcdSymbols.cruise))
     assert(#hud.analogGauges == 5 and wasRendered(amber.needle) and not wasRendered(numericDial.needle))
     assert(amber.needle.name:match("amberSpeedMeter%.dds$") and not wasRendered(speedBg))
     assert(amber.backing.face.a == vintageAlpha and amber.backing.strip.width == meter.speedBgScale.width)
@@ -1068,6 +1562,34 @@ do
     assert(amber.hours.count == 6 and amber.cruise.count == 2 and not wasRendered(hud.serviceLcd.frame))
     assert(amber.cruise.path == amber.hours.path and amber.cruise.frame.name:match("registerBezels%.dds$"))
     assert(amber.cruise.frame.uvs[3] == 96 and amber.cruise.frame.uvs[4] == 76)
+    for _, gauge in ipairs(hud.analogGauges) do
+        assert(gauge.icon.name:match("amberSymbols%.dds$") and wasRendered(gauge.icon), gauge.id)
+    end
+    do
+        local oil = hud.inverseInstruments.oil
+        assert(math.abs(oil.icon.width * 1920 - 1.25 * oil.icon.height * 1080) < 1e-6)
+        assert(oil.icon.x + oil.icon.width < oil.digits[oil.count].x)
+        assert(oil.digits[1].x + oil.digits[1].width < oil.suffix.x)
+        local symbols, native = amber.lcdSymbols, meter.cruiseControl
+        local oldInfo, oldUVs, oldSlice = vehicle.getCruiseControlDisplayInfo, native.uvs, g_overlayManager.getSliceInfoById
+        assert(wasRendered(symbols.cruise) and symbols.cruise.color[2] == 0.42)
+        assert(wasRendered(symbols.hourglass) and symbols.hourglass.color[2] == amber.tint[2])
+        assert(not wasRendered(native) and not wasRendered(meter.workingHours))
+        local stock = {uvs = {}}
+        g_overlayManager.getSliceInfoById = function() return stock end
+        vehicle.getCruiseControlDisplayInfo = function() return cruiseSpeed, false end
+        native.uvs = {}
+        frame()
+        assert(wasRendered(native) and not wasRendered(symbols.cruise), "retain alternate steering symbols")
+        native.uvs = stock.uvs
+        native:setColor(nil, nil, nil, 0.65)
+        frame()
+        assert(wasRendered(symbols.cruise) and symbols.cruise.color[2] == amber.tint[2])
+        assert(symbols.cruise.renderAlpha == 0.65)
+        native:setColor(nil, nil, nil, 1)
+        vehicle.getCruiseControlDisplayInfo, native.uvs, g_overlayManager.getSliceInfoById = oldInfo, oldUVs, oldSlice
+        frame()
+    end
     for _, key in ipairs({"hours", "cruise"}) do
         local a, b = numericDial[key].frame, amber[key].frame
         assert(a.x == b.x and a.y == b.y and a.width == b.width and a.height == b.height, key)
@@ -1102,21 +1624,36 @@ do
     vehicle.spec_lights = {lightsTypesMask = 65, maxLightStateMask = 15}
     frame()
     assert(#hud.analogGauges == 4 and wasRendered(amber.needle) and amber.glass.uvs == amber.nightGlass)
-    for _, part in ipairs({amber.hours.digits[1], amber.cruise.digits[1], hud.inverseServiceLcd.digits[1], amber.liquid}) do
+    assert(amber.printedLines.rpm[1].g == amber.tint[2] and amber.printedLines.speed[1].g == 1)
+    for _, part in ipairs({amber.hours.digits[1], amber.cruise.digits[1], hud.inverseServiceLcd.digits[1], amber.liquid,
+        amber.lcdSymbols.hourglass, hud.inverseInstruments.coolant.icon}) do
         assert(wasRendered(part) and part.color[2] < dayLight and part.color[2] == amber.tint[2])
     end
     spec.systemVoltageV = 0
     frame()
     assert(not wasRendered(amber.hours.digits[1]) and not wasRendered(amber.liquid) and not wasRendered(hud.inverseServiceLcd.track))
+    assert(not wasRendered(amber.printedLines.speed[1]) and wasRendered(amber.printedLines.factor[1]))
+    vehicle.getLastSpeed = savedSpeed
     g_time = time
     local oldReadings = spec.hydraulicReadings
     spec.year, manual, vehicle.spec_lights = 2006, false, nil
     spec.systemVoltageV, spec.hydraulicReadings = 14, {}
     frame()
     local colorDial = hud.speedMeterSkins.color.dial
+    assert(not wasRendered(amber.printedLines.factor[1]), "Color must not reuse Amber sprites")
+    assert(not wasRendered(amber.lcdSymbols.cruise) and not wasRendered(amber.lcdSymbols.hourglass))
+    for _, gauge in ipairs(hud.analogGauges) do
+        assert(gauge.icon.name:match("colorSymbols%.dds$") and wasRendered(gauge.icon), gauge.id)
+    end
+    assert(wasRendered(colorDial.lcdSymbols.cruise) and colorDial.lcdSymbols.cruise.color[2] == 0.42)
+    assert(wasRendered(colorDial.lcdSymbols.hourglass) and colorDial.lcdSymbols.hourglass.color[2] == colorDial.tint[2])
     assert(colorDial.check and colorDial.lit == 10, "restoring supply starts one complete test")
     g_time = g_time + ADS_Config.HUD.SEGMENT_CHECK_MS
+    checkPrintedDial(colorDial, "colorDigits.dds")
+    vehicle.getLastSpeed = function() return 29 end -- 18 mph
     frame()
+    assert(colorDial.printedLines.speed[1].uvs[3] == 24 and colorDial.printedLines.speed[2].uvs[3] == 42)
+    assert(colorDial.printedLines[1][1].g == ADS_Hud.getColorLcdTint(false)[2] and colorDial.printedLines.speed[1].g == 1)
     assert(#hud.analogGauges == 6 and wasRendered(colorDial.needle) and not wasRendered(amber.needle))
     assert(colorDial.needle.name:match("colorSpeedMeter%.dds$") and not wasRendered(speedBg))
     assert(colorDial.backing.face.a == vintageAlpha and colorDial.glass.x == amber.glass.x)
@@ -1139,6 +1676,15 @@ do
     assert(colorDial.lit == 1 and colorDial.liquid.color[1] > colorDial.liquid.color[2])
     assert(colorDial.cruise.count == 3 and colorDial.cruise.frame.uvs == cruiseUVs)
     assert(colorDial.cruise.digits[3].color[2] == hud.analogGauges[1].digits[1].color[2])
+    assert(colorDial.lcdSymbols.hourglass.color[2] == ADS_Hud.getColorLcdTint(true)[2])
+    assert(colorDial.printedLines.rpm[1].g == ADS_Hud.getColorLcdTint(true)[2] and colorDial.printedLines.speed[1].g == 1)
+    spec.systemVoltageV = 0
+    frame()
+    assert(not wasRendered(colorDial.printedLines.speed[1]) and wasRendered(colorDial.printedLines.factor[1]))
+    spec.systemVoltageV = 14
+    frame()
+    assert(wasRendered(colorDial.printedLines.speed[1]))
+    vehicle.getLastSpeed = savedSpeed
     spec.hydraulicReadings, fuelFraction, cruiseSpeed = oldReadings, fuel, 52
     ADS_Config.HUD.CUSTOM_SPEED_METER, custom = false, false
     frame()
@@ -1147,9 +1693,50 @@ do
     spec.year, manual, custom, vehicle.spec_lights = 2011, false, true, nil
     frame()
     local matrixDial = hud.speedMeterSkins.matrix.dial
+    assert(not wasRendered(colorDial.printedLines.factor[1]), "Matrix must not reuse Color sprites")
+    checkPrintedDial(matrixDial, "matrixDigits.dds")
+    vehicle.getLastSpeed = function() return 29 end -- 18 mph
+    frame()
+    assert(matrixDial.printedLines.rpm[1].g == ADS_Hud.getColorLcdTint(false)[2] and matrixDial.printedLines.speed[1].g == 1)
     assert(meter.adsDashboardNeedle == matrixDial.needle and not wasRendered(matrixDial.needle))
     assert(not meter.adsAnalogHeaders and wasRendered(matrixDial.liquid) and matrixDial.glass.x == colorDial.glass.x)
     assert(matrixDial.hours.text == "12345.6 h" and matrixDial.cruise.text == "32")
+    do
+        local symbols, native = hud.matrixSymbols, meter.cruiseControl
+        local originalInfo, originalSlice = vehicle.getCruiseControlDisplayInfo, g_overlayManager.getSliceInfoById
+        local stock = {uvs = {}}
+        g_overlayManager.getSliceInfoById = function(_, id) assert(id == "gui.icon_tempomat"); return stock end
+        local oldUVs, oldLights = native.uvs, vehicle.spec_lights
+        native.uvs = stock.uvs
+        native:setColor(nil, nil, nil, 0.65)
+        meter.workingHours:setColor(nil, nil, nil, 0.8)
+        for _, night in ipairs({false, true}) do
+            vehicle.spec_lights = night and {lightsTypesMask = 65, maxLightStateMask = 15} or nil
+            for _, active in ipairs({false, true}) do
+                vehicle.getCruiseControlDisplayInfo = function() return cruiseSpeed, active end
+                frame()
+                local tint = ADS_Hud.getColorLcdTint(night)
+                local cruise = active and {1, 0.42, 0.045} or tint
+                assert(wasRendered(symbols.cruise) and wasRendered(symbols.hourglass))
+                assert(not wasRendered(native) and not wasRendered(meter.workingHours))
+                for i = 1, 3 do
+                    assert(symbols.hourglass.color[i] == tint[i] and symbols.cruise.color[i] == cruise[i])
+                end
+                assert(symbols.hourglass.renderAlpha == 0.8 and symbols.cruise.renderAlpha == 0.65)
+            end
+        end
+        native.uvs = {}
+        frame()
+        assert(wasRendered(native) and not wasRendered(symbols.cruise), "retain a steering mod's alternate cruise slice")
+        showCruise = false
+        frame()
+        assert(not wasRendered(symbols.cruise) and not wasRendered(matrixDial.cruise.frame))
+        showCruise, native.uvs, vehicle.spec_lights = true, oldUVs, oldLights
+        native:setColor(nil, nil, nil, 1)
+        meter.workingHours:setColor(nil, nil, nil, 1)
+        vehicle.getCruiseControlDisplayInfo, g_overlayManager.getSliceInfoById = originalInfo, originalSlice
+        frame()
+    end
     assert(matrixDial.backing.face.a == vintageAlpha and not wasRendered(speedBg))
     for _, key in ipairs({"hours", "cruise"}) do
         local a, b = colorDial[key].frame, matrixDial[key].frame
@@ -1182,6 +1769,16 @@ do
     hud:drawDashboard()
     assert(matrixDial.cruise.text == "103" and matrixDial.backlit and not wasRendered(hud.serviceHousing))
     assert(wasRendered(matrixDial.needle) and meter.adsDashboardNeedle == nil)
+    assert(matrixDial.printedLines.factor[1].g == ADS_Hud.getColorLcdTint(true)[2] and matrixDial.printedLines.speed[1].g == 1)
+    spec.systemVoltageV = 0
+    frame()
+    hud:drawDashboard()
+    assert(not wasRendered(matrixDial.printedLines.speed[1]) and wasRendered(matrixDial.printedLines.rpm[1]))
+    spec.systemVoltageV = 14
+    frame()
+    hud:drawDashboard()
+    assert(wasRendered(matrixDial.printedLines.speed[1]))
+    vehicle.getLastSpeed = savedSpeed
     ADS_Config.HUD.CUSTOM_SPEED_METER, custom = false, false
     frame()
     assert(wasRendered(speedBg) and not wasRendered(matrixDial.hours.frame) and meter.adsDashboardNeedle == nil)
@@ -1194,10 +1791,29 @@ do
         end
         spec.year, manual, custom, vehicle.spec_lights = 2016, false, true, nil
         vehicle.getServiceInterval = function() return 50 end
+        do
+            local clock, state, voice = g_time, motorState, spec.starterVoice
+            vehicle.spec_lights = {lightsTypesMask = 65, maxLightStateMask = 15}
+            motorState = 2
+            for _, year in ipairs({2011, 2015, 2016, 2020}) do
+                spec.year, spec.starterVoice = year, {phase = 0.25, loopPitch = 0}
+                g_time = g_time + 600
+                frame()
+                local mixed = hud.speedMeterSkins[year < 2016 and "matrix" or "framed"].dial
+                local low, ticks = mixed.position, mixed.ticks.renderRed
+                assert(mixed.starterRpm and hud.starterHud.backlight < 1 and not hud.starterHud.lamp)
+                spec.starterVoice.phase, g_time = 0.75, g_time + 73
+                frame()
+                assert(mixed.position > low and not mixed.starterLight and mixed.ticks.renderRed == ticks,
+                    "steady display with a moving needle on " .. year)
+            end
+            spec.year, vehicle.spec_lights, g_time, motorState, spec.starterVoice = 2016, nil, clock, state, voice
+        end
         rpm = 0
         texts = {}
         frame()
         local tft = hud.speedMeterSkins.framed.dial
+        assert(not wasRendered(matrixDial.printedLines.factor[1]), "TFT must not reuse Matrix sprites")
         assert(tft.needle.name:match("framedSpeedMeter%.dds$") and not wasRendered(speedBg))
         assert(tft.glass.x == matrixDial.glass.x and tft.backing.face.a == vintageAlpha)
         assert(tft.hours.text == "12345.6" and tft.hours.unit == " ч" and tft.cruise.text == "32")
@@ -1206,20 +1822,49 @@ do
             assert(wasRendered(b) and a.x == b.x and a.y == b.y and a.width == b.width and a.height == b.height)
             assert(tft[key].offset >= 3.49 / 1920, "fit long values inside the TFT bezel")
             assert(math.abs(2 * tft[key].offset + tft[key].textWidth - b.width) < 1e-8)
-            local parts = 0
+            local line = tft.printedLines[key]
+            local first, last = line[1], line[line.count]
+            assert(wasRendered(first) and wasRendered(last) and first.name:match("framedDigits%.dds$"))
+            assert(line.text == tft[key].text and first.r == tft.tint[1])
+            assert(first.height <= tft[key].size and last.x + last.width - first.x <= tft[key].numberWidth + 1e-8)
+            assert(math.abs(first.y + first.height * 0.5 - b.y - b.height * 0.5) < 1e-8)
+            local units = 0
             for _, item in ipairs(texts) do
-                if item.text == tft[key].text or item.text == tft[key].unit then
+                assert(item.text ~= tft[key].text, "TFT counter digits are drawn once")
+                if item.text == tft[key].unit then
                     local center = item.y - 0.15 * item.size
                     assert(math.abs(center - b.y - b.height * 0.5) < 1e-8, "center TFT digits and unit independently")
-                    parts = parts + 1
+                    units = units + 1
                 end
             end
-            assert(parts == (key == "hours" and 2 or 1))
+            assert(units == (key == "hours" and 1 or 0))
         end
         assert(not wasRendered(tft.arc[1].overlay) and meter.adsDashboardNeedle == tft.needle)
         hud:drawDashboard()
         assert(wasRendered(tft.needle) and hud.serviceHousing.styleIndex == ADS_Config.DASHBOARD_INDEX.framed)
         assert(meter.adsDashboardNeedle == nil and not wasRendered(matrixDial.needle))
+        do
+            local readings = hud.framedReadings.printedLines
+            assert(wasRendered(readings.coolant[1]) and wasRendered(readings.battery[1]))
+            local service = hud.framedServiceDigits.printedLines
+            for _, line in ipairs({service.elapsed, service.interval}) do
+                assert(wasRendered(line[1]) and line[1].name:match("framedDigits%.dds$"))
+                assert(line[line.count].x + line[line.count].width - line[1].x <= line.slotWidth + 1e-8)
+                assert(line[1].height <= getTextHeight(line.size, line.text))
+            end
+            for _, hours in ipairs({1.2, 49.5, 65.3}) do
+                hud:drawServiceIntervalReadout(cx, cy, hours, 50.5, 0.4)
+                local ink = ADS_Utils.getServiceIntervalColor(hours, 50.5)
+                local first = service.elapsed[1]
+                assert(first.r == ink[1] and first.g == ink[2] and first.b == ink[3] and first.a == (ink[4] or 1) * 0.4)
+                assert(service.interval.text == "50.5" and service.interval[1].a == ADS_Hud.SERVICE_INTERVAL_READOUT.secondaryColor[4])
+            end
+        end
+        checkPrintedDial(tft, "framedDigits.dds")
+        vehicle.getLastSpeed = function() return 29 end -- 18 mph
+        frame()
+        assert(tft.printedLines.speed[1].uvs[3] == 28 and tft.printedLines.speed[2].uvs[4] == 64)
+        assert(tft.printedLines[1][1].r == tft.tint[1] and tft.printedLines.speed[1].r == 1)
         local function checkArc(target)
             g_time, rpm = g_time + 5000, target
             frame()
@@ -1252,20 +1897,28 @@ do
         frame()
         assert(tft.backlit and tft.cruise.text == "103" and tft.cruise.offset >= 3.49 / 1920)
         assert(tft.tint[1] < ADS_Hud.DASHBOARD_ARC.digitalWhite[1])
+        assert(tft.printedLines.rpm[1].r == tft.tint[1] and tft.printedLines.speed[1].r == 1)
+        assert(tft.printedLines.cruise.text == "103" and tft.printedLines.cruise[1].r == tft.tint[1])
+        assert(tft.printedLines.hours[1].r == tft.tint[1])
         spec.systemVoltageV = 0
         frame()
         assert(not wasRendered(tft.arc[1].overlay) and not wasRendered(tft.liquid))
+        assert(not wasRendered(tft.printedLines.speed[1]) and wasRendered(tft.printedLines.factor[1]))
+        assert(not wasRendered(tft.printedLines.hours[1]) and not wasRendered(tft.printedLines.cruise[1]))
         hud:drawDashboard()
+        assert(not wasRendered(hud.framedServiceDigits.printedLines.elapsed[1]))
         assert(wasRendered(tft.needle))
         assert(tft.position == 0, "the electronic needle parks when the supply is cut")
         spec.systemVoltageV, rpm, cruiseSpeed = 14, oldRpm, 52
         frame()
         hud:drawDashboard()
         assert(wasRendered(tft.arc[1].overlay) and hud.dashboardStartupProgress ~= nil)
+        assert(wasRendered(tft.printedLines.speed[1]))
         g_time = g_time + math.ceil(ADS_Hud.DASHBOARD_ARC.startupSweepDuration) + 1
         frame()
         hud:drawDashboard()
         assert(hud.dashboardStartupProgress == nil)
+        vehicle.getLastSpeed = savedSpeed
         g_time = oldClock
         ADS_Config.HUD.CUSTOM_SPEED_METER, custom = false, false
         frame()
@@ -1285,11 +1938,21 @@ do
         rpm, motorState, g_time = 0, 1, 2000
         frame()
         local digital = hud.speedMeterSkins.modern.dial
+        assert(not wasRendered(tft.printedLines.factor[1]), "Digital must not reuse TFT sprites")
+        checkPrintedDial(digital, "modernDigits.dds")
+        vehicle.getLastSpeed = function() return 169 end -- 105 mph
+        frame()
+        assert(digital.printedLines.speed.text == "105" and digital.printedLines.speed[1].r == 1)
+        assert(digital.printedLines[1][1].r == digital.tint[1] and digital.printedLines.rpm[1].r == digital.tint[1])
         assert(digital.needle == nil and digital.tip.name:match("modernSpeedMeter%.dds$"))
         assert(meter.adsDigitalDial == digital and meter.adsDashboardNeedle == nil and not wasRendered(speedBg))
         assert(digital.backing.face.a == vintageAlpha and digital.glass.x == tft.glass.x)
         assert(digital.hours.text == "12345.6" and digital.cruise.text == "32")
         for _, key in ipairs({"hours", "cruise"}) do
+            local line = digital.printedLines[key]
+            assert(line.text == digital[key].text and wasRendered(line[1]) and line[1].name:match("modernDigits%.dds$"))
+            assert(line[line.count].x + line[line.count].width - line[1].x <= digital[key].numberWidth + 1e-8)
+            assert(line[1].height <= digital[key].size and line[1].r == digital.tint[1])
             assert(not digital[key].frame and not wasRendered(tft[key].frame))
             local icon = key == "hours" and meter.workingHours or meter.cruiseControl
             assert(wasRendered(icon))
@@ -1304,6 +1967,25 @@ do
         hud:drawDashboard()
         assert(meter.adsDigitalDial == nil and not wasRendered(digital.tip))
         assert(not wasRendered(hud.serviceHousing) and not digital.service)
+        do
+            local readings = hud.modernReadings.printedLines
+            assert(wasRendered(readings.coolant[1]) and wasRendered(readings.battery[1]))
+            local service = hud.modernServiceDigits.printedLines
+            assert(wasRendered(service.elapsed[1]) and wasRendered(service.interval[1]))
+            local secondary = ADS_Hud.SERVICE_INTERVAL_READOUT.secondaryColor
+            for _, value in ipairs({1.2, 49.5, 65.3}) do
+                hud:drawServiceIntervalReadout(cx, cy, value, 50.5, 0.4)
+                local color = ADS_Utils.getServiceIntervalColor(value, 50.5)
+                local first = service.elapsed[1]
+                assert(first.r == color[1] and first.g == color[2] and first.b == color[3])
+                assert(first.a == (color[4] or 1) * 0.4 and service.interval[1].a == secondary[4])
+                assert(service.interval.text == "50.5" and service.elapsed.text == tostring(value))
+                assert(first.y == service.interval[1].y and first.x >= cx - hud.serviceIntervalReadoutGeometry.width / 2 - 1e-8)
+            end
+            local measured = widthChecks
+            hud:drawServiceIntervalReadout(cx, cy, 65.3, 50.5, 1)
+            assert(widthChecks == measured and service.elapsed[1].a > 0.4, "opacity changes reuse fitted service digits")
+        end
         local status = hud.modernStatus
         assert(wasRendered(status.border) and not wasRendered(hud.dashboardStatusPanel))
         do
@@ -1336,27 +2018,40 @@ do
             vehicle.getOperatingTime = getHours
         end
         do
+            local format, language = g_i18n.formatNumber, g_i18n.languageShort
+            for _, separator in ipairs({" ", "\194\160", "\226\128\175", "’"}) do
+                g_i18n.languageShort = separator
+                g_i18n.formatNumber = function() return "12" .. separator .. "345,6" end
+                frame()
+                local line = digital.printedLines.hours
+                assert(line.count == 8 and line.text == digital.hours.text and wasRendered(line[8]))
+                assert(line[7].uvs[1] == 34 and line[8].x + line[8].width <= cx + digital.hoursLeft + digital.hours.numberWidth + 1e-8)
+            end
+            g_i18n.formatNumber, g_i18n.languageShort = format, language
+            frame()
+        end
+        do
             local config = ADS_Config.HUD
-            local left, speed = config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST
+            local left = config.BACKGROUND_OPACITY_BOOST
             local panel = hud.speedMeterExtensionPanel
             local oldFill = drawFilledRect
-            local fills, alpha
+            local fills
             drawFilledRect = function(x, y, w, h, r, g, b, a)
                 if x == status.left and y == status.bottom then
                     assert(math.abs(x + w - status.right) < 1e-8 and math.abs(y + h - status.top) < 1e-8)
-                    fills, alpha = fills + 1, a
+                    fills = fills + 1
                 end
             end
             local base = panel.a
             speedBg:setColor(nil, nil, nil, 1) -- native transparency is baked into the texture
-            for _, boosts in ipairs({{0, 0}, {0, 2}, {0.5, 2}, {1, 1}, {2, 0.5}, {2, 0}}) do
-                local boost, speedBoost = unpack(boosts)
-                config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = boost, speedBoost
-                local speedAlpha = ADS_Hud.getBoostedAlpha(base, speedBoost)
+            for percent = 60, 100, 5 do
+                local speedAlpha = percent / 100
+                local boost = ADS_Config.getHudOpacityBoost(speedAlpha)
+                config.BACKGROUND_OPACITY_BOOST = boost
                 local x, y, width, height
                 for _, enabled in ipairs({true, false}) do
                     config.CUSTOM_SPEED_METER, custom = enabled, enabled
-                    fills, alpha = 0, 0
+                    fills = 0
                     frame()
                     hud:drawDashboard()
                     meter.speedTextSize = 52/1080
@@ -1372,26 +2067,14 @@ do
                         assert(stockAlpha == 1, "stock background callbacks see the original opacity")
                     end
                     assert(math.abs(panel.renderAlpha - ADS_Hud.getBoostedAlpha(base, boost)) < 1e-8)
-                    local fill, corners = status.fill, status.corners
-                    if boost == speedBoost then
-                        assert(fills == 0 and not wasRendered(fill) and not wasRendered(corners),
-                            "matching settings share the existing backing")
-                    else
-                        local hasBaseFill = enabled or math.min(boost, speedBoost) > 0
-                        assert(fills == (hasBaseFill and 1 or 0) and wasRendered(fill) ~= wasRendered(corners))
-                        local function effectiveAlpha(mask)
-                            local extra = alpha + (1 - alpha) * (wasRendered(mask) and mask.renderAlpha or 0)
-                            return enabled and extra or base + (1 - base) * extra
-                        end
-                        assert(math.abs(effectiveAlpha(fill) - panel.renderAlpha) < 1e-8)
-                        assert(math.abs(effectiveAlpha(corners) - speedAlpha) < 1e-8)
-                    end
+                    assert(fills == 0, "the status window shares the existing backing")
+                    assert(math.abs(panel.renderAlpha - speedAlpha) < 1e-8)
                 end
             end
             config.CUSTOM_SPEED_METER, custom = true, true
             speedBg:setColor(nil, nil, nil, savedAlpha)
             drawFilledRect = oldFill
-            config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = left, speed
+            config.BACKGROUND_OPACITY_BOOST = left
         end
         local savedFraction = fuelFraction
         fuelFraction, showCruise = 0.375, false
@@ -1417,13 +2100,35 @@ do
         digitalFrame(2100)
         assert(wasRendered(digital.tip) and digital.position == 0 and not wasRendered(digital.arc[1].overlay))
         digitalFrame(2100 + duration / 2)
-        assert(digital.position == 1 and wasRendered(digital.arc[3].overlay))
-        digitalFrame(2100 + duration)
-        assert(digital.position < 0.00001 and not wasRendered(digital.arc[1].overlay))
-        digitalFrame(5100)
-        assert(hud.dashboardStartupProgress == nil and digital.position < 0.00001)
-        motorState, rpm = 4, 2400
-        digitalFrame(5200)
+        assert(hud.dashboardStartupProgress > 0 and digital.position == 0, "ignition tests the lamps only")
+        local oldCranking = spec.isCranking
+        spec.isCranking = true
+        digitalFrame(3400)
+        digitalFrame(4400)
+        assert(digital.position == 0 and not digital.sweepStart, "no movement during an unsuccessful attempt")
+        assert(not digital.starterRpm and not digital.starterLight and not hud.starterHud.lamp,
+            "the digital dial and on-screen indicators ignore compression pulses")
+        spec.isCranking, motorState = false, 1
+        digitalFrame(4500)
+        spec.isCranking, motorState = true, 2
+        local savedPanel = spec.dashboardIndex
+        spec.dashboardIndex = ADS_Config.DASHBOARD_INDEX.lamps
+        digitalFrame(4600)
+        assert(hud.starterHud.lamp < 1 and not digital.starterLight and digital.position == 0,
+            "older lamps may pulse independently of the digital tachometer")
+        spec.dashboardIndex = savedPanel
+        digitalFrame(4600 + duration / 2)
+        assert(digital.position == 0 and not wasRendered(digital.arc[1].overlay))
+        digitalFrame(19600)
+        assert(hud.dashboardStartupProgress == nil and digital.position == 0, "15 second cold crank")
+        spec.isCranking, motorState, rpm = false, 3, 800
+        digitalFrame(19700)
+        assert(not digital.sweepStart and digital.position == 0, "ignore native RPM until ON")
+        spec.isCranking, motorState, rpm = oldCranking, 4, 2400
+        digitalFrame(20000)
+        assert(digital.position == 0 and digital.sweepStart == 20000)
+        digitalFrame(20300)
+        digitalFrame(20400)
         assert(digital.position > 0 and digital.position < 0.8)
         assert(wasRendered(digital.trail) and digital.trail.uvs == digital.rising)
         assert(digital.tip.rotation == digital.trail.rotation)
@@ -1431,24 +2136,46 @@ do
             assert(light.width < digital.width / 2 and light.height < digital.height / 4)
             assert(math.abs(light.x + light.pivotX - cx) < 1e-8 and math.abs(light.y + light.pivotY - cy) < 1e-8)
         end
-        digitalFrame(8200)
+        digitalFrame(20000 + duration / 2)
+        assert(math.abs(digital.position - 1) < 1e-8 and wasRendered(digital.arc[3].overlay))
+        digitalFrame(20000 + duration)
+        assert(math.abs(digital.position - 0.8) < 1e-8, "one full sweep returns to live RPM")
+        digitalFrame(23000)
         assert(not wasRendered(digital.trail) and wasRendered(digital.tip))
         rpm = 300
-        digitalFrame(8300)
+        digitalFrame(23100)
         assert(wasRendered(digital.trail) and digital.trail.uvs == digital.falling)
-        digitalFrame(11300)
+        digitalFrame(26100)
         assert(not wasRendered(digital.trail) and math.abs(digital.position - 0.1) < 0.00001)
         spec.systemVoltageV = 0
-        digitalFrame(11400)
+        digitalFrame(26200)
         assert(not wasRendered(digital.tip) and not wasRendered(digital.arc[1].overlay) and not wasRendered(digital.liquid))
+        assert(not wasRendered(digital.printedLines.speed[1]) and not wasRendered(digital.printedLines.factor[1]))
+        assert(not wasRendered(digital.printedLines.hours[1]) and not wasRendered(digital.printedLines.cruise[1]))
+        assert(not wasRendered(hud.modernServiceDigits.printedLines.elapsed[1]))
         spec.systemVoltageV, vehicle.spec_lights = 14, {lightsTypesMask = 65, maxLightStateMask = 15}
-        digitalFrame(11500)
-        assert(digital.backlit and digital.position == 0 and hud.dashboardStartupProgress == 0)
-        digitalFrame(14500)
+        digitalFrame(26300)
+        assert(digital.backlit and math.abs(digital.position - 0.1) < 1e-8 and hud.dashboardStartupProgress == 0)
+        assert(wasRendered(digital.printedLines.speed[1]) and digital.printedLines.speed[1].r == 1)
+        assert(digital.printedLines.factor[1].r == digital.tint[1] and digital.printedLines[1][1].r == digital.tint[1])
+        assert(digital.printedLines.hours[1].r == digital.tint[1] and digital.printedLines.cruise[1].r == digital.tint[1])
+        digitalFrame(26300 + duration / 2)
+        assert(not digital.sweepStart and digital.position < 0.2, "power recovery alone does not start the motor")
+        digitalFrame(29300)
         assert(hud.dashboardStartupProgress == nil and wasRendered(digital.tip))
+        motorState, rpm = 1, 0
+        digitalFrame(29310)
+        motorState, rpm = 4, 300
+        digitalFrame(29320)
+        assert(digital.sweepStart == 29320, "a quick successful start can skip the ignition frame")
+        digitalFrame(29320 + duration / 2)
+        assert(digital.position == 1)
+        digitalFrame(29320 + duration + 1)
+        assert(not digital.sweepStart)
         spec.year, spec.isYearKnown = 1960, false
-        digitalFrame(14600)
+        digitalFrame(32400)
         assert(wasRendered(digital.tip), "unknown year follows the modern dashboard")
+        vehicle.getLastSpeed = savedSpeed
         spec.isYearKnown, spec.dashboardIndex = true, ADS_Config.DASHBOARD_INDEX.modern
         frame()
         assert(meter.adsDashboardNeedle == chrome.needle, "automatic dial follows 1960 despite modern dashboard")
@@ -1494,13 +2221,238 @@ do
             if style == styles.amber then
                 assert(amber.check, "LCD segment check continues on a mechanical dashboard")
             else
-                assert(hud.dashboardStartupProgress > 0 and wasRendered(hud.speedMeterSkins.modern.dial.tip))
+                local modern = hud.speedMeterSkins.modern.dial
+                assert(wasRendered(modern.tip) and not modern.sweepStart)
             end
             motorState, g_time = 4, g_time + 3000
             frame()
             assert(not amber.check and hud.dashboardStartupProgress == nil)
+            if style == styles.modern then
+                assert(hud.speedMeterSkins.modern.dial.sweepStart == g_time, "the selected dial owns the sweep")
+            end
         end
         motorState, g_time = oldState, now
+    end
+    do
+        local config, styles = ADS_Config.HUD, ADS_Config.DASHBOARD_INDEX
+        local units, previousState, oldServer = config.UNIT_SYSTEM, ADS_VehicleState, vehicle.isServer
+        local oldOff, oldDrivable = spec.instrumentsOff, vehicle.spec_drivable
+        local oldOperatingTime = vehicle.getOperatingTime
+        local elapsed = 124.6
+        vehicle.getOperatingTime = function() return elapsed * 3600000 end
+        dofile("scripts/core/ADS_VehicleState.lua")
+        vehicle.isServer, vehicle.spec_drivable = true, {odometerMilage = 319.425}
+        config.UNIT_SYSTEM, spec.instrumentsOff = 1, false
+        g_i18n.getText = function(_, key)
+            if key == "ads_unit_km" then return "km" end
+            if key == "ads_unit_mi" then return "mi" end
+            if key == "ads_ws_hours_unit" then return "h" end
+            return oldGetText(_, key)
+        end
+        local icon, original = meter.workingHours, meter.workingHours.render
+        local iconX, iconY, iconSize, iconColor
+        local function traceHourglass(self, ...)
+            iconColor = self.color
+            iconX, iconY, iconSize = self.x + self.width / 2, self.y + self.height / 2, self.width
+            return original(self, ...)
+        end
+        icon.render = traceHourglass
+        local function reading(label)
+            for _, item in ipairs(texts) do
+                if item.text == label then return item end
+            end
+        end
+        local function checkDigitalSeparators(...)
+            local count = 0
+            for _, line in ipairs(separatorDraws) do
+                if math.abs(line.x + line.width / 2 - cx) < 1e-8 then
+                    count = count + 1
+                    local offset = select(count, ...)
+                    assert(offset and math.abs(line.y - (cy - offset/1080)) < 1e-8)
+                    assert(math.abs(line.width - 72/1920) < 1e-8)
+                end
+            end
+            assert(count == select("#", ...), "only visible digital readings get dividers")
+        end
+        local function checkFrames(selected, hours, odo)
+            local lower = hours.bezel or hours.pairFrame or hours.frame
+            local upper = odo.bezel or odo.frame
+            assert(wasRendered(lower) and wasRendered(upper))
+            assert(lower.height == upper.height and lower.width == upper.width)
+            assert(math.abs(lower.x - upper.x) < 1e-8, "readings share a vertical axis")
+            assert(math.abs(upper.x + upper.width / 2 - cx) < 1e-8, "centred under speed")
+            assert(lower.y + lower.height < upper.y and upper.y + upper.height < cy - 20.5/1080)
+            if not selected.stock then
+                local label = reading("×100")
+                local left = selected.printedLines and selected.printedLines.factor[1].x or label.x - label.size
+                assert(upper.x + upper.width < left, "clear of RPM labels")
+                local cruise = selected.cruise.bezel or selected.cruise.frame
+                if cruise then assert(cruise.y + cruise.height < lower.y, "clear of cruise") end
+            end
+            assert(iconX - iconSize / 2 >= lower.x and iconX + iconSize / 2 < lower.x + lower.width)
+            local tolerance = selected.matrix and 0.501 / g_screenHeight or 1e-8
+            assert(math.abs(iconY - lower.y - lower.height / 2) < tolerance)
+            assert(math.abs(odo.icon.y + odo.icon.height / 2 - upper.y - upper.height / 2) < tolerance)
+        end
+        local function checkPair(selected)
+            local hours, odo = selected.hours, selected.odometer
+            local road = odo.icon
+            if selected.matrix then
+                assert(road == hud.matrixSymbols.road and wasRendered(road))
+                assert(wasRendered(hud.matrixSymbols.hourglass) and not wasRendered(icon))
+            elseif selected.id == "numeric" or selected.id == "amber" or selected.id == "color" then
+                assert(wasRendered(road) and road.name:match(selected.id .. "Symbols%.dds$"))
+                assert(wasRendered(selected.lcdSymbols.hourglass) and not wasRendered(icon))
+            else
+                assert(wasRendered(road) and road.name:match("odometerRoad%.dds$"))
+            end
+            assert(road.width == iconSize and math.abs(road.x + road.width / 2 - iconX) < 1e-8)
+            if selected.digital then
+                assert(not hours.pairFrame and not hours.frame and not odo.frame)
+                assert(math.abs(iconY - (cy - 60/1080)) < 1e-8)
+                assert(math.abs(road.y + road.height / 2 - (cy - 34/1080)) < 1e-8)
+                checkDigitalSeparators(47, 73)
+            else
+                checkFrames(selected, hours, odo)
+            end
+            for i = 1, 4 do assert(road.color[i] == iconColor[i], "road matches hourglass tint and opacity") end
+            if hours.wheels then
+                assert(hours.count == 4 and odo.count == 4, "three whole digits and tenths on mechanical dials")
+                assert(hours.wheels[1].overlay.x == odo.wheels[1].overlay.x)
+            elseif hours.digits and hours.count == odo.count then
+                assert(hours.digits[1].x == odo.digits[1].x)
+            end
+            assert(icon.x == cx - 45/1920 and icon.y == cy - 73/1080 and icon.width == 30/1920)
+            assert(not reading("mph") and icon.render == traceHourglass and icon.adsRegisterRender == nil)
+        end
+        for i = styles.ivory, styles.modern do
+            config.SPEED_METER_STYLE, texts, separatorDraws = i, {}, {}
+            frame()
+            local selected = hud.speedMeterSkins[ADS_Config.HUD_DASHBOARDS[i].id].dial
+            checkPair(selected)
+            assert(wasRendered(hud.serviceDrums.frame))
+            if selected.matrix then
+                assert(reading("319.4 KM").matrix)
+            elseif selected.tft then
+                local line = selected.printedLines.distance
+                assert(line.text == "319.4" and wasRendered(line[1]) and not reading("319.4") and not reading(" km").bold)
+                assert(line[1].name:find(selected.id .. "Digits.dds", 1, true))
+                assert(math.abs(line.y - (cy - 34/1080)) < 1e-8 and line[1].r == selected.tint[1])
+                assert(not wasRendered(hud.modernServiceDigits.printedLines.elapsed[1]), "classic panel keeps service drums")
+                assert(not wasRendered(hud.framedServiceDigits.printedLines.elapsed[1]))
+            else
+                local odo = selected.odometer
+                assert(not odo.hours and not odo.mark and reading("km"))
+                if selected.lcd then
+                    assert(odo.value == (selected.check and 88888 or 3194))
+                else
+                    assert(odo.wheels[1].digit == 4.25 and odo.wheels[2].digit == 9,
+                        "319.425 km leaves the tenths drum a quarter turn past 4")
+                end
+            end
+            if selected.digital then
+                showCruise, separatorDraws = false, {}
+                frame()
+                checkDigitalSeparators(47)
+                showCruise = true
+            end
+            spec.instrumentsOff, texts, separatorDraws = true, {}, {}
+            frame()
+            if selected.digital then checkDigitalSeparators() end
+            assert(wasRendered(icon) == not selected.lcd, "only mechanical hours survive power loss")
+            assert(wasRendered(selected.odometer.icon) == wasRendered(icon))
+            if selected.matrix then
+                assert(not wasRendered(hud.matrixSymbols.hourglass) and not wasRendered(hud.matrixSymbols.cruise))
+            end
+            if selected.lcd then
+                assert(not reading("319.4") and not reading("319.4 KM") and not reading("km"))
+            else
+                assert(reading("km") and wasRendered(selected.odometer.bezel))
+            end
+            spec.instrumentsOff = false
+            config.SHOW_ODOMETER, texts, separatorDraws = false, {}, {}
+            frame()
+            if selected.digital then checkDigitalSeparators(72) end
+            if selected.hours.wheels then assert(selected.hours.count == 4) end
+            assert(reading("mph") and not wasRendered(selected.odometer.frame))
+            assert(not wasRendered(selected.odometer.icon))
+            if selected.matrix then
+                assert(wasRendered(hud.matrixSymbols.hourglass) and not wasRendered(icon))
+                assert(math.abs(iconX - icon.x - icon.width / 2) <= 0.501 / g_screenWidth)
+            else
+                assert(iconX == icon.x + icon.width / 2 or selected.digital)
+            end
+            config.SHOW_ODOMETER = true
+        end
+        do
+            config.SPEED_METER_STYLE = styles.bars
+            local mechanical = hud.speedMeterSkins.bars.dial
+            local hours, odo = mechanical.hours, mechanical.odometer
+            local now = g_time
+            elapsed, vehicle.spec_drivable.odometerMilage = 99.99, 99.99
+            frame()
+            for i = 1, 4 do
+                assert(odo.wheels[i].digit == hours.wheels[i].digit, "distance and hours use the same carry")
+            end
+            assert(odo.wheels[2].digit == 9.5 and odo.wheels[4].digit == 0.5)
+            g_time = now + 3000
+            frame()
+            assert(odo.wheels[2].digit == 9.5 and not odo.start, "stationary drums hold their partial turn")
+            g_time = now
+            for system = 2, 3 do
+                config.UNIT_SYSTEM = system
+                vehicle.spec_drivable.odometerMilage = 0.15 * 1.609344
+                frame()
+                assert(odo.wheels[1].digit == 1.5, "imperial drums turn continuously in miles")
+            end
+            config.UNIT_SYSTEM = 1
+            elapsed = 999.91
+            vehicle.spec_drivable.odometerMilage = 999.999
+            frame()
+            assert(hours.count == 4 and odo.count == 4 and math.abs(odo.value - 9999.99) < 1e-8)
+            local width = odo.wheels[1].overlay.width
+            vehicle.spec_drivable.odometerMilage = 1000
+            frame()
+            assert(odo.count == 5 and odo.wheels[5].digit == 1 and hours.count == 4)
+            assert(odo.wheels[1].overlay.width < width and hours.wheels[1].overlay.width == width)
+            elapsed, config.UNIT_SYSTEM = 1000, 2
+            frame()
+            assert(hours.count == 5 and hours.wheels[5].digit == 1)
+            assert(odo.count == 4 and not wasRendered(odo.wheels[5].overlay), "1000 km is below 1000 mi")
+            vehicle.spec_drivable.odometerMilage = 1609.344
+            frame()
+            assert(odo.count == 5 and odo.value == 10000 and odo.wheels[5].digit == 1)
+            elapsed, vehicle.spec_drivable.odometerMilage = 0, 0
+            frame()
+            assert(hours.count == 4 and odo.count == 4 and not wasRendered(hours.wheels[5].overlay))
+            assert(odo.wheels[1].overlay.width == width and hud.serviceDrums.count == 5)
+            elapsed, vehicle.spec_drivable.odometerMilage = 124.6, 319.425
+        end
+        config.CUSTOM_SPEED_METER, custom = false, false
+        for system = 1, 3 do
+            config.UNIT_SYSTEM, texts = system, {}
+            frame()
+            checkPair(hud.stockRegisters)
+            assert(reading(system == 1 and "319.4" or "198.4") and reading(system == 1 and " km" or " mi"))
+        end
+        fail = true
+        assert(not pcall(frame))
+        fail = false
+        assert(icon.render == traceHourglass and meter.workingHoursTextSize == 17 and meter.speedUnitTextSize == 15/1080)
+        assert(meter.gaugeUnitOffsetY == -50/1080 and meter.gaugeFactorOffsetY == -50/1080 and meter.seperatorWidth == 78)
+        vehicle.spec_drivable.odometerMilage, icon.visible, texts = 0, false, {}
+        frame()
+        local solo = hud.stockRegisters.odometer.frame
+        assert(reading("0.0") and math.abs(solo.x + solo.width * 0.5 - cx) < 1e-8, "centre distance if native hours are hidden")
+        icon.visible, config.SHOW_ODOMETER = true, false
+        frame()
+        assert(not wasRendered(solo) and iconX == icon.x + icon.width / 2)
+        config.SHOW_ODOMETER = true
+        icon.render = original
+        config.CUSTOM_SPEED_METER, custom, config.UNIT_SYSTEM = true, true, units
+        spec.instrumentsOff, vehicle.spec_drivable = oldOff, oldDrivable
+        vehicle.getOperatingTime = oldOperatingTime
+        ADS_VehicleState, vehicle.isServer, g_i18n.getText = previousState, oldServer, oldGetText
     end
     ADS_Config.HUD.SPEED_METER_STYLE, vehicle.getServiceInterval = 1, oldInterval
 
@@ -1508,7 +2460,7 @@ do
     -- the same vehicle. Only the native drawing commands are simulated here.
     do
         local config, styles = ADS_Config.HUD, ADS_Config.DASHBOARD_INDEX
-        local oldLeft, oldSpeed = config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST
+        local oldLeft = config.BACKGROUND_OPACITY_BOOST
         local oldMotor, oldManual, oldGetText, oldReadings = motorState, manual, g_i18n.getText, spec.fuelReadings
         local oldRepairX, oldRepairY = meter.repairIcon:getPosition()
         local oldHeight = getTextHeight
@@ -1537,6 +2489,17 @@ do
             gear:setPosition(x-64/1920, cy+75/1080)
             self.fuelIcon:setPosition(x, cy+75/1080)
             self.fuelIcon:render()
+            self.bar:setColor(0, 0, 0, 1)
+            self.bar:setMiddlePart(nil, self.barMaxScaleWidth, nil)
+            self.bar:setPosition(x - self.fuelIconOffsetX, cy-69/1080)
+            self.bar:render()
+            if not self.adsVintageDial then
+                assert(self.bar.renderAlpha == ADS_Hud.getDashboardAlpha(true))
+                self.bar:setColor(1, 0.1233, 0, 0.34)
+                assert(self.bar.a == 0.34, "the native low fuel flash keeps its own alpha")
+                self.bar:setColor(0, 0, 0, 1)
+                assert(self.bar.a == 1, "the shared repair bar is unaffected")
+            end
             self.repairIcon:setPosition(x + self.repairOffsetX, cy+75/1080)
             self.repairIcon:render()
         end
@@ -1547,7 +2510,7 @@ do
                     opacity = opacity + (1 - opacity) * clip[5]
                 end
             end
-            assert(math.abs(opacity - expected) < 1e-8, spec.year .. " wrong backing under " .. label)
+            assert(math.abs(opacity - expected) < 1e-8, spec.year .. " wrong backing under " .. label .. " " .. opacity .. " vs " .. expected)
         end
         local function checkLayer(item, expected, label)
             local count = 0
@@ -1555,7 +2518,8 @@ do
                 if overlay == item then count = count + 1 end
             end
             assert(count == 1, spec.year .. " " .. label .. " draws: " .. count)
-            assert(math.abs(item.renderAlpha - expected) < 1e-8, spec.year .. " wrong opacity on " .. label)
+            local alpha = label == "panel" and expected or 1 - math.sqrt(1 - expected)
+            assert(math.abs(item.renderAlpha - alpha) < 1e-8, spec.year .. " wrong opacity on " .. label)
             if label ~= "panel" then
                 checkBacking(item.x + item.width / 2, item.y + item.height / 2, expected, label)
             end
@@ -1566,10 +2530,11 @@ do
             spec.year = era.year
             hud:storeScaledValues()
             local reference
-            for _, boosts in ipairs({{0, 0}, {2, 0}, {2, 1}, {0, 1}}) do
-                config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = unpack(boosts)
-                local left = ADS_Hud.getBoostedAlpha(0.58, boosts[1])
-                local main = ADS_Hud.getBoostedAlpha(0.58, boosts[2])
+            for _, boost in ipairs({0, ADS_Config.getHudOpacityBoost(0.60), ADS_Config.getHudOpacityBoost(0.90),
+                ADS_Config.getHudOpacityBoost(1)}) do
+                config.BACKGROUND_OPACITY_BOOST = boost
+                local left = ADS_Hud.getBoostedAlpha(0.58, boost)
+                local main = left
                 for _, enabled in ipairs({false, true}) do
                     config.CUSTOM_SPEED_METER, custom = enabled, enabled
                     meter.speedTextSize = 52/1080
@@ -1580,7 +2545,13 @@ do
                     backing.face.record, backing.strip.record, backing.cap.record = nil, nil, nil
                     hud:drawDashboard()
                     checkBacking(cx, cy, main, "speed")
-                    checkBacking(capX - 21/1920, cy, main, "fuel gauge")
+                    checkBacking(capX - 21/1920, cy, enabled and main < 1 and 0 or main, "fuel gauge")
+                    checkBacking(capX - 31/1920, cy, main, "alongside fuel gauge")
+                    if enabled then
+                        local dial = backing.dial
+                        assert(dial.glass.renderAlpha == main and dial.ticks.renderAlpha == main)
+                        assert(dial.rim.renderAlpha == hud.speedMeterDepth.renderAlpha)
+                    end
                     local panel = index < styles.bars and hud.analogPanel or index < styles.amber and hud.earlyDigitalPanel
                         or index < styles.framed and hud.digitalPanel or index == styles.framed and hud.digitalCluster.panel
                         or hud.speedMeterExtensionPanel
@@ -1592,10 +2563,16 @@ do
                         assert(not wasRendered(hud.serviceHousing))
                     end
                     if index == styles.modern then
-                        assert(wasRendered(hud.modernStatus.border) and hud.modernStatus.alpha == left)
+                        assert(wasRendered(hud.modernStatus.border) and panel.renderAlpha == left)
                     elseif index >= styles.lamps then
                         local status = index == styles.framed and hud.digitalCluster.status
                             or index == styles.matrix and hud.matrixCluster.status
+                            or index == styles.lamps and hud.analogLamps.squareHousing
+                            or index == styles.four and hud.analogLamps.arrowHousing
+                            or index == styles.bars and hud.analogLamps.rockerHousing
+                            or index == styles.lcd and hud.analogLamps.lcdHousing
+                            or index == styles.numeric and hud.analogLamps.numericHousing
+                            or index == styles.amber and hud.analogLamps.amberHousing
                             or index == styles.color and hud.analogLamps.colorHousing or hud.dashboardStatusPanel
                         layout = layout .. checkLayer(status, left, "status")
                         if index == styles.color then
@@ -1618,6 +2595,7 @@ do
                     for _, reading in ipairs(texts) do
                         if reading.text == "2.4" or reading.text == "12.8" or reading.text == "5.0" then
                             consumption = consumption + 1
+                            assert(reading.readingStyle == (index >= styles.framed and index or nil))
                             layout = layout .. table.concat({reading.x, reading.y, reading.size, reading.text}, ",")
                         end
                     end
@@ -1655,7 +2633,7 @@ do
                             end
                         end
                         assert(count == 1, era.id .. " repeated relief")
-                    elseif boosts[2] > 0 then
+                    elseif boost > 0 then
                         local mask = hud.speedMeterSkins.ivory
                         assert(wasRendered(mask.face) and math.abs(0.58 + 0.42 * mask.face.a - main) < 1e-8)
                     end
@@ -1671,7 +2649,7 @@ do
                         hud:drawDashboard()
                         checkLayer(panel, left, "panel")
                         if index == styles.modern then
-                            assert(wasRendered(hud.modernStatus.border) and hud.modernStatus.alpha == left)
+                            assert(wasRendered(hud.modernStatus.border) and panel.renderAlpha == left)
                         else
                             checkLayer(index == styles.matrix and hud.matrixCluster.status or hud.digitalCluster.status,
                                 left, "status")
@@ -1689,13 +2667,37 @@ do
                 end
             end
         end
+        -- A warning may change even while the rounded consumption stays constant.
+        do
+            local function drawFuel()
+                hud:drawFuelReadings(meter, cx + 158/1920, cy - 69/1080, 130/1080)
+            end
+            -- Switch just the panel before the side gauges redraw. Consumption
+            -- must immediately use the matching atlas, even at the same value.
+            local previous = spec.dashboardIndex
+            for _, index in ipairs({styles.framed, styles.modern}) do
+                spec.dashboardIndex, draws = index, {}
+                drawFuel()
+                local cache = index == styles.framed and hud.framedReadings or hud.modernReadings
+                local digit = cache.printedLines[1][1]
+                assert(wasRendered(digit))
+                local checks = widthChecks
+                hud.fuelReadingRows[1].isWarning = true
+                drawFuel()
+                assert(digit.g == ADS_Hud.COLOR_HINT_WARNING[2] and digit.b == ADS_Hud.COLOR_HINT_WARNING[3])
+                hud.fuelReadingRows[1].isWarning = nil
+                drawFuel()
+                assert(digit.g == 1 and digit.b == 1 and widthChecks == checks, "recolour without refitting fuel")
+            end
+            spec.dashboardIndex = previous
+        end
         -- Both native and custom dials leave the early light plates to the dashboard.
         local function checkVintageLights(year, key, style)
             local rockers = style == styles.bars or style == styles.lcd
             local windows = style == styles.numeric or style == styles.amber or style == styles.color
             local seven = rockers or windows
             local arrows = seven or style == styles.lamps or style == styles.four
-            local oldCustom, oldPanel, oldDial = custom, config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST
+            local oldCustom, oldPanel = custom, config.BACKGROUND_OPACITY_BOOST
             local oldSymbols, oldLights = config.SHOW_LIGHT_SYMBOLS, vehicle.spec_lights
             local oldConstants, oldTime, oldBits = Lights, getShaderTimeSec, bit32
             local oldYear, oldIndex, oldOff = spec.year, spec.dashboardIndex, spec.instrumentsOff
@@ -1716,7 +2718,7 @@ do
             for _, enabled in ipairs({true, false}) do
                 config.CUSTOM_SPEED_METER, custom = enabled, enabled
                 for _, boost in ipairs({0, 2}) do
-                    config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = boost, 2 - boost
+                    config.BACKGROUND_OPACITY_BOOST = boost
                     render()
                     local lamps = hud[key]
                     assert(wasRendered(speedBg) == not enabled and wasRendered(lamps.panel))
@@ -1726,12 +2728,22 @@ do
                     assert(#separatorDraws == 0 and lamps.panel.renderAlpha == housing.renderAlpha)
                     assert(math.abs(lamps.panel.x - ADS_Hud.getSpeedMeterLeftEdge(meter)) < 1e-8)
                     assert(lamps.panel.height == housing.height and lamps.panel.y == housing.y)
+                    backingDraws, lamps.panel.record = {}, true
+                    render()
+                    lamps.panel.record = nil
+                    assert(#backingDraws == 1 + 3 * #lamps.panel.sockets)
                     -- Check repeated draws against the actual curved strip, not just
                     -- against the neighbouring lamps (which could all move together).
                     for name, lamp in pairs(lamps) do
                         if name ~= "panel" then
-                            local dx = (lamp.x + lamp.width * 0.5 - cx) * 1920
-                            local dy = (lamp.y + lamp.height - (seven and 15 or 20) / 1080 - cy) * 1080
+                            local midX = lamp.x + lamp.width * 0.5
+                            local midY = lamp.y + lamp.height - (seven and 15 or 20) / 1080
+                            for _, clip in ipairs(backingDraws) do
+                                assert(midX < clip[1] or midX >= clip[3] or midY < clip[2] or midY >= clip[4],
+                                    key .. "." .. name .. " has a second background")
+                            end
+                            local dx = (midX - cx) * 1920
+                            local dy = (midY - cy) * 1080
                             local mid = -math.sqrt(188 * 188 - dy * dy) - 24
                             assert(math.abs(dx - mid) < 1e-5, key .. "." .. name .. " left the light strip")
                         end
@@ -1747,22 +2759,22 @@ do
                         assert(not wasRendered(hud.arrowLights.panel))
                         local above = lamps.high
                         for _, button in ipairs({lamps.workFront, lamps.workBack, lamps.beacon, lamps.right}) do
-                            assert(wasRendered(button) and not button.lit and button.renderAlpha == 1)
+                            assert(wasRendered(button) and not button.lit and button.renderAlpha == lamps.panel.renderAlpha)
                             assert(above.y > button.y + button.height, "light indicators must not overlap")
                             above = button
                         end
                     end
                     local top = arrows and lamps.left or lamps.turn
                     assert(wasRendered(top) and wasRendered(lamps.high) and top.lit and lamps.high.lit)
-                    assert(top.renderAlpha == 1 and lamps.high.renderAlpha == 1)
+                    assert(top.renderAlpha == lamps.panel.renderAlpha and lamps.high.renderAlpha == lamps.panel.renderAlpha)
                     assert((lamps.low ~= nil) == (style ~= styles.ivory))
                     if arrows then
                         assert(not lamps.turn and not wasRendered(hud.sectorLights.panel))
-                        assert(wasRendered(lamps.right) and not lamps.right.lit and lamps.right.renderAlpha == 1)
+                        assert(wasRendered(lamps.right) and not lamps.right.lit and lamps.right.renderAlpha == lamps.panel.renderAlpha)
                         assert(lamps.high.y > lamps.right.y + lamps.right.height)
                     end
                     if lamps.low then
-                        assert(wasRendered(lamps.low) and not lamps.low.lit and lamps.low.renderAlpha == 1)
+                        assert(wasRendered(lamps.low) and not lamps.low.lit and lamps.low.renderAlpha == lamps.panel.renderAlpha)
                         assert(top.y > lamps.low.y + lamps.low.height and lamps.low.y > lamps.high.y + lamps.high.height)
                         assert(not wasRendered(hud.ivoryLights.panel))
                     end
@@ -1824,21 +2836,14 @@ do
                     else
                         assert(hud.analogGauges[gauges].id == "battery")
                     end
-                    local backing = hud.instrumentBackings[2]
-                    assert(backing.active and math.abs((backing.right - backing.left) * 1920 - width) < 0.01,
-                        "opacity mask matches road lamp count")
-                    if not gearbox and not air then
-                        assert(wasRendered(bank.leftSocket) and wasRendered(bank.rightSocket))
-                        assert(not wasRendered(hud.dashboardStatusPanel))
-                        assert(math.abs(bank.leftSocket.x + bank.leftSocket.width - bank.rightSocket.x) < 1e-6)
-                        assert(math.abs((bank.brakes.x - bank.battery.x) * 1920 - (width - 25)) < 0.001)
-                        if yr >= 2006 then
-                            assert(math.abs((bank.oil.x - bank.battery.x) * 1920 - 19) < 0.001)
-                            assert(bank.leftSocket.uvs[3] == 160 and bank.rightSocket.uvs[3] == 86)
-                        end
-                    else
-                        assert(not wasRendered(bank.leftSocket) and wasRendered(hud.dashboardStatusPanel))
-                        assert(math.abs(hud.dashboardStatusPanel.width * 1920 - width) < 0.01)
+                    local housing = yr < 1980 and bank.squareHousing or yr < 1985 and bank.arrowHousing
+                        or yr < 1990 and bank.rockerHousing or yr < 1995 and bank.lcdHousing
+                        or yr < 2000 and bank.numericHousing or yr < 2006 and bank.amberHousing or bank.colorHousing
+                    assert(wasRendered(housing) and not wasRendered(hud.dashboardStatusPanel))
+                    assert(math.abs(housing.width * 1920 - width) < 0.01)
+                    assert(math.abs(bank.battery.width * 1920 - 16) < 0.01)
+                    if yr >= 2006 then
+                        assert(math.abs((bank.oil.x - bank.battery.x) * 1920 - 21) < 0.001)
                     end
                     if yr >= 1995 and gauges == 3 then
                         local panel = yr >= 2006 and hud.carColorPanel or yr >= 2000 and hud.carInversePanel or hud.carNumericPanel
@@ -1849,35 +2854,62 @@ do
                         for i, gauge in ipairs(windows) do
                             local bar = gauge.lcdBar
                             assert(wasRendered(bar) and wasRendered(gauge.icon))
+                            if yr >= 2000 then
+                                local digit, icon = gauge.digits[1], gauge.icon
+                                local amber = yr < 2006
+                                assert(math.abs(digit.height * 1080 - 14) < 0.001)
+                                assert(math.abs(icon.width * 1920 - (i == 2 and 22 or 20)) < 0.001)
+                                if amber and i == 2 then assert(math.abs(icon.height * 1080 - 17.6) < 0.001) end
+                                assert(icon.y > digit.y + digit.height and digit.y > bar.y + bar.height)
+                                assert(math.abs(bar.width * 1920 - (amber and 54 or 52)) < 0.001 and math.abs(bar.height * 1080 - 6) < 0.001)
+                                local mid = (2 - i) * 220 / 3
+                                assert(math.abs(gauge.y * 1080 - (mid - (amber and 19 or 10) - 3)) < 0.001)
+                            else
+                                local icon = gauge.icon
+                                assert(math.abs(bar.width * 1920 - 49) < 0.001 and math.abs(bar.height * 1080 - 46) < 0.001)
+                                assert(math.abs(icon.x + icon.width / 2 - bar.x - bar.width / 2) < 1e-6)
+                                assert(icon.y + icon.height < bar.y + bar.height)
+                                if i == 2 then
+                                    assert(not gauge.digits and math.abs(icon.width * 1920 - 28) < 0.001)
+                                else
+                                    local digit = gauge.digits[1]
+                                    assert(wasRendered(digit) and math.abs(digit.height * 1080 - 13) < 0.001)
+                                    assert(icon.y > digit.y + digit.height and digit.y > bar.y + 10 / 1080)
+                                    assert(gauge.suffix.x + gauge.suffix.width < bar.x + bar.width)
+                                end
+                            end
                             if i > 1 then
-                                assert(math.abs((windows[i - 1].lcdBar.y - bar.y) * 1080 - 220 / 3) < 0.001)
+                                local pitch = yr < 2000 and 67 or 220 / 3
+                                assert(math.abs((windows[i - 1].lcdBar.y - bar.y) * 1080 - pitch) < 0.001)
                             end
                         end
                     elseif yr >= 2006 then
                         assert(wasRendered(hud.digitalPanel) and not wasRendered(hud.carColorPanel))
                         assert(hud.analogGauges[1].id == "engine")
+                        assert(not hud.colorInstruments.oil.centerReading and hud.colorInstruments.oil.digits[1].height == 11 / 1080)
                     elseif yr >= 2000 then
                         assert(wasRendered(hud.digitalPanel) and hud.digitalPanel.adsTile == 5 - gauges)
                         assert(not wasRendered(hud.carInversePanel) and hud.analogGauges[1].id == "engine")
+                        assert(not hud.inverseInstruments.oil.centerReading and hud.inverseInstruments.oil.digits[1].height == 11 / 1080)
                     elseif yr >= 1985 and yr < 2000 then
                         local column = yr >= 1995 and 2 or yr >= 1990 and 1 or 0
                         assert(wasRendered(hud.earlyDigitalPanel))
                         assert(hud.earlyDigitalPanel.adsTile == column + (gearbox and 0 or 3))
                     end
                 end
-                road(1971, "car", true, 3, 44, false, false)
-                road(1979, "carFillable", false, 3, 44, false, false)
-                road(1979, "truck", false, 3, 63, true, false)
-                road(1980, "car", false, 3, 44, false, false)
-                road(1984, "truck", false, 4, 63, true, false)
-                road(1985, "truck", true, 3, 44, false, false)
-                road(1989, "car", false, 3, 44, false, false)
+                road(1971, "car", true, 3, 48, false, false)
+                road(1979, "carFillable", false, 3, 48, false, false)
+                road(1979, "truck", false, 3, 69, true, false)
+                road(1980, "car", false, 3, 48, false, false)
+                road(1984, "truck", false, 4, 69, true, false)
+                road(1985, "truck", true, 3, 48, false, false)
+                road(1989, "car", false, 3, 48, false, false)
                 assert(wasRendered(lamps.left) and wasRendered(lamps.low) and wasRendered(lamps.high) and wasRendered(lamps.right))
                 assert(not wasRendered(lamps.workFront) and not wasRendered(lamps.workBack) and not wasRendered(lamps.beacon))
                 assert(math.abs((lamps.left.y - lamps.low.y) * 1080 - 52) < 0.001)
                 lights.lightStates, lights.beaconLights = {{0}, {0, 2}}, {{}}
                 lights.lightsTypesMask, lights.beaconLightsActive = 0, false
-                road(1989, "truck", false, 4, 63, true, false)
+                road(1989, "truck", false, 4, 69, true, false)
                 assert(not wasRendered(lamps.workFront) and wasRendered(lamps.workBack) and wasRendered(lamps.beacon))
                 assert(not lamps.workBack.lit and not lamps.beacon.lit, "fitted rockers stay visible when off")
                 lights.lightsTypesMask, lights.beaconLightsActive = 4, true
@@ -1896,56 +2928,57 @@ do
                 render()
                 assert(wasRendered(lamps.beacon) and not lamps.beacon.lit)
                 vehicle.spec_lights, lights.lightStates, lights.beaconLights = lights, nil, nil
-                road(1990, "car", false, 3, 44, false, false)
+                road(1990, "car", false, 3, 48, false, false)
                 assert(lamps.panel.uvs == lamps.panel.lcdUVs and wasRendered(lamps.panel))
                 assert(not wasRendered(lamps.workFront) and not wasRendered(lamps.workBack) and not wasRendered(lamps.beacon))
-                road(1994, "carFillable", false, 3, 44, false, false)
-                road(1994, "truck", false, 4, 63, true, false)
-                road(1994, "truck", true, 3, 44, false, false)
-                road(1995, "car", false, 3, 44, false, false)
+                road(1994, "carFillable", false, 3, 48, false, false)
+                road(1994, "truck", false, 4, 69, true, false)
+                road(1994, "truck", true, 3, 48, false, false)
+                road(1995, "car", false, 3, 48, false, false)
                 local windows = hud.numericLights
                 assert(wasRendered(windows.left) and wasRendered(windows.low) and wasRendered(windows.high) and wasRendered(windows.right))
                 assert(not wasRendered(windows.workFront) and not wasRendered(windows.workBack) and not wasRendered(windows.beacon))
                 lights.lightStates, lights.beaconLights = {{0}, {0, 2}}, {{}}
-                road(1995, "truck", false, 5, 63, true, false)
+                road(1995, "truck", false, 5, 69, true, false)
                 assert(hud.analogGauges[1].id == "engine" and hud.analogGauges[4].id == "transmission")
+                assert(not wasRendered(hud.carNumericInstruments.coolant.lcdBar) and hud.numericInstruments.coolant.lcdBar.width == 56 / 1920)
                 assert(not wasRendered(windows.workFront) and wasRendered(windows.workBack) and wasRendered(windows.beacon))
-                road(1999, "truck", true, 4, 44, false, false)
+                road(1999, "truck", true, 4, 48, false, false)
                 assert(hud.analogGauges[1].id == "engine" and wasRendered(hud.numericInstruments.engine.lcdBar))
-                road(1999, "carFillable", true, 3, 44, false, false)
+                road(1999, "carFillable", true, 3, 48, false, false)
                 assert(not wasRendered(hud.numericInstruments.engine.lcdBar) and not wasRendered(windows.beacon))
                 lights.lightStates, lights.beaconLights = nil, nil
-                road(1999, "tractor", false, 5, 82, true, true)
+                road(1999, "tractor", false, 5, 90, true, true)
                 assert(wasRendered(windows.workFront) and wasRendered(windows.beacon))
-                road(2000, "car", false, 3, 44, false, false)
+                road(2000, "car", false, 3, 48, false, false)
                 local amber = hud.amberLights
                 assert(wasRendered(amber.left) and wasRendered(amber.low) and wasRendered(amber.high) and wasRendered(amber.right))
                 assert(not wasRendered(amber.workFront) and not wasRendered(amber.workBack) and not wasRendered(amber.beacon))
                 lights.lightStates, lights.beaconLights = {{0}, {0, 2}}, {{}}
-                road(2000, "truck", false, 5, 63, true, false)
+                road(2000, "truck", false, 5, 69, true, false)
                 assert(hud.analogGauges[4].id == "transmission")
                 assert(not wasRendered(amber.workFront) and wasRendered(amber.workBack) and wasRendered(amber.beacon))
-                road(2005, "truck", true, 4, 44, false, false)
-                road(2005, "carFillable", true, 3, 44, false, false)
+                road(2005, "truck", true, 4, 48, false, false)
+                road(2005, "carFillable", true, 3, 48, false, false)
                 assert(not wasRendered(hud.inverseInstruments.engine.lcdBar) and not wasRendered(amber.beacon))
                 lights.lightStates, lights.beaconLights = nil, nil
-                road(2005, "tractor", false, 5, 82, true, true)
+                road(2005, "tractor", false, 5, 90, true, true)
                 assert(wasRendered(amber.workFront) and wasRendered(amber.beacon))
                 local previousReadings = spec.hydraulicReadings
                 spec.hydraulicReadings = nil
-                road(2006, "car", false, 3, 63, false, false)
+                road(2006, "car", false, 3, 69, false, false)
                 local color = hud.colorLights
                 assert(wasRendered(color.left) and wasRendered(color.low) and wasRendered(color.high) and wasRendered(color.right))
                 assert(not wasRendered(color.workFront) and not wasRendered(color.workBack) and not wasRendered(color.beacon))
                 lights.lightStates, lights.beaconLights = {{0}, {0, 2}}, {{}}
-                road(2006, "truck", true, 4, 63, false, false)
+                road(2006, "truck", true, 4, 69, false, false)
                 assert(not wasRendered(color.workFront) and wasRendered(color.workBack) and wasRendered(color.beacon))
-                road(2010, "truck", false, 5, 82, true, false)
+                road(2010, "truck", false, 5, 90, true, false)
                 assert(hud.analogGauges[4].id == "transmission" and hud.analogGauges[5].id == "battery")
                 spec.hydraulicReadings = {}
-                road(2010, "truck", false, 6, 82, true, false)
+                road(2010, "truck", false, 6, 90, true, false)
                 assert(hud.analogGauges[6].id == "hydraulicTemperature")
-                road(2010, "carFillable", true, 3, 63, false, false)
+                road(2010, "carFillable", true, 3, 69, false, false)
                 assert(not wasRendered(hud.colorInstruments.engine.lcdBar) and not wasRendered(color.beacon))
                 lights.lightStates, lights.beaconLights = nil, nil
                 spec.year, manual, spec.adsVehicleCapabilities = 2010, false, {resolvedVehicleType = "tractor"}
@@ -1953,7 +2986,7 @@ do
                 assert(wasRendered(hud.airRestrictionIcon) and wasRendered(hud.analogLamps.transmission))
                 assert(wasRendered(color.workFront) and wasRendered(color.beacon))
                 spec.hydraulicReadings = previousReadings
-                road(1989, "tractor", false, 4, 82, true, true)
+                road(1989, "tractor", false, 4, 90, true, true)
                 spec.adsVehicleCapabilities, manual = caps, wasManual
                 spec.dynamicMotorLoad, spec.engineAirSupplyLevel, spec.transmissionTemperature = oldLoad, oldAir, oldTemp
             end
@@ -1982,13 +3015,13 @@ do
             config.LIGHT_SYMBOL_STYLE = oldStyle
             config.SHOW_LIGHT_SYMBOLS, vehicle.spec_lights = oldSymbols, oldLights
             config.CUSTOM_SPEED_METER, custom = oldCustom, oldCustom
-            config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = oldPanel, oldDial
+            config.BACKGROUND_OPACITY_BOOST = oldPanel
             spec.year, spec.dashboardIndex, spec.instrumentsOff = oldYear, oldIndex, oldOff
             Lights, getShaderTimeSec, bit32 = oldConstants, oldTime, oldBits
         end
         local function checkThreshingLamp()
             local year, index, state, time, gearbox = spec.year, spec.dashboardIndex, motorState, g_time, manual
-            local oldCustom, panel, dial = custom, config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST
+            local oldCustom, panel = custom, config.BACKGROUND_OPACITY_BOOST
             local caps, activity, faults = spec.adsVehicleCapabilities, spec.harvestState, spec.activeBreakdowns
             local off = spec.instrumentsOff
             local fault = {}
@@ -2011,7 +3044,7 @@ do
                 assert(wasRendered(lamp) == (expected ~= nil), "wrong threshing lamp fit for " .. spec.year)
                 if expected == nil then
                     if driveExpected ~= nil then
-                        local plate = manual and hud.analogLamps.colorHousing or hud.analogLamps.combineHousing
+                        local plate = hud.analogLamps.colorHousing
                         checkLayer(plate, hud.digitalPanel.renderAlpha, "combine alarms")
                         checkBacking(plate.x + 2/1920, plate.y + 2/1080, hud.digitalPanel.renderAlpha, "combine lamp rim")
                         assert(wasRendered(speedBg) == not custom)
@@ -2029,13 +3062,19 @@ do
                     end
                 end
                 checkLamp(lamp, expected)
-                local plate = manual and hud.dashboardStatusPanel or hud.analogLamps.housing
+                local year = ADS_Config.getDashboardYear(spec)
+                local plate = year < 1980 and hud.analogLamps.squareHousing
+                    or year < 1985 and hud.analogLamps.arrowHousing
+                    or manual and hud.dashboardStatusPanel or hud.analogLamps.housing
                 local alpha = hud.analogPanel.renderAlpha
                 if driveExpected ~= nil then
                     checkLamp(drive, driveExpected)
                     assert(drive.x > lamp.x + lamp.width and drive.y == lamp.y)
                     alpha = (spec.year >= 2000 and hud.digitalPanel or hud.earlyDigitalPanel).renderAlpha
-                    plate = manual and hud.analogLamps.housing or spec.year >= 1990 and hud.analogLamps.lcdDriveHousing
+                    plate = year >= 2000 and year < 2006 and hud.analogLamps.amberHousing
+                        or year >= 1995 and year < 2000 and hud.analogLamps.numericHousing
+                        or year >= 1990 and year < 1995 and hud.analogLamps.lcdHousing
+                        or manual and hud.analogLamps.housing
                         or hud.analogLamps.barDriveHousing
                 end
                 assert(wasRendered(plate) and wasRendered(speedBg) == not custom)
@@ -2052,7 +3091,7 @@ do
                     config.CUSTOM_SPEED_METER, custom = enabled, enabled
                     for _, mech in ipairs({false, true}) do
                         manual = mech
-                        config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = mech and 0 or 2, mech and 2 or 0
+                        config.BACKGROUND_OPACITY_BOOST = mech and 0 or 2
                         hud:storeScaledValues()
                         render(0.2499, false)
                         render(0.25, true)
@@ -2086,7 +3125,7 @@ do
                     config.CUSTOM_SPEED_METER, custom = enabled, enabled
                     for _, mech in ipairs({false, true}) do
                         manual, sounds, engaged = mech, {}, true
-                        config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = mech and 0 or 2, mech and 2 or 0
+                        config.BACKGROUND_OPACITY_BOOST = mech and 0 or 2
                         hud:storeScaledValues()
                         driveFault.breakdownProgress = 0.74999
                         render(0.25, true, false)
@@ -2129,7 +3168,7 @@ do
                     config.CUSTOM_SPEED_METER, custom = enabled, enabled
                     for _, mech in ipairs({false, true}) do
                         manual, sounds, engaged = mech, {}, true
-                        config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = mech and 0 or 2, mech and 2 or 0
+                        config.BACKGROUND_OPACITY_BOOST = mech and 0 or 2
                         hud:storeScaledValues()
                         driveFault.breakdownProgress = 0.74999
                         motorState = 2
@@ -2193,6 +3232,7 @@ do
                 render(0, nil, true)
                 local flow = hud.analogGauges[4]
                 assert(flow.id == "throughput" and flow.value == 888 and flow.lcdFrame == 21 and #sounds == 0)
+                assert(flow.icon.name:match("colorSymbols%.dds$"))
                 assert(hud.analogGauges[5].id == "battery" and hud.analogGauges[6].id == "hydraulicTemperature")
                 assert(wasRendered(hud.analogLamps.transmission) == not manual)
                 motorState, g_time = MotorState.ON, g_time + config.SEGMENT_CHECK_MS + 1
@@ -2234,7 +3274,7 @@ do
                     config.CUSTOM_SPEED_METER, custom = enabled, enabled
                     for _, mech in ipairs({false, true}) do
                         manual = mech
-                        config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = mech and 0 or 2, mech and 2 or 0
+                        config.BACKGROUND_OPACITY_BOOST = mech and 0 or 2
                         hud:storeScaledValues()
                         checkThroughput()
                     end
@@ -2251,7 +3291,7 @@ do
                 spec.activeBreakdowns = {[item[2]] = fault, HARVEST_DRIVE_FAILURE = driveFault}
                 for _, enabled in ipairs({true, false}) do
                     config.CUSTOM_SPEED_METER, custom = enabled, enabled
-                    config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = enabled and 0 or 2, enabled and 2 or 0
+                    config.BACKGROUND_OPACITY_BOOST = enabled and 0 or 2
                     hud:storeScaledValues()
                     spec.year, manual, engaged, driveFault.breakdownProgress = 1971, false, true, 0.75
                     render(0.25, true)
@@ -2285,13 +3325,13 @@ do
             spec.adsVehicleCapabilities, spec.harvestState, spec.activeBreakdowns = caps, activity, faults
             spec.year, spec.dashboardIndex, motorState, g_time, manual = year, index, state, time, gearbox
             config.CUSTOM_SPEED_METER, custom, spec.instrumentsOff = oldCustom, oldCustom, off
-            config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = panel, dial
+            config.BACKGROUND_OPACITY_BOOST = panel
             hud:storeScaledValues()
         end
         checkThreshingLamp()
         checkVintageLights(1959, "ivoryLights", styles.ivory)
         checkVintageLights(1960, "sectorLights", styles.sector)
-        checkVintageLights(1971, "arrowLights", styles.lamps)
+        checkVintageLights(1971, "squareLights", styles.lamps)
         checkVintageLights(1980, "arrowLights", styles.four)
         checkVintageLights(1985, "rockerLights", styles.bars)
         checkVintageLights(1990, "rockerLights", styles.lcd)
@@ -2302,7 +3342,7 @@ do
         -- then for the gauge. Capture both positions before the second draw overwrites them.
         local function checkModernLights()
             local oldSymbols, oldLights = config.SHOW_LIGHT_SYMBOLS, vehicle.spec_lights
-            local oldCustom, oldPanel, oldDial = custom, config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST
+            local oldCustom, oldPanel = custom, config.BACKGROUND_OPACITY_BOOST
             local oldYear, oldIndex, oldOff = spec.year, spec.dashboardIndex, spec.instrumentsOff
             local oldConstants, oldTime, oldBits = Lights, getShaderTimeSec, bit32
             local phase = 0.05
@@ -2339,7 +3379,7 @@ do
                     config.CUSTOM_SPEED_METER, custom = enabled, enabled
                     phase, lights.turnLightState, lights.lightsTypesMask, lights.beaconLightsActive = 0.05, 1, 13, true
                     for _, boost in ipairs({0, 2}) do
-                        config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = boost, 2 - boost
+                        config.BACKGROUND_OPACITY_BOOST = boost
                         cells[1].segment.record = true
                         render()
                         cells[1].segment.record = nil
@@ -2347,6 +3387,9 @@ do
                         assert(strip.renderAlpha == panel.renderAlpha and math.abs(strip.renderAlpha - ADS_Hud.getBoostedAlpha(0.58, boost)) < 1e-8)
                         assert(math.abs(strip.x - ADS_Hud.getSpeedMeterLeftEdge(meter)) < 1e-8)
                         assert(strip.y == panel.y and strip.height == panel.height)
+                        assert(strip.uvs[1] == (year == 2011 and 328 or year == 2016 and 140 or 0))
+                        assert(strip.color[1] == 1)
+                        assert(math.abs(strip.width * 1920 - 100) < 0.001)
                         local rules = 0
                         for _, rule in ipairs(separatorDraws) do
                             if rule.x < panel.x then rules = rules + 1 end
@@ -2455,7 +3498,7 @@ do
                 end
                 spec.adsVehicleCapabilities, vehicle.spec_lights = capabilities, lights
             end
-            -- The strip selects its own masks, dividers and opacity on a
+            -- The strip selects its own masks and dividers on a
             -- mechanical panel, even when the centre is fully digital.
             spec.dashboardIndex, spec.year = styles.ivory, 2006
             config.CUSTOM_SPEED_METER, custom, config.SPEED_METER_STYLE = true, true, styles.modern
@@ -2469,6 +3512,7 @@ do
                         or index == styles.framed and hud.digitalCluster.segments or hud.modernSegments
                     assert(symbols[1].segment == cells[1].segment and wasRendered(symbols[1].icon))
                     assert(strip.renderAlpha == hud.analogPanel.renderAlpha and wasRendered(hud.speedMeterSkins.modern.face))
+                    assert(strip.uvs[1] == (index == styles.matrix and 328 or index == styles.framed and 140 or 0))
                     assert(wasRendered(hud.serviceDrums.frame) and meter.adsDigitalDial == nil)
                     local rules = 0
                     for _, line in ipairs(separatorDraws) do
@@ -2542,8 +3586,21 @@ do
                 render()
                 assert(wasRendered(speedBg) and not wasRendered(strip) and spec.hudPreview == nil)
                 spec.dashboardIndex = styles.color
-                advance()
-                assert(ADS_Config.getDashboardIndex(spec) == styles.matrix)
+                -- The preview changes the era without giving an older tractor extra sensors.
+                local oldYear, oldCaps, oldManual = spec.year, spec.adsVehicleCapabilities, manual
+                spec.year, spec.adsVehicleCapabilities, manual = 1985, {resolvedVehicleType = "tractor"}, true
+                custom = true
+                for _, style in ipairs({styles.matrix, styles.framed, styles.modern}) do
+                    advance()
+                    render()
+                    local rows, slots = hud.dashboardFrame.rows, hud.activeRoadGauges.slotOf
+                    assert(ADS_Config.getDashboardIndex(spec) == style)
+                    assert((hud.matrixDisplay and styles.matrix or hud.readingStyle) == style)
+                    assert(hud.centeredReadings and #rows >= 4 and #rows < 7,
+                        "console preview uses the selected era on a tractor with fewer than seven gauges")
+                    assert(not slots.transmission and rows[slots.coolant].unit == "" and rows[slots.battery].unit == "")
+                end
+                spec.year, spec.adsVehicleCapabilities, manual = oldYear, oldCaps, oldManual
                 ADS_DebugPanel.onVehicleChanged = function() end
                 ADS_Hud.setVehicle({vehicle = vehicle}, nil)
                 assert(ADS_Config.getDashboardIndex(spec) == styles.color and ADS_Config.getSpeedMeterIndex(spec) == 0)
@@ -2567,7 +3624,7 @@ do
             assert(not wasRendered(strip) and not wasRendered(symbols[3].icon))
             config.SHOW_LIGHT_SYMBOLS, vehicle.spec_lights = oldSymbols, oldLights
             config.CUSTOM_SPEED_METER, custom = oldCustom, oldCustom
-            config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = oldPanel, oldDial
+            config.BACKGROUND_OPACITY_BOOST = oldPanel
             spec.year, spec.dashboardIndex, spec.instrumentsOff = oldYear, oldIndex, oldOff
             Lights, getShaderTimeSec, bit32 = oldConstants, oldTime, oldBits
             meter.speedTextSize = 52/1080
@@ -2576,6 +3633,7 @@ do
         -- Reuse the native speedometer fixture for the optional DEF design.
         local function checkDefDashboard()
             local native, level, capacity, fallbacks = meter.nativeDraw, 6, 20, 0
+            config.BACKGROUND_OPACITY_BOOST = ADS_Config.getHudOpacityBoost(0.60)
             local getPosition = meter.getPosition
             meter.getPosition = function() return capX, speedBg.y end
             local api = {
@@ -2614,11 +3672,9 @@ do
                 assert(math.abs(self.fuelBarScaleWidth*1920 - 21 - expected) < 1e-6)
                 native(self)
                 local x = self.fuelIcon.x - self.fuelIconOffsetX
-                for _, fraction in ipairs({1, 0.75}) do
-                    self.bar:setMiddlePart(nil, self.barMaxScaleWidth * fraction, nil)
-                    self.bar:setPosition(x, cy-69/1080)
-                    self.bar:render()
-                end
+                self.bar:setMiddlePart(nil, self.barMaxScaleWidth * 0.75, nil)
+                self.bar:setPosition(x, cy-69/1080)
+                self.bar:render()
             end
             local function render()
                 draws, texts = {}, {}
@@ -2629,8 +3685,16 @@ do
             g_time = g_time + ADS_Config.HUD.SEGMENT_CHECK_MS
             for i = styles.ivory, styles.modern do
                 spec.dashboardIndex, config.SPEED_METER_STYLE = i, i
+                local skin = hud.speedMeterSkins[ADS_Config.HUD_DASHBOARDS[i].id]
+                backingDraws = {}
+                skin.face.record, skin.strip.record, skin.cap.record = true, true, true
                 render()
-                local dial = hud.speedMeterSkins[ADS_Config.HUD_DASHBOARDS[i].id].dial
+                local dial = skin.dial
+                skin.face.record, skin.strip.record, skin.cap.record = nil, nil, nil
+                checkBacking(dial.fuelX, cy, 0, "fuel socket")
+                checkBacking(dial.fuelX + dial.defWidth, cy, 0, "DEF socket")
+                checkBacking(dial.fuelX + dial.defWidth / 2, cy, skin.face.a, "between tanks")
+                assert(dial.glass.renderAlpha == skin.face.a)
                 assert(meter.adsDefDial == dial and not wasRendered(meter.admOverlays.icon))
                 assert(math.abs((dial.glass.x - dial.fuelX)*1920 - 17) < 1e-6)
                 assert(math.abs((dial.glass.x - capX)*1920 + 30) < 1e-6)
@@ -2668,7 +3732,7 @@ do
         -- mechanical panel must also clear the old hydraulic temperature row.
         spec.year, spec.dashboardIndex = 1980, 1
         vehicle.getServiceInterval = function() return 0 end
-        config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = 0, 2
+        config.BACKGROUND_OPACITY_BOOST = 2
         draws, backingDraws = {}, {}
         local face = hud.speedMeterSkins.four.face
         face.record = true
@@ -2677,7 +3741,6 @@ do
         hud:drawDashboard()
         assert(not hud.analogGauges[6] and not wasRendered(hud.serviceHousing))
         checkBacking(cx, cy + 36/1080, ADS_Hud.getBoostedAlpha(0.58, 2), "disabled service")
-        meter.adsInstrumentBackings = nil
         meter.nativeDraw, meter.isVehicleDrawSafe, vehicle.rootVehicle = nil, nil, nil
         meter.repairIcon:setPosition(oldRepairX, oldRepairY)
         meter.sectionOffsetX, meter.sectionOffsetY = nil, nil
@@ -2689,7 +3752,7 @@ do
         meter.scalePixelToScreenHeight, getTextHeight = nil, oldHeight
         vehicle.getServiceInterval = oldInterval
         motorState, manual, g_i18n.getText, spec.fuelReadings = oldMotor, oldManual, oldGetText, oldReadings
-        config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = oldLeft, oldSpeed
+        config.BACKGROUND_OPACITY_BOOST = oldLeft
         speedBg:setColor(nil, nil, nil, savedAlpha)
     end
     spec.dashboardIndex = dashboard
@@ -2806,7 +3869,7 @@ assert(hud.indicators.transmission.icon.color[1] == ADS_VehiclePerformance.COLOR
 assert(texts[4].color[2] == ADS_VehiclePerformance.COLORS.CRITICAL[2], "critical transmission digits match the lamp")
 spec.transmissionTemperature = 76
 fahrenheit = true; draw()
-assert(texts[2].text == "196°F" and texts[4].text == "169°F" and texts[6].text == "104°F",
+assert(texts[2].text == "196" and texts[4].text == "169" and texts[6].text == "104",
     "all three temperatures respect the Fahrenheit preference")
 assert(captions[2].text == "fahrenheit" and captions[4].text == "fahrenheit" and captions[6].text == "fahrenheit",
     "temperature captions follow Fahrenheit instead of claiming Celsius")
@@ -2835,7 +3898,7 @@ do
         assert(statusText.text == "GENERAL" and wasRendered(hud.indicators.warning.icon)
             and not wasRendered(hud.dashboardStatusGlow), "powered key-off preview keeps the inactive GENERAL panel")
         assert(wasRendered(hud.hydraulicIndicators.hydraulicFlow.ring) and demandTexts[1].text == "0.0")
-        for i, value in ipairs({"0.0", "91°C", "0.0", "76°C", "14.1V", "40°C", "0.0"}) do
+        for i, value in ipairs({"0.0", "91", "0.0", "76", "14.1", "40", "0.0"}) do
             local alpha = (i == 1 or i == 3 or i == 7) and 0.20 or 0.70
             if i < 7 then assert(captions[i].color[4] == ADS_Hud.DASHBOARD_ARC.captionColor[4]) end
             assert(texts[i].text == value and texts[i].color[4] == alpha, "dim preview of " .. value)
@@ -2851,8 +3914,8 @@ do
     fahrenheit = true; draw()
     assert(#texts == 0 and #captions == 0, "no unpowered Fahrenheit digits or units")
     spec.instrumentsOff = false; fahrenheit = true; draw()
-    assert(texts[2].text == "196°F" and texts[6].text == "104°F" and hud.dashboardStartupProgress == nil)
-    assert(texts[5].text == "11.5V" and texts[5].color[2] == warningColor[2] and texts[5].color[4] == 0.70)
+    assert(texts[2].text == "196" and texts[6].text == "104" and hud.dashboardStartupProgress == nil)
+    assert(texts[5].text == "11.5" and texts[5].color[2] == warningColor[2] and texts[5].color[4] == 0.70)
     spec.systemVoltageV, fahrenheit = savedVoltage, false
     motorState = 2; draw()
     assert(#texts == 7 and texts[1].color[4] == 1 and texts[2].color[4] == 1,
@@ -2866,7 +3929,7 @@ motorState = 4
 ADS_Config.HUD.READINGS_REPLACE_UNLIT_LAMPS = true; draw()
 assert(hud.indicators.engine.icon.visible and #texts == 7, "legacy compact preference does not hide inline icons")
 manual = true; draw()
-assert(#texts == 6 and texts[4].text == "14.1V", "manual gearbox retains its previous temperature visibility")
+assert(#texts == 6 and texts[4].text == "14.1" and captions[4].text == "volts", "manual gearbox omits the transmission temperature")
 manual = false; electric = true; draw()
 assert(#texts == 2 and texts[1].text == "40°C", "electric vehicle keeps hydraulic instruments without combustion readings")
 electric = false; spec.hydraulicReadings = nil; draw()
@@ -3061,6 +4124,8 @@ do
         draw()
         hud:drawSpeedMeterExtension(meter)
         assert(#gauges == 4 and gauges[3] == pressure and wasRendered(pressure.bar) and not wasRendered(pressure.needle))
+        assert(wasRendered(hud.barsLegends.sprayPressure) and hud.barsLegends.sprayPressure.uvs[2] == 196
+            and not wasRendered(hud.barsLegends.transmission), "SPRAY replaces TRANS above the pressure bar")
         assert(pressure.frame == 5 and pressure.bar.uvs[1] == gauges[2].bar.uvs[1])
         assert(wasRendered(hud.earlyDigitalPanel) and not wasRendered(hud.loaderAnalogPanel)
             and hud.earlyDigitalPanel.adsTile == 0 and pressure.icon.color[1] == green[1])
@@ -3098,12 +4163,14 @@ do
             hud:drawSpeedMeterExtension(meter)
             local window, lamps = gauges[3], hud.analogLamps
             assert(#gauges == 5 and window == hud.sprayLcd and gauges[4].id == "hydraulicTemperature")
+            assert(not hud.activeGaugeLegends, "five-window sprayers have no printed legends")
             assert(gauges[5].id == "battery" and gauges[2].id == (numeric and "coolant" or "oil"))
             assert(wasRendered(window.icon) and window.icon.color[1] < 0.1 and not wasRendered(pressure.icon))
+            assert(window.icon.name:find(numeric and "numericSymbols.dds" or "sprayPressure.dds", 1, true))
             assert(window.flow.value == 437 and window.lcdFrame == (numeric and 22 or 5))
             assert(wasRendered(lamps.transmission) and wasRendered(lamps.oil) == numeric)
             if numeric then
-                assert(window.pressure.value == 30 and gauges[4].value == 64 and wasRendered(lamps.housing))
+                assert(window.pressure.value == 30 and gauges[4].value == 64 and wasRendered(lamps.numericHousing) and lamps.numericHousing.atlasSlot == 5)
                 assert(not wasRendered(hud.numericInstruments.oil.icon) and hud.earlyDigitalPanel.adsTile == 2)
             else
                 assert(hud.sprayLcdPanel.adsTile == 5 and wasRendered(hud.sprayLcdPanel))
@@ -3122,10 +4189,16 @@ do
         draw()
         hud:drawSpeedMeterExtension(meter)
         assert(#gauges == 4 and gauges[3] == hud.sprayLcd and hud.sprayLcdPanel.adsTile == 4)
+        assert(wasRendered(hud.lcdLegends.coolant) and wasRendered(hud.lcdLegends.oil)
+            and wasRendered(hud.lcdLegends.battery) and not hud.lcdLegends.sprayPressure,
+            "L/H marks flank standalone icons only")
         spec.year = 1995
         draw()
         hud:drawSpeedMeterExtension(meter)
         assert(#gauges == 4 and gauges[4].id == "battery" and hud.earlyDigitalPanel.adsTile == 5)
+        assert(wasRendered(hud.numericLegends.sprayPressure) and hud.numericLegends.sprayPressure.uvs[2] == 208)
+        assert(not wasRendered(hud.lcdLegends.coolant), "1995 captions replace the earlier L/H marks")
+        assert(not wasRendered(hud.numericLegends.transmission), "SPRAY replaces TRANS on the combined window")
         assert(not wasRendered(hud.analogLamps.transmission) and wasRendered(hud.analogLamps.oil))
         buzzes = 0
         ADS_Audio = {play = function(owner, sound)
@@ -3144,6 +4217,7 @@ do
         draw()
         assert(not wasRendered(hud.sprayLcd.icon) and not wasRendered(hud.sprayLcd.flow.digits[1])
             and not wasRendered(hud.sprayLcd.pressure.digits[1]), "unpowered spray window")
+        assert(wasRendered(hud.numericLegends.sprayPressure), "printed legends remain visible without power")
         spec.instrumentsOff = false
         local function checkSplitSprayer()
             local units, read = ADS_Config.HUD.UNIT_SYSTEM, ADS_VehicleState.getSprayPressureBar
@@ -3174,7 +4248,9 @@ do
                 assert(gauges[1].id == "engine" and gauges[2].id == "coolant")
                 assert(line.id == "sprayPressure" and line.value == 30 and line.unit == "bar" and line.lcdFrame == 5)
                 assert(flow.id == "sprayFlow" and flow.value == 437 and flow.unit == "lpm" and flow.lcdFrame == 7)
-                assert(flow.icon.name:find("sprayFlow.dds", 1, true) and wasRendered(flow.suffix))
+                local atlas = recessed and "amberSymbols.dds" or "colorSymbols.dds"
+                assert(flow.icon.name:find(atlas, 1, true) and wasRendered(flow.suffix))
+                assert(line.icon.name:find(atlas, 1, true))
                 assert(gauges[5].id == "battery" and gauges[6].id == "hydraulicTemperature" and gauges[6].value == 64)
                 assert(wasRendered(lamps.oil) and wasRendered(lamps.transmission))
                 assert((line.icon.color[1] == green[1]) == (year >= 2006))
@@ -3228,10 +4304,20 @@ do
                 assert(line.id == "sprayPressure" and wasRendered(line.icon) and wasRendered(hud.analogLamps.oil))
                 if index == styles.numeric then
                     assert(line.flow.value == 437 and line.pressure.value == 30 and #gauges == 5)
+                    assert(not wasRendered(hud.numericLegends.sprayPressure), "five-window sprayer stays unlabelled")
+                    pump = false
+                    draw()
+                    assert(#gauges == 4 and wasRendered(hud.numericLegends.oil) and wasRendered(hud.numericLegends.sprayPressure))
+                    fitted = true
+                    draw()
+                    assert(wasRendered(hud.numericLegends.engine) and not wasRendered(hud.numericLegends.oil),
+                        "LOAD replaces OIL without a change in window count")
+                    fitted, pump = false, true
+                    draw()
                 else
                     assert(line.value == 30 and gauges[4].value == 437 and #gauges == 6)
                 end
-                if index == styles.color then
+                if index == styles.amber or index == styles.color then
                     assert(oil.value == 42 and oil.unit == "bar")
                 else
                     assert(not oil.digits and oil.lcdFrame > 0 and oil.lcdFrame < 11)
@@ -3347,8 +4433,15 @@ do
             assert(panel.uvs[1] == (panelYear >= 1980 and 384 or 0) and panel.uvs[2] == 0,
                 "match the loader plate to the selected dashboard year")
             assert(panel.uvs[3] == 384 and panel.uvs[4] == 512 and panel.a == hud.speedMeterExtensionPanel.a)
-            assert(pressure.id == "hydraulicPressure" and pressure.face.name == panel.name
-                and pressure.face.uvs[1] == 768 and pressure.icon.uvs[1] == 832 and pressure.icon.uvs[2] == 320)
+            assert(pressure.id == "hydraulicPressure" and pressure.icon.name == panel.name
+                and pressure.icon.uvs[1] == 832 and pressure.icon.uvs[2] == 320)
+            if panelYear >= 1980 then
+                assert(pressure.face.name == gauge.face.name and pressure.face.uvs[1] == 816 and pressure.face.uvs[2] == 304)
+                assert(pressure.needle.uvs[1] == 704 and gauge.needle.uvs[1] == 704)
+            else
+                assert(pressure.face.name == panel.name and pressure.face.uvs[1] == 768)
+                assert(pressure.needle.uvs[1] == 256 and gauge.needle.uvs[1] == 256)
+            end
             assert(wasRendered(pressure.needle) and wasRendered(pressure.icon)
                 and pressure.needle.name == gauge.needle.name and pressure.icon.rotation == nil)
             checkDialSpacing(40, 8)
@@ -3396,17 +4489,17 @@ do
         oilDial(1984, true, 100, 62, 0.80, colors.CRITICAL)
         do
             local config = ADS_Config.HUD
-            local left, speed = config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST
+            local left = config.BACKGROUND_OPACITY_BOOST
             local panel, base = hud.loaderLampPanel, hud.speedMeterExtensionPanel.a
             for _, boost in ipairs({0, 2}) do
-                config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = boost, 2 - boost
+                config.BACKGROUND_OPACITY_BOOST = boost
                 draw()
                 hud:drawSpeedMeterExtension(meter)
                 local alpha = ADS_Hud.getBoostedAlpha(base, boost)
                 assert(wasRendered(panel) and math.abs(panel.renderAlpha - alpha) < 1e-8 and panel.a == base,
-                    "five-dial background uses the left opacity boost")
+                    "five-dial background uses the shared opacity boost")
             end
-            config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = left, speed
+            config.BACKGROUND_OPACITY_BOOST = left
         end
         pump = false
         draw()
@@ -3449,7 +4542,8 @@ do
                     assert(panel.a == hud.speedMeterExtensionPanel.a and (fitted and panel.uvs.texW == 512 or panel.adsTile == tile))
                     local pressure = gauges[oilIndex + 1]
                     assert(pressure.id == "hydraulicPressure" and wasRendered(pressure.icon) and wasRendered(pressure.lcdBar))
-                    assert(pressure.icon.name:match("loaderLampPanel%.dds$") and pressure.suffix.color[1] < 0.1)
+                    assert(pressure.icon.name:match("numericSymbols%.dds$") and pressure.suffix.color[1] < 0.1)
+                    assert(gauge.icon.name:match("numericSymbols%.dds$"))
                     local px, py = hud:scalePixelValuesToScreenVector(1, 1)
                     for i, item in ipairs(gauges) do
                         assert(math.abs(item.lcdBar.width / px - 56) < 0.01)
@@ -3458,6 +4552,7 @@ do
                 else
                     local panel, pressure = lcd and hud.loaderLcdPanel or hud.loaderBarsPanel, gauges[4]
                     assert(#gauges == 5 and wasRendered(panel) and not wasRendered(hud.earlyDigitalPanel))
+                    assert(not hud.activeGaugeLegends, "five-gauge loaders keep their original face")
                     assert(panel.uvs[3] == 320 and panel.uvs[4] == 512 and panel.a == hud.speedMeterExtensionPanel.a)
                     assert(pressure.id == "hydraulicPressure" and pressure[bar].name == panel.name
                         and wasRendered(pressure[bar]) and wasRendered(pressure.icon) and not wasRendered(pressure.needle))
@@ -3651,7 +4746,7 @@ do
             assert(wasRendered(housing) and housing.name:match("loaderInversePanel%.dds$") and not wasRendered(hud.digitalPanel),
                 "six separate amber sockets, not the later colour lens")
             assert(tank.id == "hydraulicTemperature" and pressure.id == "hydraulicPressure")
-            assert(pressure.icon.name:match("loaderLampPanel%.dds$") and pressure.icon.uvs[1] == 832)
+            assert(pressure.icon.name:match("amberSymbols%.dds$") and tank.icon.name:match("amberSymbols%.dds$"))
             assert(wasRendered(tank.minus) and wasRendered(pressure.minus) and #samples == 0)
             local load = gauges[1]
             fitted = false
@@ -3881,10 +4976,10 @@ do
         local housing = hud.serviceHousing
         local oldIndex = spec.dashboardIndex
         local config = ADS_Config.HUD
-        local left, speed = config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST
+        local left = config.BACKGROUND_OPACITY_BOOST
         for index = ADS_Config.DASHBOARD_INDEX.ivory, ADS_Config.DASHBOARD_INDEX.color do
             spec.dashboardIndex = index
-            config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = index % 2, 1 - index % 2
+            config.BACKGROUND_OPACITY_BOOST = index % 2
             draws = {}
             if index < ADS_Config.DASHBOARD_INDEX.lcd then
                 hud:drawServiceDrums(vehicle, 0.6, 0.25, g_time)
@@ -3893,11 +4988,11 @@ do
             end
             assert(draws[1] == housing and housing.styleIndex == index, "one period bezel behind each register")
             assert(math.abs(housing.x + housing.width / 2 - 0.6) < 1e-6, "bezel centred on tachometer")
-            assert(housing.a == ADS_Hud.getBoostedAlpha(ADS_Hud.SPEEDMETER_EXTENSION.panelColor[4], index % 2),
-                "service trim follows the left gauges independently of the central dial")
+            assert(housing.a == ADS_Hud.getDashboardAlpha(true),
+                "service trim follows the shared opacity")
         end
         spec.dashboardIndex = oldIndex
-        config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = left, speed
+        config.BACKGROUND_OPACITY_BOOST = left
     end
     hours, g_time = 9.95, 6100
     draw()
@@ -3956,12 +5051,12 @@ do
     assert(lamps.battery.color[2] == colors.CRITICAL[2] and gauges[2].icon.color[2] == colors.CRITICAL[2])
     assert(lamps.battery.x < lamps.transmission.x and lamps.transmission.x < hud.airRestrictionIcon.x and hud.airRestrictionIcon.x < lamps.brakes.x)
     local iconSize = lamps.battery.width * g_screenWidth / scale
-    local lens = hud.dashboardStatusPanel
+    local lens = lamps.squareHousing
     local lensWidth, lensHeight = lens.width * g_screenWidth / scale, lens.height * g_screenHeight / scale
-    assert(math.abs(lensWidth - 82) < 0.001 and math.abs(lensHeight - 25) < 0.001)
-    assert(math.abs(iconSize - 14) < 0.001)
+    assert(math.abs(lensWidth - 90) < 0.001 and math.abs(lensHeight - 27) < 0.001)
+    assert(math.abs(iconSize - 16) < 0.001)
     assert(math.abs(lamps.battery.height * g_screenHeight / scale - iconSize) < 0.001)
-    assert(math.abs((lamps.transmission.x - lamps.battery.x) * g_screenWidth / scale - 19) < 0.001)
+    assert(math.abs((lamps.transmission.x - lamps.battery.x) * g_screenWidth / scale - 21) < 0.001)
     assert(math.abs(lamps.battery.x - lens.x - (lens.x + lens.width - lamps.brakes.x - lamps.brakes.width)) < 0.000001,
         "the outer lamp margins are equal")
     assert(math.abs(lamps.brakes.y + lamps.brakes.height * 0.5 - lens.y - lens.height * 0.5) < 0.000001)
@@ -3986,42 +5081,66 @@ do
                 headers[3]:setPosition(cx + (wide and 173 or 152) * dx, cy + 75 * dy)
                 draws = {}
                 hud:drawAnalogLamps(vehicle, meter, false, nil, false, fitted)
-                local plate = slot and lens or year >= 2006 and lamps.colorHousing or lamps.housing
-                if #names == 6 then
-                    plate = year >= 2006 and lamps.combineHousing or year >= 1990 and lamps.lcdDriveHousing or lamps.barDriveHousing
+                local plate = year < 1980 and lamps.squareHousing or year < 1985 and lamps.arrowHousing
+                    or year < 1990 and #names <= 4 and lamps.rockerHousing
+                    or year >= 1990 and year < 1995 and lamps.lcdHousing
+                    or year >= 1995 and year < 2000 and lamps.numericHousing
+                    or year >= 2000 and year < 2006 and lamps.amberHousing
+                    or year >= 2006 and lamps.colorHousing or lamps.housing
+                if #names == 6 and year < 1990 then
+                    plate = lamps.barDriveHousing
                 end
                 assert(wasRendered(plate) and (not slot or plate.atlasSlot == slot))
                 local radius = math.sqrt(((plate.x - cx) / dx)^2 + ((plate.y - cy) / dy)^2)
-                assert(radius > ADS_Hud.SPEEDMETER_EXTENSION.gaugeRadius + 5, "entire lamp housing clears the dial")
+                local lowered = #names <= 4
+                local clearance = lowered and #names == 4 and 2.8 or 5
+                assert(radius > ADS_Hud.SPEEDMETER_EXTENSION.gaugeRadius + clearance, "entire lamp housing clears the dial")
+                local expectedY = lowered and 91 or year < 1985 and 97 or 95
+                assert(math.abs((lamps.battery.y + lamps.battery.height / 2 - cy) / dy - expectedY) < 0.001,
+                    "only single rows through 2010 move down four HUD pixels")
                 assert(plate.y > cy + 60 * dy and plate.x + plate.width <= cx + (wide and 203.001 or 182.001) * dx)
-                local columns = slot and #names or 3
-                assert(math.abs(plate.width / dx - (columns * 19 + 6)) < 0.001)
-                assert(math.abs(plate.height / dy - (slot and 25 or 44)) < 0.001)
+                local columns = #names > 4 and 3 or #names
+                local pitch = (year < 1985 or lowered) and 21 or 19
+                local size = pitch - 5
+                assert(math.abs(plate.width / dx - (columns * pitch + 6)) < 0.001)
+                assert(math.abs(plate.height / dy - (pitch * (#names > columns and 2 or 1) + 6)) < 0.001)
                 for i, name in ipairs(names) do
                     local icon = name == "air" and hud.airRestrictionIcon or lamps[name]
                     local bottom = i > columns
-                    local x = bottom and (#names == 6 and 12.5 or 22) + (i - 4) * 19 or 12.5 + (i - 1) * 19
-                    local y = bottom and 31.5 or 12.5
-                    assert(wasRendered(icon) and math.abs(icon.width / dx - 14) < 0.001 and math.abs(icon.height / dy - 14) < 0.001)
+                    local x = 3 + pitch * (bottom and i - (#names == 6 and 3.5 or 3) or i - 0.5)
+                    local y = 3 + pitch * (bottom and 1.5 or 0.5)
+                    assert(wasRendered(icon) and math.abs(icon.width / dx - size) < 0.001 and math.abs(icon.height / dy - size) < 0.001)
                     assert(math.abs((icon.x + icon.width / 2 - plate.x) / dx - x) < 0.001, name)
                     assert(math.abs((plate.y + plate.height - icon.y - icon.height / 2) / dy - y) < 0.001, name)
                 end
             end
-            checkLamps(1971, false, false, false, 0, {"battery", "air", "brakes"})
-            checkLamps(1971, true, false, false, 1, {"battery", "transmission", "air", "brakes"})
-            checkLamps(1980, false, true, false, 3, {"battery", "air", "brakes", "threshing"})
-            checkLamps(1980, true, true, false, nil, {"battery", "transmission", "air", "brakes", "threshing"})
+            checkLamps(1971, false, false, false, 3, {"battery", "air", "brakes"})
+            checkLamps(1971, true, false, false, 4, {"battery", "transmission", "air", "brakes"})
+            checkLamps(1979, false, true, false, 4, {"battery", "air", "brakes", "threshing"})
+            checkLamps(1979, true, true, false, 5, {"battery", "transmission", "air", "brakes", "threshing"})
+            checkLamps(1980, false, false, false, 3, {"battery", "air", "brakes"})
+            checkLamps(1984, true, false, false, 4, {"battery", "transmission", "air", "brakes"})
+            checkLamps(1980, false, true, false, 4, {"battery", "air", "brakes", "threshing"})
+            checkLamps(1980, true, true, false, 5, {"battery", "transmission", "air", "brakes", "threshing"})
+            checkLamps(1985, false, false, false, 3, {"battery", "air", "brakes"})
+            checkLamps(1989, true, false, false, 4, {"battery", "transmission", "air", "brakes"})
+            checkLamps(1989, false, true, false, nil, {"battery", "air", "brakes", "threshing", "harvestDrive"})
+            checkLamps(1990, true, false, false, 4, {"battery", "transmission", "air", "brakes"})
             checkLamps(1985, true, true, false, nil, {"battery", "transmission", "air", "brakes", "threshing", "harvestDrive"})
-            checkLamps(1994, true, true, false, nil, {"battery", "transmission", "air", "brakes", "threshing", "harvestDrive"})
-            checkLamps(1990, false, true, false, nil, {"battery", "air", "brakes", "threshing", "harvestDrive"})
-            checkLamps(1995, true, true, true, nil, {"battery", "transmission", "air", "brakes", "threshing", "harvestDrive"})
-            checkLamps(2005, false, true, true, nil, {"battery", "air", "brakes", "threshing", "harvestDrive"})
-            checkLamps(2006, true, true, true, nil, {"battery", "oil", "transmission", "air", "brakes", "harvestDrive"})
-            checkLamps(2010, false, true, false, nil, {"battery", "oil", "air", "brakes", "harvestDrive"})
-            checkLamps(2006, true, false, false, nil, {"battery", "oil", "transmission", "air", "brakes"})
-            checkLamps(2006, false, false, true, 12, {"battery", "oil", "air", "brakes"})
-            checkLamps(2006, true, false, true, nil, {"battery", "oil", "transmission", "air", "brakes"})
-            checkLamps(2010, true, false, true, nil, {"battery", "oil", "transmission", "air", "brakes"})
+            checkLamps(1994, true, true, false, 6, {"battery", "transmission", "air", "brakes", "threshing", "harvestDrive"})
+            checkLamps(1990, false, true, false, 5, {"battery", "air", "brakes", "threshing", "harvestDrive"})
+            checkLamps(1995, true, false, true, 4, {"battery", "transmission", "air", "brakes"})
+            checkLamps(1999, false, true, true, 5, {"battery", "air", "brakes", "threshing", "harvestDrive"})
+            checkLamps(1995, true, true, true, 6, {"battery", "transmission", "air", "brakes", "threshing", "harvestDrive"})
+            checkLamps(2000, true, false, true, 4, {"battery", "transmission", "air", "brakes"})
+            checkLamps(2000, true, true, true, 6, {"battery", "transmission", "air", "brakes", "threshing", "harvestDrive"})
+            checkLamps(2005, false, true, true, 5, {"battery", "air", "brakes", "threshing", "harvestDrive"})
+            checkLamps(2006, true, true, true, 6, {"battery", "oil", "transmission", "air", "brakes", "harvestDrive"})
+            checkLamps(2010, false, true, false, 5, {"battery", "oil", "air", "brakes", "harvestDrive"})
+            checkLamps(2006, true, false, false, 5, {"battery", "oil", "transmission", "air", "brakes"})
+            checkLamps(2006, false, false, true, 4, {"battery", "oil", "air", "brakes"})
+            checkLamps(2006, true, false, true, 5, {"battery", "oil", "transmission", "air", "brakes"})
+            checkLamps(2010, true, false, true, 5, {"battery", "oil", "transmission", "air", "brakes"})
         end
         for i, icon in ipairs(headers) do
             local old = saved[i]
@@ -4118,10 +5237,20 @@ do
         assert(wasRendered(gauge.bar) and gauge.strip == nil and not wasRendered(gauge.face))
         local offset = gauge.icon.x + gauge.icon.width / 2 - gauge.bar.x - gauge.bar.width / 2
         assert((i <= 2 and offset > 0) or (i > 2 and offset < 0), "icons and windows follow the dial curve")
+        local legend = hud.barsLegends[gauge.id]
+        assert(wasRendered(legend) and legend.uvs[2] == 4 + (i - 1) * 48)
+        -- The caption has a 1 px transparent border. The gearbox symbol
+        -- has the smallest top inset of the three smaller icons (3 of 64 px).
+        local topInset = gauge.id == "oil" and 25 / 88 or 3 / 64
+        assert(legend.y + legend.height / 8 > gauge.icon.y + gauge.icon.height * (1 - topInset))
+        assert(legend.adsY + legend.height < hud:scalePixelToScreenHeight((2.5 - i) * 55 + 22),
+            "striped caption clears the raised edge")
         assert(gauge.icon.y > gauge.bar.y + gauge.bar.height)
         if i > 1 then assert(gauge.icon.y + gauge.icon.height < gauges[i-1].bar.y) end
     end
     assert(gauges[3].frame == 19 and gauges[3].icon.color[2] == colors.CRITICAL[2])
+    assert(not wasRendered(hud.barsLegends.sprayPressure) and hud.barsLegends.transmission.g == 1
+        and hud.barsLegends.transmission.a == ADS_Hud.getDashboardAlpha(), "gearbox alert leaves TRANS untinted")
     assert(gauges[2].frame == 7, "3.5 bar fills seven segments")
     draw()
     assert(buzzes == 1, "persistent transmission overheat sounds once")
@@ -4141,6 +5270,7 @@ do
     draw()
     for i, gauge in ipairs(gauges) do
         assert(gauge.frame == 0 and gauge.bar.uvs[1] == (i - 1) * 64 + 2, "printed scales remain visible")
+        assert(wasRendered(hud.barsLegends[gauge.id]), "striped labels remain visible with the key off")
     end
     motorState = 2
     draw()
@@ -4176,6 +5306,22 @@ do
     hud:drawSpeedMeterExtension(meter)
     assert(#gauges == 3 and #separatorDraws == 0 and not wasRendered(lamps.transmission))
     assert(wasRendered(hud.earlyDigitalPanel) and gauges[3].strip == nil)
+    -- Check the three windows against the pressed sockets in the striped face.
+    assert(not hud.activeGaugeLegends and not wasRendered(hud.barsLegends.oil),
+        "three-gauge panel already has its own printed legends")
+    assert(hud.earlyDigitalPanel.adsTile == 3)
+    for i, gauge in ipairs(gauges) do
+        local cx = gauge.x + gauge.bar.width * 0.5
+        local cy = gauge.y + gauge.bar.height * 0.5
+        local mid = (2 - i) * 220 / 3
+        assert(math.abs(cx - hud:scalePixelToScreenWidth(({-139, -151, -122})[i])) < 1e-7)
+        assert(math.abs(cy - hud:scalePixelToScreenHeight(mid - 17)) < 1e-7)
+        -- The oil can has 25 transparent rows at the top of its 88 px tile.
+        local topInset = gauge.id == "oil" and gauge.icon.height * 25 / 88 or 0
+        assert(gauge.iconY > gauge.y + gauge.bar.height
+            and gauge.iconY + gauge.icon.height - topInset < hud:scalePixelToScreenHeight(mid + 16.7),
+            "1985 symbol fits between the bar and its printed caption")
+    end
     manual = false
     vehicle.getServiceIntervalElapsedHours = function() return hours end
     hours, spec.year, spec.systemVoltageV = 4.9, 1990, 14.1
@@ -4191,10 +5337,18 @@ do
         "the common surround defines the classic HUD's left edge")
     assert(#gauges == 4 and gauges[3].id == "transmission" and wasRendered(lamps.transmission))
     assert(gauges[2].lcdFrame == 4, "warm idle shows four LCD segments")
+    for _, gauge in ipairs(gauges) do
+        local mark = hud.lcdLegends[gauge.id]
+        assert(wasRendered(mark) and mark.uvs[2] == (gauge.id == "oil" and 198 or 150))
+        assert(mark.x < gauge.icon.x and mark.x + mark.width > gauge.icon.x + gauge.icon.width
+            and mark.y > gauge.lcdBar.y + gauge.lcdBar.height, "L/H flanks the icon above its bar")
+    end
     serverOilPressure(0.6)
     draw()
     assert(gauges[2].lcdFrame == 4 and gauges[2].icon.color[2] == colors.CRITICAL[2],
         "passive LCD keeps the measured pressure and lights the oil warning")
+    assert(hud.lcdLegends.oil.g == hud.lcdLegends.battery.g and hud.lcdLegends.oil.a == ADS_Hud.getDashboardAlpha(),
+        "oil warning does not recolour printed marks")
     serverOilPressure(1)
     draw()
     for _, gauge in ipairs(gauges) do
@@ -4258,12 +5412,19 @@ do
     draw()
     assert(not wasRendered(lcd.digits[1]) and not wasRendered(lcd.mark),
         "losing instrument power blanks the service display")
+    assert(wasRendered(hud.lcdLegends.oil), "printed marks remain visible without power")
     spec.instrumentsOff, spec.engineTemperature, motorState = false, 91, 4
     spec.year, manual = 1994, true
     draw()
     assert(#gauges == 3 and gauges[3].id == "battery"
         and wasRendered(gauges[3].lcdBar) and not wasRendered(lamps.transmission))
     assert(wasRendered(lcd.digits[1]), "restoring power restores the LCD hours")
+    for i, gauge in ipairs(gauges) do
+        local caption = hud.lcdLegends[gauge.id]
+        assert(wasRendered(caption) and caption.uvs[2] == 6 + (i - 1) * 48
+            and caption.y + caption.height < gauge.lcdBar.y, "1994 three-window captions sit below their bars")
+    end
+    assert(not wasRendered(hud.lcdLegends.transmission), "no stale L/H after removing the transmission gauge")
     g_time = g_time + ADS_Config.HUD.SEGMENT_CHECK_MS
     spec.year, manual, expectedSignal = 1995, false, "vehicle.clusterDouble"
     spec.engineOilPressureBar = 3.5
@@ -4318,16 +5479,33 @@ do
     spec.engineOilPressureBar = 6
     draw()
     assert(gauges[3].lcdFrame == 10, "cold pressure reaches full scale on the inverse dashboard")
+    assert(gauges[3].value == 888 and gauges[3].icon.x + gauges[3].icon.width < gauges[3].digits[3].x,
+        "the full amber segment test clears the oil can")
     spec.engineOilPressureBar = 0
     serverOilPressure(0)
     draw()
     assert(gauges[3].lcdFrame == 12 and activations.oil, "measured zero pressure lights a red segment and sounds")
+    assert(gauges[3].value == 0 and wasRendered(gauges[3].point) and wasRendered(gauges[3].digits[2]))
     assert(gauges[1].value == 888, "a real pressure fault overrides the test only where needed")
     g_time = g_time + ADS_Config.HUD.SEGMENT_CHECK_MS
     spec.engineOilPressureBar = 2.5
     serverOilPressure(1)
     draw()
     assert(gauges[3].lcdFrame == 5 and not activations.oil, "reaching the rated minimum clears the warning")
+    do
+        local oil, units = gauges[3], ADS_Config.HUD.UNIT_SYSTEM
+        assert(oil.value == 25 and oil.unit == "bar" and wasRendered(oil.point))
+        assert(oil.suffix.name:match("colorReadings%.dds$") and oil.suffix.uvs[1] == 312)
+        ADS_Config.HUD.UNIT_SYSTEM = 2
+        draw()
+        assert(oil.value == 36 and oil.unit == "psi" and not wasRendered(oil.point) and oil.suffix.uvs[1] == 364)
+        ADS_Config.HUD.UNIT_SYSTEM, spec.engineOilPressureSampled = units, false
+        draw()
+        assert(wasRendered(oil.minus) and wasRendered(oil.suffix) and not wasRendered(oil.digits[1]))
+        spec.engineOilPressureSampled = true
+        draw()
+        assert(wasRendered(oil.digits[1]) and not wasRendered(oil.minus))
+    end
     assert(#gauges == 4 and gauges[1].value == 47 and wasRendered(hud.inverseServiceLcd.digits[1]))
     assert(not wasRendered(lcd.frame) and gauges[2].lcdFrame < 11)
     local function checkDigitalPanel(u, v, barWidth)
@@ -4347,6 +5525,8 @@ do
     vehicle.spec_lights = {maxLightStateMask = 15, lightsTypesMask = 1}
     draw()
     assert(#gauges == 5 and gauges[2].barDim and gauges[2].lcdFrame < 11)
+    assert(gauges[3].digits[1].color[2] == ADS_Hud.getInverseColor(true)[2]
+        and gauges[3].suffix.color[2] == gauges[3].digits[1].color[2])
     checkDigitalPanel(0, 0, 54)
     local beforeCritical = buzzes
     spec.engineTemperature = 112
@@ -4447,6 +5627,42 @@ do
     do
         local cluster = hud.matrixCluster
         checkDigitalPanel(640, 512)
+        do
+            local symbols, colors = hud.matrixSymbols, ADS_VehiclePerformance.COLORS
+            for _, name in ipairs(ADS_Hud.DASHBOARD_ARC.matrixOrder) do
+                local icon = symbols[name]
+                assert(icon.name == "images/icons/hud/matrixSymbols.dds" and wasRendered(icon), name)
+                assert(getIndicator(name).icon == icon and not wasRendered(icon.adsOriginal))
+            end
+            assert(wasRendered(symbols.warning) and not wasRendered(hud.indicators.warning.icon))
+            local function checkTint(icon, expected)
+                for channel = 1, 4 do assert(icon.color[channel] == expected[channel]) end
+            end
+            for _, id in ipairs({"oil", "warning", "fanReversal"}) do
+                hud:drawDashboardStatus(meter, id, colors.WARNING)
+                local icon = symbols[id]
+                local center = icon.x + icon.width / 2 - cluster.status.x
+                assert(math.abs(center - hud:scalePixelToScreenWidth(17.5)) <= 0.501 / g_screenWidth, "matrix icon stays in its own cell")
+                assert(icon.x + icon.width < cluster.status.x + hud:scalePixelToScreenWidth(27))
+                local line = hud.matrixLines.status
+                assert(line.text == ADS_Hud.DASHBOARD_STATUS.labels[id] and line.count > 0)
+                assert(line[1].x >= cluster.status.x + hud:scalePixelToScreenWidth(29))
+                assert(line[line.count].x + line[line.count].width <= cluster.status.x + cluster.status.width
+                    - hud:scalePixelToScreenWidth(3), "matrix label fits beside the divider")
+            end
+            local originalState = temperatureState
+            for _, state in ipairs({"COOL", "WARNING", "CRITICAL"}) do
+                temperatureState = state
+                draw()
+                checkTint(symbols.hydraulicTemperature, colors[state])
+            end
+            temperatureState = originalState
+            for _, tint in ipairs({colors.WARNING, colors.CRITICAL, ADS_Hud.DASHBOARD_STATUS.blinkOffColor}) do
+                hud:drawDashboardStatus(meter, "warning", tint)
+                checkTint(symbols.warning, tint)
+            end
+            draw()
+        end
         assert(wasRendered(cluster.status) and wasRendered(cluster.border))
         assert(#cluster.segments == 7 and cluster.slotOf.oilPressure == 3
             and cluster.slotOf.hydraulicPressure == 7 and not cluster.slotOf.hydraulicFlow)
@@ -4480,6 +5696,7 @@ do
             ADS_Config.HUD.UNIT_SYSTEM = 1
             draw()
             local icons = hud.sprayIcons
+            assert(icons.pressure == hud.matrixSymbols.sprayPressure and icons.flow == hud.matrixSymbols.sprayFlow)
             assert(reads == 1 and #texts == 7 and #captions == 7)
             assert(texts[3].text == "3.0" and captions[3].text == "bar" and texts[3].matrix)
             assert(texts[4].text == "437" and captions[4].text == "L/min" and texts[4].matrix)
@@ -4522,6 +5739,7 @@ do
                 bar, switchedOn, flow, reads = 3, true, 150, 0
                 draw()
                 local ring = hud.workRing
+                assert(icons.pressure ~= hud.matrixSymbols.sprayPressure and icons.flow ~= hud.matrixSymbols.sprayFlow)
                 checkPairedRings(ring, hydraulic)
                 assert(reads == 1 and #texts == 7 and #captions == 7 and #dotDraws == 0)
                 assert(wasRendered(icons.pressure) and wasRendered(icons.flow))
@@ -4628,7 +5846,7 @@ do
                         spec.transmissionTemperature, pump = oldTemp, true
                         draw()
                         assert(not hud.activeRoadGauges and #texts == 7 and #dotDraws == 0)
-                        assert(texts[6].text == "-°C" and texts[7].text == "-", "waiting for pump telemetry")
+                        assert(texts[6].text == "-" and captions[6].text == "celsius" and texts[7].text == "-", "waiting for pump telemetry")
                         local y = texts[4].y
                         spec.hydraulicReadings = sample
                         draw()
@@ -4685,7 +5903,8 @@ do
                 local band = hud.activeRoadGauges
                 assert(band.kind == "loader" and #band.order == count and #texts == count and #dotDraws == 0)
                 assert((band.slotOf.engine ~= nil) == load and (band.slotOf.transmission ~= nil) == (split and not mechanical))
-                assert(texts[count-2].text == (split and "64°C" or "52°C"))
+                assert(texts[count-2].text == (split and "64" or "52") and captions[count-2].text == "celsius")
+                assert(not texts[band.slotOf.battery].text:find("V") and captions[band.slotOf.battery].text == "volts")
                 assert(texts[count-1].text == "140" and captions[count-1].text == "bar")
                 assert(texts[count].text == "80" and captions[count].text == "L/min" and not flowUnit)
                 assert(wasRendered(gauge.icon) and wasRendered(delivery.icon) == not hasRing)
@@ -4844,9 +6063,11 @@ do
             state.areaHaH, state.lossStage = 2.7, 1
             draw()
             assert(texts[4].color == colors.WARNING and texts[7].color == ADS_Hud.DASHBOARD_ARC.matrixWhite)
+            assert(wasRendered(hud.matrixSymbols.crop) and hud.matrixSymbols.crop.color[2] == colors.WARNING[2])
             state.lossStage, state.workSpeedStage = 0, 2
             draw()
             assert(texts[7].color == colors.CRITICAL and texts[4].color == ADS_Hud.DASHBOARD_ARC.matrixWhite)
+            assert(wasRendered(hud.matrixSymbols.area) and hud.matrixSymbols.area.color[2] == colors.CRITICAL[2])
             state.unloadingLps, state.unloadingStage = 84, 1
             draw()
             assert(wasRendered(hud.harvestIcons.unload) and not wasRendered(hud.harvestIcons.area))
@@ -4929,7 +6150,7 @@ do
         draw()
         for _, reading in ipairs(texts) do assert(reading.size == hud.indicatorValueTextSize) end
         assert(captions[3].text == "psi" and captions[7].text == "psi"
-            and texts[2].text:sub(-3) == "°F" and texts[2].matrix)
+            and captions[2].text == "fahrenheit" and not texts[2].text:find("°") and texts[2].matrix)
         ADS_Config.HUD.UNIT_SYSTEM, fahrenheit = 1, false
         spec.year = 2015
         motorState = 1
@@ -4952,15 +6173,19 @@ do
             draw()
             hud:drawSpeedMeterExtension(meter)
             hud:drawSpeedMeterDepth(meter)
-            assert(hud.indicatorValueTextSize == hud:scalePixelToScreenHeight(10.5))
-            for _, value in ipairs(texts) do
-                assert(value.size == hud.indicatorValueTextSize, "ordinary TFT readings use the modern size")
+            assert(hud.centeredReadings and hud.centeredValueSize == hud:scalePixelToScreenHeight(13))
+            for i = 2, 6 do
+                assert(texts[i].size == hud.centeredValueSize and texts[i].x == captions[i].x,
+                    "ordinary TFT readings share their caption centre")
             end
-            assert(flowUnit.size == hud:scalePixelToScreenHeight(7.5))
+            assert(flowUnit.text == "L/min" and flowUnit.size <= hud:scalePixelToScreenHeight(7.5))
             assert(hud.framedCluster == digital and wasRendered(digital.panel) and wasRendered(digital.status))
             assert(not wasRendered(hud.speedMeterExtensionPanel) and digital.panel.a == hud.speedMeterExtensionPanel.a)
             assert(digital.panel.uvs[1] == 0 and digital.panel.uvs[3] == 256, "TFT background uses the left atlas half")
             assert(not statusText.matrix and wasRendered(hud.speedMeterDepth) and #digital.segments == 7)
+            assert(statusText.x >= digital.status.x + hud:scalePixelToScreenWidth(33) - 1e-8)
+            assert(statusText.x + getTextWidth(statusText.size, statusText.text)
+                <= digital.status.x + digital.status.width - hud:scalePixelToScreenWidth(5) + 1e-8)
             assert(math.abs(statusText.y - digital.border.y - digital.border.height * 0.5
                 - hud:scalePixelToScreenHeight(1)) < 1e-8, "TFT capitals align with the warning icon")
             for channel = 1, 4 do
@@ -4976,9 +6201,9 @@ do
         local oldTemperature = sampleTemperature
         sampleTemperature = 110
         draw()
-        assert(texts[6].text == "110°C" and texts[6].size < hud.indicatorValueTextSize)
-        assert(getTextWidth(texts[6].size, texts[6].text) <= getIndicator("hydraulicTemperature").textWidth + 1e-8)
-        assert(texts[5].size == hud.indicatorValueTextSize, "a wide temperature only shrinks its own row")
+        assert(texts[6].text == "110" and captions[6].text == "celsius" and texts[6].size == hud.centeredValueSize)
+        assert(getTextWidth(texts[6].size, texts[6].text) <= getIndicator("hydraulicTemperature").centered.textWidth + 1e-8)
+        assert(texts[5].size == hud.centeredValueSize and captions[5].text == "volts")
         sampleTemperature = oldTemperature
         samplePressure = 189
         draw()
@@ -4995,7 +6220,7 @@ do
             draw()
             assert(captions[7].text == (psi == 0 and "0.0" or psi) .. " psi" and flowUnit.text == "GPM" and maximums == 0)
             assert(texts[7].size == stableSize, "pressure captions do not resize the flow reading")
-            assert(texts[3].size == hud.indicatorValueTextSize, "changing units preserves short readings")
+            assert(texts[3].size == hud.centeredValueSize, "changing units preserves short readings")
         end
         samplePressure, hud.hydraulicSmoothing = previousPressure, previousSmoothing
         ADS_Config.HUD.UNIT_SYSTEM, fahrenheit = 1, false
@@ -5379,7 +6604,7 @@ do
         spec.hydraulicReadings = nil
         ADS_Hydraulic.hasWorkHydraulics = function() return true end
         draw()
-        assert(#dotDraws == 0 and texts[6].text == "-°C" and texts[7].text == "-",
+        assert(#dotDraws == 0 and texts[6].text == "-" and captions[6].text == "celsius" and texts[7].text == "-",
             "fitted hydraulic gauges wait in place for their first packet")
         ADS_Hydraulic.hasWorkHydraulics, spec.hydraulicReadings = nil, {}
         serverOilPressure(0.9976)
@@ -5441,13 +6666,73 @@ do
         end
         return false
     end
+    local function checkStackedMatrix()
+        local oldScale, temp, imperial, voltage = scale, spec.engineTemperature, fahrenheit, spec.systemVoltageV
+        scale, spec.engineTemperature, fahrenheit, spec.systemVoltageV = 1, 112, true, 11.4
+        hud:storeScaledValues()
+        draw()
+        assert(texts[1].text == "234°F" and captions[1].text == "fahrenheit")
+        assert(texts[#texts].text == "11.4" and captions[#texts].text == "volts")
+        for i, id in ipairs(hud.activeRoadGauges.order) do
+            local icon, line = hud.matrixSymbols[id], hud.matrixLines[id]
+            local first, last = line[1], line[line.count]
+            assert(wasRendered(icon) and math.abs(icon.width * g_screenWidth - 21) < 0.001)
+            assert(texts[i].matrix and line.alignment == RenderText.ALIGN_CENTER)
+            assert(math.abs(first.height * g_screenHeight - 13) < 0.001)
+            assert(math.abs(first.width * g_screenWidth - 9) < 0.001, "keep full-width digits on the matrix panel")
+            assert(math.abs((first.x + last.x + last.width) / 2 - captions[i].x) * g_screenWidth <= 0.501)
+            assert(math.abs(icon.x + icon.width / 2 - captions[i].x) * g_screenWidth <= 0.501)
+            assert(icon.y > first.y + first.height and first.y > captions[i].y)
+            local tint = id == "coolant" and C.CRITICAL or id == "battery" and C.WARNING or ADS_Hud.DASHBOARD_ARC.matrixWhite
+            for channel = 1, 3 do assert(first.color[channel] == tint[channel]) end
+        end
+        scale, spec.engineTemperature, fahrenheit, spec.systemVoltageV = oldScale, temp, imperial, voltage
+        hud:storeScaledValues()
+        draw()
+    end
     for _, year in ipairs({2011, 2015, 2016, 2020, 2021}) do
         spec.year, manual, spec.hydraulicReadings = year, false, {}
+        local voltage = year < 2016 and "14.1" or "14.1V"
         for _, kind in ipairs({"car", "carFillable"}) do
             spec.adsVehicleCapabilities = {resolvedVehicleType = kind}
             draw()
-            assert(#texts == 2 and hasReading("91°C") and hasReading("14.1V"),
+            assert(#texts == 2 and hasReading("91°C") and hasReading(voltage) and captions[2].text == "volts",
                 kind .. " shows coolant and battery only on " .. year)
+            if year >= 2016 then
+                for i, id in ipairs({"coolant", "battery"}) do
+                    local icon, bounds = hud.indicators[id].icon, ADS_Hud.DASHBOARD_ARC.iconBounds[id]
+                    local value, unit, caption = texts[i], texts[i].unit, captions[i]
+                    local center = icon.x + icon.width * (bounds[1] + bounds[3] / 2) / 72
+                    local right = unit.x + getTextWidth(unit.size, unit.text)
+                    assert(icon.y > value.y and value.y > caption.y and caption.alignment == RenderText.ALIGN_CENTER)
+                    assert(math.abs(center - caption.x) < 1e-8 and math.abs((right + value.x) / 2 - center) < 1e-8)
+                    assert(value.size == hud:scalePixelToScreenHeight(15) and unit.size < value.size)
+                    assert(math.abs(icon.width * bounds[3] / 72 - hud:scalePixelToScreenWidth(22)) < 1e-8)
+                    if year < 2021 then
+                        for channel, tint in ipairs(ADS_Hud.DASHBOARD_ARC.digitalWhite) do
+                            assert(value.color[channel] == tint and unit.color[channel] == tint)
+                            assert(icon.color[channel] == ADS_Hud.DASHBOARD_ARC.matrixIcon[channel])
+                        end
+                    end
+                end
+                local checks = widthChecks
+                draw()
+                assert(widthChecks == checks, "unchanged stacked readings reuse both font measurements")
+                local temperature, voltage, imperial = spec.engineTemperature, spec.systemVoltageV, fahrenheit
+                spec.engineTemperature, spec.systemVoltageV, fahrenheit = 112, 11.4, true
+                draw()
+                assert(hasReading("234°F") and captions[1].text == "fahrenheit" and hasReading("11.4V"))
+                for i, color in ipairs({C.CRITICAL, C.WARNING}) do
+                    local value = texts[i]
+                    for channel = 1, 3 do
+                        assert(value.color[channel] == color[channel] and value.unit.color[channel] == color[channel],
+                            "stacked units follow the temperature and voltage warning colours")
+                    end
+                end
+                spec.engineTemperature, spec.systemVoltageV, fahrenheit = temperature, voltage, imperial
+            else
+                checkStackedMatrix()
+            end
             assert(#dotDraws == 0 and not wasRendered(hud.oilPressureIndicator.icon)
                 and not wasRendered(hud.airRestrictionIcon), "removed car gauges leave no placeholders")
             spec.activeIndicators.engine = {color = C.WARNING, switchOn = function() return true end,
@@ -5466,16 +6751,25 @@ do
         spec.adsVehicleCapabilities = {resolvedVehicleType = "truck"}
         spec.hydraulicReadings = nil
         draw()
+        assert(not hud.stackedReadings and captions[1].alignment == RenderText.ALIGN_CENTER)
         assert(#texts == 5 and hasReading(year < 2016 and "47%" or "47")
-            and hasReading("91°C") and hasReading("3.5") and hasReading("76°C") and hasReading("14.1V"),
+            and hasReading("91") and hasReading("3.5") and hasReading("76") and hasReading("14.1"),
             "automatic truck shows five engine and electrical readings on " .. year)
         assert(#dotDraws == 0 and not wasRendered(hud.airRestrictionIcon), "truck hides absent gauges and filter alert")
-        manual = true
-        draw()
-        assert(#texts == 4 and not hasReading("76°C"), "manual truck omits transmission temperature on " .. year)
         spec.hydraulicReadings = {}
         draw()
-        assert(#texts == 6 and hasReading("40°C") and hasReading(year < 2016 and "140" or "60"),
+        assert(#texts == 7 and hud.activeRoadGauges.kind == "truck")
+        assert(hud.centeredReadings and texts[2].text == "91" and texts[5].text == "14.1",
+            "seven-gauge trucks also show units only in the captions on " .. year)
+        assert(captions[2].text == "celsius" and captions[5].text == "volts")
+        assert(texts[2].x == captions[2].x and texts[5].x == captions[5].x)
+        spec.hydraulicReadings = nil
+        manual = true
+        draw()
+        assert(#texts == 4 and not hasReading("76"), "manual truck omits transmission temperature on " .. year)
+        spec.hydraulicReadings = {}
+        draw()
+        assert(#texts == 6 and hasReading("40") and hasReading(year < 2016 and "140" or "60"),
             "truck keeps the crane hydraulic readings on " .. year)
         for _, caps in ipairs(woodTrucks) do
             spec.adsVehicleCapabilities = caps
@@ -5517,7 +6811,7 @@ do
         assert(#texts == 5 and #dotDraws == 0 and hud.activeRoadGauges.slotOf.engine == 1)
         hasEcu, g_updateLoopIndex = false, g_updateLoopIndex + 1
         draw()
-        assert(#texts == 4 and #dotDraws == 0 and texts[1].text == "91°C" and texts[1].y > coolantY,
+        assert(#texts == 4 and #dotDraws == 0 and texts[1].text == "91" and texts[1].y > coolantY,
             "fitting a digital dashboard to a truck without an ECU closes up the engine slot")
         assert(hud.activeRoadGauges.slotOf.engine == nil and hud.activeRoadGauges.slotOf.coolant == 1)
         hasEcu, g_updateLoopIndex = true, g_updateLoopIndex + 1
@@ -5531,7 +6825,32 @@ do
         draw()
         local band = hud.activeRoadGauges
         assert(checks == 1 and band.kind == "tractor" and #band.order == 6 and band.slotOf.engine == nil)
-        assert(#dotDraws == 0 and #texts == 6 and texts[1].text == "91°C" and activations.air,
+        if index == styles.matrix then
+            -- The fifth row sits close to the dial on six-instrument tractors.
+            local oldWidth, oldHeight, oldScale = g_screenWidth, g_screenHeight, scale
+            scale = 1
+            for _, resolution in ipairs({{1920, 1080, 5}, {2560, 1440, 9}, {3840, 2160, 14}}) do
+                g_screenWidth, g_screenHeight = resolution[1], resolution[2]
+                hud:storeScaledValues()
+                draw()
+                for _, id in ipairs({"coolant", "transmission", "hydraulicTemperature"}) do
+                    local line = hud.matrixLines[id]
+                    assert(math.abs(line[1].width * g_screenWidth - resolution[3]) < 0.001, id .. " full-width digits")
+                    assert(line.alignment == RenderText.ALIGN_CENTER)
+                    assert(line[1].x >= line.x - line.maxWidth * 0.5 - 0.51 / g_screenWidth)
+                    assert(line[line.count].x + line[line.count].width <= line.x + line.maxWidth * 0.5 + 0.51 / g_screenWidth)
+                    local icon = hud.matrixSymbols[id]
+                    assert(math.abs(icon.x * g_screenWidth - math.floor(icon.x * g_screenWidth + 0.5)) < 0.001)
+                    assert(icon.x + icon.width < line[1].x)
+                end
+            end
+            g_screenWidth, g_screenHeight, scale = oldWidth, oldHeight, oldScale
+            hud:storeScaledValues()
+            draw()
+        else
+            assert(hud.indicators.coolant.icon ~= hud.matrixSymbols.coolant and wasRendered(hud.indicators.coolant.icon))
+        end
+        assert(#dotDraws == 0 and #texts == 6 and texts[1].text == "91" and activations.air,
             "a tractor without engine control closes up the row and keeps the air filter warning")
         do
             local caps, oldHydraulics = spec.adsVehicleCapabilities, ADS_Hydraulic.hasWorkHydraulics
@@ -5546,10 +6865,32 @@ do
                 assert(#dotDraws == 0 and #texts == count, "tractor readings on dashboard " .. index .. ": " .. #texts)
                 assert(checks == 1, "tractor backing and gauges share the equipment check")
                 checkGaugeGlow(count)
+                assert((hud.stackedReadings ~= nil) == (count == 3))
                 if count == 7 then
                     assert(not layout, "all seven instruments retain the original tractor panel")
+                    if index == styles.framed or index == styles.modern then
+                        assert(hud.centeredReadings and texts[2].text == "91" and texts[5].text == "14.1")
+                        assert(captions[2].text == "celsius" and captions[5].text == "volts")
+                        for i = 2, 6 do
+                            local value, caption = texts[i], captions[i]
+                            assert(value.alignment == RenderText.ALIGN_CENTER and value.x == caption.x)
+                            assert(value.size == hud:scalePixelToScreenHeight(13))
+                            assert(value.y - value.size * 0.375 > caption.y + caption.size * 0.375)
+                        end
+                        assert(flowUnit.text == "L/min" and captions[7].text:match(" bar$"))
+                    else
+                        assert(hud.centeredReadings and texts[2].matrix and texts[2].text == "91")
+                        assert(texts[2].x == captions[2].x and captions[2].text == "celsius")
+                    end
                 else
                     assert(layout.kind == "tractor" and #layout.order == count)
+                    if count >= 4 then
+                        local coolant, battery = layout.slotOf.coolant, layout.slotOf.battery
+                        assert(hud.centeredReadings and texts[coolant].text == "91" and texts[battery].text == "14.1")
+                        assert(texts[coolant].x == captions[coolant].x and texts[battery].x == captions[battery].x)
+                    else
+                        assert(not hud.centeredReadings)
+                    end
                     assert((layout.slotOf.engine ~= nil) == hasEcu)
                     assert((layout.slotOf.transmission ~= nil) == not manual)
                     assert((layout.slotOf.hydraulicTemperature ~= nil) == (caps.hydraulicsEnabled and simulation.ENABLED))
@@ -5571,14 +6912,41 @@ do
                     end
                 end
             end
+            -- The last combination has coolant, oil pressure and voltage only.
+            if index == styles.matrix then
+                checkStackedMatrix()
+                assert(texts[2].text == "3.5" and captions[2].text == "bar")
+            else
+                for i, id in ipairs({"coolant", "oilPressure", "battery"}) do
+                    local icon, bounds = getIndicator(id).icon, ADS_Hud.DASHBOARD_ARC.iconBounds[id]
+                    local value, caption = texts[i], captions[i]
+                    local center = icon.x + icon.width * (bounds[1] + bounds[3] / 2) / 72
+                    local right = value.unit and value.unit.x + getTextWidth(value.unit.size, value.unit.text)
+                        or value.x + getTextWidth(value.size, value.text)
+                    assert(math.abs(center - caption.x) < 1e-8 and math.abs((right + value.x) / 2 - center) < 1e-8)
+                    assert(icon.y > value.y and value.y > caption.y and caption.alignment == RenderText.ALIGN_CENTER)
+                    assert(value.size == hud:scalePixelToScreenHeight(14))
+                    assert(math.abs(icon.width * bounds[3] / 72 - hud:scalePixelToScreenWidth(i == 2 and 22 or 20)) < 1e-8)
+                end
+                assert(texts[2].text == "3.5" and not texts[2].unit and captions[2].text == "bar")
+                local units, temperature, imperial = ADS_Config.HUD.UNIT_SYSTEM, spec.engineTemperature, fahrenheit
+                ADS_Config.HUD.UNIT_SYSTEM, spec.engineTemperature, fahrenheit = 2, 112, true
+                serverOilPressure(0.8)
+                tractorRows(3)
+                assert(texts[1].text == "234°F" and captions[1].text == "fahrenheit")
+                assert(texts[2].text == "51" and captions[2].text == "psi" and texts[2].color[2] == C.CRITICAL[2])
+                assert(activations.oil and statusText.text == "OIL")
+                serverOilPressure(1)
+                ADS_Config.HUD.UNIT_SYSTEM, spec.engineTemperature, fahrenheit = units, temperature, imperial
+            end
             hasEcu, manual, caps.hydraulicsEnabled = true, true, true
             tractorRows(6)
-            assert(texts[5].text == "-°C" and texts[6].text == "-", "waiting for a fitted pump preserves both rows")
+            assert(texts[5].text == "-" and texts[6].text == "-", "waiting for a fitted pump preserves both rows")
             spec.hydraulicReadings = {}
             local temp, flow, pressure = sampleTemperature, sampleFlow, samplePressure
             sampleTemperature, sampleFlow, samplePressure = nil, nil, nil
             tractorRows(6)
-            assert(texts[5].text == "-°C" and texts[6].text == "-", "a partial sample cannot create tractor dots")
+            assert(texts[5].text == "-" and texts[6].text == "-", "a partial sample cannot create tractor dots")
             sampleTemperature, sampleFlow, samplePressure = temp, flow, pressure
             simulation.ENABLED = false
             tractorRows(4)
@@ -5587,6 +6955,7 @@ do
             caps.isElectricVehicle, electric = true, true
             g_updateLoopIndex = g_updateLoopIndex + 1
             draw()
+            assert(not hud.stackedReadings, "electric hydraulic instruments keep their standard layout")
             assert(#dotDraws == 0 and #texts == 2 and not hud.activeRoadGauges.slotOf.oilPressure)
             caps.hydraulicsEnabled, g_updateLoopIndex = false, g_updateLoopIndex + 1
             draw()
@@ -5717,6 +7086,19 @@ do
 end
 -- Engine load follows the ECU on the 1995-2010 panels of every vehicle type.
 do
+    local function checkLegends(expected)
+        local n = 0
+        for _, legend in pairs(hud.numericLegends) do
+            if wasRendered(legend) then n = n + 1 end
+        end
+        assert(n == #expected, "only the three- and four-window passive numeric panels have legends")
+        for i, id in ipairs(expected) do
+            local label, window = hud.numericLegends[id], hud.analogGauges[i].lcdBar
+            assert(wasRendered(label) and label.y + label.height < window.y and label.a == ADS_Hud.getDashboardAlpha())
+            local below = hud.analogGauges[i + 1]
+            assert(not below or label.y > below.lcdBar.y + below.lcdBar.height, "legend clears the next LCD")
+        end
+    end
     local profile, styles = ADS_VehicleProfile, ADS_Config.DASHBOARD_INDEX
     local ecu, caps, index = profile.getHasElectronicEngineControl, spec.adsVehicleCapabilities, spec.dashboardIndex
     local gearbox, hydraulics, fitted = manual, ADS_Hud.hasDashboardHydraulics, true
@@ -5734,9 +7116,28 @@ do
                 fitted = true
                 draw()
                 assert(#hud.analogGauges == rows + 1 and hud.analogGauges[1].id == "engine", kind .. " load with an ECU")
+                checkLegends(style == styles.numeric and isManual and {"engine", "coolant", "oil", "battery"} or {})
                 fitted = false
                 draw()
                 assert(#hud.analogGauges == rows and hud.analogGauges[1].id == "coolant", kind .. " no load without an ECU")
+                checkLegends(style ~= styles.numeric and {} or isManual and {"coolant", "oil", "battery"}
+                    or {"coolant", "oil", "transmission", "battery"})
+                if (style == styles.amber or style == styles.color) and rows == 3 then
+                    local oil = hud.analogGauges[2]
+                    local units, pressure, sampled = ADS_Config.HUD.UNIT_SYSTEM, spec.engineOilPressureBar, spec.engineOilPressureSampled
+                    spec.engineOilPressureBar, spec.engineOilPressureSampled = 3.1, true
+                    for _, system in ipairs({1, 2}) do
+                        ADS_Config.HUD.UNIT_SYSTEM = system
+                        draw()
+                        local center = (oil.digits[oil.count].x + oil.suffix.x + oil.suffix.width) / 2
+                        assert(math.abs(center - oil.icon.x - oil.icon.width / 2) < 1e-8)
+                        assert(wasRendered(oil.point) == (system == 1) and oil.unit == (system == 1 and "bar" or "psi"))
+                    end
+                    spec.engineOilPressureSampled = false
+                    draw()
+                    assert(wasRendered(oil.minus) and wasRendered(oil.suffix) and not wasRendered(oil.digits[1]))
+                    ADS_Config.HUD.UNIT_SYSTEM, spec.engineOilPressureBar, spec.engineOilPressureSampled = units, pressure, sampled
+                end
             end
         end
     end
@@ -5839,6 +7240,9 @@ electric = false
 spec.activeIndicators.warning = {color = C.WARNING, switchOn = function() return true end, switchOff = function() return false end}
 draw()
 assert(statusText.text == "GENERAL", "general warning precedes intake and service")
+for channel = 1, 4 do
+    assert(hud.modernStatus.border.color[channel] == C.WARNING[channel])
+end
 spec.engineAirSupplyLevel = nil
 local originalFanLamp = hud.updateFanReversalLamp
 hud.updateFanReversalLamp = function() return C.COOL end
@@ -5853,6 +7257,9 @@ assert(activations.oil and activations.warning, "fan priority preserves hidden w
 serverOilPressure(0.35)
 draw()
 assert(statusText.text == "OIL" and activations.oil, "low pressure cannot be hidden behind fan reversal")
+for channel = 1, 4 do
+    assert(hud.modernStatus.border.color[channel] == C.CRITICAL[channel])
+end
 serverOilPressure(1)
 draw()
 assert(statusText.text == "FAN REVERSE", "the active fan cycle returns when pressure recovers")
@@ -5948,15 +7355,33 @@ do
     end
     spec.adsVehicleCapabilities = caps
 end
-spec.year, spec.isYearKnown, isPreheating = 1970, true, true
-meter.adsAnalogHeaders, meter.adsGearHeader, meter.adsFuelHeader = true, true, true
-draw()
-assert(not wasRendered(gear) and not wasRendered(meter.fuelIcon), "preheat replaces the native icons")
-meter.adsAnalogHeaders = false
-assert(statusText.text == localizedPreheat and preheatSignals == 6, "analog preheat stays visible and silent")
-isPreheating, isPreheatReady = false, true
-draw()
-assert(statusText.text == localizedPreheatReady and preheatSignals == 6, "analog ready lamp stays silent")
+do
+    local oldFan = hud.updateFanReversalLamp
+    hud.updateFanReversalLamp = function() return C.COOL end
+    spec.isYearKnown = true
+    meter.adsAnalogHeaders, meter.adsGearHeader, meter.adsFuelHeader = true, true, true
+    for _, year in ipairs({1959, 1960, 1970}) do
+        spec.year = year
+        for phase = 1, 4 do
+            motorState = phase == 4 and 4 or 1
+            isPreheating, isPreheatReady, isNotNeeded = phase == 1, phase == 2, phase == 3
+            draw()
+            assert(wasRendered(gear) and wasRendered(meter.fuelIcon), "vintage fuel and gear icons stay visible")
+            assert(not statusText and not wasRendered(hud.preheatIcon) and not wasRendered(hud.fanReversalIcon))
+            assert(not wasRendered(hud.dashboardStatusPanel) and preheatSignals == 6)
+        end
+    end
+    spec.year, isPreheating, motorState = 1971, true, 1
+    draw()
+    assert(statusText.text == localizedPreheat and preheatSignals == 6)
+    isPreheating, isPreheatReady = false, true
+    draw()
+    assert(statusText.text == localizedPreheatReady and preheatSignals == 6)
+    isPreheatReady, motorState = false, 4
+    draw()
+    assert(statusText.text == "FAN REVERSE")
+    meter.adsAnalogHeaders, hud.updateFanReversalLamp = false, oldFan
+end
 spec.year, spec.isYearKnown = 2020, nil
 ADS_GlowPlugs = nil
 g_i18n.getText, motorState, g_time = getText, 4, previousTime

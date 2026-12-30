@@ -109,7 +109,7 @@ end
 
 local expectedFields = {
     VER = "float", MAINTENANCE_INTERVAL = "float", VEHICLE_LIFESPAN = "float",
-    PASSIVE_WEAR_ENABLED = "bool", HEADER_SKIPS_ENABLED = "bool", SYSTEM_STRESS_GLOBAL_MULTIPLIER = "float",
+    PASSIVE_WEAR_ENABLED = "bool", HEADER_SKIPS_ENABLED = "bool", MOWER_SKIPS_ENABLED = "bool", SYSTEM_STRESS_GLOBAL_MULTIPLIER = "float",
     ENABLE_WARNING_MESSAGES = "bool", EXHAUST_SMOKE_ENABLED = "bool", AI_OVERLOAD_CONTROL = "bool",
     EXHAUST_SMOKE_LIFESPAN = "float", EXHAUST_SMOKE_SIZE = "float", EXHAUST_SMOKE_RATE = "float", USED_FLUIDS_ENABLED = "bool",
     CONTRACT_VEHICLE_PROTECTION = "bool", AI_WORKER_TARGET_STRESS = "float",
@@ -142,6 +142,7 @@ resetFiles()
 reloadConfig()
 ADS_Config.DEBUG = false
 ADS_Config.COMPONENTS.HEADER_SKIPS_ENABLED = false
+ADS_Config.COMPONENTS.MOWER_SKIPS_ENABLED = false
 assertEqual(ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.ENABLED, true, "smoke defaults to enabled")
 ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.ENABLED = false
 assertEqual(ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.SIZE, 1.2, "smoke size defaults to 120 percent")
@@ -175,9 +176,9 @@ for key, expectedType in pairs(expectedFields) do
     scalarCount = scalarCount + 1
     if expectedType == "float" then floatCount = floatCount + 1 else boolCount = boolCount + 1 end
 end
-assertEqual(scalarCount, 65, "scalar field count")
+assertEqual(scalarCount, 66, "scalar field count")
 assertEqual(floatCount, 43, "float field count")
-assertEqual(boolCount, 22, "bool field count")
+assertEqual(boolCount, 23, "bool field count")
 for _, key in ipairs({"ENABLED", "DUAL_RATE", "DAY_PRICE", "NIGHT_PRICE"}) do
     local path = scalarPath("ELECTRICITY_" .. key)
     assertEqual(sharedFile.values[path].value, ADS_Config.ELECTRICITY[key], "shared electricity setting " .. key)
@@ -196,6 +197,7 @@ assertEqual(sharedFile.values[scalarPath("EXHAUST_SMOKE_SIZE")].value, 0.5, "wri
 assertEqual(sharedFile.values[scalarPath("EXHAUST_SMOKE_RATE")].value, 2, "writes smoke rate")
 assertEqual(savegameFile.values[scalarPath("MAINTENANCE_INTERVAL")].value, 2.5, "writes legacy interval hours")
 assertEqual(savegameFile.values[scalarPath("HEADER_SKIPS_ENABLED")].value, false, "save disabled header misses")
+assertEqual(savegameFile.values[scalarPath("MOWER_SKIPS_ENABLED")].value, false, "save disabled mower misses")
 assertEqual(savegameFile.values[scalarPath("DEALER_ALWAYS_AVAILABLE")].value, false, "writes false")
 assertEqual(savegameFile.values[scalarPath("TEMPERATURE_CHANGE_SPEED")].value, 4, "write does not normalize")
 assertEqual(savegameFile.values[scalarPath("PARKED_THERMAL_SPEED")].value, 0.7, "save parked speed")
@@ -263,6 +265,7 @@ assertEqual(ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.RATE, 1, "old settings 
 assertEqual(ADS_Config.VER, 136, "saved version does not replace current version")
 assertEqual(ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED, false, "reads false")
 assertEqual(ADS_Config.COMPONENTS.HEADER_SKIPS_ENABLED, true, "old save defaults to misses enabled")
+assertEqual(ADS_Config.COMPONENTS.MOWER_SKIPS_ENABLED, true, "old save defaults to misses enabled")
 assertEqual(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, 0.5, "reads legacy interval hours as wear multiplier")
 assertEqual(ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE, false, "current bool overrides alias")
 assertEqual(ADS_Config.THERMAL.TRANSMISSION.CVT_MAX_HEAT, 0, "current max heat overrides alias")

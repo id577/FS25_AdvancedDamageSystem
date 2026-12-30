@@ -64,9 +64,15 @@
                         <Bitmap profile="adsVsNavIcon" id="tabIcon8"/>
                         <Text profile="adsVsNavText" id="tabText8"/>
                     </Button>
+                    <Button profile="adsVsNavButton" id="tabButton9" onClick="onClickTab" position="0px 113px">
+                        <RoundCorner profile="adsVsNavButtonSurface"/>
+                        <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection9" visible="false"/>
+                        <Bitmap profile="adsVsNavIcon" id="tabIcon9"/>
+                        <Text profile="adsVsNavText" id="tabText9"/>
+                    </Button>
                 </GuiElement>
 
-                <GuiElement profile="adsVsPanel">
+                <GuiElement profile="adsVsPanel" id="setupPanel">
                     <RoundCorner profile="adsWsMainPanelBorder" size="900px 521px">
                         <RoundCorner profile="adsWsMainPanelSurface" size="896px 517px"/>
                     </RoundCorner>

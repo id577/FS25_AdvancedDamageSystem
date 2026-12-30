@@ -72,6 +72,8 @@ ADS_Config = {
         INSTALL_MS = 2500, -- Start after confirming the preview.
         DISMANTLE_MS = 2500, -- One click runs the impact wrench before repacking.
         WORK_CHECK_MS = 100,
+        PACK_SEARCH_RADIUS_M = 5, -- Limit the carton search around both the mount and the operator.
+        PACK_SEARCH_STEP_M = 0.5, -- Spacing of fallback positions on the floor.
         PACKAGE_MOVE_M = 0.15, -- Cancel if the carton is moved during installation.
         PLAYER_EYE_HEIGHT_M = 1.55,
         POST_STEP_M = 0.012, -- Maximum height difference under the mounting plate.
@@ -374,6 +376,8 @@ ADS_Config = {
                 -- Implement hydraulic lines and cylinder rod seals hold residual oil that
                 -- seeps while parked; recharging requires a running carrier tractor.
                 {failure = "HEADER_DRIVE_FAILURE", fluid = "gearOil", componentId = "headerDrive",
+                    startProgress = 0.15, minRate = 0.006, maxRate = 0.12},
+                {failure = "MOWER_DRIVE_FAILURE", fluid = "gearOil", componentId = "mowerDrive",
                     startProgress = 0.15, minRate = 0.006, maxRate = 0.12},
                 {failure = "IMPLEMENT_HYDRAULIC_HOSES_FAILURE", fluid = "hydraulicOil",
                     componentId = "implementHydraulicHoses",
@@ -1031,6 +1035,19 @@ ADS_Config = {
         DEFAULT_VEHICLE_LIFESPAN = 100,
         VEHICLE_LIFESPAN = 100,
         PASSIVE_WEAR_ENABLED = true,
+        MOWER_SKIPS_ENABLED = true,
+        MOWER = {
+            -- Width is relative to the affected mowing unit, not the whole machine.
+            STRIP_THRESHOLD = 0.25, STRIP_WIDTH_MIN = 0.12, STRIP_WIDTH_MAX = 0.25,
+            SKIP_PERIOD_MAX_MS = 18000, SKIP_PERIOD_MIN_MS = 3400,
+            SKIP_DURATION_MIN_MS = 850, SKIP_DURATION_MAX_MS = 2400,
+            MERGER_CONTINUOUS_THRESHOLD = 0.75,
+            FULL_LOAD_LITERS_PER_SQM = 4.37, -- mature grass at nominal width and speed
+            -- Joint grease demand with the drive running. Folding is independent.
+            JOINT_GREASE_VIBRATION = 0.10, JOINT_GREASE_MOVING = 0.85,
+            JOINT_GREASE_LOAD = 0.30, JOINT_GREASE_FOLD = 0.35,
+            SUSPENSION_LIFE = 0.75, CONDITIONER_LIFE = 0.40, MERGER_LIFE = 0.44
+        },
         HEADER_SKIPS_ENABLED = true,
         HEADER = {
             DRIVE_LIFE = 0.52, KNIFE_LIFE = 0.22, CORN_LIFE = 0.32,
@@ -1519,9 +1536,169 @@ ADS_Config = {
             SECONDARY_CAP = 0.50,
             DURATION_VARIATION = 0.50,
             MOTOR_START_DELAY_MS = 500,
+            -- Shared by the electrical load and local instruments during native STARTING.
+            NATIVE_CRANK_SHARE = 0.30, NATIVE_CRANK_MAX_MS = 1200, NATIVE_CRANK_FALLBACK_MS = 1000,
             PRE_START_VOLTAGE_V = 12.0,
             BATTERY_SECONDS_MIN = 0.5,
-            BATTERY_SECONDS_MAX = 6.0
+            BATTERY_SECONDS_MAX = 6.0,
+            -- Minimum average shaft speed at ignition. A cold diesel needs
+            -- more compression heat. The cranking speed estimate is electrical.
+            MIN_CRANK_RPM = 100, DIESEL_MIN_CRANK_RPM = 120,
+            DIESEL_COLD_EXTRA_RPM = 22, DIESEL_FULL_EXTRA_C = -20,
+            -- Shaft torque is normalized to a healthy matched engine/starter.
+            -- Oil grades model relative cold drag, not a particular SAE rating.
+            DRIVE = {
+                INERTIA_MS = 145, COLD_DRAG = 0.135, DRAG_INTERVAL_C = 15,
+                OIL_DRAG = {LIZARD = 1.24, ORIGINAL = 1, PREMIUM = 0.78},
+                AGED_OIL_DRAG = 0.20, WORN_TORQUE_LOSS = 0.17,
+                -- Variation in compression load near the limit of available torque.
+                LOAD_MIN = 0.90, LOAD_MAX = 1.20,
+                SYNC_INTERVAL_MS = 300,
+                SYNC_RPM_STEP = 5
+            },
+            -- Four-stroke shaft model. Impulse is normalized to four cylinders
+            -- at the same displacement. The flywheel loses speed between hits.
+            COMBUSTION = {
+                CYLINDERS = 4, HEAVY_CYLINDERS = 6, STEP_MS = 10,
+                CATCH_RPM = 310, IMPULSE_RPM = 46, COAST_MS = 750, MISFIRE_SHARE = 0.60,
+                SCATTER_C = 24, CYLINDER_SPREAD_C = 4, HEAT_C = 0.22,
+                -- A marginal ignition can burn fuel too late to do full expansion work.
+                LATE_BURN_LOSS = 0.64, FULL_WORK_MARGIN_C = 18,
+                -- At full cold, isolated burns remain possible while the
+                -- sustained compression temperature catches up with shaft speed.
+                STABILITY_TURNS = 3, MARGINAL_FIRE_CHANCE = 0.24,
+                CONTROL_SCALE = 3, MIN_CONTROL = 0.12
+            },
+            -- Once the starter overruns, these matched-engine torque terms
+            -- are expressed as angular acceleration in rpm/s.
+            RUN_UP = {
+                FULL_LOAD = 1300, FRICTION = 270, COMPRESSION_LOSS = 90, OIL_LOSS = 1250,
+                IDLE_FALLBACK_RPM = 800, IDLE_SHARE = 0.85
+            },
+            -- Local chamber surface warming per full four-cylinder-equivalent
+            -- burn. Small metered doses are more sensitive to cold surfaces.
+            AFTER_START = {
+                WALL_HEAT_C = 0.16, WALL_LOSS_PER_S = 0.035,
+                COLD_MISS_SHARE = 0.32, COLD_BURN_LOSS = 0.24,
+                STABLE_FIRE_CHANCE = 0.98, STABLE_BURN = 0.98, STABLE_TURNS = 8,
+                -- Missing work slows the free-running shaft most near idle.
+                -- The short attack and rebound belong to the gauges and motor sound.
+                MISS = {
+                    WORK_SCALE = 2.45, MAX_DROP = 0.19, RECOVERY_MS = 140,
+                    ATTACK_MS = 46, RETURN_MS = 420, REBOUND = 0.16,
+                    PITCH_SHARE = 1.05, MAX_DUCK = 0.44, DUCK_SCALE = 3.6,
+                    MIST_DOSE = 0.48, MIST_MS = 105, MIST_SIZE = 0.86, MIST_PUFFS = 3.8
+                }
+            },
+            -- Generic cranking calibrations. Non-rail pressure is the peak of
+            -- a pumping stroke. Common rail has a separate accumulator.
+            FUEL = {
+                COMMON_RAIL_INFERENCE_MIN_YEAR = 2020,
+                mechanical = {MIN_BAR = 150, NOMINAL_BAR = 270, RETURN_LOSS = 0.18},
+                electronic = {MIN_BAR = 180, NOMINAL_BAR = 320, RETURN_LOSS = 0.23},
+                commonRail = {MIN_BAR = 225, NOMINAL_BAR = 380, RETURN_LOSS = 1.15},
+                REFERENCE_RPM = 155, MAX_FLOW = 1.28, RAIL_FILL_S = 0.36, RAIL_BLEED_S = 1.8,
+                PUMP_WEAR_LOSS = 0.16, NOZZLE_WEAR_LOSS = 0.14,
+                FILTER_FLOW_LOSS = 0.86, FILTER_START_RESTRICTION = 0.35,
+                AIR_SOAK_HOURS = 2, PURGE_TURNS = 9, AIR_INGRESS = 0.20,
+                AIR_LOCK = 0.46, AIR_PULSE = 0.36,
+                SPRAY_LOSS = 0.68, SPRAY_PENALTY_C = 74, MIN_SPRAY = 0.25,
+                MIST_BASE = 0.72, MIST_SPRAY_GAIN = 0.85
+            },
+            -- Representative cylinder during motoring. Tuning values describe a
+            -- generic direct-injection diesel, not individual engine specifications.
+            COMPRESSION = {
+                RATIO = 17.5, INTAKE_BAR = 1.0, WALL_SHARE = 0.60, REFERENCE_RPM = 170,
+                BASE_LEAK = 0.025, RING_WEAR_LEAK = 0.105, VALVE_WEAR_LEAK = 0.045,
+                RING_FAULT_LEAK = 0.52, VALVE_FAULT_LEAK = 0.42, LOAD_SHARE = 0.31,
+                POLYTROPIC_N = 1.36, WALL_LOSS = 0.022,
+                MIN_PRESSURE_BAR = 25, IGNITION_C = 451, MECHANICAL_EXTRA_C = 9,
+                -- Effective local ignition aid vs. bulk inlet heating per
+                -- second of the healthy heater cycle for this temperature.
+                GLOW_C_PER_S = 8, INTAKE_C_PER_S = 1.95,
+                -- Stored heat is the temperature rise of the next fresh charge.
+                HEAT_PER_TURN = 0.64, HEAT_LIMIT_C = 48, HEAT_LOSS_PER_S = 0.012
+            },
+            -- Pitch follows the weaker of source EMF and prospective starter
+            -- supply on the internal 12 V scale. Only the sound is smoothed.
+            SOUND = {
+                ENABLED = true,
+                REST_FULL_V = 12.2, REST_WEAK_V = 11.7,
+                LOADED_FULL_V = 10.6, LOADED_WEAK_V = 7.5,
+                MAX_DROP = 0.25, RESPONSE_MS = 180, BATTERY_PULSE = 0.043,
+                RUN_UP_PUFF_LIFT = 0.14,
+                -- Blend the last driven strokes into the native engine.
+                RUN_UP = {
+                    -- The tractor starter reaches +15.9% at release. The
+                    -- coast recording completes the rise to +21% and winds down.
+                    OFF_ROAD = {
+                        UNLOAD_LIFT = 0.159, RELEASE_MS = 60,
+                        PITCH_FLOOR = 0.25, SMOOTH_MS = 95, SETTLE_MS = 190,
+                        GAIN_FLOOR = 1.02, IDLE_GAIN = 1.36, LEAD_GAIN = 1, FADE_IN_MS = 180,
+                        GAIN_HOLD_MS = 180, GAIN_DECAY_MS = 570,
+                        -- After a failed catch only. Time (ms), pitch and gain relative to
+                        -- this machine's idle. The second, weaker rise leads into coast-down.
+                        STALL_BEAT_HZ = 14.9,
+                        STALL_CURVE = {
+                            {   0, 0.648, 1.433}, {  95, 0.735, 1.490}, { 150, 0.772, 1.462},
+                            { 203, 0.790, 1.416}, { 290, 0.784, 1.326}, { 370, 0.748, 1.182},
+                            { 455, 0.688, 1.049}, { 545, 0.660, 1.008}, { 600, 0.664, 1.090},
+                            { 660, 0.692, 1.195}, { 730, 0.715, 1.255}, { 785, 0.722, 1.177},
+                            { 870, 0.687, 1.050}, { 935, 0.642, 0.959}, {1040, 0.557, 0.744},
+                            {1140, 0.483, 0.596}, {1225, 0.424, 0.380}, {1288, 0.371, 0.362},
+                            {1390, 0.261, 0.180}, {1450, 0.213, 0.108}, {1520, 0.166, 0.045},
+                            {1600, 0.140, 0.000}
+                        }
+                    },
+                    -- Road engines retain the brief flare on a successful start.
+                    PITCH_FLOOR = 0.63, GAIN_FLOOR = 0.62, IDLE_GAIN = 1.20, SMOOTH_MS = 55,
+                    LEAD_GAIN = 0.72, RELEASE_MS = 145, FADE_IN_MS = 45,
+                    -- First interval in dieselRunUpRoll.ogg, measured from the last live puff.
+                    ROLL_GAP_MS = 107, ROLL_GAIN = 0.80, ROLL_STOP_MS = 85,
+                    CATCH_GAIN = 0.68, CATCH_MS = 370,
+                    FLARE_RISE_MS = 135, FLARE_FALL_MS = 590, FLARE_GAIN = 0.32,
+                    FLARE_RPM_SHARE = 0.21, FLARE_PITCH = 0.32, ROAD_SHARE = 0.55,
+                    -- Below catch speed, let the struggling engine outlast the starter and roll.
+                    WEAK_RUN_GAIN = 0.42, WEAK_RUN_DUCK = 0.94, LOW_RPM_PITCH_SHARE = 0.30,
+                    WEAK_PITCH_FLOOR = 0.59,
+                    STALL_MS = 180, SPINDOWN_MS = 410, STOP_TIMEOUT_MS = 6000,
+                    CROSSFADE_MS = 260, HANDOFF_GRACE_MS = 1500
+                },
+                -- Local audio only. The deficit is measured before vehicle pitch
+                -- and fault offsets, so a large engine alone never sounds flat.
+                WEAK_BATTERY = {
+                    DROP_START = 0.04, DROP_FULL = 0.24,
+                    RUN_UP_MS = 270, EXTRA_RUN_UP_MS = 340, INITIAL_DROP = 0.11, EXTRA_DROP = 0.18,
+                    FADE_MS = 5650, SPEED_LOSS = 0.132,
+                    COMPRESSION = 0.36, EXTRA_COMPRESSION = 0.24, BUILD_MS = 5400,
+                    MIN_SPEED = 0.13, MIN_GAIN = 0.37, FULL_GAIN_SPEED = 0.61
+                },
+                PITCH_SYNC_STEP = 0.005,
+                STARTER_DRAG = 0.19, COMPRESSION_LIFT = 0.145,
+                -- Off-road pitch offsets affect only the run-up and loop. Road
+                -- recordings already include their speed, EQ and catch alignment.
+                PROFILES = {
+                    MECHANICAL = {PITCH = {S = 0.095, M = 0, L = -0.115},
+                        PUFF = 1, ROLL = 1, MIST = 1},
+                    ELECTRONIC = {PITCH = {S = 0.16, M = 0.075, L = -0.06},
+                        PUFF = 0.35, ROLL = 0.30, LIFT = 0.10, MIST = 0.55},
+                    TRUCK = {BANK = "Truck", BEAT_MS = 170, PUFF = 0, ROLL = 0, LIFT = 0.07, MIST = 0.30},
+                    CAR = {BANK = "Car", BEAT_MS = 90, PUFF = 0, ROLL = 0, LIFT = 0.05, MIST = 0.20}
+                },
+                ROAD_RISE_MS = 75, ROAD_FALL_MS = 330,
+                ROAD_RUN_UP_MS = 970, ROAD_RUN_UP_SHARE = 0.58,
+                -- One compression beat in the recorded cranking loop.
+                BEAT_MS = 145, MIN_PROFILE_MS = 450,
+                -- Standalone warm preview starts sparsely and closes to one beat.
+                WARM_PREVIEW_GAP_BEATS = 6,
+                -- Combined faults share one firing sequence. Leave room for
+                -- broken bursts after pressure has built, before the catch.
+                MIX_PUMP_SHARE = 0.53, MIX_COLD_PUMP_SHARE = 0.62,
+                MIX_INJECTOR_PERIOD = 4, MIX_WIRING_CUT_SHARE = 0.65,
+                MIX_COMPRESSION_GAIN = 0.76, MIX_COMPRESSION_VARIATION = 0.16,
+                VOLUME = 0.92, PITCH_VARIATION = 0.09, PITCH_LIFT = 0.16,
+                RISE_MS = 32, FALL_MS = 230
+            }
         },
         STARTER_WEAR_HARD_START_PROGRESS = 0.85,
         STARTER_WEAR_CURRENT_DRAW_PROGRESS = 0.75,
@@ -2455,10 +2632,75 @@ ADS_Config = {
             BURST_DECAY_MS = 650,
             EMISSION_RISE_MS = 100,
             EMISSION_FALL_MS = 300,
-            -- One visual full-pedal impulse scheduled from native STARTING.
-            STARTUP_BURST_DELAY_MS = 1000,
+            -- The starter release sets the onset. Only the exhaust tail is local.
             STARTUP_BURST_HOLD_MS = 400,
             STARTUP_BURST_FADE_MS = 600,
+            -- Tint only newly emitted exhaust during the successful catch.
+            -- A clean, quick start barely darkens the exhaust. Longer cranks
+            -- approach a bounded peak. Above 1 only density and size grow.
+            STARTUP_SOOT = {
+                MECHANICAL = 1.0, ELECTRONIC = 0.42,
+                -- Road diesels without a filter. Electronic cars have no
+                -- clean-start puff until cranking exceeds BOOST_START_MS.
+                MECHANICAL_TRUCK = 0.65, ELECTRONIC_TRUCK = 0.12, ELECTRONIC_CAR = 0.045,
+                QUICK = 0.18, LONG = 1.85, BUILD_MS = 9500, BUILD_EXPONENT = 1.55,
+                MIN_JET_SHARE = 0.32,
+                INJECTOR_GAIN = 0.45, RESTRICTION_GAIN = 0.55,
+                OPACITY_GAIN = 1.10, SIZE_GAIN = 0.22,
+                -- Blend to a denser, slightly larger unfiltered jet after sustained
+                -- cranking. Keep the original gains for ordinary starts.
+                BOOST_START_MS = 3000, BOOST_FULL_MS = 20000,
+                LONG_OPACITY_GAIN = 2.10, LONG_SIZE_GAIN = 0.30,
+                -- Accent in coldStartCatch.ogg, in unpitched clip time.
+                CATCH_AT_MS = 1491
+            },
+            -- Visual fuel delivery only. The existing hard-start wear threshold
+            -- leads into the same quadratic progression as a pump breakdown.
+            CRANK_FUEL = {
+                WORN_PUMP_SHARE = 0.80,
+                PREVIEW_PUMP_SHARE = 0.62,
+                NO_COMPRESSION_RATE_GAIN = 1.8
+            },
+            -- White fuel mist before native STARTING. Each firing adds a
+            -- leading puff and a short pressure pulse across the active pipes.
+            COLD_CRANK = {
+                ENABLED = true,
+                RATE = 5,
+                FROST_RATE = 9,
+                FULL_EFFECT_C = -25,
+                SIZE = 0.85,
+                LIFESPAN_MS = 1600,
+                EXIT_SPEED_MPS = 1.35,
+                FIRING_SPEED_GAIN_MPS = 4.0,
+                FIRING_EXTRA_PUFFS = 4.5,
+                FIRING_DURATION_MS = 110,
+                -- Attack time in the unpitched coldStartCatch.ogg (ms) and
+                -- relative jet strength. Follow its accents and fading tail.
+                CATCH_STROKES = {
+                    {15, 0.95}, {145, 0.80}, {272, 0.93}, {392, 0.93},
+                    {499, 0.75}, {606, 0.95}, {706, 0.88}, {802, 0.70},
+                    {901, 0.75}, {991, 0.72}, {1076, 0.61}, {1164, 0.65},
+                    {1246, 0.57}, {1332, 0.46}, {1411, 0.50}, {1491, 0.45},
+                    {1572, 0.32}, {1646, 0.36}, {1728, 0.31}, {1796, 0.24},
+                    {1871, 0.25}, {1945, 0.23}, {2014, 0.19}, {2081, 0.23}
+                }
+            },
+            -- A prolonged fueled crank leaves a thin haze even between strokes.
+            -- The firing schedule adds faster, denser jets on top of it.
+            WARM_CRANK = {
+                ENABLED = true,
+                HAZE_DELAY_MS = 1200, HAZE_RISE_MS = 900,
+                HAZE_RATE = 3.5, HAZE_OPACITY_SCALE = 0.55,
+                CATCH_HAZE_GAIN = 0.45,
+                SIZE = 0.68, LIFESPAN_MS = 1050,
+                EXIT_SPEED_MPS = 1.15, FIRING_SPEED_GAIN_MPS = 3.2,
+                FIRING_EXTRA_PUFFS = 3.5, FIRING_DURATION_MS = 95,
+                HOT_C = 80, COOL_DENSITY_GAIN = 0.35, COOL_WHITE_GAIN = 0.15,
+                WHITE_SHARE = 0.42,
+                INJECTOR_DENSITY = 1.25, INJECTOR_WHITE_GAIN = -0.13,
+                COMPRESSION_DENSITY = 1.60, COMPRESSION_WHITE_GAIN = 0.34,
+                MAX_DENSITY = 2.2
+            },
             PULSE_HZ_PER_RPM = 0.008,
             PULSE_MIN_HZ = 5,
             PULSE_MAX_HZ = 24,
@@ -2593,11 +2835,40 @@ ADS_Config = {
             SHARED_OIL_OVERFILL = 0.3
         },
         COLD_ENGINE = {
-            -- Diesel cranking seconds at +5, 0, -5, ... -30 C. Clamp below the last point.
+            -- Reference seconds for preheat ratios and legacy starts, +5 through -30 C.
+            -- The diesel cylinder model calculates temperature independently.
             DIESEL_THRESHOLD_C = 5,
             STEP_C = 5,
-            SECONDS = {0, 1, 3, 6, 10, 15, 21, 28},
+            SECONDS = {0, 1, 4, 9, 15, 22, 40, 72},
+            MECHANICAL_DIESEL_MULTIPLIER = 1.5,
             DURATION_VARIATION = 0.20,
+            -- Local heat and the soot burst retain the same share of interrupted
+            -- diesel cranking, with pause decay measured in real mission time.
+            RETRY_RETAINED_SHARE = 0.80,
+            RETRY_HALF_LIFE_SECONDS = 60,
+            -- Firing timing also drives cold exhaust. ENABLED controls only
+            -- the audio layer, independently of the smoke settings.
+            FIRING_SOUND = {
+                ENABLED = true,
+                VOLUME = 0.92,
+                PITCH_VARIATION = 0.11,
+                STARTER_PITCH_LIFT = 0.18,
+                RISE_MS = 35,
+                FALL_MS = 280,
+                -- Share of the full crank, including retained progress on retries.
+                -- Early firings are single strokes until this window ends.
+                FIRST_MIN_SHARE = 0.30,
+                FIRST_MAX_SHARE = 0.48,
+                EARLY_GAP_MS = 3700,
+                LATE_GAP_MS = 660,
+                BURST_SPACING_MS = 145,
+                FINAL_MS = 2100,
+                -- Close the last gaps before the recorded firing roll takes
+                -- over. Its gain is relative to the individual firing cues.
+                CATCH_RUN_MS = 750,
+                CATCH_VOLUME = 1,
+                MIN_CRANK_MS = 650
+            },
             WEAR_START = 0.60,
             MAX_WEAR_INCREASE = 0.80,
             -- Preserve the previous cold penalty on other/unknown fuel types.
@@ -4207,6 +4478,7 @@ ADS_Config = {
                 -- Separate work hydraulics: their factors move from the UTTO to
                 -- this oil (ADS_Consumables.getMaintenanceFactorIds).
                 hydraulicOil = {"hydraulicLubricationDeficit", "hydraulicCavitation", "hydraulicDryRun",
+                    "mowerMergerHydraulicLubricationDeficit",
                     "headerDriveHydraulicLubricationDeficit", "headerCylinderHydraulicLubricationDeficit"},
                 hydraulicOilFilter = {"hydraulicLubricationDeficit", "hydraulicCavitation"},
                 airFilter = {"airRestriction"},
@@ -4451,6 +4723,10 @@ ADS_Config = {
                     {id = "implementWorkingTools", icon = "harrowDiscs", label = "ads_component_assembly_implement_working_tools",
                         assemblies = {"implementWorkingTools"},
                         anchors = {{"implementBearingLubrication", 0.25, 0}, {"inspection", 0.45, -0.65}}},
+                    {id = "mowerMechanisms", icon = "mowerBar", label = "ads_component_assembly_mower_mechanisms",
+                        assemblies = {"mowerMechanisms"},
+                        anchors = {{"implementBearingLubrication", 0.25, 0}, {"workUnitLubrication", 0.25, 0},
+                            {"inspection", 0.45, -0.65}}},
                     {id = "headerMechanisms", icon = "harvestDrive", label = "ads_component_assembly_header_mechanisms",
                         assemblies = {"headerMechanisms"},
                         anchors = {{"implementBearingLubrication", 0.25, 0}, {"inspection", 0.45, -0.65}}},
@@ -6695,6 +6971,7 @@ ADS_Config = {
 -- ==========================================================
 
     ELECTRICAL = {
+        MAX_EXTERNAL_LOAD_A = 1000, -- Combined add-on demand per vehicle, leaving room for native loads.
         -- Reference battery (grade M). Crank current, internal resistance and
         -- thermal capacity below are given for it and scale with the capacity
         -- of the installed grade, so every grade sags, drains and heats the
@@ -6718,6 +6995,18 @@ ADS_Config = {
         OCV_EMPTY_V = 11.7,
         OCV_FULL_V = 12.7,
         BATTERY_CRANK_CURRENT_A = 250,
+        BATTERY_SUPPORT_FADE_SOC = 0.05, -- Near empty, available current falls with the square root of charge.
+        -- Available current at equal voltage drop during a starter pulse.
+        -- Pairs are SOC and fraction of full cranking conductance. These
+        -- affect the starting prediction only, never the Ah or bus balance.
+        CRANK_SUPPORT = {
+            {0, 0}, {0.03, 0.335}, {0.05, 0.425}, {0.10, 0.495},
+            {0.15, 0.57}, {0.20, 0.67}, {0.30, 0.86}, {0.50, 1}
+        },
+        -- Approximate starter back EMF at the nominal compression load.
+        -- Voltages use the internal 12 V scale also on 24 V machines.
+        CRANK_SPEED = {RATED_RPM = 225, RATED_V = 10.95, LOSS_V = 4.9},
+        JUMPER_CABLE_RESISTANCE_OHM = 0.010,
         BATTERY_CHARGE_RISE_PER_20A_V = 0.18,
         BATTERY_CHARGE_RISE_MAX_V = 1.6,
         BATTERY_CHARGE_TARGET_MAX_V = 14.4,
@@ -6741,6 +7030,9 @@ ADS_Config = {
         MOBILE_CHARGER_MAX_OUTPUT_A = 60,
         MOBILE_CHARGER_CRANK_CURRENT_A = 350,
         MOBILE_CHARGER_CHARGE_CURRENT_A = 40,
+        -- BS 140 has no reserve battery. The starter rating is only available while cranking.
+        BS140_CHARGE_CURRENT_A = 20,
+        BS140_CRANK_CURRENT_A = 120,
         -- The mobile charger's battery runs down; the air compressor and the pumps of
         -- the oil dispenser and drain cart work only on mains. Off: none needs power, the charger's stored charge is kept.
         EQUIPMENT_NEEDS_POWER = true,
@@ -6967,6 +7259,7 @@ ADS_Config = {
             IMPLEMENT_LOOSE_FASTENERS = false,
             SEEDER_COMPONENTS = false,
             HEADER_COMPONENTS = false,
+            MOWER_COMPONENTS = false,
             COLD_START = false,
             EQUIPMENT_POWER = false,
             EQUIPMENT_MOUNTING = false,
@@ -7064,7 +7357,8 @@ ADS_Config.HUD_FUEL_MODES = {"l/h", "km/l"}
 
 -- Invert the opacity of the stock 58% fill plus whole and partial passes.
 function ADS_Config.getHudOpacityBoost(opacity)
-    local transparency = 1 - opacity
+    -- Keep the original finite XML value for the solid (100%) menu step.
+    local transparency = 1 - math.min(opacity, 0.99)
     local base = 1 - 0.58
     local passes = math.max(math.floor(math.log(transparency) / math.log(base)) - 1, 0)
     local fraction = (1 - transparency / base ^ (1 + passes)) / 0.58
@@ -7077,6 +7371,7 @@ ADS_Config.HUD = {
     DASHBOARD = 1, -- Automatic by model year. Manual choices are local to the player.
     CUSTOM_SPEED_METER = true,
     SPEED_METER_STYLE = 1,
+    SHOW_ODOMETER = true,
     ROTATE_DASHBOARD_ARCS = true, -- Visual trial. Set false before loading to restore the original 2011+ arcs.
     CLASSIC_LAST_YEAR = 2010,
     MATRIX_FIRST_YEAR = 2011,
@@ -7096,6 +7391,13 @@ ADS_Config.HUD = {
     AIR_RESTRICTION_LAMP_MIN_CLOGGING = 0.55,
     AIR_RESTRICTION_LAMP_LOAD_RANGE = 0.40,
     ANALOG_NEEDLE_TAU_MS = 180,
+    -- Local HUD presentation only. Zero intensity disables the starter animation.
+    STARTER_HUD = {
+        INTENSITY = 1, RECOVERY_MS = 260, TACH_TAU_MS = 48, VOLT_TAU_MS = 65,
+        RPM = 225, PULSE_RPM = 38, PULSE_V = 0.32, GAUGE_DIP = 0.055,
+        NORMAL_DIM = 0.21, WEAK_DIM = 0.72, PULSE_DIM = 0.045, EXTRA_LAMP_DIP = 0.16,
+        SEGMENT_GAIN = 0.78, LCD_GAIN = 0.5, TFT_GAIN = 0.25, MODERN_GAIN = 0.12
+    },
     SPRAY_LINE_NOMINAL_BAR = 3, -- Regulated pressure at the nozzles while applying liquid.
     SPRAY_FLOW_SCALE_LPM = 600, -- Full scale of the LCD strip and flow ring. The digits can read higher.
     SPRAY_LINE_ACTIVE_MS = 100, -- Native Sprayer window between work-area samples.
@@ -7103,10 +7405,9 @@ ADS_Config.HUD = {
     THRESHING_BLINK_MS = 500,
     HOUR_DRUM_CARRY_FRACTION = 0.2, -- Higher drums engage over the last fifth of the 9-to-0 step.
     CRUISE_DRUM_ROLL_MS = 180,
-    -- Extra background passes: 0 is vanilla, every whole
-    -- step draws all background layers once more, the fraction a partial pass.
-    BACKGROUND_OPACITY_BOOST = DEFAULT_HUD_OPACITY_BOOST, -- ADS gauges, warning strip and fuel display.
-    SPEED_METER_OPACITY_BOOST = DEFAULT_HUD_OPACITY_BOOST, -- Main speedometer and stock backing.
+    -- Shared extra background passes for the instruments, speedometer and
+    -- lights. Whole steps repeat the layers, and the fraction adds a partial pass.
+    BACKGROUND_OPACITY_BOOST = DEFAULT_HUD_OPACITY_BOOST,
     THROTTLE_LOW_PERCENT = 20,
     THROTTLE_HIGHLIGHT_MS = 2000,
     THROTTLE_WARNING_DURATION_MS = 4000,
@@ -7168,7 +7469,7 @@ for index, panel in ipairs(ADS_Config.HUD_DASHBOARDS) do
 end
 
 -- Keep the existing enable flags for old profiles. Each style list begins
--- with automatic selection. The two 1971-84 dashboards use one lamp plate.
+-- with automatic selection. The 1971-84 light plates share one saved choice.
 ADS_Config.HUD_LIGHT_STYLES = {}
 ADS_Config.MODEL_SPEED_METERS = {"hud", "vanilla"}
 ADS_Config.MODEL_LIGHT_SYMBOLS = {"hud", "off"}
@@ -7251,6 +7552,12 @@ end
 
 -- Console previews take precedence only while controlling this vehicle.
 -- Leave the model profile, production year and saved HUD choices intact.
+function ADS_Config.setModelHudStyles(spec, dashboard, speedMeter, lightSymbols)
+    spec.dashboardIndex = ADS_Config.DASHBOARD_INDEX[dashboard]
+    spec.speedMeterIndex = speedMeter == "vanilla" and 0 or ADS_Config.DASHBOARD_INDEX[speedMeter]
+    spec.lightSymbolIndex = lightSymbols == "off" and 0 or ADS_Config.DASHBOARD_INDEX[lightSymbols]
+end
+
 function ADS_Config.getDashboardIndex(spec)
     return (spec.hudPreview and spec.hudPreview.era) or spec.dashboardIndex or ADS_Config.HUD.DASHBOARD
 end
@@ -7401,6 +7708,7 @@ local CONFIG_PERSISTENCE_FIELDS = {
         getValue = ADS_Config.getConsumablesWearIntervalHours },
     { xmlKey = "VEHICLE_LIFESPAN", valueType = "float", configPath = "COMPONENTS.VEHICLE_LIFESPAN" },
     { xmlKey = "HEADER_SKIPS_ENABLED", valueType = "bool", configPath = "COMPONENTS.HEADER_SKIPS_ENABLED" },
+    { xmlKey = "MOWER_SKIPS_ENABLED", valueType = "bool", configPath = "COMPONENTS.MOWER_SKIPS_ENABLED" },
     { xmlKey = "PASSIVE_WEAR_ENABLED", valueType = "bool", configPath = "COMPONENTS.PASSIVE_WEAR_ENABLED" },
     { xmlKey = "SYSTEM_STRESS_GLOBAL_MULTIPLIER", valueType = "float", configPath = "COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER" },
     { xmlKey = "ENABLE_WARNING_MESSAGES", valueType = "bool", configPath = "SPECIALIZATION.ENABLE_WARNING_MESSAGES" },
@@ -7696,10 +8004,10 @@ end
 local HUD_PERSISTENCE_FIELDS = {
     { xmlKey = "dashboard", valueType = "float", key = "DASHBOARD", validValues = ADS_Config.HUD_DASHBOARDS },
     { xmlKey = "customSpeedMeter", valueType = "bool", key = "CUSTOM_SPEED_METER" },
+    { xmlKey = "showOdometer", valueType = "bool", key = "SHOW_ODOMETER" },
     { xmlKey = "speedMeterStyle", valueType = "float", key = "SPEED_METER_STYLE", validValues = ADS_Config.HUD_DASHBOARDS },
-    { xmlKey = "backgroundOpacityBoost", valueType = "float", key = "BACKGROUND_OPACITY_BOOST" },
-    { xmlKey = "speedMeterOpacityBoost", valueType = "float", key = "SPEED_METER_OPACITY_BOOST",
-        aliases = {"backgroundOpacityBoost"} },
+    { xmlKey = "backgroundOpacityBoost", valueType = "float", key = "BACKGROUND_OPACITY_BOOST",
+        aliases = {"speedMeterOpacityBoost"} },
     { xmlKey = "unitSystem", valueType = "float", key = "UNIT_SYSTEM", validValues = ADS_Config.HUD_UNIT_SYSTEMS },
     { xmlKey = "fuelMode", valueType = "float", key = "FUEL_MODE", validValues = ADS_Config.HUD_FUEL_MODES },
     { xmlKey = "showLightSymbols", valueType = "bool", key = "SHOW_LIGHT_SYMBOLS" },

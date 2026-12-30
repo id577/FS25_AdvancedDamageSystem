@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsPortableCharger" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_portable_charger_name</name>
+        <functions>
+            <function>$l10n_ads_portable_charger_function</function>
+        </functions>
+        <image>images/pictures/store/bs140.dds</image>
+        <price>250</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>600</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.34</shopHeight>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_typeDesc_tool</typeDesc>
+        <filename>objects/mobileCharger/bs140.i3d</filename>
+        <size width="0.45" length="0.49" height="0.30" widthOffset="0.05" lengthOffset="0.10"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <showInVehicleMenu>false</showInVehicleMenu>
+        <components>
+            <component centerOfMass="0 0.10 0" solverIterationCount="10" mass="7.8"/>
+        </components>
+    </base>
+
+    <handToolHolders>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSCHARGERCABLES" node="cablesNode"/>
+            <trigger node="playerTrigger"/>
+            <spawnedHandToolFilename>objects/mobileCharger/chargerJumperCables.xml</spawnedHandToolFilename>
+        </handToolHolder>
+    </handToolHolders>
+
+    <wearable wearDuration="0"/>
+
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltBody"/>
+            <meshNode node="beltHandle"/>
+            <meshNode node="beltMains"/>
+        </meshNodes>
+    </tensionBeltObject>
+
+    <i3dMappings>
+        <i3dMapping id="cablesNode" node="0&gt;4"/>
+        <i3dMapping id="beltBody" node="0&gt;13|0|0"/>
+        <i3dMapping id="beltHandle" node="0&gt;13|0|1"/>
+        <i3dMapping id="beltMains" node="0&gt;13|0|2"/>
+        <i3dMapping id="playerTrigger" node="0&gt;14"/>
+    </i3dMappings>
+</vehicle>

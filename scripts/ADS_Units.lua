@@ -5,6 +5,7 @@
 -- and network payloads always use the original simulation units.
 ADS_Units = ADS_Units or {}
 local M = ADS_Units
+local KM_PER_MILE = 1.609344
 
 function M.getSystem()
     local hud = ADS_Config and ADS_Config.HUD
@@ -15,13 +16,20 @@ function M.isMetric()
     return M.getSystem() == 1
 end
 
+-- Only mechanical drums need partial turns. Digital displays and replication
+-- still advance at complete tenths in each player's chosen units.
+function M.getDistanceTenths(meters, metric, continuous)
+    local tenths = meters / (metric and 100 or 100 * KM_PER_MILE)
+    return continuous and tenths or math.floor(tenths)
+end
+
 local function gallonFactors(liters, ounces)
     return {
         l = 1 / liters, ["l/h"] = 1 / liters, ["l/min"] = 1 / liters,
         ["l/s"] = 1 / liters, ["ha/h"] = 1 / 0.40468564224,
         ["price/l"] = liters, ml = ounces / (1000 * liters),
-        ["kg/ha"] = 0.40468564224 / 0.45359237, ["km/kg"] = 0.45359237 / 1.609344,
-        ["l/ha"] = 0.40468564224 / liters, ["km/l"] = liters / 1.609344,
+        ["kg/ha"] = 0.40468564224 / 0.45359237, ["km/kg"] = 0.45359237 / KM_PER_MILE,
+        ["l/ha"] = 0.40468564224 / liters, ["km/l"] = liters / KM_PER_MILE, km = 1 / KM_PER_MILE,
         bar = 100000 * 0.0254 ^ 2 / (0.45359237 * 9.80665),
         kg = 1 / 0.45359237, ["kg/h"] = 1 / 0.45359237,
         g = 16 / 453.59237, m = 1 / 0.3048, cm = 1 / 2.54
@@ -40,6 +48,7 @@ function M.convert(value, kind)
 end
 
 local metricKeys = {
+    km = "ads_unit_km",
     ["kg/ha"] = "ads_unit_kg_ha", ["km/kg"] = "ads_unit_km_100kg",
     l = "ads_vs_unit_l", ["l/h"] = "ads_hud_fuel_unit_hour", ["l/min"] = "ads_vs_unit_lpm",
     ["l/ha"] = "ads_hud_fuel_unit_hectare", ["km/l"] = "ads_hud_fuel_unit_km_per_100l",
@@ -47,6 +56,7 @@ local metricKeys = {
     g = "ads_unit_gram_short", ml = "ads_unit_ml_short", m = "ads_unit_m", cm = "ads_unit_cm"
 }
 local imperialKeys = {
+    km = "ads_unit_mi",
     ["kg/ha"] = "ads_unit_lb_ac", ["km/kg"] = "ads_unit_mi_lb",
     l = "ads_unit_gal", ["l/h"] = "ads_unit_gal_hour", ["l/min"] = "ads_unit_gpm",
     ["l/ha"] = "ads_unit_gal_acre", ["km/l"] = "ads_hud_fuel_unit_mpg",

@@ -44,6 +44,7 @@
 -- up with the bare hands.
 -- Clients receive the slots as object ids (ADS_VehicleToolBoxEvent STATE)
 -- and park those items locally, which also covers players joining later.
+-- Map reset clears all slots even if traffic vehicles are deleted after disconnect.
 
 ADS_VehicleToolBox = ADS_VehicleToolBox or {}
 local M = ADS_VehicleToolBox
@@ -1313,7 +1314,7 @@ end
 function M.onVehicleDelete(vehicle)
     local state = serverStates[vehicle]
     serverStates[vehicle] = nil
-    if g_server == nil and vehicle ~= nil then
+    if g_server == nil and g_client ~= nil and vehicle ~= nil then
         clientStates[NetworkUtil.getObjectId(vehicle) or -1] = nil
     end
     if state == nil then return end

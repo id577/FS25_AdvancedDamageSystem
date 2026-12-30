@@ -66,6 +66,8 @@ local COMPONENT_INFO_TOOLTIP_TARGETS = {
     plowShares = true, subsoilerShanks = true, cultivatorTines = true, harrowDiscs = true,
     rollerDrums = true, implementToolBearings = true, implementHydraulicCylinders = true,
     implementHydraulicHoses = true, implementFrame = true, implementRunningGear = true,
+    mowerDrive = true, mowerBar = true, mowerKnife = true, mowerMerger = true,
+    mowerSuspension = true, mowerConditioner = true,
     headerDrive = true, headerKnife = true, headerCorn = true, headerDiscs = true,
     headerBar = true, headerSaws = true, headerPickup = true, headerFeed = true
 }
@@ -341,7 +343,17 @@ local function getGreaseTooltipColor(tier)
     return badge ~= nil and badge.color or TEXT_COLOR
 end
 
+local function getMowerInfo(vehicle, key)
+    if ADS_Mowers and ADS_Mowers.getProfile(vehicle) and (key == "workUnitLubrication"
+        or key == "implementJointLubrication" or key == "implementBearingLubrication"
+        or key == "implementFasteners" or key == "implementChainLubrication") then
+        return g_i18n:getText("ads_inspection_tip_mower_" .. key .. "_info")
+    end
+end
+
 local function getChainLubricationInfo(vehicle)
+    local mowerInfo = getMowerInfo(vehicle, "implementChainLubrication")
+    if mowerInfo then return mowerInfo end
     local header = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) or nil
     local textKey = header == nil and "ads_inspection_tip_implementChainLubrication_info"
         or header.chainDrive and "ads_inspection_tip_headerDriveChain_info"
@@ -714,7 +726,7 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
                 appendHarvestGreaseMixture(paragraphs, vehicle, row.consumableKey)
             end
         else
-            local info = getHarvestLubricationInfo(vehicle, row.consumableKey)
+            local info = getMowerInfo(vehicle, row.consumableKey) or getHarvestLubricationInfo(vehicle, row.consumableKey)
                 or g_i18n:getText("ads_inspection_tip_" .. fluidType .. "_info")
             for paragraph in info:gmatch("[^\r\n]+") do
                 table.insert(paragraphs, paragraph)
@@ -738,7 +750,8 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
                 table.insert(paragraphs, paragraph)
             end
         else
-            for paragraph in g_i18n:getText("ads_inspection_tip_info_implementFasteners"):gmatch("[^\r\n]+") do
+            local info = getMowerInfo(vehicle, row.consumableKey) or g_i18n:getText("ads_inspection_tip_info_implementFasteners")
+            for paragraph in info:gmatch("[^\r\n]+") do
                 table.insert(paragraphs, paragraph)
             end
             table.insert(paragraphs, "")
@@ -815,8 +828,12 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
             table.insert(paragraphs, "")
         end
         local textType = kind == "tiers" and part ~= nil and part.tierType or fluidType
-        if kind == "tiers" and (fluidType == "gearOil" or fluidType == "headerHydraulicOil") then
+        local mower = ADS_Mowers ~= nil and ADS_Mowers.getProfile(vehicle)
+        local mergerOil = mower and mower.hasOwnHydraulicDrive and row.consumableKey == "hydraulicOil"
+        if kind == "tiers" and (fluidType == "gearOil" or fluidType == "headerHydraulicOil" or mergerOil) then
             textType = "headerServiceOil"
+        elseif kind == "info" and mergerOil then
+            textType = "mowerHydraulicOil"
         elseif kind == "info" and fluidType == "headerHydraulicOil"
             and ADS_Consumables.getFluidMaterialKey(vehicle, "hydraulicOil") == "transmissionHydraulicOil" then
             textType = "headerUttoOil"
@@ -844,9 +861,9 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
             table.insert(paragraphs, g_i18n:getText("ads_inspection_tip_cleanfix_use"))
         elseif kind == "info" then
             table.insert(paragraphs, "")
-            -- A header tracks elapsed hours, but its oils and filter are
-            -- serviced by condition outside the carrier's service packages.
-            if ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil then
+            -- Separate working circuits are serviced by condition.
+            if (ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil) or fluidType == "gearOil"
+                or mergerOil or (mower and mower.hasOwnHydraulicDrive and row.consumableKey == "hydraulicOilFilter") then
                 table.insert(paragraphs, g_i18n:getText(part ~= nil and "ads_inspection_tip_service_consumable_unconfigured"
                     or "ads_inspection_tip_service_unconfigured"))
             else

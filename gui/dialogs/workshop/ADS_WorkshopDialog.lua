@@ -2520,6 +2520,7 @@ function ADS_WorkshopDialog:buildServiceData()
     local loader, loaderId
     if self.vehicle.spec_AdvancedDamageSystem ~= nil and ADS_Maintenance.getLubricationTarget ~= nil then
         loader, loaderId = ADS_Maintenance.getLubricationTarget(self.vehicle, "implementJointLubrication")
+        if loader == self.vehicle then loader, loaderId = nil, nil end
     end
     local header, headerId
     if ADS_Maintenance.getWorkshopHeader ~= nil then header, headerId = ADS_Maintenance.getWorkshopHeader(self.vehicle) end
@@ -2535,7 +2536,11 @@ function ADS_WorkshopDialog:buildServiceData()
     -- Inspection data covers all applicable consumables; quotes enforce which
     -- service actions this workshop offers.
     for _, definition in ipairs(CONSUMABLE_CATALOG) do
-        local target = definition.id == "implementJointLubrication" and loader or self.vehicle
+        local target = self.vehicle
+        if definition.id == "implementJointLubrication"
+            and not ADS_Consumables.isConsumableApplicable(target, definition.id) then
+            target = loader
+        end
         if ADS_Consumables.isConsumableApplicable(target, definition.id) then
             applicableConsumables[#applicableConsumables + 1] = {
                 definition = definition,
@@ -3123,6 +3128,8 @@ function ADS_WorkshopDialog:buildServiceData()
         local titleKey = systemDefinition ~= nil and systemDefinition.name or nil
         if caps ~= nil and caps.header ~= nil then
             sectionId, titleKey = "headerMechanisms", "ads_component_assembly_header_mechanisms"
+        elseif caps ~= nil and caps.mower ~= nil then
+            sectionId, titleKey = "mowerMechanisms", "ads_component_assembly_mower_mechanisms"
         elseif caps ~= nil and caps.seeding ~= nil then
             if definition.assemblyId == "implementSeeding" then
                 sectionId, titleKey = "implementSeeding", "ads_component_assembly_seeding"
@@ -6010,6 +6017,7 @@ function ADS_WorkshopDialog:update(dt)
         local loader, loaderId
         if self.vehicle.spec_AdvancedDamageSystem ~= nil and ADS_Maintenance.getLubricationTarget ~= nil then
             loader, loaderId = ADS_Maintenance.getLubricationTarget(self.vehicle, "implementJointLubrication")
+            if loader == self.vehicle then loader, loaderId = nil, nil end
         end
         local loaderRevision = loader ~= nil
             and loader.spec_AdvancedDamageSystemImplement.inspectionKnowledgeRevision or nil

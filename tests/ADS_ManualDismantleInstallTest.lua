@@ -393,6 +393,18 @@ local usedBrakeBox = makeBox("usedBrake", "brakeMechanisms", "OEM", true, 1, 0, 
 g_currentMission.vehicleSystem.vehicles = {v, usedBrakeBox}
 local brakeCandidates = ADS_PlayerWorkshop.getInstallCandidates(v, "brakeMechanisms", nil, workerPlayer)
 equal(#brakeCandidates, 1, "used brake box is offered")
+local brakeInventory = ADS_PlayerWorkshop.scanParts(v)
+local function brakeAvailable()
+    return ADS_PlayerWorkshop.getAvailableInstallParts(v, brakeInventory).brakeMechanisms
+end
+equal(brakeAvailable(), true, "used part is available for the wrench badge")
+usedBrakeBox[SPEC_KEY].reservation.vehicleId = "other"
+equal(brakeAvailable(), nil, "reserved part cannot trigger a check")
+usedBrakeBox[SPEC_KEY].reservation.vehicleId = ""
+local brakeModel = usedBrakeBox[SPEC_KEY].state.vehicleModel
+usedBrakeBox[SPEC_KEY].state.vehicleModel = "other"
+equal(brakeAvailable(), nil, "wrong model cannot trigger a check")
+usedBrakeBox[SPEC_KEY].state.vehicleModel = brakeModel
 local brakeOption = ADS_PlayerWorkshop.getHandWorkOption(v, "brakeMechanisms", T.INSTALL_COMPONENT, {}, nil)
 equal(brakeOption.allowed, true, "compatible used brakes can be installed")
 equal(brakeOption.descriptor.partBoxId, usedBrakeBox.uniqueId, "installation picks the used brake box")

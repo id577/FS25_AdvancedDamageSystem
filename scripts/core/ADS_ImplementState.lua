@@ -17,6 +17,8 @@
 -- Marker contact cannot engage the seed bar. Its ground-driven meter may rotate dry,
 -- while powered meters and distribution require the native seed supply or AI purchases.
 -- Chain oiling uses the same drive activity as oil loss and component wear.
+-- Mowers retain their own service identity on every hitch. Their active
+-- load comes from successful native cuts, never from soil engagement.
 -- Uncatalogued grain headers can identify drapers by the reel and paired feed belts.
 -- Header activity separates native drive rotation from confirmed crop processing.
 -- Trailer transport is a frame load, with no harvesting or hydraulic demand.
@@ -75,7 +77,7 @@ local cachedGroundTypeNames
 --- sprayers, balers, etc.) in future releases.
 function M.isSupportedImplementProfile(capabilities)
     return capabilities ~= nil
-        and (capabilities.header ~= nil or capabilities.seeding ~= nil or (capabilities.tillageProfile ~= nil
+        and (capabilities.header ~= nil or capabilities.mower ~= nil or capabilities.seeding ~= nil or (capabilities.tillageProfile ~= nil
             and capabilities.tillageProfile ~= M.TILLAGE_PROFILES.NONE))
 end
 
@@ -382,6 +384,7 @@ function M.resetOperatingState(spec)
         state.hasHydraulicMotion = false
         state.headerDriveActive, state.headerHarvestLoad, state.headerHydraulicMotion = false, 0, 0
         state.headerTransportActive = false
+        state.mowerDriveActive, state.mowerLoad = false, 0
         state.hydraulicMotionSource = nil
         state.rawSpeedLimitKmh = 0
         state.speedRatio = 0
@@ -1014,6 +1017,10 @@ function M.detectCapabilities(vehicle)
     end
     local header = detectHeaderProfile(vehicle, resolveImplementFeature)
     capabilities.header = header
+    local mower = header == nil and seeding == nil and vehicle.spec_mower ~= nil
+        and ADS_VehicleProfile ~= nil and ADS_VehicleProfile.detectMowerProfile ~= nil
+        and ADS_VehicleProfile.detectMowerProfile(vehicle) or nil
+    capabilities.mower = mower
     local supported = M.isSupportedImplementProfile(capabilities)
     capabilities.hasSoilTools = vehicle.spec_plow ~= nil
         or vehicle.spec_cultivator ~= nil
@@ -1121,6 +1128,19 @@ function M.detectCapabilities(vehicle)
     capabilities.hasHydraulicCylinders = supported
         and resolveImplementFeature("hydraulics.hasHydraulicCylinders", detectedHydraulicCylinders, "construction")
         or detectedHydraulicCylinders
+
+    if mower ~= nil then
+        capabilities.hasHydraulicLines = resolveImplementFeature("hydraulics.hasHydraulicLines",
+            hasHydraulicLines or capabilities.hasHydraulicCylinders)
+        capabilities.hasHydraulicCylinders = resolveImplementFeature("hydraulics.hasHydraulicCylinders",
+            detectedHydraulicCylinders)
+        capabilities.hasJointLubrication = mower.hasJoints
+        capabilities.hasRotatingSoilBearings = false
+        capabilities.isTrailed = hasTrailedJoint(vehicle.spec_attachable, hasOwnWheels)
+        capabilities.hasTransportChassis = resolveImplementFeature("tillage.hasTransportChassis",
+            hasOwnWheels and capabilities.isTrailed)
+        return
+    end
 
     if header ~= nil then
         -- A catalog or Setup exclusion takes precedence over broad native
@@ -1563,6 +1583,7 @@ local function isHeaderDriveActive(vehicle, combine)
 end
 
 function M.isChainDriveActive(vehicle)
+    if ADS_Mowers ~= nil and ADS_Mowers.getProfile(vehicle) ~= nil then return (ADS_Mowers.getActivity(vehicle)) end
     local spec = vehicle.spec_AdvancedDamageSystemImplement
     if spec == nil or spec.implementCapabilities == nil then return false end
     if spec.implementCapabilities.header ~= nil then
@@ -1596,14 +1617,21 @@ function M.getHeaderActivity(vehicle)
     return getHeaderActivity(vehicle, spec, M.getSimulationTime())
 end
 
-local function updateHeaderOperatingState(vehicle, spec, now, isAttached)
+local function updateCuttingOperatingState(vehicle, spec, now, isAttached)
     local state = spec.operatingState
-    local trailer = not isAttached and getHeaderTransportTrailer(vehicle) or nil
+    local mower = spec.implementCapabilities.mower
+    local trailer = not mower and not isAttached and getHeaderTransportTrailer(vehicle) or nil
     local speedKmh = getImplementSpeedKmh(trailer or vehicle, isAttached or trailer ~= nil)
     local moving = speedKmh > getMovingSpeedThreshold()
     local drive, load, hydraulicMotion = false, 0, 0
     spec.headerTransportRoot = nil
-    if trailer == nil then
+    if mower then
+        if isAttached then
+            drive, load = ADS_Mowers.getActivity(vehicle)
+            hydraulicMotion = detectHydraulicMotion(vehicle, spec, now) and 1 or 0
+        end
+        state.mowerDriveActive, state.mowerLoad = drive, load
+    elseif trailer == nil then
         drive, load, hydraulicMotion = getHeaderActivity(vehicle, spec, now)
     elseif moving and trailer.getRootVehicle ~= nil then
         local root = trailer:getRootVehicle()
@@ -1616,14 +1644,16 @@ local function updateHeaderOperatingState(vehicle, spec, now, isAttached)
     local rawLimit = vehicle.getRawSpeedLimit ~= nil and vehicle:getRawSpeedLimit() or vehicle.speedLimit
     rawLimit = math.max(sanitizeFiniteNumber(rawLimit, 0), 0)
 
-    state.headerDriveActive, state.headerHarvestLoad = drive, load
-    state.headerHydraulicMotion, state.headerTransportActive = hydraulicMotion, transporting
+    if not mower then
+        state.headerDriveActive, state.headerHarvestLoad = drive, load
+        state.headerHydraulicMotion, state.headerTransportActive = hydraulicMotion, transporting
+    end
     state.speedKmh, state.isMoving = speedKmh, moving
     state.rawSpeedLimitKmh = rawLimit
     state.speedRatio = rawLimit > 0.1 and speedKmh / rawLimit or 0
     state.hasHydraulicMotion = hydraulicMotion > 0
     state.hasWorkContact = load > 0
-    state.workContactSource = load > 0 and "harvest" or nil
+    state.workContactSource = load > 0 and (mower and "mowing" or "harvest") or nil
     state.hasHardSurfaceContact = false
     state.isPtoActive = drive
     if drive then
@@ -1973,8 +2003,8 @@ function M.updateOperatingState(vehicle, now, sampleDt)
 
     now = now or M.getSimulationTime()
     local isAttached = spec.hitchContext ~= nil and spec.hitchContext.isAttached == true
-    if spec.implementCapabilities ~= nil and spec.implementCapabilities.header ~= nil then
-        updateHeaderOperatingState(vehicle, spec, now, isAttached)
+    if spec.implementCapabilities ~= nil and (spec.implementCapabilities.header or spec.implementCapabilities.mower) then
+        updateCuttingOperatingState(vehicle, spec, now, isAttached)
         return
     end
     local speedKmh = getImplementSpeedKmh(vehicle, isAttached)

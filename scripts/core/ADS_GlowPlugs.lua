@@ -1,4 +1,6 @@
 -- Glow plugs and intake grids share the same held input and cold-start curve.
+-- The diesel cylinder model reads actual stored heat at engagement. The
+-- efficiency curve still controls the cold marker and starting speed threshold.
 -- Both show READY. Only the intake grid pulses, and only before the first crank.
 -- glowPlugActive tracks the two visible phases. Electrical cutoff and residual
 -- heat have independent deadlines that survive a quick stop and restart.
@@ -17,7 +19,6 @@ ADS_GlowPlugs = ADS_GlowPlugs or {}
 
 local M = ADS_GlowPlugs
 local cfg = ADS_Config.COMPONENTS.GLOW_PLUGS
-local cold = ADS_Config.RUNTIME_STATES.COLD_ENGINE
 
 local function nowMs()
     return (g_currentMission ~= nil and g_currentMission.time) or g_time or 0
@@ -160,7 +161,7 @@ function M.start(vehicle)
         + (1 - config.FAILURE_LOSS_MIN) * (failure.breakdownProgress or 0)) or 0
     local state = {
         intake = intake,
-        startedAt = now, sampledAt = now, durationMs = duration * (1 + delay) * 1000,
+        startedAt = now, sampledAt = now, nominalSeconds = duration, durationMs = duration * (1 + delay) * 1000,
         currentA = config.CURRENT_A * math.max(1 - failedShare, 0),
         capacity = 1 - loss, previous = previous, heat = previous, lostHeatingMs = 0
     }
@@ -224,13 +225,20 @@ local function sample(spec, state, now)
     return endMs
 end
 
+-- Sample the heater itself, independently of the legacy delay curves. A grid
+-- heats the intake air while glow plugs provide a local ignition source.
+function M.getStoredHeat(vehicle)
+    local state = vehicle.spec_AdvancedDamageSystem.glowPlugCycle
+    if state == nil or not cycleMatches(vehicle, state) then return 0, false end
+    return residual(state, nowMs()), state.intake == true, state.nominalSeconds, state.heat
+end
+
 -- The runtime state checks stored heat without interrupting an active cycle.
 function M.getStoredEfficiency(vehicle, deficit)
-    local state = vehicle.spec_AdvancedDamageSystem.glowPlugCycle
-    if state == nil or not cycleMatches(vehicle, state) or deficit <= 0 then return 0 end
-    local heat = residual(state, nowMs())
+    if deficit <= 0 then return 0 end
+    local heat = M.getStoredHeat(vehicle)
     if heat <= 0 then return 0 end
-    local base = ADS_VehiclePerformance.getColdStartCurveValue(deficit, cold.SECONDS)
+    local base = ADS_VehiclePerformance.getUnheatedDieselCrankSeconds(vehicle, deficit)
     if base <= 0 then return 0 end
     local heated = ADS_VehiclePerformance.getColdStartCurveValue(deficit, cfg.HEATED_CRANK_SECONDS)
     local normal = 1 - heated / base

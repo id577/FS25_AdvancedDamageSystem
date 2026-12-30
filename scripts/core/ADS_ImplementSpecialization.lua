@@ -681,6 +681,10 @@ function M.registerFunctions(vehicleType)
 end
 
 function M.registerOverwrittenFunctions(vehicleType)
+    if vehicleType.specializationsByName and vehicleType.specializationsByName.mower then
+        SpecializationUtil.registerOverwrittenFunction(vehicleType, "processMowerArea", ADS_Mowers.processArea)
+        SpecializationUtil.registerOverwrittenFunction(vehicleType, "getDropArea", ADS_Mowers.getDropArea)
+    end
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getPowerMultiplier", M.getPowerMultiplier)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSpeedLimit", M.getSpeedLimit)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "isAttachAllowed", M.isAttachAllowed)
@@ -808,6 +812,7 @@ function M.getDebugSnapshot(vehicle)
         hasWorkContact = state.hasWorkContact == true,
         headerDriveActive = state.headerDriveActive == true,
         headerHarvestLoad = state.headerHarvestLoad,
+        mowerDriveActive = state.mowerDriveActive, mowerLoad = state.mowerLoad,
         workContactSource = state.workContactSource,
         isOnFieldSoil = state.isOnFieldSoil == true,
         hasHardSurfaceContact = state.hasHardSurfaceContact == true,
@@ -854,6 +859,7 @@ function M.getDebugSnapshot(vehicle)
             isTractorFrontLoader = caps.isTractorFrontLoader == true,
             seeding = caps.seeding,
             header = caps.header,
+            mower = caps.mower,
             tillageProfile = caps.tillageProfile or M.TILLAGE_PROFILES.NONE,
             hasRotatingSoilBearings = caps.hasRotatingSoilBearings == true,
             hasTransportChassis = caps.hasTransportChassis == true
@@ -1208,6 +1214,7 @@ function M:onPostDetach(attacherVehicle, implement)
     setOperationSound(self, spec, nil, 0)
     spec.headerStripCenters = nil
     spec.headerLastCommandTime, spec.headerLastHarvestTime, spec.headerLastHarvestLoad = nil, nil, nil
+    if self.spec_mower and ADS_Mowers then ADS_Mowers.resetActivity(self) end
     spec.frontHopperSupply, spec.workerFertilized = nil, nil
     spec.adsSowingWorkAreaSkipState = nil
     markWorkAreaSkipIdle(spec, true)
@@ -1295,12 +1302,14 @@ function M:adsImplementUpdate(dt, isInactive, calendarTime, operatingState, opti
     if ADS_Consumables ~= nil and ADS_Consumables.updateImplementLubricationPoints ~= nil then
         ADS_Consumables.updateImplementLubricationPoints(self, dt, options)
     end
-    if ADS_Consumables ~= nil and ADS_Consumables.updateHeaderFluids ~= nil then
+    local spec = self.spec_AdvancedDamageSystemImplement
+    if spec and spec.implementCapabilities and spec.implementCapabilities.mower and ADS_Consumables ~= nil then
+        ADS_Consumables.updateMowerDriveOil(self, dt, options)
+    elseif ADS_Consumables ~= nil and ADS_Consumables.updateHeaderFluids ~= nil then
         ADS_Consumables.updateHeaderFluids(self, dt, options)
     end
     if ADS_Factors ~= nil and ADS_Factors.updateImplement ~= nil then
         local frame = ADS_Factors.updateImplement(self, dt, isInactive)
-        local spec = self.spec_AdvancedDamageSystemImplement
         if self.isServer and spec ~= nil and ADS_Audio ~= nil then
             local values = frame ~= nil and frame.values or nil
             local config = ADS_Config.FACTORS
@@ -1746,6 +1755,7 @@ function M:setADSImplementPlayerExcluded(excluded)
         ADS_Maintenance.cancelWorkOrder(self)
     end
     spec.headerLastHarvestTime, spec.headerLastHarvestLoad = nil, nil
+    if self.spec_mower and ADS_Mowers then ADS_Mowers.resetActivity(self) end
     spec.isExcludedByPlayer = isExcluded
     spec.isSimulationInactive = false
     spec.adsUpdateSchedule = nil
@@ -1846,7 +1856,8 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
     local spec = self.spec_AdvancedDamageSystemImplement
     -- Hydraulic consumers also query this getter for the cutter's work speed.
     -- A road cap here would be scaled again as a hydraulic working limit.
-    if ADS_Headers ~= nil and ADS_Headers.getProfile(self) ~= nil then
+    if (spec and spec.implementCapabilities and spec.implementCapabilities.mower and not self:getIsTurnedOn())
+        or (ADS_Headers ~= nil and ADS_Headers.getProfile(self) ~= nil) then
         return speedLimit, doCheckSpeedLimit
     end
     local excluded = isImplementEffectsExcluded(self)
@@ -1895,13 +1906,19 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
         return speedLimit, doCheckSpeedLimit
     end
 
-    local appliedLimit = speedLimit * getSpeedLimitScale(effect)
+    -- The native limit may already include a slower tool further down the hitch.
+    local baseLimit = speedLimit
+    if spec and spec.implementCapabilities and spec.implementCapabilities.mower then
+        local raw = self.getRawSpeedLimit and self:getRawSpeedLimit() or self.speedLimit
+        if raw and raw > 0 then baseLimit = raw end
+    end
+    local appliedLimit = math.min(speedLimit, baseLimit * getSpeedLimitScale(effect))
     if spec ~= nil then
         spec.effectRuntime = spec.effectRuntime or {}
         spec.effectRuntime.IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER = {
             status = "ACTIVE",
             active = true,
-            baseLimitKmh = speedLimit,
+            baseLimitKmh = baseLimit,
             appliedLimitKmh = appliedLimit
         }
     end
@@ -2019,6 +2036,11 @@ function M:getIsMovingToolActive(superFunc, movingTool)
 end
 
 local function getTurnOnBlockWarning(self)
+    if self.spec_mower and ADS_Mowers and ADS_Mowers.getProfile(self) then
+        return ADS_Mowers.getBlockWarning(self)
+            or ADS_VehiclePerformance.getImplementDismantledAttachWarning(self)
+            or ADS_VehiclePerformance.getImplementDismantledHydraulicWarning(self)
+    end
     if ADS_Headers ~= nil and ADS_Headers.getProfile(self) ~= nil then
         return ADS_Headers.getBlockWarning(self)
     end

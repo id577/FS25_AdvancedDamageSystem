@@ -188,6 +188,47 @@ ADS_MobileCharger.onUpdate(charger, 100)
 assert(spec.cables == nil and deleted[created[1]] and deleted[created[2]], "return deletes both leads")
 assert(visible[stored] == true and not spec.isAwake and visible[unitV] == false, "unused charger sleeps")
 ADS_MobileCharger.onDelete(charger)
+-- BS 140 has just the moving needle. No MC 60 material slots or digital segments.
+do
+    local portableRoot = node("bs140")
+    node("body", portableRoot)
+    local leads = node("chargerLeads", portableRoot)
+    local needle = node("ammeterNeedle", portableRoot)
+    node("cableOutletPos", portableRoot)
+    node("cableOutletNeg", portableRoot)
+    local bs = {typeName = "ADS_TEST.adsPortableCharger", isClient = true,
+        components = {{node = portableRoot}}, spec_handToolHolders = charger.spec_handToolHolders,
+        ["spec_ADS_TEST.adsMobileCharger"] = {}, ["spec_ADS_TEST.adsMainsCord"] = {},
+        raiseActive = function() end}
+    local oldRotation, oldReadout = setRotation, ADS_Electrical.getMobileChargerReadout
+    local angle, amps, writes = nil, 15, 0
+    setRotation = function(id, rx, ry, rz)
+        assert(id == needle and rx == 0 and ry == 0)
+        angle, writes = rz, writes + 1
+    end
+    ADS_Electrical.getMobileChargerReadout = function(target, source)
+        assert(source == bs and target == connected)
+        return {currentA = amps}
+    end
+    ADS_MobileCharger.onLoad(bs)
+    toolSpec.connectedVehicleA = connected
+    ADS_MobileCharger.onUpdate(bs, 100)
+    assert(angle == 0 and not visible[leads])
+    ADS_Config.ELECTRICAL.EQUIPMENT_NEEDS_POWER = false
+    ADS_MobileCharger.onUpdate(bs, cfg.REFRESH_MS)
+    near(angle, -math.rad(53))
+    ADS_MobileCharger.onUpdate(bs, cfg.REFRESH_MS)
+    assert(writes == 2, "unchanged readings do not rotate the needle again")
+    amps = 120
+    ADS_MobileCharger.onUpdate(bs, cfg.REFRESH_MS)
+    near(angle, -math.rad(106))
+    toolSpec.connectedVehicleA = nil
+    ADS_MobileCharger.onUpdate(bs, 1)
+    assert(angle == 0 and visible[leads])
+    ADS_MobileCharger.onDelete(bs)
+    ADS_Config.ELECTRICAL.EQUIPMENT_NEEDS_POWER = true
+    setRotation, ADS_Electrical.getMobileChargerReadout = oldRotation, oldReadout
+end
 -- The SU-400 has a single parked pair of clamps in its compressor bay.
 -- Returning possession to the holder must not duplicate a live connection.
 do

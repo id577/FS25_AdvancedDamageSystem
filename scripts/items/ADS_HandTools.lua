@@ -394,6 +394,7 @@ end
 local EQUIPMENT_PICKUP = {
     [MOD_NAME .. ".adsPushableAirCompressor"] = "airGun",
     [MOD_NAME .. ".adsPushableMobileCharger"] = "jumperCables",
+    [MOD_NAME .. ".adsPortableCharger"] = "jumperCables",
     [MOD_NAME .. ".adsPushableOilDispenser"] = "oilGun"
 }
 
@@ -4286,9 +4287,12 @@ function M:applyJumperCablesState(state, targetVehicle, connectedVehicleA, conne
         end
     elseif state == "jumperConnected" and targetName ~= nil then
         local text = string.format(g_i18n:getText("ads_jumper_cables_connected"), targetName)
-        if spec.isMobileChargerCables and ADS_MobileCharger ~= nil
-            and ADS_MobileCharger.getAvailableAh(getMobileChargerSource(self)) <= 0 then
-            text = g_i18n:getText("ads_chargerMains_empty")
+        if spec.isMobileChargerCables and ADS_MobileCharger ~= nil then
+            local source = getMobileChargerSource(self)
+            if ADS_MobileCharger.getAvailableAh(source) <= 0 then
+                local needsMains = ADS_MobileCharger.isPortable(source)
+                text = g_i18n:getText(needsMains and "ads_chargerMains_required" or "ads_chargerMains_empty")
+            end
         end
         g_currentMission:showBlinkingWarning(text, 2200)
         if spec.samples ~= nil and spec.samples.jumperCablesConnect ~= nil then

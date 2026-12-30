@@ -13,7 +13,8 @@ local vehicles = ADS_VehicleCatalog.vehicles
 vehicles["FS25_AdvancedDamageSystem:objects/ivecoDaily/daily.xml"] = {
     features = {
         year = 2024, -- also available without Vehicle Years
-        engine = {fuelType = "diesel", turbocharger = true, electronicControl = true},
+        engine = {fuelType = "diesel", turbocharger = true, electronicControl = true,
+            dieselParticulateFilter = true, injectionType = "commonRail", cylinders = 4},
         transmission = {type = "automatic"},
         cooling = {fanDrive = "electronic"},
         equipment = {hasFrontDrivenAxle = true, hasAirCompressor = false},
@@ -22,9 +23,9 @@ vehicles["FS25_AdvancedDamageSystem:objects/ivecoDaily/daily.xml"] = {
         fluidCapacities = {motorOilLiters = 7.7, transmissionHydraulicOilLiters = 9.5}
     },
     references = {
-        "Daily 4x4, July 2024, 180 hp and Hi-Matic: https://www.iveco.com/au/-/media/IVECOdotcom/Australia/Products/Daily/July-24/Daily-4x4-Spec-Sheet---Web-Version.pdf?rev=1add957e98ed4b84b89376713d864d92",
+        "Daily 4x4, July 2024, 180 hp, Hi-Matic and F1C common-rail injection: https://www.iveco.com/au/-/media/IVECOdotcom/Australia/Products/Daily/July-24/Daily-4x4-Spec-Sheet---Web-Version.pdf?rev=1add957e98ed4b84b89376713d864d92#page=2",
         "IVECO Daily 4x4 F1C Euro VI 180 hp: https://www.iveco.com/slovakia/collections/catalogues/Documents/nove-daily/New_Daily_4x4_IVECO_SK.pdf",
-        "70 S 18HA8 WX chassis, EDC, fan, brakes and ZF 8HP70L: https://tgp.iveco.de/tgp-23/fahrzeuge-light-tgp/70S18HWX.pdf",
+        "70 S 18HA8 WX chassis, F1C with DPF (176 PS Euro VIe), EDC, fan, brakes and ZF 8HP70L: https://tgp.iveco.de/tgp-23/fahrzeuge-light-tgp/70S18HWX.pdf#page=4",
         "Daily owner manual pp. 637-640, F1C and 8HP 70L family volumes: https://www.scribd.com/document/1043598069/Instrukcja-naprawy-i-obslugi-Iveco-EN"
     }
 }
@@ -127,7 +128,10 @@ vehicles["basegame:data/vehicles/krone/bigX1180/bigX1180.xml"] = {
 -- units are mechanically driven, so mower engine power does not imply huge oil flow.
 vehicles["basegame:data/vehicles/krone/bigM450/bigM450.xml"] = {
     features = {
-        servicePoints = {hydraulicOilHose = true},
+        -- Estimated combined service fill for the three mowing units.
+        mower = {kind = "disc", hasConditioner = true, hasMerger = true, gearOilLiters = 18},
+        servicePoints = {hydraulicOilHose = true, implementJointLubricationNode = "frontArmMower",
+            implementBearingLubricationNode = "frontArmPtoRef"},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {

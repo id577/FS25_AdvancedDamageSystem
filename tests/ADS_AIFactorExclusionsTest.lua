@@ -86,6 +86,26 @@ v.getIsAIActive, v.getIsCpActive, v.ad = nil, nil, nil
 checkFactors(v, false, "no optional APIs")
 check(ADS_Factors.recordPtoEngagement(v, 1), "manual shock without optional APIs")
 
+do
+    local v = vehicle()
+    local spec = v.spec_AdvancedDamageSystem
+    ADS_Factors.update(v, 11000)
+    local crankingTimer = spec.factorRuntime.crankingTimer
+    check(ADS_Factors.get(v, "cranking") > 0, "an engaged starter accumulates heat and wear")
+
+    spec.physicalStarterReleased = true
+    check(ADS_Factors.recordEvent(v, "starterAttempt", 1), "record the accepted starter engagement")
+    ADS_Factors.update(v, 250)
+    check(spec.factorRuntime.crankingTimer < crankingTimer, "starter cools during diesel run-up")
+    check(ADS_Factors.get(v, "cranking") == 0, "starter wear factor stops during diesel run-up")
+    check(ADS_Factors.getEventCount(v, "starterAttempt") == 1, "starter engagement still counts")
+
+    local cooledTimer = spec.factorRuntime.crankingTimer
+    spec.physicalStarterReleased = nil
+    ADS_Factors.update(v, 250)
+    check(spec.factorRuntime.crankingTimer > cooledTimer, "a fresh engagement heats the starter again")
+end
+
 local function checkColdAndLugging(v, suppressed, label)
     local spec = v.spec_AdvancedDamageSystem
     spec.engineTemperature, spec.transmissionTemperature = 10, 10

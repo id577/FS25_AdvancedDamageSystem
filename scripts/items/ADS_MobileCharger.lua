@@ -1,6 +1,8 @@
 -- ==========================================================
---  ADS_MobileCharger: display, lamps and leads of the mobile charger
---  (objects/mobileCharger/mobileCharger.xml). The station lead renderer
+--  ADS_MobileCharger: power, display and leads of the MC 60 and BS 140.
+--  The portable BS 140 has a 0-30 A meter and no stored energy. The target
+--  selects 12/24 V automatically, with no switch or replicated mode.
+--  The station lead renderer
 --  also swaps the SU-400 parked clamps while the cables are out or connected.
 --
 --  * Housing: only the powder-coated shell and its metal covers use the shop color.
@@ -32,8 +34,8 @@
 --    applied here on every peer from the jumper state). Empty hands can disconnect them
 --    by clicking the vehicle. While connected, lifting/pushing the charger
 --    and taking its parked clamps are blocked.
---  * Built-in battery (ELECTRICAL.MOBILE_CHARGER_BATTERY_AH): everything the
---    charger delivers comes out of it. ADS_Electrical asks getAvailableAh and
+--  * MC 60 built-in battery (ELECTRICAL.MOBILE_CHARGER_BATTERY_AH) supplies
+--    the output away from mains. ADS_Electrical asks getAvailableAh and
 --    reports the use to consumeServer. The service skid and the Daily run
 --    their chargers off their own supply. With "Equipment needs power" off
 --    (ELECTRICAL.EQUIPMENT_NEEDS_POWER) the charger shows and gives a full
@@ -52,6 +54,7 @@
 ADS_MobileCharger = {}
 
 local SPEC = "spec_" .. g_currentModName .. ".adsMobileCharger"
+local PORTABLE_TYPE = g_currentModName .. ".adsPortableCharger"
 local HAND_TOOL_SPEC = "spec_" .. g_currentModName .. ".adsHandTools"
 local SAVE_KEY = "." .. g_currentModName .. ".adsMobileCharger"
 local CHARGE_STEP_AH = 0.5 -- streamed resolution of the built-in battery
@@ -97,6 +100,10 @@ end
 
 local function isBatteryUsed()
     return ADS_MainsCord == nil or ADS_MainsCord.isPowerRequired()
+end
+
+function ADS_MobileCharger.isPortable(source)
+    return source ~= nil and source.typeName == PORTABLE_TYPE
 end
 
 --- Usable charge (Ah). It is stored in ampere-hours, so changing the capacity
@@ -149,6 +156,15 @@ end
 
 function ADS_MobileCharger:onLoad(savegame)
     local spec = self[SPEC]
+    spec.storedLeads = findInVehicle(self, "chargerLeads")
+    spec.outlets = { pos = findInVehicle(self, "cableOutletPos"), neg = findInVehicle(self, "cableOutletNeg") }
+    spec.shown = {}
+    spec.refreshTimer = 0
+    if ADS_MobileCharger.isPortable(self) then
+        spec.needle = findInVehicle(self, "ammeterNeedle")
+        spec.isAwake = false
+        return
+    end
     local body = findInVehicle(self, "body")
     if body ~= nil then
         -- The i3d body has no named slots. Bind just materials 200 and 204 before the game applies the color configuration.
@@ -176,17 +192,12 @@ function ADS_MobileCharger:onLoad(savegame)
     for _, name in ipairs(LEDS) do
         spec.leds[name] = findInVehicle(self, name)
     end
-    spec.storedLeads = findInVehicle(self, "chargerLeads")
-    spec.outlets = { pos = findInVehicle(self, "cableOutletPos"), neg = findInVehicle(self, "cableOutletNeg") }
-
     spec.dirtyFlag = self:getNextDirtyFlag()
     setChargeAh(self, ADS_Config.ELECTRICAL.MOBILE_CHARGER_BATTERY_AH)
 
     -- Everything that can light up starts dark.
-    spec.shown = {}
     spec.isAwake = true
     spec.timer = 0
-    spec.refreshTimer = 0
     spec.cables = nil
     spec.clipPoint = nil
     ADS_MobileCharger.sleep(self)
@@ -254,9 +265,24 @@ local function setLeds(spec, states)
     end
 end
 
+local function setAmmeter(spec, amps)
+    -- The exported needle rests at zero. The printed scale spans 106 degrees.
+    amps = math.clamp(amps, 0, 30)
+    if spec.needle ~= nil and spec.shownCurrent ~= amps then
+        setRotation(spec.needle, 0, 0, -math.rad(106) * amps / 30)
+        spec.shownCurrent = amps
+    end
+end
+
 function ADS_MobileCharger.sleep(vehicle)
     local spec = vehicle[SPEC]
     if not spec.isAwake then
+        return
+    end
+    if ADS_MobileCharger.isPortable(vehicle) then
+        setAmmeter(spec, 0)
+        spec.refreshTimer = 0
+        spec.isAwake = false
         return
     end
     setDisplay(spec, "")
@@ -517,14 +543,20 @@ end
 --                    SUPPLY AND RECHARGING
 -- ----------------------------------------------------------
 
-local function getMainsKWPerAmp()
+local function getMainsKWPerAmp(vehicle, target)
     local C = ADS_Config.ELECTRICAL
-    return C.MOBILE_CHARGER_SOURCE_VOLTAGE_V / (1000 * C.MOBILE_CHARGER_MAINS_EFFICIENCY)
+    local voltage = C.MOBILE_CHARGER_SOURCE_VOLTAGE_V
+    -- The electrical solver uses a 12 V reference. Bill the BS 140 at the
+    -- connected battery's voltage, including an individual battery on the floor.
+    if ADS_MobileCharger.isPortable(vehicle) and target ~= nil then
+        voltage = voltage * ADS_Electrical.getChargerVoltageMultiplier(target)
+    end
+    return voltage / (1000 * C.MOBILE_CHARGER_MAINS_EFFICIENCY)
 end
 
-local function meterMainsCharge(vehicle, amountAh, startMs, endMs)
+local function meterMainsCharge(vehicle, amountAh, startMs, endMs, target)
     if ADS_Electricity ~= nil and amountAh > 0 then
-        ADS_Electricity.addEnergy(vehicle, amountAh * getMainsKWPerAmp(), startMs, endMs)
+        ADS_Electricity.addEnergy(vehicle, amountAh * getMainsKWPerAmp(vehicle, target), startMs, endMs)
     end
 end
 
@@ -559,15 +591,17 @@ function ADS_MobileCharger.getMainsLoadKW(vehicle, hours, previous, chargeSince,
     local spec = vehicle[SPEC]
     if spec == nil or not isBatteryUsed() or ADS_MainsCord.getPoweredOutlet(vehicle) == nil then return 0 end
     local C = ADS_Config.ELECTRICAL
-    local remaining = C.MOBILE_CHARGER_BATTERY_AH - getChargeAh(spec)
+    local remaining = ADS_MobileCharger.isPortable(vehicle) and 0 or C.MOBILE_CHARGER_BATTERY_AH - getChargeAh(spec)
     local current = C.MOBILE_CHARGER_MAINS_CURRENT_A
     local amps = remaining > 0 and current or 0
     local holder = getHolder(vehicle)
     local toolSpec = getToolSpec(holder ~= nil and holder:getSpawnedHandTool() or nil)
-    if toolSpec ~= nil and toolSpec.connectedVehicleA ~= nil then
-        amps = amps + ADS_Electrical.getMobileChargerOutputA(toolSpec.connectedVehicleA, vehicle)
+    local target = toolSpec and toolSpec.connectedVehicleA
+    if target ~= nil then
+        amps = amps + ADS_Electrical.getMobileChargerOutputA(target, vehicle)
     end
-    local kwPerAmp = getMainsKWPerAmp()
+    if amps == 0 and ADS_MobileCharger.isPortable(vehicle) then return 0 end
+    local kwPerAmp = getMainsKWPerAmp(vehicle, target)
     local load = amps * kwPerAmp
     if previous and hours and hours > 0 and current > 0 then
         -- The cord can be ahead of or behind the last fuel reading. Reuse
@@ -598,24 +632,26 @@ function ADS_MobileCharger.getAvailableAh(source)
         local state = outlet.adsPowerOutlet
         return math.huge, state ~= nil and state.mobile == nil and state.generator == nil
     end
+    if ADS_MobileCharger.isPortable(source) then return 0 end
     return getChargeAh(spec)
 end
 
 --- Server: charge (Ah) the charger has delivered.
-function ADS_MobileCharger.consumeServer(source, amountAh, startMs, endMs)
+function ADS_MobileCharger.consumeServer(source, amountAh, startMs, endMs, target)
     local spec = source ~= nil and source[SPEC] or nil
     if spec == nil or not source.isServer or not isBatteryUsed() or amountAh <= 0 then return end
     if ADS_MainsCord.getPoweredOutlet(source) ~= nil then
-        meterMainsCharge(source, amountAh, startMs, endMs)
+        meterMainsCharge(source, amountAh, startMs, endMs, target)
         return
     end
+    if ADS_MobileCharger.isPortable(source) then return end
     setChargeAh(source, math.max(getChargeAh(spec) - amountAh, 0))
 end
 
 --- Server: the cord has confirmed power for this mission-time interval.
 function ADS_MobileCharger.rechargeServer(vehicle, hours, startMs, endMs)
     local spec = vehicle[SPEC]
-    if spec == nil or not vehicle.isServer or not isBatteryUsed() or hours <= 0 then return end
+    if spec == nil or not vehicle.isServer or not isBatteryUsed() or hours <= 0 or ADS_MobileCharger.isPortable(vehicle) then return end
     local C = ADS_Config.ELECTRICAL
     local chargeAh = getChargeAh(spec)
     if chargeAh < C.MOBILE_CHARGER_BATTERY_AH then
@@ -636,12 +672,13 @@ end
 
 --- Saves from before the built-in battery load a full charger.
 function ADS_MobileCharger:onPostLoad(savegame)
-    if savegame == nil then return end
+    if savegame == nil or ADS_MobileCharger.isPortable(self) then return end
     local chargeAh = savegame.xmlFile:getValue(savegame.key .. SAVE_KEY .. "#chargeAh")
     if chargeAh ~= nil then setChargeAh(self, math.max(chargeAh, 0)) end
 end
 
 function ADS_MobileCharger:saveToXMLFile(xmlFile, key)
+    if ADS_MobileCharger.isPortable(self) then return end
     xmlFile:setValue(key .. "#chargeAh", self[SPEC].chargeAh)
 end
 
@@ -651,15 +688,17 @@ local function readCharge(spec, streamId)
 end
 
 function ADS_MobileCharger:onWriteStream(streamId, connection)
+    if ADS_MobileCharger.isPortable(self) then return end
     if not connection:getIsServer() then streamWriteUIntN(streamId, self[SPEC].sentCharge, CHARGE_BITS) end
 end
 
 function ADS_MobileCharger:onReadStream(streamId, connection)
+    if ADS_MobileCharger.isPortable(self) then return end
     if connection:getIsServer() then readCharge(self[SPEC], streamId) end
 end
 
 function ADS_MobileCharger:onWriteUpdateStream(streamId, connection, dirtyMask)
-    if connection:getIsServer() then return end
+    if ADS_MobileCharger.isPortable(self) or connection:getIsServer() then return end
     local spec = self[SPEC]
     if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.dirtyFlag)) then
         streamWriteUIntN(streamId, spec.sentCharge, CHARGE_BITS)
@@ -667,6 +706,7 @@ function ADS_MobileCharger:onWriteUpdateStream(streamId, connection, dirtyMask)
 end
 
 function ADS_MobileCharger:onReadUpdateStream(streamId, timestamp, connection)
+    if ADS_MobileCharger.isPortable(self) then return end
     if connection:getIsServer() and streamReadBool(streamId) then readCharge(self[SPEC], streamId) end
 end
 
@@ -691,6 +731,20 @@ end
 local function updateDisplay(vehicle, dt, connected)
     local spec = vehicle[SPEC]
     local cfg = config()
+    if ADS_MobileCharger.isPortable(vehicle) then
+        if connected == nil then
+            spec.refreshTimer = 0
+            setAmmeter(spec, 0)
+            return
+        end
+        spec.refreshTimer = spec.refreshTimer - dt
+        if spec.refreshTimer > 0 then return end
+        spec.refreshTimer = cfg.REFRESH_MS
+        local readout = ADS_MobileCharger.getAvailableAh(vehicle) > 0
+            and ADS_Electrical.getMobileChargerReadout(connected, vehicle)
+        setAmmeter(spec, readout and readout.currentA or 0)
+        return
+    end
     spec.timer = (spec.timer + dt) % 60000
     local blinkOn = (spec.timer % cfg.BLINK_MS) < cfg.BLINK_MS / 2
 
@@ -761,7 +815,7 @@ end
 
 function ADS_MobileCharger:onUpdate(dt)
     local spec = self[SPEC]
-    if not self.isClient then
+    if not self.isClient or ADS_Utils.isHeadlessServer() then
         return
     end
 
@@ -801,7 +855,7 @@ function ADS_MobileCharger.onHolderChanged(holder)
     end
     if vehicle ~= nil and not vehicle.isDeleted and vehicle[SPEC] ~= nil and vehicle.raiseActive ~= nil then
         local _, parked = getCablesOut(holder)
-        if vehicle.isClient and parked then
+        if vehicle.isClient and parked and not ADS_Utils.isHeadlessServer() then
             ADS_MobileCharger.removeCables(vehicle)
             vehicle[SPEC].clipPoint = nil
             show(vehicle[SPEC], vehicle[SPEC].storedLeads, true)

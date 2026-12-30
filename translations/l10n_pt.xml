@@ -53,6 +53,8 @@
         <text name="ads_hudSpeedMeter_label" text="Velocímetro"/>
         <text name="ads_hudSpeedMeter_vanilla" text="Predefinido"/>
         <text name="ads_hudSpeedMeter_tooltip" text="Utilize o velocímetro padrão do jogo, escolha um estilo do ADS pelo ano do modelo ou aplique um estilo do ADS a todos os veículos compatíveis. Os velocímetros do ADS estão disponíveis em veículos com motor de combustão e podem ser definidos independentemente do painel de instrumentos."/>
+        <text name="ads_hudShowOdometer_label" text="Mostrar conta-quilómetros"/>
+        <text name="ads_hudShowOdometer_tooltip" text="Mostra a distância acima das horas do motor, em quilómetros ou milhas, conforme as unidades do ADS. Ocultar o conta-quilómetros repõe a unidade de velocidade sem interromper a contagem."/>
         <text name="ads_hudSpeedStyle_ivory" text="Latão"/>
         <text name="ads_hudSpeedStyle_sector" text="Cromado"/>
         <text name="ads_hudSpeedStyle_lamps" text="Escala a cores"/>
@@ -82,6 +84,8 @@
         <text name="ads_def_dashboard" text="Painel de instrumentos ADS"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
+        <text name="ads_unit_km" text="km"/>
+        <text name="ads_unit_mi" text="mi"/>
         <text name="ads_unit_lb_ac" text="lb/ac"/>
         <text name="ads_unit_mi_lb" text="mi/lb"/>
         <text name="ads_unit_gal" text="gal"/>
@@ -611,13 +615,11 @@
         <text name="ads_settings_section_battery_alternator" text="Sistema elétrico"/>
         <text name="ads_settings_section_other" text="Trabalhador IA"/>
         <text name="ads_settings_section_hud" text="Indicadores no ecrã (definições pessoais)"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Opacidade do fundo do painel de instrumentos"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Ajusta a opacidade do fundo do painel esquerdo do ADS e do contorno das luzes de aviso e dos indicadores de estado, consumo de combustível e intervalo de manutenção."/>
-        <text name="ads_hudSpeedMeterOpacity_label" text="Opacidade do fundo do velocímetro"/>
-        <text name="ads_hudSpeedMeterOpacity_tooltip" text="Ajusta a opacidade do fundo do velocímetro principal e da área atrás dos indicadores de mudança e combustível nos velocímetros antigos e de origem."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Transparência do fundo do painel de instrumentos"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Ajusta a transparência dos fundos e dos contornos do painel de instrumentos, do velocímetro e das luzes indicadoras."/>
         <text name="ads_hudShowLightSymbols_label" text="Indicadores de luzes"/>
         <text name="ads_hudShowLightSymbols_off" text="Desligados"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Escolha o estilo dos indicadores de luzes pelo ano do modelo, aplique um estilo a todos os veículos compatíveis ou desligue os indicadores. Esta definição é independente do painel de instrumentos e do velocímetro. A faixa de indicadores usa a opacidade do fundo do painel de instrumentos."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Escolha o estilo dos indicadores de luzes pelo ano do modelo, aplique um estilo a todos os veículos compatíveis ou desligue os indicadores. Esta definição é independente do painel de instrumentos e do velocímetro."/>
         <text name="ads_hudLightStyle_ivory" text="Luz âmbar"/>
         <text name="ads_hudLightStyle_sector" text="Luzes cromadas"/>
         <text name="ads_hudLightStyle_lamps" text="Setas dos piscas"/>
@@ -700,7 +702,7 @@
         <text name="ads_electricityNightPrice_label" text="Tarifa noturna (por kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Preço na moeda do jogo por kWh das 21:00 às 07:00. Com a tarifa única, o preço diurno aplica-se a qualquer hora."/>
         <text name="ads_equipmentPower_label" text="Os equipamentos precisam de tomada"/>
-        <text name="ads_equipmentPower_tooltip" text="O compressor, o distribuidor de fluidos, o tabuleiro móvel e os termoventiladores portáteis só funcionam ligados a uma tomada, e o carregador móvel descarrega-se. Se desativado, tudo funciona sem ligação."/>
+        <text name="ads_equipmentPower_tooltip" text="O BS 140, o compressor, o distribuidor de fluidos, o tabuleiro móvel e os termoventiladores portáteis precisam de uma tomada com corrente. O MC-60 pode funcionar com a sua própria bateria recarregável. Desative esta opção para usar todos os equipamentos sem ligação."/>
         <text name="ads_mobileChargerBattery_label" text="Capacidade do carregador móvel"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Quanto maior a bateria integrada do MC-60, mais tempo funciona sem tomada. Se «Os equipamentos precisam de tomada» estiver desativado, a carga não se gasta."/>
         <text name="ads_thermalSensitivity_tooltip" text="Quanto calor o motor e a transmissão produzem em carga. Quanto mais alta, mais facilmente sobreaquecem."/>
@@ -1080,7 +1082,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="Com as definições atuais, o motor de arranque não sofre desgaste passivo fora das tentativas de arranque."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="O acionamento prolongado e as tentativas repetidas sem pausas suficientes aceleram o desgaste e a acumulação de esforço. Uma bateria com pouca carga e avarias no motor podem prolongar o arranque e sobrecarregar o motor de arranque."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="O arranque exige mais tempo de rotação e o motor de arranque consome mais corrente. A bateria descarrega-se mais depressa, dificultando novas tentativas."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="O motor de arranque pode não engrenar: podem ouvir-se cliques, ruídos de raspagem ou rotação livre sem fazer rodar o motor. Uma avaria total impede o arranque. Uma avaria no motor de arranque não para um motor que já esteja a funcionar."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="Se o motor de arranque não engrenar, podem ouvir-se vários cliques seguidos, um breve arranque em esforço, rotação em vazio ou um ruído de atrito. Uma avaria total impede o arranque. Uma avaria no motor de arranque não para um motor que já esteja a funcionar."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="Antes de tentar novamente, verifique a carga da bateria e a causa do arranque difícil. Faça pausas em vez de acionar continuamente. Um motor de arranque avariado precisa de reparação ou substituição; carregar a bateria não repara os seus danos."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Controla o funcionamento do motor, adaptando-o às condições e à carga atuais."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento do motor[/b] para uma peça original nova em condições de referência. A duração real depende da fiabilidade do veículo, classe da peça e condições de utilização."/>
@@ -1513,12 +1515,12 @@
         <text name="ads_ws_tip_component_implementFrame_service" text="lubrifique as articulações do chassis, baixe a alfaia suavemente nas cabeceiras e evite curvas apertadas em solo duro ou gelado. A inspeção revela fissuras em formação. A reparação exige soldadura numa oficina, e a substituição, soldadura e uma grua pesada. A reparação rápida não está disponível."/>
         <text name="ads_ws_tip_component_implementRunningGear_purpose" text="Suporta o peso da alfaia rebocada nas rodas e nos eixos durante o transporte e as voltas nas cabeceiras."/>
         <text name="ads_ws_tip_component_implementRunningGear_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência. A vida útil efetiva depende da fiabilidade da alfaia, da qualidade da peça e das condições de trabalho."/>
-        <text name="ads_ws_tip_component_implementRunningGear_activity" text="o maior desgaste ocorre em andamento durante o transporte na estrada e no campo. Durante o trabalho do solo, o desgaste continua [b]mais devagar[/b]."/>
+        <text name="ads_ws_tip_component_implementRunningGear_activity" text="wear occurs while moving, more slowly while mowing."/>
         <text name="ads_ws_tip_component_implementRunningGear_passive" text="Há um ligeiro desgaste com a alfaia ao ar livre, mesmo sem utilização. Guardá-la sob cobertura protege-a."/>
         <text name="ads_ws_tip_component_implementRunningGear_no_passive" text="A alfaia estacionada não se desgasta sem utilização, mesmo ao ar livre."/>
-        <text name="ads_ws_tip_component_implementRunningGear_factors" text="as vibrações fortes na estrada, o arrasto sobre superfícies duras, as curvas fechadas no solo, os campos húmidos, o excesso de velocidade, os impactos com pedras e os parafusos soltos aceleram o desgaste e aumentam o esforço."/>
-        <text name="ads_ws_tip_component_implementRunningGear_wear" text="o desgaste acentuado aumenta a resistência ao rolamento e sobrecarrega os conjuntos dos eixos durante o transporte."/>
-        <text name="ads_ws_tip_component_implementRunningGear_failure" text="a condução em transporte piora à medida que os conjuntos do rodado enfraquecem. Desmontar o rodado impede engatar a alfaia."/>
+        <text name="ads_ws_tip_component_implementRunningGear_factors" text="vibration, excessive speed and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_implementRunningGear_wear" text="from 70% wear, working speed gradually falls by up to 15%."/>
+        <text name="ads_ws_tip_component_implementRunningGear_failure" text="damaged hubs or axles reduce working speed by up to 50%. The implement cannot be attached while its running gear is dismantled."/>
         <text name="ads_ws_tip_component_implementRunningGear_service" text="reduza a velocidade em estradas irregulares e terrenos pedregosos. A reparação exige uma grua ligeira numa oficina. A substituição exige uma grua ligeira e equipamento de maquinação. A reparação rápida não está disponível."/>
         <text name="ads_ws_tip_component_life_warning" text="É uma referência de desgaste natural, não um prazo garantido até à avaria. Condições adversas podem causar uma falha muito mais cedo."/>
         <text name="ads_ws_tip_component_section_purpose" text="Função"/>
@@ -1610,7 +1612,7 @@
         <text name="ads_ws_tip_filter_state_unknown" text="Não há dados confirmados suficientes. Efetue uma inspeção para avaliar o estado."/>
         <text name="ads_ws_tip_filter_state_dismantled" text="O filtro foi removido. Instale um filtro adequado antes de voltar a utilizar o veículo."/>
         <text name="ads_ws_tip_filter_effect_airFilter" text="A contaminação intensa restringe a entrada de ar, pode reduzir a potência e aumentar o desgaste do motor."/>
-        <text name="ads_ws_tip_filter_effect_fuelFilter" text="A contaminação intensa restringe o fornecimento de combustível e pode reduzir a potência do motor."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="A contaminação intensa restringe o fornecimento de combustível e pode reduzir a potência do motor. Um filtro muito obstruído pode impedir o arranque de um motor a gasóleo."/>
         <text name="ads_ws_tip_filter_effect_oilFilter" text="A contaminação intensa prejudica a filtragem do óleo do motor, acelerando a perda de qualidade."/>
         <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="A contaminação intensa prejudica a filtragem do óleo dos conjuntos afetados, acelerando a perda de qualidade."/>
         <text name="ads_ws_tip_filter_effect_hydraulicOilFilter" text="Sujidade intensa prejudica a filtragem do óleo hidráulico e acelera a sua perda de qualidade."/>
@@ -1911,7 +1913,7 @@
         <text name="ads_inspection_tip_intro_battery_states" text="Mostra sinais de envelhecimento da bateria. Estado e carga são parâmetros distintos: uma bateria em bom estado pode estar descarregada e uma gasta totalmente carregada."/>
         <text name="ads_inspection_tip_airFilter_info" text="Limpa o ar que entra no motor. Entope principalmente com poeira fina — mais depressa na lavoura, calagem e colheita seca sob carga elevada do motor. Contaminação elevada restringe o fluxo de ar e pode reduzir a potência e aumentar o desgaste do motor.&#10;O filtro pode ser removido e soprado. Soprar remove alguma sujidade, mas não elimina a contaminação permanente nem substitui a substituição periódica."/>
         <text name="ads_inspection_tip_oilFilter_info" text="Retém impurezas no óleo do motor. O trabalho intensivo aumenta a contaminação. Com a obstrução, mais impurezas passam pela válvula de derivação e o óleo perde qualidade mais depressa."/>
-        <text name="ads_inspection_tip_fuelFilter_info" text="Retém impurezas do combustível. Quanto mais combustível passa pelo filtro, mais depressa se suja. Uma obstrução forte limita a alimentação e pode reduzir a potência do motor."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="Retém impurezas do combustível. Quanto mais combustível passa pelo filtro, mais depressa se suja. Uma obstrução forte limita a alimentação e pode reduzir a potência do motor. Um filtro muito obstruído pode impedir o arranque de um motor a gasóleo."/>
         <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Retém impurezas e partículas de desgaste no óleo dos sistemas correspondentes. O trabalho intensivo acelera a contaminação. Ao obstruir, retém menos impurezas e o óleo perde qualidade mais depressa."/>
         <text name="ads_inspection_tip_battery_info" text="Permite o arranque do motor e alimenta os consumidores elétricos. Envelhece durante a utilização e o armazenamento. Descargas profundas, calor e vibrações aceleram o envelhecimento.&#10;O desgaste reduz a capacidade disponível e o desempenho de arranque. Carregar repõe a carga, mas não reverte o envelhecimento."/>
         <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — opção económica para trabalho rodoviário e pouco pó.&#10;Original — para trabalho misto, incluindo tarefas normais no campo.&#10;Premium — para trabalho intensivo com pó e colheitas prolongadas."/>
@@ -2401,7 +2403,7 @@
         <text name="ads_tutorial_low_fuel_title" text="Pouco combustível"/>
         <text name="ads_tutorial_low_fuel_message" text="Está prestes a ficar sem combustível. Quanto menos houver no depósito, mais a bomba de combustível trabalha e mais depressa se desgasta."/>
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Filtro de combustível obstruído"/>
-        <text name="ads_tutorial_fuel_filter_restriction_message" text="O filtro de combustível está visivelmente obstruído. Restringe o caudal de combustível e acelera o desgaste da bomba de alta pressão, sobretudo com carga elevada. Se a substituição for adiada, o motor pode perder potência ou começar a falhar. Substitua o filtro numa oficina."/>
+        <text name="ads_tutorial_fuel_filter_restriction_message" text="O filtro de combustível está visivelmente obstruído. Restringe o caudal de combustível e acelera o desgaste da bomba de alta pressão, sobretudo com carga elevada. Se a substituição for adiada, o motor pode perder potência ou começar a falhar. Um filtro muito obstruído pode impedir o arranque de um motor a gasóleo. Substitua o filtro numa oficina."/>
         <text name="ads_tutorial_idle_deposit_title" text="Ralenti prolongado"/>
         <text name="ads_tutorial_idle_deposit_message" text="Parece que a máquina ficou demasiado tempo ao ralenti. Com pouca carga no motor formam-se depósitos. Estes entopem mais depressa o filtro de óleo, degradam o óleo do motor e aumentam o desgaste de alguns componentes.&#10;&#10;Se a máquina não for necessária agora, é melhor desligar o motor."/>
         <text name="ads_tutorial_engine_overheat_title" text="Sobreaquecimento do motor"/>
@@ -2419,7 +2421,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternador sob carga elevada"/>
         <text name="ads_tutorial_alternator_load_message" text="Uma bateria profundamente descarregada parece fazer o alternador trabalhar perto do limite, sobretudo a baixas rotações. Tal acelera o seu desgaste.&#10;&#10;Aumente um pouco as rotações do motor para reduzir a carga. Melhor ainda: recarregue a bateria com um arrancador auxiliar."/>
         <text name="ads_tutorial_hard_start_title" text="Arranque difícil"/>
-        <text name="ads_tutorial_hard_start_message" text="O motor do %s tem dificuldade em arrancar. Pode ser devido a bateria fraca, desgaste ou avaria. Mantenha o botão de arranque premido. Tentativas longas desgastam o motor de arranque."/>
+        <text name="ads_tutorial_hard_start_message" text="O motor do %s tem dificuldade em arrancar. Pode ser devido a bateria fraca, desgaste ou avaria. Mantenha o botão de arranque premido. Tentativas longas desgastam o motor de arranque. Se o motor a gasóleo pegar e for abaixo, solte o botão de arranque e volte a premi-lo."/>
         <text name="ads_tutorial_critical_failure_title" text="Falha crítica"/>
         <text name="ads_tutorial_critical_failure_message" text="Bem, que azar. O seu %s já não consegue mover-se pelos seus próprios meios. Se o veículo tiver facilidade de manutenção suficiente, uma oficina móvel pode reparar temporariamente a falha para chegar a uma oficina e fazer uma reparação completa. No menu radial do veículo, escolha «Reboque» para o transportar até ao concessionário ou a uma oficina da quinta."/>
         <text name="ads_tutorial_heavy_lift_title" text="Alfaias demasiado pesadas"/>
@@ -2565,6 +2567,8 @@
         <text name="ads_drum_trolley_function" text="Carrinho para deslocar tambores de líquidos."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Arrancador auxiliar"/>
         <text name="ads_mobile_charger_function" text="Carrega baterias e auxilia o arranque do motor quando a bateria está descarregada."/>
+        <text name="ads_portable_charger_name" text="ADS BS 140 Carregador de bateria e arrancador auxiliar"/>
+        <text name="ads_portable_charger_function" text="Carregador e arrancador auxiliar ligado à rede para baterias de 12 V e 24 V."/>
         <text name="ads_tool_box_name" text="Mala de ferramentas"/>
         <text name="ads_tool_box_store_name" text="ADS FS-620 Mala de ferramentas"/>
         <text name="ads_tool_box_function" text="Mala portátil para guardar e transportar ferramentas e consumíveis."/>
@@ -2941,7 +2945,10 @@
         <text name="ads_wallMount_pack" text="Desmontar e embalar"/>
         <text name="ads_wallMount_packing" text="A desmontar o equipamento"/>
         <text name="ads_wallMount_installing" text="A instalar o equipamento"/>
-        <text name="ads_wallMount_packBlocked" text="Não foi possível desmontar o equipamento. Verifica as permissões e liberta espaço para a caixa."/>
+        <text name="ads_wallMount_packBlocked" text="Não foi possível embalar o equipamento. Tenta novamente."/>
+        <text name="ads_wallMount_noPermission" text="Não tens permissão para desmontar este equipamento."/>
+        <text name="ads_wallMount_noSpace" text="Não há lugar para a caixa. Liberta espaço no chão aqui perto."/>
+        <text name="ads_wallMount_noAccess" text="O acesso ao equipamento está bloqueado. Tenta de outro ângulo."/>
         <text name="ads_wallMount_connected" text="Primeiro, desliga todos os cabos das tomadas."/>
         <text name="ads_roomHeater_steps" text="Clique esq. +   Clique dir. −"/>
         <text name="ads_roomHeater_timer" text="Temporizador diário"/>
@@ -2999,6 +3006,7 @@
         <text name="ads_mainsCord_plug" text="Ligar à tomada"/>
         <text name="ads_mainsCord_unplug" text="Desligar da tomada"/>
         <text name="ads_chargerMains_empty" text="A bateria do carregador está vazia. Ligue o equipamento a uma tomada com corrente ou ligue o gerador ao qual está ligado."/>
+        <text name="ads_chargerMains_required" text="Ligue o equipamento a uma tomada com corrente ou ligue o gerador ao qual está ligado."/>
         <text name="ads_airCompressor_noPower" text="O compressor não tem energia. Ligue o equipamento a uma tomada com corrente ou ligue o gerador ao qual está ligado."/>
         <text name="ads_pump_noPower" text="A bomba não tem energia. Ligue o equipamento a uma tomada com corrente ou ligue o gerador ao qual está ligado."/>
         <text name="ads_jumper_cables_action" text="Conectar/desconectar os cabos de ligação"/>
@@ -3428,6 +3436,7 @@
         <text name="ads_wrench_cart_quality_changed" text="Qualidade alterada. Abra «%s» para encomendar."/>
         <text name="ads_wrench_order_cart" text="No carrinho"/>
         <text name="ads_wrench_order_bought" text="Comprada"/>
+        <text name="ads_wrench_order_available" text="Disponível para montar"/>
         <text name="ads_wrench_auto_inspect" text="Inspeção automática"/>
         <text name="ads_wrench_view_report" text="Ver relatório"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Este software ou afinação já está instalado."/>
@@ -3757,6 +3766,7 @@
         <text name="ads_vs_field_maintainability" text="Fator de manutenção"/>
         <text name="ads_vs_field_engine_turbocharger" text="Turbocompressor"/>
         <text name="ads_vs_field_engine_electronicControl" text="Gestão eletrónica do motor"/>
+        <text name="ads_vs_field_engine_dieselParticulateFilter" text="Filtro de partículas diesel (DPF)"/>
         <text name="ads_vs_field_engine_fuelType" text="Combustível (fumo de escape)"/>
         <text name="ads_vs_field_cooling_thermostatType" text="Termóstato"/>
         <text name="ads_vs_field_cooling_fanDrive" text="Acionamento da ventoinha"/>
@@ -3999,11 +4009,11 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Fixações da alfaia soltas"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="As ligações aparafusadas da sua alfaia %s soltaram-se devido ao trabalho e vibração em transporte. Abaixo de 50 %%, o desgaste da estrutura, órgãos e rolamentos aumenta rapidamente.&#10;&#10;Mantenha o botão esquerdo do rato premido com roquete (até 8 s) ou chave de impacto (até 4 s) junto à alfaia, ou envie para a oficina."/>
         <text name="ads_tutorial_cold_start_title" text="Arranque a frio"/>
-        <text name="ads_tutorial_cold_start_message" text="O motor arrefeceu. Quanto mais frio estiver, mais tempo o motor de arranque roda: desgasta-se mais depressa e descarrega a bateria. Com geada, o combustível frio desgasta a bomba e os injetores.&#10;&#10;O pré-aquecimento de série, se existir, facilita o arranque. Mantenha R premido e espere que apareça PRONTO.&#10;&#10;Para eliminar por completo os problemas de arranque a frio:&#10;• um aquecedor do bloco do motor: instale-o na oficina e ligue-o a uma tomada ao estacionar;&#10;• uma garagem aquecida."/>
+        <text name="ads_tutorial_cold_start_message" text="O motor arrefeceu. Quanto mais frio estiver, mais tempo o motor de arranque roda: desgasta-se mais depressa e descarrega a bateria. Com geada, o combustível frio desgasta a bomba e os injetores. Após uma tentativa de arranque interrompida, fica algum calor no motor a gasóleo, que facilita a tentativa seguinte e se dissipa aos poucos durante a pausa.&#10;&#10;O pré-aquecimento de série, se existir, facilita o arranque. Mantenha R premido e espere que apareça PRONTO.&#10;&#10;Para eliminar por completo os problemas de arranque a frio:&#10;• um aquecedor do bloco do motor: instale-o na oficina e ligue-o a uma tomada ao estacionar;&#10;• uma garagem aquecida."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Montagem e desmontagem de equipamento"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Pega na chave de impacto e clica no marcador da caixa. Escolhe um ponto na parede ou, para um poste de tomadas, uma zona plana no chão. Clica novamente para iniciar a montagem.&#10;&#10;Para desmontar o equipamento, desliga os cabos e seleciona «%s» no próprio equipamento.&#10;&#10;Nos dois casos, fica por perto com a chave na mão até a barra encher."/>
         <text name="ads_tutorial_equipment_power_title" text="O equipamento precisa de corrente"/>
-        <text name="ads_tutorial_equipment_power_message" text="O compressor, as bombas do distribuidor e do tabuleiro móvel e os aquecedores portáteis precisam de uma tomada. Pegue na ficha na carcaça e ligue-a. O cabo tem %s.&#10;&#10;O carregador MC-60 também funciona com a própria bateria, mas ela descarrega. Recarregue-a numa tomada.&#10;&#10;As tomadas de parede e os postes vendem-se na loja. No campo, use o gerador a gasóleo: tem duas tomadas e 7 kW. Em sobrecarga desliga-se, por isso ligue os aquecedores potentes a uma tomada normal."/>
+        <text name="ads_tutorial_equipment_power_message" text="O compressor, as bombas do distribuidor e do tabuleiro móvel e os aquecedores portáteis precisam de uma tomada. Pegue na ficha na carcaça e ligue-a. O cabo tem %s.&#10;&#10;O carregador BS 140 precisa de uma tomada com corrente. O carregador MC-60 também funciona com a própria bateria, mas ela descarrega. Recarregue-a numa tomada.&#10;&#10;As tomadas de parede e os postes vendem-se na loja. No campo, use o gerador a gasóleo: tem duas tomadas e 7 kW. Em sobrecarga desliga-se, por isso ligue os aquecedores potentes a uma tomada normal."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Tambores e bidões"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Comprar fluidos em tambores é prático para uma frota grande. Coloque a bomba manual LP-200 num tambor e encha bidões a partir dele. Um bidão já começado só aceita o mesmo fluido da mesma qualidade.&#10;&#10;Transporte um tambor cheio no carrinho DT-200. Um quase vazio, até %s, pode ser levado nas mãos.&#10;&#10;Não deite fora os recipientes vazios: bidões e tambores aceitam qualquer fluido de serviço novo ou fluidos usados."/>
         <text name="ads_tutorial_tool_storage_title" text="Onde guardar as ferramentas"/>
@@ -4387,7 +4397,7 @@
         <text name="ads_lab_description_electrical_contact_resistance_effect" text="Cria picos breves de corrente com o motor em funcionamento, podendo baixar a tensão do sistema. O valor é o intervalo médio entre picos, em minutos."/>
         <text name="ads_lab_description_empty_effect" text="Marcador provisório sem efeito no jogo. A alteração do valor não tem efeito."/>
         <text name="ads_lab_description_engine_failure" text="Para o motor em funcionamento e impede o arranque enquanto o efeito estiver ativo."/>
-        <text name="ads_lab_description_engine_hard_start_modifier" text="O valor define o tempo base de arranque, em segundos. Abaixo de 5 °C, um motor a gasóleo precisa de rodar mais tempo para pegar. O desgaste dos cilindros e dos pistões aumenta o atraso. A carga baixa e a queda de tensão prevista podem atrasar o arranque. Aplica-se apenas o maior atraso elétrico."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="Nos motores a gasóleo, o valor indica a dificuldade de arranque. A potência da bateria, o desgaste do motor de arranque e a viscosidade do óleo determinam a rotação de arranque. O frio e as avarias exigem mais esforço. Se a rotação for demasiado baixa, o motor não pega. Nos restantes motores, o valor indica o tempo base em segundos."/>
         <text name="ads_lab_description_engine_max_heat_modifier" text="Aumenta o limite superior de geração de calor do motor. Valores mais altos geram mais calor sob carga."/>
         <text name="ads_lab_description_engine_hesitation_chance" text="Sob carga, o motor responde menos ao acelerador por instantes. O valor é o intervalo médio entre hesitações, em minutos, quando há carga suficiente."/>
         <text name="ads_lab_description_engine_knocking_noise_effect" text="Adiciona batidas audíveis com o motor em funcionamento. O valor controla o volume e o tom sobe com a rotação do motor."/>
@@ -4445,7 +4455,7 @@
         <text name="ads_lab_description_glow_plug_heat_loss" text="Reduz o aquecimento disponível no arranque a frio. Com 100%, o ciclo não produz calor."/>
         <text name="ads_lab_description_glow_plug_duration_modifier" text="Prolonga o ciclo automático de aquecimento na percentagem indicada."/>
         <text name="ads_lab_description_starter_current_draw_modifier" text="O arranque exige mais corrente e descarrega a bateria mais depressa. O valor é a fração que se soma à corrente normal de arranque. Com 1, a corrente duplica."/>
-        <text name="ads_lab_description_starter_engagement_failure_effect" text="Um arranque manual pode produzir um clique, rotação em vazio ou ruído de atrito sem rodar o motor. O valor é a probabilidade de falha por tentativa."/>
+        <text name="ads_lab_description_starter_engagement_failure_effect" text="Se o motor de arranque não engrenar, podem ouvir-se vários cliques seguidos, um breve arranque em esforço, rotação em vazio ou um ruído de atrito. O valor é a probabilidade de falha por tentativa."/>
         <text name="ads_lab_description_starter_full_failure_effect" text="O motor de arranque não consegue rodar o motor. As tentativas de arranque falham enquanto o efeito estiver ativo."/>
         <text name="ads_lab_description_thermostat_intermittent_stick_effect" text="Ao ajustar-se, o termóstato pode encravar brevemente na abertura atual. O valor indica o tempo médio de ajuste até encravar, em minutos."/>
         <text name="ads_lab_description_thermostat_max_opening_limit" text="Limita a abertura do termóstato. Um valor mais baixo reduz o fluxo de líquido de refrigeração através do radiador a quente e pode elevar a temperatura do motor."/>
@@ -4727,7 +4737,8 @@
         <text name="ads_ws_tip_component_implementHydraulicHoses_header_passive" text="O armazenamento ao ar livre causa um ligeiro desgaste. Guardar a peça sob cobertura protege-a."/>
         <text name="ads_ws_tip_component_implementHydraulicHoses_header_no_passive" text="Não há desgaste durante o armazenamento."/>
         <text name="ads_service_point_drain_gear_oil" text="Drenar óleo das engrenagens"/>
-        <text name="ads_inspection_tip_gearOil_info" text="O óleo para engrenagens lubrifica o acionamento da plataforma em banho de óleo. Continuar a trabalhar com óleo degradado aumenta o desgaste. Fugas visíveis podem fazer descer o nível."/>
+        <text name="ads_inspection_tip_gearOil_info" text="Gear oil lubricates the oil-filled drive. Continued use with degraded oil increases wear. Visible leaks can lower the oil level."/>
+        <text name="ads_inspection_tip_mowerHydraulicOil_info" text="This reservoir supplies the swath conveyors. Degraded oil accelerates wear. With too little oil or the filter removed, grass falls behind both decks. The tractor supplies the lift cylinders."/>
         <text name="ads_inspection_tip_headerHydraulicOil_info" text="A plataforma tem o seu próprio depósito de óleo hidráulico. Verifique o nível independentemente do da ceifeira-debulhadora e ateste com o tipo de óleo indicado nesta ficha."/>
         <text name="ads_inspection_tip_headerUttoOil_info" text="O acionamento hidráulico da plataforma tem um depósito próprio. Verifique o nível separadamente do da ceifeira-debulhadora. Use óleo UTTO para transmissões e sistemas hidráulicos. O óleo para engrenagens e o HVLP não são adequados."/>
         <text name="ads_ws_consumable_gear_oil" text="Óleo para engrenagens"/>
@@ -4780,7 +4791,7 @@
         <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard: óleo económico que perde qualidade mais cedo.&#10;Original: óleo padrão para a colheita habitual.&#10;Premium: mantém a qualidade durante mais tempo no trabalho prolongado."/>
         <text name="ads_lab_description_header_work_failure" text="Deixa faixas por cortar ou troços por recolher. As serras e os apanhadores continuam a falhar intermitentemente até encravarem."/>
         <text name="ads_lab_description_header_stop" text="Para o corte e a recolha. Pode-se continuar a circular e a descarregar."/>
-        <text name="ads_lab_description_implement_gear_oil_leak_rate" text="Óleo para engrenagens perdido por segundo com a plataforma em funcionamento."/>
+        <text name="ads_lab_description_implement_gear_oil_leak_rate" text="Gearbox oil lost per second while the affected drive is running."/>
         <text name="ads_lab_description_header_yield_loss" text="Fração do milho colhido que se perde nas unidades de linha. As perdas combinadas são limitadas pela definição da ceifeira-debulhadora."/>
         <text name="ads_lab_preview_gearOilLubrication" text="Lubrificação da caixa de engrenagens"/>
         <text name="ads_lab_preview_headerOilQuality" text="Qualidade do óleo da plataforma"/>
@@ -4796,6 +4807,216 @@
         <text name="ads_drum_pump_mismatch" text="O fluido ou a sua qualidade é diferente"/>
         <text name="ads_drum_pump_empty" text="O tambor está vazio"/>
         <text name="ads_drum_pump_busy" text="A bomba está em utilização"/>
+        <text name="ads_component_mower_drive" text="Acionamento da gadanheira"/>
+        <text name="ads_log_repair_desc_mower_drive" text="Repair mower drive"/>
+        <text name="ads_lab_breakdown_mower_drive_failure" text="Mower drive failure"/>
+        <text name="ads_inspection_finding_mower_drive" text="Visible damage to the mower drive."/>
+        <text name="ads_ws_tip_component_mowerDrive_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência."/>
+        <text name="ads_ws_tip_component_mowerDrive_passive" text="O armazenamento ao ar livre causa um ligeiro desgaste. Guardar a peça sob cobertura protege-a."/>
+        <text name="ads_ws_tip_component_mowerDrive_no_passive" text="Não há desgaste durante o armazenamento."/>
+        <text name="ads_ws_tip_component_mowerDrive_purpose" text="Transmits power to the mowing mechanisms."/>
+        <text name="ads_ws_tip_component_mowerDrive_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerDrive_factors" text="Excessive mowing speed, low grease, loose fasteners and poor gearbox oil lubrication accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerDrive_wear" text="from 70% wear, working speed gradually falls by up to 15%."/>
+        <text name="ads_ws_tip_component_mowerDrive_failure" text="damage slows mowing by up to 50%. The drive stops at complete failure. Models with a serviceable gearbox can leak oil."/>
+        <text name="ads_ws_tip_component_mowerDrive_service" text="Lubricate the service points and check gearbox oil where fitted. Hand tools suffice for repair or replacement. Quick repair is available."/>
+        <text name="ads_component_mower_bar" text="Barra de corte de discos"/>
+        <text name="ads_log_repair_desc_mower_bar" text="Repair disc cutterbar"/>
+        <text name="ads_lab_breakdown_mower_bar_failure" text="Disc cutterbar damage"/>
+        <text name="ads_inspection_finding_mower_bar" text="Visible damage to the discs or cutterbar."/>
+        <text name="ads_ws_tip_component_mowerBar_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência."/>
+        <text name="ads_ws_tip_component_mowerBar_passive" text="O armazenamento ao ar livre causa um ligeiro desgaste. Guardar a peça sob cobertura protege-a."/>
+        <text name="ads_ws_tip_component_mowerBar_no_passive" text="Não há desgaste durante o armazenamento."/>
+        <text name="ads_ws_tip_component_mowerBar_purpose" text="The rotating discs cut grass close to the ground."/>
+        <text name="ads_ws_tip_component_mowerBar_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerBar_factors" text="Excessive mowing speed, low grease and loose fasteners accelerate wear. Confirmed stone impacts can also damage the cutting unit."/>
+        <text name="ads_ws_tip_component_mowerBar_wear" text="from 60% wear, working speed gradually falls by up to 25%."/>
+        <text name="ads_ws_tip_component_mowerBar_failure" text="damage causes short skips and then an uncut strip. At complete failure the cutterbar jams and mowing stops."/>
+        <text name="ads_ws_tip_component_mowerBar_service" text="Repair requires machining equipment. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_component_mower_knife" text="Barra de corte de lâminas"/>
+        <text name="ads_log_repair_desc_mower_knife" text="Repair sickle cutterbar"/>
+        <text name="ads_lab_breakdown_mower_knife_failure" text="Sickle cutterbar damage"/>
+        <text name="ads_inspection_finding_mower_knife" text="Damaged knife sections or guards."/>
+        <text name="ads_ws_tip_component_mowerKnife_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência."/>
+        <text name="ads_ws_tip_component_mowerKnife_passive" text="O armazenamento ao ar livre causa um ligeiro desgaste. Guardar a peça sob cobertura protege-a."/>
+        <text name="ads_ws_tip_component_mowerKnife_no_passive" text="Não há desgaste durante o armazenamento."/>
+        <text name="ads_ws_tip_component_mowerKnife_purpose" text="The reciprocating knife and its guards cut grass close to the ground."/>
+        <text name="ads_ws_tip_component_mowerKnife_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerKnife_factors" text="Excessive mowing speed, low grease and loose fasteners accelerate wear. Confirmed stone impacts can also damage the cutting unit."/>
+        <text name="ads_ws_tip_component_mowerKnife_wear" text="from 60% wear, working speed gradually falls by up to 25%."/>
+        <text name="ads_ws_tip_component_mowerKnife_failure" text="broken knife sections cause short skips and then an uncut strip. At complete failure the knife jams and mowing stops."/>
+        <text name="ads_ws_tip_component_mowerKnife_service" text="Grease the service points and tighten loose fasteners. Hand tools suffice for repair or replacement. Quick repair is available."/>
+        <text name="ads_component_mower_conditioner" text="Condicionador"/>
+        <text name="ads_log_repair_desc_mower_conditioner" text="Repair conditioner"/>
+        <text name="ads_lab_breakdown_mower_conditioner_failure" text="Conditioner damage"/>
+        <text name="ads_inspection_finding_mower_conditioner" text="Visible damage to the conditioner."/>
+        <text name="ads_ws_tip_component_mowerConditioner_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência."/>
+        <text name="ads_ws_tip_component_mowerConditioner_passive" text="O armazenamento ao ar livre causa um ligeiro desgaste. Guardar a peça sob cobertura protege-a."/>
+        <text name="ads_ws_tip_component_mowerConditioner_no_passive" text="Não há desgaste durante o armazenamento."/>
+        <text name="ads_ws_tip_component_mowerConditioner_purpose" text="Crimps or scuffs the cut grass as it passes through the mower."/>
+        <text name="ads_ws_tip_component_mowerConditioner_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerConditioner_factors" text="Excessive mowing speed, low grease and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerConditioner_wear" text="from 65% wear, working speed gradually falls by up to 20%."/>
+        <text name="ads_ws_tip_component_mowerConditioner_failure" text="damage slows mowing by up to 60%. At complete failure the conditioner jams and mowing stops."/>
+        <text name="ads_ws_tip_component_mowerConditioner_service" text="Grease the service points and tighten loose fasteners. Repair uses hand tools. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_component_mower_merger" text="Agrupador de cordões"/>
+        <text name="ads_log_repair_desc_mower_merger" text="Repair swath merger"/>
+        <text name="ads_lab_breakdown_mower_merger_failure" text="Swath merger damage"/>
+        <text name="ads_inspection_finding_mower_merger" text="Visible damage to the swath merger."/>
+        <text name="ads_ws_tip_component_mowerMerger_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência."/>
+        <text name="ads_ws_tip_component_mowerMerger_passive" text="O armazenamento ao ar livre causa um ligeiro desgaste. Guardar a peça sob cobertura protege-a."/>
+        <text name="ads_ws_tip_component_mowerMerger_no_passive" text="Não há desgaste durante o armazenamento."/>
+        <text name="ads_ws_tip_component_mowerMerger_purpose" text="Moves cut grass toward a combined swath when swath merging is active."/>
+        <text name="ads_ws_tip_component_mowerMerger_activity" text="the mechanism wears while swaths are being merged."/>
+        <text name="ads_ws_tip_component_mowerMerger_factors" text="Low lubrication and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerMerger_wear" text="wear affects reliability."/>
+        <text name="ads_ws_tip_component_mowerMerger_failure" text="with swath merging active, damage makes one side leave grass directly behind its mowing unit, first intermittently and eventually continuously. Mowing continues at working speed."/>
+        <text name="ads_ws_tip_component_mowerMerger_service" text="Grease the service points and oil serviceable chains. Repair uses hand tools. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_component_mower_suspension" text="Suspensão da gadanheira"/>
+        <text name="ads_log_repair_desc_mower_suspension" text="Repair mower suspension"/>
+        <text name="ads_lab_breakdown_mower_suspension_failure" text="Mower suspension damage"/>
+        <text name="ads_inspection_finding_mower_suspension" text="The mowing unit suspension is deformed or damaged."/>
+        <text name="ads_ws_tip_component_mowerSuspension_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência."/>
+        <text name="ads_ws_tip_component_mowerSuspension_passive" text="O armazenamento ao ar livre causa um ligeiro desgaste. Guardar a peça sob cobertura protege-a."/>
+        <text name="ads_ws_tip_component_mowerSuspension_no_passive" text="Não há desgaste durante o armazenamento."/>
+        <text name="ads_ws_tip_component_mowerSuspension_purpose" text="Supports the integrated mowing units and helps them follow the ground."/>
+        <text name="ads_ws_tip_component_mowerSuspension_activity" text="the suspension wears during work and transport."/>
+        <text name="ads_ws_tip_component_mowerSuspension_factors" text="Vibration, low joint grease and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerSuspension_wear" text="deformation can leave a narrow uncut strip along one edge."/>
+        <text name="ads_ws_tip_component_mowerSuspension_failure" text="at complete failure mowing stops."/>
+        <text name="ads_ws_tip_component_mowerSuspension_service" text="Grease the applicable joints and tighten the fasteners. Repair uses hand tools. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_vs_field_mower_hasJoints" text="Articulações com manutenção"/>
+        <text name="ads_vs_field_mower_hasChains" text="Correntes de lubrificação manual"/>
+        <text name="ads_vs_field_mower_gearOilLiters" text="Capacidade de óleo das caixas de engrenagens"/>
+        <text name="ads_vs_field_mower_hydraulicOilLiters" text="Merger hydraulic oil capacity"/>
+        <text name="ads_lubrication_point_mower_joints" text="Mower joints"/>
+        <text name="ads_ws_consumable_mower_joint_grease" text="Mower joints"/>
+        <text name="ads_hint_lubricate_mower_joints" text="Grease mower joints"/>
+        <text name="ads_grease_activity_mower_joints" text="Greasing mower joints"/>
+        <text name="ads_lubrication_point_mower_work" text="Mower working parts"/>
+        <text name="ads_ws_consumable_mower_work_grease" text="Mower working parts"/>
+        <text name="ads_hint_lubricate_mower_work" text="Grease mower working parts"/>
+        <text name="ads_grease_activity_mower_work" text="Greasing mower working parts"/>
+        <text name="ads_lubrication_point_mower_chains" text="Mower chains"/>
+        <text name="ads_ws_consumable_mower_chain_oil" text="Mower chains"/>
+        <text name="ads_hint_lubricate_mower_chains" text="Oil mower chains"/>
+        <text name="ads_grease_activity_mower_chains" text="Oiling mower chains"/>
+        <text name="ads_spec_system_mowing" text="Sistema de corte"/>
+        <text name="ads_component_assembly_mower_mechanisms" text="Mecanismos da gadanheira"/>
+        <text name="ads_mower_work_blocked" text="Corte indisponível. Verifica a gadanheira."/>
+        <text name="ads_inspection_finding_mower_leak" text="Oil traces on the mower gearbox housing."/>
+        <text name="ads_inspection_finding_mower_drive_leak" text="The mower drive is damaged and the gearbox housing is oily."/>
+        <text name="ads_mowerSkips_label" text="Faixas por cortar devido a danos na gadanheira"/>
+        <text name="ads_mowerSkips_tooltip" text="A damaged mower can leave strips of uncut grass. You can cut them on a second pass. This setting controls missed strips only. Damage can still slow or stop the mower."/>
+        <text name="ads_vs_field_mower_kind" text="Tipo de gadanheira"/>
+        <text name="ads_vs_field_mower_hasConditioner" text="Condicionador"/>
+        <text name="ads_vs_field_mower_hasMerger" text="Agrupador de cordões"/>
+        <text name="ads_vs_field_mower_hasHydraulicFilter" text="Merger hydraulic filter"/>
+        <text name="ads_vs_value_sickle" text="Barra de corte de lâminas"/>
+        <text name="ads_tutorial_mower_components_title" text="Componentes da gadanheira"/>
+        <text name="ads_tutorial_mower_components_message" text="Mounted and trailed mowers have their own inspections, maintenance and repairs. On self-propelled mowers, the mowing components are serviced as part of the machine. Keep fasteners tight and lubricate the service points. Check gearbox oil where fitted.&#10;&#10;Damage can slow or stop mowing. If missed strips are enabled, you can cut the grass left standing with a second pass."/>
+        <text name="ads_lab_breakdown_implement_running_gear_failure" text="Running gear failure"/>
+        <text name="ads_log_repair_desc_implement_running_gear" text="Repair running gear and axles"/>
+        <text name="ads_inspection_finding_implement_running_gear" text="Visible damage to the wheel hubs or axles."/>
+        <text name="ads_lab_effect_mower_stop" text="Mower stoppage"/>
+        <text name="ads_lab_effect_mower_cut_failure" text="Mower cutting misses"/>
+        <text name="ads_lab_effect_mower_merger_failure" text="Swath merger bypass"/>
+        <text name="ads_lab_description_mower_stop" text="Stops the affected mower while driving remains available."/>
+        <text name="ads_lab_description_mower_cut_failure" text="Leaves part of the grass uncut when mower skips are enabled. The uncut grass can be mown on a second pass."/>
+        <text name="ads_lab_description_mower_merger_failure" text="In swath merging mode, the affected side leaves cut grass directly behind its mowing unit, first intermittently and eventually continuously."/>
+        <text name="ads_inspection_tip_mower_implementJointLubrication_info" text="Grease protects the serviceable joints. Folding, working under load and transport increase consumption."/>
+        <text name="ads_inspection_tip_mower_implementBearingLubrication_info" text="Grease protects working bearings and other moving parts. Mowing consumes more grease than running empty."/>
+        <text name="ads_inspection_tip_mower_implementChainLubrication_info" text="Manually lubricated chains use oil while they run, even without mowing. Rain increases consumption."/>
+        <text name="ads_inspection_tip_mower_implementFasteners_info" text="Inspect and tighten the mower’s fasteners. Mowing and transport vibration can loosen them and accelerate wear of nearby parts."/>
+        <text name="ads_inspection_tip_mower_workUnitLubrication_info" text="Grease protects working bearings and other moving parts. Mowing consumes more grease than running empty."/>
+
+        <!-- Diesel start diagnostics -->
+        <text name="ads_debug_start_title" text="DIESEL START DIAGNOSTICS"/>
+        <text name="ads_debug_start_drive" text="STARTER DRIVE"/>
+        <text name="ads_debug_start_compression" text="COMPRESSION &amp; IGNITION"/>
+        <text name="ads_debug_start_waiting" text="Waiting for a cranking sample"/>
+        <text name="ads_debug_start_live" text="Live readings"/>
+        <text name="ads_debug_start_last_attempt" text="Last attempt: %s"/>
+        <text name="ads_debug_start_before_end" text="Before stop: %s"/>
+        <text name="ads_debug_start_ready" text="Ready"/>
+        <text name="ads_debug_start_running" text="Engine running"/>
+        <text name="ads_debug_start_starter_active" text="Starter active"/>
+        <text name="ads_debug_start_battery_depleted" text="Battery depleted"/>
+        <text name="ads_debug_start_preview" text="Test scenario"/>
+        <text name="ads_debug_start_spin_up" text="Spinning up"/>
+        <text name="ads_debug_start_low_rpm" text="Low RPM"/>
+        <text name="ads_debug_start_low_pressure" text="Low pressure"/>
+        <text name="ads_debug_start_low_temperature" text="Low temperature"/>
+        <text name="ads_debug_start_cranking" text="Cranking"/>
+        <text name="ads_debug_start_catch" text="Engine caught"/>
+        <text name="ads_debug_start_run_up" text="A subir até ao ralenti"/>
+        <text name="ads_debug_start_stalled" text="O motor foi abaixo"/>
+        <text name="ads_debug_start_released" text="Starter released"/>
+        <text name="ads_debug_start_power_loss" text="Starter power lost"/>
+        <text name="ads_debug_start_battery_charge" text="Battery charge"/>
+        <text name="ads_debug_start_battery_temperature" text="Battery temperature"/>
+        <text name="ads_debug_start_voltage" text="Voltage (12 V scale)"/>
+        <text name="ads_debug_start_current" text="Starter current"/>
+        <text name="ads_debug_start_power" text="Input power (12 V scale)"/>
+        <text name="ads_debug_start_oil_drag" text="Oil drag"/>
+        <text name="ads_debug_start_speed_target" text="RPM do veio / só com o motor de arranque"/>
+        <text name="ads_debug_start_idle_speed_target" text="RPM do veio / ralenti"/>
+        <text name="ads_debug_start_starter_speed" text="RPM do motor de arranque"/>
+        <text name="ads_debug_start_minimum_speed" text="Minimum RPM"/>
+        <text name="ads_debug_start_shaft_turns" text="Shaft revolutions"/>
+        <text name="ads_debug_start_firing" text="Combustão intermitente"/>
+        <text name="ads_debug_start_combustion" text="COMBUSTÃO"/>
+        <text name="ads_debug_start_cylinder_count" text="Cilindros"/>
+        <text name="ads_debug_start_fires_per_stroke" text="Combustões / oportunidades"/>
+        <text name="ads_debug_start_combustion_speed" text="RPM acrescentadas pela combustão"/>
+        <text name="ads_debug_start_last_combustion_impulse" text="Último impulso"/>
+        <text name="ads_debug_start_takeover_speed" text="RPM para funcionamento autónomo"/>
+        <text name="ads_debug_start_progress" text="Catch progress"/>
+        <text name="ads_debug_start_after_start" text="COMBUSTÃO APÓS O ARRANQUE"/>
+        <text name="ads_debug_start_after_stable" text="COMBUSTÃO ESTÁVEL"/>
+        <text name="ads_debug_start_wall_warming" text="Aquecimento das paredes"/>
+        <text name="ads_debug_start_misses" text="Falhas de ignição"/>
+        <text name="ads_debug_start_fire_chance" text="Última probabilidade de ignição"/>
+        <text name="ads_debug_start_burned_share" text="Fração queimada desde o arranque"/>
+        <text name="ads_debug_start_engine_ambient" text="Engine / ambient"/>
+        <text name="ads_debug_start_intake" text="Intake air temperature"/>
+        <text name="ads_debug_start_retained_heat" text="Heat from prior attempts"/>
+        <text name="ads_debug_start_preheat_assist" text="Preheat assistance"/>
+        <text name="ads_debug_start_cylinder_seal" text="Cylinder seal"/>
+        <text name="ads_debug_start_effective_ratio" text="Effective compression ratio"/>
+        <text name="ads_debug_start_pressure_minimum" text="Pressure / minimum"/>
+        <text name="ads_debug_start_charge_warming" text="Charge warming"/>
+        <text name="ads_debug_start_compressed_air" text="Compressed air"/>
+        <text name="ads_debug_start_glow_heat" text="Glow heat at ignition"/>
+        <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
+        <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
+        <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_no_fuel" text="Sem combustível"/>
+        <text name="ads_debug_start_air_lock" text="Ar no circuito"/>
+        <text name="ads_debug_start_low_fuel_pressure" text="Pressão baixa do combustível"/>
+        <text name="ads_debug_start_poor_spray" text="Má atomização"/>
+        <text name="ads_debug_start_fuel" text="SISTEMA DE COMBUSTÍVEL"/>
+        <text name="ads_debug_start_fuel_profile" text="Tipo de sistema"/>
+        <text name="ads_debug_start_fuel_mechanical" text="Mecânico"/>
+        <text name="ads_debug_start_fuel_electronic" text="Com controlo eletrónico"/>
+        <text name="ads_debug_start_fuel_common_rail" text="Common Rail"/>
+        <text name="ads_debug_start_fuel_inferred" text="%s (estimado)"/>
+        <text name="ads_debug_start_fuel_injection" text="Injeção"/>
+        <text name="ads_debug_start_fuel_available" text="Disponível"/>
+        <text name="ads_debug_start_fuel_unavailable" text="Indisponível"/>
+        <text name="ads_debug_start_fuel_pump" text="Caudal da bomba"/>
+        <text name="ads_debug_start_fuel_pressure" text="Pressão do combustível / mínima"/>
+        <text name="ads_debug_start_fuel_filter" text="Restrição no filtro"/>
+        <text name="ads_debug_start_fuel_spray" text="Qualidade da atomização"/>
+        <text name="ads_debug_start_fuel_air" text="Ar no combustível"/>
+        <text name="ads_debug_start_fuel_dose" text="Dose injetada"/>
+        <text name="ads_debug_start_fuel_unburned" text="Combustível não queimado no escape"/>
+        <text name="ads_debug_start_fuel_heat_penalty" text="Aumento da temperatura de ignição"/>
+        <text name="ads_debug_start_unit_volt" text="V"/>
+        <text name="ads_debug_start_unit_rpm" text="rpm"/>
+        <text name="ads_debug_start_unit_turns" text="rev"/>
+        <text name="ads_debug_start_unit_bar_abs" text="bar abs"/>
+        <text name="ads_debug_start_unit_seconds" text="s"/>
     </texts>
 </l10n>
 

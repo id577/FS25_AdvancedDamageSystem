@@ -135,8 +135,9 @@ oil.value = 0.80
 checkSummary("ok", "")
 
 local minPosition = ADS_InspectionDialog.DIPSTICK_MIN_POSITION
-assert(math.abs(ADS_InspectionDialog.getDipstickBarPosition(0.75, "motorOil") - minPosition) < 1e-9)
-assert(ADS_InspectionDialog.getDipstickBarPosition(0.75, "coolant") < minPosition)
+local oilMin = ADS_InspectionDialog.getDipstickMinPosition("motorOil")
+assert(oilMin < minPosition and oilMin == ADS_InspectionDialog.getDipstickBarPosition(0.75))
+assert(math.abs(ADS_InspectionDialog.getDipstickMinPosition("coolant") - minPosition) < 1e-9)
 assert(ADS_InspectionDialog.getDipstickBarColor(0.749, "motorOil")
     == ADS_InspectionDialog.getDipstickBarColor(0.75, "coolant"))
 assert(ADS_InspectionDialog.getDipstickBarColor(0.75, "motorOil")

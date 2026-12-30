@@ -129,6 +129,8 @@ local function collectPoints(vehicle, defaultsOnly, defaults, missing)
     addRoles("inspection", text("ads_inspection_manual"), hud.getPointIconPath("inspection", vehicle),
         "manual", "inspection", {{"marker", inspectionMarker}})
     local isHeader = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil
+    local isMower = ADS_Mowers ~= nil and ADS_Mowers.getProfile(vehicle) ~= nil
+    local implementFluids = isHeader or isMower and vehicle.spec_AdvancedDamageSystemImplement ~= nil
     local function addFluid(key)
         local name = text(ADS_Consumables.getConsumableNameKey(vehicle, key, FLUID_NAMES[key]))
         local icon = hud.getPointIconPath(key, vehicle)
@@ -144,8 +146,11 @@ local function collectPoints(vehicle, defaultsOnly, defaults, missing)
         addRoles("drains", name, icon, "drain", key, {{"outlet", outlet, "outlet"},
             {"marker", marker, "marker", "markerOutlet"}, {"reach", reach, "reach"}, {"plug", plug, "plug"}})
     end
-    for _, key in ipairs(isHeader and service.HEADER_FLUID_KEYS or service.DRAIN_KEYS) do
-        if not isHeader or ADS_Consumables.isConsumableApplicable(vehicle, key) then addFluid(key) end
+    for _, key in ipairs(implementFluids and service.HEADER_FLUID_KEYS or service.DRAIN_KEYS) do
+        if not implementFluids or ADS_Consumables.isConsumableApplicable(vehicle, key) then addFluid(key) end
+    end
+    if isMower and not implementFluids and ADS_Consumables.isConsumableApplicable(vehicle, "gearOil") then
+        addFluid("gearOil")
     end
     local _, fuelNode = ADS_FieldServiceSkid.getDieselTank(vehicle)
     if fuelNode ~= nil then
@@ -178,8 +183,8 @@ local function collectPoints(vehicle, defaultsOnly, defaults, missing)
                 addRoles(group, text(label), icon, "grease", key, {{"marker", marker}})
             else
                 local grease = service.getLubricationPointOffset(vehicle, key, defaultsOnly)
-                addRoles(group, text(POINT_NAMES[key]), icon, "grease", key,
-                    {{"check", check}, {"marker", grease, "reach"}})
+                local label = isMower and ADS_Consumables.getConsumableNameKey(vehicle, key, POINT_NAMES[key]) or POINT_NAMES[key]
+                addRoles(group, text(label), icon, "grease", key, {{"check", check}, {"marker", grease, "reach"}})
             end
         else
             addRoles(group, text(POINT_NAMES[key]), icon, "manual", key, {{"marker", check}})
@@ -191,7 +196,7 @@ local function collectPoints(vehicle, defaultsOnly, defaults, missing)
             local loader = key == "implementJointLubrication" and ADS_ImplementState ~= nil
                 and ADS_ImplementState.isDetachedFrontLoader(vehicle)
             local label = loader and "ads_inspection_lubrication_loader" or POINT_NAMES[key] or key
-            if grease ~= nil and isHeader then
+            if grease ~= nil and (isHeader or isMower) then
                 label = ADS_Consumables.getConsumableNameKey(vehicle, key, label)
             end
             local icon = loader and "images/icons/service/consumables/loaderLubrication.dds" or hud.getPointIconPath(key, vehicle)

@@ -141,7 +141,7 @@ local function getDropPosition(vehicle, key, player)
 end
 
 local function hasSameMount(work)
-    return work.headerMount == nil or ADS_Headers.isServiceMountCurrent(work.vehicle, work.headerMount)
+    return work.serviceMount == nil or ADS_ServicePoints.isWorkingUnitServiceMountCurrent(work.vehicle, work.serviceMount)
 end
 
 local function removeFilter(work, player)
@@ -205,7 +205,7 @@ end
 -- ADS_ConsumablePack validates the inspection request before loading the loose filter.
 function M.removeToHandsServer(vehicle, key, player, connection)
     return removeFilter({vehicle = vehicle, key = key, connection = connection,
-        headerMount = ADS_Headers ~= nil and ADS_Headers.getServiceMount(vehicle) or nil}, player)
+        serviceMount = ADS_ServicePoints.getWorkingUnitServiceMount ~= nil and ADS_ServicePoints.getWorkingUnitServiceMount(vehicle) or nil}, player)
 end
 
 local function finishWork(player, work)
@@ -229,7 +229,7 @@ function M.requestServer(vehicle, key, player, begin, connection)
 
     if begin then
         if removing[vehicle] ~= nil then return false end
-        local mount = ADS_Headers ~= nil and ADS_Headers.getServiceMount(vehicle) or nil
+        local mount = ADS_ServicePoints.getWorkingUnitServiceMount ~= nil and ADS_ServicePoints.getWorkingUnitServiceMount(vehicle) or nil
         if mount ~= nil then
             for other, work in pairs(pending) do
                 if other ~= player and work.vehicle == vehicle and work.key == key
@@ -238,7 +238,7 @@ function M.requestServer(vehicle, key, player, begin, connection)
         end
         local duration = isPliers(tool) and config().REMOVE_MS or config().INSTALL_MS
         pending[player] = {
-            vehicle = vehicle, key = key, tool = tool, connection = connection, headerMount = mount,
+            vehicle = vehicle, key = key, tool = tool, connection = connection, serviceMount = mount,
             readyAt = g_time + duration, expiresAt = g_time + duration + config().FINISH_GRACE_MS
         }
         return true

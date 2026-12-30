@@ -53,6 +53,8 @@
         <text name="ads_hudSpeedMeter_label" text="속도계"/>
         <text name="ads_hudSpeedMeter_vanilla" text="기본"/>
         <text name="ads_hudSpeedMeter_tooltip" text="게임 기본 속도계를 사용하거나, 모델 연식에 따라 ADS 스타일을 선택하거나, 호환되는 모든 차량에 동일한 ADS 스타일을 적용합니다. ADS 속도계는 내연기관 차량에서 사용할 수 있으며 계기판과 별도로 설정할 수 있습니다."/>
+        <text name="ads_hudShowOdometer_label" text="누적 주행 거리 표시"/>
+        <text name="ads_hudShowOdometer_tooltip" text="ADS 단위 설정에 따라 엔진 가동 시간 위에 주행 거리를 킬로미터 또는 마일로 표시합니다. 주행 거리를 숨기면 속도 단위가 다시 표시되며 주행 거리는 계속 누적됩니다."/>
         <text name="ads_hudSpeedStyle_ivory" text="황동"/>
         <text name="ads_hudSpeedStyle_sector" text="크롬"/>
         <text name="ads_hudSpeedStyle_lamps" text="컬러 눈금"/>
@@ -82,6 +84,8 @@
         <text name="ads_def_dashboard" text="ADS 계기판"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
+        <text name="ads_unit_km" text="km"/>
+        <text name="ads_unit_mi" text="mi"/>
         <text name="ads_unit_lb_ac" text="lb/ac"/>
         <text name="ads_unit_mi_lb" text="mi/lb"/>
         <text name="ads_unit_gal" text="gal"/>
@@ -611,13 +615,11 @@
         <text name="ads_settings_section_battery_alternator" text="전기 장치"/>
         <text name="ads_settings_section_other" text="AI 작업자"/>
         <text name="ads_settings_section_hud" text="화면 계기 (개인 설정)"/>
-        <text name="ads_hudBackgroundOpacity_label" text="계기판 배경 불투명도"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="왼쪽 ADS 패널과 경고등, 상태 표시, 연료 소비 표시 및 정비 주기 표시 주변 테두리의 배경 불투명도를 조절합니다."/>
-        <text name="ads_hudSpeedMeterOpacity_label" text="속도계 배경 불투명도"/>
-        <text name="ads_hudSpeedMeterOpacity_tooltip" text="중앙 속도계와 구형 및 기본 속도계의 기어 및 연료 표시 뒤쪽 배경 불투명도를 조절합니다."/>
+        <text name="ads_hudBackgroundOpacity_label" text="계기판 배경 투명도"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="계기판, 속도계 및 조명 표시등의 배경과 테두리 투명도를 조절합니다."/>
         <text name="ads_hudShowLightSymbols_label" text="조명 표시등"/>
         <text name="ads_hudShowLightSymbols_off" text="끄기"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="모델 연식에 따라 조명 표시등 스타일을 선택하거나, 호환되는 모든 차량에 동일한 스타일을 적용하거나, 표시등을 끕니다. 이 설정은 계기판 및 속도계와 별개입니다. 표시등 바의 배경에는 계기판 패널의 배경 불투명도 설정이 적용됩니다."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="모델 연식에 따라 조명 표시등 스타일을 선택하거나, 호환되는 모든 차량에 동일한 스타일을 적용하거나, 표시등을 끕니다. 이 설정은 계기판 및 속도계와 별개입니다."/>
         <text name="ads_hudLightStyle_ivory" text="황색 표시등"/>
         <text name="ads_hudLightStyle_sector" text="크롬 표시등"/>
         <text name="ads_hudLightStyle_lamps" text="방향지시 화살표"/>
@@ -700,7 +702,7 @@
         <text name="ads_electricityNightPrice_label" text="야간 요금(kWh당)"/>
         <text name="ads_electricityNightPrice_tooltip" text="21:00부터 07:00까지 게임 화폐로 표시되는 kWh당 단가입니다. 단일 요금제에서는 하루 종일 주간 단가가 적용됩니다."/>
         <text name="ads_equipmentPower_label" text="장비에 콘센트 필요"/>
-        <text name="ads_equipmentPower_tooltip" text="압축기, 유체 디스펜서, 배출 카트, 이동식 온풍기는 콘센트에 연결해야만 작동하고 이동식 충전기는 방전됩니다. 끄면 모두 연결 없이 작동합니다."/>
+        <text name="ads_equipmentPower_tooltip" text="BS 140, 압축기, 유체 분배기, 폐액 카트 및 이동식 온풍기는 콘센트 전원이 필요합니다. MC-60은 자체 충전식 배터리로도 작동합니다. 이 설정을 끄면 모든 장비를 전원 연결 없이 사용할 수 있습니다."/>
         <text name="ads_mobileChargerBattery_label" text="이동식 충전기 용량"/>
         <text name="ads_mobileChargerBattery_tooltip" text="MC-60의 내장 배터리가 클수록 콘센트 없이 더 오래 작동합니다. ‘장비에 콘센트 필요’가 꺼져 있으면 충전량이 줄지 않습니다."/>
         <text name="ads_thermalSensitivity_tooltip" text="부하가 걸릴 때 엔진과 변속기가 내는 열의 양입니다. 높을수록 쉽게 과열됩니다."/>
@@ -1080,7 +1082,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="현재 설정에서는 시동 시도 외에 스타터의 수동적 마모가 발생하지 않습니다."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="오래 크랭킹하거나 충분히 쉬지 않고 반복 시도하면 수명 감소와 스트레스 누적이 빨라집니다. 낮은 배터리 충전량과 엔진 고장은 시동 시간을 늘리고 스타터에 추가 부담을 줄 수 있습니다."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="시동에 더 긴 크랭킹이 필요하고 스타터가 더 많은 전류를 소비합니다. 배터리가 빨리 방전되어 다음 시도가 더 어려워집니다."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="스타터가 맞물리지 않아 딸깍거림, 갈리는 소리 또는 엔진을 돌리지 못하는 헛돌음이 발생할 수 있습니다. 완전히 고장 나면 시동이 불가능합니다. 스타터 고장은 이미 가동 중인 엔진을 멈추지는 않습니다."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="스타터가 맞물리지 않으면 연속으로 딸깍거리는 소리, 잠깐 힘겹게 도는 소리, 헛도는 소리 또는 갈리는 소리가 날 수 있습니다. 완전히 고장 나면 시동이 불가능합니다. 스타터 고장은 이미 가동 중인 엔진을 멈추지는 않습니다."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="재시도하기 전에 배터리 충전량과 시동이 어려운 원인을 확인하세요. 계속 크랭킹하지 말고 중간에 쉬세요. 고장 난 스타터는 수리하거나 교체해야 하며, 배터리 충전으로 스타터 손상이 복구되지는 않습니다."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="현재 조건과 부하에 맞춰 엔진 작동을 제어합니다."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 엔진 가동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
@@ -1513,12 +1515,12 @@
         <text name="ads_ws_tip_component_implementFrame_service" text="프레임 관절부를 윤활하고 두렁에서는 부드럽게 내리며 단단하거나 얼어붙은 땅에서 급회전하지 마세요. 점검으로 생기기 시작한 균열을 찾을 수 있습니다. 수리에는 정비소 용접이, 교체에는 용접과 대형 크레인이 필요합니다. 응급 수리는 지원하지 않습니다."/>
         <text name="ads_ws_tip_component_implementRunningGear_purpose" text="운반과 두렁 회전 중에 바퀴와 차축이 견인 작업기의 무게를 지탱합니다."/>
         <text name="ads_ws_tip_component_implementRunningGear_life" text="현재 설정과 기본 조건에서 새 순정 부품은 약 [b]%s시간 작동[/b]합니다. 실제 수명은 작업기의 신뢰성, 부품 등급, 작업 조건에 따라 달라집니다."/>
-        <text name="ads_ws_tip_component_implementRunningGear_activity" text="도로와 포장에서 이동할 때 가장 많이 마모됩니다. 토양 작업 중에는 [b]더 천천히[/b] 마모됩니다."/>
+        <text name="ads_ws_tip_component_implementRunningGear_activity" text="wear occurs while moving, more slowly while mowing."/>
         <text name="ads_ws_tip_component_implementRunningGear_passive" text="실외에 세워 두면 사용하지 않아도 조금씩 마모됩니다. 지붕 아래에 보관하면 이를 방지할 수 있습니다."/>
         <text name="ads_ws_tip_component_implementRunningGear_no_passive" text="세워 두고 사용하지 않으면 실외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_implementRunningGear_factors" text="강한 도로 진동, 단단한 지면에 끌기, 흙에서 급회전, 젖은 포장, 과속, 돌 충돌, 볼트 풀림은 마모와 스트레스 누적을 앞당깁니다."/>
-        <text name="ads_ws_tip_component_implementRunningGear_wear" text="심하게 마모되면 운반 중 구름 저항이 늘고 차축 어셈블리의 부하가 커집니다."/>
-        <text name="ads_ws_tip_component_implementRunningGear_failure" text="주행 장치가 약해지면서 운반 중 조종성이 나빠집니다. 주행 장치를 떼면 작업기를 연결할 수 없습니다."/>
+        <text name="ads_ws_tip_component_implementRunningGear_factors" text="vibration, excessive speed and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_implementRunningGear_wear" text="from 70% wear, working speed gradually falls by up to 15%."/>
+        <text name="ads_ws_tip_component_implementRunningGear_failure" text="damaged hubs or axles reduce working speed by up to 50%. The implement cannot be attached while its running gear is dismantled."/>
         <text name="ads_ws_tip_component_implementRunningGear_service" text="울퉁불퉁한 도로나 돌이 많은 지면에서는 감속하세요. 수리에는 정비소의 소형 크레인이, 교체에는 소형 크레인과 가공 장비가 필요합니다. 응급 수리는 지원하지 않습니다."/>
         <text name="ads_ws_tip_component_life_warning" text="이는 자연 마모의 기준이며 고장까지의 보장된 시간이 아닙니다. 불리한 조건에서는 훨씬 일찍 고장 날 수 있습니다."/>
         <text name="ads_ws_tip_component_section_purpose" text="역할"/>
@@ -1610,7 +1612,7 @@
         <text name="ads_ws_tip_filter_state_unknown" text="확인된 데이터가 부족합니다. 점검을 실시하여 상태를 평가하세요."/>
         <text name="ads_ws_tip_filter_state_dismantled" text="필터가 분리되었습니다. 계속 사용하기 전에 적합한 필터를 장착하세요."/>
         <text name="ads_ws_tip_filter_effect_airFilter" text="심한 오염은 공기 공급을 제한하고 출력을 떨어뜨리거나 엔진 마모를 증가시킬 수 있습니다."/>
-        <text name="ads_ws_tip_filter_effect_fuelFilter" text="심한 오염은 연료 공급을 제한하고 엔진 출력을 떨어뜨릴 수 있습니다."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="심한 오염은 연료 공급을 제한하고 엔진 출력을 떨어뜨릴 수 있습니다. 필터가 심하게 막히면 디젤 엔진의 시동이 걸리지 않을 수 있습니다."/>
         <text name="ads_ws_tip_filter_effect_oilFilter" text="심한 오염은 엔진 오일 여과 성능을 떨어뜨려 품질 저하를 가속합니다."/>
         <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="심한 오염은 해당 장치의 오일 여과 성능을 떨어뜨려 품질 저하를 가속합니다."/>
         <text name="ads_ws_tip_filter_effect_hydraulicOilFilter" text="심한 오염은 유압유 여과를 방해해 품질 저하를 앞당깁니다."/>
@@ -1911,7 +1913,7 @@
         <text name="ads_inspection_tip_intro_battery_states" text="배터리 노화의 징후를 보여줍니다. 상태와 충전량은 별개입니다. 정상 배터리도 방전될 수 있고, 노후 배터리도 완충될 수 있습니다."/>
         <text name="ads_inspection_tip_airFilter_info" text="엔진으로 들어가는 공기를 정화합니다. 주로 미세 먼지에 의해 막히며, 높은 엔진 부하에서의 경운, 석회 살포, 건조한 수확 작업 시 가장 빠르게 오염됩니다. 심한 오염은 공기 흐름을 제한하고 출력을 낮추며 엔진 마모를 증가시킬 수 있습니다.&#10;필터는 탈거해 에어로 불어낼 수 있습니다. 에어 청소는 일부 먼지를 제거하지만 누적된 영구 오염을 없애거나 정기 교체를 대체할 수는 없습니다."/>
         <text name="ads_inspection_tip_oilFilter_info" text="엔진 오일의 이물질을 걸러냅니다. 강도 높은 작업은 오염을 늘립니다. 필터가 막히면 바이패스 밸브로 더 많은 이물질이 통과하며 오일 품질이 더 빨리 저하됩니다."/>
-        <text name="ads_inspection_tip_fuelFilter_info" text="연료에 섞인 이물질을 걸러냅니다. 통과하는 연료가 많을수록 더 빨리 오염됩니다. 심하게 막히면 연료 공급이 제한되어 엔진 출력이 낮아질 수 있습니다."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="연료에 섞인 이물질을 걸러냅니다. 통과하는 연료가 많을수록 더 빨리 오염됩니다. 심하게 막히면 연료 공급이 제한되어 엔진 출력이 낮아질 수 있습니다. 필터가 심하게 막히면 디젤 엔진의 시동이 걸리지 않을 수 있습니다."/>
         <text name="ads_inspection_tip_hydraulicOilFilter_info" text="해당 계통 오일의 이물질과 마모 입자를 걸러냅니다. 강도 높은 작업은 오염을 가속합니다. 필터가 막히면 걸러내는 이물질이 줄어 오일 품질이 더 빨리 저하됩니다."/>
         <text name="ads_inspection_tip_battery_info" text="엔진 시동과 전기 장치에 전력을 공급합니다. 사용 중이나 보관 중에도 노화됩니다. 과방전, 고온, 진동은 노화를 가속합니다.&#10;마모는 사용 가능한 용량과 시동 성능을 낮춥니다. 충전은 충전량을 회복하지만 노화를 되돌리지는 않습니다."/>
         <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — 도로 작업과 먼지가 적은 환경에 경제적인 선택입니다.&#10;Original — 일반적인 밭일을 포함한 복합 작업에 적합합니다.&#10;Premium — 먼지가 많은 고강도 작업과 장시간 수확에 적합합니다."/>
@@ -2402,7 +2404,7 @@
         <text name="ads_tutorial_low_fuel_title" text="연료 부족"/>
         <text name="ads_tutorial_low_fuel_message" text="연료가 곧 떨어집니다. 탱크에 연료가 적을수록 연료 펌프에 무리가 가고 더 빨리 마모됩니다."/>
         <text name="ads_tutorial_fuel_filter_restriction_title" text="연료 필터 막힘"/>
-        <text name="ads_tutorial_fuel_filter_restriction_message" text="연료 필터가 눈에 띄게 막혀 있습니다. 연료 흐름을 제한하고 고압 연료 펌프의 마모를 가속합니다. 특히 부하가 클 때 그렇습니다. 교체가 지연되면 엔진이 출력을 잃거나 시동이 꺼지기 시작할 수 있습니다. 작업장에서 필터를 교체하세요."/>
+        <text name="ads_tutorial_fuel_filter_restriction_message" text="연료 필터가 눈에 띄게 막혀 있습니다. 연료 흐름을 제한하고 고압 연료 펌프의 마모를 가속합니다. 특히 부하가 클 때 그렇습니다. 교체가 지연되면 엔진이 출력을 잃거나 시동이 꺼지기 시작할 수 있습니다. 필터가 심하게 막히면 디젤 엔진의 시동이 걸리지 않을 수 있습니다. 작업장에서 필터를 교체하세요."/>
         <text name="ads_tutorial_idle_deposit_title" text="장시간 공회전"/>
         <text name="ads_tutorial_idle_deposit_message" text="차량이 너무 오래 공회전한 것 같습니다. 엔진 부하가 낮으면 침전물이 쌓입니다. 침전물은 오일 필터를 더 빨리 막히게 하고, 엔진 오일을 열화시키며, 일부 부품의 마모를 증가시킵니다.&#10;&#10;지금 차량이 필요하지 않다면 엔진을 끄는 것이 좋습니다."/>
         <text name="ads_tutorial_engine_overheat_title" text="엔진 과열"/>
@@ -2420,7 +2422,7 @@
         <text name="ads_tutorial_alternator_load_title" text="발전기 과부하 상태"/>
         <text name="ads_tutorial_alternator_load_message" text="깊이 방전된 배터리로 인해 발전기가 한계 근처에서 작동하는 것으로 보이며, 특히 저속에서 그렇습니다. 이는 발전기 마모를 가속합니다.&#10;&#10;엔진 속도를 조금 올려 부하를 줄이세요. 더 좋은 방법은 휴대용 시동 보조기로 배터리를 충전하는 것입니다."/>
         <text name="ads_tutorial_hard_start_title" text="시동 어려움"/>
-        <text name="ads_tutorial_hard_start_message" text="%s의 엔진 시동이 잘 걸리지 않습니다. 약한 배터리, 마모 또는 고장이 원인일 수 있습니다. 시동 버튼을 누르고 계세요. 오래 시도하면 시동 모터가 빨리 마모됩니다."/>
+        <text name="ads_tutorial_hard_start_message" text="%s의 엔진 시동이 잘 걸리지 않습니다. 약한 배터리, 마모 또는 고장이 원인일 수 있습니다. 시동 버튼을 누르고 계세요. 오래 시도하면 시동 모터가 빨리 마모됩니다. 디젤 엔진에 시동이 걸렸다가 꺼지면 시동 버튼에서 손을 뗀 후 다시 누르세요."/>
         <text name="ads_tutorial_critical_failure_title" text="치명적 고장"/>
         <text name="ads_tutorial_critical_failure_message" text="정말 운이 없군요. %s 차량이 더 이상 스스로 움직일 수 없습니다. 차량의 정비 용이성이 충분하면 이동식 작업장이 고장을 임시로 수리해 작업장까지 직접 이동해 완전한 수리를 받을 수 있습니다. 장비의 원형 메뉴에서 견인을 선택하면 판매점이나 농장 정비소로 옮길 수 있습니다."/>
         <text name="ads_tutorial_heavy_lift_title" text="너무 무거운 작업기"/>
@@ -2566,6 +2568,8 @@
         <text name="ads_drum_trolley_function" text="유체가 담긴 드럼을 옮기는 운반 카트입니다."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 휴대용 시동 보조기"/>
         <text name="ads_mobile_charger_function" text="배터리를 충전하고 배터리가 방전됐을 때 시동을 돕습니다."/>
+        <text name="ads_portable_charger_name" text="ADS BS 140 배터리 충전기 겸 시동 보조기"/>
+        <text name="ads_portable_charger_function" text="12 V 및 24 V 배터리 충전과 시동 보조를 위한 콘센트 전원 장치입니다."/>
         <text name="ads_tool_box_name" text="공구 케이스"/>
         <text name="ads_tool_box_store_name" text="ADS FS-620 공구 케이스"/>
         <text name="ads_tool_box_function" text="공구와 소모품을 보관하고 운반하는 휴대용 케이스입니다."/>
@@ -2942,7 +2946,10 @@
         <text name="ads_wallMount_pack" text="분리 후 포장"/>
         <text name="ads_wallMount_packing" text="장비 분리 중"/>
         <text name="ads_wallMount_installing" text="장비 설치 중"/>
-        <text name="ads_wallMount_packBlocked" text="장비를 분리할 수 없습니다. 권한을 확인하고 상자를 놓을 공간을 확보하세요."/>
+        <text name="ads_wallMount_packBlocked" text="장비를 포장할 수 없습니다. 다시 시도하세요."/>
+        <text name="ads_wallMount_noPermission" text="이 장비를 분리할 권한이 없습니다."/>
+        <text name="ads_wallMount_noSpace" text="상자를 놓을 곳이 없습니다. 근처 바닥에 공간을 확보하세요."/>
+        <text name="ads_wallMount_noAccess" text="장비에 접근할 수 없습니다. 다른 각도에서 시도하세요."/>
         <text name="ads_wallMount_connected" text="먼저 콘센트에서 모든 케이블을 분리하세요."/>
         <text name="ads_roomHeater_steps" text="좌클릭 +   우클릭 −"/>
         <text name="ads_roomHeater_timer" text="일일 타이머"/>
@@ -3000,6 +3007,7 @@
         <text name="ads_mainsCord_plug" text="콘센트에 연결"/>
         <text name="ads_mainsCord_unplug" text="콘센트에서 분리"/>
         <text name="ads_chargerMains_empty" text="충전기 배터리가 방전되었습니다. 전원이 공급되는 콘센트에 연결하거나 연결된 발전기를 켜세요."/>
+        <text name="ads_chargerMains_required" text="전원이 공급되는 콘센트에 연결하거나 연결된 발전기를 켜세요."/>
         <text name="ads_airCompressor_noPower" text="압축기에 전원이 없습니다. 전원이 공급되는 콘센트에 연결하거나 연결된 발전기를 켜세요."/>
         <text name="ads_pump_noPower" text="펌프에 전원이 없습니다. 전원이 공급되는 콘센트에 연결하거나 연결된 발전기를 켜세요."/>
         <text name="ads_jumper_cables_action" text="점프 케이블 연결/분리"/>
@@ -3429,6 +3437,7 @@
         <text name="ads_wrench_cart_quality_changed" text="품질을 변경했습니다. 주문하려면 ‘%s’ 메뉴를 여세요."/>
         <text name="ads_wrench_order_cart" text="장바구니"/>
         <text name="ads_wrench_order_bought" text="구매함"/>
+        <text name="ads_wrench_order_available" text="장착 가능"/>
         <text name="ads_wrench_auto_inspect" text="자동 점검"/>
         <text name="ads_wrench_view_report" text="보고서 보기"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="이 소프트웨어 또는 설정은 이미 설치되어 있습니다."/>
@@ -3758,6 +3767,7 @@
         <text name="ads_vs_field_maintainability" text="정비성 계수"/>
         <text name="ads_vs_field_engine_turbocharger" text="터보차저"/>
         <text name="ads_vs_field_engine_electronicControl" text="전자식 엔진 제어"/>
+        <text name="ads_vs_field_engine_dieselParticulateFilter" text="디젤 미립자 필터 (DPF)"/>
         <text name="ads_vs_field_engine_fuelType" text="연료 (배기 연기)"/>
         <text name="ads_vs_field_cooling_thermostatType" text="서모스탯"/>
         <text name="ads_vs_field_cooling_fanDrive" text="냉각 팬 구동"/>
@@ -4000,11 +4010,11 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="작업기 볼트 풀림"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="작업기 %s의 볼트 체결부가 경작과 운송 진동으로 풀렸습니다. 체결 강도가 50%% 미만으로 떨어지면 더 빨리 풀리며 프레임·작업부·베어링 마모가 급증합니다.&#10;&#10;작업기 옆 포인트에서 라쳇(최대 8초)이나 임팩트 렌치(최대 4초)로 마우스 왼쪽 버튼을 길게 누르거나 정비소에 맡기세요."/>
         <text name="ads_tutorial_cold_start_title" text="냉간 시동"/>
-        <text name="ads_tutorial_cold_start_message" text="엔진이 식었습니다. 차가울수록 시동 모터가 오래 돌아 더 빨리 마모되고 배터리가 방전됩니다. 영하에서는 차가운 연료가 연료 펌프와 인젝터를 마모시킵니다.&#10;&#10;기본 예열 장치가 있으면 시동이 쉬워집니다. R 키를 누른 채 준비 완료 표시를 기다리세요.&#10;&#10;냉간 시동 문제를 완전히 없애려면:&#10;• 엔진 블록 히터: 정비소에서 장착하고 주차 중에 콘센트에 연결하세요.&#10;• 난방이 되는 차고."/>
+        <text name="ads_tutorial_cold_start_message" text="엔진이 식었습니다. 차가울수록 시동 모터가 오래 돌아 더 빨리 마모되고 배터리가 방전됩니다. 영하에서는 차가운 연료가 연료 펌프와 인젝터를 마모시킵니다. 디젤 엔진의 시동 시도를 중단하면 엔진에 남은 열이 다음 시동에 도움이 되며, 쉬는 동안 서서히 사라집니다.&#10;&#10;기본 예열 장치가 있으면 시동이 쉬워집니다. R 키를 누른 채 준비 완료 표시를 기다리세요.&#10;&#10;냉간 시동 문제를 완전히 없애려면:&#10;• 엔진 블록 히터: 정비소에서 장착하고 주차 중에 콘센트에 연결하세요.&#10;• 난방이 되는 차고."/>
         <text name="ads_tutorial_equipment_mounting_title" text="장비 설치 및 분리"/>
         <text name="ads_tutorial_equipment_mounting_message" text="임팩트 렌치를 들고 상자에 표시된 아이콘을 클릭하세요. 벽에서 설치할 위치를 선택하세요. 콘센트 기둥은 평평한 바닥에 설치하세요. 다시 클릭하면 설치가 시작됩니다.&#10;&#10;장비를 분리하려면 케이블을 모두 뽑고 장비에서 ‘%s’을 선택하세요.&#10;&#10;두 작업 모두 진행 표시줄이 다 찰 때까지 임팩트 렌치를 든 채 근처에 머무르세요."/>
         <text name="ads_tutorial_equipment_power_title" text="장비에 전원이 필요합니다"/>
-        <text name="ads_tutorial_equipment_power_message" text="공기 압축기, 유체 분배기와 이동식 폐액 받이의 펌프, 이동식 히터에는 콘센트가 필요합니다. 본체의 플러그를 잡아 연결하세요. 전선 길이는 %s입니다.&#10;&#10;MC-60 충전기는 자체 배터리로도 작동하지만 방전됩니다. 콘센트에서 충전하세요.&#10;&#10;벽면 콘센트와 전원 기둥은 상점에서 판매합니다. 현장에서는 디젤 발전기를 사용하세요. 콘센트 2개와 7 kW 출력을 제공합니다. 과부하 시 꺼지므로 고출력 히터는 일반 콘센트에 연결하세요."/>
+        <text name="ads_tutorial_equipment_power_message" text="공기 압축기, 유체 분배기와 이동식 폐액 받이의 펌프, 이동식 히터에는 콘센트가 필요합니다. 본체의 플러그를 잡아 연결하세요. 전선 길이는 %s입니다.&#10;&#10;BS 140 충전기는 전원이 공급되는 콘센트가 필요합니다. MC-60 충전기는 자체 배터리로도 작동하지만 방전됩니다. 콘센트에서 충전하세요.&#10;&#10;벽면 콘센트와 전원 기둥은 상점에서 판매합니다. 현장에서는 디젤 발전기를 사용하세요. 콘센트 2개와 7 kW 출력을 제공합니다. 과부하 시 꺼지므로 고출력 히터는 일반 콘센트에 연결하세요."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="드럼과 캐니스터"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="장비가 많다면 유체를 드럼으로 사는 것이 편리합니다. 드럼에 LP-200 수동 펌프를 달고 캐니스터를 채우세요. 일부 남아 있는 캐니스터에는 같은 품질의 같은 유체만 추가할 수 있습니다.&#10;&#10;가득 찬 드럼은 DT-200 드럼 운반 카트로 옮기세요. 거의 빈 드럼은 %s까지 손으로 들 수 있습니다.&#10;&#10;빈 용기를 버리지 마세요. 캐니스터와 드럼에는 어떤 새 정비 유체나 폐액도 담을 수 있습니다."/>
         <text name="ads_tutorial_tool_storage_title" text="공구 보관"/>
@@ -4388,7 +4398,7 @@
         <text name="ads_lab_description_electrical_contact_resistance_effect" text="엔진 작동 중 전류가 잠시 급증해 시스템 전압이 떨어질 수 있습니다. 이 값은 급증 사이의 평균 간격(분)입니다."/>
         <text name="ads_lab_description_empty_effect" text="게임 동작이 없는 자리 표시 항목입니다. 값을 변경해도 효과가 없습니다."/>
         <text name="ads_lab_description_engine_failure" text="작동 중인 엔진을 멈추고 효과가 활성화된 동안 시동을 막습니다."/>
-        <text name="ads_lab_description_engine_hard_start_modifier" text="이 값은 기본 크랭킹 시간(초)입니다. 5 °C 미만에서는 디젤 엔진에 크랭킹 시간이 더 필요합니다. 실린더와 피스톤 마모는 이 지연을 늘립니다. 낮은 충전량과 예상 전압 강하도 시동을 지연시킬 수 있습니다. 전기 계통의 두 지연 중 더 긴 것만 적용합니다."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="디젤 엔진에서는 이 값이 시동 난이도를 나타냅니다. 배터리 출력, 시동 모터의 마모 상태와 오일 점도에 따라 시동 시 회전수가 달라집니다. 추위와 고장으로 인해 시동에 더 많은 힘이 필요할 수 있습니다. 회전수가 너무 낮으면 시동이 걸리지 않습니다. 다른 엔진에서는 이 값이 초 단위의 기본 시간을 나타냅니다."/>
         <text name="ads_lab_description_engine_max_heat_modifier" text="엔진 발열 범위의 상한을 높입니다. 값이 높을수록 부하가 걸렸을 때 열이 더 많이 발생합니다."/>
         <text name="ads_lab_description_engine_hesitation_chance" text="부하를 받으면 엔진이 가속 페달에 잠시 둔하게 반응합니다. 이 값은 부하가 충분히 높을 때 발생하는 응답 지연 사이의 평균 간격(분)입니다."/>
         <text name="ads_lab_description_engine_knocking_noise_effect" text="엔진 작동 중 들리는 노킹 소음을 추가합니다. 값으로 소리 크기를 조절하며 엔진 회전 속도가 높아질수록 음이 높아집니다."/>
@@ -4446,7 +4456,7 @@
         <text name="ads_lab_description_glow_plug_heat_loss" text="냉간 시동 때 사용할 수 있는 예열량을 줄입니다. 100%에서는 예열 사이클의 발열이 사라집니다."/>
         <text name="ads_lab_description_glow_plug_duration_modifier" text="표시된 비율만큼 자동 예열 사이클 시간을 늘립니다."/>
         <text name="ads_lab_description_starter_current_draw_modifier" text="크랭킹에 더 많은 전류가 필요해 배터리가 더 빨리 방전됩니다. 값은 일반 스타터 전류에 더하는 비율이며 1이면 전류가 두 배가 됩니다."/>
-        <text name="ads_lab_description_starter_engagement_failure_effect" text="수동 시동 시 엔진이 돌지 않고 딸깍거림, 헛도는 소리 또는 갈리는 소리가 날 수 있습니다. 값은 시도당 실패 확률입니다."/>
+        <text name="ads_lab_description_starter_engagement_failure_effect" text="스타터가 맞물리지 않으면 연속으로 딸깍거리는 소리, 잠깐 힘겹게 도는 소리, 헛도는 소리 또는 갈리는 소리가 날 수 있습니다. 값은 시도당 실패 확률입니다."/>
         <text name="ads_lab_description_starter_full_failure_effect" text="스타터가 엔진을 돌릴 수 없습니다. 효과가 활성화된 동안 시동 시도는 실패합니다."/>
         <text name="ads_lab_description_thermostat_intermittent_stick_effect" text="조절 중 서모스탯이 현재 개방 위치에서 잠시 걸릴 수 있습니다. 값은 걸리기까지의 평균 조절 시간(분)입니다."/>
         <text name="ads_lab_description_thermostat_max_opening_limit" text="서모스탯의 최대 개방도를 제한합니다. 값이 낮으면 엔진이 뜨거울 때 라디에이터를 통과하는 냉각수 유량이 줄어 엔진 온도가 더 높아질 수 있습니다."/>
@@ -4728,7 +4738,8 @@
         <text name="ads_ws_tip_component_implementHydraulicHoses_header_passive" text="실외에 보관하면 조금씩 마모됩니다. 지붕 아래에 보관하면 부품을 보호할 수 있습니다."/>
         <text name="ads_ws_tip_component_implementHydraulicHoses_header_no_passive" text="보관 중에는 마모되지 않습니다."/>
         <text name="ads_service_point_drain_gear_oil" text="기어박스 오일 배출"/>
-        <text name="ads_inspection_tip_gearOil_info" text="기어 오일은 오일이 채워진 헤더 구동부를 윤활합니다. 성능이 떨어진 오일로 계속 작동하면 마모가 커집니다. 눈에 보이는 누유로 오일량이 감소할 수 있습니다."/>
+        <text name="ads_inspection_tip_gearOil_info" text="Gear oil lubricates the oil-filled drive. Continued use with degraded oil increases wear. Visible leaks can lower the oil level."/>
+        <text name="ads_inspection_tip_mowerHydraulicOil_info" text="This reservoir supplies the swath conveyors. Degraded oil accelerates wear. With too little oil or the filter removed, grass falls behind both decks. The tractor supplies the lift cylinders."/>
         <text name="ads_inspection_tip_headerHydraulicOil_info" text="헤더에는 자체 유압유 탱크가 있습니다. 콤바인과 별도로 오일량을 점검하고 이 카드에 표시된 등급의 오일을 보충하세요."/>
         <text name="ads_inspection_tip_headerUttoOil_info" text="헤더의 유압 구동 장치에는 별도의 탱크가 있습니다. 콤바인과 별개로 오일량을 점검하고 변속기·유압 겸용 오일인 UTTO를 사용하세요. 감속기 오일과 HVLP는 이 탱크에 적합하지 않습니다."/>
         <text name="ads_ws_consumable_gear_oil" text="기어박스 오일"/>
@@ -4781,7 +4792,7 @@
         <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard — 가격이 저렴하나 성능이 더 빨리 떨어지는 오일입니다.&#10;Original — 일반적인 수확에 사용하는 표준 오일입니다.&#10;Premium — 장시간 작업해도 성능을 더 오래 유지합니다."/>
         <text name="ads_lab_description_header_work_failure" text="자르지 못한 줄이나 픽업 누락 구간을 만듭니다. 톱날과 픽업 장치는 걸려 멈출 때까지 간헐적으로 구간을 놓칩니다."/>
         <text name="ads_lab_description_header_stop" text="절단과 픽업을 멈춥니다. 주행과 하역은 계속할 수 있습니다."/>
-        <text name="ads_lab_description_implement_gear_oil_leak_rate" text="헤더 작동 중 초당 손실되는 기어박스 오일 양입니다."/>
+        <text name="ads_lab_description_implement_gear_oil_leak_rate" text="Gearbox oil lost per second while the affected drive is running."/>
         <text name="ads_lab_description_header_yield_loss" text="줄별 수확 장치에서 잃는 수확 옥수수의 비율입니다. 합산 손실은 콤바인 설정에 따라 제한됩니다."/>
         <text name="ads_lab_preview_gearOilLubrication" text="기어박스 윤활"/>
         <text name="ads_lab_preview_headerOilQuality" text="헤더 오일 품질"/>
@@ -4797,6 +4808,216 @@
         <text name="ads_drum_pump_mismatch" text="액체 종류 또는 품질 등급이 일치하지 않습니다"/>
         <text name="ads_drum_pump_empty" text="드럼통이 비어 있습니다"/>
         <text name="ads_drum_pump_busy" text="펌프가 사용 중입니다"/>
+        <text name="ads_component_mower_drive" text="예초기 구동계"/>
+        <text name="ads_log_repair_desc_mower_drive" text="Repair mower drive"/>
+        <text name="ads_lab_breakdown_mower_drive_failure" text="Mower drive failure"/>
+        <text name="ads_inspection_finding_mower_drive" text="Visible damage to the mower drive."/>
+        <text name="ads_ws_tip_component_mowerDrive_life" text="현재 설정과 기본 조건에서 새 순정 부품은 약 [b]%s시간 작동[/b]합니다."/>
+        <text name="ads_ws_tip_component_mowerDrive_passive" text="실외에 보관하면 조금씩 마모됩니다. 지붕 아래에 보관하면 부품을 보호할 수 있습니다."/>
+        <text name="ads_ws_tip_component_mowerDrive_no_passive" text="보관 중에는 마모되지 않습니다."/>
+        <text name="ads_ws_tip_component_mowerDrive_purpose" text="Transmits power to the mowing mechanisms."/>
+        <text name="ads_ws_tip_component_mowerDrive_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerDrive_factors" text="Excessive mowing speed, low grease, loose fasteners and poor gearbox oil lubrication accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerDrive_wear" text="from 70% wear, working speed gradually falls by up to 15%."/>
+        <text name="ads_ws_tip_component_mowerDrive_failure" text="damage slows mowing by up to 50%. The drive stops at complete failure. Models with a serviceable gearbox can leak oil."/>
+        <text name="ads_ws_tip_component_mowerDrive_service" text="Lubricate the service points and check gearbox oil where fitted. Hand tools suffice for repair or replacement. Quick repair is available."/>
+        <text name="ads_component_mower_bar" text="원판식 커터바"/>
+        <text name="ads_log_repair_desc_mower_bar" text="Repair disc cutterbar"/>
+        <text name="ads_lab_breakdown_mower_bar_failure" text="Disc cutterbar damage"/>
+        <text name="ads_inspection_finding_mower_bar" text="Visible damage to the discs or cutterbar."/>
+        <text name="ads_ws_tip_component_mowerBar_life" text="현재 설정과 기본 조건에서 새 순정 부품은 약 [b]%s시간 작동[/b]합니다."/>
+        <text name="ads_ws_tip_component_mowerBar_passive" text="실외에 보관하면 조금씩 마모됩니다. 지붕 아래에 보관하면 부품을 보호할 수 있습니다."/>
+        <text name="ads_ws_tip_component_mowerBar_no_passive" text="보관 중에는 마모되지 않습니다."/>
+        <text name="ads_ws_tip_component_mowerBar_purpose" text="The rotating discs cut grass close to the ground."/>
+        <text name="ads_ws_tip_component_mowerBar_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerBar_factors" text="Excessive mowing speed, low grease and loose fasteners accelerate wear. Confirmed stone impacts can also damage the cutting unit."/>
+        <text name="ads_ws_tip_component_mowerBar_wear" text="from 60% wear, working speed gradually falls by up to 25%."/>
+        <text name="ads_ws_tip_component_mowerBar_failure" text="damage causes short skips and then an uncut strip. At complete failure the cutterbar jams and mowing stops."/>
+        <text name="ads_ws_tip_component_mowerBar_service" text="Repair requires machining equipment. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_component_mower_knife" text="왕복식 커터바"/>
+        <text name="ads_log_repair_desc_mower_knife" text="Repair sickle cutterbar"/>
+        <text name="ads_lab_breakdown_mower_knife_failure" text="Sickle cutterbar damage"/>
+        <text name="ads_inspection_finding_mower_knife" text="Damaged knife sections or guards."/>
+        <text name="ads_ws_tip_component_mowerKnife_life" text="현재 설정과 기본 조건에서 새 순정 부품은 약 [b]%s시간 작동[/b]합니다."/>
+        <text name="ads_ws_tip_component_mowerKnife_passive" text="실외에 보관하면 조금씩 마모됩니다. 지붕 아래에 보관하면 부품을 보호할 수 있습니다."/>
+        <text name="ads_ws_tip_component_mowerKnife_no_passive" text="보관 중에는 마모되지 않습니다."/>
+        <text name="ads_ws_tip_component_mowerKnife_purpose" text="The reciprocating knife and its guards cut grass close to the ground."/>
+        <text name="ads_ws_tip_component_mowerKnife_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerKnife_factors" text="Excessive mowing speed, low grease and loose fasteners accelerate wear. Confirmed stone impacts can also damage the cutting unit."/>
+        <text name="ads_ws_tip_component_mowerKnife_wear" text="from 60% wear, working speed gradually falls by up to 25%."/>
+        <text name="ads_ws_tip_component_mowerKnife_failure" text="broken knife sections cause short skips and then an uncut strip. At complete failure the knife jams and mowing stops."/>
+        <text name="ads_ws_tip_component_mowerKnife_service" text="Grease the service points and tighten loose fasteners. Hand tools suffice for repair or replacement. Quick repair is available."/>
+        <text name="ads_component_mower_conditioner" text="컨디셔너"/>
+        <text name="ads_log_repair_desc_mower_conditioner" text="Repair conditioner"/>
+        <text name="ads_lab_breakdown_mower_conditioner_failure" text="Conditioner damage"/>
+        <text name="ads_inspection_finding_mower_conditioner" text="Visible damage to the conditioner."/>
+        <text name="ads_ws_tip_component_mowerConditioner_life" text="현재 설정과 기본 조건에서 새 순정 부품은 약 [b]%s시간 작동[/b]합니다."/>
+        <text name="ads_ws_tip_component_mowerConditioner_passive" text="실외에 보관하면 조금씩 마모됩니다. 지붕 아래에 보관하면 부품을 보호할 수 있습니다."/>
+        <text name="ads_ws_tip_component_mowerConditioner_no_passive" text="보관 중에는 마모되지 않습니다."/>
+        <text name="ads_ws_tip_component_mowerConditioner_purpose" text="Crimps or scuffs the cut grass as it passes through the mower."/>
+        <text name="ads_ws_tip_component_mowerConditioner_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerConditioner_factors" text="Excessive mowing speed, low grease and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerConditioner_wear" text="from 65% wear, working speed gradually falls by up to 20%."/>
+        <text name="ads_ws_tip_component_mowerConditioner_failure" text="damage slows mowing by up to 60%. At complete failure the conditioner jams and mowing stops."/>
+        <text name="ads_ws_tip_component_mowerConditioner_service" text="Grease the service points and tighten loose fasteners. Repair uses hand tools. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_component_mower_merger" text="줄 모음 장치"/>
+        <text name="ads_log_repair_desc_mower_merger" text="Repair swath merger"/>
+        <text name="ads_lab_breakdown_mower_merger_failure" text="Swath merger damage"/>
+        <text name="ads_inspection_finding_mower_merger" text="Visible damage to the swath merger."/>
+        <text name="ads_ws_tip_component_mowerMerger_life" text="현재 설정과 기본 조건에서 새 순정 부품은 약 [b]%s시간 작동[/b]합니다."/>
+        <text name="ads_ws_tip_component_mowerMerger_passive" text="실외에 보관하면 조금씩 마모됩니다. 지붕 아래에 보관하면 부품을 보호할 수 있습니다."/>
+        <text name="ads_ws_tip_component_mowerMerger_no_passive" text="보관 중에는 마모되지 않습니다."/>
+        <text name="ads_ws_tip_component_mowerMerger_purpose" text="Moves cut grass toward a combined swath when swath merging is active."/>
+        <text name="ads_ws_tip_component_mowerMerger_activity" text="the mechanism wears while swaths are being merged."/>
+        <text name="ads_ws_tip_component_mowerMerger_factors" text="Low lubrication and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerMerger_wear" text="wear affects reliability."/>
+        <text name="ads_ws_tip_component_mowerMerger_failure" text="with swath merging active, damage makes one side leave grass directly behind its mowing unit, first intermittently and eventually continuously. Mowing continues at working speed."/>
+        <text name="ads_ws_tip_component_mowerMerger_service" text="Grease the service points and oil serviceable chains. Repair uses hand tools. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_component_mower_suspension" text="예초기 서스펜션"/>
+        <text name="ads_log_repair_desc_mower_suspension" text="Repair mower suspension"/>
+        <text name="ads_lab_breakdown_mower_suspension_failure" text="Mower suspension damage"/>
+        <text name="ads_inspection_finding_mower_suspension" text="The mowing unit suspension is deformed or damaged."/>
+        <text name="ads_ws_tip_component_mowerSuspension_life" text="현재 설정과 기본 조건에서 새 순정 부품은 약 [b]%s시간 작동[/b]합니다."/>
+        <text name="ads_ws_tip_component_mowerSuspension_passive" text="실외에 보관하면 조금씩 마모됩니다. 지붕 아래에 보관하면 부품을 보호할 수 있습니다."/>
+        <text name="ads_ws_tip_component_mowerSuspension_no_passive" text="보관 중에는 마모되지 않습니다."/>
+        <text name="ads_ws_tip_component_mowerSuspension_purpose" text="Supports the integrated mowing units and helps them follow the ground."/>
+        <text name="ads_ws_tip_component_mowerSuspension_activity" text="the suspension wears during work and transport."/>
+        <text name="ads_ws_tip_component_mowerSuspension_factors" text="Vibration, low joint grease and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerSuspension_wear" text="deformation can leave a narrow uncut strip along one edge."/>
+        <text name="ads_ws_tip_component_mowerSuspension_failure" text="at complete failure mowing stops."/>
+        <text name="ads_ws_tip_component_mowerSuspension_service" text="Grease the applicable joints and tighten the fasteners. Repair uses hand tools. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_vs_field_mower_hasJoints" text="정비 가능한 관절부"/>
+        <text name="ads_vs_field_mower_hasChains" text="수동으로 윤활하는 체인"/>
+        <text name="ads_vs_field_mower_gearOilLiters" text="기어박스 오일 용량"/>
+        <text name="ads_vs_field_mower_hydraulicOilLiters" text="Merger hydraulic oil capacity"/>
+        <text name="ads_lubrication_point_mower_joints" text="Mower joints"/>
+        <text name="ads_ws_consumable_mower_joint_grease" text="Mower joints"/>
+        <text name="ads_hint_lubricate_mower_joints" text="Grease mower joints"/>
+        <text name="ads_grease_activity_mower_joints" text="Greasing mower joints"/>
+        <text name="ads_lubrication_point_mower_work" text="Mower working parts"/>
+        <text name="ads_ws_consumable_mower_work_grease" text="Mower working parts"/>
+        <text name="ads_hint_lubricate_mower_work" text="Grease mower working parts"/>
+        <text name="ads_grease_activity_mower_work" text="Greasing mower working parts"/>
+        <text name="ads_lubrication_point_mower_chains" text="Mower chains"/>
+        <text name="ads_ws_consumable_mower_chain_oil" text="Mower chains"/>
+        <text name="ads_hint_lubricate_mower_chains" text="Oil mower chains"/>
+        <text name="ads_grease_activity_mower_chains" text="Oiling mower chains"/>
+        <text name="ads_spec_system_mowing" text="예초 시스템"/>
+        <text name="ads_component_assembly_mower_mechanisms" text="예초기 구동 장치"/>
+        <text name="ads_mower_work_blocked" text="예초할 수 없습니다. 예초기를 점검하세요."/>
+        <text name="ads_inspection_finding_mower_leak" text="Oil traces on the mower gearbox housing."/>
+        <text name="ads_inspection_finding_mower_drive_leak" text="The mower drive is damaged and the gearbox housing is oily."/>
+        <text name="ads_mowerSkips_label" text="예초기 손상 시 미예초 구간"/>
+        <text name="ads_mowerSkips_tooltip" text="A damaged mower can leave strips of uncut grass. You can cut them on a second pass. This setting controls missed strips only. Damage can still slow or stop the mower."/>
+        <text name="ads_vs_field_mower_kind" text="예초기 구조"/>
+        <text name="ads_vs_field_mower_hasConditioner" text="컨디셔너"/>
+        <text name="ads_vs_field_mower_hasMerger" text="줄 모음 장치"/>
+        <text name="ads_vs_field_mower_hasHydraulicFilter" text="Merger hydraulic filter"/>
+        <text name="ads_vs_value_sickle" text="왕복식 커터바"/>
+        <text name="ads_tutorial_mower_components_title" text="예초기 부품"/>
+        <text name="ads_tutorial_mower_components_message" text="Mounted and trailed mowers have their own inspections, maintenance and repairs. On self-propelled mowers, the mowing components are serviced as part of the machine. Keep fasteners tight and lubricate the service points. Check gearbox oil where fitted.&#10;&#10;Damage can slow or stop mowing. If missed strips are enabled, you can cut the grass left standing with a second pass."/>
+        <text name="ads_lab_breakdown_implement_running_gear_failure" text="Running gear failure"/>
+        <text name="ads_log_repair_desc_implement_running_gear" text="Repair running gear and axles"/>
+        <text name="ads_inspection_finding_implement_running_gear" text="Visible damage to the wheel hubs or axles."/>
+        <text name="ads_lab_effect_mower_stop" text="Mower stoppage"/>
+        <text name="ads_lab_effect_mower_cut_failure" text="Mower cutting misses"/>
+        <text name="ads_lab_effect_mower_merger_failure" text="Swath merger bypass"/>
+        <text name="ads_lab_description_mower_stop" text="Stops the affected mower while driving remains available."/>
+        <text name="ads_lab_description_mower_cut_failure" text="Leaves part of the grass uncut when mower skips are enabled. The uncut grass can be mown on a second pass."/>
+        <text name="ads_lab_description_mower_merger_failure" text="In swath merging mode, the affected side leaves cut grass directly behind its mowing unit, first intermittently and eventually continuously."/>
+        <text name="ads_inspection_tip_mower_implementJointLubrication_info" text="Grease protects the serviceable joints. Folding, working under load and transport increase consumption."/>
+        <text name="ads_inspection_tip_mower_implementBearingLubrication_info" text="Grease protects working bearings and other moving parts. Mowing consumes more grease than running empty."/>
+        <text name="ads_inspection_tip_mower_implementChainLubrication_info" text="Manually lubricated chains use oil while they run, even without mowing. Rain increases consumption."/>
+        <text name="ads_inspection_tip_mower_implementFasteners_info" text="Inspect and tighten the mower’s fasteners. Mowing and transport vibration can loosen them and accelerate wear of nearby parts."/>
+        <text name="ads_inspection_tip_mower_workUnitLubrication_info" text="Grease protects working bearings and other moving parts. Mowing consumes more grease than running empty."/>
+
+        <!-- Diesel start diagnostics -->
+        <text name="ads_debug_start_title" text="DIESEL START DIAGNOSTICS"/>
+        <text name="ads_debug_start_drive" text="STARTER DRIVE"/>
+        <text name="ads_debug_start_compression" text="COMPRESSION &amp; IGNITION"/>
+        <text name="ads_debug_start_waiting" text="Waiting for a cranking sample"/>
+        <text name="ads_debug_start_live" text="Live readings"/>
+        <text name="ads_debug_start_last_attempt" text="Last attempt: %s"/>
+        <text name="ads_debug_start_before_end" text="Before stop: %s"/>
+        <text name="ads_debug_start_ready" text="Ready"/>
+        <text name="ads_debug_start_running" text="Engine running"/>
+        <text name="ads_debug_start_starter_active" text="Starter active"/>
+        <text name="ads_debug_start_battery_depleted" text="Battery depleted"/>
+        <text name="ads_debug_start_preview" text="Test scenario"/>
+        <text name="ads_debug_start_spin_up" text="Spinning up"/>
+        <text name="ads_debug_start_low_rpm" text="Low RPM"/>
+        <text name="ads_debug_start_low_pressure" text="Low pressure"/>
+        <text name="ads_debug_start_low_temperature" text="Low temperature"/>
+        <text name="ads_debug_start_cranking" text="Cranking"/>
+        <text name="ads_debug_start_catch" text="Engine caught"/>
+        <text name="ads_debug_start_run_up" text="공회전 속도로 상승 중"/>
+        <text name="ads_debug_start_stalled" text="엔진이 꺼짐"/>
+        <text name="ads_debug_start_released" text="Starter released"/>
+        <text name="ads_debug_start_power_loss" text="Starter power lost"/>
+        <text name="ads_debug_start_battery_charge" text="Battery charge"/>
+        <text name="ads_debug_start_battery_temperature" text="Battery temperature"/>
+        <text name="ads_debug_start_voltage" text="Voltage (12 V scale)"/>
+        <text name="ads_debug_start_current" text="Starter current"/>
+        <text name="ads_debug_start_power" text="Input power (12 V scale)"/>
+        <text name="ads_debug_start_oil_drag" text="Oil drag"/>
+        <text name="ads_debug_start_speed_target" text="축 RPM / 스타터만 작동 시 RPM"/>
+        <text name="ads_debug_start_idle_speed_target" text="축 / 공회전 RPM"/>
+        <text name="ads_debug_start_starter_speed" text="스타터 RPM"/>
+        <text name="ads_debug_start_minimum_speed" text="Minimum RPM"/>
+        <text name="ads_debug_start_shaft_turns" text="Shaft revolutions"/>
+        <text name="ads_debug_start_firing" text="간헐적 연소"/>
+        <text name="ads_debug_start_combustion" text="연소"/>
+        <text name="ads_debug_start_cylinder_count" text="실린더 수"/>
+        <text name="ads_debug_start_fires_per_stroke" text="연소 횟수 / 연소 기회"/>
+        <text name="ads_debug_start_combustion_speed" text="연소로 증가한 RPM"/>
+        <text name="ads_debug_start_last_combustion_impulse" text="마지막 연소 임펄스"/>
+        <text name="ads_debug_start_takeover_speed" text="자력 운전 RPM"/>
+        <text name="ads_debug_start_progress" text="Catch progress"/>
+        <text name="ads_debug_start_after_start" text="시동 후 연소"/>
+        <text name="ads_debug_start_after_stable" text="연소 안정"/>
+        <text name="ads_debug_start_wall_warming" text="연소실 벽 온도 상승"/>
+        <text name="ads_debug_start_misses" text="실화 횟수"/>
+        <text name="ads_debug_start_fire_chance" text="최근 착화 확률"/>
+        <text name="ads_debug_start_burned_share" text="시동 후 연소된 연료 비율"/>
+        <text name="ads_debug_start_engine_ambient" text="Engine / ambient"/>
+        <text name="ads_debug_start_intake" text="Intake air temperature"/>
+        <text name="ads_debug_start_retained_heat" text="Heat from prior attempts"/>
+        <text name="ads_debug_start_preheat_assist" text="Preheat assistance"/>
+        <text name="ads_debug_start_cylinder_seal" text="Cylinder seal"/>
+        <text name="ads_debug_start_effective_ratio" text="Effective compression ratio"/>
+        <text name="ads_debug_start_pressure_minimum" text="Pressure / minimum"/>
+        <text name="ads_debug_start_charge_warming" text="Charge warming"/>
+        <text name="ads_debug_start_compressed_air" text="Compressed air"/>
+        <text name="ads_debug_start_glow_heat" text="Glow heat at ignition"/>
+        <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
+        <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
+        <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_no_fuel" text="연료 없음"/>
+        <text name="ads_debug_start_air_lock" text="에어록"/>
+        <text name="ads_debug_start_low_fuel_pressure" text="연료 압력 낮음"/>
+        <text name="ads_debug_start_poor_spray" text="분무 불량"/>
+        <text name="ads_debug_start_fuel" text="연료 계통"/>
+        <text name="ads_debug_start_fuel_profile" text="계통 유형"/>
+        <text name="ads_debug_start_fuel_mechanical" text="기계식"/>
+        <text name="ads_debug_start_fuel_electronic" text="전자 제어식"/>
+        <text name="ads_debug_start_fuel_common_rail" text="커먼레일"/>
+        <text name="ads_debug_start_fuel_inferred" text="%s (추정)"/>
+        <text name="ads_debug_start_fuel_injection" text="분사"/>
+        <text name="ads_debug_start_fuel_available" text="가능"/>
+        <text name="ads_debug_start_fuel_unavailable" text="불가"/>
+        <text name="ads_debug_start_fuel_pump" text="펌프 토출량"/>
+        <text name="ads_debug_start_fuel_pressure" text="연료 압력 / 최소값"/>
+        <text name="ads_debug_start_fuel_filter" text="필터 유동 저항"/>
+        <text name="ads_debug_start_fuel_spray" text="분무 품질"/>
+        <text name="ads_debug_start_fuel_air" text="연료 속 공기"/>
+        <text name="ads_debug_start_fuel_dose" text="분사량"/>
+        <text name="ads_debug_start_fuel_unburned" text="배기가스 내 미연소 연료"/>
+        <text name="ads_debug_start_fuel_heat_penalty" text="추가로 필요한 착화 온도"/>
+        <text name="ads_debug_start_unit_volt" text="V"/>
+        <text name="ads_debug_start_unit_rpm" text="rpm"/>
+        <text name="ads_debug_start_unit_turns" text="rev"/>
+        <text name="ads_debug_start_unit_bar_abs" text="bar abs"/>
+        <text name="ads_debug_start_unit_seconds" text="s"/>
     </texts>
 </l10n>
 

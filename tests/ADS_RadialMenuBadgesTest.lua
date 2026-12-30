@@ -60,6 +60,7 @@ g_i18n = {
             ads_parts_button = "Parts",
             ads_wrench_order_cart = "In cart",
             ads_wrench_order_bought = "Bought",
+            ads_wrench_order_available = "Available",
             ads_wrench_cart_added = "Added to cart. Open %s to order.",
             ads_wrench_cart_quality_changed = "Quality changed. Open %s to order.",
             button_back = "Back"
@@ -428,7 +429,15 @@ do
     ADS_Workshop.getContext = function() return {} end
     ADS_PlayerWorkshop.isLocalWorking = function() return false end
     ADS_PlayerWorkshop.getRunningSelfServiceOrder = function() return nil end
-    ADS_PlayerWorkshop.scanParts = function() return {} end
+    local nearby, scans = false, 0
+    ADS_PlayerWorkshop.scanParts = function()
+        scans = scans + 1
+        return {nearby = nearby}
+    end
+    ADS_PlayerWorkshop.getAvailableInstallParts = function(target, inventory)
+        assert(target == tractor)
+        return {starterMotor = inventory.nearby}
+    end
     ADS_PlayerWorkshop.getHandWorkOption = function() return {allowed = false, reason = "Missing part"} end
     ADS_Maintenance.PROCEDURE_TYPES = {REPAIR_COMPONENT = "repair", REPLACE_COMPONENT = "replace"}
 
@@ -562,6 +571,22 @@ do
     hud.draw()
     assert(renderedTexts["BOUGHT"] and not renderedTexts["IN CART"] and renderedIcons["parts.dds"],
         "a bought part keeps the badge and changes the chip")
+    nearby = true
+    local before = scans
+    for _, state in ipairs({"bought", "cart", false}) do
+        orderState = state or nil
+        update(1000)
+        renderedTexts, renderedIcons = {}, {}
+        hud.draw()
+        assert(renderedTexts["AVAILABLE"] and renderedIcons["repairNodeCheck.dds"]
+            and not renderedIcons["parts.dds"], "nearby stock overrides any order badge")
+    end
+    assert(scans == before + 3, "one scan per refresh across all badges")
+    nearby, orderState = false, "bought"
+    update(1000)
+    renderedTexts, renderedIcons = {}, {}
+    hud.draw()
+    assert(renderedTexts["BOUGHT"] and not renderedIcons["repairNodeCheck.dds"], "moving away restores purchase")
     orderState = nil
     update(1000)
     renderedTexts, renderedIcons = {}, {}

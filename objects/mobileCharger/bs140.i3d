@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='iso-8859-1'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="bs140" version="1.6" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0" />
+  </Asset>
+  <Files>
+    <File fileId="2" filename="../../images/textures/mobileCharger/bs140_diffuse.dds" />
+    <File fileId="3" filename="../../images/textures/mobileCharger/bs140_specular.dds" />
+    <File fileId="17" filename="bs140BeltHulls.i3d" />
+  </Files>
+  <Materials>
+    <Material name="ads_bs140" materialId="1">
+      <Texture fileId="2" />
+      <Glossmap fileId="3" />
+    </Material>
+    <Material name="ads_collision" materialId="2" diffuseColor="0.501961 0.501961 0.501961 1">
+    </Material>
+  </Materials>
+  <Shapes externalShapesFile="bs140.i3d.shapes">
+  </Shapes>
+  <Scene>
+    <Shape name="bs140" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" solverIterationCount="10" nodeId="14" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2">
+      <Shape name="ammeterNeedle" translation="-0.091 0.127 0.15435" shapeId="2" clipDistance="60" nodeId="15" castsShadows="false" receiveShadows="true" materialIds="1" collision="false" />
+      <Shape name="body" shapeId="3" clipDistance="100" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="1" collision="false" />
+      <TransformGroup name="cableOutletNeg" translation="-0.107 0.06 0.172" nodeId="17" />
+      <TransformGroup name="cableOutletPos" translation="0.082 0.06 0.167" nodeId="18" />
+      <TransformGroup name="cablesNode" translation="0 0.037 0.342" nodeId="19" />
+      <Shape name="chargerLeads" shapeId="4" clipDistance="60" nodeId="20" castsShadows="true" receiveShadows="true" materialIds="1" collision="false" />
+      <TransformGroup name="mainsCableOutlet" translation="0.107 0.06 0.173" nodeId="21" />
+      <TransformGroup name="mainsCordStored" nodeId="22">
+        <Shape name="mainsCord" translation="0.107 0.06 0.173" shapeId="5" clipDistance="60" nodeId="23" castsShadows="true" receiveShadows="true" materialIds="1" collision="false" />
+        <Shape name="powerPlug" translation="0.249 0.078 0" shapeId="6" clipDistance="60" nodeId="24" castsShadows="true" receiveShadows="true" materialIds="1" collision="false" />
+      </TransformGroup>
+      <TransformGroup name="mainsPlugPoint" translation="0.249 0.078 0" nodeId="25" />
+      <Shape name="collisionHandle" shapeId="7" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="26" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2" />
+      <Shape name="collisionSpools" shapeId="8" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="27" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2" />
+      <Shape name="collisionPlugHolder" shapeId="9" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="28" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2" />
+      <Shape name="collisionTerminals" shapeId="10" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="29" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2" />
+      <ReferenceNode name="bs140BeltHulls" referenceId="17" referenceRuntimeLoaded="true" nodeId="500" />
+      <Shape name="playerTrigger" translation="0 0 0.15" scale="8 8 8" shapeId="1" visibility="false" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" nodeId="501" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2" />
+    </Shape>
+  </Scene>
+</i3D>

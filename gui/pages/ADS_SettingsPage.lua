@@ -209,6 +209,7 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_vehicleLifespan"},
     {"ads_passiveWear"},
     {"ads_headerSkips"},
+    {"ads_mowerSkips"},
     {"ads_reinitializeVehicles"},
     {"ads_systemStressRate"},
     {"ads_batteryCapacity"},
@@ -642,6 +643,12 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_headerSkips_label"),
         g_i18n:getText("ads_headerSkips_tooltip")
     )
+    page.ads_mowerSkips = M:addBinaryOption(
+        page,
+        "onMowerSkipsChanged",
+        g_i18n:getText("ads_mowerSkips_label"),
+        g_i18n:getText("ads_mowerSkips_tooltip")
+    )
     page.ads_reinitializeVehicles = M:addButtonOption(
         page,
         "onReinitializeVehiclesClicked",
@@ -957,6 +964,12 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_hudSpeedMeter_label"),
         g_i18n:getText("ads_hudSpeedMeter_tooltip")
     )
+    page.ads_hudShowOdometer = M:addBinaryOption(
+        page,
+        "onHudShowOdometerChanged",
+        g_i18n:getText("ads_hudShowOdometer_label"),
+        g_i18n:getText("ads_hudShowOdometer_tooltip")
+    )
     page.ads_hudShowLightSymbols = M:addMultiTextOption(
         page,
         "onHudShowLightSymbolsChanged",
@@ -970,13 +983,6 @@ function M:initializeSettingsPageControls(targetPage)
         M.steps.hudBackgroundOpacity.texts,
         g_i18n:getText("ads_hudBackgroundOpacity_label"),
         g_i18n:getText("ads_hudBackgroundOpacity_tooltip")
-    )
-    page.ads_hudSpeedMeterOpacity = M:addMultiTextOption(
-        page,
-        "onHudSpeedMeterOpacityChanged",
-        M.steps.hudBackgroundOpacity.texts,
-        g_i18n:getText("ads_hudSpeedMeterOpacity_label"),
-        g_i18n:getText("ads_hudSpeedMeterOpacity_tooltip")
     )
     page.ads_hudUnitSystem = M:addMultiTextOption(
         page,
@@ -1129,6 +1135,7 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_parkVehicle:setIsChecked(pending.parkVehicle, false, false)
     currentPage.ads_passiveWear:setIsChecked(pending.passiveWearEnabled, false, false)
     currentPage.ads_headerSkips:setIsChecked(pending.headerSkipsEnabled, false, false)
+    currentPage.ads_mowerSkips:setIsChecked(pending.mowerSkipsEnabled, false, false)
     currentPage.ads_warningMessages:setIsChecked(pending.enableWarningMessages, false, false)
     currentPage.ads_aiOverloadAndOverheatControl:setIsChecked(pending.aiOverloadControl, false, false)
     currentPage.ads_contractVehicleProtection:setIsChecked(pending.contractVehicleProtection, false, false)
@@ -1157,9 +1164,9 @@ function M:updateADSSettings(currentPage)
     end
     currentPage.ads_hudDashboard:setState(ADS_Config.HUD.DASHBOARD)
     currentPage.ads_hudSpeedMeter:setState(ADS_Config.HUD.CUSTOM_SPEED_METER and ADS_Config.HUD.SPEED_METER_STYLE + 1 or 1)
+    currentPage.ads_hudShowOdometer:setIsChecked(ADS_Config.HUD.SHOW_ODOMETER, false, false)
     currentPage.ads_hudShowLightSymbols:setState(ADS_Config.HUD.SHOW_LIGHT_SYMBOLS and ADS_Config.HUD.LIGHT_SYMBOL_STYLE + 1 or 1)
     setIndex(currentPage.ads_hudBackgroundOpacity, steps.hudBackgroundOpacity.values, ADS_Config.HUD.BACKGROUND_OPACITY_BOOST)
-    setIndex(currentPage.ads_hudSpeedMeterOpacity, steps.hudBackgroundOpacity.values, ADS_Config.HUD.SPEED_METER_OPACITY_BOOST)
     currentPage.ads_hudUnitSystem:setState(ADS_Config.HUD.UNIT_SYSTEM)
     currentPage.ads_hudFuelUnit:setTexts(fuelModeTexts())
     currentPage.ads_hudFuelUnit:setState(ADS_Config.HUD.FUEL_MODE)
@@ -1248,6 +1255,9 @@ function M:onPassiveWearChanged(state)
 end
 function M:onHeaderSkipsChanged(state)
     setPendingValue("headerSkipsEnabled", (state == BinaryOptionElement.STATE_RIGHT))
+end
+function M:onMowerSkipsChanged(state)
+    setPendingValue("mowerSkipsEnabled", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
 function M.showReinitializeVehiclesResult(reinitializedCount, busyCount, skippedCount)
@@ -1624,12 +1634,12 @@ function M:onHudSpeedMeterChanged(state)
     applyHudPreferences({ CUSTOM_SPEED_METER = state > 1, SPEED_METER_STYLE = math.max(1, state - 1) })
 end
 
-function M:onHudBackgroundOpacityChanged(state)
-    applyHudPreferences({ BACKGROUND_OPACITY_BOOST = M.steps.hudBackgroundOpacity.values[state] })
+function M:onHudShowOdometerChanged(state)
+    applyHudPreferences({ SHOW_ODOMETER = state == BinaryOptionElement.STATE_RIGHT })
 end
 
-function M:onHudSpeedMeterOpacityChanged(state)
-    applyHudPreferences({ SPEED_METER_OPACITY_BOOST = M.steps.hudBackgroundOpacity.values[state] })
+function M:onHudBackgroundOpacityChanged(state)
+    applyHudPreferences({ BACKGROUND_OPACITY_BOOST = M.steps.hudBackgroundOpacity.values[state] })
 end
 
 function M:onHudDashboardChanged(state)
@@ -2001,15 +2011,10 @@ function M:generateAllSteps()
     end)
 
     do
-        -- HUD background boosts (ADS_Config.HUD), offered as round
-        -- opacities of the lighter panel fill (58% in vanilla). Each boost is
-        -- solved from its target: whole extra passes multiply the transparency
-        -- by (1 - fillAlpha), a partial pass by (1 - fraction * fillAlpha).
-        -- The last step is 99% and reads as a solid panel.
+        -- Show increasing transparency while keeping the saved opacity values unchanged.
         local data = { values = {}, texts = {} }
-        for percent = 60, 100, 5 do
-            local opacity = math.min(percent, 99) / 100
-            table.insert(data.values, ADS_Config.getHudOpacityBoost(opacity))
+        for percent = 0, 40, 5 do
+            table.insert(data.values, ADS_Config.getHudOpacityBoost((100 - percent) / 100))
             table.insert(data.texts, string.format("%d%%", percent))
         end
         self.steps.hudBackgroundOpacity = data

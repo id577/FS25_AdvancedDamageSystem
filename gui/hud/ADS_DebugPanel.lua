@@ -7,6 +7,8 @@ local M = ADS_DebugPanel
 -- Selected components show saved factor attribution, sorted by contribution.
 -- Engine oil shows the burn and ageing multipliers separately.
 -- Gallery pressure and its RPM-dependent adequacy are independent of oil film quality.
+-- The starter panel keeps the host's catch reading separate from live
+-- combustion after ON. Opening it never starts or extends the simulation.
 
 M.COMPONENT_SHORT_NAMES = {
     engine = "ENGINE",
@@ -119,11 +121,36 @@ function M.setVisible(hud, isVisible)
     hud.activeVehicleDebugPanel.isVisible = isVisible == true
 end
 
+local function isStarterPanelSelected(hud)
+    return hud.vehicle ~= nil and hud.vehicle.isServer == true and AdvancedDamageSystem ~= nil
+        and AdvancedDamageSystem.starterDebug == hud.vehicle
+end
+
+function M.setStarterVehicle(hud, vehicle)
+    local previous = AdvancedDamageSystem.starterDebug
+    if previous ~= vehicle then
+        local spec = previous ~= nil and previous.spec_AdvancedDamageSystem or nil
+        if spec ~= nil then
+            spec.starterDebugLast = nil
+        end
+        AdvancedDamageSystem.starterDebug = vehicle
+    end
+    if hud ~= nil then
+        hud.starterDebugCache = nil
+        if vehicle ~= nil and M.getIsCursorActive(hud) then
+            M.setCursorActive(hud, false)
+        end
+    end
+end
+
 function M.onVehicleChanged(hud, vehicle)
     if hud.vehicle == vehicle then
         return
     end
 
+    if isStarterPanelSelected(hud) then
+        M.setStarterVehicle(hud, nil)
+    end
     if hud.debugMouse ~= nil and hud.debugMouse.cursorActive then
         M.setCursorActive(hud, false)
     end
@@ -148,10 +175,12 @@ function M.onVehicleChanged(hud, vehicle)
 end
 
 function M.draw(hud)
-    if ADS_Config.DEBUG
-        and g_currentMission.isMasterUser
-        and hud.vehicle ~= nil
-        and hud.activeVehicleDebugPanel.isVisible then
+    if g_currentMission == nil or not g_currentMission.isMasterUser or hud.vehicle == nil then
+        return
+    end
+    if isStarterPanelSelected(hud) then
+        M.drawStarterPanel(hud)
+    elseif ADS_Config.DEBUG and hud.activeVehicleDebugPanel.isVisible then
         M.drawActiveVehicleHUD(hud)
     end
 end
@@ -166,6 +195,7 @@ local function isInteractionAllowed(hud)
         and g_currentMission ~= nil
         and g_currentMission.isMasterUser
         and hud.vehicle ~= nil
+        and not isStarterPanelSelected(hud)
         and hud.activeVehicleDebugPanel ~= nil
         and hud.activeVehicleDebugPanel.isVisible == true
 end
@@ -4069,6 +4099,294 @@ function M.renderActiveVehicleDebugCache(self, cache)
     end
 
     setTextColor(1, 1, 1, 1)
+end
+
+-- =====================================================================================
+--                              DIESEL START DIAGNOSTICS
+-- =====================================================================================
+
+local STARTER_COLORS = {
+    title = {0.82, 0.90, 1.0, 1},
+    label = {0.66, 0.72, 0.79, 1},
+    drive = {0.48, 0.78, 1.0, 1},
+    ignition = {1.0, 0.72, 0.34, 1},
+    good = {0.46, 0.86, 0.58, 1},
+    low = {1.0, 0.47, 0.37, 1},
+    bar = {0.13, 0.14, 0.17, 0.95},
+    card = {0.06, 0.08, 0.11, 0.50}
+}
+
+local STARTER_RESULT_KEYS = {
+    ["SPIN UP"] = "spin_up",
+    ["LOW RPM"] = "low_rpm",
+    ["LOW PRESSURE"] = "low_pressure",
+    ["LOW TEMP"] = "low_temperature",
+    ["NO FUEL"] = "no_fuel",
+    ["AIR LOCK"] = "air_lock",
+    ["LOW FUEL PRESSURE"] = "low_fuel_pressure",
+    ["POOR SPRAY"] = "poor_spray",
+    ["POWER LOSS"] = "power_loss",
+    CRANKING = "cranking",
+    FIRING = "firing",
+    PASSED = "catch",
+    CATCH = "catch",
+    ["RUN UP"] = "run_up",
+    STALLED = "stalled",
+    RELEASED = "released"
+}
+
+local STARTER_FUEL_PROFILE_KEYS = {
+    mechanical = "fuel_mechanical",
+    electronic = "fuel_electronic",
+    commonRail = "fuel_common_rail"
+}
+
+local function starterPanelText(key)
+    return (g_i18n:getText("ads_debug_start_" .. key))
+end
+
+local function starterResultText(result)
+    local key = STARTER_RESULT_KEYS[result]
+    return key ~= nil and starterPanelText(key) or "-"
+end
+
+local function formatStarterValue(value, format, unit, scale)
+    if type(value) ~= "number" then return "-" end
+    local number = string.format(format, value * (scale or 1))
+    return unit ~= nil and number .. " " .. unit or number
+end
+
+local function getStarterPanelStatus(vehicle, spec, runtime, drive)
+    if drive ~= nil then return starterResultText(drive.result or "CRANKING") end
+    if spec.depletedStarterPlayed then return starterPanelText("battery_depleted") end
+    if spec.starterTest ~= nil then return starterPanelText("preview") end
+    if runtime ~= nil and STARTER_RESULT_KEYS[runtime.status] ~= nil then
+        return starterResultText(runtime.status)
+    end
+    if spec.isCranking then return starterPanelText("starter_active") end
+    if vehicle:getIsMotorStarted() then return starterPanelText("running") end
+    return starterPanelText("ready")
+end
+
+function M.drawStarterPanel(hud)
+    local vehicle = hud.vehicle
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil then return end
+
+    local now = g_currentMission.time or g_time or 0
+    local cache = hud.starterDebugCache
+    if cache ~= nil and now >= cache.lastUpdateTime and now - cache.lastUpdateTime < ADS_Config.SPECIALIZATION.UPDATE_DELAY then
+        M.renderActiveVehicleDebugCache(hud, cache)
+        return
+    end
+
+    local runtime = spec.effectRuntime and spec.effectRuntime.ENGINE_HARD_START_MODIFIER
+    local drive = runtime and runtime.drive
+    local last = spec.starterDebugLast
+    local sample = drive or last or {}
+    local fuel = sample.fuel
+    local hasCombustion = sample.cylinders ~= nil
+    local f = formatStarterValue
+    local t = starterPanelText
+    local colors = STARTER_COLORS
+    local x, top, width = 0.560, 0.845, 0.413
+    local padding, gap, line = 0.008, 0.006, 0.016
+    local size = hud.text.normalSize
+    local cardWidth = (width - 2 * padding - gap) * 0.5
+    local left, right = x + padding, x + padding + cardWidth + gap
+    local cardTop = top - line * 3.1
+    local cardHeight = line * 13.4
+    local cardBottom = cardTop - cardHeight
+    local combustionTop = cardBottom - gap
+    local combustionHeight = line * 4.65
+    local detailsBottom = hasCombustion and combustionTop - combustionHeight or cardBottom
+    local fuelTop = detailsBottom - gap
+    local fuelHeight = line * 5.9
+    local panelEnd = fuel ~= nil and fuelTop - fuelHeight or detailsBottom
+    local after = not drive and (spec.dieselAfterStart or last and last.afterStart)
+    local afterTop, afterHeight = panelEnd - gap, line * 5.9
+    local bottom = (after and afterTop - afterHeight or panelEnd) - padding
+    cache = {
+        lastUpdateTime = now,
+        background = {path = hud.panelBackgroundRounded, x = x, y = bottom,
+            width = width, height = top - bottom, color = {0, 0, 0, 0.78}},
+        commands = {},
+        rectangles = {}
+    }
+
+    local function text(textX, textY, value, color, bold, maxWidth, scale)
+        local textSize = size * (scale or 1)
+        setTextBold(bold == true)
+        local measured = getTextWidth(textSize, value)
+        if measured > maxWidth then
+            textSize = textSize * maxWidth / measured
+        end
+        table.insert(cache.commands, {x = textX, y = textY, text = value, size = textSize, color = color, bold = bold})
+    end
+
+    local function rect(rectX, rectY, rectWidth, rectHeight, color)
+        table.insert(cache.rectangles, {x = rectX, y = rectY, width = rectWidth, height = rectHeight, color = color})
+    end
+
+    local function metric(column, row, key, value, color, sectionTop)
+        local y = (sectionTop or cardTop) - line * row
+        local valueOffset = cardWidth * 0.56
+        text(column + padding, y, t(key), colors.label, false, valueOffset - padding * 1.5, 0.95)
+        text(column + valueOffset, y, value, color, false, cardWidth - valueOffset - padding)
+    end
+
+    local function gauge(column, row, value, maximum, marker, color, sectionTop)
+        local barX, barY = column + padding, (sectionTop or cardTop) - line * row
+        local barWidth, barHeight = cardWidth - 2 * padding, line * 0.22
+        rect(barX, barY, barWidth, barHeight, colors.bar)
+        local amount = value ~= nil and math.clamp(value / maximum, 0, 1) or 0
+        if amount > 0 then rect(barX, barY, barWidth * amount, barHeight, color) end
+        if marker ~= nil then
+            local markerX = barX + (barWidth - 0.001) * math.clamp(marker / maximum, 0, 1)
+            rect(markerX, barY - barHeight * 0.25, 0.001, barHeight * 1.5, colors.title)
+        end
+    end
+
+    local sampleLabel = t("waiting")
+    local sampleColor = colors.label
+    if drive ~= nil then
+        sampleLabel, sampleColor = t("live"), colors.drive
+    elseif last ~= nil then
+        sampleLabel = string.format(t("last_attempt"), starterResultText(last.result))
+        sampleColor = last.result == "CATCH" and colors.good or colors.ignition
+    end
+    text(left, top - padding, t("title"), colors.title, true, width - padding * 2, 1.35)
+    text(left, top - line * 1.55, getStarterPanelStatus(vehicle, spec, runtime, drive), colors.title, true, cardWidth)
+    text(right, top - line * 1.55, sampleLabel, sampleColor, true, cardWidth)
+    if drive == nil and last ~= nil and last.lastReason ~= last.result and STARTER_RESULT_KEYS[last.lastReason] ~= nil then
+        local previousStatus = string.format(t("before_end"), starterResultText(last.lastReason))
+        text(left, top - line * 2.45, previousStatus, colors.ignition, false, cardWidth)
+    end
+    if drive ~= nil or last ~= nil then
+        text(right, top - line * 2.45, f(sample.elapsedMs, "%.2f", t("unit_seconds"), 0.001),
+            sampleColor, false, cardWidth)
+    end
+    rect(left, cardBottom, cardWidth, cardHeight, colors.card)
+    rect(right, cardBottom, cardWidth, cardHeight, colors.card)
+    text(left + padding, cardTop - line * 0.45, t("drive"), colors.drive, true, cardWidth - 2 * padding)
+    text(right + padding, cardTop - line * 0.45, t("compression"), colors.ignition, true, cardWidth - 2 * padding)
+
+    local batterySoc, batteryTemp
+    if drive == nil and last ~= nil then
+        batterySoc, batteryTemp = last.batterySoc, last.batteryTempC
+    else
+        batterySoc = spec.batterySoc
+        batteryTemp = ADS_Electrical.getBatteryTemperatureC(vehicle)
+    end
+    local voltsUnit, rpmUnit, turnsUnit = t("unit_volt"), t("unit_rpm"), t("unit_turns")
+    local ampsUnit = g_i18n:getText("ads_unit_ampere")
+    local powerUnit = g_i18n:getText("ads_unit_kilowatt")
+    local voltage, speedTarget, speedMarker = sample.volts, sample.targetRpm, sample.minimum
+    local speedLabel, secondarySpeedLabel, secondarySpeed = "speed_target", "minimum_speed", sample.minimum
+    local power = voltage ~= nil and sample.amps ~= nil and (voltage * sample.amps / 1000) or nil
+    if sample.runUp then
+        -- The last loaded voltage belongs to cranking. The starter is disconnected now.
+        voltage, power = nil, 0
+        speedTarget, speedMarker = sample.idleRpm, sample.idleRpm
+        speedLabel, secondarySpeedLabel, secondarySpeed = "idle_speed_target", "starter_speed", sample.starterRpm
+    end
+    metric(left, 1.5, "battery_charge", f(batterySoc, "%.1f%%", nil, 100), colors.drive)
+    metric(left, 2.65, "battery_temperature", f(batteryTemp, "%.1f", "°C"), colors.drive)
+    metric(left, 3.8, "voltage", f(voltage, "%.2f", voltsUnit), colors.drive)
+    metric(left, 4.95, "current", f(sample.amps, "%.0f", ampsUnit), colors.drive)
+    metric(left, 6.1, "power", f(power, "%.2f", powerUnit), colors.drive)
+    metric(left, 7.25, "oil_drag", f(sample.drag, "%.3f"), colors.drive)
+    metric(left, 8.4, speedLabel, f(sample.rpm, "%.0f") .. " / " .. f(speedTarget, "%.0f", rpmUnit), colors.drive)
+    metric(left, 9.55, secondarySpeedLabel, f(secondarySpeed, "%.0f", rpmUnit), colors.drive)
+    local ratedRpm = ADS_Config.ELECTRICAL.CRANK_SPEED.RATED_RPM
+    gauge(left, 10.65, sample.rpm, math.max(ratedRpm, sample.rpm or 0, speedTarget or 0, speedMarker or 0, 1),
+        speedMarker, colors.drive)
+    metric(left, 11.6, "shaft_turns", f(sample.turns, "%.2f", turnsUnit), colors.drive)
+
+    metric(right, 1.5, "engine_ambient",
+        f(sample.engineC, "%.1f") .. " / " .. f(sample.ambientC, "%.1f", "°C"), colors.ignition)
+    metric(right, 2.4, "intake", f(sample.intakeC, "%.1f", "°C"), colors.ignition)
+    metric(right, 3.3, "retained_heat", f(sample.retainedHeatC, "%+.1f", "°C"), colors.ignition)
+    metric(right, 4.2, "preheat_assist", f(sample.assist, "%.0f%%", nil, 100), colors.ignition)
+    metric(right, 5.1, "cylinder_seal", f(sample.seal, "%.0f%%", nil, 100), colors.ignition)
+    metric(right, 6, "effective_ratio", f(sample.compressionRatio, "%.2f : 1"), colors.ignition)
+    metric(right, 6.9, "pressure_minimum",
+        f(sample.pressureBar, "%.1f") .. " / " .. f(sample.minPressureBar, "%.1f", t("unit_bar_abs")), colors.ignition)
+    metric(right, 7.8, "charge_warming", f(sample.heatC, "%+.1f", "°C"), colors.ignition)
+    metric(right, 8.7, "compressed_air", f(sample.airC, "%.1f", "°C"), colors.ignition)
+    metric(right, 9.6, "glow_heat", f(sample.glowC, "%+.1f", "°C"), colors.ignition)
+    local effectiveTemp = sample.airC ~= nil and sample.glowC ~= nil and (sample.airC + sample.glowC) or nil
+    metric(right, 10.5, "temperature_target",
+        f(effectiveTemp, "%.1f") .. " / " .. f(sample.ignitionC, "%.1f", "°C"), colors.ignition)
+    local marginColor = colors.label
+    if sample.marginC ~= nil then marginColor = sample.marginC >= 0 and colors.good or colors.low end
+    metric(right, 11.4, "ignition_margin", f(sample.marginC, "%+.1f", "°C"), marginColor)
+    local cylinder = spec.components and spec.components.cylinderPistonCranktrain
+    metric(right, 12.3, "cylinder_resource", f(cylinder and cylinder.resource, "%.0f%%", nil, 100), colors.ignition)
+
+    if hasCombustion then
+        rect(left, detailsBottom, width - 2 * padding, combustionHeight, colors.card)
+        text(left + padding, combustionTop - line * 0.45, t("combustion"), colors.ignition, true, width - 4 * padding)
+        metric(left, 1.5, "cylinder_count", f(sample.cylinders, "%.0f"), colors.ignition, combustionTop)
+        metric(right, 1.5, "fires_per_stroke",
+            f(sample.fireCount, "%.0f") .. " / " .. f(sample.strokeCount, "%.0f"), colors.ignition, combustionTop)
+        metric(left, 2.4, "combustion_speed", f(sample.fireRpm, "%+.0f", rpmUnit), colors.ignition, combustionTop)
+        metric(right, 2.4, "last_combustion_impulse", f(sample.lastKickRpm, "%+.0f", rpmUnit), colors.ignition, combustionTop)
+        metric(left, 3.3, "takeover_speed", f(sample.catchRpm, "%.0f", rpmUnit), colors.ignition, combustionTop)
+        metric(right, 3.3, "progress", f(sample.progress, "%.0f%%", nil, 100), colors.ignition, combustionTop)
+        gauge(right, 4.15, sample.progress, 1, nil, colors.ignition, combustionTop)
+    end
+
+    if fuel ~= nil then
+        rect(left, fuelTop - fuelHeight, width - 2 * padding, fuelHeight, colors.card)
+        text(left + padding, fuelTop - line * 0.45, t("fuel"), colors.drive, true, width - 4 * padding)
+        local profileKey = STARTER_FUEL_PROFILE_KEYS[fuel.kind]
+        local profile = profileKey ~= nil and t(profileKey) or "-"
+        if fuel.inferred and profileKey ~= nil then
+            profile = string.format(t("fuel_inferred"), profile)
+        end
+        local readiness, readinessColor = "-", colors.label
+        if fuel.ready ~= nil then
+            readiness = t(fuel.ready and "fuel_available" or "fuel_unavailable")
+            readinessColor = fuel.ready and colors.good or colors.low
+        end
+        local barUnit = g_i18n:getText("ads_vs_unit_bar")
+        metric(left, 1.5, "fuel_profile", profile, colors.drive, fuelTop)
+        metric(right, 1.5, "fuel_injection", readiness, readinessColor, fuelTop)
+        metric(left, 2.4, "fuel_pump", f(fuel.pump, "%.0f%%", nil, 100), colors.drive, fuelTop)
+        metric(right, 2.4, "fuel_pressure",
+            f(fuel.pressureBar, "%.1f") .. " / " .. f(fuel.minimumBar, "%.1f", barUnit), colors.drive, fuelTop)
+        metric(left, 3.3, "fuel_filter", f(fuel.restriction, "%.0f%%", nil, 100), colors.drive, fuelTop)
+        metric(right, 3.3, "fuel_spray", f(fuel.spray, "%.0f%%", nil, 100), colors.drive, fuelTop)
+        metric(left, 4.2, "fuel_air", f(fuel.air, "%.0f%%", nil, 100), colors.drive, fuelTop)
+        metric(right, 4.2, "fuel_dose", f(fuel.delivery, "%.0f%%", nil, 100), colors.drive, fuelTop)
+        metric(left, 5.1, "fuel_unburned", f(fuel.unburned, "%.0f%%", nil, 100), colors.drive, fuelTop)
+        metric(right, 5.1, "fuel_heat_penalty", f(fuel.penaltyC, "%+.1f", "°C"), colors.ignition, fuelTop)
+    end
+
+    if after then
+        local color = after.stable and colors.good or colors.ignition
+        local title = after.stable and "after_stable" or "after_start"
+        rect(left, afterTop - afterHeight, width - 2 * padding, afterHeight, colors.card)
+        text(left + padding, afterTop - line * 0.45, t(title), color, true, cardWidth - 2 * padding)
+        local clock = f(after.elapsedMs, "%.2f", t("unit_seconds"), 0.001)
+        if spec.dieselAfterStart and after.strokes > 0 then clock = t("live") .. "  " .. clock end
+        text(right + padding, afterTop - line * 0.45, clock, color, true, cardWidth - 2 * padding)
+        metric(left, 1.5, "idle_speed_target", f(after.rpm, "%.0f") .. " / " .. f(after.idleRpm, "%.0f", rpmUnit), colors.drive, afterTop)
+        metric(right, 1.5, "fires_per_stroke", f(after.strokes - after.misses, "%.0f") .. " / " .. f(after.strokes, "%.0f"), color, afterTop)
+        metric(left, 2.4, "wall_warming", f(after.wallRiseC, "%+.1f", "°C"), color, afterTop)
+        metric(right, 2.4, "misses", f(after.misses, "%.0f"), color, afterTop)
+        metric(left, 3.3, "charge_warming", f(after.heatC, "%+.1f", "°C"), color, afterTop)
+        metric(right, 3.3, "fire_chance", f(after.fireChance, "%.1f%%", nil, 100), color, afterTop)
+        metric(left, 4.2, "ignition_margin", f(after.marginC, "%+.1f", "°C"), color, afterTop)
+        metric(right, 4.2, "fuel_air", f(after.fuel.air, "%.1f%%", nil, 100), colors.drive, afterTop)
+        local injected = after.burned + after.unburned
+        metric(left, 5.1, "fuel_spray", f(after.fuel.spray, "%.1f%%", nil, 100), colors.drive, afterTop)
+        metric(right, 5.1, "burned_share", f(injected > 0 and after.burned / injected, "%.1f%%", nil, 100), color, afterTop)
+    end
+
+    hud.starterDebugCache = cache
+    M.renderActiveVehicleDebugCache(hud, cache)
 end
 
 local function addDebugLine(target, text, color, style)

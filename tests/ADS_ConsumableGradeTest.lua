@@ -198,6 +198,34 @@ assertEqual(
     "XML override source"
 )
 
+-- A battery replacement must never change the engine's starter class.
+do
+    local voices = ADS_Config.COMPONENTS.HARD_START.SOUND.PROFILES
+    local function starter(vehicle, electronic, fuel)
+        local spec = vehicle.spec_AdvancedDamageSystem
+        spec.adsVehicleCapabilities = vehicle._capabilities
+        spec.vehicleProfile.electronicEngineControl = electronic
+        spec.vehicleProfile.catalogValues["engine.fuelType"] = fuel or "diesel"
+        return profile.getStarterSoundProfile(vehicle)
+    end
+    for _, electronic in ipairs({true, false}) do
+        local small, s = starter(overridden, electronic)
+        local medium, m = starter(mediumTractor, electronic)
+        local large, l = starter(makeVehicle({categories={"tractorsL"}}), electronic)
+        local combine, c = starter(makeVehicle({vehicleType="combineDrivable", categories={"harvesters"}, horsepower=510}), electronic)
+        local _, custom = starter(makeVehicle({categories={"custom"}, horsepower=450}), electronic)
+        assertTrue(small == medium and large == medium and s > m and m > l, "starter size preserved")
+        assertTrue(large == combine and c == l and custom == l, "heavy harvesters and mod tractors")
+        assertEqual(small, electronic and voices.ELECTRONIC or voices.MECHANICAL, "injection type")
+    end
+    local car = makeVehicle({resolvedType="car", categories={"cars"}})
+    local truck = makeVehicle({resolvedType="truck", categories={"trucks"}})
+    assertEqual(starter(car, true), voices.CAR, "Daily uses light road recordings")
+    assertEqual(starter(truck, true), voices.TRUCK, "modern truck")
+    assertEqual(starter(truck, false), voices.MECHANICAL, "mechanical truck retains individual firings")
+    assertEqual(starter(car, true, "gasoline"), nil, "non-diesel engine keeps original sounds")
+end
+
 -- Before capabilities are resolved the default grade applies.
 local unresolved = addNameAndBrand({spec_AdvancedDamageSystem = {}})
 profile.initializeState(unresolved)
@@ -342,11 +370,15 @@ for _, grade in ipairs(GRADES) do
         15 * scale, grade .. " peak pulse scales its full modeled current")
     math.random = function() return 0.5 end
 
-    local crankingVehicle = makeElectricalRuntimeVehicle(grade, true, true, false)
+    local crankingVehicle = makeElectricalRuntimeVehicle(grade, false, true, false)
     ADS_Electrical.updateBatteryChargingModel(crankingVehicle, 100)
     local crankDbg = crankingVehicle.spec_AdvancedDamageSystem.debugData.battery
     assertNear(crankDbg.crankingLoadA, 250 * scale,
         grade .. " starter current is size-scaled exactly once")
+    local runningVehicle = makeElectricalRuntimeVehicle(grade, true, true, false)
+    ADS_Electrical.updateBatteryChargingModel(runningVehicle, 100)
+    assertNear(runningVehicle.spec_AdvancedDamageSystem.debugData.battery.crankingLoadA, 0,
+        grade .. " stale cranking flag cannot draw starter current after start")
 
     local stoppedVehicle = makeElectricalRuntimeVehicle(grade, false, false, false)
     function stoppedVehicle:getLightsTypesMask() return 0 end

@@ -488,6 +488,10 @@ local function isSowing(capabilities, state)
     return capabilities.seeding ~= nil and state.sowingAreaActive == true
 end
 
+local function isMowing(capabilities, state)
+    return capabilities.mower ~= nil and (tonumber(state.mowerLoad) or 0) > 0
+end
+
 local function isHarvesting(capabilities, state)
     return capabilities.header ~= nil and (tonumber(state.headerHarvestLoad) or 0) > 0
 end
@@ -1923,6 +1927,16 @@ local function updateTutorial(self, dt)
                     true
                 )
                 messagedData.SEEDER_COMPONENTS = true
+                finishTutorialMessage(self)
+
+            elseif canShowMessage("MOWER_COMPONENTS")
+                and ((spec and (spec.mowerLoad or 0) > 0)
+                    or findWorkingImplement(attachedImplements, isMowing) ~= nil) then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_mower_components_message"), 0,
+                    g_i18n:getText("ads_tutorial_mower_components_title"), true
+                )
+                messagedData.MOWER_COMPONENTS = true
                 finishTutorialMessage(self)
 
             elseif canShowMessage("HEADER_COMPONENTS")

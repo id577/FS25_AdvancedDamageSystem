@@ -56,6 +56,7 @@ function ADS_Utils.markFullStateSent(spec, connection, groups)
 end
 
 local function syncFlag(spec, group)
+    if group == "odometer" then return spec.adsDirtyFlag_vehicleState end
     if group == "exclusion" then return spec.dirtyFlag end
     if group == "inspection" then return spec.adsDirtyFlag_maintenance end
     return spec["adsDirtyFlag_" .. group]

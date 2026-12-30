@@ -275,7 +275,7 @@ for model in (*outlets, *heaters, *thermometers, "em100"):
         assert nodes[box.get("endNode")] in nodes[box.get("startNode")]
 
 # The mains cords of the appliances: nodes found by name, textures present.
-for model in ("mobileCharger/mobileCharger.i3d", "airCompressor/airCompressor.i3d",
+for model in ("mobileCharger/mobileCharger.i3d", "mobileCharger/bs140.i3d", "airCompressor/airCompressor.i3d",
               "oilDispenser/oilDispenser.i3d", "oilDrainCart/oilDrainCart.i3d"):
     appliance = ROOT / "objects" / model
     i3d = ET.parse(appliance)
@@ -283,13 +283,20 @@ for model in ("mobileCharger/mobileCharger.i3d", "airCompressor/airCompressor.i3
         path = file.get("filename")
         assert path.startswith("$data") or (appliance.parent / path).is_file(), path
     nodes = {node.get("name"): node for node in i3d.find("Scene").iter()}
-    assert {"mainsCordStored", "mainsPlugPoint", "mainsCableOutlet", "mainsCordHolder"} <= nodes.keys(), model
-    assert [node.get("name") for node in nodes["mainsCordStored"]] == ["mainsCoil", "mainsPlug"]
+    assert {"mainsCordStored", "mainsPlugPoint", "mainsCableOutlet"} <= nodes.keys(), model
+    if appliance.stem == "bs140":
+        assert {"ammeterNeedle", "cablesNode", "collisionPlugHolder", "playerTrigger"} <= nodes.keys()
+        assert [node.get("name") for node in nodes["mainsCordStored"]] == ["mainsCord", "powerPlug"]
+    else:
+        assert "mainsCordHolder" in nodes
+        assert [node.get("name") for node in nodes["mainsCordStored"]] == ["mainsCoil", "mainsPlug"]
     ids = [node.get("nodeId") for node in i3d.find("Scene").iter() if node.get("nodeId")]
     assert len(ids) == len(set(ids))
 types = {row.get("name"): [spec.get("name") for spec in row.findall("specialization")]
          for row in ET.parse(ROOT / "modDesc.xml").iter("type")}
 assert "adsMainsCord" in types["adsPushableMobileCharger"] and "adsMainsCord" in types["adsPushableAirCompressor"]
+assert {"adsMainsCord", "adsMobileCharger", "handToolHolders"} <= set(types["adsPortableCharger"])
+keys.add("ads_chargerMains_required")
 keys |= {"ads_mainsCord_" + action for action in ("take", "store", "plug", "unplug")}
 keys |= {"ads_chargerMains_empty", "ads_airCompressor_noPower", "ads_air_compressor_function", "ads_oil_drain_cart_function"}
 keys |= {option + "_" + part for option in ("ads_mobileChargerBattery", "ads_equipmentPower") for part in ("label", "tooltip")}

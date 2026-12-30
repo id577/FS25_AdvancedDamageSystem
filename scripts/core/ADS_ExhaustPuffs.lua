@@ -14,8 +14,27 @@
 -- Demand reuses ADS's existing throttle model in the specialization timer.
 -- Limit driver input before computing pedal rise, emission and plume motion.
 -- The separate startup impulse does not depend on accelerator travel.
--- A client-local STARTING edge schedules a brief visual full-pedal impulse
--- independently of the late ON flag. It never changes engine inputs or replays on ON/load.
+-- Before native STARTING, cold diesels produce white mist between firings.
+-- Prolonged warm cranking with fuel leaves a faint haze, even without audio
+-- or a firing profile. Actual strokes add stronger jets to that same layer.
+-- After ON, misfires with unburned fuel add a separate pale jet
+-- over the normal running plume, using the same clock as the motor dip.
+-- Held diesel cranks use the replicated mixture from ADS_DieselFuel. The
+-- preview, legacy and terminal paths retain their tank and pump checks.
+-- The diesel starter profile scales white mist independently of firing audio.
+-- With no compression, injected fuel forms mist without firing pulses.
+-- A cab test can supply a temperature for these jets without changing coolant.
+-- Warm haze bridges PASSED and the first part of STARTING. Physical starts
+-- finish their last actual strokes. Only previews use the recorded roll.
+-- Both switch to running exhaust at
+-- starter release on timed starts. A free-running diesel keeps firing
+-- until idle handoff, with no soot burst on a stall. A DPF suppresses the extra soot jet, not the mist or
+-- the running exhaust. Unfiltered road diesels have a softer catch.
+-- After prolonged fuel delivery, the soot jet grows denser while the white
+-- particles of the final roll fade together from the starter release.
+-- The impulse never changes engine inputs or replays on ON/load.
+-- The same impulse carries soot according to current and retained cranking time,
+-- injection control, intake, injectors and DPF. Stroke mist stays separate.
 -- Dedicated hosts never allocate a layer. Distant clients drain existing
 -- particles and return the exhaust outlet to the native renderer.
 -- Presentation must run every frame: births are timed inside the frame and
@@ -24,10 +43,9 @@
 -- synchronization. Effect color 0..1 blends from the stock smoke color to the
 -- profile's full color. RGB is captured at birth; switching never recolors old
 -- smoke. Effect intensity is the amount of smoke: a calibrated curve sets the
--- puff count and size, while every puff is born with the same opacity.
--- An optional load share darkens each new puff toward soot with the visual
--- throttle and pedal-rise impulse already used for emission; it is evaluated
--- only at birth.
+-- puff count and size. Jet pressure and startup soot affect opacity at birth.
+-- The optional load share uses actual throttle and pedal rise separately
+-- from the successful start's soot pulse.
 -- Inherited motion comes from body physics when available. Client pose-derived
 -- velocity has bounded acceleration so one render step cannot launch a rogue puff.
 -- Native exhaust sources can arrive after save/network restoration. Empty
@@ -162,11 +180,15 @@ local function getDemand(vehicle, state, configuration, dt)
     return state.emissionDemand
 end
 
+local function getStartClockMs()
+    return (g_currentMission and g_currentMission.time) or g_time or 0
+end
+
 local function getStartupThrottle(state)
     if state.startupBurstAtMs == nil then return 0, 0 end
     local shared = config()
-    local age = state.clockMs - state.startupBurstAtMs
-    if age < 0 then return 0, 0 end
+    local age = getStartClockMs() - state.startupBurstAtMs
+    if age < 0 then return 0, 0, -age end
     if age < shared.STARTUP_BURST_HOLD_MS then return 1, age end
     local fraction = (age - shared.STARTUP_BURST_HOLD_MS) / math.max(shared.STARTUP_BURST_FADE_MS, 1)
     if fraction >= 1 then
@@ -227,6 +249,12 @@ function M.getPuffPose(puff, ageMs)
     local size = puff.startSize + puff.growth * t
     local fadeIn = math.min(math.max(ageMs, 0) / puff.fadeInMs, 1)
     local u = math.clamp((ageMs / puff.lifespanMs - puff.fadeStart) / (1 - puff.fadeStart), 0, 1)
+    -- Only particles from this catch share its fade. Keep their individual
+    -- trajectories and never brighten a particle already fading naturally.
+    local roll = puff.coldRoll
+    if roll and roll.fadeAtMs then
+        u = math.max(u, math.min(1, (puff.bornMs + ageMs - roll.fadeAtMs) / roll.fadeMs))
+    end
     local alpha = puff.opacity * fadeIn * (1 - u * u * (3 - 2 * u))
     return x, y, z, size, alpha
 end
@@ -336,7 +364,8 @@ local function updateExisting(state)
     for i = #state.active, 1, -1 do
         local slot = state.active[i]
         local age = state.clockMs - slot.puff.bornMs
-        if age >= slot.puff.lifespanMs then
+        local roll = slot.puff.coldRoll
+        if age >= slot.puff.lifespanMs or (roll and roll.fadeEndMs and state.clockMs >= roll.fadeEndMs) then
             setVisibility(slot.node, false)
             slot.puff = nil
             state.free[#state.free + 1] = slot
@@ -461,12 +490,14 @@ local function updateMix(state, effect, shared)
     return true
 end
 
--- Color of a puff born now: the mixed color, darkened toward soot by the
--- mixed load share of the current visual throttle and pedal-rise impulse.
+-- The startup jet has its own soot content. Applying full pedal darkening
+-- to that simulated throttle as well would bypass the DPF on a warm start.
 local function getBirthColor(state, cfg)
     local color = state.color
-    local load = (state.loadColor or 0) * (cfg.LOAD_COLOR_THROTTLE_SHARE * (state.visualThrottle or 0)
+    local throttle = state.visualSoot and (state.lastThrottle or 0) or state.visualThrottle or 0
+    local load = (state.loadColor or 0) * (cfg.LOAD_COLOR_THROTTLE_SHARE * throttle
         + cfg.LOAD_COLOR_BURST_SHARE * (state.visualBurst or 0))
+    if state.visualSoot then load = math.max(load, state.visualSoot) end
     if load <= 0 then return color[1], color[2], color[3] end
     load = math.min(load, 1)
     local dark = cfg.COLOR
@@ -477,6 +508,8 @@ end
 local function updateControls(vehicle, dt)
     local state = vehicle.spec_AdvancedDamageSystem.exhaustSmoke
     if state == nil or state.draining or state.distanceCulled then return end
+    -- Sample the tank lazily, at most once per control tick while cranking.
+    state.crankFuelShare = nil
     local effect = ADS_VehiclePerformance.resolveEffect(vehicle, EFFECT_NAME)
     local shared = config()
     state.emissionEnabled = effect ~= nil and effect.value > 0 and not state.failed
@@ -494,7 +527,7 @@ local function updateControls(vehicle, dt)
         if outlet.isActive then
             state.activeOutletCount = state.activeOutletCount + 1
         else
-            outlet.remainder = 0
+            outlet.remainder, outlet.catchRemainder = 0, nil
         end
     end
     if not updateMix(state, effect, shared) then
@@ -528,9 +561,90 @@ local function updateControls(vehicle, dt)
     else
         state.lastThrottle, state.burst, state.emissionDemand, state.demand = nil, 0, nil, 0
     end
+    return effect
 end
 
-function M.onMotorStateChanged(vehicle, previousState, currentState)
+-- Sample once on the successful transition. The supply calculation already
+-- combines the intake and installed filter; count each physical cause once.
+local function getStartupSoot(vehicle, effect, cfg, crankMs)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local test = spec.starterTest
+    local injection = ADS_VehicleProfile.getDieselInjectionType(vehicle)
+    local electronic = injection ~= "mechanical" and (injection ~= nil or ADS_Electrical.hasElectronicEngineControl(vehicle))
+    local filtered = ADS_VehicleProfile.getHasDieselParticulateFilter(vehicle)
+    if test and test.exhaust then
+        electronic, filtered = test.exhaust ~= "mechanical", test.exhaust == "dpf"
+    end
+    if filtered then return 0, 0 end
+    local kind = spec.adsVehicleCapabilities and spec.adsVehicleCapabilities.resolvedVehicleType
+    local scale = electronic and cfg.ELECTRONIC or cfg.MECHANICAL
+    local quick, duration = cfg.QUICK, crankMs or 0
+    if kind == "truck" then
+        scale = electronic and cfg.ELECTRONIC_TRUCK or cfg.MECHANICAL_TRUCK
+    elseif electronic and (kind == "car" or kind == "carFillable") then
+        scale, quick = cfg.ELECTRONIC_CAR, 0
+        duration = duration - cfg.BOOST_START_MS
+    end
+    local restriction = ADS_VehiclePerformance.ConditionRegistry.INSUFFICIENT_AIR_SUPPLY.state.calculateProgress(vehicle)
+    local injector = 0
+    for _, part in ipairs(effect.contributions or {}) do
+        local source = part.source
+        if source and source.breakdownId == "INJECTOR_SET_FAILURE" then
+            injector = math.max(injector, part.value / ADS_Config.BREAKDOWNS.INJECTOR_SET_FAILURE.EXHAUST.INTENSITY.max)
+        elseif source and source.kind == "wear" and source.componentId == "injectorSet" then
+            injector = math.max(injector, part.severity)
+        elseif source and source.breakdownId == "INSUFFICIENT_AIR_SUPPLY" then
+            restriction = math.max(restriction, part.severity)
+        end
+    end
+    if test then
+        if test.injector then injector = 1 end
+        if test.intake then restriction = 1 end
+    end
+    -- The server includes the fading share of interrupted attempts once.
+    -- Faults can still produce soot on a quick unfiltered start.
+    local elapsed = math.max(duration, 0) / math.max(cfg.BUILD_MS, 1)
+    local build = 1 - math.exp(-(elapsed ^ cfg.BUILD_EXPONENT))
+    local fault = cfg.INJECTOR_GAIN * injector + cfg.RESTRICTION_GAIN * restriction
+    local soot = scale * (quick + (cfg.LONG - quick) * build) + fault
+    -- Ease the visual throttle as well as tint. A trace of soot should
+    -- not launch a full-speed jet, especially just above the car threshold.
+    local jet = math.min(1, scale + fault, soot / math.max(cfg.QUICK, 0.001))
+    return soot, math.sqrt(jet)
+end
+
+local function applyStartupSoot(vehicle, state, effect, crankMs)
+    local cfg = config().STARTUP_SOOT
+    local soot, throttle = getStartupSoot(vehicle, effect, cfg, crankMs)
+    state.startupSoot = soot
+    state.startupThrottleScale = throttle
+    state.startupJetShare = soot > 0 and (cfg.MIN_JET_SHARE + (1 - cfg.MIN_JET_SHARE) * math.min(soot, 1)) or 0
+    -- Use duration alone so a short start with faulty injectors keeps its
+    -- existing puff. White mist still uses this timing on filtered engines.
+    local t = math.clamp(((crankMs or 0) - cfg.BOOST_START_MS) / math.max(1, cfg.BOOST_FULL_MS - cfg.BOOST_START_MS), 0, 1)
+    local boost = t * t * (3 - 2 * t)
+    state.longCrankShare = boost
+    state.startupOpacityGain = cfg.OPACITY_GAIN + boost * (cfg.LONG_OPACITY_GAIN - cfg.OPACITY_GAIN)
+    state.startupSizeGain = cfg.SIZE_GAIN + boost * (cfg.LONG_SIZE_GAIN - cfg.SIZE_GAIN)
+end
+
+-- A direct retry can reach STARTING locally before the server's reply.
+-- Update the pending burst in place without triggering a second puff.
+function M.receiveStarterSoot(vehicle, crankMs)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local motor = vehicle:getMotorState()
+    if motor ~= MotorState.STARTING and motor ~= MotorState.ON then
+        spec.pendingCrankMs = crankMs
+        return
+    end
+    local state = spec.exhaustSmoke
+    if state and state.startupBurstAtMs and state.emissionEnabled and not state.distanceCulled then
+        local effect = ADS_VehiclePerformance.resolveEffect(vehicle, EFFECT_NAME)
+        if effect then applyStartupSoot(vehicle, state, effect, crankMs) end
+    end
+end
+
+function M.onMotorStateChanged(vehicle, previousState, currentState, crankMs)
     if ADS_Utils.isHeadlessServer() then return end
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec ~= nil and spec.exhaustSmoke or nil
@@ -539,6 +653,10 @@ function M.onMotorStateChanged(vehicle, previousState, currentState)
     if MotorState == nil or currentState == nil then return end
     if currentState ~= MotorState.STARTING and currentState ~= MotorState.ON then
         state.startupBurstAtMs = nil
+        if previousState ~= currentState and (currentState == MotorState.OFF
+            or previousState == MotorState.STARTING or previousState == MotorState.ON) then
+            state.coldCatch = nil
+        end
         return
     end
     -- Native STARTING is reached when ADS actually allows the start, unlike
@@ -548,9 +666,14 @@ function M.onMotorStateChanged(vehicle, previousState, currentState)
         or previousState == MotorState.STARTING or previousState == MotorState.ON or state.draining then return end
     -- Refresh once at the event to check the active effect before scheduling.
     -- Ordinary control evaluation stays on its existing timer.
-    updateControls(vehicle, ADS_Config.SPECIALIZATION.UPDATE_DELAY)
+    local effect = updateControls(vehicle, ADS_Config.SPECIALIZATION.UPDATE_DELAY)
     if state.emissionEnabled then
-        state.startupBurstAtMs = state.clockMs + config().STARTUP_BURST_DELAY_MS
+        -- The motor hook resolves the release on both host and replicas,
+        -- including the pitched cold roll. Keep it across an early ON edge.
+        state.startupBeganMs = getStartClockMs()
+        state.startupBurstAtMs = spec.physicalStarterReleased and state.startupBeganMs or spec.starterReleaseMs
+        applyStartupSoot(vehicle, state, effect, crankMs)
+        if state.activeOutletCount > 0 then setStockSuppression(vehicle, state, true) end
     end
 end
 
@@ -623,46 +746,363 @@ function M.getLaunchDirection(state, dx, dy, dz, configuration)
         dy * forward + uy * u + vy * v, dz * forward + uz * u + vz * v
 end
 
-local function emitFromOutlet(vehicle, state, outlet, dt, canEmit, phase)
+-- The starter countdown ends before the recording does. Follow that recording
+-- independently of the key, without replaying old strokes on a delayed frame.
+function M.setColdCatch(vehicle, pitchOffset, playedRoll)
+    local state = vehicle.spec_AdvancedDamageSystem.exhaustSmoke
+    if not state then return end
+    state.coldCatch = nil
+    if pitchOffset == nil or state.draining or state.distanceCulled or not config().COLD_CRANK.ENABLED then return end
+    state.coldCatch = {elapsedMs = 0, speed = 1 + pitchOffset, nextStroke = 1, playedRoll = playedRoll}
+end
+
+local function updateColdCatch(vehicle, state, dt)
+    local cycle = state.coldCatch
+    local cfg = config().COLD_CRANK
+    local clipMs = cycle.playedRoll and ADS_Audio.getPlaybackElapsed(vehicle, "vehicle.coldStartCatch")
+    local previous = cycle.elapsedMs
+    cycle.elapsedMs = clipMs and clipMs > previous and clipMs or previous + dt * cycle.speed
+    local stroke = cfg.CATCH_STROKES[cycle.nextStroke]
+    if not cfg.ENABLED or (not stroke and cycle.elapsedMs - cycle.firingMs >= cfg.FIRING_DURATION_MS * cycle.speed) then
+        state.coldCatch = nil
+        return nil
+    end
+    while stroke and stroke[1] <= cycle.elapsedMs do
+        cycle.firingMs, cycle.firingStrength = cycle.elapsedMs, stroke[2]
+        cycle.nextStroke = cycle.nextStroke + 1
+        stroke = cfg.CATCH_STROKES[cycle.nextStroke]
+    end
+    -- The recording and stroke clock continue even once the white tail is gone.
+    if cycle.fadeEndMs and state.clockMs >= cycle.fadeEndMs then return nil end
+    return cycle
+end
+
+-- ADS models restrictions separately from a complete loss of injection.
+-- A terminal compression or valve failure still allows fuel delivery. Any
+-- accompanying fuel or control failure takes precedence over that case.
+local function getCrankFuelShare(vehicle, spec, cycle)
+    local failed = (spec.observedStarter and spec.observedStarter.id == "ENGINE_FAILURE")
+        or (spec.effectRuntime and spec.effectRuntime.ENGINE_FAILURE)
+    local noCompression = false
+    if failed then
+        local failure = ADS_VehiclePerformance.resolveEffect(vehicle, "ENGINE_FAILURE")
+        local parts = failure and failure.contributions
+        if not parts or #parts == 0 then return 0 end
+        for _, part in ipairs(parts) do
+            local id = part.source and part.source.breakdownId
+            if id ~= "CYLINDER_PISTON_CRANKTRAIN_FAILURE" and id ~= "CYLINDER_HEAD_VALVE_TRAIN_FAILURE" then
+                return 0
+            end
+        end
+        noCompression = true
+    end
+    local filter = spec.consumables and spec.consumables.fuelFilter
+    local pump = spec.components and spec.components.highPressureFuelPump
+    local injectors = spec.components and spec.components.injectorSet
+    if (filter and filter.installed == false) or (pump and pump.installed == false)
+        or (injectors and injectors.installed == false) then return 0 end
+    -- A custom tank with no readable level is not evidence of an empty tank.
+    if ADS_VehicleState.getFuelLevelRatio(vehicle) == 0 then return 0 end
+
+    -- Wear and failure describe the same pump. The breakdown takes over
+    -- from the fully worn value, never multiplying the two penalties.
+    local cfg = config().CRANK_FUEL
+    local breakdown = spec.activeBreakdowns and spec.activeBreakdowns.HIGH_PRESSURE_FUEL_PUMP_FAILURE
+    local share = 1
+    if breakdown then
+        local progress = math.clamp(breakdown.breakdownProgress or 0, 0, 1)
+        share = cfg.WORN_PUMP_SHARE * (1 - progress * progress)
+    elseif pump and pump.resource then
+        local start = ADS_Config.COMPONENTS.HARD_START.PUMP_WEAR_PROGRESS
+        local worn = math.clamp((1 - pump.resource - start) / math.max(1 - start, 0.001), 0, 1)
+        share = 1 - (1 - cfg.WORN_PUMP_SHARE) * worn * worn
+    end
+    -- Test cues can describe a bad pump on a healthy tractor. A replica
+    -- receiving just the cue has no local starterTest table.
+    local preview = spec.starterTest and spec.starterTest.pump
+    if not breakdown and cycle.faults and cycle.faults.pump then
+        preview = preview or not pump or (1 - (pump.resource or 1) < ADS_Config.COMPONENTS.HARD_START.PUMP_WEAR_PROGRESS)
+    end
+    if preview then
+        share = math.min(share, cfg.PREVIEW_PUMP_SHARE)
+    end
+    return share, noCompression
+end
+
+local function getCrankTemperature(spec, threshold)
+    local temp = spec.starterTest and spec.starterTest.temperatureC or spec.rawEngineTemperature
+    if not temp or temp <= -90 then temp = spec.engineTemperature or threshold end
+    return temp
+end
+
+-- Battery, starter and unclassified delays have no firing schedule. Use
+-- the same actual engagement as the starter loop, never a key press alone.
+local plainWarmCrank = {warm = true, faults = {}}
+local plainColdCrank = {}
+local compressionFault = {compression = true}
+local function getActiveCrank(spec)
+    local observed, runtime = spec.observedStarter, spec.effectRuntime
+    if not observed then
+        if not (spec.startButtonHeld or spec.physicalStarterReleased) or not runtime then return end
+        local failed = runtime.ENGINE_FAILURE and runtime.ENGINE_FAILURE.status == "CRANKING"
+        local hard = runtime.ENGINE_HARD_START_MODIFIER
+        if not failed and (not hard or hard.status ~= "CRANKING") then return end
+    end
+    local voice = spec.starterVoice
+    if voice and voice.warm then return voice end
+    local threshold = ADS_Config.RUNTIME_STATES.COLD_ENGINE.DIESEL_THRESHOLD_C
+    return getCrankTemperature(spec, threshold) < threshold and plainColdCrank or plainWarmCrank
+end
+
+-- Combine the symptoms once per stroke, without resampling the rhythm.
+local function setWarmStroke(mist, shared, cfg, faults, temp, threshold)
+    local cool = math.clamp((cfg.HOT_C - temp) / math.max(cfg.HOT_C - threshold, 1), 0, 1)
+    local density = (1 + cfg.COOL_DENSITY_GAIN * cool)
+        * (faults.injector and cfg.INJECTOR_DENSITY or 1)
+        * (faults.compression and cfg.COMPRESSION_DENSITY or 1)
+    density = math.clamp(density, 0, cfg.MAX_DENSITY)
+    local share = math.clamp(cfg.WHITE_SHARE + cfg.COOL_WHITE_GAIN * cool
+        + (faults.injector and cfg.INJECTOR_WHITE_GAIN or 0)
+        + (faults.compression and cfg.COMPRESSION_WHITE_GAIN or 0), 0, 1)
+    local dark, white = shared.COLOR, M.getProfile("white").COLOR
+    for i = 1, 3 do mist.color[i] = dark[i] + (white[i] - dark[i]) * share end
+    mist.size = math.min(cfg.SIZE * math.sqrt(density) * mist.sizeScale, shared.MAX_SIZE)
+    mist.lifespanMs = math.min(cfg.LIFESPAN_MS * mist.lifeScale, shared.MAX_LIFESPAN * 1000)
+    mist.extraPuffs = cfg.FIRING_EXTRA_PUFFS * density * mist.rateScale
+    mist.hazeRate = cfg.HAZE_RATE * mist.rateScale
+end
+
+local function applyFiringJet(state, shared, cfg, mist, age, duration, dt, strength)
+    mist.pressure, mist.extraRate, mist.leading = 0, 0, false
+    if age then
+        -- The leading puff appears with the sound. Integrate the remaining
+        -- triangular pulse over the frame so low FPS cannot multiply the jet.
+        if age == 0 then
+            mist.leading, mist.pressure = true, strength
+            -- The leading puff is emitted last, at the pipe's newest pose.
+            -- Thin the older births first when the startup burst fills the pool.
+            local available = #state.free + math.max(0, math.min(shared.MAX_NEW_SLOTS_PER_FRAME,
+                state.poolLimit - #state.slots))
+            mist.pipeBudget = math.max(1, math.floor(math.min(available, shared.MAX_BIRTHS_PER_FRAME)
+                / state.activeOutletCount))
+        elseif age < duration + dt then
+            local from = math.max(0, 1 - math.max(age - dt, 0) / duration)
+            local to = math.max(0, 1 - age / duration)
+            mist.pressure = strength * (from + to) * 0.5
+            mist.extraRate = mist.extraPuffs * strength
+                * (from * from - to * to) * 1000 / dt
+        end
+    end
+    mist.speed = cfg.EXIT_SPEED_MPS + cfg.FIRING_SPEED_GAIN_MPS * mist.pressure
+    return mist
+end
+
+-- The running exhaust keeps its original mix. Only an injected, unburned
+-- charge gets a pale jet timed to the trough of the motor sound.
+local function getMissEmission(state, spec, dt)
+    local pulse = spec.dieselMiss
+    local response = ADS_Config.COMPONENTS.HARD_START.AFTER_START.MISS
+    local age = pulse.age - response.ATTACK_MS
+    if pulse.fuel <= 0 or age < 0 or age >= response.MIST_MS + dt then return end
+    local shared = config()
+    local threshold = ADS_Config.RUNTIME_STATES.COLD_ENGINE.DIESEL_THRESHOLD_C
+    local warm = pulse.temp > threshold
+    local cfg = warm and shared.WARM_CRANK or shared.COLD_CRANK
+    if not cfg.ENABLED then return end
+    local mist = state.afterStartMist
+    if pulse.leading then
+        mist = mist or {color = {}, overlay = true}
+        state.afterStartMist = mist
+        local white = M.getProfile("white").COLOR
+        local tint = warm and (1 - cfg.WHITE_SHARE) * math.clamp((pulse.temp - threshold) / (cfg.HOT_C - threshold), 0, 1) or 0
+        for i = 1, 3 do mist.color[i] = white[i] + (shared.COLOR[i] - white[i]) * tint end
+        local profile = spec.starterSoundProfile
+        local density = math.sqrt(pulse.fuel)
+        mist.fuelScale = density * (profile and profile.MIST or 1)
+        mist.size = math.min(shared.MAX_SIZE, response.MIST_SIZE * density * getSettingScale(shared, "SIZE"))
+        mist.lifespanMs = math.min(shared.MAX_LIFESPAN * 1000, cfg.LIFESPAN_MS * getSettingScale(shared, "LIFESPAN"))
+        mist.extraPuffs = response.MIST_PUFFS * density * getSettingScale(shared, "RATE")
+        pulse.jetAge = 0
+    elseif mist and pulse.jetAge then
+        pulse.jetAge = pulse.jetAge + dt
+    else
+        return
+    end
+    return applyFiringJet(state, shared, cfg, mist, pulse.jetAge, response.MIST_MS, dt, math.sqrt(pulse.fuel))
+end
+
+local function getCrankEmission(vehicle, state, spec, dt, cycle, overlay, untilCatch)
+    local shared = config()
+    local cfg = cycle.warm and shared.WARM_CRANK or shared.COLD_CRANK
+    if not cfg.ENABLED then return nil end
+    -- Physical cranks follow the server's live mixture, including individual
+    -- interruptions. Retain the last value through the native catch tail.
+    local crank = spec.observedStarter or (spec.effectRuntime and spec.effectRuntime.ENGINE_HARD_START_MODIFIER)
+    if cycle.physical then
+        local code = cycle.crank.mistCode or 1
+        state.crankFuelShare, state.noCompression = (code - 1) / 10, false
+    elseif crank and crank.mistCode and (crank == spec.observedStarter or crank.status == "CRANKING") then
+        state.crankFuelShare, state.noCompression = (crank.mistCode - 1) / 10, false
+    elseif state.crankFuelShare == nil then
+        state.crankFuelShare, state.noCompression = getCrankFuelShare(vehicle, spec, cycle)
+    end
+    local fuel = state.crankFuelShare
+    -- A later dry stroke in the same packet cannot erase a delivered pulse.
+    if cycle.physical and cycle.firingMs == cycle.elapsedMs then fuel = math.max(fuel, cycle.firingStrength) end
+    if fuel <= 0 then return nil end
+    if cycle.warm and not state.warmCrankAtMs then
+        state.warmCrankAtMs = state.clockMs - (cycle.elapsedMs or dt)
+    end
+    local duration = math.max(cfg.FIRING_DURATION_MS, 1)
+    local age = cycle.firingMs and (cycle.elapsedMs - cycle.firingMs) / (cycle.speed or 1)
+    if state.noCompression then age = nil end
+    local key = cycle.warm and "warmCrankMist" or "crankMist"
+    local mist = state[key]
+    -- If the outlet was culled at ignition, do not replay a partial jet
+    -- with the color or pressure of an earlier attempt on returning to view.
+    if cycle.warm and age and age > 0 and (not mist or mist.seed ~= cycle.seed or mist.strokeMs ~= cycle.firingMs) then
+        age = nil
+    end
+    if not mist then
+        mist = {color = cycle.warm and {} or M.getProfile("white").COLOR}
+        -- Preserve the warm mix while the starter loop gives way to the end
+        -- sample. Never retain the voice or repeat its last firing.
+        if cycle.warm then mist.tail = {warm = true} end
+        state[key] = mist
+    end
+    local changed = mist.sizeSetting ~= shared.SIZE or mist.rateSetting ~= shared.RATE or mist.lifeSetting ~= shared.LIFESPAN
+    if changed then
+        mist.sizeSetting, mist.rateSetting, mist.lifeSetting = shared.SIZE, shared.RATE, shared.LIFESPAN
+        mist.sizeScale = getSettingScale(shared, "SIZE")
+        mist.rateScale = getSettingScale(shared, "RATE")
+        mist.lifeScale = getSettingScale(shared, "LIFESPAN")
+    end
+    if not cycle.warm or age == 0 or changed or mist.startedAtMs ~= state.warmCrankAtMs or mist.seed ~= cycle.seed
+        or mist.fuel ~= fuel or mist.noCompression ~= state.noCompression then
+        local threshold = ADS_Config.RUNTIME_STATES.COLD_ENGINE.DIESEL_THRESHOLD_C
+        local temp = getCrankTemperature(spec, threshold)
+        local rate = fuel * (state.noCompression and shared.CRANK_FUEL.NO_COMPRESSION_RATE_GAIN or 1)
+        if cycle.warm then
+            local faults = state.noCompression and compressionFault or cycle.faults or plainWarmCrank.faults
+            setWarmStroke(mist, shared, cfg, faults, temp, threshold)
+            mist.tail.faults, mist.tail.seed = faults, cycle.seed
+            mist.hazeRate = mist.hazeRate * rate
+            mist.startedAtMs, mist.seed = state.warmCrankAtMs, cycle.seed
+            mist.strokeMs = age and cycle.firingMs or nil
+        else
+            mist.size = math.min(cfg.SIZE * mist.sizeScale, shared.MAX_SIZE)
+            mist.lifespanMs = math.min(cfg.LIFESPAN_MS * mist.lifeScale, shared.MAX_LIFESPAN * 1000)
+            local cold = math.clamp((threshold - temp) / math.max(threshold - cfg.FULL_EFFECT_C, 1), 0, 1)
+            mist.rate = (cfg.RATE + (cfg.FROST_RATE - cfg.RATE) * cold) * mist.rateScale * rate
+            mist.extraPuffs = cfg.FIRING_EXTRA_PUFFS * mist.rateScale
+        end
+        if mist.fuel ~= fuel then mist.fuel, mist.fuelScale = fuel, math.sqrt(fuel) end
+        mist.noCompression = state.noCompression
+        mist.size = mist.size * mist.fuelScale
+        mist.extraPuffs = mist.extraPuffs * fuel
+    end
+    if cycle.warm then
+        local elapsed = state.clockMs - state.warmCrankAtMs - cfg.HAZE_DELAY_MS
+        mist.rate = mist.hazeRate * math.clamp((elapsed - 0.5 * dt) / math.max(cfg.HAZE_RISE_MS, 1), 0, 1)
+        if untilCatch then
+            local window = math.max(1, state.startupBurstAtMs - state.startupBeganMs)
+            mist.rate = mist.rate * (1 + cfg.CATCH_HAZE_GAIN * math.clamp(1 - untilCatch / window, 0, 1))
+        end
+    end
+    mist.overlay = overlay
+    return applyFiringJet(state, shared, cfg, mist, age, duration, dt, cycle.firingStrength)
+end
+
+local function emitFromOutlet(vehicle, state, outlet, dt, canEmit, phase, mist)
     local ax, ay, az, bx, by, bz, dx, dy, dz, vx, vy, vz, distance = M.readOutlet(outlet, dt, vehicle)
     local cfg = config()
     if not canEmit or dt > cfg.MAX_EMISSION_GAP_MS or distance > cfg.MAX_SOURCE_STEP_M then
-        outlet.remainder = 0
+        outlet.remainder, outlet.catchRemainder = 0, nil
         return
     end
+    if mist and mist.rate == 0 and not mist.leading and mist.extraRate == 0 then return end
     local seconds, omega = dt / 1000, state.frequency * TWO_PI
-    local idle, loaded = cfg.IDLE_RATE, cfg.DEMAND_RATE * (state.visualDemand or 0)
-    local base = (idle + loaded) * state.rate
-    local amplitude = (idle * cfg.IDLE_PULSE_DEPTH + loaded * cfg.DEMAND_PULSE_DEPTH) * state.rate
-    local scale = math.min(1, state.emissionRateLimit / math.max(base, 0.001)) / state.activeOutletCount
+    local base, amplitude, limit
+    if mist and not mist.overlay then
+        base, amplitude = mist.rate + mist.extraRate, mist.rate * cfg.DEMAND_PULSE_DEPTH
+        limit = cfg.MAX_SPAWN_RATE
+    else
+        local idle, loaded = cfg.IDLE_RATE, cfg.DEMAND_RATE * (state.visualDemand or 0)
+        base = (idle + loaded) * state.rate
+        amplitude = (idle * cfg.IDLE_PULSE_DEPTH + loaded * cfg.DEMAND_PULSE_DEPTH) * state.rate
+        limit = state.emissionRateLimit
+    end
+    local scale = math.min(1, limit / math.max(base, 0.001)) / state.activeOutletCount
     base, amplitude = base * scale, amplitude * scale
     local remainder = outlet.remainder
     local total = remainder + integratedRate(seconds, base, amplitude, phase, omega)
-    local births = math.floor(total)
-    outlet.remainder = total - births
+    local continuousBirths = math.floor(total)
+    outlet.remainder = total - continuousBirths
+    -- Once the normal engine exhaust takes over, keep its existing mix and
+    -- fractional count separate from the extra white strokes. Both streams
+    -- share the same outlet, frame budget and pool.
+    local births = continuousBirths
+    local extra, carry
+    if mist and mist.overlay then
+        extra, carry = seconds * mist.extraRate / state.activeOutletCount, outlet.catchRemainder or 0
+        local additional = math.floor(carry + extra)
+        births = births + additional
+        outlet.catchRemainder = carry + extra - additional
+    elseif outlet.catchRemainder then
+        outlet.catchRemainder = nil
+    end
+    if mist and mist.leading then births = births + 1 end
     local count = math.min(births, math.max(cfg.MAX_BIRTHS_PER_FRAME - state.birthsThisFrame, 0))
+    if mist and mist.leading then count = math.min(count, mist.pipeBudget) end
     for i = 1, count do
         -- Invert the monotone emission integral. This gives each birth a time
         -- inside the frame even at changing rpm, instead of emitting a batch
         -- at the vehicle's newest position and spacing it by eye.
-        local target = math.ceil(i * births / count) - remainder
-        local low, high = 0, seconds
-        for _ = 1, cfg.BIRTH_TIME_ITERATIONS do
-            local middle = (low + high) * 0.5
-            if integratedRate(middle, base, amplitude, phase, omega) < target then low = middle else high = middle end
+        local index = math.ceil(i * births / count)
+        local target = index - remainder
+        local pulse = mist and (not mist.overlay or index > continuousBirths)
+        local birthSeconds = seconds
+        -- The leading stroke belongs at the current pipe position, outside
+        -- the continuous rate integral and without spending its remainder.
+        if index <= continuousBirths then
+            local low, high = 0, seconds
+            for _ = 1, cfg.BIRTH_TIME_ITERATIONS do
+                local middle = (low + high) * 0.5
+                if integratedRate(middle, base, amplitude, phase, omega) < target then low = middle else high = middle end
+            end
+            birthSeconds = (low + high) * 0.5
+        elseif not (mist.leading and i == count) then
+            birthSeconds = seconds * (index - continuousBirths - carry) / extra
         end
-        local birthSeconds = (low + high) * 0.5
         local fraction = birthSeconds / seconds
-        local throttle = state.visualThrottle or 0
+        local source = pulse and mist or state
+        local throttle = pulse and mist.pressure or state.visualThrottle or 0
         local energy = M.randomUnit(state) * 2 - 1
-        local jetSpeed = cfg.EXIT_SPEED_MPS * (1 + cfg.THROTTLE_SPEED_GAIN * throttle)
+        local jetSpeed = (pulse and mist.speed or cfg.EXIT_SPEED_MPS * (1 + cfg.THROTTLE_SPEED_GAIN * throttle))
             * (1 + cfg.JET_SPEED_VARIATION * energy)
         local hold = (cfg.JET_HOLD_SECONDS + cfg.THROTTLE_JET_HOLD_SECONDS * throttle)
             * (1 + cfg.JET_SPEED_VARIATION * energy)
         local jetX, jetY, jetZ = M.getLaunchDirection(state, dx, dy, dz)
-        local red, green, blue = getBirthColor(state, cfg)
+        local red, green, blue = getBirthColor(source, cfg)
+        local opacity = cfg.OPACITY * (1 + cfg.THROTTLE_OPACITY_GAIN * throttle)
+        -- Even the guaranteed leading particle fades as delivery approaches zero.
+        if pulse then
+            opacity = opacity * mist.fuelScale
+            if source == state.crankMist then
+                local voice = vehicle.spec_AdvancedDamageSystem.starterSoundProfile
+                if voice then opacity = opacity * voice.MIST end
+            end
+        end
+        if source == state.warmCrankMist and throttle == 0 then
+            opacity = opacity * cfg.WARM_CRANK.HAZE_OPACITY_SCALE
+        end
+        local size = source.size
+        if source.visualSoot then
+            opacity = opacity * (1 + source.startupOpacityGain * source.visualSoot)
+            size = math.min(cfg.MAX_SIZE, size * (1 + source.startupSizeGain * source.visualSoot))
+        end
         local puff = {
-            bornMs = state.clockMs - dt + birthSeconds * 1000, lifespanMs = state.lifespanMs,
+            bornMs = state.clockMs - dt + birthSeconds * 1000, lifespanMs = source.lifespanMs,
             originX = ax + (bx - ax) * fraction, originY = ay + (by - ay) * fraction,
             originZ = az + (bz - az) * fraction,
             jetX = jetX * jetSpeed, jetY = jetY * jetSpeed, jetZ = jetZ * jetSpeed,
@@ -681,13 +1121,14 @@ local function emitFromOutlet(vehicle, state, outlet, dt, canEmit, phase)
                 * (1 + cfg.CURL_FREQUENCY_VARIATION * (M.randomUnit(state) * 2 - 1)),
             curlPhase = M.randomUnit(state) * TWO_PI, curlVerticalPhase = M.randomUnit(state) * TWO_PI,
             curlVerticalShare = cfg.CURL_VERTICAL_SHARE,
-            startSize = cfg.START_SIZE_M * state.size * (1 + cfg.THROTTLE_SIZE_GAIN * throttle)
+            startSize = cfg.START_SIZE_M * size * (1 + cfg.THROTTLE_SIZE_GAIN * throttle)
                 * (0.92 + 0.16 * M.randomUnit(state)),
-            growth = cfg.GROWTH_MPS * state.size * (1 + cfg.GROWTH_VARIATION * (M.randomUnit(state) * 2 - 1)),
-            opacity = math.clamp(cfg.OPACITY * (1 + cfg.THROTTLE_OPACITY_GAIN * throttle), 0, 1),
+            growth = cfg.GROWTH_MPS * size * (1 + cfg.GROWTH_VARIATION * (M.randomUnit(state) * 2 - 1)),
+            opacity = math.clamp(opacity, 0, 1),
             fadeInMs = math.max(cfg.FADE_IN_MS, 1), fadeStart = math.clamp(cfg.FADE_OUT_SHARE, 0, 0.95),
             red = red, green = green, blue = blue
         }
+        if pulse and state.coldCatch then puff.coldRoll = state.coldCatch end
         state.birthsThisFrame = state.birthsThisFrame + 1
         if not M.emitPuff(state, puff) then break end
     end
@@ -780,6 +1221,7 @@ local function setLayerDistance(state, distant)
     for _, outlet in ipairs(state.outlets) do
         outlet.x, outlet.y, outlet.z = nil, nil, nil
         outlet.vx, outlet.vy, outlet.vz, outlet.remainder = nil, nil, nil, 0
+        outlet.catchRemainder = nil
     end
 end
 
@@ -808,9 +1250,12 @@ function M.skipDistantPresentation(vehicle, dt)
         if not smoke.distanceCulled then
             setLayerDistance(smoke, true)
             setStockSuppression(vehicle, smoke, false)
+            smoke.warmCrankAtMs, smoke.crankFuelShare = nil, nil
+            smoke.afterStartMist = nil
             smoke.lastThrottle, smoke.burst, smoke.emissionDemand, smoke.demand = nil, 0, nil, 0
         end
         smoke.startupBurstAtMs = nil
+        smoke.coldCatch = nil
         if #smoke.active > 0 then M.updatePuffLayer(smoke, dt) end
         active = #smoke.active > 0
         if smoke.draining and not active then M.release(vehicle) end
@@ -831,36 +1276,77 @@ function M.update(vehicle, dt)
     local state = spec ~= nil and spec.exhaustSmoke or nil
     if state == nil or dt <= 0 then return end
     if vehicle:getIsADSExcluded() then M.release(vehicle); return end
+    -- Only the short envelope is evaluated per frame, alongside puff motion;
+    -- this keeps its fade smooth without changing actual throttle or rpm.
+    local startupThrottle, startupAge, untilCatch = getStartupThrottle(state)
+    local roll = state.coldCatch
+    if roll and startupThrottle > 0 and not roll.fadeAtMs and state.longCrankShare > 0 then
+        local shared = config()
+        local life = shared.COLD_CRANK.LIFESPAN_MS
+        roll.fadeAtMs = state.clockMs + dt - startupAge
+        roll.fadeMs = math.max(1, life + (shared.STARTUP_BURST_HOLD_MS - life) * state.longCrankShare)
+        roll.fadeEndMs = roll.fadeAtMs + roll.fadeMs
+    end
     M.updatePuffLayer(state, dt)
     state.birthsThisFrame = 0
     local running = vehicle:getIsMotorStarted()
     local starting = MotorState ~= nil and vehicle.getMotorState ~= nil
         and vehicle:getMotorState() == MotorState.STARTING
-    -- Only the short envelope is evaluated per frame, alongside puff motion;
-    -- this keeps its fade smooth without changing actual throttle or rpm.
-    local startupThrottle, startupAge = getStartupThrottle(state)
-    state.visualThrottle = math.max(state.lastThrottle or 0, startupThrottle)
+    local firing = (running or starting) and not untilCatch
     state.visualDemand = state.demand or 0
     state.visualBurst = state.burst or 0
-    if startupThrottle > 0 then
+    state.visualSoot = nil
+    -- Always finish the white roll on the shared clock, including when
+    -- the running exhaust takes over directly with no startup impulse.
+    if startupThrottle > 0 and state.startupSoot > 0 then
         local shared = config()
+        state.visualSoot = state.startupSoot * startupThrottle
+        startupThrottle = startupThrottle * state.startupThrottleScale
         local startupBurst = math.exp(-startupAge / shared.BURST_DECAY_MS) * startupThrottle
         local startupDemand = shared.THROTTLE_EMISSION * startupThrottle ^ shared.THROTTLE_EMISSION_EXPONENT
             + shared.BURST_EMISSION * startupBurst
-        state.visualDemand = math.max(state.visualDemand, startupDemand)
-        state.visualBurst = math.max(state.visualBurst, startupBurst)
+        state.visualDemand = math.max(state.visualDemand, startupDemand * state.startupJetShare)
+    else
+        startupThrottle = 0
     end
-    local canEmit = not state.draining and state.emissionEnabled and (running or starting) and not state.failed
-        and state.activeOutletCount > 0
+    state.visualThrottle = math.max(state.lastThrottle or 0, startupThrottle)
+    local ready = not state.draining and state.emissionEnabled and not state.failed and state.activeOutletCount > 0
+    local mist, cycle
+    if spec.starterTail then
+        cycle = spec.starterTail
+    elseif state.coldCatch then
+        cycle = updateColdCatch(vehicle, state, dt)
+    elseif state.warmCrankAtMs and (untilCatch or (not running and not starting and spec.pendingCrankMs)) then
+        cycle = state.warmCrankMist.tail
+    elseif not running and not starting then
+        cycle = spec.coldCrankSound
+        if not cycle and ready and (spec.observedStarter or spec.startButtonHeld or spec.physicalStarterReleased) then
+            cycle = getActiveCrank(spec)
+        end
+    end
+    if ready and cycle then
+        mist = getCrankEmission(vehicle, state, spec, dt, cycle, firing, untilCatch)
+    elseif state.crankFuelShare ~= nil then
+        state.crankFuelShare = nil
+    end
+    if state.warmCrankAtMs and mist ~= state.warmCrankMist then state.warmCrankAtMs = nil end
+    if ready and running and spec.dieselMiss then
+        -- A lingering catch sound must not drop the first missed charge.
+        -- Existing puffs and the normal running stream keep their own mix.
+        mist = getMissEmission(state, spec, dt) or mist
+    end
+    local canEmit = ready and (firing or mist ~= nil)
     local phase = state.phase
     for _, outlet in ipairs(state.outlets) do
         if entityExists(outlet.node) then
-            emitFromOutlet(vehicle, state, outlet, dt, canEmit and outlet.isActive, phase)
+            emitFromOutlet(vehicle, state, outlet, dt, canEmit and outlet.isActive, phase, mist)
         end
     end
     state.phase = (phase + dt / 1000 * state.frequency * TWO_PI) % TWO_PI
-    setStockSuppression(vehicle, state,
-        canEmit and not state.failed and #state.active > 0)
+    -- Native exhaust can already be visible during STARTING, including
+    -- silent frames before the first ADS particle.
+    setStockSuppression(vehicle, state, ready and not state.failed
+        and (untilCatch ~= nil or (canEmit and (#state.active > 0 or startupThrottle > 0))))
     if not running then state.lastThrottle, state.burst, state.emissionDemand, state.demand = nil, 0, nil, 0 end
     if state.draining and #state.active == 0 then M.release(vehicle); return end
     if (canEmit or #state.active > 0) and vehicle.raiseActive ~= nil then vehicle:raiseActive() end
@@ -909,6 +1395,7 @@ local function remove(vehicle)
     local state = spec ~= nil and spec.exhaustSmoke or nil
     if state == nil then return end
     state.draining, state.emissionEnabled = true, false
+    state.coldCatch = nil
     state.startupBurstAtMs = nil
     setStockSuppression(vehicle, state, false)
     if vehicle:getIsADSExcluded() or #state.active == 0 then M.release(vehicle) end

@@ -85,7 +85,7 @@ vehicles["basegame:data/vehicles/caseIH/farmall120C/farmall120C.xml"] = {
 vehicles["basegame:data/vehicles/caseIH/vestrum130/vestrum130.xml"] = {
     features = {
         year = 2019,
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, injectionType = "commonRail"},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -95,7 +95,7 @@ vehicles["basegame:data/vehicles/caseIH/vestrum130/vestrum130.xml"] = {
         }
     },
     references = {
-        "Case IH Vestrum 100-130 CVXDrive launch at SIMA 2019: https://media.cnh.com/emea/case-ih/new-case-ih-vestrum-cvxdrive-combines-big-tractor-features--with-premium-specifications-and-compact-/s/2d3c0d70-334c-4b51-a44a-01ea15cc99b9",
+        "Case IH Vestrum 100-130 CVXDrive launch at SIMA 2019, FPT 4.5 L common-rail injection: https://media.cnh.com/emea/case-ih/new-case-ih-vestrum-cvxdrive-combines-big-tractor-features--with-premium-specifications-and-compact-/s/2d3c0d70-334c-4b51-a44a-01ea15cc99b9",
         "Case IH Vestrum brochure, hydraulic specifications: https://jhfitzpatrick.ie/wp-content/uploads/2019/07/Vestrum_cvxdrive.pdf",
         "Vestrum 130 CVX dealer specification (36 l/min steering pump, common gearbox/hydraulic oil): https://www.intractor.com/ads/open-field-tractors-up-to-130-hp/case-ih-vestrum-130-cvx-new.htm"
     }
@@ -144,7 +144,7 @@ vehicles["basegame:data/vehicles/deutzFahr/series6C/series6C.xml"] = {
 -- Transmission and working hydraulics have separate oil supplies.
 vehicles["basegame:data/vehicles/fendt/vario200/vario200.xml"] = {
     features = {
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
             powerSteering = true,
@@ -153,14 +153,16 @@ vehicles["basegame:data/vehicles/fendt/vario200/vario200.xml"] = {
             autoThrottle = "none"
         }
     },
-    references = {"Fendt 200 V/F/P Vario technical data (lift values converted from daN)", "Fendt 200 V/F/P separate transmission/hydraulic oil: https://www.fendt.com/us/products/tractors/fendt-200-vfp-vario", "Claude estimate: separateSteeringPump"}
+    references = {
+        "DPF: https://www.fendt.com/int/geneva-assets/widget/14290/661847-fendt200vfpvariogen3-2001-pl796-en-web.pdf#page=6",
+        "Fendt 200 V/F/P Vario technical data (lift values converted from daN)", "Fendt 200 V/F/P separate transmission/hydraulic oil: https://www.fendt.com/us/products/tractors/fendt-200-vfp-vario", "Claude estimate: separateSteeringPump"}
 }
 
 -- Fendt 300 Vario Gen4: LS pump 110 l/min (Profi; Power also offers tandem gear pumps),
 -- rear lift 6078 kg, front 3192 kg. Transmission and hydraulic oil supplies are separate.
 vehicles["basegame:data/vehicles/fendt/vario300/vario300.xml"] = {
     features = {
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -169,14 +171,16 @@ vehicles["basegame:data/vehicles/fendt/vario300/vario300.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"Fendt 300 Vario Gen4 technical data (lift values converted from daN)", "Fendt 300 Vario Gen4 brochure, pp. 20-21 (separate oil supplies): https://grapak.hr/storage/_sites/grapakkorpo/app/media/document/425-fendt_300_vario_katalog_hr.pdf", "Claude estimate: separateSteeringPump"}
+    references = {
+        "DPF: https://www.fendt.com/int/geneva-assets/widget/14290/619370-fendt300vario-2002-pl796-en-web.pdf#page=9",
+        "Fendt 300 Vario Gen4 technical data (lift values converted from daN)", "Fendt 300 Vario Gen4 brochure, pp. 20-21 (separate oil supplies): https://grapak.hr/storage/_sites/grapakkorpo/app/media/document/425-fendt_300_vario_katalog_hr.pdf", "Claude estimate: separateSteeringPump"}
 }
 
 -- Fendt 500 Vario: LS pump 75 l/min (Power), 110 (Profi), 158 optional; 110 is retained.
 -- Rear lift 7890 kg; transmission and hydraulic oil supplies are separate.
 vehicles["basegame:data/vehicles/fendt/vario500/vario500.xml"] = {
     features = {
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -185,7 +189,9 @@ vehicles["basegame:data/vehicles/fendt/vario500/vario500.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"Konedata: Fendt 512-516 Vario (2021), hydraulic flow, pressure and rear lift", "Fendt 500 Vario brochure, pp. 20-21 (separate oil supplies): https://device.report/m/b67aa42c830c65eaf1cac54ffdea36204c2689eae9f34a914409ca7ec9b5b3a7", "Claude estimate: separateSteeringPump"}
+    references = {
+        "DPF: https://www.fendt.com/es/geneva-assets/article/125671/702098-fendt500vario-2101-es-v2.pdf#page=7",
+        "Konedata: Fendt 512-516 Vario (2021), hydraulic flow, pressure and rear lift", "Fendt 500 Vario brochure, pp. 20-21 (separate oil supplies): https://device.report/m/b67aa42c830c65eaf1cac54ffdea36204c2689eae9f34a914409ca7ec9b5b3a7", "Claude estimate: separateSteeringPump"}
 }
 
 -- Iseki TJW1233 (123 hp): published rear lift 53940 N (5500 kgf).
@@ -243,7 +249,7 @@ vehicles["basegame:data/vehicles/johnDeere/series3650/series3650.xml"] = {
 vehicles["basegame:data/vehicles/johnDeere/series6M/series6M.xml"] = {
     features = {
         year = 2025,
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -253,6 +259,7 @@ vehicles["basegame:data/vehicles/johnDeere/series6M/series6M.xml"] = {
         }
     },
     references = {
+        "DPF: https://cdn.asp.events/CLIENT_Briefing_1C55814B_5056_B739_544022F19077A8D2/sites/croptec-2023/media/libraries/exhibitor-brochures/40877-6M.pdf#page=29",
         "Year: Deere lists the new compact 6M series as MY2025. https://www.deere.com/assets/pdfs/region-4/industries/government-and-military-sales/contracts/price-pages/agricultural/Tractors_6Ms_excluding6M_115_01Jul2024.pdf#page=1",
         "deere.com 6M brochure (4p-tractor-6m-eng)", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
     }
@@ -3004,12 +3011,15 @@ vehicles["FS25_Steyr_Series_8150:xml/series8150.xml"] = {
 -- it to modern high-flow LS.
 vehicles["FS25_IH955:ih955.xml"] = {
     features = {
+        engine = {injectionType = "mechanical", cylinders = 6},
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 55, reliefPressureBar = 180
         }
     },
     references = {
         "ModHub 335142 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=335142&title=fs2025",
+        "DLG IH 955 A test: D-310 with a hydraulically governed Bosch distributor injection pump: https://pruefberichte.dlg.org/filestorage/Harvester_IH-955_Nr587_1978.pdf#page=4",
+        "Both diesel variants have six cylinders: https://www.tractordata.com/farm-tractors/002/3/0/2305-international-harvester-955-engine.html",
         "https://pruefberichte.dlg.org/filestorage/Fendt-Favorit-615-LSA_Nr985_1985.pdf",
         "https://unearthag.com/wp-content/uploads/2024/08/VALTRA_8050_8150_8400_8450_8550_8750.pdf",
         "Estimate: 55 l/min and 180 bar for this mechanical 100-170 hp era, below the contemporary Fendt 72 and Valmet 73 l/min combined working systems. Exact model pump unconfirmed; other fields retain fallback."

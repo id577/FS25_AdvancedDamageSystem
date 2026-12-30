@@ -45,7 +45,9 @@ local function isPressurizedByEngine(vehicle, spec, isImplement)
 end
 
 local function getPlacement(vehicle, definition, fluid, isImplement)
-    local offset = (definition.point ~= nil and ADS_ServicePoints.getPointOffset ~= nil
+    local offset = (fluid == "gearOil" and definition.componentId == "mowerDrive"
+            and ADS_ServicePoints.getDrainOutletOffset ~= nil and ADS_ServicePoints.getDrainOutletOffset(vehicle, fluid))
+        or (definition.point ~= nil and ADS_ServicePoints.getPointOffset ~= nil
             and ADS_ServicePoints.getPointOffset(vehicle, definition.point))
         or (definition.componentId ~= nil and ADS_ServicePoints.getFindingOffset ~= nil
             and ADS_ServicePoints.getFindingOffset(vehicle, definition.componentId))

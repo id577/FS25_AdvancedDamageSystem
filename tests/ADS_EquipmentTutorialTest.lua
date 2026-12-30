@@ -91,7 +91,7 @@ end
 
 -- Every new message starts unshown and is stored in the player's profile.
 for _, id in ipairs({"COLD_START", "EQUIPMENT_POWER", "EQUIPMENT_MOUNTING",
-    "DRUMS_AND_CANISTERS", "TOOL_STORAGE", "MOBILE_WORKSHOP", "SEEDER_COMPONENTS", "HEADER_COMPONENTS"}) do
+    "DRUMS_AND_CANISTERS", "TOOL_STORAGE", "MOBILE_WORKSHOP", "SEEDER_COMPONENTS", "HEADER_COMPONENTS", "MOWER_COMPONENTS"}) do
     equal(ADS_Config.TUTORIAL.MESSAGE_DEFAULTS[id], false, "default of " .. id)
 end
 
@@ -200,6 +200,7 @@ equal(shown[1].message, "ads_tutorial_low_fuel_message", "no can advice for othe
 
 -- Components: only while the implement works, and only where its state is simulated.
 for _, case in ipairs({{"SEEDER_COMPONENTS", "seeding", "sowingAreaActive", true},
+    {"MOWER_COMPONENTS", "mower", "mowerLoad", 0.5},
     {"HEADER_COMPONENTS", "header", "headerHarvestLoad", 0.5}}) do
     local id, capability, field, working = unpack(case)
     local implement = object(0, {spec_AdvancedDamageSystemImplement = {

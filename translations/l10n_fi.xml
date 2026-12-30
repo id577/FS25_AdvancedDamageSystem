@@ -53,6 +53,8 @@
         <text name="ads_hudSpeedMeter_label" text="Nopeusmittari"/>
         <text name="ads_hudSpeedMeter_vanilla" text="Oletus"/>
         <text name="ads_hudSpeedMeter_tooltip" text="Käytä pelin alkuperäistä nopeusmittaria, valitse ADS-tyyli mallivuoden mukaan tai käytä samaa ADS-tyyliä kaikissa yhteensopivissa ajoneuvoissa. ADS-nopeusmittarit ovat käytettävissä polttomoottoriajoneuvoissa, ja ne voi valita kojelaudasta riippumatta."/>
+        <text name="ads_hudShowOdometer_label" text="Näytä matkamittari"/>
+        <text name="ads_hudShowOdometer_tooltip" text="Näyttää matkan käyttötuntien yläpuolella kilometreinä tai maileina ADS:n asetusten mukaan. Kun piilotat matkamittarin, nopeuden yksikkö palaa näkyviin ja matkan mittaus jatkuu."/>
         <text name="ads_hudSpeedStyle_ivory" text="Messinki"/>
         <text name="ads_hudSpeedStyle_sector" text="Kromi"/>
         <text name="ads_hudSpeedStyle_lamps" text="Väriasteikko"/>
@@ -82,6 +84,8 @@
         <text name="ads_def_dashboard" text="ADS-mittaristo"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
+        <text name="ads_unit_km" text="km"/>
+        <text name="ads_unit_mi" text="mi"/>
         <text name="ads_unit_lb_ac" text="lb/ac"/>
         <text name="ads_unit_mi_lb" text="mi/lb"/>
         <text name="ads_unit_gal" text="gal"/>
@@ -611,13 +615,11 @@
         <text name="ads_settings_section_battery_alternator" text="Sähköjärjestelmä"/>
         <text name="ads_settings_section_other" text="Tekoälytyöntekijä"/>
         <text name="ads_settings_section_hud" text="Mittarit näytöllä (henkilökohtaiset asetukset)"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Mittaripaneelin taustan peittävyys"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Säätää ADS:n vasemman paneelin taustan sekä varoitusvalojen, tilan, polttoaineenkulutuksen ja huoltovälin näyttöjen kehysten peittävyyttä."/>
-        <text name="ads_hudSpeedMeterOpacity_label" text="Nopeusmittarin taustan peittävyys"/>
-        <text name="ads_hudSpeedMeterOpacity_tooltip" text="Säätää päänopeusmittarin taustan sekä vanhojen ja vakiomittarien vaihde- ja polttoainemittarien taustan peittävyyttä."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Kojelaudan taustan läpinäkyvyys"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Säätää mittaripaneelin, nopeusmittarin ja valojen merkkivalojen taustojen ja kehysten läpinäkyvyyttä."/>
         <text name="ads_hudShowLightSymbols_label" text="Valojen merkkivalot"/>
         <text name="ads_hudShowLightSymbols_off" text="Pois"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Valitse merkkivalojen tyyli mallivuoden mukaan, käytä samaa tyyliä kaikissa yhteensopivissa ajoneuvoissa tai kytke merkkivalot pois. Asetus on riippumaton kojelaudasta ja nopeusmittarista. Merkkivalorivin tausta käyttää mittaripaneelin taustan peittävyyttä."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Valitse merkkivalojen tyyli mallivuoden mukaan, käytä samaa tyyliä kaikissa yhteensopivissa ajoneuvoissa tai kytke merkkivalot pois. Asetus on riippumaton kojelaudasta ja nopeusmittarista."/>
         <text name="ads_hudLightStyle_ivory" text="Oranssi merkkivalo"/>
         <text name="ads_hudLightStyle_sector" text="Kromivalot"/>
         <text name="ads_hudLightStyle_lamps" text="Vilkkunuolet"/>
@@ -700,7 +702,7 @@
         <text name="ads_electricityNightPrice_label" text="Yötariffi (per kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Hinta pelin valuutassa kilowattitunnilta klo 21:00–07:00. Yhden tariffin tilassa päivähinta on voimassa vuorokauden ympäri."/>
         <text name="ads_equipmentPower_label" text="Laitteet tarvitsevat pistorasian"/>
-        <text name="ads_equipmentPower_tooltip" text="Kompressori, nesteannostelija, tyhjennysvaunu ja siirrettävät lämmittimet toimivat vain pistorasiaan kytkettyinä, ja siirrettävä laturi tyhjenee. Jos pois päältä, kaikki toimii ilman kytkentää."/>
+        <text name="ads_equipmentPower_tooltip" text="BS 140, kompressori, nesteannostelija, tyhjennysvaunu ja siirrettävät lämmittimet tarvitsevat pistorasian. MC-60 voi toimia omalla ladattavalla akullaan. Kun asetus on pois päältä, kaikkia laitteita voi käyttää ilman verkkovirtaa."/>
         <text name="ads_mobileChargerBattery_label" text="Siirrettävän laturin kapasiteetti"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Mitä suurempi MC-60:n sisäinen akku on, sitä pidempään se toimii ilman pistorasiaa. Jos ”Laitteet tarvitsevat pistorasian” on pois päältä, varaus ei kulu."/>
         <text name="ads_thermalSensitivity_tooltip" text="Kuinka paljon lämpöä moottori ja vaihteisto tuottavat kuormitettuina. Mitä korkeampi, sitä helpommin ne ylikuumenevat."/>
@@ -1080,7 +1082,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="Nykyisillä asetuksilla käynnistimessä ei esiinny passiivista kulumista käynnistysyritysten ulkopuolella."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="Pitkä pyöritys ja toistuvat yritykset ilman riittäviä taukoja nopeuttavat kulumista ja rasituksen kertymistä. Akun vähäinen varaus ja moottoriviat voivat pitkittää käynnistystä ja kuormittaa käynnistintä lisää."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="Käynnistys vaatii pidempää pyöritystä ja käynnistin ottaa enemmän virtaa. Akku tyhjenee nopeammin, mikä vaikeuttaa uusia yrityksiä."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="Käynnistin ei välttämättä kytkeydy: seurauksena voi olla naksumista, rahinaa tai tyhjää pyörimistä ilman moottorin pyöritystä. Täydellinen vika estää käynnistyksen. Käynnistinvika ei sammuta jo käynnissä olevaa moottoria."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="Jos käynnistin ei kytkeydy, voi kuulua nopeaa naksutusta, lyhyt vaivalloinen pyörähdys, tyhjää pyörimistä tai rahinaa. Täydellinen vika estää käynnistyksen. Käynnistinvika ei sammuta jo käynnissä olevaa moottoria."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="Tarkista akun varaus ja vaikean käynnistyksen syy ennen uutta yritystä. Pidä taukoja jatkuvan pyörittämisen sijaan. Viallinen käynnistin on korjattava tai vaihdettava; akun lataus ei korjaa sen vaurioita."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Ohjaa moottorin toimintaa ja mukauttaa sen nykyisiin olosuhteisiin ja kuormitukseen."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="Nykyisillä asetuksilla noin [b]%s moottorin käyttötuntia[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
@@ -1513,12 +1515,12 @@
         <text name="ads_ws_tip_component_implementFrame_service" text="voitele rungon nivelet, laske työkone varovasti päisteessä ja vältä jyrkkiä käännöksiä kovassa tai routaisessa maassa. Tarkastuksessa näkyvät alkavat runkohalkeamat. Korjaus vaatii hitsausta korjaamolla, ja vaihto vaatii hitsausta ja raskaan nosturin. Pikakorjaus ei ole käytettävissä."/>
         <text name="ads_ws_tip_component_implementRunningGear_purpose" text="Kannattelee hinattavan työkoneen painoa pyörien ja akselien varassa kuljetuksessa ja päistekäännöksissä."/>
         <text name="ads_ws_tip_component_implementRunningGear_life" text="Nykyisillä asetuksilla uusi alkuperäinen osa kestää tavanomaisissa oloissa noin [b]%s tuntia aktiivista käyttöä[/b]. Todellinen käyttöikä riippuu työkoneen luotettavuudesta, osan laatuluokasta ja käyttöoloista."/>
-        <text name="ads_ws_tip_component_implementRunningGear_activity" text="alusta kuluu eniten tiekuljetuksessa ja pellolla siirryttäessä. Maanmuokkauksessa kuluminen jatkuu [b]hitaammin[/b]."/>
+        <text name="ads_ws_tip_component_implementRunningGear_activity" text="wear occurs while moving, more slowly while mowing."/>
         <text name="ads_ws_tip_component_implementRunningGear_passive" text="Ulkona säilytettävä työkone kuluu hieman myös käyttämättömänä. Katettu säilytys suojaa kulumiselta."/>
         <text name="ads_ws_tip_component_implementRunningGear_no_passive" text="Käyttämätön työkone ei kulu säilytyksessä edes ulkona."/>
-        <text name="ads_ws_tip_component_implementRunningGear_factors" text="voimakas tärinä tiellä, laahaaminen kovalla alustalla, tiukat käännökset maassa, märkä pelto, liian suuri nopeus, kivi-iskut ja löysät pulttiliitokset lisäävät kulumista ja rasitusta."/>
-        <text name="ads_ws_tip_component_implementRunningGear_wear" text="voimakas kuluminen kasvattaa vierintävastusta ja rasittaa akseleita kuljetuksessa."/>
-        <text name="ads_ws_tip_component_implementRunningGear_failure" text="alustan osien heiketessä työkoneen ajettavuus huononee kuljetuksessa. Alustan irrotus estää työkoneen kytkemisen."/>
+        <text name="ads_ws_tip_component_implementRunningGear_factors" text="vibration, excessive speed and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_implementRunningGear_wear" text="from 70% wear, working speed gradually falls by up to 15%."/>
+        <text name="ads_ws_tip_component_implementRunningGear_failure" text="damaged hubs or axles reduce working speed by up to 50%. The implement cannot be attached while its running gear is dismantled."/>
         <text name="ads_ws_tip_component_implementRunningGear_service" text="hidasta epätasaisella tiellä ja kivisellä maalla. Korjaus vaatii kevyen nosturin korjaamolla. Vaihto vaatii kevyen nosturin ja koneistuslaitteet. Pikakorjaus ei ole käytettävissä."/>
         <text name="ads_ws_tip_component_life_warning" text="Tämä on luonnollisen kulumisen ohjearvo, ei taattu aika ennen vikaa. Haitalliset olosuhteet voivat aiheuttaa vian huomattavasti aiemmin."/>
         <text name="ads_ws_tip_component_section_purpose" text="Tehtävä"/>
@@ -1610,7 +1612,7 @@
         <text name="ads_ws_tip_filter_state_unknown" text="Vahvistettuja tietoja ei ole riittävästi. Arvioi kunto tekemällä tarkastus."/>
         <text name="ads_ws_tip_filter_state_dismantled" text="Suodatin on irrotettu. Asenna sopiva suodatin ennen käytön jatkamista."/>
         <text name="ads_ws_tip_filter_effect_airFilter" text="Voimakas likaantuminen rajoittaa ilman saantia, voi alentaa tehoa ja lisätä moottorin kulumista."/>
-        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Voimakas likaantuminen rajoittaa polttoaineen saantia ja voi alentaa moottorin tehoa."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Voimakas likaantuminen rajoittaa polttoaineen saantia ja voi alentaa moottorin tehoa. Pahasti tukkeutunut suodatin voi estää dieselmoottorin käynnistymisen."/>
         <text name="ads_ws_tip_filter_effect_oilFilter" text="Voimakas likaantuminen heikentää moottoriöljyn suodatusta ja nopeuttaa öljyn laadun heikkenemistä."/>
         <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Voimakas likaantuminen heikentää kyseisten yksiköiden öljynsuodatusta ja nopeuttaa öljyn laadun heikkenemistä."/>
         <text name="ads_ws_tip_filter_effect_hydraulicOilFilter" text="Voimakas likaantuminen heikentää hydrauliöljyn suodatusta ja nopeuttaa sen laadun heikkenemistä."/>
@@ -1911,7 +1913,7 @@
         <text name="ads_inspection_tip_intro_battery_states" text="Näyttää akun ikääntymisen merkkejä. Kunto ja varaus ovat eri asioita: kunnossa oleva akku voi olla tyhjä ja kulunut akku täyteen ladattu."/>
         <text name="ads_inspection_tip_airFilter_info" text="Puhdistaa moottoriin tulevan ilman. Se tukkeutuu pääasiassa hienosta pölystä — nopeimmin muokkauksessa, kalkituksessa ja kuivassa puintityössä suurella moottorikuormalla. Voimakas likaantuminen rajoittaa ilmavirtaa, voi laskea tehoa ja lisätä moottorin kulumista.&#10;Suodattimen voi irrottaa ja puhaltaa puhtaaksi. Puhallus poistaa osan liasta, mutta ei pysyvää tukkeutumista eikä korvaa määräaikaista vaihtoa."/>
         <text name="ads_inspection_tip_oilFilter_info" text="Kerää moottoriöljyn epäpuhtauksia. Raskas moottorityö lisää likaa. Tukkeutuessa ohitusventtiilin läpi kulkee enemmän epäpuhtauksia ja öljyn laatu heikkenee nopeammin."/>
-        <text name="ads_inspection_tip_fuelFilter_info" text="Kerää polttoaineen epäpuhtauksia. Mitä enemmän polttoainetta kulkee läpi, sitä nopeammin suodatin likaantuu. Paha tukos rajoittaa polttoaineensyöttöä ja voi vähentää moottoritehoa."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="Kerää polttoaineen epäpuhtauksia. Mitä enemmän polttoainetta kulkee läpi, sitä nopeammin suodatin likaantuu. Paha tukos rajoittaa polttoaineensyöttöä ja voi vähentää moottoritehoa. Pahasti tukkeutunut suodatin voi estää dieselmoottorin käynnistymisen."/>
         <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Kerää epäpuhtauksia ja kulumishiukkasia kyseisten järjestelmien öljystä. Raskas työ nopeuttaa likaantumista. Tukkeutunut suodatin kerää vähemmän epäpuhtauksia ja öljyn laatu heikkenee nopeammin."/>
         <text name="ads_inspection_tip_battery_info" text="Käynnistää moottorin ja syöttää sähkölaitteita. Ikääntyy käytössä ja säilytyksessä. Syväpurkaukset, kuumuus ja tärinä nopeuttavat ikääntymistä.&#10;Kuluminen vähentää käytettävää kapasiteettia ja käynnistyskykyä. Lataaminen palauttaa varauksen, mutta ei poista ikääntymistä."/>
         <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — edullinen valinta tieajoon ja vähäpölyisiin oloihin.&#10;Original — sekalaiseen työhön, myös tavallisiin peltotöihin.&#10;Premium — raskaaseen pölyiseen työhön ja pitkään sadonkorjuuseen."/>
@@ -2402,7 +2404,7 @@
         <text name="ads_tutorial_low_fuel_title" text="Vähän polttoainetta"/>
         <text name="ads_tutorial_low_fuel_message" text="Polttoaine on kohta lopussa. Mitä vähemmän sitä säiliössä on, sitä kovemmin polttoainepumppu työskentelee ja sitä nopeammin se kuluu."/>
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Polttoainesuodatin tukkeutunut"/>
-        <text name="ads_tutorial_fuel_filter_restriction_message" text="Polttoainesuodatin on selvästi tukkeutunut. Se rajoittaa polttoaineen virtausta ja nopeuttaa korkeapainepolttoainepumpun kulumista, erityisesti suurella kuormalla. Jos vaihto viivästyy, moottori voi menettää tehoaan tai alkaa sammua. Vaihda suodatin korjaamossa."/>
+        <text name="ads_tutorial_fuel_filter_restriction_message" text="Polttoainesuodatin on selvästi tukkeutunut. Se rajoittaa polttoaineen virtausta ja nopeuttaa korkeapainepolttoainepumpun kulumista, erityisesti suurella kuormalla. Jos vaihto viivästyy, moottori voi menettää tehoaan tai alkaa sammua. Pahasti tukkeutunut suodatin voi estää dieselmoottorin käynnistymisen. Vaihda suodatin korjaamossa."/>
         <text name="ads_tutorial_idle_deposit_title" text="Pitkä joutokäynti"/>
         <text name="ads_tutorial_idle_deposit_message" text="Näyttää siltä, että kone on käynyt joutokäynnillä liian kauan. Kun moottorin kuormitus on vähäinen, siihen kertyy kerrostumia. Ne tukkivat öljynsuodattimen nopeammin, heikentävät moottoriöljyä ja lisäävät joidenkin osien kulumista.&#10;&#10;Jos konetta ei tarvita juuri nyt, moottori kannattaa sammuttaa."/>
         <text name="ads_tutorial_engine_overheat_title" text="Moottorin ylikuumeneminen"/>
@@ -2420,7 +2422,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Laturi suuressa kuormassa"/>
         <text name="ads_tutorial_alternator_load_message" text="Syvästi purkautunut akku näyttää pakottavan laturin työskentelemään lähellä rajaansa, erityisesti matalilla kierroksilla. Tämä nopeuttaa laturin kulumista.&#10;&#10;Nosta moottorin kierroksia hieman kuorman vähentämiseksi. Vielä parempi: lataa akku käynnistysavustimella."/>
         <text name="ads_tutorial_hard_start_title" text="Vaikea käynnistys"/>
-        <text name="ads_tutorial_hard_start_message" text="Koneen %s moottori käynnistyy huonosti. Syynä voi olla heikko akku, kuluminen tai vika. Pidä käynnistyspainike pohjassa. Pitkä käynnistys kuluttaa käynnistintä."/>
+        <text name="ads_tutorial_hard_start_message" text="Koneen %s moottori käynnistyy huonosti. Syynä voi olla heikko akku, kuluminen tai vika. Pidä käynnistyspainike pohjassa. Pitkä käynnistys kuluttaa käynnistintä. Jos dieselmoottori käynnistyy mutta sammuu, vapauta käynnistyspainike ja paina sitä uudelleen."/>
         <text name="ads_tutorial_critical_failure_title" text="Kriittinen vika"/>
         <text name="ads_tutorial_critical_failure_message" text="No, huonoa onnea. %s on täysin toimintakyvytön eikä enää pysty liikkumaan omalla voimallaan. Jos ajoneuvo on riittävän huollettavissa, liikkuva korjaamo voi korjata vian väliaikaisesti, jotta pääset korjaamolle täyskorjaukseen. Valitse ajoneuvon säteisvalikosta Hinaus, jos haluat kuljettaa sen jälleenmyyjälle tai tilan korjaamolle."/>
         <text name="ads_tutorial_heavy_lift_title" text="Kiinnike liian raskas"/>
@@ -2566,6 +2568,8 @@
         <text name="ads_drum_trolley_function" text="Tynnyrikärry nesteitä sisältävien tynnyrien siirtämiseen."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Käynnistysavustin"/>
         <text name="ads_mobile_charger_function" text="Lataa akkuja ja auttaa käynnistämään moottorin akun tyhjennyttyä."/>
+        <text name="ads_portable_charger_name" text="ADS BS 140 Akkulaturi ja käynnistysavustin"/>
+        <text name="ads_portable_charger_function" text="Verkkovirralla toimiva akkulaturi ja käynnistysavustin 12 V:n ja 24 V:n akuille."/>
         <text name="ads_tool_box_name" text="Työkalulaukku"/>
         <text name="ads_tool_box_store_name" text="ADS FS-620 Työkalulaukku"/>
         <text name="ads_tool_box_function" text="Kannettava laukku työkalujen ja kulutustarvikkeiden säilytykseen ja kuljetukseen."/>
@@ -2942,7 +2946,10 @@
         <text name="ads_wallMount_pack" text="Irrota ja pakkaa"/>
         <text name="ads_wallMount_packing" text="Laitteen irrotus"/>
         <text name="ads_wallMount_installing" text="Laitteen asennus"/>
-        <text name="ads_wallMount_packBlocked" text="Laitteen irrotus epäonnistui. Tarkista käyttöoikeutesi ja tee tilaa laatikolle."/>
+        <text name="ads_wallMount_packBlocked" text="Laitteen pakkaaminen epäonnistui. Yritä uudelleen."/>
+        <text name="ads_wallMount_noPermission" text="Sinulla ei ole oikeutta irrottaa tätä laitetta."/>
+        <text name="ads_wallMount_noSpace" text="Laatikolle ei ole tilaa. Raivaa lattiatilaa läheltä."/>
+        <text name="ads_wallMount_noAccess" text="Pääsy laitteen luo on estynyt. Kokeile toisesta suunnasta."/>
         <text name="ads_wallMount_connected" text="Irrota ensin kaikki johdot pistorasioista."/>
         <text name="ads_roomHeater_steps" text="Vasen +   Oikea −"/>
         <text name="ads_roomHeater_timer" text="Päivittäinen ajastin"/>
@@ -3000,6 +3007,7 @@
         <text name="ads_mainsCord_plug" text="Kytke pistorasiaan"/>
         <text name="ads_mainsCord_unplug" text="Irrota pistorasiasta"/>
         <text name="ads_chargerMains_empty" text="Laturin akku on tyhjä. Kytke laite jännitteiseen pistorasiaan tai käynnistä siihen kytketty generaattori."/>
+        <text name="ads_chargerMains_required" text="Kytke laite jännitteiseen pistorasiaan tai käynnistä siihen kytketty generaattori."/>
         <text name="ads_airCompressor_noPower" text="Kompressorissa ei ole virtaa. Kytke laite jännitteiseen pistorasiaan tai käynnistä siihen kytketty generaattori."/>
         <text name="ads_pump_noPower" text="Pumpussa ei ole virtaa. Kytke laite jännitteiseen pistorasiaan tai käynnistä siihen kytketty generaattori."/>
         <text name="ads_jumper_cables_action" text="Yhdistä/irrota käynnistyskaapelit"/>
@@ -3429,6 +3437,7 @@
         <text name="ads_wrench_cart_quality_changed" text="Laatu vaihdettu. Tee tilaus avaamalla ”%s”."/>
         <text name="ads_wrench_order_cart" text="Ostoskorissa"/>
         <text name="ads_wrench_order_bought" text="Ostettu"/>
+        <text name="ads_wrench_order_available" text="Asennettavissa"/>
         <text name="ads_wrench_auto_inspect" text="Auto-tarkastus"/>
         <text name="ads_wrench_view_report" text="Näytä raportti"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tämä ohjelmisto tai asetus on jo asennettu."/>
@@ -3758,6 +3767,7 @@
         <text name="ads_vs_field_maintainability" text="Huollettavuuskerroin"/>
         <text name="ads_vs_field_engine_turbocharger" text="Turboahdin"/>
         <text name="ads_vs_field_engine_electronicControl" text="Elektroninen moottorinohjaus"/>
+        <text name="ads_vs_field_engine_dieselParticulateFilter" text="Dieselhiukkassuodatin (DPF)"/>
         <text name="ads_vs_field_engine_fuelType" text="Polttoaine (pakokaasusavu)"/>
         <text name="ads_vs_field_cooling_thermostatType" text="Termostaatti"/>
         <text name="ads_vs_field_cooling_fanDrive" text="Tuulettimen käyttö"/>
@@ -4000,11 +4010,11 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Työkoneen pultit löystyvät"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Työkoneen %s pulttiliitokset ovat löystyneet pellolla ja kuljetustärinässä. Alle 50 %%:n ne löystyvät nopeammin ja lisäävät kulumista jyrkästi.&#10;&#10;Pidä hiiren vasen painike pohjassa räikällä (enint. 8 s) tai iskevällä mutterinvääntimellä (enint. 4 s) työkoneen vieressä tai käytä korjaamolla."/>
         <text name="ads_tutorial_cold_start_title" text="Kylmäkäynnistys"/>
-        <text name="ads_tutorial_cold_start_message" text="Moottori on jäähtynyt. Mitä kylmempi se on, sitä pidempään käynnistin pyörii: se kuluu nopeammin ja tyhjentää akkua. Pakkasella kylmä polttoaine kuluttaa polttoainepumppua ja suuttimia.&#10;&#10;Tehdasasenteinen esilämmitys, jos sellainen on, helpottaa käynnistystä. Pidä R pohjassa ja odota, että näkyviin tulee VALMIS.&#10;&#10;Kylmäkäynnistyksen ongelmat poistaa kokonaan:&#10;• lohkolämmitin: asennuta se korjaamolla ja kytke pistorasiaan pysäköidessäsi;&#10;• lämmitetty talli."/>
+        <text name="ads_tutorial_cold_start_message" text="Moottori on jäähtynyt. Mitä kylmempi se on, sitä pidempään käynnistin pyörii: se kuluu nopeammin ja tyhjentää akkua. Pakkasella kylmä polttoaine kuluttaa polttoainepumppua ja suuttimia. Keskeytyneen käynnistysyrityksen jälkeen dieselmoottoriin jää hieman lämpöä, joka helpottaa seuraavaa yritystä ja haihtuu vähitellen tauon aikana.&#10;&#10;Tehdasasenteinen esilämmitys, jos sellainen on, helpottaa käynnistystä. Pidä R pohjassa ja odota, että näkyviin tulee VALMIS.&#10;&#10;Kylmäkäynnistyksen ongelmat poistaa kokonaan:&#10;• lohkolämmitin: asennuta se korjaamolla ja kytke pistorasiaan pysäköidessäsi;&#10;• lämmitetty talli."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Laitteiden asennus ja irrotus"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Ota mutterinväännin käteen ja napsauta laatikon merkkiä. Valitse paikka seinältä tai pistorasiatolpalle tasainen kohta maasta. Aloita asennus napsauttamalla uudelleen.&#10;&#10;Irrota laite kytkemällä ensin kaikki kaapelit irti ja valitsemalla laitteesta ”%s”.&#10;&#10;Pysy kummassakin tapauksessa lähellä mutterinväännin kädessä, kunnes palkki täyttyy."/>
         <text name="ads_tutorial_equipment_power_title" text="Laitteet tarvitsevat virtaa"/>
-        <text name="ads_tutorial_equipment_power_message" text="Kompressori, nesteiden jakelulaitteen ja siirrettävän valutusaltaan pumput sekä siirrettävät lämmittimet tarvitsevat pistorasian. Ota pistoke kotelosta ja kytke se. Johdon pituus on %s.&#10;&#10;MC-60-laturi toimii myös omalla akullaan, mutta se tyhjenee. Lataa se pistorasiasta.&#10;&#10;Seinäpistorasioita ja pylväitä myydään kaupassa. Käytä pellolla dieselgeneraattoria: siinä on kaksi pistorasiaa ja tehoa 7 kW. Ylikuormitettuna se sammuu, joten kytke tehokkaat lämmittimet tavalliseen pistorasiaan."/>
+        <text name="ads_tutorial_equipment_power_message" text="Kompressori, nesteiden jakelulaitteen ja siirrettävän valutusaltaan pumput sekä siirrettävät lämmittimet tarvitsevat pistorasian. Ota pistoke kotelosta ja kytke se. Johdon pituus on %s.&#10;&#10;BS 140 -laturi tarvitsee jännitteisen pistorasian. MC-60-laturi toimii myös omalla akullaan, mutta se tyhjenee. Lataa se pistorasiasta.&#10;&#10;Seinäpistorasioita ja pylväitä myydään kaupassa. Käytä pellolla dieselgeneraattoria: siinä on kaksi pistorasiaa ja tehoa 7 kW. Ylikuormitettuna se sammuu, joten kytke tehokkaat lämmittimet tavalliseen pistorasiaan."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Tynnyrit ja kanisterit"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Nesteet kannattaa ostaa tynnyreissä, jos kalustoa on paljon. Asenna tynnyriin LP-200-käsipumppu ja täytä siitä kanistereita. Vajaaseen kanisteriin voi lisätä vain samaa nestettä samaa laatua.&#10;&#10;Siirrä täysi tynnyri DT-200-kärryllä. Lähes tyhjän, enintään %s, voi kantaa käsissä.&#10;&#10;Älä heitä tyhjiä astioita pois: kanistereihin ja tynnyreihin voi kaataa mitä tahansa uutta huoltonestettä tai jätenesteitä."/>
         <text name="ads_tutorial_tool_storage_title" text="Työkalujen säilytys"/>
@@ -4388,7 +4398,7 @@
         <text name="ads_lab_description_electrical_contact_resistance_effect" text="Tuottaa moottorin käydessä lyhyitä virtapiikkejä, jotka voivat alentaa järjestelmän jännitettä. Arvo on piikkien keskimääräinen väli minuutteina."/>
         <text name="ads_lab_description_empty_effect" text="Paikkamerkki, joka ei vaikuta peliin. Arvon muuttaminen ei aiheuta muutosta."/>
         <text name="ads_lab_description_engine_failure" text="Pysäyttää käynnissä olevan moottorin ja estää sen käynnistymisen vaikutuksen aikana."/>
-        <text name="ads_lab_description_engine_hard_start_modifier" text="Arvo asettaa käynnistyksen perusajan sekunteina. Alle 5 °C:ssa dieselmoottori tarvitsee enemmän käynnistysaikaa. Sylinterien ja mäntien kuluminen pidentää viivettä. Matala varaustaso ja ennakoitu jännitealenema voivat myös viivästyttää käynnistystä. Näistä kahdesta sähköisestä viiveestä käytetään pidempää."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="Dieselmoottorilla arvo kuvaa käynnistyksen vaikeutta. Akun teho, käynnistimen kuluminen ja öljyn viskositeetti määräävät pyörimisnopeuden. Pakkanen ja viat lisäävät tarvittavaa työtä. Jos kierrosluku on liian pieni, moottori ei käynnisty. Muilla moottoreilla arvo ilmaisee perusajan sekunteina."/>
         <text name="ads_lab_description_engine_max_heat_modifier" text="Nostaa moottorin lämmöntuoton ylärajaa. Suurempi arvo lisää lämpöä kuormituksen aikana."/>
         <text name="ads_lab_description_engine_hesitation_chance" text="Moottori reagoi kuormituksessa hetken heikommin kaasuun. Arvo on nykäysten keskimääräinen väli minuutteina riittävän kuorman aikana."/>
         <text name="ads_lab_description_engine_knocking_noise_effect" text="Lisää kuuluvaa nakutusta moottorin käydessä. Arvo säätää äänenvoimakkuutta, ja sävelkorkeus nousee kierrosluvun kasvaessa."/>
@@ -4446,7 +4456,7 @@
         <text name="ads_lab_description_glow_plug_heat_loss" text="Vähentää kylmäkäynnistyksen käytettävissä olevaa lämpöä. Arvolla 100 % hehkutusjakso ei tuota lämpöä."/>
         <text name="ads_lab_description_glow_plug_duration_modifier" text="Pidentää automaattista hehkutusta ilmoitetun prosenttiosuuden verran."/>
         <text name="ads_lab_description_starter_current_draw_modifier" text="Käynnistin ottaa enemmän virtaa ja tyhjentää akun nopeammin. Arvo on normaalin käynnistysvirran lisäosuus, joten arvo 1 kaksinkertaistaa sen."/>
-        <text name="ads_lab_description_starter_engagement_failure_effect" text="Käsikäynnistyksessä käynnistin voi naksahtaa, pyöriä tyhjää tai rahista sen sijaan, että se pyörittäisi moottoria. Arvo on vian todennäköisyys yritystä kohti."/>
+        <text name="ads_lab_description_starter_engagement_failure_effect" text="Jos käynnistin ei kytkeydy, voi kuulua nopeaa naksutusta, lyhyt vaivalloinen pyörähdys, tyhjää pyörimistä tai rahinaa. Arvo on vian todennäköisyys yritystä kohti."/>
         <text name="ads_lab_description_starter_full_failure_effect" text="Käynnistin ei pysty pyörittämään moottoria. Käynnistysyritykset epäonnistuvat vaikutuksen aikana."/>
         <text name="ads_lab_description_thermostat_intermittent_stick_effect" text="Säätäessään termostaatti voi hetkeksi jumittua nykyiseen asentoonsa. Arvo on keskimääräinen säätöaika minuutteina ennen jumittumista."/>
         <text name="ads_lab_description_thermostat_max_opening_limit" text="Rajoittaa termostaatin avautumaa. Pienempi arvo vähentää jäähdytysnesteen virtausta jäähdyttimen läpi moottorin ollessa kuuma ja voi nostaa moottorin lämpötilaa."/>
@@ -4728,7 +4738,8 @@
         <text name="ads_ws_tip_component_implementHydraulicHoses_header_passive" text="Osa kuluu hieman ulkosäilytyksessä. Katettu säilytys suojaa osaa."/>
         <text name="ads_ws_tip_component_implementHydraulicHoses_header_no_passive" text="Säilytyksen aikana osa ei kulu."/>
         <text name="ads_service_point_drain_gear_oil" text="Tyhjennä vaihteistoöljy"/>
-        <text name="ads_inspection_tip_gearOil_info" text="Vaihteistoöljy voitelee leikkuupöydän öljytäytteisen voimansiirron. Käyttö heikentyneellä öljyllä lisää kulumista. Näkyvät vuodot voivat laskea öljytasoa."/>
+        <text name="ads_inspection_tip_gearOil_info" text="Gear oil lubricates the oil-filled drive. Continued use with degraded oil increases wear. Visible leaks can lower the oil level."/>
+        <text name="ads_inspection_tip_mowerHydraulicOil_info" text="This reservoir supplies the swath conveyors. Degraded oil accelerates wear. With too little oil or the filter removed, grass falls behind both decks. The tractor supplies the lift cylinders."/>
         <text name="ads_inspection_tip_headerHydraulicOil_info" text="Leikkuupöydässä on oma hydrauliöljysäiliö. Tarkista sen taso erikseen puimurin öljytasosta ja lisää tässä kortissa ilmoitetun luokan öljyä."/>
         <text name="ads_inspection_tip_headerUttoOil_info" text="Leikkuupöydän hydraulikäytöllä on oma säiliö. Tarkista öljytaso erillään puimurista. Käytä UTTO-voimansiirto- ja hydrauliöljyä. Alennusvaihdeöljy ja HVLP eivät sovellu tähän säiliöön."/>
         <text name="ads_ws_consumable_gear_oil" text="Vaihteistoöljy"/>
@@ -4781,7 +4792,7 @@
         <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard – edullinen öljy, jonka laatu heikkenee nopeammin.&#10;Original – tavallinen öljy normaaliin sadonkorjuuseen.&#10;Premium – säilyttää ominaisuutensa pidempään jatkuvassa työssä."/>
         <text name="ads_lab_description_header_work_failure" text="Jättää leikkaamattomia kaistoja tai noukkimatta jääneitä osuuksia. Sahat ja noukkimet jättävät ajoittain aukkoja, kunnes ne jumittuvat."/>
         <text name="ads_lab_description_header_stop" text="Pysäyttää leikkuun ja noukinnan. Ajaminen ja purkaminen onnistuvat edelleen."/>
-        <text name="ads_lab_description_implement_gear_oil_leak_rate" text="Vaihteistoöljyn määrä, joka vuotaa sekunnissa leikkuupöydän käydessä."/>
+        <text name="ads_lab_description_implement_gear_oil_leak_rate" text="Gearbox oil lost per second while the affected drive is running."/>
         <text name="ads_lab_description_header_yield_loss" text="Riviyksiköissä menetettävä osuus korjatusta maissista. Puimurin asetus rajoittaa yhteenlasketut hävikit."/>
         <text name="ads_lab_preview_gearOilLubrication" text="Vaihteiston voitelu"/>
         <text name="ads_lab_preview_headerOilQuality" text="Leikkuupöydän öljyn laatu"/>
@@ -4797,6 +4808,216 @@
         <text name="ads_drum_pump_mismatch" text="Neste tai sen laatuluokka ei täsmää"/>
         <text name="ads_drum_pump_empty" text="Tynnyri on tyhjä"/>
         <text name="ads_drum_pump_busy" text="Pumppu on käytössä"/>
+        <text name="ads_component_mower_drive" text="Niittokoneen voimansiirto"/>
+        <text name="ads_log_repair_desc_mower_drive" text="Repair mower drive"/>
+        <text name="ads_lab_breakdown_mower_drive_failure" text="Mower drive failure"/>
+        <text name="ads_inspection_finding_mower_drive" text="Visible damage to the mower drive."/>
+        <text name="ads_ws_tip_component_mowerDrive_life" text="Nykyisillä asetuksilla uusi alkuperäinen osa kestää tavanomaisissa oloissa noin [b]%s tuntia aktiivista käyttöä[/b]."/>
+        <text name="ads_ws_tip_component_mowerDrive_passive" text="Osa kuluu hieman ulkosäilytyksessä. Katettu säilytys suojaa osaa."/>
+        <text name="ads_ws_tip_component_mowerDrive_no_passive" text="Säilytyksen aikana osa ei kulu."/>
+        <text name="ads_ws_tip_component_mowerDrive_purpose" text="Transmits power to the mowing mechanisms."/>
+        <text name="ads_ws_tip_component_mowerDrive_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerDrive_factors" text="Excessive mowing speed, low grease, loose fasteners and poor gearbox oil lubrication accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerDrive_wear" text="from 70% wear, working speed gradually falls by up to 15%."/>
+        <text name="ads_ws_tip_component_mowerDrive_failure" text="damage slows mowing by up to 50%. The drive stops at complete failure. Models with a serviceable gearbox can leak oil."/>
+        <text name="ads_ws_tip_component_mowerDrive_service" text="Lubricate the service points and check gearbox oil where fitted. Hand tools suffice for repair or replacement. Quick repair is available."/>
+        <text name="ads_component_mower_bar" text="Lautaspalkki"/>
+        <text name="ads_log_repair_desc_mower_bar" text="Repair disc cutterbar"/>
+        <text name="ads_lab_breakdown_mower_bar_failure" text="Disc cutterbar damage"/>
+        <text name="ads_inspection_finding_mower_bar" text="Visible damage to the discs or cutterbar."/>
+        <text name="ads_ws_tip_component_mowerBar_life" text="Nykyisillä asetuksilla uusi alkuperäinen osa kestää tavanomaisissa oloissa noin [b]%s tuntia aktiivista käyttöä[/b]."/>
+        <text name="ads_ws_tip_component_mowerBar_passive" text="Osa kuluu hieman ulkosäilytyksessä. Katettu säilytys suojaa osaa."/>
+        <text name="ads_ws_tip_component_mowerBar_no_passive" text="Säilytyksen aikana osa ei kulu."/>
+        <text name="ads_ws_tip_component_mowerBar_purpose" text="The rotating discs cut grass close to the ground."/>
+        <text name="ads_ws_tip_component_mowerBar_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerBar_factors" text="Excessive mowing speed, low grease and loose fasteners accelerate wear. Confirmed stone impacts can also damage the cutting unit."/>
+        <text name="ads_ws_tip_component_mowerBar_wear" text="from 60% wear, working speed gradually falls by up to 25%."/>
+        <text name="ads_ws_tip_component_mowerBar_failure" text="damage causes short skips and then an uncut strip. At complete failure the cutterbar jams and mowing stops."/>
+        <text name="ads_ws_tip_component_mowerBar_service" text="Repair requires machining equipment. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_component_mower_knife" text="Sormiteräpalkki"/>
+        <text name="ads_log_repair_desc_mower_knife" text="Repair sickle cutterbar"/>
+        <text name="ads_lab_breakdown_mower_knife_failure" text="Sickle cutterbar damage"/>
+        <text name="ads_inspection_finding_mower_knife" text="Damaged knife sections or guards."/>
+        <text name="ads_ws_tip_component_mowerKnife_life" text="Nykyisillä asetuksilla uusi alkuperäinen osa kestää tavanomaisissa oloissa noin [b]%s tuntia aktiivista käyttöä[/b]."/>
+        <text name="ads_ws_tip_component_mowerKnife_passive" text="Osa kuluu hieman ulkosäilytyksessä. Katettu säilytys suojaa osaa."/>
+        <text name="ads_ws_tip_component_mowerKnife_no_passive" text="Säilytyksen aikana osa ei kulu."/>
+        <text name="ads_ws_tip_component_mowerKnife_purpose" text="The reciprocating knife and its guards cut grass close to the ground."/>
+        <text name="ads_ws_tip_component_mowerKnife_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerKnife_factors" text="Excessive mowing speed, low grease and loose fasteners accelerate wear. Confirmed stone impacts can also damage the cutting unit."/>
+        <text name="ads_ws_tip_component_mowerKnife_wear" text="from 60% wear, working speed gradually falls by up to 25%."/>
+        <text name="ads_ws_tip_component_mowerKnife_failure" text="broken knife sections cause short skips and then an uncut strip. At complete failure the knife jams and mowing stops."/>
+        <text name="ads_ws_tip_component_mowerKnife_service" text="Grease the service points and tighten loose fasteners. Hand tools suffice for repair or replacement. Quick repair is available."/>
+        <text name="ads_component_mower_conditioner" text="Murskain"/>
+        <text name="ads_log_repair_desc_mower_conditioner" text="Repair conditioner"/>
+        <text name="ads_lab_breakdown_mower_conditioner_failure" text="Conditioner damage"/>
+        <text name="ads_inspection_finding_mower_conditioner" text="Visible damage to the conditioner."/>
+        <text name="ads_ws_tip_component_mowerConditioner_life" text="Nykyisillä asetuksilla uusi alkuperäinen osa kestää tavanomaisissa oloissa noin [b]%s tuntia aktiivista käyttöä[/b]."/>
+        <text name="ads_ws_tip_component_mowerConditioner_passive" text="Osa kuluu hieman ulkosäilytyksessä. Katettu säilytys suojaa osaa."/>
+        <text name="ads_ws_tip_component_mowerConditioner_no_passive" text="Säilytyksen aikana osa ei kulu."/>
+        <text name="ads_ws_tip_component_mowerConditioner_purpose" text="Crimps or scuffs the cut grass as it passes through the mower."/>
+        <text name="ads_ws_tip_component_mowerConditioner_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerConditioner_factors" text="Excessive mowing speed, low grease and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerConditioner_wear" text="from 65% wear, working speed gradually falls by up to 20%."/>
+        <text name="ads_ws_tip_component_mowerConditioner_failure" text="damage slows mowing by up to 60%. At complete failure the conditioner jams and mowing stops."/>
+        <text name="ads_ws_tip_component_mowerConditioner_service" text="Grease the service points and tighten loose fasteners. Repair uses hand tools. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_component_mower_merger" text="Karhon yhdistin"/>
+        <text name="ads_log_repair_desc_mower_merger" text="Repair swath merger"/>
+        <text name="ads_lab_breakdown_mower_merger_failure" text="Swath merger damage"/>
+        <text name="ads_inspection_finding_mower_merger" text="Visible damage to the swath merger."/>
+        <text name="ads_ws_tip_component_mowerMerger_life" text="Nykyisillä asetuksilla uusi alkuperäinen osa kestää tavanomaisissa oloissa noin [b]%s tuntia aktiivista käyttöä[/b]."/>
+        <text name="ads_ws_tip_component_mowerMerger_passive" text="Osa kuluu hieman ulkosäilytyksessä. Katettu säilytys suojaa osaa."/>
+        <text name="ads_ws_tip_component_mowerMerger_no_passive" text="Säilytyksen aikana osa ei kulu."/>
+        <text name="ads_ws_tip_component_mowerMerger_purpose" text="Moves cut grass toward a combined swath when swath merging is active."/>
+        <text name="ads_ws_tip_component_mowerMerger_activity" text="the mechanism wears while swaths are being merged."/>
+        <text name="ads_ws_tip_component_mowerMerger_factors" text="Low lubrication and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerMerger_wear" text="wear affects reliability."/>
+        <text name="ads_ws_tip_component_mowerMerger_failure" text="with swath merging active, damage makes one side leave grass directly behind its mowing unit, first intermittently and eventually continuously. Mowing continues at working speed."/>
+        <text name="ads_ws_tip_component_mowerMerger_service" text="Grease the service points and oil serviceable chains. Repair uses hand tools. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_component_mower_suspension" text="Niittokoneen ripustus"/>
+        <text name="ads_log_repair_desc_mower_suspension" text="Repair mower suspension"/>
+        <text name="ads_lab_breakdown_mower_suspension_failure" text="Mower suspension damage"/>
+        <text name="ads_inspection_finding_mower_suspension" text="The mowing unit suspension is deformed or damaged."/>
+        <text name="ads_ws_tip_component_mowerSuspension_life" text="Nykyisillä asetuksilla uusi alkuperäinen osa kestää tavanomaisissa oloissa noin [b]%s tuntia aktiivista käyttöä[/b]."/>
+        <text name="ads_ws_tip_component_mowerSuspension_passive" text="Osa kuluu hieman ulkosäilytyksessä. Katettu säilytys suojaa osaa."/>
+        <text name="ads_ws_tip_component_mowerSuspension_no_passive" text="Säilytyksen aikana osa ei kulu."/>
+        <text name="ads_ws_tip_component_mowerSuspension_purpose" text="Supports the integrated mowing units and helps them follow the ground."/>
+        <text name="ads_ws_tip_component_mowerSuspension_activity" text="the suspension wears during work and transport."/>
+        <text name="ads_ws_tip_component_mowerSuspension_factors" text="Vibration, low joint grease and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerSuspension_wear" text="deformation can leave a narrow uncut strip along one edge."/>
+        <text name="ads_ws_tip_component_mowerSuspension_failure" text="at complete failure mowing stops."/>
+        <text name="ads_ws_tip_component_mowerSuspension_service" text="Grease the applicable joints and tighten the fasteners. Repair uses hand tools. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_vs_field_mower_hasJoints" text="Huollettavat nivelet"/>
+        <text name="ads_vs_field_mower_hasChains" text="Käsin voideltavat ketjut"/>
+        <text name="ads_vs_field_mower_gearOilLiters" text="Vaihteistoöljyn määrä"/>
+        <text name="ads_vs_field_mower_hydraulicOilLiters" text="Merger hydraulic oil capacity"/>
+        <text name="ads_lubrication_point_mower_joints" text="Mower joints"/>
+        <text name="ads_ws_consumable_mower_joint_grease" text="Mower joints"/>
+        <text name="ads_hint_lubricate_mower_joints" text="Grease mower joints"/>
+        <text name="ads_grease_activity_mower_joints" text="Greasing mower joints"/>
+        <text name="ads_lubrication_point_mower_work" text="Mower working parts"/>
+        <text name="ads_ws_consumable_mower_work_grease" text="Mower working parts"/>
+        <text name="ads_hint_lubricate_mower_work" text="Grease mower working parts"/>
+        <text name="ads_grease_activity_mower_work" text="Greasing mower working parts"/>
+        <text name="ads_lubrication_point_mower_chains" text="Mower chains"/>
+        <text name="ads_ws_consumable_mower_chain_oil" text="Mower chains"/>
+        <text name="ads_hint_lubricate_mower_chains" text="Oil mower chains"/>
+        <text name="ads_grease_activity_mower_chains" text="Oiling mower chains"/>
+        <text name="ads_spec_system_mowing" text="Niittojärjestelmä"/>
+        <text name="ads_component_assembly_mower_mechanisms" text="Niittokoneen mekanismit"/>
+        <text name="ads_mower_work_blocked" text="Niitto ei onnistu. Tarkista niittokone."/>
+        <text name="ads_inspection_finding_mower_leak" text="Oil traces on the mower gearbox housing."/>
+        <text name="ads_inspection_finding_mower_drive_leak" text="The mower drive is damaged and the gearbox housing is oily."/>
+        <text name="ads_mowerSkips_label" text="Niittämättömät kaistat niittokoneen vaurioituessa"/>
+        <text name="ads_mowerSkips_tooltip" text="A damaged mower can leave strips of uncut grass. You can cut them on a second pass. This setting controls missed strips only. Damage can still slow or stop the mower."/>
+        <text name="ads_vs_field_mower_kind" text="Niittokoneen tyyppi"/>
+        <text name="ads_vs_field_mower_hasConditioner" text="Murskain"/>
+        <text name="ads_vs_field_mower_hasMerger" text="Karhon yhdistin"/>
+        <text name="ads_vs_field_mower_hasHydraulicFilter" text="Merger hydraulic filter"/>
+        <text name="ads_vs_value_sickle" text="Sormiteräpalkki"/>
+        <text name="ads_tutorial_mower_components_title" text="Niittokoneen osat"/>
+        <text name="ads_tutorial_mower_components_message" text="Mounted and trailed mowers have their own inspections, maintenance and repairs. On self-propelled mowers, the mowing components are serviced as part of the machine. Keep fasteners tight and lubricate the service points. Check gearbox oil where fitted.&#10;&#10;Damage can slow or stop mowing. If missed strips are enabled, you can cut the grass left standing with a second pass."/>
+        <text name="ads_lab_breakdown_implement_running_gear_failure" text="Running gear failure"/>
+        <text name="ads_log_repair_desc_implement_running_gear" text="Repair running gear and axles"/>
+        <text name="ads_inspection_finding_implement_running_gear" text="Visible damage to the wheel hubs or axles."/>
+        <text name="ads_lab_effect_mower_stop" text="Mower stoppage"/>
+        <text name="ads_lab_effect_mower_cut_failure" text="Mower cutting misses"/>
+        <text name="ads_lab_effect_mower_merger_failure" text="Swath merger bypass"/>
+        <text name="ads_lab_description_mower_stop" text="Stops the affected mower while driving remains available."/>
+        <text name="ads_lab_description_mower_cut_failure" text="Leaves part of the grass uncut when mower skips are enabled. The uncut grass can be mown on a second pass."/>
+        <text name="ads_lab_description_mower_merger_failure" text="In swath merging mode, the affected side leaves cut grass directly behind its mowing unit, first intermittently and eventually continuously."/>
+        <text name="ads_inspection_tip_mower_implementJointLubrication_info" text="Grease protects the serviceable joints. Folding, working under load and transport increase consumption."/>
+        <text name="ads_inspection_tip_mower_implementBearingLubrication_info" text="Grease protects working bearings and other moving parts. Mowing consumes more grease than running empty."/>
+        <text name="ads_inspection_tip_mower_implementChainLubrication_info" text="Manually lubricated chains use oil while they run, even without mowing. Rain increases consumption."/>
+        <text name="ads_inspection_tip_mower_implementFasteners_info" text="Inspect and tighten the mower’s fasteners. Mowing and transport vibration can loosen them and accelerate wear of nearby parts."/>
+        <text name="ads_inspection_tip_mower_workUnitLubrication_info" text="Grease protects working bearings and other moving parts. Mowing consumes more grease than running empty."/>
+
+        <!-- Diesel start diagnostics -->
+        <text name="ads_debug_start_title" text="DIESEL START DIAGNOSTICS"/>
+        <text name="ads_debug_start_drive" text="STARTER DRIVE"/>
+        <text name="ads_debug_start_compression" text="COMPRESSION &amp; IGNITION"/>
+        <text name="ads_debug_start_waiting" text="Waiting for a cranking sample"/>
+        <text name="ads_debug_start_live" text="Live readings"/>
+        <text name="ads_debug_start_last_attempt" text="Last attempt: %s"/>
+        <text name="ads_debug_start_before_end" text="Before stop: %s"/>
+        <text name="ads_debug_start_ready" text="Ready"/>
+        <text name="ads_debug_start_running" text="Engine running"/>
+        <text name="ads_debug_start_starter_active" text="Starter active"/>
+        <text name="ads_debug_start_battery_depleted" text="Battery depleted"/>
+        <text name="ads_debug_start_preview" text="Test scenario"/>
+        <text name="ads_debug_start_spin_up" text="Spinning up"/>
+        <text name="ads_debug_start_low_rpm" text="Low RPM"/>
+        <text name="ads_debug_start_low_pressure" text="Low pressure"/>
+        <text name="ads_debug_start_low_temperature" text="Low temperature"/>
+        <text name="ads_debug_start_cranking" text="Cranking"/>
+        <text name="ads_debug_start_catch" text="Engine caught"/>
+        <text name="ads_debug_start_run_up" text="Kierrokset nousevat tyhjäkäynnille"/>
+        <text name="ads_debug_start_stalled" text="Moottori sammui"/>
+        <text name="ads_debug_start_released" text="Starter released"/>
+        <text name="ads_debug_start_power_loss" text="Starter power lost"/>
+        <text name="ads_debug_start_battery_charge" text="Battery charge"/>
+        <text name="ads_debug_start_battery_temperature" text="Battery temperature"/>
+        <text name="ads_debug_start_voltage" text="Voltage (12 V scale)"/>
+        <text name="ads_debug_start_current" text="Starter current"/>
+        <text name="ads_debug_start_power" text="Input power (12 V scale)"/>
+        <text name="ads_debug_start_oil_drag" text="Oil drag"/>
+        <text name="ads_debug_start_speed_target" text="Akselin / pelkän käynnistimen kierrosluku"/>
+        <text name="ads_debug_start_idle_speed_target" text="Akselin / tyhjäkäynnin kierrosluku"/>
+        <text name="ads_debug_start_starter_speed" text="Käynnistimen kierrosluku"/>
+        <text name="ads_debug_start_minimum_speed" text="Minimum RPM"/>
+        <text name="ads_debug_start_shaft_turns" text="Shaft revolutions"/>
+        <text name="ads_debug_start_firing" text="Katkonainen syttyminen"/>
+        <text name="ads_debug_start_combustion" text="PALAMINEN"/>
+        <text name="ads_debug_start_cylinder_count" text="Sylinterit"/>
+        <text name="ads_debug_start_fires_per_stroke" text="Sytytykset / mahdollisuudet"/>
+        <text name="ads_debug_start_combustion_speed" text="Kierroslisä palamisesta"/>
+        <text name="ads_debug_start_last_combustion_impulse" text="Viimeisin impulssi"/>
+        <text name="ads_debug_start_takeover_speed" text="Kierrosluku itsenäiseen käyntiin"/>
+        <text name="ads_debug_start_progress" text="Catch progress"/>
+        <text name="ads_debug_start_after_start" text="PALAMINEN KÄYNNISTYKSEN JÄLKEEN"/>
+        <text name="ads_debug_start_after_stable" text="VAKAA PALAMINEN"/>
+        <text name="ads_debug_start_wall_warming" text="Palotilan seinämien lämpeneminen"/>
+        <text name="ads_debug_start_misses" text="Sytytyskatkokset"/>
+        <text name="ads_debug_start_fire_chance" text="Viimeisin syttymistodennäköisyys"/>
+        <text name="ads_debug_start_burned_share" text="Palanut osuus käynnistyksestä"/>
+        <text name="ads_debug_start_engine_ambient" text="Engine / ambient"/>
+        <text name="ads_debug_start_intake" text="Intake air temperature"/>
+        <text name="ads_debug_start_retained_heat" text="Heat from prior attempts"/>
+        <text name="ads_debug_start_preheat_assist" text="Preheat assistance"/>
+        <text name="ads_debug_start_cylinder_seal" text="Cylinder seal"/>
+        <text name="ads_debug_start_effective_ratio" text="Effective compression ratio"/>
+        <text name="ads_debug_start_pressure_minimum" text="Pressure / minimum"/>
+        <text name="ads_debug_start_charge_warming" text="Charge warming"/>
+        <text name="ads_debug_start_compressed_air" text="Compressed air"/>
+        <text name="ads_debug_start_glow_heat" text="Glow heat at ignition"/>
+        <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
+        <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
+        <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_no_fuel" text="Ei polttoainetta"/>
+        <text name="ads_debug_start_air_lock" text="Ilmalukko"/>
+        <text name="ads_debug_start_low_fuel_pressure" text="Alhainen polttoainepaine"/>
+        <text name="ads_debug_start_poor_spray" text="Heikko sumutus"/>
+        <text name="ads_debug_start_fuel" text="POLTTOAINEJÄRJESTELMÄ"/>
+        <text name="ads_debug_start_fuel_profile" text="Järjestelmän tyyppi"/>
+        <text name="ads_debug_start_fuel_mechanical" text="Mekaaninen"/>
+        <text name="ads_debug_start_fuel_electronic" text="Elektronisesti ohjattu"/>
+        <text name="ads_debug_start_fuel_common_rail" text="Common Rail"/>
+        <text name="ads_debug_start_fuel_inferred" text="%s (arvioitu)"/>
+        <text name="ads_debug_start_fuel_injection" text="Ruiskutus"/>
+        <text name="ads_debug_start_fuel_available" text="Käytettävissä"/>
+        <text name="ads_debug_start_fuel_unavailable" text="Ei käytettävissä"/>
+        <text name="ads_debug_start_fuel_pump" text="Pumpun tuotto"/>
+        <text name="ads_debug_start_fuel_pressure" text="Polttoainepaine / vähimmäispaine"/>
+        <text name="ads_debug_start_fuel_filter" text="Suodattimen virtausvastus"/>
+        <text name="ads_debug_start_fuel_spray" text="Sumutuksen laatu"/>
+        <text name="ads_debug_start_fuel_air" text="Ilmaa polttoaineessa"/>
+        <text name="ads_debug_start_fuel_dose" text="Ruiskutusannos"/>
+        <text name="ads_debug_start_fuel_unburned" text="Palamaton polttoaine pakokaasussa"/>
+        <text name="ads_debug_start_fuel_heat_penalty" text="Sytytyslämpötilan lisäys"/>
+        <text name="ads_debug_start_unit_volt" text="V"/>
+        <text name="ads_debug_start_unit_rpm" text="rpm"/>
+        <text name="ads_debug_start_unit_turns" text="rev"/>
+        <text name="ads_debug_start_unit_bar_abs" text="bar abs"/>
+        <text name="ads_debug_start_unit_seconds" text="s"/>
     </texts>
 </l10n>
 

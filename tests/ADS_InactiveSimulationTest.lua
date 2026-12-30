@@ -171,7 +171,7 @@ for _, field in ipairs({"ai", "turnedOn", "service"}) do
     equal(ADS_VehicleState.getIsSimulationInactive(vehicle), false, field .. " stays fast")
 end
 for _, field in ipairs({"startButtonHeld", "isCranking", "glowPlugActive", "isCrawlerMoving", "isPtoActive",
-    "isImplementOperating", "externalPowerConnection"}) do
+    "isImplementOperating", "externalPowerConnection", "externalLoadA"}) do
     vehicle = makeVehicle(4)
     vehicle.spec_AdvancedDamageSystem[field] = true
     equal(ADS_VehicleState.getIsSimulationInactive(vehicle), false, field .. " stays fast")
@@ -597,12 +597,14 @@ equal(vehicle.spec_AdvancedDamageSystem.adsUpdateSchedule.slow, false, "real lig
 
 -- Refused automatic starts may repeat during Tab selection without waking ADS.
 start = assert(text:find("function ADS_VehiclePerformance.startMotor", 1, true))
-finish = assert(text:find("--               GEAR_SHIFT_FAILURE_CHANCE", start, true))
+finish = assert(text:find("\nend\nend", start, true))
+local power = assert(text:find("local function usesAuthoritativeCrankPower", 1, true))
+local powerEnd = assert(text:find("function M.getNativeCrankMs", power, true))
 ADS_VehiclePerformance.getDismantledComponentWarning = function() return nil end
 local loadStart = assert(loadstring("local M = ADS_VehiclePerformance\n"
     .. "local hardStart = {extraData={status='IDLE'}}\n"
     .. "local function getEffectState(_, id) if id == 'ENGINE_HARD_START_MODIFIER' then return hardStart end end\n"
-    .. text:sub(start, finish - 1)
+    .. text:sub(power, powerEnd - 1) .. text:sub(start, finish + 3)
     .. "\nreturn M.startMotor, function(value) hardStart=value end"))
 local startMotor, setHardStart = loadStart()
 ADS_VehiclePerformance.beginStarterAttempt = function() return true end

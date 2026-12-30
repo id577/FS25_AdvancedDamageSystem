@@ -12,6 +12,7 @@ local M = ADS_Components
 -- Severe fuel pump, injector and starter wear prolongs every manual start.
 -- Cold fuel adds load-dependent wear and stress to the pump and injectors.
 -- Long or closely repeated cranking adds wear and stress beyond the per-start cost.
+-- After physical diesel takeover, shaft run-up adds no starter cranking wear.
 -- Starter current draw increases earlier and feeds the loaded voltage model.
 -- Drills share the implement frame, soil tools and hydraulics. Only pneumatic
 -- field drills have a separate distribution component. Front hoppers own only
@@ -24,6 +25,8 @@ local M = ADS_Components
 -- frozen ground does not directly load the seed distributor.
 -- Seeding parts are priced as complete sets. Openers are replacement-only;
 -- the other units use standard repair rules and tool requirements.
+-- A shared mowing system belongs to the actual mower, powered or drawn.
+-- Cutting load and drive activity are sampled once per component cycle.
 -- Headers reuse the frame and hydraulic components. The fitted working parts
 -- wear at the normal rate during harvest, at an idle rate when running empty.
 -- Fitted tyres use standard component states and vehicle-local definitions.
@@ -57,7 +60,7 @@ local M = ADS_Components
 -- Header oil attribution can cover part of a shared drive factor. The
 -- physical stress and its history always use the full contribution once.
 -- Small changes sync immediately if the lease return assessment changes.
--- Header breakdown progress refreshes local effects and uses the effects
+-- Header and mower breakdown progress refreshes local effects and uses the effects
 -- stream. Wear effects still need the component resource on remote clients.
 -- Gradual effect strength follows the regular resource and progress packets.
 -- Exhausted parts sync terminal failures only when created or advanced.
@@ -129,6 +132,10 @@ M.ACTIVITY_MODES = {
     IMPLEMENT_HYDRAULIC_MOTION = "implementHydraulicMotion",
     IMPLEMENT_HYDRAULIC_PRESSURE = "implementHydraulicPressure",
     IMPLEMENT_FRAME_ACTIVE = "implementFrameActive",
+    MOWER_CUTTING = "mowerCutting",
+    MOWER_ROTATING = "mowerRotating",
+    MOWER_MERGING = "mowerMerging",
+    MOWER_MERGER_ROTATING = "mowerMergerRotating",
     HEADER_DRIVE_ACTIVE = "headerDriveActive",
     IMPLEMENT_TRANSPORT = "implementTransport",
     IMPLEMENT_MOVING = "implementMoving",
@@ -182,6 +189,7 @@ M.APPLICABILITY = {
     FRONT_DRIVEN_AXLE = "frontDrivenAxle",
     IMPLEMENT_SEEDING = "implementSeeding",
     IMPLEMENT_SEEDER = "implementSeeder",
+    MOWER = "mower",
     IMPLEMENT_HEADER = "implementHeader",
     SEED_METER = "seedMeter",
     SEED_MECHANICAL_METER_DRIVE = "seedMechanicalMeterDrive",
@@ -618,6 +626,12 @@ local function getHeaderCapabilities(vehicle)
     return caps ~= nil and caps.header or nil
 end
 
+local function getMowerCapabilities(vehicle)
+    local spec = vehicle and (vehicle.spec_AdvancedDamageSystemImplement or vehicle.spec_AdvancedDamageSystem)
+    local caps = spec and (spec.implementCapabilities or spec.adsVehicleCapabilities)
+    return caps and caps.mower
+end
+
 local function supportsImplementComponents(caps)
     if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplementProfile ~= nil then
         return ADS_ImplementState.isSupportedImplementProfile(caps)
@@ -692,7 +706,7 @@ M.ACTIVITY_RULES = {
     end,
     [M.ACTIVITY_MODES.CRANKING] = function(vehicle)
         local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-        return spec ~= nil and spec.isCranking == true
+        return spec ~= nil and spec.isCranking == true and not spec.physicalStarterReleased
     end,
     [M.ACTIVITY_MODES.CRAWLER_MOVING] = function(vehicle)
         local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
@@ -823,8 +837,24 @@ M.ACTIVITY_RULES = {
     [M.ACTIVITY_MODES.IMPLEMENT_FRAME_ACTIVE] = function(vehicle)
         local state = getActiveImplementOperatingState(vehicle)
         local header = getHeaderCapabilities(vehicle)
-        return state ~= nil and (state.hasWorkContact == true or (header ~= nil
+        return state ~= nil and (state.hasWorkContact == true or state.mowerDriveActive == true or (header ~= nil
             and (state.headerTransportActive == true or state.headerDriveActive == true)))
+    end,
+    [M.ACTIVITY_MODES.MOWER_CUTTING] = function(vehicle)
+        local spec = getComponentSpec(vehicle)
+        return spec ~= nil and (spec.mowerLoad or 0) > 0
+    end,
+    [M.ACTIVITY_MODES.MOWER_ROTATING] = function(vehicle)
+        local spec = getComponentSpec(vehicle)
+        return spec ~= nil and spec.mowerDriveActive == true
+    end,
+    [M.ACTIVITY_MODES.MOWER_MERGING] = function(vehicle)
+        local spec = getComponentSpec(vehicle)
+        return spec ~= nil and spec.mowerMergerActive == true and (spec.mowerLoad or 0) > 0
+    end,
+    [M.ACTIVITY_MODES.MOWER_MERGER_ROTATING] = function(vehicle)
+        local spec = getComponentSpec(vehicle)
+        return spec ~= nil and spec.mowerMergerActive == true and spec.mowerDriveActive == true
     end,
     [M.ACTIVITY_MODES.HEADER_DRIVE_ACTIVE] = function(vehicle)
         local state = getActiveImplementOperatingState(vehicle)
@@ -1140,6 +1170,9 @@ M.APPLICABILITY_RULES = {
         local caps = getImplementCapabilities(vehicle)
         return caps ~= nil and caps.seeding ~= nil
     end,
+    [M.APPLICABILITY.MOWER] = function(vehicle)
+        return getMowerCapabilities(vehicle) ~= nil
+    end,
     [M.APPLICABILITY.IMPLEMENT_HEADER] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
         return supportsImplementComponents(caps) and caps.header ~= nil
@@ -1215,7 +1248,7 @@ M.APPLICABILITY_RULES = {
     end,
     [M.APPLICABILITY.IMPLEMENT_RUNNING_GEAR] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
-        return supportsImplementComponents(caps) and caps.hasTransportChassis == true
+        return caps ~= nil and caps.mower ~= nil and caps.hasTransportChassis == true
     end
 }
 
@@ -1423,6 +1456,61 @@ local function headerComponent(data)
             priceRatio = data.priceRatio,
             usedInInitialHistory = true,
             requiredEquipmentLevel = {repair = #repairs > 0 and 2 or 1, replacement = 1}
+        }
+    })
+end
+
+-- Mowers share cutterbar and drive balance with direct-cut headers.
+-- A merger only wears when its own drive is in use, even on a three-unit mower.
+local function mowerComponent(id, name, life, idle, price, repair, replace, difficulty)
+    local drive, merger = id == "mowerDrive", id == "mowerMerger"
+    local suspension, bar = id == "mowerSuspension", id == "mowerBar"
+    local cutting = bar or id == "mowerKnife"
+    local factors = {implementWorkOverspeed = drive and 3.2 or 2.5, implementLooseFasteners = 5}
+    local idleFactors = {implementLooseFasteners = true}
+    local grease = suspension and "implementJointGreaseDeficit" or "implementBearingGreaseDeficit"
+    factors[grease], idleFactors[grease] = 5, true
+    if drive then
+        factors.gearOilLubricationDeficit, idleFactors.gearOilLubricationDeficit = 6, true
+        factors.implementChainGreaseDeficit, idleFactors.implementChainGreaseDeficit = 5.5, true
+    elseif merger then
+        factors.mowerMergerHydraulicLubricationDeficit, idleFactors.mowerMergerHydraulicLubricationDeficit = 4, true
+    elseif suspension then
+        factors.implementVibration, idleFactors.implementVibration = 4, true
+    end
+    local wear = {}
+    if suspension then
+        wear[1] = {id = "IMPLEMENT_WORK_AREA_SKIP", continuous = true, curve = "linear",
+            startProgress = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.DEFORMATION_START_PROGRESS,
+            parameters = {value = {min = 0, max = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.DEFORMATION_MAX_STRIP}}}
+    elseif not merger then
+        wear[1] = {id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER", curve = "linear",
+            startProgress = drive and 0.70 or cutting and 0.60 or 0.65,
+            parameters = {value = {min = 0, max = drive and -0.15 or cutting and -0.25 or -0.20}}}
+    end
+    local crane = not drive and id ~= "mowerKnife"
+    return component({
+        id = id, name = "ads_component_mower_" .. name,
+        icon = "images/icons/service/components/" .. id .. ".dds",
+        applicability = function(vehicle)
+            local p = getMowerCapabilities(vehicle)
+            return p ~= nil and (drive or p.workComponentId == id
+                or (suspension and vehicle.spec_AdvancedDamageSystem ~= nil)
+                or (merger and p.hasMerger) or (id == "mowerConditioner" and p.hasConditioner))
+        end,
+        activityMode = merger and M.ACTIVITY_MODES.MOWER_MERGING or M.ACTIVITY_MODES.MOWER_CUTTING,
+        idleMode = suspension and M.ACTIVITY_MODES.VEHICLE_MOVING
+            or merger and M.ACTIVITY_MODES.MOWER_MERGER_ROTATING or M.ACTIVITY_MODES.MOWER_ROTATING,
+        idleWear = idle, idleWearFactors = idleFactors, passiveWear = headerConfig.PASSIVE_WEAR,
+        nominalLife = life, stressMultiplier = headerConfig.STRESS_MULTIPLIER,
+        wearEffects = wear, wearFactors = factors, failureModes = {toFailureId(id)},
+        eventWearFactors = cutting and {implementStoneImpact = {
+            resourceLoss = bar and 0.00038 or 0.00055, stress = bar and 0.007 or 0.009}} or {},
+        workshop = {
+            requires = {repair = bar and {"machining"} or {}, replacement = crane and {"lightCrane"} or {}},
+            quickFixAllowed = true, diagnosticDifficulty = difficulty, usedInInitialHistory = true,
+            laborHours = {repair = repair, replacement = replace}, priceRatio = price,
+            requiredEquipmentLevel = {repair = bar and 2 or 1, replacement = 1}
         }
     })
 end
@@ -4005,46 +4093,28 @@ M.REGISTRY = {
                     serviceClass = "shop",
                     requiredEquipmentLevel = { repair = 2, replacement = 2 }
                 }
-            })
-            --[=[ Running gear stays deferred until it has its own wear and failure effects.
-            ,
+            }),
+            -- Only trailed mowers opt into running-gear damage at this stage.
             component({
-                id = "implementRunningGear",
-                name = "ads_component_implement_running_gear",
+                id = "implementRunningGear", name = "ads_component_implement_running_gear",
                 icon = "images/icons/service/components/implementRunningGear.dds",
                 applicability = M.APPLICABILITY.IMPLEMENT_RUNNING_GEAR,
                 activityMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_WORK_CONTACT,
-                idleWear = 0.35,
-                applyFactorsInIdle = true,
-                passiveWear = 0.0,
-                nominalLife = 1.30,
-                stressMultiplier = 16.0,
-                wearFactors = {
-                    implementVibration = 4.2,
-                    implementHardSurfaceDrag = 3.0,
-                    implementTurnInSoil = 2.4,
-                    implementWetSoil = 1.6,
-                    implementWorkOverspeed = 1.5,
-                    implementLooseFasteners = 5.0
-                },
-                eventWearFactors = {
-                    implementStoneImpact = { resourceLoss = 0.0008, stress = 0.0100 }
-                },
-                failureModes = {},
-                wearEffects = {},
+                idleWear = 0.35, applyFactorsInIdle = true, passiveWear = 0,
+                nominalLife = 1.30, stressMultiplier = 16,
+                wearFactors = {implementVibration = 4.2, implementWorkOverspeed = 1.5, implementLooseFasteners = 5},
+                failureModes = {"IMPLEMENT_RUNNING_GEAR_FAILURE"},
+                wearEffects = {{id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER", startProgress = 0.70,
+                    curve = "linear", parameters = {value = {min = 0, max = -0.15}}}},
                 workshop = {
-                    requires = { repair = { "lightCrane" }, replacement = { "lightCrane", "machining" } },
-                    repairAllowed = true,
-                    quickFixAllowed = false,
-                    laborHours = { repair = 1.5, replacement = 3.0 },
-                    priceRatio = 0.16,
-                    usedInInitialHistory = true,
-                    serviceClass = "shop",
-                    requiredEquipmentLevel = { repair = 2, replacement = 2 }
+                    requires = {repair = {"lightCrane"}, replacement = {"lightCrane", "machining"}},
+                    repairAllowed = true, quickFixAllowed = false,
+                    laborHours = {repair = 1.5, replacement = 3.0},
+                    priceRatio = 0.16, usedInInitialHistory = true, serviceClass = "shop",
+                    requiredEquipmentLevel = {repair = 2, replacement = 2}
                 }
             })
-            --]=]
         }),
         assembly("implementSeeding", "ads_component_assembly_seeding", M.APPLICABILITY.IMPLEMENT_SEEDING, {
             component({
@@ -4454,7 +4524,17 @@ M.REGISTRY = {
                 }
             })
         })
-    }, "implement")
+    }, "implement"),
+    system("mowing", "ads_spec_system_mowing", M.APPLICABILITY.MOWER, {
+        assembly("mowerMechanisms", "ads_component_assembly_mower_mechanisms", nil, {
+            mowerComponent("mowerSuspension", "suspension", ADS_Config.COMPONENTS.MOWER.SUSPENSION_LIFE, 0.18, 0.04, 1.5, 2.0, 0.20),
+            mowerComponent("mowerDrive", "drive", headerConfig.DRIVE_LIFE, 0.40, 0.10, 1.2, 1.5, 0.22),
+            mowerComponent("mowerBar", "bar", headerConfig.BAR_LIFE, 0.15, 0.16, 1.5, 2.0, 0.17),
+            mowerComponent("mowerKnife", "knife", headerConfig.KNIFE_LIFE, 0.25, 0.08, 0.8, 1.2, 0.12),
+            mowerComponent("mowerConditioner", "conditioner", ADS_Config.COMPONENTS.MOWER.CONDITIONER_LIFE, 0.30, 0.10, 1.3, 1.8, 0.20),
+            mowerComponent("mowerMerger", "merger", ADS_Config.COMPONENTS.MOWER.MERGER_LIFE, 0.30, 0.08, 1.2, 1.6, 0.18)
+        })
+    }, "shared")
 }
 
 -- ==========================================================
@@ -4546,7 +4626,8 @@ function M.recalculateSystemResources(vehicle, components)
     local loaderSystemId = isTractorFrontLoader(vehicle) and M.ASSEMBLIES_BY_ID.workEquipment.systemId or nil
 
     for _, systemDefinition in ipairs(M.REGISTRY) do
-        if systemDefinition.id == loaderSystemId or (systemDefinition.domain or "motorized") == domain then
+        if systemDefinition.id == loaderSystemId or (systemDefinition.domain or "motorized") == domain
+            or (systemDefinition.domain == "shared" and M.isApplicable(vehicle, systemDefinition.applicability)) then
             local weightedResource = 0.0
             local totalPriceRatio = 0.0
             local resourceSum = 0.0
@@ -6025,6 +6106,10 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         end
         for factorId, multiplier in pairs(definition.wearFactors or {}) do
             if idleAllowedFactors == nil or idleAllowedFactors[factorId] == true then
+                if factorId == "implementBearingGreaseDeficit" and domain == "motorized"
+                    and definition.assemblyId == "mowerMechanisms" then
+                    factorId = "workUnitLubricationDeficit"
+                end
                 local factorRate = getFactorRate(vehicle, factorId, multiplier, definition)
                 local oilStressScale = oilStressScales ~= nil and tonumber(oilStressScales[factorId]) or nil
                 if oilStressScale ~= nil then
@@ -6049,6 +6134,10 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     if not isUnderService then
         if not isEventBased and isActive then
             baseActivityRate = 1.0
+            if definition.assemblyId == "mowerMechanisms" and definition.id ~= "mowerSuspension" then
+                -- Retain rotation wear even where only a sliver of crop is entering.
+                baseActivityRate = definition.idleWear + (1 - definition.idleWear) * spec.mowerLoad
+            end
         elseif not isEventBased and isIdle then
             if definition.id ~= "implementHydraulicCylinders" or getHeaderCapabilities(vehicle) == nil then
                 baseActivityRate = math.max(tonumber(definition.idleWear) or 0.0, 0.0)
@@ -6264,13 +6353,13 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
 
     local resolvedEffectsChanged = breakdownEffectsChanged or wearEffectsChanged
     local lifecycleChanged = breakdownLifecycleChanged or wearLifecycleChanged
-    -- A progressing header failure can change every tick without changing
+    -- A header or mower failure can progress every tick without changing
     -- any component threshold. New failures and exhausted parts still carry
     -- component history or a terminal resource, and wear depends on resource.
     -- Continuous strength changes every step too: SYNC_RESOURCE_EPSILON and the
     -- breakdown progress packet already keep it accurate on clients.
     local forceComponentSync = wearNeedsSync or wearLifecycleChanged or failureTriggered or failureProgressed
-        or (breakdownNeedsSync and getHeaderCapabilities(vehicle) == nil)
+        or (breakdownNeedsSync and getHeaderCapabilities(vehicle) == nil and getMowerCapabilities(vehicle) == nil)
     if not collectDebug then
         return nil, resolvedEffectsChanged, lifecycleChanged, forceComponentSync
     end
@@ -6348,6 +6437,13 @@ function M.update(vehicle, dt, options)
     local inactive = options ~= nil and options.inactive == true
     local isUnderService = not inactive
         and vehicle.isUnderService ~= nil and vehicle:isUnderService() == true
+    if getMowerCapabilities(vehicle) then
+        if inactive then
+            spec.mowerDriveActive, spec.mowerLoad, spec.mowerMergerActive = false, 0, false
+        else
+            spec.mowerDriveActive, spec.mowerLoad, spec.mowerMergerActive = ADS_Mowers.getActivity(vehicle)
+        end
+    end
     local sheltered = inactive and domain == "motorized" and not collectDebug
         and options.isUnderRoof == true and spec.isUnderRoof == true
         and (tonumber(ADS_Config.COMPONENTS.STRESS_RECOVERY_RATE) or 0) >= 0
@@ -6362,7 +6458,7 @@ function M.update(vehicle, dt, options)
         and ADS_Consumables ~= nil
         and ADS_Consumables.getMaintenanceStressFactors ~= nil
         and (domain == "motorized"
-            or (getHeaderCapabilities(vehicle) ~= nil and not (options and options.inactive))
+            or ((getHeaderCapabilities(vehicle) or getMowerCapabilities(vehicle)) and not inactive)
             or (oilSource ~= nil and ADS_Consumables.isLoaderEquipmentActive(vehicle)))
         and ADS_Consumables.getMaintenanceStressFactors(vehicle, oilSource) or nil
     if usePerformance and ADS_VehiclePerformance.beginEffectUpdateBatch ~= nil then
@@ -7097,24 +7193,29 @@ function M.isComponentInstalled(vehicle, componentId)
     return state ~= nil and state.installed ~= false
 end
 
-function M.getFirstDismantledComponent(vehicle)
+-- Removing mowing equipment blocks the cutting drive, not the carrier engine.
+-- Service and inventory callers still see every dismantled part.
+function M.getFirstDismantledComponent(vehicle, forEngine)
     local spec = getComponentSpec(vehicle)
     if spec == nil or type(spec.components) ~= "table" then
         return nil
     end
     for _, definition in ipairs(M.ORDERED_COMPONENTS or {}) do
         local state = spec.components[definition.id]
-        if state ~= nil and state.installed == false then
+        if state ~= nil and state.installed == false and (not forEngine or definition.assemblyId ~= "mowerMechanisms") then
             return definition.id
         end
     end
     return nil
 end
 
-function M.hasDismantledComponent(vehicle)
+function M.hasDismantledComponent(vehicle, forEngine)
     local spec = getComponentSpec(vehicle)
-    for _, state in pairs(spec ~= nil and spec.components or {}) do
-        if state.installed == false then return true end
+    for id, state in pairs(spec ~= nil and spec.components or {}) do
+        if state.installed == false then
+            local definition = M.COMPONENTS_BY_ID[id]
+            if not forEngine or not definition or definition.assemblyId ~= "mowerMechanisms" then return true end
+        end
     end
     return false
 end
@@ -7457,7 +7558,7 @@ function M.getApplicableComponents(vehicle, includeTyres)
     local spec, vehicleDomain = getComponentSpec(vehicle)
     for _, systemDefinition in ipairs(M.REGISTRY) do
         local systemDomain = systemDefinition.domain or "motorized"
-        if (vehicleDomain == nil or systemDomain == vehicleDomain)
+        if (vehicleDomain == nil or systemDomain == vehicleDomain or systemDomain == "shared")
             and M.isApplicable(vehicle, systemDefinition.applicability) then
             for _, assemblyDefinition in ipairs(systemDefinition.assemblies or {}) do
                 if M.isApplicable(vehicle, assemblyDefinition.applicability) then

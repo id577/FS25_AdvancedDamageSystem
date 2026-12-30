@@ -7,6 +7,7 @@ local M = ADS_VehicleProfile
 -- consumers reuse the profile; hardware references are always derived locally.
 -- The bundled catalog is identical on every peer, not persistent vehicle state.
 -- Nominal bus voltage is a model feature independent of battery size and capacity.
+-- Diesel starter size uses the machine class before any replacement part overrides.
 -- Dashboard XML supplies cab terminal evidence on both clients and servers.
 -- Model HUD choices are resolved separately from the machine's actual year.
 -- Workshop changes to the service outlet leave the model's compressor intact.
@@ -23,6 +24,10 @@ local M = ADS_VehicleProfile
 -- Exhaust fuel classification uses catalog declarations before native engine
 -- consumers. Native DIESEL is provisional and can also represent petrol.
 -- RED_DIESEL is reported by the Red Diesel mod for converted farm machinery.
+-- Diesel injection architecture uses model declarations and a dated engine-control
+-- estimate when the native fuel consumer supplies only the fuel type.
+-- Startup soot filtration requires a DPF declaration. FS25 exposes neither
+-- a stock DPF flag nor a reliable equivalent in the exhaust effect.
 -- Front hopper packers follow the purchased wheel configuration on every peer.
 -- Implements without the ADS specialization resolve the same catalog (with
 -- variants) into a transient cache on the object; ADS_Hydraulic reads them.
@@ -32,9 +37,12 @@ local M = ADS_VehicleProfile
 
 M.PLAYER_SOURCE = "catalog:player"
 
+M.MOWER_XML_KEY = "vehicle.advancedDamageSystem.mower"
 M.HEADER_XML_KEY = "vehicle.advancedDamageSystem.header"
 M.FLUID_CAPACITY_XML_KEY = "vehicle.advancedDamageSystem.fluidCapacities"
 M.TURBOCHARGER_XML_KEY = "vehicle.advancedDamageSystem.turbocharger#value"
+M.DPF_XML_KEY = "vehicle.advancedDamageSystem.dieselParticulateFilter#value"
+M.DIESEL_INJECTION_TYPE_XML_KEY = "vehicle.advancedDamageSystem.dieselInjectionType#value"
 M.CONSUMABLE_GRADE_XML_KEY = "vehicle.advancedDamageSystem.consumableGrades"
 M.HARVEST_XML_KEY = "vehicle.advancedDamageSystem.harvest"
 M.COTTON_SPINDLE_XML_KEY = "vehicle.advancedDamageSystem.harvest#spindlePicker"
@@ -158,7 +166,10 @@ local FEATURE_RULES = {
     maintainability = {kind = "number", minimum = 0, exclusiveMinimum = true},
     ["engine.turbocharger"] = {kind = "boolean"},
     ["engine.electronicControl"] = {kind = "boolean"},
+    ["engine.dieselParticulateFilter"] = {kind = "boolean"},
     ["engine.fuelType"] = {values = enum("diesel", "petrol", "methane", "electric", "unknown")},
+    ["engine.injectionType"] = {values = enum("mechanical", "electronic", "commonRail")},
+    ["engine.cylinders"] = {kind = "number", minimum = 1, maximum = 16, integer = true},
     ["electrical.nominalVoltage"] = {values = enum(12, 24)},
     ["servicePoints.motorOilHose"] = {kind = "boolean"},
     ["servicePoints.coolantHose"] = {kind = "boolean"},
@@ -207,6 +218,14 @@ local FEATURE_RULES = {
     ["seeding.fanDrive"] = {values = enum("none", "mechanical", "hydraulic")},
     ["seeding.opener"] = {values = enum("disc", "tine")},
     ["seeding.preparation"] = {values = enum("none", "discHarrow", "cultivator", "powerHarrow", "roller")},
+    ["mower.kind"] = {values = enum("disc", "sickle")},
+    ["mower.gearOilLiters"] = {kind = "number", minimum = 0, maximum = 300},
+    ["mower.hasConditioner"] = {kind = "boolean"},
+    ["mower.hydraulicOilLiters"] = {kind = "number", minimum = 0, maximum = 500},
+    ["mower.hasHydraulicFilter"] = {kind = "boolean"},
+    ["mower.hasMerger"] = {kind = "boolean"},
+    ["mower.hasChains"] = {kind = "boolean"},
+    ["mower.hasJoints"] = {kind = "boolean"},
     ["header.kind"] = {values = enum("none", "auger", "draper", "corn", "sunflower", "sorghum", "rotary", "pickup", "disc", "poplar")},
     ["header.rows"] = {kind = "number", minimum = 0, maximum = 64, integer = true},
     ["header.gearOilLiters"] = {kind = "number", minimum = 0, maximum = 300},
@@ -872,7 +891,16 @@ local function resolveCatalogEntryInto(vehicle, profile)
 end
 
 -- Fills catalogValues/catalogSources/catalogVariants of a profile-like table.
-local function getHeaderXmlKey(path)
+local function getEquipmentXmlKey(path, mower)
+    if mower then
+        local field = path:match("^mower%.(.+)$")
+        if field ~= nil then return M.MOWER_XML_KEY .. "#" .. field end
+        if path == "hydraulics.hasHydraulicCylinders" or path == "hydraulics.hasHydraulicLines"
+            or path == "tillage.hasTransportChassis" then
+            return M.MOWER_XML_KEY .. "#" .. path:match("%.([^%.]+)$")
+        end
+        return nil
+    end
     local headerField = path:match("^header%.(.+)$")
     if headerField ~= nil then return M.HEADER_XML_KEY .. "#" .. headerField end
     if path == "hydraulics.hasHydraulicCylinders" or path == "hydraulics.hasHydraulicLines" then
@@ -881,18 +909,19 @@ local function getHeaderXmlKey(path)
     return nil
 end
 
-local function applyHeaderXml(vehicle, profile)
-    local xmlFile = vehicle.spec_cutter ~= nil and vehicle.spec_motorized == nil and vehicle.xmlFile or nil
+local function applyEquipmentXml(vehicle, profile)
+    local mower = vehicle.spec_mower ~= nil
+    local xmlFile = (mower or vehicle.spec_cutter ~= nil and vehicle.spec_motorized == nil) and vehicle.xmlFile or nil
     if xmlFile == nil or xmlFile.getValue == nil then return end
     for path, rule in pairs(FEATURE_RULES) do
-        local key = getHeaderXmlKey(path)
+        local key = getEquipmentXmlKey(path, mower)
         if key ~= nil then
             local value = xmlFile:getValue(key)
             if value ~= nil then
                 if validFeature(value, rule) then
                     profile.catalogValues[path], profile.catalogSources[path] = value, "xml"
                 else
-                    M.addProfileWarning(vehicle, "invalid header XML value for " .. path)
+                    M.addProfileWarning(vehicle, "invalid equipment XML value for " .. path)
                 end
             end
         end
@@ -903,7 +932,24 @@ local function resolveCatalogInto(vehicle, profile)
     profile.catalogValues, profile.catalogSources, profile.catalogVariants = {}, {}, {}
     profile.catalogResolved, profile.catalogMatched = true, false
     resolveCatalogEntryInto(vehicle, profile)
-    applyHeaderXml(vehicle, profile)
+    applyEquipmentXml(vehicle, profile)
+    local xml = vehicle.spec_motorized and vehicle.xmlFile
+    if xml and xml.hasProperty and xml:hasProperty(M.DPF_XML_KEY) then
+        local fitted = xml:getValue(M.DPF_XML_KEY)
+        if type(fitted) == "boolean" then
+            profile.catalogValues["engine.dieselParticulateFilter"] = fitted
+            profile.catalogSources["engine.dieselParticulateFilter"] = "xml"
+        end
+    end
+    if xml and xml.getValue and (xml.hasProperty == nil or xml:hasProperty(M.DIESEL_INJECTION_TYPE_XML_KEY)) then
+        local path = "engine.injectionType"
+        local injectionType = xml:getValue(M.DIESEL_INJECTION_TYPE_XML_KEY)
+        if validFeature(injectionType, FEATURE_RULES[path]) then
+            profile.catalogValues[path], profile.catalogSources[path] = injectionType, "xml"
+        elseif injectionType ~= nil then
+            M.addProfileWarning(vehicle, "invalid vehicle XML value for " .. path)
+        end
+    end
     applyPlayerLayer(profile)
 end
 
@@ -1599,6 +1645,12 @@ function M.resolveElectronicEngineControl(vehicle, fallback, source)
     return value
 end
 
+-- The default leaves filtration off. Only a documented model, its XML or
+-- a player setting can enable it, regardless of model year and DEF usage.
+function M.getHasDieselParticulateFilter(vehicle)
+    return M.resolveFeature(vehicle, "engine.dieselParticulateFilter", false, "default")
+end
+
 function M.getHasElectronicEngineControl(vehicle)
     -- The component owner keeps its existing year/legacy-override rule. Resolve
     -- through that rule so there is one fallback and live overrides stay live.
@@ -1606,6 +1658,48 @@ function M.getHasElectronicEngineControl(vehicle)
         return ADS_Components.isApplicable(vehicle, ADS_Components.APPLICABILITY.ELECTRONIC_ENGINE_CONTROL)
     end
     return nil
+end
+
+-- Resolve at the start of an attempt so late-loaded fuel consumers and model
+-- setup changes are visible. Rail inference also requires a known model year.
+function M.getDieselInjectionType(vehicle)
+    local profile = getProfile(vehicle)
+    local features = profile and profile.featureValues
+    local fuelType = features and features["engine.fuelType"]
+    if fuelType == nil or fuelType == "unknown" then
+        fuelType = M.getEngineFuelType(vehicle)
+    end
+    if fuelType ~= "diesel" then return nil end
+
+    if profile ~= nil and (profile.catalogResolved or vehicle.configFileName ~= nil or vehicle.xmlFile ~= nil) then
+        local injectionType, source = M.getCatalogValue(vehicle, "engine.injectionType")
+        if injectionType ~= nil then return injectionType, source, false end
+    end
+
+    local electronicControl = profile and profile.electronicEngineControl
+    if electronicControl == nil then electronicControl = M.getHasElectronicEngineControl(vehicle) end
+    if electronicControl ~= true then
+        return "mechanical", "heuristic:engineControl", true
+    end
+
+    local year = profile ~= nil and profile.isYearKnown == true and tonumber(profile.year) or nil
+    if year ~= nil and year >= ADS_Config.COMPONENTS.HARD_START.FUEL.COMMON_RAIL_INFERENCE_MIN_YEAR then
+        return "commonRail", "heuristic:yearAndEngineControl", true
+    end
+    return "electronic", "heuristic:engineControl", true
+end
+
+-- Only used to space compression strokes during a held start. No dependency
+-- on the audio profile, which is absent on dedicated servers.
+function M.getCrankingCylinderCount(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local profile = spec.vehicleProfile
+    local declared = profile and profile.catalogValues and profile.catalogValues["engine.cylinders"]
+    if declared then return declared end
+    local cfg = ADS_Config.COMPONENTS.HARD_START.COMBUSTION
+    local caps = spec.adsVehicleCapabilities
+    local heavy = (profile and profile.machineSize == "L") or (caps and caps.resolvedVehicleType == "truck")
+    return heavy and cfg.HEAVY_CYLINDERS or cfg.CYLINDERS
 end
 
 -- Dedicated servers load the dashboard declarations, but never instantiate
@@ -1676,6 +1770,10 @@ function M.getHasDrainHose(vehicle, key)
         and key ~= "transmissionHydraulicOil" and key ~= "gearOil" then return false end
     if vehicle == nil or vehicle.isDeleted then return false end
     local header = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil
+    local profile = vehicle.spec_mower and ADS_Mowers and ADS_Mowers.getProfile(vehicle)
+    if profile and (key == "gearOil" or (key == "hydraulicOil" and profile.hasOwnHydraulicDrive)) then
+        return M.getCatalogValue(vehicle, "servicePoints." .. key .. "Hose") == true
+    end
     if header then
         if key ~= "gearOil" and key ~= "hydraulicOil" then return false end
     elseif key == "gearOil" or vehicle.spec_AdvancedDamageSystem == nil then
@@ -1721,12 +1819,14 @@ end
 
 function M.registerXMLPaths(schema)
     for path, rule in pairs(FEATURE_RULES) do
-        local key = getHeaderXmlKey(path)
-        if key ~= nil then
+        local key = getEquipmentXmlKey(path, false)
+        local mowerKey = getEquipmentXmlKey(path, true)
+        if key ~= nil or mowerKey ~= nil then
             local valueType = rule.kind == "boolean" and XMLValueType.BOOL
                 or rule.kind == "number" and (rule.integer and XMLValueType.INT or XMLValueType.FLOAT)
                 or XMLValueType.STRING
-            schema:register(valueType, key, "ADS header construction override for " .. path)
+            if key then schema:register(valueType, key, "ADS header construction override for " .. path) end
+            if mowerKey then schema:register(valueType, mowerKey, "ADS mower construction override for " .. path) end
         end
     end
     schema:register(XMLValueType.NODE_INDEX, M.RADIATOR_FAN_DUST_XML_KEY .. "(?)#node",
@@ -1749,6 +1849,9 @@ function M.registerXMLPaths(schema)
         M.TURBOCHARGER_XML_KEY,
         "Force turbocharger applicability: true installs the component, false removes it"
     )
+    schema:register(XMLValueType.BOOL, M.DPF_XML_KEY, "Diesel particulate filter fitted to the exhaust")
+    schema:register(XMLValueType.STRING, M.DIESEL_INJECTION_TYPE_XML_KEY,
+        "Diesel injection system: mechanical, electronic or commonRail")
     schema:register(XMLValueType.BOOL, M.COTTON_SPINDLE_XML_KEY,
         "Confirm spindle picking apparatus on a custom cotton harvester")
     schema:register(XMLValueType.BOOL, M.HARVEST_CONVEYOR_XML_KEY,
@@ -2065,6 +2168,7 @@ function M.resolveConsumableGrades(vehicle)
     end
 
     local vehicleGrade, gradeSource = resolveVehicleConsumableGrade(vehicle)
+    profile.machineSize = gradeSource ~= "default" and vehicleGrade or nil
     local grades = {}
     local sources = {}
     for _, consumableKey in ipairs(M.GRADED_CONSUMABLES) do
@@ -2081,6 +2185,29 @@ function M.resolveConsumableGrades(vehicle)
     profile.consumableGradeSources = sources
 
     return grades
+end
+
+-- Called when loading audio or applying a model change. Store categories
+-- already resolve custom road vehicle types and tractors with a mod category.
+function M.getStarterSoundProfile(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local caps, profile = spec.adsVehicleCapabilities, spec.vehicleProfile
+    if not caps or not profile or caps.isElectricVehicle or M.getEngineFuelType(vehicle) ~= "diesel" then return nil, 0 end
+    local voices = ADS_Config.COMPONENTS.HARD_START.SOUND.PROFILES
+    local kind = caps.resolvedVehicleType
+    local voice = voices.MECHANICAL
+    if profile.electronicEngineControl then
+        if kind == "truck" then return voices.TRUCK, 0 end
+        if kind == "car" or kind == "carFillable" then return voices.CAR, 0 end
+        voice = voices.ELECTRONIC
+    end
+    local size = profile.machineSize
+    -- Grain and forage harvesters share a store category across power
+    -- classes. Keep the heavy default when there is no engine power data.
+    if caps.harvestProfile or kind == "combineDrivable" then
+        size = resolveTractorGradeByPower(vehicle, getConsumableGradeConfig()) or size
+    end
+    return voice, voice.PITCH[size or "M"]
 end
 
 ---Returns the size grade of a graded consumable, or nil for any other consumable.
@@ -2370,6 +2497,42 @@ local function resolveCottonModuleProfile(vehicle)
         profile.formingAnimations[name] = true
     end
     return profile
+end
+
+-- Inspect the loaded configuration. A windrower conversion can retain mower
+-- XML and store metadata without a single active mowing area.
+function M.detectMowerProfile(vehicle)
+    if vehicle.spec_mower == nil or vehicle.spec_pushHandTool ~= nil then return nil end
+    local areas = vehicle.spec_workArea and vehicle.spec_workArea.workAreas
+    local found = false
+    for _, area in ipairs(areas or {}) do
+        if (WorkAreaType ~= nil and WorkAreaType.MOWER ~= nil and area.type == WorkAreaType.MOWER)
+            or area.functionName == "processMowerArea" then
+            found = true
+            break
+        end
+    end
+    if not found then return nil end
+    local function feature(name, fallback)
+        return M.resolveFeature(vehicle, "mower." .. name, fallback, "construction")
+    end
+    local item = getVehicleStoreItem(vehicle)
+    local width = item and item.specs and item.specs.workingWidth
+    local kind = feature("kind", "disc")
+    local merger = feature("hasMerger", false)
+    -- Resolve even inactive options so model setup has concrete defaults.
+    local capacity = vehicle.spec_motorized == nil and feature("hydraulicOilLiters", 0) or 0
+    local hasFilter = vehicle.spec_motorized == nil and feature("hasHydraulicFilter", false)
+    if not merger then capacity = 0 end
+    return {
+        width = tonumber(type(width) == "table" and width.width or width),
+        hydraulicOilLiters = capacity, hasOwnHydraulicDrive = capacity > 0, hydraulicOilType = "hvlp",
+        hasHydraulicFilter = capacity > 0 and hasFilter,
+        kind = kind, workComponentId = kind == "sickle" and "mowerKnife" or "mowerBar",
+        hasJoints = feature("hasJoints", true), hasChains = feature("hasChains", false),
+        hasConditioner = feature("hasConditioner", false), hasMerger = merger,
+        gearOilLiters = feature("gearOilLiters", 0)
+    }
 end
 
 -- Combine alone also describes forage and root-crop machines. Only positive
@@ -2899,9 +3062,7 @@ function M.refresh(vehicle, resolveTransmission)
     local dashboard = M.resolveFeature(vehicle, "dashboard", "hud")
     local speedMeter = M.resolveFeature(vehicle, "speedMeter", "hud")
     local lightSymbols = M.resolveFeature(vehicle, "lightSymbols", "hud")
-    spec.dashboardIndex = ADS_Config.DASHBOARD_INDEX[dashboard]
-    spec.speedMeterIndex = speedMeter == "vanilla" and 0 or ADS_Config.DASHBOARD_INDEX[speedMeter]
-    spec.lightSymbolIndex = lightSymbols == "off" and 0 or ADS_Config.DASHBOARD_INDEX[lightSymbols]
+    ADS_Config.setModelHudStyles(spec, dashboard, speedMeter, lightSymbols)
     profile.reliability, profile.maintainability = M.getBrandReliability(vehicle)
     profile.transmissionName = nil
     profile.transmissionType = nil

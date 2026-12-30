@@ -2614,6 +2614,9 @@ end
 -- Fluids are only added with the engine stopped: a running engine keeps oil
 -- in circulation and a hot cooling system is under pressure.
 local function isEngineRunning(vehicle)
+    if ADS_Mowers ~= nil and ADS_Mowers.getProfile(vehicle) ~= nil then
+        return ADS_Maintenance.isServiceTargetRunning(vehicle)
+    end
     vehicle = ADS_Headers ~= nil and ADS_Headers.getCombine(vehicle) or vehicle
     return vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
 end

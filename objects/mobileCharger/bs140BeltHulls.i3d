@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='iso-8859-1'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="bs140BeltHulls" version="1.6" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0" />
+  </Asset>
+  <Files>
+  </Files>
+  <Materials>
+    <Material name="ads_beltHull" materialId="1" diffuseColor="1 1 1 1">
+    </Material>
+  </Materials>
+  <Shapes externalShapesFile="bs140BeltHulls.i3d.shapes">
+  </Shapes>
+  <Scene>
+    <TransformGroup name="bs140BeltHulls" nodeId="6">
+      <TransformGroup name="beltHulls" nodeId="7">
+        <Shape name="beltBody" shapeId="1" nodeId="8" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" collision="false" />
+        <Shape name="beltHandle" shapeId="2" nodeId="9" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" collision="false" />
+        <Shape name="beltMains" shapeId="3" nodeId="10" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" collision="false" />
+      </TransformGroup>
+    </TransformGroup>
+  </Scene>
+</i3D>

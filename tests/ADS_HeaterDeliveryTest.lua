@@ -441,13 +441,17 @@ function ADS_Hud.setHandActivity(title, value, icon)
     progress = value
 end
 function ADS_Hud.clearHandActivity() progress = nil end
+local readExtension = false
 function streamWriteUIntN(stream, value, bits)
-    assert(bits == 3 and value >= 0 and value < 2^bits)
+    assert(bits == (#stream == 0 and 3 or 2) and value >= 0 and value < 2^bits)
+    if bits == 2 then assert(stream[1] == 7) end
     stream[#stream + 1] = value
 end
 function streamReadUIntN(stream, bits)
-    assert(bits == 3)
-    return table.remove(stream, 1)
+    assert(bits == (readExtension and 2 or 3))
+    local value = table.remove(stream, 1)
+    readExtension = bits == 3 and value == 7
+    return value
 end
 local reply, replies = nil, 0
 function fromClient:sendEvent(event)
@@ -456,11 +460,11 @@ end
 local function receiveStatus(status)
     assert(reply.status == status)
     reply:writeStream(response, fromClient)
-    assert(#response == (status == ADS_DismantleEvent.STARTED and 2 or 1))
+    assert(#response == ((status == ADS_DismantleEvent.STARTED or status >= 7) and 2 or 1))
     local oldServer, oldPlayer = g_server, g_localPlayer
     g_server, g_localPlayer = nil, player
     ADS_DismantleEvent.emptyNew():readStream(response, fromServer)
-    assert(#response == 0)
+    assert(#response == 0 and not readExtension)
     g_server, g_localPlayer = oldServer, oldPlayer
 end
 player.handTool = nil
@@ -497,18 +501,28 @@ local function finishPack(state)
     load.callback(load.target, {carton}, state, load.request)
     return carton
 end
+local reason
+function g_currentMission:showBlinkingWarning(key) reason = key end
 placed.protected = true
 assert(not pack())
+receiveStatus(ADS_DismantleEvent.BLOCKED)
+assert(reason == "ads_wallMount_packBlocked")
 placed.protected, permission = false, false
 assert(not pack())
+receiveStatus(ADS_DismantleEvent.NO_PERMISSION)
+assert(reason == "ads_wallMount_noPermission")
 permission, player.farmId = true, 2
 assert(not pack())
 player.farmId, player.rootNode.z = 1, -2
 assert(not pack())
 player.rootNode.z, obstructed = 2, true
 assert(not pack())
+receiveStatus(ADS_DismantleEvent.NO_ACCESS)
+assert(reason == "ads_wallMount_noAccess")
 obstructed, blocked = false, true
 assert(not pack())
+receiveStatus(ADS_DismantleEvent.NO_SPACE)
+assert(reason == "ads_wallMount_noSpace")
 blocked = false
 -- Client sends only an object. Losing the wrench before the server sees
 -- the request or during loading must leave the working appliance intact.
@@ -552,14 +566,23 @@ assert(pack())
 mounts.update(duration)
 blocked = true
 assert(finishPack(VehicleLoadingState.OK).markedForDeletion, "new obstacle cancels the exchange")
+receiveStatus(ADS_DismantleEvent.NO_SPACE)
 blocked = false
 assert(pack())
 mounts.update(duration)
 permission = false
 assert(finishPack(VehicleLoadingState.OK).markedForDeletion)
+receiveStatus(ADS_DismantleEvent.NO_PERMISSION)
 assert(replies == beforeRefusals + 7 and repacked == 0 and stops == 0 and not placed.markedForDeletion)
 assert(placed.adsWallHeater.enabled and placed.adsWallHeater.timerEnabled)
-permission, centerBlocked = true, true
+permission = true
+assert(pack())
+mounts.update(duration)
+local originalOwner = placed.getOwnerFarmId
+player.farmId, placed.getOwnerFarmId = 2, function() return 2 end
+assert(finishPack(VehicleLoadingState.OK).markedForDeletion and not placed.markedForDeletion)
+receiveStatus(ADS_DismantleEvent.NO_PERMISSION)
+player.farmId, placed.getOwnerFarmId, centerBlocked = 1, originalOwner, true
 assert(pack())
 receiveStatus(ADS_DismantleEvent.STARTED)
 assert(workStarts == 1 and mounts.getActiveDismantle() == placed)
@@ -624,6 +647,10 @@ local function finishBank()
         end}}
     ADS_InstallationBox.onLoad(newBox)
     setWorldTranslation(newBox.rootNode, unpack(data.position))
+    function newBox:setAbsolutePosition(x, y, z, rx, yaw, rz)
+        assert(not self.isAddedToPhysics and rx == 0 and yaw == 0 and rz == 0)
+        setWorldTranslation(self.rootNode, x, y, z)
+    end
     function newBox:addToPhysics() self.isAddedToPhysics = true end
     function newBox:delete() self.isDeleted = true end
     function newBox:register()
@@ -639,8 +666,6 @@ mounts.update(duration)
 sockets[5].adsPowerOutlet.appliance = {}
 assert(finishBank().isDeleted and not bank.markedForDeletion and repacked == 1)
 assert(not mounts.requestDismantle(bank, player, fromClient))
-local reason
-function g_currentMission:showBlinkingWarning(key) reason = key end
 receiveStatus(ADS_DismantleEvent.CONNECTED)
 assert(reason == "ads_wallMount_connected" and removals == 1)
 g_localPlayer = player
@@ -650,10 +675,43 @@ assert(workStarts == 2 and not mounts.requestDismantle(bank, player))
 player.rootNode.z = 10
 mounts.update(ADS_Config.INSTALLATION_BOX.WORK_CHECK_MS)
 assert(not progress and workStops == 2 and removals == 1 and not bank.markedForDeletion)
-player.rootNode.z = 2
+-- A shelf and gate leave a narrow strip in front of the sockets. Nearest
+-- spots are occupied by the operator or lack support or a clear sight line.
+player.rootNode.z = 0.5
+CollisionFlag.PLAYER = 64
+local minDepth, floorChecks, candidates = 5.1, 0, 0
+local cast = raycastAll
+function raycastAll(x, y, z, dx, dy, dz, range, callback, context, mask)
+    if mask == 6 then
+        floorChecks = floorChecks + 1
+        if z > 1 and z < 2 and x > 0.2 then
+            context[callback](context, wall, x, 0.35, z, y - 0.35, 0, 1, 0)
+            return
+        end
+    elseif y + dy * range < 0.5 and z + dz * range >= 2 and z + dz * range < 2.6 then
+        context[callback](context, obstacle)
+        return
+    end
+    cast(x, y, z, dx, dy, dz, range, callback, context, mask)
+end
+function overlapBox(x, y, z, rx, ry, rz, w, h, d, callback, context, mask)
+    assert(mask == 127 and z > 0 and x*x + (z - bank.rootNode.z)^2 <= 25)
+    candidates = candidates + 1
+    if math.abs(x) > 0.3 or z < minDepth or math.abs(z - player.rootNode.z) < d + 0.25 then
+        context[callback](context, obstacle)
+    end
+end
+assert(not mounts.requestDismantle(bank, player) and reason == "ads_wallMount_noSpace")
+assert(candidates > 3 and candidates < 200 and floorChecks < 250, "bounded search on a fully occupied floor")
+minDepth = 0
 assert(mounts.requestDismantle(bank, player))
 mounts.update(duration)
-assert(not finishBank().isDeleted and not mounts.instances[bank] and bank.markedForDeletion)
+local chosen = loads[#loads].data.position[3]
+assert(chosen >= 2.6 and chosen < 3.6)
+minDepth = 3.6
+local shifted = finishBank()
+assert(shifted.rootNode.z >= minDepth and shifted.rootNode.z <= 5, "find another clear spot before registration")
+assert(not shifted.isDeleted and not mounts.instances[bank] and bank.markedForDeletion)
 assert(workStarts == 3 and workStops == 3 and removals == 2 and not progress)
 assert(repacked == 2 and stops == 1)
 delivery.reset()

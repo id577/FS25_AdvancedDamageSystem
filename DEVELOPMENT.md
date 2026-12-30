@@ -307,3 +307,31 @@ stock.liters, stock.cost = stock.liters - liters, stock.cost - cost
 For a held canister, pass `handTool:getCanisterVehicle()`. The fill level, tape label and held model update and synchronize by themselves. If the fluid is still in an ADS drum pallet, use `transferPumpLiters(pallet, drumIndex, canister, liters)` instead. It moves the litres and the cost and returns the litres moved. ADS checks no distance or farm access here, so check them before the call.
 
 A mod with its own pouring hand tool may wrap `ADS_Canisters.getHeldPourFluid(handTool)`, which returns the fill type index and the litres. ADS then shows the matching filler points and the reticle for that tool. The pour itself stays with the mod.
+
+## Drawing electrical power from another mod
+
+Call these methods on the **server** after the supplying vehicle has loaded. For an implement, use the tractor that supplies it. Check for the methods so your mod also works without ADS. Use a unique string per device on that vehicle, including your mod name and an instance identifier if several attachments can be connected.
+
+```lua
+-- Capture the name while the mod script loads.
+local pumpId = g_currentModName .. ".transferPump"
+
+-- Call on a switch change and when restoring the device after loading.
+local function setPump(vehicle, enabled)
+    if not vehicle.isServer or not vehicle.adsSetElectricalConsumer then return false end
+    return vehicle:adsSetElectricalConsumer(pumpId, enabled and 8 or 0)
+end
+
+-- Sample on the device's normal server update after switching on.
+local function readPump(vehicle)
+    if not vehicle.isServer or not vehicle.adsGetElectricalConsumerSupply then return nil end
+    local volts, amps = vehicle:adsGetElectricalConsumerSupply(pumpId)
+    if volts == nil then return nil end
+    return volts, amps
+end
+```
+
+- `adsSetElectricalConsumer(id, amps)` adds or replaces a constant current in amperes. Zero removes it. Repeating the same value is safe. Invalid requests return false and leave the previous load unchanged. The combined add-on limit is 1,000 A per vehicle by default.
+- `adsGetElectricalConsumerSupply(id)` returns bus voltage in physical volts (12 V or 24 V system) and delivered current in amperes for this device. A limited supply reduces its share. An unpowered bus returns zero after the solve. A missing device, an excluded vehicle or a pending load change returns nil. Wait for the next electrical update before evaluating a new load.
+- Demand stays connected with the key off. Call `setPump(vehicle, false)` on switch-off, detach or deletion, using the old supplying vehicle before changing tractors. Handle ignition, undervoltage cutoffs and restart thresholds in your device. ADS suspends simulation while the vehicle is excluded.
+- ADS accounts for the electrical load and synchronizes its normal vehicle state. Your mod owns access checks, saved switch state and replication of device behavior. Reapply demand when restoring the device. Send changes only, since changing demand settles the previous electrical interval.

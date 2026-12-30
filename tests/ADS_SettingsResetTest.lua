@@ -106,10 +106,10 @@ ADS_SettingsSyncEvent.applyConfigValues(modified)
 ADS_Config.TUTORIAL.MODE = not tutorialDefault
 ADS_Config.TUTORIAL.MESSAGES.ENGINE_OVERLOAD = true
 ADS_Config.HUD.BACKGROUND_OPACITY_BOOST = 3
-ADS_Config.HUD.SPEED_METER_OPACITY_BOOST = 4
 ADS_Config.HUD.FUEL_MODE = 2
 ADS_Config.HUD.DASHBOARD = 12
 ADS_Config.HUD.CUSTOM_SPEED_METER = false
+ADS_Config.HUD.SHOW_ODOMETER = false
 ADS_Config.HUD.UNIT_SYSTEM = 3
 ADS_Config.HUD.SHOW_LIGHT_SYMBOLS = false
 ADS_Config.HUD.SPEED_METER_STYLE = 9
@@ -253,26 +253,34 @@ ADS_SettingsPage:onHudDashboardChanged(8)
 assertEqual(hudDocument["adsHudSettings.dashboard"], 8, "dashboard saved locally")
 ADS_SettingsPage:onHudSpeedMeterChanged(1)
 assertEqual(hudDocument["adsHudSettings.customSpeedMeter"], false, "vanilla speedometer saved locally")
+ADS_SettingsPage:onHudShowOdometerChanged(1)
+assertEqual(hudDocument["adsHudSettings.showOdometer"], false, "mileage hidden locally")
 local opacitySteps = ADS_SettingsPage.steps.hudBackgroundOpacity.values
-assertEqual(ADS_Config.HUD_DEFAULTS.BACKGROUND_OPACITY_BOOST, opacitySteps[7], "panel starts at 90%")
-assertEqual(ADS_Config.HUD_DEFAULTS.SPEED_METER_OPACITY_BOOST, opacitySteps[7], "speedometer starts at 90%")
+local opacityLabels = ADS_SettingsPage.steps.hudBackgroundOpacity.texts
+assertEqual(#opacityLabels, 9, "HUD transparency has nine steps")
+for i = 1, 9 do
+    local percent = (i - 1) * 5
+    assertEqual(opacityLabels[i], percent .. "%", "HUD transparency label")
+    assertEqual(opacitySteps[i], ADS_Config.getHudOpacityBoost((100 - percent) / 100), "transparency maps to saved opacity")
+end
+assertEqual(ADS_Config.HUD_DEFAULTS.BACKGROUND_OPACITY_BOOST, opacitySteps[3], "HUD transparency defaults to 10%")
 ADS_SettingsPage:onHudBackgroundOpacityChanged(2)
-ADS_SettingsPage:onHudSpeedMeterOpacityChanged(8)
-assertEqual(hudDocument["adsHudSettings.backgroundOpacityBoost"], opacitySteps[2], "gauge panel opacity saved locally")
-assertEqual(hudDocument["adsHudSettings.speedMeterOpacityBoost"], opacitySteps[8], "speedometer opacity saved locally")
+assertEqual(hudDocument["adsHudSettings.backgroundOpacityBoost"], opacitySteps[2], "HUD opacity saved locally")
+assertEqual(hudDocument["adsHudSettings.speedMeterOpacityBoost"], nil, "only the shared opacity is saved")
 ADS_SettingsPage:onHudUnitSystemChanged(3)
 ADS_SettingsPage:onHudFuelUnitChanged(2)
 assertEqual(hudDocument["adsHudSettings.unitSystem"], 3, "system saved locally")
 assertEqual(hudDocument["adsHudSettings.fuelMode"], 2, "mode saved locally")
 assertEqual(broadcasts, previousBroadcasts, "unit settings never broadcast")
 ADS_Config.HUD.UNIT_SYSTEM, ADS_Config.HUD.FUEL_MODE, ADS_Config.HUD.DASHBOARD = 1, 1, 1
+ADS_Config.HUD.SHOW_ODOMETER = true
 ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.SHOW_ODOMETER, false, "hidden mileage survives restart")
 assertEqual(ADS_Config.HUD.UNIT_SYSTEM, 3, "system survives restart")
 assertEqual(ADS_Config.HUD.FUEL_MODE, 2, "distance mode survives restart")
 assertEqual(ADS_Config.HUD.DASHBOARD, 8, "dashboard survives restart")
 assertEqual(ADS_Config.HUD.CUSTOM_SPEED_METER, false, "vanilla speedometer survives restart")
-assertEqual(ADS_Config.HUD.BACKGROUND_OPACITY_BOOST, opacitySteps[2], "gauge panel opacity survives restart")
-assertEqual(ADS_Config.HUD.SPEED_METER_OPACITY_BOOST, opacitySteps[8], "speedometer opacity survives restart")
+assertEqual(ADS_Config.HUD.BACKGROUND_OPACITY_BOOST, opacitySteps[2], "HUD opacity survives restart")
 ADS_SettingsPage:onHudShowLightSymbolsChanged(10)
 ADS_SettingsPage:onHudSpeedMeterChanged(14)
 ADS_Config.loadHudSettings()
@@ -294,15 +302,21 @@ ADS_Config.loadHudSettings()
 assertEqual(ADS_Config.HUD.SPEED_METER_STYLE, 1, "invalid dial uses model year")
 assertEqual(ADS_Config.HUD.LIGHT_SYMBOL_STYLE, 1, "invalid light style uses model year")
 assertEqual(ADS_Config.HUD.SHOW_LIGHT_SYMBOLS, true, "lights enabled by default")
+assertEqual(ADS_Config.HUD.SHOW_ODOMETER, true, "old profiles show mileage by default")
 hudDocument = {["adsHudSettings.backgroundOpacityBoost"] = 0}
 ADS_Config.loadHudSettings()
 assertEqual(ADS_Config.HUD.BACKGROUND_OPACITY_BOOST, 0, "old gauge panel opacity is retained")
-assertEqual(ADS_Config.HUD.SPEED_METER_OPACITY_BOOST, 0, "old opacity is copied to the speedometer")
+hudDocument = {["adsHudSettings.backgroundOpacityBoost"] = 0, ["adsHudSettings.speedMeterOpacityBoost"] = opacitySteps[8]}
+ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.BACKGROUND_OPACITY_BOOST, 0, "the old gauge panel opacity takes precedence when both exist")
+hudDocument = {["adsHudSettings.speedMeterOpacityBoost"] = opacitySteps[8]}
+ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.BACKGROUND_OPACITY_BOOST, opacitySteps[8], "migrate legacy speedometer-only opacity")
 hudDocument = {["adsHudSettings.dashboard"] = 14, ["adsHudSettings.unitSystem"] = 1.5, ["adsHudSettings.fuelMode"] = 4}
 ADS_Config.loadHudSettings()
 assertEqual(ADS_Config.HUD.DASHBOARD, 1, "invalid dashboard falls back to automatic")
 assertEqual(ADS_Config.HUD.CUSTOM_SPEED_METER, true, "old profile uses the default speedometer preference")
-assertEqual(ADS_Config.HUD.SPEED_METER_OPACITY_BOOST, ADS_Config.HUD_DEFAULTS.BACKGROUND_OPACITY_BOOST,
+assertEqual(ADS_Config.HUD.BACKGROUND_OPACITY_BOOST, ADS_Config.HUD_DEFAULTS.BACKGROUND_OPACITY_BOOST,
     "profile without opacity settings uses the shared default")
 assertEqual(ADS_Config.HUD.UNIT_SYSTEM, 1, "invalid system falls back to metric")
 assertEqual(ADS_Config.HUD.FUEL_MODE, 1, "invalid mode falls back to hourly")

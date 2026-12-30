@@ -25,11 +25,21 @@ local M = ADS_VehicleCatalog
 --
 -- Supported features (all optional; no new gameplay systems):
 --   year = number; reliability = number; maintainability = number
---   engine = {turbocharger = bool, electronicControl = bool,
---       fuelType = "diesel" | "petrol" | "methane" | "electric" | "unknown"}
+--   engine = {turbocharger = bool, electronicControl = bool, dieselParticulateFilter = bool,
+--       fuelType = "diesel" | "petrol" | "methane" | "electric" | "unknown",
+--       injectionType = "mechanical" | "electronic" | "commonRail", cylinders = 1..16}
 --   engine.fuelType overrides native fuel consumers for smoke and cold starting.
 --   Without a declaration, native DIESEL is used as a provisional diesel hint;
 --   some petrol vehicles also use DIESEL in the game. "unknown" disables smoke.
+--   Diesel injection: "electronic" covers electronically controlled pumps and
+--   unit injectors without a common high-pressure rail. Declare a model or motor
+--   variant when the fuel system is documented. Mod authors can override this with
+--   <advancedDamageSystem><dieselInjectionType value="commonRail"/></advancedDamageSystem>.
+--   With neither declaration, the starter estimates injection type from engine
+--   control and a known model year.
+--   Declare dieselParticulateFilter only for documented versions. Vehicle XML
+--   <advancedDamageSystem><dieselParticulateFilter value="true"/></advancedDamageSystem>
+--   overrides the catalog; the player's model setup takes precedence.
 --   transmission = {type = "manual" | "manual_powershift" | "powershift"
 --       | "automatic" | "variable" | "unknown"}
 --   cooling = {thermostatType = "mechanical" | "electronic",
@@ -82,6 +92,14 @@ local M = ADS_VehicleCatalog
 --   Mod authors can declare id, hasHarvestDrive and unloading on
 --   <advancedDamageSystem><harvest ... /></advancedDamageSystem>. An unloading
 --   declaration requires the associated main crop outlet or bale/tip mechanism.
+--   mower = {kind = "disc" | "sickle", gearOilLiters = number, hasJoints,
+--       hasChains, hasMerger, hasConditioner, hydraulicOilLiters, hasHydraulicFilter}.
+--       A positive hydraulic oil capacity is for a self-contained belt drive
+--       on a separate mower with hasMerger. Set the same attributes in
+--       <advancedDamageSystem><mower ... /></advancedDamageSystem>. Optional
+--       hasHydraulicLines, hasHydraulicCylinders and hasTransportChassis
+--       describe the separate implement. Self-propelled mowers use the
+--       host's hydraulic system. Only native mowing work areas qualify.
 --   header = {kind = "none" | "auger" | "draper" | "corn" | "sunflower" |
 --       "sorghum" | "rotary" | "pickup" | "disc" | "poplar", rows = number,
 --       gearOilLiters = number, hydraulicOilLiters = number,

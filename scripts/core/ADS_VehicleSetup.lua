@@ -2,8 +2,9 @@
 --                      VEHICLE SETUP
 -- ==========================================================
 
--- The general tab overrides the dashboard, dial and light strip independently
+-- The dashboard tab overrides the dashboard, dial and light strip independently
 -- for the model. Unspecified styles follow each player's local HUD.
+-- The engine tab can correct the diesel particulate filter fitted to a model.
 -- The electrical tab sets the nominal bus voltage independently of battery
 -- size and can override the cab terminal detected from dashboard XML.
 -- Seeders expose continuous hydraulic demand separately from cylinder motion.
@@ -81,12 +82,12 @@ M.RESULTS = {
 
 M.IMPLEMENT_MAX_SPEED_KMH = 1.0
 
-M.TABS = {"general", "seeding", "tillage", "engine", "transmission", "hydraulics", "electrical", "pneumatics", "fluids", "harvest"}
+M.TABS = {"general", "dashboard", "seeding", "tillage", "engine", "transmission", "hydraulics", "electrical", "pneumatics", "fluids", "harvest"}
 
 -- Components are listed on the tab of their system.
 M.SYSTEM_TABS = {
     engine = "engine", cooling = "engine", transmission = "transmission", chassis = "transmission",
-    hydraulics = "hydraulics", electrical = "electrical", harvest = "harvest"
+    hydraulics = "hydraulics", electrical = "electrical", harvest = "harvest", mowing = "harvest"
 }
 
 local function getProfileTable(vehicle)
@@ -201,14 +202,15 @@ end
 
 M.FIELDS = {
     numberField("year", "general", 1900, 2060, 1, nil),
-    enumField("dashboard", "general", ADS_Config.MODEL_DASHBOARDS),
-    enumField("speedMeter", "general", ADS_Config.MODEL_SPEED_METERS),
-    enumField("lightSymbols", "general", ADS_Config.MODEL_LIGHT_SYMBOLS),
+    enumField("dashboard", "dashboard", ADS_Config.MODEL_DASHBOARDS),
+    enumField("speedMeter", "dashboard", ADS_Config.MODEL_SPEED_METERS),
+    enumField("lightSymbols", "dashboard", ADS_Config.MODEL_LIGHT_SYMBOLS),
     numberField("reliability", "general", 0.1, 3.0, 0.05, nil),
     numberField("maintainability", "general", 0.1, 3.0, 0.05, nil),
 
     booleanField("engine.turbocharger", "engine"),
     booleanField("engine.electronicControl", "engine", featureReader(trigger("getHasElectronicEngineControl"))),
+    booleanField("engine.dieselParticulateFilter", "engine", featureReader(trigger("getHasDieselParticulateFilter"))),
     enumField("engine.fuelType", "engine", {"diesel", "petrol", "methane", "electric", "unknown"},
         featureReader(trigger("getEngineFuelType"))),
     enumField("cooling.thermostatType", "engine", {"mechanical", "electronic"},
@@ -284,6 +286,17 @@ M.IMPLEMENT_FIELDS = {
     }
 }
 
+local mowerFields = {
+    enumField("mower.kind", "harvest", {"disc", "sickle"}),
+    booleanField("mower.hasConditioner", "harvest"),
+    booleanField("mower.hasMerger", "harvest"),
+    booleanField("mower.hasJoints", "harvest"),
+    booleanField("mower.hasChains", "harvest"),
+    numberField("mower.hydraulicOilLiters", "fluids", 0, 500, 1, "l"),
+    booleanField("mower.hasHydraulicFilter", "fluids"),
+    numberField("mower.gearOilLiters", "fluids", 0, 300, 0.5, "l")
+}
+
 local headerFields = {
     enumField("header.kind", "harvest", {"auger", "draper", "corn", "sunflower", "sorghum", "rotary", "pickup", "disc", "poplar"}),
     numberField("header.rows", "harvest", 0, 64, 1, nil),
@@ -342,6 +355,9 @@ local frontLoaderStrokeFlow = numberField("hydraulics.strokeFlowLpm", "hydraulic
     function(vehicle) return ADS_Hydraulic.getImplementCylinderFlowLpm(vehicle) end)
 frontLoaderStrokeFlow.labelKey = "ads_vs_field_hydraulics_implementStrokeFlowLpm"
 for _, field in ipairs(M.FIELDS) do
+    M.FIELDS_BY_PATH[field.path] = field
+end
+for _, field in ipairs(mowerFields) do
     M.FIELDS_BY_PATH[field.path] = field
 end
 for _, field in ipairs(headerFields) do
@@ -707,6 +723,9 @@ local function carryOverState(vehicle, wasSeparate, previousBatteryAh)
         ADS_Components.raiseDirty(vehicle)
     end
     local consumablesChanged = ADS_Consumables.reconcileHarvestLubrication(vehicle)
+    if ADS_Consumables.reconcileMowerService ~= nil and ADS_Consumables.reconcileMowerService(vehicle) then
+        consumablesChanged = true
+    end
     if not wasSeparate and ADS_Hydraulic.hasSeparateCircuit(vehicle)
         and ADS_Consumables.adoptHydraulicOilFromTransmission(vehicle) then
         consumablesChanged = true
@@ -753,6 +772,7 @@ function M.refreshVehicle(vehicle)
     local previousBatteryAh = spec.batteryCapacityAh
     resolveProfile(vehicle, false)
     spec.hydraulicSoundPump = nil
+    if ADS_Audio and ADS_Audio.refreshStarterProfile then ADS_Audio.refreshStarterProfile(vehicle) end
     local isSimulated = ADS_Main ~= nil and ADS_Main.vehicles ~= nil
         and vehicle.uniqueId ~= nil and ADS_Main.vehicles[vehicle.uniqueId] == vehicle
     if vehicle.isServer and isSimulated then
@@ -787,8 +807,10 @@ end
 local function isModelInService(key)
     local inService = false
     forEachMissionVehicle(function(vehicle)
-        if not inService and isResolvedVehicle(vehicle) and vehicle.isUnderService ~= nil
-            and vehicle:isUnderService() == true and ADS_VehicleProfile.getCatalogKey(vehicle) == key then
+        if inService or not isResolvedVehicle(vehicle) or ADS_VehicleProfile.getCatalogKey(vehicle) ~= key then return end
+        -- A pending field action still references the current conveyor filter.
+        if (vehicle.isUnderService ~= nil and vehicle:isUnderService() == true)
+            or (vehicle.spec_mower and ADS_FieldFilters and ADS_FieldFilters.isActive(vehicle)) then
             inService = true
         end
     end)
@@ -804,6 +826,14 @@ local function isModelDrainInUse(key, previous, values)
             or (circuitChanged and (fluid == "hydraulicOil" or fluid == "transmissionHydraulicOil")) then
             affected[#affected + 1] = fluid
         end
+    end
+    if previous["mower.gearOilLiters"] ~= values["mower.gearOilLiters"] then
+        affected[#affected + 1] = "gearOil"
+    end
+    if previous["mower.hydraulicOilLiters"] ~= values["mower.hydraulicOilLiters"]
+        or previous["mower.hasMerger"] ~= values["mower.hasMerger"]
+        or previous["mower.hasHydraulicFilter"] ~= values["mower.hasHydraulicFilter"] then
+        affected[#affected + 1] = "hydraulicOil"
     end
     if #affected == 0 then return false end
 
@@ -841,7 +871,9 @@ local function collectComponentFields(vehicle, fields, fuelOverride)
     if ADS_Components == nil or ADS_Components.REGISTRY == nil then return end
     local isApplicable = ADS_Components.isApplicable
     for _, system in ipairs(ADS_Components.REGISTRY) do
-        if isApplicable(vehicle, system.applicability) then
+        -- Fitted mowing mechanisms are already selected by the construction
+        -- fields. A second per-part toggle could contradict those settings.
+        if system.id ~= "mowing" and isApplicable(vehicle, system.applicability) then
             for _, assembly in ipairs(system.assemblies or {}) do
                 -- The defaults pass suppresses player values, including the
                 -- fuel correction on a mod whose native fuel is unspecified.
@@ -899,12 +931,18 @@ function M.getImplementFields(vehicle)
         end
         fields[#fields + 1] = frontLoaderLiftCapacity
         fields[#fields + 1] = frontLoaderStrokeFlow
-    elseif hasHeader then
+    elseif hasHeader or implement.implementCapabilities.mower then
         for _, field in ipairs(M.IMPLEMENT_FIELDS) do
-            if field.tab == "general" or field.tab == "hydraulics" then fields[#fields + 1] = field end
+            if field.tab == "general" or field.tab == "hydraulics" then
+                fields[#fields + 1] = field
+            end
         end
-        for _, field in ipairs(headerFields) do fields[#fields + 1] = field end
-        fields[#fields + 1] = implementMotorFlow
+        for _, field in ipairs(hasHeader and headerFields or mowerFields) do fields[#fields + 1] = field end
+        if hasHeader then
+            fields[#fields + 1] = implementMotorFlow
+        else
+            fields[#fields + 1] = booleanField("tillage.hasTransportChassis", "general")
+        end
     else
         local seeding = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding
         for _, field in ipairs(M.IMPLEMENT_FIELDS) do
@@ -954,6 +992,13 @@ function M.getFieldStates(vehicle)
         fields = M.getImplementFields(vehicle)
     else
         for _, field in ipairs(M.FIELDS) do fields[#fields + 1] = field end
+        if getCapabilities(vehicle).mower then
+            for _, field in ipairs(mowerFields) do
+                if field.path ~= "mower.hydraulicOilLiters" and field.path ~= "mower.hasHydraulicFilter" then
+                    fields[#fields + 1] = field
+                end
+            end
+        end
         collectComponentFields(vehicle, fields, overrides["engine.fuelType"])
     end
     local drainDefaults = readValues(vehicle, drainFields)

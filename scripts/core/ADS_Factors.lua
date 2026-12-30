@@ -24,6 +24,8 @@
 -- enabled for diagnostics, even at zero intensity.
 -- Hydraulic seeders query the carrier's oil using their own motor pressure;
 -- coldHydraulicOil and hydraulicOverheat apply to seedHydraulicMeterDrive and seedHydraulicFan.
+-- Mowers read native cut throughput independently of soil contact. Powered
+-- units use their own work-unit grease but share implement drive-oil rules.
 -- Header crop factors take the Cutter result rather than infer contact from
 -- lowered geometry. Header motors and cylinders use their own reservoir
 -- or the carrier's working oil film (shared UTTO or separate hydraulic oil).
@@ -161,6 +163,10 @@ M.DEFINITIONS = {
         displayConsumableKey = "implementFasteners" },
     { id = "gearOilLubricationDeficit",              abbreviation = "gOil",    group = "implement",   debugName = "Gear oil lubrication",
         domain = "implement", displayConsumableKey = "gearOil" },
+    { id = "mowerMergerHydraulicLubricationDeficit", abbreviation = "mmOil", group = "implement", debugName = "Merger hydraulic oil lubrication",
+        domain = "implement", isDiagnosticApplicable = function(caps)
+            return caps ~= nil and caps.mower ~= nil and caps.mower.hasOwnHydraulicDrive
+        end },
     { id = "headerDriveHydraulicLubricationDeficit", abbreviation = "hdOil",   group = "implement",   debugName = "Header motor oil lubrication",
         domain = "implement", isDiagnosticApplicable = function(caps)
             return caps ~= nil and caps.header ~= nil and (caps.header.hasHydraulicDrive or caps.header.hasOwnHydraulicDrive)
@@ -742,7 +748,7 @@ local function buildContext(vehicle, dt, ptoLoadData)
         ptoRatedPower = sanitizeNumber(ptoLoadData.ratedPower, 0, 0),
         hasConnectedPto = spec.hasConnectedPto == true,
         ptoAngleDeg = sanitizeNumber(spec.maxConnectedPtoAngleDeg, 0, 0),
-        isCranking = spec.isCranking == true,
+        isStarterEngaged = spec.isCranking == true and not spec.physicalStarterReleased,
         vibration = sanitizeNumber(vibState.smoothed, 0, 0),
         vibrationFieldMultiplier = sanitizeNumber(vibState.fieldMultiplier, 1, 0),
         brakePedal = sanitizeNumber(brakeState.pedal, 0, 0, 1),
@@ -1015,7 +1021,7 @@ local function updateCrankingRuntime(runtime, context, C)
         sanitizeNumber(C.TIMER_MAXIMUM_SECONDS, 15.0, 0),
         safeDuration + fullEffectExcessDuration
     )
-    if not context.isElectric and context.isCranking and not context.isAutomationActive then
+    if not context.isElectric and context.isStarterEngaged and not context.isAutomationActive then
         local accumulationRate = sanitizeNumber(C.ACCUMULATION_RATE, 1.0, 0)
         runtime.crankingTimer = math.min(
             runtime.crankingTimer + context.dtSeconds * accumulationRate,
@@ -1709,7 +1715,7 @@ local function evaluateElectricalFactors(frame, context, runtime, spec)
         spec.alternatorLoadTutorialTimer = 0
     end
 
-    if context.isCranking and not context.isAutomationActive then
+    if context.isStarterEngaged and not context.isAutomationActive then
         local safeDuration = sanitizeNumber(
             ADS_Config.FACTORS.CRANKING.SAFE_DURATION_SECONDS,
             5.0,
@@ -2001,6 +2007,7 @@ local function buildImplementContext(vehicle, dt)
     end
     local chainGreaseC = ADS_Config.FACTORS.IMPLEMENT_CHAIN_GREASE_DEFICIT
     local chainLubricationState = chainGreaseC.ENABLED and ((caps.header ~= nil and caps.header.hasChains)
+        or (caps.mower ~= nil and caps.mower.hasChains)
         or (caps.seeding ~= nil and ADS_ImplementState.hasMechanicalSeedMeterDrive(caps)))
         and ADS_Consumables ~= nil and ADS_Consumables.getConsumableState ~= nil
         and ADS_Consumables.getConsumableState(vehicle, "implementChainLubrication") or nil
@@ -2220,6 +2227,92 @@ local function evaluateHeaderFactors(frame, vehicle, context)
     end
 end
 
+local function evaluateWorkOverspeed(frame, contact, limit, ratio)
+    local overspeedConfig = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+        and ADS_Config.FACTORS.IMPLEMENT_WORK_OVERSPEED or nil
+    if (overspeedConfig == nil or overspeedConfig.ENABLED ~= false)
+        and contact == true
+        and limit > 0.1 then
+        local threshold = sanitizeNumber(overspeedConfig ~= nil and overspeedConfig.SPEED_RATIO_THRESHOLD, 1.05, 0.1)
+        local fullRatio = math.max(
+            sanitizeNumber(overspeedConfig ~= nil and overspeedConfig.FULL_EFFECT_SPEED_RATIO, 1.50, threshold + 0.05),
+            threshold + 0.05
+        )
+        setFactor(frame, "implementWorkOverspeed", math.min(quadraticAbove(ratio, threshold, fullRatio), 1))
+    end
+end
+
+local function evaluateImplementService(frame, context)
+    if context.implementJointLubricationApplicable == true then
+        local jointGreaseC = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+            and ADS_Config.FACTORS.IMPLEMENT_JOINT_GREASE_DEFICIT or {}
+        setFactor(frame, "implementJointGreaseDeficit", linearBelow(
+            context.implementJointLubricationLevel,
+            sanitizeNumber(jointGreaseC.LUBRICATION_THRESHOLD, 0.5),
+            sanitizeNumber(jointGreaseC.FULL_EFFECT_LUBRICATION_LEVEL, 0.0)
+        ))
+    end
+
+    if context.implementBearingLubricationApplicable == true then
+        local bearingGreaseC = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+            and ADS_Config.FACTORS.IMPLEMENT_BEARING_GREASE_DEFICIT or {}
+        setFactor(frame, "implementBearingGreaseDeficit", linearBelow(
+            context.implementBearingLubricationLevel,
+            sanitizeNumber(bearingGreaseC.LUBRICATION_THRESHOLD, 0.5),
+            sanitizeNumber(bearingGreaseC.FULL_EFFECT_LUBRICATION_LEVEL, 0.0)
+        ))
+    end
+
+    if context.implementChainLubricationLevel ~= nil then
+        local chainGreaseC = ADS_Config.FACTORS.IMPLEMENT_CHAIN_GREASE_DEFICIT
+        setFactor(frame, "implementChainGreaseDeficit", quadraticBelow(
+            context.implementChainLubricationLevel,
+            chainGreaseC.LUBRICATION_THRESHOLD,
+            chainGreaseC.FULL_EFFECT_LUBRICATION_LEVEL
+        ))
+    end
+
+    if context.implementFastenersApplicable == true then
+        local fastenersC = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
+            and ADS_Config.FACTORS.IMPLEMENT_LOOSE_FASTENERS or {}
+        setFactor(frame, "implementLooseFasteners", linearBelow(
+            context.implementFastenersLevel,
+            sanitizeNumber(fastenersC.TIGHTNESS_THRESHOLD, 0.50),
+            sanitizeNumber(fastenersC.FULL_EFFECT_LEVEL, 0.0)
+        ))
+    end
+end
+
+local function evaluateMowerFactors(frame, vehicle, profile, powered)
+    local drive, load, merging = ADS_Mowers.getActivity(vehicle)
+    if merging and profile.hasOwnHydraulicDrive then
+        local oil = ADS_Consumables.getConsumableState(vehicle, ADS_Consumables.getHydraulicOilKey(vehicle))
+        setFactor(frame, "mowerMergerHydraulicLubricationDeficit",
+            linearBelow(sanitizeNumber(oil and oil.quality, 1, 0, 1), ADS_Config.HEADER_SERVICE.OIL_DEFICIT_THRESHOLD, 0))
+    end
+    if drive and profile.gearOilLiters > 0 then
+        local oil = ADS_Consumables.getConsumableState(vehicle, "gearOil")
+        if oil then
+            local lubrication = ADS_Consumables.calculateOilLubrication(vehicle, "gearOil", oil)
+            setFactor(frame, "gearOilLubricationDeficit",
+                linearBelow(lubrication or 1, ADS_Config.HEADER_SERVICE.OIL_DEFICIT_THRESHOLD, 0))
+        end
+    end
+    if not powered then return end
+    local limit = vehicle.getRawSpeedLimit and vehicle:getRawSpeedLimit() or vehicle.speedLimit or 0
+    evaluateWorkOverspeed(frame, load > 0, limit, limit > 0 and powered.speed / limit or 0)
+    local consumables = vehicle.spec_AdvancedDamageSystem.consumables or {}
+    local joints, chain, bolts = consumables.implementJointLubrication, consumables.implementChainLubrication,
+        consumables.implementFasteners
+    evaluateImplementService(frame, {
+        implementJointLubricationApplicable = profile.hasJoints and joints ~= nil,
+        implementJointLubricationLevel = joints and joints.level or 1,
+        implementChainLubricationLevel = profile.hasChains and chain and chain.level or nil,
+        implementFastenersApplicable = bolts ~= nil, implementFastenersLevel = bolts and bolts.level or 1
+    })
+    setFactor(frame, "implementVibration", frame.values.vibration or 0)
+end
+
 local function evaluateImplementFactors(frame, context, runtime)
     local hasSoilTools = context.capabilities ~= nil and context.capabilities.hasSoilTools == true
     if context.reverseWorkContact then
@@ -2272,18 +2365,7 @@ local function evaluateImplementFactors(frame, context, runtime)
     local entryShock = frame.eventImpacts ~= nil and frame.eventImpacts.implementEntryShock or nil
     setFactor(frame, "implementEntryShock", entryShock ~= nil and math.min(entryShock.intensity, 1) or 0)
 
-    local overspeedConfig = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
-        and ADS_Config.FACTORS.IMPLEMENT_WORK_OVERSPEED or nil
-    if (overspeedConfig == nil or overspeedConfig.ENABLED ~= false)
-        and context.hasWorkContact == true
-        and context.rawSpeedLimitKmh > 0.1 then
-        local threshold = sanitizeNumber(overspeedConfig ~= nil and overspeedConfig.SPEED_RATIO_THRESHOLD, 1.05, 0.1)
-        local fullRatio = math.max(
-            sanitizeNumber(overspeedConfig ~= nil and overspeedConfig.FULL_EFFECT_SPEED_RATIO, 1.50, threshold + 0.05),
-            threshold + 0.05
-        )
-        setFactor(frame, "implementWorkOverspeed", math.min(quadraticAbove(context.speedRatio, threshold, fullRatio), 1))
-    end
+    evaluateWorkOverspeed(frame, context.hasWorkContact, context.rawSpeedLimitKmh, context.speedRatio)
 
     local frozenConfig = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
         and ADS_Config.FACTORS.IMPLEMENT_FROZEN_SOIL or nil
@@ -2336,44 +2418,7 @@ local function evaluateImplementFactors(frame, context, runtime)
     end
     if context.operatingMode == "TRANSPORT" then evaluateTransportSpeed(frame, context) end
 
-    if context.implementJointLubricationApplicable == true then
-        local jointGreaseC = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
-            and ADS_Config.FACTORS.IMPLEMENT_JOINT_GREASE_DEFICIT or {}
-        setFactor(frame, "implementJointGreaseDeficit", linearBelow(
-            context.implementJointLubricationLevel,
-            sanitizeNumber(jointGreaseC.LUBRICATION_THRESHOLD, 0.5),
-            sanitizeNumber(jointGreaseC.FULL_EFFECT_LUBRICATION_LEVEL, 0.0)
-        ))
-    end
-
-    if context.implementBearingLubricationApplicable == true then
-        local bearingGreaseC = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
-            and ADS_Config.FACTORS.IMPLEMENT_BEARING_GREASE_DEFICIT or {}
-        setFactor(frame, "implementBearingGreaseDeficit", linearBelow(
-            context.implementBearingLubricationLevel,
-            sanitizeNumber(bearingGreaseC.LUBRICATION_THRESHOLD, 0.5),
-            sanitizeNumber(bearingGreaseC.FULL_EFFECT_LUBRICATION_LEVEL, 0.0)
-        ))
-    end
-
-    if context.implementChainLubricationLevel ~= nil then
-        local chainGreaseC = ADS_Config.FACTORS.IMPLEMENT_CHAIN_GREASE_DEFICIT
-        setFactor(frame, "implementChainGreaseDeficit", quadraticBelow(
-            context.implementChainLubricationLevel,
-            chainGreaseC.LUBRICATION_THRESHOLD,
-            chainGreaseC.FULL_EFFECT_LUBRICATION_LEVEL
-        ))
-    end
-
-    if context.implementFastenersApplicable == true then
-        local fastenersC = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
-            and ADS_Config.FACTORS.IMPLEMENT_LOOSE_FASTENERS or {}
-        setFactor(frame, "implementLooseFasteners", linearBelow(
-            context.implementFastenersLevel,
-            sanitizeNumber(fastenersC.TIGHTNESS_THRESHOLD, 0.50),
-            sanitizeNumber(fastenersC.FULL_EFFECT_LEVEL, 0.0)
-        ))
-    end
+    evaluateImplementService(frame, context)
 end
 
 local function buildImplementDiagnostics(context, runtime, frame)
@@ -2523,7 +2568,7 @@ function M.update(vehicle, dt, inactive, ptoLoadData)
         spec.wheelSlipTutorialTimer = 0
         spec.alternatorLoadTutorialTimer = 0
         local context = {dtSeconds = sanitizeNumber(dt, 0, 0) / 1000,
-            isMotorStarted = false, isImplementOperating = false, isCranking = false, isElectric = false}
+            isMotorStarted = false, isImplementOperating = false, isStarterEngaged = false, isElectric = false}
         updatePullOverloadRuntime(runtime, context, ADS_Config.FACTORS.PULL_OVERLOAD)
         updateCrankingRuntime(runtime, context, ADS_Config.FACTORS.CRANKING)
         spec.factorFrame = {version = M.FRAME_VERSION,
@@ -2558,6 +2603,7 @@ function M.update(vehicle, dt, inactive, ptoLoadData)
     evaluateFuelFactors(frame, context)
     evaluateGlowInjectorStress(frame, context, spec)
     evaluateWorkProcessFactors(frame, context)
+    if context.capabilities.mower then evaluateMowerFactors(frame, vehicle, context.capabilities.mower, context) end
     local collectDebug = shouldCollectDebugData()
     if collectDebug then
         frame.diagnostics = buildDiagnostics(context, runtime)
@@ -2678,6 +2724,7 @@ function M.updateImplement(vehicle, dt, inactive)
         local context = buildImplementContext(vehicle, dt)
         evaluateImplementFactors(frame, context, runtime)
         if capabilities ~= nil and capabilities.header ~= nil then evaluateHeaderFactors(frame, vehicle, context) end
+        if capabilities and capabilities.mower then evaluateMowerFactors(frame, vehicle, capabilities.mower) end
         if collectDebug then
             frame.diagnostics = buildImplementDiagnostics(context, runtime, frame)
         end
@@ -2871,7 +2918,10 @@ function M.recordImplementEntryShock(vehicle, entrySpeedKmh, rawSpeedLimitKmh, n
 end
 
 function M.recordImplementStoneImpact(vehicle, stoneLevel, speedKmh, now)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    local mower = vehicle and vehicle.spec_mower and ADS_Mowers and ADS_Mowers.getProfile(vehicle)
+    if mower and not ADS_Mowers.getActivity(vehicle) then return false end
+    local spec = vehicle and (vehicle.spec_AdvancedDamageSystemImplement
+        or (mower and vehicle.spec_AdvancedDamageSystem)) or nil
     if spec == nil or vehicle.isServer ~= true
         or (vehicle.getIsADSImplementExcluded ~= nil and vehicle:getIsADSImplementExcluded())
         or spec.isExcludedByPlayer
@@ -2879,8 +2929,8 @@ function M.recordImplementStoneImpact(vehicle, stoneLevel, speedKmh, now)
         return false
     end
 
-    -- A header caller must have confirmed working-element contact. Native
-    -- Cutter.stoneLastState is only a density-map reading for the full area.
+    -- Require confirmed working-element contact for headers and mowers.
+    -- Native stoneLastState only describes the density map under the full area.
     local header = spec.implementCapabilities ~= nil and spec.implementCapabilities.header or nil
     if header ~= nil and (header.highCut or spec.operatingState == nil
         or spec.operatingState.headerDriveActive ~= true) then return false end
@@ -2901,7 +2951,7 @@ function M.recordImplementStoneImpact(vehicle, stoneLevel, speedKmh, now)
     local speedFactor, fullSpeed = stoneSpeedFactor(config, resolvedSpeed)
     local intensity = math.min(weight * speedFactor, 1)
 
-    local runtime = ensureRuntimeState(spec, "implement")
+    local runtime = ensureRuntimeState(spec, getVehicleDomain(vehicle))
     local impact = runtime.pendingEventImpacts.implementStoneImpact
     if impact == nil then
         impact = {intensity = 0, count = 0, consumedBy = {}}
@@ -3023,7 +3073,8 @@ local function getUsedImplementFactors(vehicle, spec)
 end
 
 local function isImplementDisplayApplicable(vehicle, capabilities, definition, usedFactors)
-    if definition.id == "headerDriveHydraulicLubricationDeficit"
+    if definition.id == "mowerMergerHydraulicLubricationDeficit"
+        or definition.id == "headerDriveHydraulicLubricationDeficit"
         or definition.id == "headerCylinderHydraulicLubricationDeficit" then
         return definition.isDiagnosticApplicable(capabilities)
     end
@@ -3048,9 +3099,13 @@ function M.getDisplayEntries(vehicle, now)
         and vehicle.spec_AdvancedDamageSystemImplement or nil
     local capabilities = spec ~= nil and spec.implementCapabilities or nil
     local usedFactors = domain == "implement" and getUsedImplementFactors(vehicle, spec) or nil
+    local mower = domain == "motorized" and vehicle.spec_mower and ADS_Mowers and ADS_Mowers.getProfile(vehicle)
+    local mowerFactors = mower and getUsedImplementFactors(vehicle, vehicle.spec_AdvancedDamageSystem)
     local entries = {}
     for _, definition in ipairs(M.DEFINITIONS) do
-        if definitionMatchesDomain(definition, domain, capabilities)
+        local mowing = mowerFactors and definition.domain == "implement" and mowerFactors[definition.id]
+            and definition.id ~= "mowerMergerHydraulicLubricationDeficit"
+        if (mowing or definitionMatchesDomain(definition, domain, capabilities))
             and (definition.diagnosticComponent == nil or ADS_Components ~= nil
                 and ADS_Components.isComponentInstalled(vehicle, definition.diagnosticComponent))
             and (domain ~= "motorized" or definition.displayConsumableKey == nil

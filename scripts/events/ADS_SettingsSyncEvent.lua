@@ -80,6 +80,7 @@ local SETTINGS_SCHEMA = {
     { "electricityDualRate", "bool", { "ELECTRICITY", "DUAL_RATE" } },
     { "electricityDayPrice", "float", { "ELECTRICITY", "DAY_PRICE" } },
     { "electricityNightPrice", "float", { "ELECTRICITY", "NIGHT_PRICE" } },
+    { "mowerSkipsEnabled", "bool", { "COMPONENTS", "MOWER_SKIPS_ENABLED" } },
 }
 
 local STREAM_WRITERS = {

@@ -56,6 +56,82 @@ local function makeVehicle(started)
     return vehicle
 end
 
+-- Public methods are available across mod environments on the power source.
+do
+    local random = math.random
+    math.random = function() return 0.5 end
+    local v, other = makeVehicle(false), makeVehicle(false)
+    local state = v.spec_AdvancedDamageSystem
+    v.getLightsTypesMask = function() return 0 end
+    local saved = SpecializationUtil
+    SpecializationUtil = {registerFunction = function(target, name, fn) target[name] = fn end}
+    E.registerFunctions(v)
+    SpecializationUtil = saved
+    local pump, lamp = "ModA.pump", "ModB.lamp"
+    v.isServer = false
+    equal(v:adsSetElectricalConsumer(pump, 10), false, "client cannot set demand")
+    v.isServer = true
+    equal(v:adsSetElectricalConsumer(" ", 10), false, "blank id rejected")
+    equal(v:adsSetElectricalConsumer(pump, 10), true, "add pump")
+    equal(v:adsSetElectricalConsumer(lamp, 2), true, "independent lamp")
+    equal(v:adsSetElectricalConsumer(pump, 10), true, "idempotent demand")
+    for _, bad in ipairs({-1, math.huge, 0/0, "5", ADS_Config.ELECTRICAL.MAX_EXTERNAL_LOAD_A}) do
+        equal(v:adsSetElectricalConsumer(pump, bad), false, "invalid or excessive combined demand")
+    end
+    equal(v:adsGetElectricalConsumerSupply(pump), nil, "no invented supply before solve")
+    equal(E.getElectricalConsumerSupply(other, pump), nil, "ids local to power source")
+    local initial = state.batterySoc
+    v:updateBatteryChargingModel(1000)
+    near(state.iLoads, 12, "additive key-off draw")
+    equal(state.batterySoc < initial, true, "draw discharges parked battery")
+    local volts, amps = v:adsGetElectricalConsumerSupply(pump)
+    near(volts, E.toDisplayVoltage(v, state.systemVoltageV), "physical bus voltage")
+    near(amps, 10, "pump only")
+    v.started = true
+    v:adsSetElectricalConsumer(pump, 20)
+    other.getLightsTypesMask = v.getLightsTypesMask
+    -- Keep automatic terminal switching out of the running-load comparison.
+    state.vehicleProfile.hasCabTerminal = false
+    other.spec_AdvancedDamageSystem.vehicleProfile.hasCabTerminal = false
+    other.started = true
+    E.updateBatteryChargingModel(other, 250)
+    v:updateBatteryChargingModel(250)
+    near(state.iLoads - other.spec_AdvancedDamageSystem.iLoads, 22, "running demand replaces prior value")
+    v:adsSetElectricalConsumer(pump, 0)
+    equal(v:adsGetElectricalConsumerSupply(pump), nil, "pump removed")
+    v.started = false
+    state.batteryTerminalsDisconnected = true
+    v:updateBatteryChargingModel(250)
+    volts, amps = v:adsGetElectricalConsumerSupply(lamp)
+    near(volts, 0, "isolated bus")
+    near(amps, 0, "no current without power")
+    state.batteryTerminalsDisconnected = false
+    state.adsUpdateSchedule = {lastUpdateTime = g_currentMission.time - 500}
+    local before = state.batterySoc
+    v:adsSetElectricalConsumer(lamp, 0)
+    near(state.iLoads, 2, "switch settles previous load")
+    equal(state.batterySoc < before, true, "final partial interval billed")
+    equal(state.externalLoadA, nil, "last removal releases wake condition")
+    local settled = state.batterySoc
+    v:updateBatteryChargingModel(500)
+    near(state.batterySoc, settled, "settled interval cannot be billed twice")
+    local limited = makeVehicle(true)
+    local motor = {maxRpm = 2000, getLastModulatedMotorRpm = function() return 2000 end}
+    limited.getMotor = function() return motor end
+    local limitState = limited.spec_AdvancedDamageSystem
+    limitState.consumables.battery.installed = false
+    local nominal = E.getNominalVoltage
+    E.getNominalVoltage = function() return 24 end
+    E.setElectricalConsumer(limited, pump, 800)
+    E.updateBatteryChargingModel(limited, 250)
+    volts, amps = E.getElectricalConsumerSupply(limited, pump)
+    near(volts, limitState.systemVoltageV * 2, "24 V bus uses physical volts")
+    equal(amps > 0 and amps < 800, true, "alternator alone serves only part of demand")
+    near(amps, 800 * limitState.busServedRatio, "proportional share of limited supply")
+    E.getNominalVoltage = nominal
+    math.random = random
+end
+
 local vehicle = makeVehicle(true)
 local spec = vehicle.spec_AdvancedDamageSystem
 spec.engineRunningSinceMs = 0
@@ -590,8 +666,25 @@ near(starterState.calculateProgress(vehicle), 0, "worn original battery still cr
 vehicle, spec = parkedStarterVehicle(1.0, "ORIGINAL")
 equal(starterState.checkDeactivate(vehicle), true, "a sound battery clears the starter prediction")
 
+-- A real two-second crank leaves the terminal meter low. Only lost charge
+-- and the live starter circuit should carry over into an immediate retry.
+do
+    local pitch, charge = P.getStarterPitchTarget(vehicle), spec.batteryChargeAh
+    spec.isCranking = true
+    for i = 1, 8 do
+        g_currentMission.time = g_currentMission.time + 250
+        E.updateBatteryChargingModel(vehicle, 250)
+    end
+    spec.isCranking = false
+    g_currentMission.time = g_currentMission.time + 100
+    E.updateBatteryChargingModel(vehicle, 100)
+    assert(spec.batteryTerminalVoltageV < 12.2 and spec.batteryChargeAh < charge)
+    near(P.getStarterPitchTarget(vehicle), pitch, "no false weak battery after an immediate retry")
+end
+
 vehicle, spec = parkedStarterVehicle(0.5, "LIZARD")
 local starterProgress = starterState.calculateProgress(vehicle)
+assert(P.getStarterPitchTarget(vehicle) < -0.08, "a charged but weak battery still slows the starter")
 assert(starterProgress > 0.1 and starterProgress < 0.5, "worn budget battery predicts a slow crank")
 equal(starterState.checkDeactivate(vehicle), false, "slow-crank prediction persists while parked")
 spec.activeBreakdowns.STARTER_UNDERVOLTAGE = {breakdownProgress = starterProgress}

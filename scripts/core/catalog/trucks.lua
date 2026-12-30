@@ -14,7 +14,7 @@ vehicles["basegame:data/vehicles/mack/anthem/anthem.xml"] = {
     features = {
         electrical = {nominalVoltage = 12},
         components = {glowPlugSet = false},
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, injectionType = "commonRail"},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -26,6 +26,7 @@ vehicles["basegame:data/vehicles/mack/anthem/anthem.xml"] = {
     references = {
         "Mack Anthem, GEN2 chassis wiring (12 V): https://www.macktrucks.com/media/files/body-builder/wiring-diagrams/mack-gen2-23086355-04-1.pdf#page=2",
         "Cold start: Mack MP7/MP8 engine diagram, optional intake air heater, item 19: https://www.macktrucks.com/media/files/body-builder/2024/mack-section-2-final.pdf#page=5",
+        "Mack MP7/MP8 engine brochure, common-rail fuel system: https://www.macktrucks.com/media/files/brochures/powertrain/mp7-and-mp8-engines.pdf#page=2",
         "Mack Trucks, January 2022: Anthem mDRIVE accepts optional dual PTO, no fixed pump flow: https://www.macktrucks.com/mack-news/2022/mack-mdrive-automated-manual-transmission-now-available-with-left-and-right-dual-pto-option",
         "Review estimate: installed gear-pump wet kit 80 l/min at game motor maximum rpm, 200 bar, steering separate and separate work reservoir; PTO ratio and pump fitment unverified",
         "Mack MP7/MP8 body-builder manual identifies the ECM, power steering pump and air compressor; FS25 models the red trailer supply: https://bahamas.macktrucks.com/media/files/parts-and-service/support/body-builders/manuals/maint-1616139-mack-section-2pdfapproved.pdf",
@@ -58,7 +59,7 @@ vehicles["basegame:data/vehicles/mack/superliner1979/superliner1979.xml"] = {
 vehicles["basegame:data/vehicles/volvo/fh16/fh16.xml"] = {
     features = {
         electrical = {nominalVoltage = 24},
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, injectionType = "commonRail"},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -69,6 +70,7 @@ vehicles["basegame:data/vehicles/volvo/fh16/fh16.xml"] = {
     },
     references = {
         "Volvo FH16 D17, 24 V battery bank and alternator: https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fh62tt6a_che_gerch.pdf#page=3",
+        "Volvo D17 fuel system, common-rail injection: https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/D17A780_Ger_01_337235137.pdf#page=1",
         "Claude estimate: all values (Volvo FH PTO hydraulics, class estimate)",
         "Volvo FH16 D17 specifications cover the 600, 700 and 780 hp diesels with SCR and hydraulic steering assist. FS25 models the red trailer supply: https://www.volvotrucks.com/en-en/trucks/models/volvo-fh16-aero.html",
     }
@@ -169,7 +171,7 @@ vehicles["basegame:data/vehicles/mack/anthem/anthemBlack.xml"] = {
     features = {
         electrical = {nominalVoltage = 12},
         components = {glowPlugSet = false},
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, injectionType = "commonRail"},
         equipment = {hasAirCompressor = true},
         hydraulics = {powerSteering = true, autoThrottle = "stepped"},
     },
@@ -201,13 +203,14 @@ vehicles["basegame:data/vehicles/international/transtarII/transtarIIEagle.xml"] 
 vehicles["basegame:data/vehicles/riedler/timberFrameFH16/timberFrameFH16.xml"] = {
     features = {
         electrical = {nominalVoltage = 24},
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, injectionType = "commonRail"},
         equipment = {hasAirCompressor = true},
         hydraulics = {powerSteering = true, autoThrottle = "stepped"},
     },
     references = {
         "Riedler uses the Volvo FH16 chassis electrical system, 24 V on the D17 rigid: https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fh64r6a_che_gerch.pdf#page=3",
         "Volvo FH16 D17 specifications match the 600, 700 and 780 hp engine choices in FS25: https://www.volvotrucks.com/en-en/trucks/models/volvo-fh16-aero.html",
+        "Volvo D17 fuel system, common-rail injection: https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/D17A780_Ger_01_337235137.pdf#page=1",
         "FS25 Riedler FH16 has a red trailer air supply coupling",
     }
 }
@@ -554,10 +557,12 @@ vehicles["FS25_Edison_BDE:xml/bde.xml"] = {
 }
 
 vehicles["FS25_VOLVO_NL_EDC:NL12EDC.xml"] = {
-    features = {year = 1996},
+    features = {year = 1996, engine = {injectionType = "electronic"}},
     references = {
         "ModHub (Volvo NL12EDC): https://www.farming-simulator.com/mod.php?mod_id=336197&title=fs2025",
         "Volvo introduced the Brazilian EDC truck range in 1996: https://www.volvogroup.com/content/dam/volvo-group/markets/brazil/imprensa---revista-eu-rodo/revista-eu-rodo/revistas/Edi%C3%A7%C3%A3o%2080.pdf#page=18",
+        "Volvo history: NL12EDC uses an electronically regulated injection pump: https://www.volvogroup.com/br/news-and-media/news/2012/aug/news-129381.html",
+        "Bosch inline-pump catalog lists the TD123E engine's EDC pump 0 402 896 009: https://pt.scribd.com/document/340690447/93735240-Bosch-Catalogo-Bombas-Em-Linha-2009-2010",
     }
 }
 

@@ -6,6 +6,10 @@
 -- ads_toggleSpeedMeter and ads_nextDashboardEra preview local HUD styles until exit or reset.
 -- ads_fillServiceLog replaces the service log with a generated test history.
 -- ads_blockHeater tests a fitted heater on the host without needing an outlet model.
+-- ads_startTest arms a temporary starter scenario in the current cab. Only
+-- the crank timer, audio and exhaust see the overrides, never the savegame.
+-- Local clicks, stall, depleted and SOC auditions bypass the real starter.
+-- ads_startDebug displays the host's diesel drive, last attempt and after-start combustion.
 -- ads_generatorLoad previews DG7500 demand using existing occupied outlets.
 -- ads_reelTest lays and rewinds a client-only cable along a walking route.
 -- ads_electricity reports grid load, month-to-date energy and cost by tariff, and lifetime kWh.
@@ -390,6 +394,193 @@ function AdvancedDamageSystem.ConsoleCommands:starterTrace(rawArgs)
     else
         print("ADS: Usage: ads_starterTrace [on|all|off]")
     end
+end
+
+function AdvancedDamageSystem.ConsoleCommands:startDebug(...)
+    if g_currentMission == nil or not g_currentMission:getIsServer()
+        or ADS_Utils.isHeadlessServer() or not g_currentMission.isMasterUser then
+        print("ADS: Run ads_startDebug in single player or in the host's game.")
+        return
+    end
+    local args = parseArguments(...)
+    local mode = string.lower(args[1] or "on")
+    if #args > 1 or (mode ~= "on" and mode ~= "off") then
+        print("ADS: Usage: ads_startDebug [on|off]")
+        return
+    end
+
+    local hud = ADS_Main.hud
+    if mode == "off" then
+        ADS_DebugPanel.setStarterVehicle(hud, nil)
+        print("ADS starter diagnostics: off")
+        return
+    end
+
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+    if not vehicle.isServer or vehicle:getIsADSExcluded() or ADS_VehicleProfile.getEngineFuelType(vehicle) ~= "diesel" then
+        print("ADS: Select a diesel vehicle with ADS enabled.")
+        return
+    end
+    ADS_DebugPanel.setStarterVehicle(hud, vehicle)
+    print(string.format("ADS starter diagnostics: %s", vehicle:getFullName()))
+end
+
+-- ----------------------------------------------------------
+--                   STARTER SCENARIOS
+-- ----------------------------------------------------------
+
+do
+local startSounds = {
+    clicks = "vehicle.starterSolenoidClick", stall = "vehicle.starterStall", depleted = "vehicle.starterDepleted"
+}
+local startSources = {
+    air = "FUEL_LINE_AIR_LEAK", injector = "INJECTOR_SET_FAILURE",
+    pump = "HIGH_PRESSURE_FUEL_PUMP_FAILURE", compression = "CYLINDER_PISTON_CRANKTRAIN_FAILURE",
+    wiring = "ENGINE_WIRING_HARNESS_FAILURE", starter = "STARTER_MOTOR_FAILURE",
+    battery = "LOW_STARTING_VOLTAGE"
+}
+local function startTestHelp()
+    print("ADS: ads_startTest <profile[+profile...]> [seconds] [engineC] | status | reset")
+    print("Sound only: ads_startTest soc <0-100> [seconds] plays immediately for 6 s by default. No starter wear or battery drain.")
+    print("Example: ads_startTest soc 15 8 or ads_startTest battery 15% 8. Without %, battery 8 still arms an 8-second start.")
+    print("Sound only: ads_startTest clicks (solenoid), stall (starter fault) or depleted (flat battery). No start or reset needed.")
+    print("Profiles: air (fuel line), injector, pump, compression, wiring, starter, battery, all, warm, cold")
+    print("Use warm alone to preview intermittent firings and gray smoke during cranking. Fault profiles use their own rhythm.")
+    print("Catch smoke only: intake (restricted air), plus one of mechanical, ecu or dpf. Omit to use the vehicle.")
+    print("Defaults: 6 s at 85 C. Cold preset: 22 s at -20 C. Each command replaces the previous test.")
+    print("Example: ads_startTest air+injector+compression 8 85")
+    print("For armed profiles hold the normal start key. Real starter wear and battery drain still apply. Exit the cab or use ads_startTest reset.")
+end
+
+function AdvancedDamageSystem.ConsoleCommands:startTest(...)
+    local args = parseArguments(...)
+    local action = string.lower(args[1] or "help")
+    if action == "help" then startTestHelp(); return end
+    -- Listen on the current client without sending a start request to the host.
+    if action == "soc" or (action == "battery" and args[2] and args[2]:sub(-1) == "%") then
+        local percent = tonumber((args[2] or ""):match("^(%d+%.?%d*)%%?$"))
+        local seconds = tonumber(args[3] or "6")
+        if not percent or percent > 100 or not seconds or not (seconds >= 1 and seconds <= 120) or #args > 3 then
+            print("ADS: ads_startTest soc <0-100> [seconds 1-120]")
+            return
+        end
+        if ADS_Utils.isHeadlessServer() then return end
+        local vehicle = self:getTargetVehicle()
+        if not vehicle then return end
+        if vehicle:getIsADSExcluded() or ADS_VehicleProfile.getEngineFuelType(vehicle) ~= "diesel" then
+            print("ADS: Select a diesel vehicle with ADS enabled.")
+        elseif not ADS_VehiclePerformance.playStarterPreview(vehicle, percent, seconds) then
+            print("ADS: Stop the engine, release the start key and check the battery and starter samples.")
+        elseif percent / 100 < ADS_Config.ELECTRICAL.DEAD_CHARGE_THRESHOLD then
+            print("ADS: Flat battery sound only. No charge used.")
+        else
+            print(string.format("ADS: Starter sound only | %g%% | %g s | ads_startTest reset", percent, seconds))
+        end
+        return
+    end
+    local sound = startSounds[action]
+    if sound then
+        if #args ~= 1 then startTestHelp(); return end
+        if ADS_Utils.isHeadlessServer() then return end
+        local vehicle = self:getTargetVehicle()
+        if not vehicle then return end
+        ADS_VehiclePerformance.stopStarterPreview(vehicle)
+        if not ADS_Audio.play(vehicle, sound) then
+            print("ADS: Starter sample unavailable on this vehicle.")
+        end
+        return
+    end
+    local reset = action == "reset" or action == "off"
+    if not g_currentMission:getIsServer() and not reset and action ~= "status" then
+        print("ADS: ads_startTest is available in single player or to the host.")
+        return
+    end
+    local vehicle = self:getTargetVehicle()
+    if not vehicle then return end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if reset then
+        ADS_VehiclePerformance.setStarterTest(vehicle, nil)
+        print("ADS: Starter test off. Normal starting restored.")
+        return
+    end
+    if action == "status" and spec.starterPreview then
+        local preview = spec.starterPreview
+        print(string.format("ADS: Starter sound only | %g%% | %.1f s left | ads_startTest reset",
+            preview.percent, (preview.totalMs - preview.elapsedMs) / 1000))
+        if not spec.starterTest then return end
+    end
+    if action ~= "status" then
+        if vehicle:getIsADSExcluded() or ADS_VehicleProfile.getEngineFuelType(vehicle) ~= "diesel" then
+            print("ADS: Select a diesel vehicle with ADS enabled.")
+            return
+        end
+        local runtime = ADS_VehiclePerformance.getEffectRuntime(vehicle, "ENGINE_HARD_START_MODIFIER")
+        if spec.startButtonHeld or spec.isCranking or (runtime and runtime.status ~= "IDLE") then
+            print("ADS: Finish the current start or release the key before switching scenarios.")
+            return
+        end
+        local profiles, seconds, temp, exhaust = {}, nil, nil, nil
+        local names, sources = {}, {}
+        for _, arg in ipairs(args) do
+            local number = tonumber(arg)
+            if number then
+                if not seconds then seconds = number
+                elseif not temp then temp = number
+                else startTestHelp(); return end
+            else
+                if seconds or arg:find("^[+,]") or arg:find("[+,]$") or arg:find("[+,][+,]") then
+                    startTestHelp()
+                    return
+                end
+                for name in string.lower(arg):gmatch("[^+,]+") do
+                    if name == "mechanical" or name == "ecu" or name == "dpf" then
+                        if exhaust and exhaust ~= name then
+                            print("ADS: Choose one catch smoke preset (mechanical, ecu or dpf).")
+                            return
+                        end
+                        exhaust = name
+                    elseif not startSources[name] and name ~= "all" and name ~= "warm" and name ~= "cold" and name ~= "intake" then
+                        print("ADS: Unknown starter profile " .. name)
+                        startTestHelp()
+                        return
+                    end
+                    if not profiles[name] then names[#names + 1] = name end
+                    profiles[name] = true
+                end
+            end
+        end
+        seconds = seconds or (profiles.cold and 22 or 6)
+        temp = temp or (profiles.cold and -20 or 85)
+        if #names == 0 or (profiles.cold and profiles.warm) or not (seconds >= 1 and seconds <= 120)
+            or not (temp >= -60 and temp <= 120) then
+            print("ADS: Choose a profile, 1..120 seconds and -60..120 C. Use either warm or cold.")
+            return
+        end
+        for name, id in pairs(startSources) do
+            if profiles[name] or profiles.all then
+                sources[#sources + 1] = {source = {kind = "debug", breakdownId = id}, value = 1}
+            end
+        end
+        -- Replay the same candidate strokes so adding a symptom can be
+        -- compared directly. Keep voltage local to the starter sound.
+        ADS_VehiclePerformance.setStarterTest(vehicle, {
+            id = "ENGINE_HARD_START_MODIFIER", value = seconds, contributions = sources,
+            label = table.concat(names, "+"), temperatureC = temp, seed = 742931,
+            warmPreview = profiles.warm and #sources == 0,
+            pump = profiles.pump or profiles.all,
+            exhaust = exhaust, intake = profiles.intake or profiles.all, injector = profiles.injector or profiles.all,
+            voltageV = (profiles.battery or profiles.all) and 11.76 or nil
+        })
+    end
+    local test = spec.starterTest
+    if not test then print("ADS: Starter test off."); return end
+    print(string.format("ADS: %s | starter test %s | %.2f s | %.1f C (start only) | ads_startTest reset",
+        vehicle:getFullName(), test.label, test.value, test.temperatureC))
+    if action ~= "status" then
+        print("ADS: Stop the engine if running, then hold the start key. Real wear and battery drain still apply.")
+    end
+end
 end
 
 function AdvancedDamageSystem.ConsoleCommands:aiWorker(rawArgs)
@@ -2245,7 +2436,11 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
         return
     end
 
-    if isComponent
+    -- These legacy fuel faults belong to the line, not a replaceable
+    -- component. Allow explicit diesel tests without damaging the pump.
+    local lineFault = (breakdownId == "FUEL_LINE_AIR_LEAK" or breakdownId == "FUEL_FILTER_CLOGGING")
+        and ADS_VehicleProfile.getDieselInjectionType(vehicle) ~= nil
+    if isComponent and not lineFault
         and (registryEntry.componentId == nil
             or ADS_Components == nil
             or ADS_Components.hasComponent == nil
@@ -2277,7 +2472,7 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
         ))
         return
     end
-    if isComponent then
+    if isComponent and registryEntry.componentId ~= nil then
         ADS_Components.setComponentBreakdownProgress(
             vehicle,
             registryEntry.componentId,
@@ -5464,6 +5659,8 @@ addConsoleCommand("ads_blockHeater", "Host test supply for a fitted engine block
 addConsoleCommand("ads_generatorLoad", "Host preview of connected loads and estimated DG7500 fuel use. No fuel is consumed.", "generatorLoad", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_electricity", "Host grid load, monthly energy and cost by tariff, and lifetime kWh per farm.", "electricity", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_starterTrace", "Logs starter attempts, motor state changes and starter wear of the current vehicle (on), every vehicle (all) or stops (off). Usage: ads_starterTrace [on|all|off]", "starterTrace", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_startDebug", "Host HUD for diesel cranking, last attempt and combustion after starting. Usage: ads_startDebug [on|off]", "startDebug", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_startTest", "Preview diesel starting faults in the current cab. Usage: ads_startTest soc <0-100> [seconds] | air+injector [seconds] [engineC] | clicks | stall | depleted | help | status | reset", "startTest", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reverseFan","Starts, stops or shows the reversible-fan blow-out of the installed upgrade. Usage: ads_reverseFan [start|stop|status]", "reverseFan", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: ads_setComponentResource [componentId] [0.0-1.0]", "setComponentResource", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentStress", "Sets component stress. Usage: ads_setComponentStress [componentId] [>=0.0]", "setComponentStress", AdvancedDamageSystem.ConsoleCommands)

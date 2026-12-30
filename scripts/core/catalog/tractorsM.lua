@@ -104,7 +104,7 @@ vehicles["basegame:data/vehicles/deutzFahr/series8/series8.xml"] = {
 vehicles["basegame:data/vehicles/johnDeere/series6R/series6RLarge.xml"] = {
     features = {
         components = {glowPlugSet = true},
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -114,6 +114,7 @@ vehicles["basegame:data/vehicles/johnDeere/series6R/series6RLarge.xml"] = {
         }
     },
     references = {
+        "DPF: https://www.deere.com/assets/pdfs/common/qrg/6r145--6r155-6r165-6r175-6r195-6r215.pdf#page=1",
         "Cold start: John Deere 6R engine assignments, TM415019: https://best-manuals.com/attachment?id_attachment=9676#page=14",
         "Cold start: Deere PVS 6068 Stage V glow plugs: https://www.deere.com.au/en/industrial-engines/final-tier-4-stage-v/6068hi550/",
         "John Deere 6R brochure, mid-frame 6R 145-185 table (114/155 l/min, rear 4200 kg at 610 mm, front 3300 kg through range): https://www.deere.com/assets/pdfs/common/products/tractors/jd1448-6r-brochure-2021.pdf",
@@ -126,7 +127,7 @@ vehicles["basegame:data/vehicles/johnDeere/series6R/series6RLarge.xml"] = {
 vehicles["basegame:data/vehicles/johnDeere/series6R/series6RExtraLarge.xml"] = {
     features = {
         components = {glowPlugSet = true},
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -137,6 +138,7 @@ vehicles["basegame:data/vehicles/johnDeere/series6R/series6RExtraLarge.xml"] = {
         }
     },
     references = {
+        "DPF: https://www.deere.com/en-us/products-and-solutions/tractors/row-crop-4wd-tractors/6r-230-tractor-mdhrnew",
         "Cold start: John Deere 6R engine assignments, TM415019: https://best-manuals.com/attachment?id_attachment=9676#page=14",
         "Cold start: Deere PSS 6068 Stage V glow plugs: https://www.deere.com.au/en/industrial-engines/final-tier-4-stage-v/6068ci550/",
         "tractordata.com: John Deere 6R 250",
@@ -289,7 +291,7 @@ vehicles["basegame:data/vehicles/zetor/crystal/crystal.xml"] = {
 -- Lift ratings are maximum forces converted from daN, not permissible transported implement masses.
 vehicles["basegame:data/vehicles/fendt/vario700/vario700.xml"] = {
     features = {
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -299,7 +301,9 @@ vehicles["basegame:data/vehicles/fendt/vario700/vario700.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"Fendt 700 Vario Gen7 technical data (165/220 l/min, 11050/5300 daN), converted with g=9.80665: https://www.fendt.com/uk/geneva-assets/article/150812/905890-fendt700variogen7-2201-td-en-web-v4.pdf", "Fendt Gen7 brochure (1700 rpm, separate oil supplies): https://www.fendt.com/int/geneva-assets/article/154383/904139-fendt700variogen7-2201-en-web-v4.pdf", "Claude estimate: separateSteeringPump"}
+    references = {
+        "DPF: https://api.fendt.com/techdata/GB/en/1152593/Fendt-700-Vario-Gen7",
+        "Fendt 700 Vario Gen7 technical data (165/220 l/min, 11050/5300 daN), converted with g=9.80665: https://www.fendt.com/uk/geneva-assets/article/150812/905890-fendt700variogen7-2201-td-en-web-v4.pdf", "Fendt Gen7 brochure (1700 rpm, separate oil supplies): https://www.fendt.com/int/geneva-assets/article/154383/904139-fendt700variogen7-2201-en-web-v4.pdf", "Claude estimate: separateSteeringPump"}
 }
 
 -- AGCO White 8510-8810: Cummins 6CT/6CTA engine family and hydraulic steering.

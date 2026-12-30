@@ -8,52 +8,81 @@
 -- requirements and estimated working pressures are identified per entry. Krone BiG M 450 is in selfPropelled.lua.
 local vehicles = ADS_VehicleCatalog.vehicles
 
+-- Service fills combine the working gearboxes and cutterbars. ADS estimates
+-- scale with cutting width and the number of drive units, not tractor oil.
+-- ELHO Duett 7300: reverse-drive double mower conditioner.
+vehicles["basegame:data/vehicles/elho/duett7300/duett7300.xml"] = {
+    features = {
+        mower = {kind = "disc", hasConditioner = true, gearOilLiters = 12},
+        servicePoints = {implementJointLubricationNode = "leftArmJoint", implementBearingLubricationNode = "ptoPipeLeftRef"},
+        hydraulics = {hasHydraulicCylinders = true, hasHydraulicLines = true, strokeFlowLpm = 35}
+    },
+    references = {"https://www.elho.fi/en/products/mower-conditioners", "ADS estimate: strokeFlowLpm and gear oil"}
+}
+
 -- Kuhn GMD 3123 F front disc mower 3.1 m: lift/tilt cylinders, no motor.
 vehicles["basegame:data/vehicles/kuhn/gmd3123F/gmd3123F.xml"] = {
     features = {
-        hydraulics = {strokeFlowLpm = 20}
+        mower = {kind = "disc", gearOilLiters = 5},
+        servicePoints = {implementJointLubricationNode = "mower", implementBearingLubricationNode = "mowerRef"},
+        hydraulics = {hasHydraulicCylinders = true, hasHydraulicLines = true, strokeFlowLpm = 20}
     },
-    references = {"Claude estimate: strokeFlowLpm"}
+    references = {"Claude estimate: strokeFlowLpm", "ADS estimate: gear oil"}
 }
 
 -- Kuhn GMD 8730-FF butterfly combination 8.3 m: fold + lift.
 vehicles["basegame:data/vehicles/kuhn/gmd8730/gmd8730.xml"] = {
     features = {
-        hydraulics = {strokeFlowLpm = 35}
+        mower = {kind = "disc", gearOilLiters = 10},
+        servicePoints = {implementJointLubricationNode = "leftArmRefFrame", implementBearingLubricationNode = "leftMower"},
+        hydraulics = {hasHydraulicCylinders = true, hasHydraulicLines = true, strokeFlowLpm = 35}
     },
-    references = {"Claude estimate: strokeFlowLpm"}
+    references = {"Claude estimate: strokeFlowLpm", "ADS estimate: gear oil"}
 }
 
 -- Samasz KDF 341 S front disc mower 3.4 m.
 vehicles["basegame:data/vehicles/samasz/kdf341S/kdf341S.xml"] = {
     features = {
-        hydraulics = {strokeFlowLpm = 20}
+        mower = {kind = "disc", gearOilLiters = 6, hasConditioner = true},
+        servicePoints = {implementJointLubricationNode = "mowerMainArmRight", implementBearingLubricationNode = "localPTO01End"},
+        hydraulics = {hasHydraulicCylinders = true, hasHydraulicLines = true, strokeFlowLpm = 20}
     },
-    references = {"Claude estimate: strokeFlowLpm"}
+    references = {"Claude estimate: strokeFlowLpm", "ADS estimate: gear oil"}
 }
 
 -- Samasz XT 390 rear disc mower 3.9 m: swing arm + fold.
 vehicles["basegame:data/vehicles/samasz/xt390/xt390.xml"] = {
     features = {
-        hydraulics = {strokeFlowLpm = 25}
+        mower = {kind = "disc", gearOilLiters = 6},
+        servicePoints = {implementJointLubricationNode = "componentJointMower", implementBearingLubricationNode = "ptoLocalEnd"},
+        hydraulics = {hasHydraulicCylinders = true, hasHydraulicLines = true, strokeFlowLpm = 25}
     },
-    references = {"Claude estimate: strokeFlowLpm"}
+    references = {"Claude estimate: strokeFlowLpm", "ADS estimate: gear oil"}
 }
 
 -- Samasz KDD 941 STH butterfly combination 9.4 m.
+-- The belts have their own 8.7 US gal HV 46 reservoir and return filter. Tractor oil lifts the decks.
 vehicles["basegame:data/vehicles/samasz/kdd941STH/kdd941STH.xml"] = {
     features = {
-        hydraulics = {strokeFlowLpm = 35}
+        mower = {kind = "disc", gearOilLiters = 12, hasConditioner = true, hasMerger = true,
+            hydraulicOilLiters = 33, hasHydraulicFilter = true},
+        servicePoints = {implementJointLubricationNode = "leftMowerComponentJoint", implementBearingLubricationNode = "ptoLocalIn01"},
+        hydraulics = {hasHydraulicCylinders = true, hasHydraulicLines = true, strokeFlowLpm = 35}
     },
-    references = {"Claude estimate: strokeFlowLpm"}
+    references = {"Claude estimate: strokeFlowLpm", "ADS estimate: gear oil",
+        "SaMASZ KDD 941 S/SL T (H) operator manual, conveyor hydraulic system: https://manualzz.com/doc/61035776/samasz-kdd-861-sl--kdd-941-s--kdd-941-w-operator-s-manual",
+        "SaMASZ K0619PLEN008, p.23: https://www.samasz.pl/katalogi/katalogi/K0619PLEN008%20-%202020-04-01%20-%20KDD%20941%20STH%20%28SLTH%29.PDF"}
 }
 
--- Vermeer TM 1410 trailed mower conditioner 6.3 m (US Haybine class): fold + transport.
+-- Vermeer TM 1410 trailed disc mower 6.3 m: fold + transport.
 vehicles["basegame:data/vehicles/vermeer/tm1410/tm1410.xml"] = {
     features = {
-        hydraulics = {strokeFlowLpm = 35}
+        mower = {kind = "disc", gearOilLiters = 10},
+        servicePoints = {implementJointLubricationNode = "componentJointMowerLeft", implementBearingLubricationNode = "localPtoMowerCenterEnd"},
+        tillage = {hasTransportChassis = true},
+        hydraulics = {hasHydraulicCylinders = true, hasHydraulicLines = true, strokeFlowLpm = 35}
     },
-    references = {"Claude estimate: strokeFlowLpm"}
+    references = {"Claude estimate: strokeFlowLpm", "ADS estimate: gear oil"}
 }
 
 -- Krone Swadro S 350 single-rotor rake 3.5 m: lift only.

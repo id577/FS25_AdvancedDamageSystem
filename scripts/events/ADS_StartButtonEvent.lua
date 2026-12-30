@@ -1,5 +1,6 @@
 -- Remote button edges are valid only while the sender drives this cab.
 -- Hosts already apply the input locally and never loop it back.
+-- A refused start can reach the server only as a button edge.
 ADS_StartButtonEvent = {}
 local ADS_StartButtonEvent_mt = Class(ADS_StartButtonEvent, Event)
 
@@ -52,9 +53,13 @@ function ADS_StartButtonEvent:run(connection)
     if (self.isDown or self.isHeld) and AdvancedDamageSystem.flushInactiveSimulation ~= nil then
         AdvancedDamageSystem.flushInactiveSimulation(vehicle)
     end
+    local pressed = self.isHeld and not spec.startButtonHeld
     spec.startButtonDown = self.isDown
     spec.startButtonHeld = self.isHeld
     spec.startButtonUp = self.isUp
+    if pressed and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.onDepletedStarterInput ~= nil then
+        ADS_VehiclePerformance.onDepletedStarterInput(vehicle)
+    end
     if not self.isHeld and ADS_VehiclePerformance ~= nil
             and ADS_VehiclePerformance.resetStarterAttempt ~= nil then
         -- The driver already stopped locally. An echo could cancel a rapid retry.

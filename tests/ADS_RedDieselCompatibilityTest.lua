@@ -103,6 +103,15 @@ near(State.getFuelLevelRatio(white), 0.5, "standard diesel works without the oth
 
 FillType.RED_DIESEL = 42
 local red, consumer = vehicle("RED_DIESEL")
+do
+    local subject, engine = vehicle("RED_DIESEL")
+    subject.isClient = true
+    State.updateFuelReadings(subject, 500)
+    assert(subject.spec_AdvancedDamageSystem.fuelReadings.redDiesel)
+    engine.fillType = FillType.DIESEL
+    State.updateFuelReadings(subject, 500)
+    assert(not subject.spec_AdvancedDamageSystem.fuelReadings.redDiesel)
+end
 assert(ADS_VehicleProfile.getEngineFuelType(red) == "diesel")
 near(State.getFuelLevelRatio(red), 0.5, "red diesel uses the engine tank, skipping DEF")
 updateConsumers(red, function(self, dt, accInput)

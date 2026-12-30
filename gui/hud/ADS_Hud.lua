@@ -1,26 +1,64 @@
+-- Starter load and compression modulate needle instruments and older lamps.
+-- Where available the needle follows the same mean shaft speed as ignition.
+-- Matrix and newer displays keep steady brightness while powered.
+-- The visual crank ends at the cold catch cue or early in native STARTING.
 -- The model dashboard takes precedence over the local HUD style. Both leave vehicle age unchanged.
 -- Each model can independently inherit or override the dial and light strip.
+-- Vehicle Setup uses private instruments and sample readings, without live HUD hooks or sounds.
 -- Local console previews end when control passes to another vehicle or the player exits.
--- The light strip always shares the instrument panel's opacity.
+-- One local opacity controls the instrument panel, light strip and speedometer, including stock backgrounds.
 -- ADS_SpeedMeter optionally supplies the central dial independently of the left instruments.
--- Mechanical hour drums follow elapsed time, including partial tenths. Only cruise uses a timed roll.
+-- From 2016, each panel uses its own numerals for telemetry and consumption, even with a stock dial.
+-- From 2011, arcs with four or more gauges show temperature and voltage units only in the captions.
+-- Standard layouts centre the readings. Two- and three-gauge layouts keep their inline units.
+-- Hour and distance drums follow partial tenths of time and travel. Only cruise uses a timed roll.
+-- Mechanical speedometer registers start with four drums including tenths.
+-- The separate service register keeps its five-drum face.
 -- Its optional DEF gauge follows the live fuel slot for the current draw only.
+-- Before 1995 the fuel block closes the unused consumption slot from the right.
+-- The native HUD anchor, dial and gear positions stay fixed for other displays.
+-- Through 1970 fuel and gear icons keep their slots during preheating and fan reversal.
 -- Through 1970 the mechanical coolant thermometer works without power.
 -- Oil gauges read local pressure. Red lamps and sounds follow the server's
 -- low-pressure state, including on a late join before the first local reading.
 -- Critical starvation flashes the lamp without repeating the activation sound.
+-- The 1971–84 panels share 16 px warning symbols. Square light lenses give way
+-- to round lenses on a smooth graphite plate in 1980. The 1985–89 rockers
+-- sit on an uninterrupted curved plate. The 1990–94 LCD adds paired ribs
+-- and a shared amber rim around the warning lights. The 1995–99 panel keeps
+-- the amber rim and uses short trim above and below the light switches.
+-- The 2000–05 switches sit in a dark recess with amber dividers on the warning strip.
+-- The 2006–10 light strip uses silver end trim and a shared warning window.
+-- Single rows through 2010 sit 4 px lower and use 16 px symbols.
+-- Two-row layouts keep their original clearance.
 -- The 1971–84 working-unit lamp is silent. The 1985–99 panels also monitor the
 -- harvesting drive and sound one shared alert on critical transitions.
 -- In 2000–05 both lamps join the self-test, sound on orange and red
 -- transitions and flash red only when the mechanism stops.
 -- Up to four lamps share one row. Five use 3+2 and six use 3+3 on every panel.
 -- From 2006 the numerical oil pressure gauge and amber level lamp are independent.
+-- The 1985–89 three-gauge face has printed striped captions. Four gauges use
+-- smaller captions so the third one can follow the gearbox or sprayer symbol.
+-- In 1990–94 three windows have captions below the bars. Four windows use
+-- L and H beside each standalone symbol. Five-window panels stay unmarked.
+-- Three-gauge LCDs stack icons above readings from 1995. The first passive
+-- numeric panels have printed legends below the windows on three- and
+-- four-gauge layouts. They follow the fitted instruments even without power.
+-- Passive LCDs keep the oil symbol and scale together without digits. The amber bars sit
+-- lower in their windows, while the 2006–10 colour panel has fixed bar recesses.
 -- On 2006–10 harvesters the fourth window shows net t/h and
 -- collection efficiency. Transmission warnings stay on the right, with
 -- the harvesting drive. A stopped processor flashes in the throughput window.
--- Warning, fuel and service housings share the left panel opacity, independent of the speedometer.
--- Their backing regions use the same setting so the main fill cannot darken them through the glass.
--- The 2011-15 matrix panel uses a compact message window and smaller fuel digits.
+-- Fuel glass and rectangular light switches replace the panel inside their sockets.
+-- Keep moving pointers, live readings, warnings and light effects independent of the trim.
+-- From 2011 the shared status window sits 4 px left and below the header centre.
+-- The 2021+ light strip uses olive arc segments. Its idle status contour turns
+-- to the current signal colour while a message is active.
+-- The 2011-15 light arc sits in a recessed graphite strip. The status window
+-- keeps the symbol in a fixed cell while the label fits the remaining width.
+-- The 2016-20 TFT uses a blue-grey light strip and a fixed icon cell with
+-- an olive accent. The 2011-15 matrix panel uses pixel-aligned dot fonts. The selected strike
+-- depends on screen height, HUD scale and available space in the instrument.
 -- From 2011 load, pressure and flow keep one decimal at zero, even with the key off.
 -- From 2011 loaders and forestry machines have separate pressure and delivery
 -- gauges. The TFT adds a demand ring. From 2021 an equal ring around the
@@ -28,6 +66,7 @@
 -- Shared oil needs just one thermometer. Gearbox alerts still reach GENERAL.
 -- From 2016, sensor, fuel and service readings share the same base sizes
 -- and fit each value independently inside its available width.
+-- From 2011, panels with coolant, voltage and optional oil pressure place icons above the readings.
 -- From 2011 harvesters use rows four and seven for net crop and area rates.
 -- From 2016 the ring shows collection efficiency. With the drive off, the last
 -- row returns to hydraulic flow and pressure unless unloading takes priority.
@@ -37,11 +76,14 @@
 -- Matrix fields retain their glyph layout. Digital readings reuse scratch storage
 -- but still sample, animate and draw every visible frame.
 -- From 2021 both speedometers share the compact status frame and unboxed service and fuel readings.
+-- From 2016 the service counter uses the selected panel's numerals with the original warning colours.
+-- The digital tachometer sweeps only after a successful start. Lamps and side gauges test at ignition.
 -- Its light strip repeats the upper and lower rules of the main panel.
 -- The service bezel is drawn behind the register, including under the optional tachometer needle.
 -- Early combustion vehicles use damped needles on ivory faces through 1959
 -- and black sector dials in 1960-70. Printed marks precede the coloured
--- bands of 1971. Self-propelled sprayers show line pressure beside engine
+-- bands of 1971. Round bezels and sparse scales distinguish 1980-84.
+-- Self-propelled sprayers show line pressure beside engine
 -- oil pressure on 1950-89 panels. The nozzle lights green when switched on
 -- in 1980-89. In 1985 the needle becomes a ten-segment bar. In 1990-99
 -- one central LCD pairs spray flow with pressure (numeric from 1995).
@@ -63,7 +105,7 @@
 -- chrome 1960-70 housing adds a green low-beam lamp between them.
 -- Both 1971-84 housings use recessed symbols with separate turn arrows.
 -- From 1971 road panels omit the filter lamp. Cars also omit the
--- gearbox lamp and thermometer. Two lamps use the outer sockets of the period bezel.
+-- gearbox lamp and thermometer. From 1990 two lamps use the outer sockets of the period bezel.
 -- The 1985-2010 light strips keep four road lights on cars and add equipped
 -- work lights and beacons on trucks.
 -- In 1995-2010 the same signals light up in recessed windows matched to each LCD.
@@ -91,8 +133,8 @@
 -- The 1990-94 passive LCD retains both hydraulic windows and switches their
 -- palette with the lights. Oil heat warnings use the thermometer symbol
 -- and a single piezo tone at critical heat. Pump pressure stays silent.
--- The 1995-99 LCD adds integrated digits and instantaneous consumption beside
--- the fuel gauge. Loaders and forestry machines pair hydraulic or shared oil
+-- The 1995-99 LCD adds outline pictograms, integrated digits and instantaneous
+-- consumption beside the fuel gauge. Loaders and forestry machines pair hydraulic or shared oil
 -- temperature with pump pressure. Only an ECU adds the sixth window for load.
 -- Critical alarms progress from a buzzer to single and double tones.
 -- With battery power and the key off, 1995-2010 instruments retain faint
@@ -102,28 +144,32 @@
 -- voltage dip remains visible but silent until recovery or the start gate expires.
 -- The 1995-99 double tone waits for recovery so it cannot mask a voltage alarm.
 -- The 2000-05 amber LCD retains five recessed windows on loaders and forestry
--- machines with work hydraulics, plus engine load with an ECU. Headlights
--- dim the display. The trip computer adds average consumption.
+-- machines with work hydraulics, plus engine load with an ECU. Its segmented
+-- symbols share the live gauge and register tints. Headlights dim the display.
+-- Engine oil pressure appears in bar or psi alongside the existing scale.
+-- The trip computer adds average consumption.
 -- Loaders pair the work oil thermometer with pump outlet pressure. The
 -- oil symbol flashes at warning temperature and stays red at critical heat.
 -- Cars and pickups keep the three windows for coolant, oil pressure and voltage.
 -- Simultaneous alerts share one tone sequence: one warning or three critical pulses.
 -- Cars retain three windows on the 2006-10 colour LCD, including oil pressure.
+-- Solid pictograms share the original gauge, warning and backlight colours.
 -- Loaders and forestry machines end the colour LCD with work oil temperature
 -- and pump pressure. Only a separate, instrumented gearbox adds a second
 -- oil thermometer. Engine load requires an ECU on every panel and vehicle type.
 -- Other vehicles use modern gauge order, optional hydraulic
 -- temperature and a separate oil warning in the right lamp bank. A piezo
 -- beep signals a warning, and a long-short-short buzz takes priority for faults.
--- The 2011-15 matrix cluster shares modern alert logic with seven shaded
--- sectors, pressure without a ring and a two-line fuel computer. The low
+-- The 2011-15 matrix cluster uses dot masks for gauges and status symbols.
+-- Printed captions and the external light strip keep their own artwork.
+-- Seven shaded sectors share modern alert logic, with pressure shown
+-- without a ring and a two-line fuel computer. The low
 -- warning tone doubles at startup. A three-pulse buzzer takes priority.
 -- The matrix and TFT tachometers paint the pointer after the service readout.
 -- From 2021 the digital arc follows the same startup check as the gauge rings.
 -- Inactive instrument icons use 42% opacity across vehicle classes. The
 -- status window keeps its own dim phase for flashing warnings.
--- With the digital tachometer enabled, readouts sit directly on the two adjustable backgrounds.
--- Its status window shares the left gauge opacity without stacking a second dark housing.
+-- Digital readouts and the GENERAL window share the existing background.
 -- The 2016-20 TFT uses segmented warning strips, native text, a short electronic
 -- warning and a low three-pulse buzzer. The ring tracks flow versus demand.
 -- Pressure controls its own strip even where it shares the flow cell.
@@ -194,7 +240,7 @@ ADS_Hud.SPEEDMETER_EXTENSION = {
         bevel  = {              roadU = 416, fieldU = 896, gap = 3.1}
     },
     -- Transparent light/shadow only, drawn over the vanilla background but
-    -- under its scale. The base panel's opacity setting remains independent.
+    -- under its scale. Both halves of the relief share the same tint.
     depthTexture = "images/textures/ui/dashboardDepth.dds",
     depthRight = 128,
     -- Segmented arc only: each segment takes its cell's lamp colour. A lit
@@ -221,8 +267,8 @@ ADS_Hud.SPEEDMETER_EXTENSION = {
     lineColor = {0.38, 0.38, 0.38, 0.85}
 }
 
--- Up to eight instrument cells follow the existing arc and separators. Icons stay
--- left of their readings; small unit captions sit above the lower separator.
+-- Up to eight instrument cells follow the existing arc and separators.
+-- Compact layouts use the full width under each icon.
 -- Matrix glyphs have a fixed height. Digital panels can pair flow with pressure.
 -- Dimensions are vanilla HUD pixels, independent of screen aspect and scale.
 ADS_Hud.DASHBOARD_ARC = {
@@ -260,6 +306,46 @@ ADS_Hud.DASHBOARD_ARC = {
     textSize = 10.5,
     matrixTextSize = 9,
     captionSize = 7.5,
+    -- Linear RGB for the cream lettering on both white-mask LCD atlases.
+    printedLegendColor = {0.58, 0.55, 0.41},
+    -- Each printed row includes both rules. The combined pressure/flow window uses SPRAY.
+    numericLegendRows = {coolant = 0, oil = 1, battery = 2, engine = 3, transmission = 4, sprayPressure = 5},
+    -- Three recessed windows follow the dial at the height of each element.
+    stackedLcd = {
+        numeric = {
+            iconX = {-138, -152, -134.5}, iconRise = 11.3, pitch = 67,
+            valueX = {-138, -152, -135.2}, valueY = -4.4, unitGap = 1.5
+        },
+        amber = {
+            iconX = {-130, -151.7, -135}, iconRise = 14,
+            valueX = {-135, -151.7, -130}, valueY = -4.5, unitGap = 2.2, barDrop = 19
+        },
+        color = {
+            iconX = {-132, -151.7, -134}, iconRise = 21,
+            valueX = {-135, -151.7, -131}, valueY = 2.7, unitGap = 1.5, barDrop = 10
+        }
+    },
+    -- Each pair follows the gap between its symbol and the speedometer rim.
+    -- The end rows need extra room for the pedal limit and the flow unit.
+    modernFull = {
+        centerX = {-104.7, -121.4, -132.3, -135.6, -132.3, -121.4, -100.5},
+        textSize = 13, fractionSize = 12.5, valueRise = 4.05, captionDrop = 6.45
+    },
+    stackedReadings = {
+        -- Both matrix layouts use the 21 px symbols. Allow full-width 234°F at 1080p.
+        matrixIconSize = 21, matrixWidth = 47,
+        [2] = {
+            centerX = {-137.5, -137.5}, width = 47, iconGlyphSize = 22,
+            iconRise = 15, valueDrop = 7, captionDrop = 21,
+            textSize = 15, unitSize = 10.8, unitGap = 1
+        },
+        [3] = {
+            -- Follow the curved band. The wide, shallow oil can needs a little more width.
+            centerX = {-128, -149, -127}, width = 44, iconGlyphSize = 20, oilGlyphSize = 22,
+            iconRise = 14, valueDrop = 5.5, captionDrop = 19,
+            textSize = 14, unitSize = 10, unitGap = 1
+        }
+    },
     captionGap = 1,
     captionRightInset = 2,
     verticalInset = 6,
@@ -339,7 +425,10 @@ ADS_Hud.DASHBOARD_STATUS = {
     padding = 7,
     gap = 6,
     textSize = 11,
-    matrix = {width = 89, height = 23, iconSize = 15, padding = 6, gap = 4, textSize = 9},
+    matrix = {width = 89, height = 23, iconSize = 15, padding = 10, gap = 5, rightPadding = 4, textSize = 9},
+    displayShift = 4,
+    idleContour = {0.38, 0.56, 0.012, 1},
+    framed = {width = 101, height = 27, padding = 8, gap = 7, rightPadding = 5, textSize = 11},
     digital = {width = 92, height = 23, padding = 5, gap = 4, textSize = 12, textLift = 1},
     fallbackWidth = 90,
     inactiveColor = {0.60, 0.60, 0.60, 1},
@@ -380,17 +469,22 @@ ADS_Hud.LIGHT_SYMBOLS = {
     shift = 48,
     ivoryTexture = "images/textures/ui/ivoryLights.dds",
     sectorTexture = "images/textures/ui/sectorLights.dds",
+    squareTexture = "images/textures/ui/squareLights.dds",
     arrowTexture = "images/textures/ui/arrowLights.dds",
     rockerTexture = "images/textures/ui/rockerLights.dds",
     displayTexture = "images/textures/ui/displayLights.dds",
     texture = "images/textures/ui/lightExtension.dds",
     textureSize = {512, 512},
-    panelUVs = {0, 0, 321, 512},
+    panelUVs = {0, 8, 136, 316},
+    framedPanelUVs = {140, 8, 180, 418},
+    matrixPanelUVs = {328, 8, 180, 418},
+    panelWidth = 100,
     iconSize = 18,
     haloSize = 36,
     haloAlpha = 0.52,
     inactiveColor = {0.57, 0.57, 0.55, 1},
     inactiveSegment = {0.39, 0.41, 0.24, 0.88},
+    modernSegment = {0.25, 0.33, 0.06, 0.94},
     order = {
         {
             name = "blink_left",
@@ -643,12 +737,8 @@ local function newDashboardLamp(name)
     return icon
 end
 
-function ADS_Hud:new()
-	local self = ADS_Hud:superClass().new(ADS_Hud_mt)
-	self.vehicle = nil
-
-    self.panelBackgroundRounded = self.modDirectory .. "images/textures/ui/panelRounded.dds"
-
+function ADS_Hud:initializeInstruments()
+    self.throttlePedalLimitEndTime = 0
     local extension = ADS_Hud.SPEEDMETER_EXTENSION
     local extensionTexture = self.modDirectory .. extension.texture
     self.speedMeterExtensionPanel = Overlay.new(extensionTexture, 0, 0, 0, 0)
@@ -674,11 +764,10 @@ function ADS_Hud:new()
         self.dashboardSegments = self.modernSegments
         self.dashboardHalo = Overlay.new(self.modDirectory .. extension.haloTexture, 0, 0, 0, 0)
     end
-    g_overlayManager:addTextureConfigFile(ADS_Hud.modDirectory .. "images/icons/hud/ads_lightSymbols.xml", "ads_LightSymbols")
     local lights = ADS_Hud.LIGHT_SYMBOLS
     self.lightExtensionPanel = Overlay.new(self.modDirectory .. lights.texture, 0, 0, 0, 0)
     self.lightExtensionPanel:setUVs(GuiUtils.getUVs(lights.panelUVs, lights.textureSize))
-    self.lightExtensionPanel:setColor(unpack(extension.panelColor))
+    self.lightExtensionPanel:setColor(1, 1, 1, extension.panelColor[4])
     self.lightHalo = Overlay.new(self.modDirectory .. extension.haloTexture, 0, 0, 0, 0)
     self.lightSymbols = {}
     for _, definition in ipairs(lights.order) do
@@ -691,9 +780,6 @@ function ADS_Hud:new()
     -- Vanilla filled circle (the selected gear marker), used as the empty-slot dot.
     self.emptySlotDot = g_overlayManager:createOverlay("gui.gearBg", 0, 0, 0, 0)
 
-    g_overlayManager:addTextureConfigFile(ADS_Hud.modDirectory .. "images/icons/hud/ads_dashboardHud.xml", "ads_DashboardHud")
-    g_overlayManager:createOverlay("ads_DashboardHud.reliability", 0, 0, 0, 0)
-    g_overlayManager:createOverlay("ads_DashboardHud.maintainability", 0, 0, 0, 0)
 
     self.indicators = {
         engine = {
@@ -783,7 +869,19 @@ function ADS_Hud:new()
     self.tsTempText = {
         year = 1950
     }
+end
 
+function ADS_Hud:new()
+	local self = ADS_Hud:superClass().new(ADS_Hud_mt)
+	self.vehicle = nil
+
+    self.panelBackgroundRounded = self.modDirectory .. "images/textures/ui/panelRounded.dds"
+
+    g_overlayManager:addTextureConfigFile(ADS_Hud.modDirectory .. "images/icons/hud/ads_lightSymbols.xml", "ads_LightSymbols")
+    g_overlayManager:addTextureConfigFile(ADS_Hud.modDirectory .. "images/icons/hud/ads_dashboardHud.xml", "ads_DashboardHud")
+    g_overlayManager:createOverlay("ads_DashboardHud.reliability", 0, 0, 0, 0)
+    g_overlayManager:createOverlay("ads_DashboardHud.maintainability", 0, 0, 0, 0)
+    self:initializeInstruments()
     self.notificationPanel = {
         x = 0.40,
         y = 0.14,   
@@ -818,8 +916,6 @@ function ADS_Hud:new()
     self.fieldInspectionActivityProgress = nil
     self.canisterPourDisplayCache = nil
     self.canisterPourDisplayEndTime = 0
-    self.throttlePedalLimitCache = nil
-    self.throttlePedalLimitEndTime = 0
 
     ADS_DebugPanel.initialize(self)
 
@@ -859,7 +955,9 @@ function ADS_Hud:setVehicle(vehicle)
         local previous = self.vehicle and self.vehicle.spec_AdvancedDamageSystem
         if previous then previous.hudPreview = nil end
         self.indicatorRuntime = {}
+        self.starterHud, self.nativeStart = nil, nil
         self.rockerEquipment, self.roadLightPanel = nil, nil
+        self.hasFuelGlass = nil
         if self.roadGauges then self.roadGauges.checkedUpdate = nil end
         if self.fieldGauges then self.fieldGauges.checkedUpdate = nil end
         self.engineCheckedUpdate = nil
@@ -874,6 +972,7 @@ function ADS_Hud:setVehicle(vehicle)
             for _, skin in pairs(self.speedMeterSkins) do
                 if skin.dial then
                     skin.dial.time = nil
+                    skin.dial.sweepPending, skin.dial.sweepStart = nil, nil
                     skin.dial.hours.value = nil
                     if not skin.dial.lcd then skin.dial.cruise.value = nil end
                 end
@@ -1416,9 +1515,9 @@ function ADS_Hud:drawActivityPanel(titleText, progress, iconName, showFluidMarks
     if showFluidMarks and ADS_InspectionDialog ~= nil
         and ADS_InspectionDialog.getDipstickBarPosition ~= nil then
         getPosition = function(value)
-            return math.clamp(ADS_InspectionDialog.getDipstickBarPosition(value, details.consumableKey), 0, 1)
+            return math.clamp(ADS_InspectionDialog.getDipstickBarPosition(value), 0, 1)
         end
-        minMarkPosition = ADS_InspectionDialog.DIPSTICK_MIN_POSITION
+        minMarkPosition = ADS_InspectionDialog.getDipstickMinPosition(details.consumableKey)
         maxMarkPosition = ADS_InspectionDialog.DIPSTICK_MAX_POSITION
     end
     local progressPosition = getPosition(progressValue)
@@ -2513,6 +2612,7 @@ end
 -- frame only while a cycle is shown: the flash has to start with the tone,
 -- which a timer step would visibly delay. Outside a cycle it is one lookup.
 function ADS_Hud:updateFanReversalLamp(vehicle, silent)
+    if self.setupPreview then return nil end
     local config = ADS_Config.CONSUMABLES.RADIATOR_FAN_REVERSAL.INDICATOR
     local elapsed = nil
     if config ~= nil and config.ENABLED == true and self.fanReversalIcon ~= nil
@@ -2575,6 +2675,7 @@ end
 -- if the driver saw the heating phase of the cycle. A request on a warm engine
 -- gets one steady silent flash. Returns the lamp color and its indication.
 function ADS_Hud:updatePreheatLamp(vehicle, isStarting, silent)
+    if self.setupPreview then return nil end
     if isStarting or ADS_GlowPlugs == nil or self.preheatIcon == nil or not ADS_GlowPlugs.isActive(vehicle) then
         self.preheatSignalStart, self.preheatToneIndex = nil, nil
         if not isStarting and ADS_GlowPlugs ~= nil and self.preheatIcon ~= nil and ADS_GlowPlugs.isNotNeeded(vehicle) then
@@ -2883,7 +2984,100 @@ function road.pairedRingSize(vehicle, matrix, band)
     return nil
 end
 
+-- Symbols use the same dot pitches as the matrix digits. Pick the strike
+-- on layout changes and snap the final position after adding the HUD origin.
+local matrixSymbols = {
+    engine = 0, coolant = 1, oilPressure = 2, transmission = 3, battery = 4,
+    hydraulicTemperature = 5, hydraulicPressure = 6, hydraulicFlow = 7,
+    sprayPressure = 8, sprayFlow = 9, crop = 10, area = 11, unload = 12,
+    warning = 13, brakes = 14, service = 15, air = 16, fanReversal = 17, preheat = 18, oil = 2,
+    road = 19, hourglass = 20, cruise = 21
+}
+
+function matrixSymbols.get(hud, id, size)
+    local icons = hud.matrixSymbols
+    if not icons then
+        icons = {}
+        hud.matrixSymbols = icons
+    end
+    local icon = icons[id]
+    if not icon then
+        icon = Overlay.new(hud.modDirectory .. "images/icons/hud/matrixSymbols.dds", 0, 0, 0, 0)
+        icons[id] = icon
+    end
+    local pixels = size * g_screenHeight
+    if icon.adsPixels ~= pixels or icon.adsScreenWidth ~= g_screenWidth or icon.adsScreenHeight ~= g_screenHeight then
+        local top, stride, span
+        if pixels < 14 then top, stride, span = 0, 12, 9
+        elseif pixels < 21 then top, stride, span = 12, 20, 17
+        elseif pixels < 29 then top, stride, span = 52, 24, 21
+        else top, stride, span = 100, 36, 32 end
+        local slot, cols = matrixSymbols[id], math.floor(256 / stride)
+        local x, y = slot % cols * stride, top + math.floor(slot / cols) * stride
+        if slot >= matrixSymbols.road then
+            -- The three register symbols share the last strip of the atlas.
+            local left = stride == 36 and 132 or stride == 24 and 60 or 0
+            x, y = left + (slot - matrixSymbols.road) * stride, stride == 12 and 244 or 208
+        end
+        icon:setUVs(GuiUtils.getUVs({x + 1, y + 1, span, span}, {256, 256}))
+        -- Keep a pixel-for-pixel mask at standard HUD sizes. Scale only
+        -- beyond the atlas range, e.g. in a tiny setup preview or on 8K.
+        local side = span
+        if pixels < 9 then side = math.max(1, math.floor(pixels + 0.5))
+        elseif pixels > 36 then side = math.floor(pixels * 32 / 36 + 0.5) end
+        icon:setDimension(side / g_screenWidth, side / g_screenHeight)
+        icon.adsPixels, icon.adsScreenWidth, icon.adsScreenHeight = pixels, g_screenWidth, g_screenHeight
+    end
+    return icon
+end
+
+function matrixSymbols.position(icon, x, y)
+    icon:setPosition(math.floor((x - icon.width * 0.5) * g_screenWidth + 0.5) / g_screenWidth,
+        math.floor((y - icon.height * 0.5) * g_screenHeight + 0.5) / g_screenHeight)
+end
+
+-- The dial and left panel can be selected independently. Both use this
+-- HUD's symbol cache, including in the vehicle setup preview.
+function ADS_Hud:getMatrixSymbol(id, x, y, height)
+    local icon = matrixSymbols.get(self, id, height)
+    matrixSymbols.position(icon, x, y)
+    return icon
+end
+
+function matrixSymbols.placeGauge(gauge, posX, posY)
+    if gauge.icon.adsOriginal then
+        matrixSymbols.position(gauge.icon, posX + gauge.matrixX, posY + gauge.matrixY)
+    else
+        gauge.icon:setPosition(posX + gauge.offsetX, posY + gauge.offsetY)
+    end
+end
+
+-- Reuse the normal colour, visibility and starter logic on the selected
+-- overlay. Restore the original references before reflow or HUD teardown.
+function matrixSymbols.bind(hud, owner, key, id, size)
+    local icon = matrixSymbols.get(hud, id, hud:scalePixelToScreenHeight(size or ADS_Hud.DASHBOARD_ARC.iconGlyphSize))
+    icon.adsOwner, icon.adsKey, icon.adsOriginal = owner, key, owner[key]
+    owner[key] = icon
+end
+
+function matrixSymbols.restore(hud)
+    if not hud.matrixSymbols then return end
+    for _, icon in pairs(hud.matrixSymbols) do
+        if icon.adsOwner then
+            icon.adsOwner[icon.adsKey] = icon.adsOriginal
+            icon.adsOwner, icon.adsKey, icon.adsOriginal = nil, nil, nil
+        end
+    end
+end
+
+-- Keep the whole height of the text clear of the curved speedometer rim.
+function road.readingRightEdge(y, size)
+    local inner = math.max(0, math.abs(y) - size * 0.375)
+    return -math.sqrt(ADS_Hud.SPEEDMETER_EXTENSION.gaugeRadius ^ 2 - inner ^ 2) - ADS_Hud.DASHBOARD_ARC.cellInset
+end
+
 function ADS_Hud:storeScaledValues()
+    matrixSymbols.restore(self)
     self.analogLayoutDirty = true
     local arc = ADS_Hud.DASHBOARD_ARC
     local extension = ADS_Hud.SPEEDMETER_EXTENSION
@@ -2900,6 +3094,15 @@ function ADS_Hud:storeScaledValues()
     local loader = band and band.kind == "loader"
     local spraySlots = not band or band.kind == "sprayer"
     local rows = #order
+    -- Changing the era leaves the vehicle's sensors intact. Shorter standard arcs
+    -- use the same typography as the full arc, including during console previews.
+    self.standardGaugeLayout = rows >= 4 and (not band or band.kind == "tractor" or band.kind == "truck")
+    -- Use the fitted instruments, never the number of samples available this frame.
+    local stack = band and order[1] == "coolant" and order[rows] == "battery"
+        and (rows == 2 or rows == 3 and order[2] == "oilPressure")
+        and not AdvancedDamageSystem.getIsElectricVehicle(self.vehicle) and arc.stackedReadings[rows] or nil
+    self.stackedReadings = stack
+    local stackWidth = stack and (matrix and arc.stackedReadings.matrixWidth or stack.width)
     if band then
         road.layoutSegments(self, band, band.style, rows, true)
         band.dirty = false
@@ -2912,6 +3115,7 @@ function ADS_Hud:storeScaledValues()
         indicator.hasRing = withRing
         local iconSlotSize = arc.iconSize
         local glyphSize = pressureRing and arc.pressureIconSize or withRing and arc.ringIconSize or arc.iconGlyphSize
+        if stack then glyphSize = indicatorId == "oilPressure" and stack.oilGlyphSize or stack.iconGlyphSize end
         local bounds = arc.iconBounds[indicatorId]
         local glyphScale = glyphSize / math.max(bounds[3], bounds[4])
         local iconSize = 72 * glyphScale
@@ -2926,7 +3130,8 @@ function ADS_Hud:storeScaledValues()
         local captionBottomY = bandBottomY + (bandHeight - contentHeight) * 0.5
         -- Keep the unit clear of the lower rule on the eight-row loader panel.
         if loader and rows == 8 then captionBottomY = bandBottomY + 2.6 end
-        local iconCenterY = getDashboardSlotCenterY(slotIndex, rows)
+        local slotY = getDashboardSlotCenterY(slotIndex, rows)
+        local iconCenterY = slotY
         local centerY = iconCenterY + (arc.captionSize + arc.captionGap) * 0.5
         -- Keep the icon's outer corners and the reading's inner corners
         -- clear of the curved edges, using each element's own height.
@@ -2940,16 +3145,22 @@ function ADS_Hud:storeScaledValues()
         -- part of the cell), so the value keeps its place and gap; its glyph
         -- stays centred inside the ring.
         if withRing then iconCenterX = iconRightX - ringSize * 0.5 end
+        if stack then
+            iconCenterX, iconCenterY = stack.centerX[slotIndex], slotY + stack.iconRise
+            iconRightX = iconCenterX + bounds[3] * glyphScale * 0.5
+            centerY = slotY - stack.valueDrop
+        end
         local glyphRightX = withRing and iconCenterX + bounds[3] * glyphScale * 0.5 or iconRightX
         indicator.offsetX, indicator.offsetY = self:scalePixelValuesToScreenVector(
             glyphRightX - (bounds[1] + bounds[3]) * glyphScale,
             iconCenterY - (72 - bounds[2] - bounds[4] * 0.5) * glyphScale)
         local textGap = self.framedDigital and withRing and not loader and 2 or self.framedCluster and 4 or arc.textGap
-        -- Keep the modern text width on the TFT while shifting digits away from the bezel.
-        local inset = matrix and 3 or self.framedDigital and (withRing and 1.5 or arc.textGap - textGap) or 0
+        -- rightX already includes the cell margin. Reserve one more pixel
+        -- for matrix snapping so two-digit temperatures fit on lower rows.
+        local inset = matrix and 1 or self.framedDigital and (withRing and 1.5 or arc.textGap - textGap) or 0
         indicator.textOffsetX, indicator.textOffsetY = self:scalePixelValuesToScreenVector(
-            iconRightX + textGap, centerY)
-        indicator.textWidth = self:scalePixelToScreenWidth(rightX - iconRightX - textGap - inset)
+            stack and iconCenterX or iconRightX + textGap, centerY)
+        indicator.textWidth = self:scalePixelToScreenWidth(stackWidth or rightX - iconRightX - textGap - inset)
         indicator.textGeometry, indicator.fractionGeometry = nil, nil
         local captionTopY = captionBottomY + arc.captionSize
         local outerY = math.max(math.abs(captionBottomY), math.abs(captionTopY))
@@ -2965,8 +3176,27 @@ function ADS_Hud:storeScaledValues()
             -math.sqrt(math.max(extension.lineRadius ^ 2 - outerY ^ 2, 0)) + arc.cellInset)
         local captionRightX = lineRightX - arc.captionRightInset
         indicator.captionOffsetX, indicator.captionOffsetY = self:scalePixelValuesToScreenVector(
-            captionRightX, captionBottomY)
-        indicator.captionWidth = self:scalePixelToScreenWidth(captionRightX - captionLeftX)
+            stack and iconCenterX or captionRightX, stack and slotY - stack.captionDrop or captionBottomY)
+        indicator.captionWidth = self:scalePixelToScreenWidth(stack and stack.width or captionRightX - captionLeftX)
+        if self.standardGaugeLayout then
+            -- Special work gauges can share this backing. Keep their original
+            -- offsets and cache the standard layout separately.
+            local full = arc.modernFull
+            local left = iconRightX + arc.cellInset
+            local valueY, captionY = slotY + full.valueRise, slotY - full.captionDrop
+            local right = road.readingRightEdge(valueY, full.textSize)
+            local captionRight = road.readingRightEdge(captionY, arc.captionSize)
+            -- With fewer rows, centre the pair in the space clear of the rim at both heights.
+            local x = rows == #arc.order and full.centerX[slotIndex] or (left + math.min(right, captionRight)) * 0.5
+            local layout = {}
+            layout.textOffsetX, layout.textOffsetY = self:scalePixelValuesToScreenVector(x, valueY)
+            layout.captionOffsetX, layout.captionOffsetY = self:scalePixelValuesToScreenVector(x, captionY)
+            layout.textWidth = self:scalePixelToScreenWidth(2 * math.min(x - left, right - x))
+            layout.captionWidth = self:scalePixelToScreenWidth(2 * math.min(x - left, captionRight - x))
+            layout.fractionLeft = self:scalePixelToScreenWidth(left)
+            layout.fractionWidth = self:scalePixelToScreenWidth(right - left)
+            indicator.centered = layout
+        end
         if spraySlots and indicatorId == "engine" then
             -- The oil can has a different transparent margin from the engine glyph.
             indicator.oilX, indicator.oilY = self:scalePixelValuesToScreenVector(
@@ -2991,7 +3221,12 @@ function ADS_Hud:storeScaledValues()
             indicator.workIconX, indicator.workIconY = self:scalePixelValuesToScreenVector(
                 center - size * 0.5, iconCenterY - size * 0.5)
         end
-        indicator.icon:setDimension(iconWidth, iconHeight)
+        if matrix then
+            indicator.matrixX, indicator.matrixY = self:scalePixelValuesToScreenVector(iconCenterX, iconCenterY)
+            matrixSymbols.bind(self, indicator, "icon", indicatorId, stack and arc.stackedReadings.matrixIconSize)
+        else
+            indicator.icon:setDimension(iconWidth, iconHeight)
+        end
         if withRing then
             local ring = ADS_Hud.DASHBOARD_RING
             local ringBounds = ring.bounds
@@ -3022,7 +3257,7 @@ function ADS_Hud:storeScaledValues()
         end
         local dotHalf = arc.emptySlotDotSize * 0.5
         indicator.emptyDotOffsetX, indicator.emptyDotOffsetY = self:scalePixelValuesToScreenVector(
-            getDashboardCellCenterX(slotIndex, rows) - dotHalf, iconCenterY - dotHalf)
+            getDashboardCellCenterX(slotIndex, rows) - dotHalf, slotY - dotHalf)
     end
     if self.dashboardHalo ~= nil then
         local haloSize = ADS_Hud.SPEEDMETER_EXTENSION.haloSize
@@ -3037,15 +3272,17 @@ function ADS_Hud:storeScaledValues()
     local lights = ADS_Hud.LIGHT_SYMBOLS
     self.lightHalo:setDimension(self:scalePixelValuesToScreenVector(lights.haloSize, lights.haloSize))
     self.lightExtensionPanelWidth, self.lightExtensionPanelHeight = self:scalePixelValuesToScreenVector(
-        extension.outerRadius + lights.shift, extension.halfHeight * 2)
+        lights.panelWidth, extension.halfHeight * 2)
     self.lightArcStyle = nil
     if self.roadLights then self.roadLights.style = nil end
     for slotIndex, lightSymbol in ipairs(self.lightSymbols) do
         layoutLightCell(self, lightSymbol, slotIndex, #self.lightSymbols, 0)
         lightSymbol.icon:setDimension(self:scalePixelValuesToScreenVector(lights.iconSize, lights.iconSize))
     end
-    self.indicatorValueTextSize = self:scalePixelToScreenHeight(matrix and arc.matrixTextSize or arc.textSize)
+    self.indicatorValueTextSize = self:scalePixelToScreenHeight(stack and stack.textSize or matrix and arc.matrixTextSize or arc.textSize)
     self.indicatorCaptionTextSize = self:scalePixelToScreenHeight(arc.captionSize)
+    self.centeredValueSize = self:scalePixelToScreenHeight(arc.modernFull.textSize)
+    self.centeredFractionSize = self:scalePixelToScreenHeight(arc.modernFull.fractionSize)
     -- Status icons are positioned inside the live three-header span at draw.
     for _, name in ipairs({"brakes", "warning", "oil", "service"}) do
         local indicator = self.indicators[name]
@@ -3083,16 +3320,41 @@ local function getClassicDashboardIndex(hud, vehicle)
     return hud.classicStyleIndex
 end
 
-local function renderInstrumentHousing(panel, x, y, width, height)
-    local boost = ADS_Config.HUD.BACKGROUND_OPACITY_BOOST or 0
-    if panel.trimBoost ~= boost then
-        panel.trimAlpha = ADS_Hud.getBoostedAlpha(ADS_Hud.SPEEDMETER_EXTENSION.panelColor[4], boost)
-        panel:setColor(1, 1, 1, panel.trimAlpha)
-        panel.trimBoost = boost
+-- Single fill for the panel and exposed glass. Relief sprites often carry
+-- their own black pixels on top of a dark face. Use the per-layer alpha
+-- of two equal passes for these details instead of an opaque second coat.
+do
+    local lastBoost, alpha, relief
+    function ADS_Hud.getDashboardAlpha(detail)
+        local boost = ADS_Config.HUD.BACKGROUND_OPACITY_BOOST or 0
+        if lastBoost ~= boost then
+            lastBoost = boost
+            alpha = ADS_Hud.getBoostedAlpha(ADS_Hud.SPEEDMETER_EXTENSION.panelColor[4], boost)
+            relief = 1 - math.sqrt(1 - alpha)
+        end
+        return detail and relief or alpha
     end
+end
+
+-- Restore RGB immediately: several instruments share cached sprites and UV banks.
+function ADS_Hud.renderStarterTint(overlay, brightness)
+    if not brightness then return overlay:render() end
+    local r, g, b = overlay.r, overlay.g, overlay.b
+    overlay:setColor(r * brightness, g * brightness, b * brightness, overlay.a)
+    overlay:render()
+    overlay:setColor(r, g, b, overlay.a)
+end
+
+function ADS_Hud.renderDashboardLayer(overlay, detail, brightness)
+    local alpha = ADS_Hud.getDashboardAlpha(detail)
+    if overlay.a ~= alpha then overlay:setColor(nil, nil, nil, alpha) end
+    ADS_Hud.renderStarterTint(overlay, brightness)
+end
+
+local function renderInstrumentHousing(panel, x, y, width, height)
     panel:setPosition(x, y)
     panel:setDimension(width, height)
-    panel:render()
+    ADS_Hud.renderDashboardLayer(panel, true)
 end
 
 local serviceTexture = "images/textures/ui/serviceBezels.dds"
@@ -3128,76 +3390,105 @@ end
 local getMatrixTextWidth
 do
 local MATRIX_ATLAS = "images/textures/ui/matrixReadings.dds"
-local MATRIX_GLYPH_HEIGHT = 28
-local MATRIX_GLYPH_GAP = 4
 local MATRIX_SERVICE_COLOR = {1, 1, 1, 1}
-local matrixGlyphs = {}
+-- Pre-rasterized dot grids. Small displays use 3 x 5 cells, larger ones
+-- 5 x 7. A narrow strike keeps the row spacing of the full-size digits.
+local tiny = {top = 0, cellW = 8, cellH = 8, height = 5, width = 3, pitch = 1, gap = 1}
+local small = {top = 16, cellW = 8, cellH = 12, height = 9, width = 5, pitch = 2, gap = 2,
+    narrow = {top = 40, cellW = 8, cellH = 12, height = 9, width = 3, pitch = 1, gap = 2}}
+local regular = {top = 64, cellW = 16, cellH = 16, height = 13, width = 9, pitch = 2, gap = 2,
+    narrow = {top = 112, cellW = 8, cellH = 16, height = 13, width = 5, pitch = 1, gap = 2}}
+local large = {top = 144, cellW = 16, cellH = 22, height = 20, width = 14, pitch = 3, gap = 3,
+    narrow = {top = 212, cellW = 11, cellH = 22, height = 20, width = 9, pitch = 2, gap = 2}}
 
-local function loadMatrixGlyphs()
-    local atlasSize = {256, 256}
+local function loadMatrixGlyphs(font)
+    local atlasSize, columns = {256, 256}, math.floor(256 / font.cellW)
     local order = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZh.,/-%"
+    local glyphs = {[32] = {width = 0}} -- spaces separate two advances
     for cell = 0, #order do
         -- Use the final byte of UTF-8 degree as the key. Its leading byte is validated separately.
         local key = string.byte(order, cell + 1) or 176
-        local width = 20
-        if key == 46 then width = 5 end -- decimal point
-        if key == 44 then width = 9 end -- decimal comma
-        if key == 45 or key == 176 then width = 13 end -- minus and degree
-        matrixGlyphs[key] = {width = width, uvs = GuiUtils.getUVs(
-            {4 + 32 * (cell % 8), 2 + 32 * math.floor(cell / 8), width, MATRIX_GLYPH_HEIGHT}, atlasSize)}
+        local width = font.width
+        local dot = font.pitch == 3 and 2 or 1
+        if key == 46 then width = dot end -- decimal point
+        if key == 44 then width = dot + font.pitch end -- decimal comma
+        if key == 45 or key == 176 then width = dot + 2 * font.pitch end -- minus and degree
+        glyphs[key] = {width = width, uvs = GuiUtils.getUVs(
+            {1 + font.cellW * (cell % columns), font.top + 1 + font.cellH * math.floor(cell / columns),
+                width, font.height}, atlasSize)}
     end
-    matrixGlyphs[32] = {width = 6} -- space
+    font.glyphs = glyphs
+    return glyphs
 end
 
-local function getMatrixPixelWidth(text)
-    if matrixGlyphs[32] == nil then loadMatrixGlyphs() end
-    local width = 0
-    local leadByte = false
+local function measureMatrixLine(font, text)
+    local glyphs = font.glyphs or loadMatrixGlyphs(font)
+    local width, count, spaces, leadByte = 0, 0, 0, false
     for index = 1, #text do
         local key = string.byte(text, index)
         if key == 194 and not leadByte then
             leadByte = true
         else
-            local glyph = matrixGlyphs[key]
+            local glyph = glyphs[key]
             if glyph == nil or leadByte ~= (key == 176) then return nil end
             leadByte = false
-            width = width + glyph.width + MATRIX_GLYPH_GAP
+            width, count = width + glyph.width, count + 1
+            if key == 32 then spaces = spaces + 1 end
         end
     end
     if leadByte then return nil end
-    return math.max(0, width - MATRIX_GLYPH_GAP)
+    return width, math.max(0, count - 1), spaces
 end
 
-getMatrixTextWidth = function(text, size)
-    local pixels = getMatrixPixelWidth(text)
-    return pixels and pixels * size * g_screenHeight / (MATRIX_GLYPH_HEIGHT * g_screenWidth)
+-- Keep the sampling grid at 1:1 whenever possible. Fractional resampling
+-- of a two-pixel pitch can erase every second row or join adjacent dots.
+local function matrixMetrics(text, size, maxWidth)
+    local pixels = size * g_screenHeight
+    local font = pixels < 7 and tiny or pixels < 11 and small or pixels < 17 and regular or large
+    local scale = font == large and math.max(1, pixels / font.height) or 1
+    local limit = maxWidth and math.floor(maxWidth * g_screenWidth + 0.0001) or math.huge
+    local width, gaps, spaces = measureMatrixLine(font, text)
+    if not width then return nil end
+    if (width + gaps) * scale > limit and font.narrow then
+        font = font.narrow
+        width = measureMatrixLine(font, text)
+    end
+    local gap = font.gap
+    if maxWidth and gaps > 0 then gap = math.clamp(math.floor((limit / scale - width) / gaps), 1, gap) end
+    -- Drop the extra advance around separators before squeezing long registers.
+    local compact = (width + gaps * gap) * scale > limit and spaces > 0
+    width = width + math.max(0, gaps - (compact and spaces or 0)) * gap
+    local scaleX = width > 0 and math.min(scale, limit / width) or scale
+    return width * scaleX, font, gap, scaleX, font.height * scale, compact
+end
+
+getMatrixTextWidth = function(text, size, maxWidth)
+    local width = matrixMetrics(text, size, maxWidth)
+    return width and width / g_screenWidth
 end
 
 -- Each instrument keeps its own line. Only the longest visible string in
 -- that field determines the number of overlays, never the number of samples.
 local function layoutMatrixLine(hud, line, text, x, y, size, alignment, maxWidth)
-    local pixelWidth = getMatrixPixelWidth(text)
-    if pixelWidth == nil then return false end
+    local width, font, gap, scaleX, height, compact = matrixMetrics(text, size, maxWidth)
+    if not width then return false end
     line.text, line.x, line.y, line.size = text, x, y, size
     line.alignment, line.maxWidth = alignment, maxWidth
     line.screenWidth, line.screenHeight = g_screenWidth, g_screenHeight
     line.count = 0
-    if pixelWidth == 0 then return true end
-    local pixelScale = size * g_screenHeight / (MATRIX_GLYPH_HEIGHT * g_screenWidth)
-    local width = pixelWidth * pixelScale
-    if maxWidth ~= nil and width > maxWidth then
-        -- Longer strings occupy narrower columns without moving the baseline.
-        pixelScale, width = maxWidth / pixelWidth, maxWidth
-    end
+    if width == 0 then return true end
+    x = x * g_screenWidth
     if alignment == RenderText.ALIGN_CENTER then
         x = x - width * 0.5
     elseif alignment == RenderText.ALIGN_RIGHT then
         x = x - width
     end
-
+    x = math.floor(x + 0.5)
+    y = math.floor((y + size * 0.5) * g_screenHeight - height * 0.5 + 0.5) / g_screenHeight
+    local h = height / g_screenHeight
     for index = 1, #text do
-        local glyph = matrixGlyphs[string.byte(text, index)]
-        if glyph ~= nil then
+        local glyph = font.glyphs[string.byte(text, index)]
+        if glyph and (glyph.uvs or not compact) then
             if glyph.uvs ~= nil then
                 line.count = line.count + 1
                 local overlay = line[line.count]
@@ -3206,11 +3497,11 @@ local function layoutMatrixLine(hud, line, text, x, y, size, alignment, maxWidth
                     line[line.count] = overlay
                 end
                 if overlay.uvs ~= glyph.uvs then overlay:setUVs(glyph.uvs) end
-                local w = glyph.width * pixelScale
-                if overlay.width ~= w or overlay.height ~= size then overlay:setDimension(w, size) end
-                overlay:setPosition(x, y)
+                local w = glyph.width * scaleX / g_screenWidth
+                if overlay.width ~= w or overlay.height ~= h then overlay:setDimension(w, h) end
+                overlay:setPosition(x / g_screenWidth, y)
             end
-            x = x + (glyph.width + MATRIX_GLYPH_GAP) * pixelScale
+            x = x + (glyph.width + gap) * scaleX
         end
     end
     return true
@@ -3249,38 +3540,56 @@ local function drawMatrixServiceReadout(hud, centerX, textY, width, hours, unit,
     setTextAlignment(RenderText.ALIGN_LEFT)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
     setTextBold(false)
-    local hoursWidth = getMatrixTextWidth(hours, size)
     local geometry = hud.matrixServiceUnitGeometry
-    if geometry == nil or geometry.unit ~= unit or geometry.size ~= size then
-        geometry = {unit = unit, size = size, width = getTextWidth(size, unit)}
+    if not geometry or geometry.unit ~= unit or geometry.size ~= size or geometry.screenWidth ~= g_screenWidth
+        or geometry.screenHeight ~= g_screenHeight then
+        geometry = {unit = unit, size = size, width = getTextWidth(size, unit),
+            screenWidth = g_screenWidth, screenHeight = g_screenHeight}
         hud.matrixServiceUnitGeometry = geometry
     end
-    local unitWidth = geometry.width
-    local fit = math.min(1, insetWidth / (hoursWidth + unitWidth))
-    local x = centerX - (hoursWidth + unitWidth) * fit * 0.5
-    hud:drawMatrixText(hours, x, textY, size, MATRIX_SERVICE_COLOR, RenderText.ALIGN_LEFT, alpha, hoursWidth * fit, "service")
+    -- The condensed strike can be narrower than the available width. Centre
+    -- the localized suffix with the actual dots and reuse the fit between ticks.
+    if geometry.hours ~= hours or geometry.inset ~= insetWidth then
+        local hoursWidth = getMatrixTextWidth(hours, size)
+        local fit = math.min(1, insetWidth / (hoursWidth + geometry.width))
+        geometry.hours, geometry.inset = hours, insetWidth
+        geometry.limit, geometry.unitSize = hoursWidth * fit, size * fit
+        geometry.offset = getMatrixTextWidth(hours, size, geometry.limit)
+        geometry.halfWidth = (geometry.offset + geometry.width * fit) * 0.5
+    end
+    local x = centerX - geometry.halfWidth
+    hud:drawMatrixText(hours, x, textY, size, MATRIX_SERVICE_COLOR, RenderText.ALIGN_LEFT, alpha, geometry.limit, "service")
     setTextColor(readingColor(MATRIX_SERVICE_COLOR, alpha))
-    renderText(x + hoursWidth * fit, textY, size * fit, unit)
+    renderText(x + geometry.offset, textY, geometry.unitSize, unit)
     setTextColor(1, 1, 1, 1)
 end
 
-local function drawInlineServiceHours(hud, centerX, textY, width, elapsedText, intervalText, elapsedColor, alpha)
+local function drawInlineServiceHours(hud, centerX, textY, width, elapsedText, interval, unit, elapsedColor, alpha, framed)
     local layout = ADS_Hud.SERVICE_INTERVAL_READOUT
+    local digits = ADS_SpeedMeter and ADS_SpeedMeter.drawModernServiceNumber
     local elapsedSize = hud:scalePixelToScreenHeight(layout.elapsedTextSize)
     local intervalSize = hud:scalePixelToScreenHeight(layout.intervalTextSize)
     local geometry = hud.serviceIntervalReadoutGeometry
 
     -- Re-measure only when the displayed tenth, interval, language or HUD scale changes.
-    if geometry == nil or geometry.elapsedText ~= elapsedText or geometry.intervalText ~= intervalText
+    if geometry == nil or geometry.elapsedText ~= elapsedText or geometry.interval ~= interval or geometry.unit ~= unit
+        or geometry.digits ~= digits
         or geometry.elapsedSize ~= elapsedSize or geometry.intervalSize ~= intervalSize or geometry.width ~= width then
         setTextBold(true)
         local elapsedWidth = getTextWidth(elapsedSize, elapsedText)
         setTextBold(false)
+        local suffix = " " .. unit
+        local intervalText = " / " .. interval .. suffix
         local intervalWidth = getTextWidth(intervalSize, intervalText)
         local fit = math.min(1, width / math.max(elapsedWidth + intervalWidth, 0.000001))
-        geometry = {elapsedText = elapsedText, intervalText = intervalText,
+        geometry = {elapsedText = elapsedText, intervalText = intervalText, interval = interval, unit = unit, digits = digits,
             elapsedSize = elapsedSize, intervalSize = intervalSize, width = width,
             fit = fit, elapsedWidth = elapsedWidth * fit, textWidth = (elapsedWidth + intervalWidth) * fit}
+        if digits then
+            geometry.prefixWidth = getTextWidth(intervalSize, " / ") * fit
+            geometry.suffix = suffix
+            geometry.suffixOffset = (intervalWidth - getTextWidth(intervalSize, suffix)) * fit
+        end
         hud.serviceIntervalReadoutGeometry = geometry
     end
 
@@ -3288,11 +3597,21 @@ local function drawInlineServiceHours(hud, centerX, textY, width, elapsedText, i
     setTextAlignment(RenderText.ALIGN_LEFT)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
     setTextBold(true)
-    setTextColor(readingColor(elapsedColor, alpha))
-    renderText(textX, textY, elapsedSize * geometry.fit, elapsedText)
+    if not digits or not digits(hud, "elapsed", elapsedText, textX, textY, elapsedSize * geometry.fit,
+            geometry.elapsedWidth, elapsedColor, alpha, framed) then
+        setTextColor(readingColor(elapsedColor, alpha))
+        renderText(textX, textY, elapsedSize * geometry.fit, elapsedText)
+    end
     setTextBold(false)
     setTextColor(unpack(layout.secondaryColor))
-    renderText(textX + geometry.elapsedWidth, textY, intervalSize * geometry.fit, intervalText)
+    local intervalX, size = textX + geometry.elapsedWidth, intervalSize * geometry.fit
+    if digits and digits(hud, "interval", interval, intervalX + geometry.prefixWidth, textY, size,
+            geometry.suffixOffset - geometry.prefixWidth, layout.secondaryColor, nil, framed) then
+        renderText(intervalX, textY, size, " / ")
+        renderText(intervalX + geometry.suffixOffset, textY, size, geometry.suffix)
+    else
+        renderText(intervalX, textY, size, geometry.intervalText)
+    end
     setTextColor(1, 1, 1, 1)
 end
 
@@ -3319,8 +3638,7 @@ function ADS_Hud:drawServiceIntervalReadout(centerX, centerY, elapsedHours, inte
     if matrix then
         drawMatrixServiceReadout(self, centerX, textY, width, elapsedText .. " / " .. intervalText, " " .. unit, alpha)
     else
-        drawInlineServiceHours(self, centerX, textY, width, elapsedText, " / " .. intervalText .. " " .. unit,
-            elapsedColor, alpha)
+        drawInlineServiceHours(self, centerX, textY, width, elapsedText, intervalText, unit, elapsedColor, alpha, framed)
     end
 
     local barHeight = math.max(self:scalePixelToScreenHeight(layout.barHeight), 1 / g_screenHeight)
@@ -3404,6 +3722,25 @@ local function formatDashboardNumber(value, decimals)
     return g_i18n:formatNumber(value, decimals)
 end
 
+-- Resolve the panel independently of the speedometer, including model and preview overrides.
+function road.getReadingStyle(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if not ADS_SpeedMeter or not spec then return nil end
+    local style = ADS_Config.resolveHudStyle(vehicle, ADS_Config.getDashboardIndex(spec))
+    if style == ADS_Config.DASHBOARD_INDEX.framed or style == ADS_Config.DASHBOARD_INDEX.modern then
+        return style
+    end
+end
+
+-- Pass the original colour to both glyphs and native units.
+function road.drawReading(hud, key, text, x, y, size, color, alpha, alignment, vertical)
+    setTextColor(readingColor(color, alpha))
+    if key and hud.readingStyle
+        and ADS_SpeedMeter.drawModernReading(hud, key, text, x, y, size, color, alpha,
+            alignment or RenderText.ALIGN_LEFT, vertical or RenderText.VERTICAL_ALIGN_MIDDLE, hud.readingStyle) then return end
+    renderText(x, y, size, text)
+end
+
 -- The test moves the ring only. Hide the tick until the ring tracks delivery.
 function ADS_Hud:drawDashboardDemand(indicator, posX, posY, reading, sweepProgress)
     local arc = ADS_Hud.DASHBOARD_ARC
@@ -3428,8 +3765,8 @@ function ADS_Hud:drawDashboardDemand(indicator, posX, posY, reading, sweepProgre
     -- If the pump delivers nothing there is no coloured fill to warn the
     -- driver. Keep the empty track and colour the unmet demand itself.
     local noDelivery = sweepProgress == nil and demand > 0 and reading.progress == 0
-    setTextColor(readingColor(noDelivery and reading.fillColor or arc.demandTextColor, reading.alpha))
-    renderText(posX + indicator.demandCenterX, posY + indicator.demandCenterY, geometry.fittedSize, text)
+    road.drawReading(self, "demand", text, posX + indicator.demandCenterX, posY + indicator.demandCenterY,
+        geometry.fittedSize, noDelivery and reading.fillColor or arc.demandTextColor, reading.alpha, RenderText.ALIGN_CENTER)
     setTextAlignment(RenderText.ALIGN_LEFT)
 end
 
@@ -3469,7 +3806,7 @@ local function drawInstrumentHousing(panel, slot, column, x, y, width, height)
 end
 
 local dashboardHeaderNames = {"gearIcon", "repairIcon", "fuelIcon"}
-local function getDashboardStatusBounds(self, speedMeter, beforeHeaders, inset, fuelColumn)
+local function getDashboardStatusBounds(self, speedMeter, beforeHeaders, inset)
     local layout = ADS_Hud.DASHBOARD_STATUS
     local rightX, anchorY, anchorHeight
     if beforeHeaders and speedMeter.speedBgRight then
@@ -3504,12 +3841,11 @@ local function getDashboardStatusBounds(self, speedMeter, beforeHeaders, inset, 
         rightX, anchorY = bgX + speedMeter.speedGaugeCenterOffsetX + dx, bgY + speedMeter.speedGaugeCenterOffsetY + dy
         anchorHeight = self:scalePixelToScreenHeight(layout.height)
     end
-    -- Both the opacity cutout and the message must use the same inset.
     local height = self:scalePixelToScreenHeight(inset and inset.height or layout.height)
     local y = anchorY + (anchorHeight - height) * 0.5 + self:scalePixelToScreenHeight(layout.offsetY)
     -- The fuel header ends 7 px inside the right edge. Leave enough room
     -- for the complete lower-left corner, including on the compact cluster.
-    local compact = speedMeter.adsAnalogHeaders and not (fuelColumn or speedMeter.adsFuelColumnX)
+    local compact = speedMeter.adsAnalogHeaders and not speedMeter.adsFuelColumnX
     local width = self:scalePixelToScreenWidth(compact and 91 or 101)
     if speedMeter.speedBg and speedMeter.speedGaugeCenterOffsetX then
         local bgX = speedMeter.speedBg:getPosition()
@@ -3517,42 +3853,30 @@ local function getDashboardStatusBounds(self, speedMeter, beforeHeaders, inset, 
         if rightX > limit then width = math.min(width, rightX - limit) end
     end
     if inset then
-        -- Keep the compact display centred on the original header slot.
         local narrow = math.min(width, self:scalePixelToScreenWidth(inset.width))
-        rightX = rightX - (width - narrow) * 0.5
+        local dx, dy = self:scalePixelValuesToScreenVector(layout.displayShift, layout.displayShift)
+        rightX = rightX - (width - narrow) * 0.5 - dx
+        y = y - dy
         width = narrow
     end
     return rightX - width, rightX, y, height
 end
 
-local function updateDashboardOpacity(layer)
-    local boost = ADS_Config.HUD.BACKGROUND_OPACITY_BOOST or 0
-    if layer.boost ~= boost then
-        local base = ADS_Hud.SPEEDMETER_EXTENSION.panelColor[4]
-        layer.boost = boost
-        layer.alpha = ADS_Hud.getBoostedAlpha(base, boost)
-        -- Stock textures already contribute the base opacity.
-        layer.stockBoostAlpha = (layer.alpha - base) / (1 - base)
-    end
-end
-
--- The dashboard owns these masks even when the optional dial is never loaded.
--- Resolve the same rectangle for the background cutout and the late label pass.
+-- Keep the dark inset separate from the tintable contour, including during blinking.
 local function prepareModernStatus(hud, speedMeter)
     local status = hud.modernStatus
     if not status then
-        local texture = hud.modDirectory .. "images/textures/ui/modernSpeedMeter.dds"
-        local function mask(x, y)
-            local overlay = Overlay.new(texture, 0, 0, 0, 0)
-            overlay:setUVs(GuiUtils.getUVs({x, y, 184, 48}, {1024, 1024}))
-            return overlay
-        end
-        status = {border = mask(264, 944), fill = mask(832, 640), corners = mask(832, 704)}
+        local lights = ADS_Hud.LIGHT_SYMBOLS
+        local texture = hud.modDirectory .. lights.texture
+        local panel = Overlay.new(texture, 0, 0, 0, 0)
+        panel:setUVs(GuiUtils.getUVs({8, 436, 276, 69}, lights.textureSize))
+        local border = Overlay.new(texture, 0, 0, 0, 0)
+        border:setUVs(GuiUtils.getUVs({300, 436, 184, 46}, lights.textureSize))
+        status = {panel = panel, border = border}
         hud.modernStatus = status
     end
     local left, right, bottom, height = getDashboardStatusBounds(hud, speedMeter, true, ADS_Hud.DASHBOARD_STATUS.digital)
     status.left, status.right, status.bottom, status.top = left, right, bottom, bottom + height
-    updateDashboardOpacity(status)
     return status
 end
 
@@ -3570,7 +3894,7 @@ function ADS_Hud:drawDashboardStatus(speedMeter, indicatorId, color)
     if status then
         leftX, rightX, y, height = status.left, status.right, status.bottom, status.top - status.bottom
     else
-        leftX, rightX, y, height = getDashboardStatusBounds(self, speedMeter, false, matrix and layout.matrix)
+        leftX, rightX, y, height = getDashboardStatusBounds(self, speedMeter, false, matrix and layout.matrix or cluster and layout.framed)
     end
     local isLit = color ~= layout.inactiveColor and color ~= layout.blinkOffColor
     if indicatorId == nil then
@@ -3585,9 +3909,11 @@ function ADS_Hud:drawDashboardStatus(speedMeter, indicatorId, color)
         self.dashboardStatusGlow:setPosition(leftX - padX, y - padY)
         self.dashboardStatusGlow:setDimension(rightX - leftX + padX * 2, height + padY * 2)
         self.dashboardStatusGlow:setColor(color[1], color[2], color[3], (color[4] or 1) * layout.glowAlpha)
-        self.dashboardStatusGlow:render()
+        ADS_Hud.renderStarterTint(self.dashboardStatusGlow, self.starterHud and self.starterHud.lamp)
     end
-    if not status then
+    if status then
+        renderInstrumentHousing(status.panel, leftX, y, rightX - leftX, height)
+    else
         drawInstrumentHousing(panel, matrix and 14 or cluster and 15 or 16, false, leftX, y, rightX - leftX, height)
     end
 
@@ -3604,43 +3930,48 @@ function ADS_Hud:drawDashboardStatus(speedMeter, indicatorId, color)
         icon = indicatorId == "fanReversal" and self.fanReversalIcon or self.indicators[indicatorId].icon
         label = layout.labels[indicatorId]
     end
-    local metrics = status and layout.digital or matrix and layout.matrix or layout
+    local metrics = status and layout.digital or matrix and layout.matrix or cluster and layout.framed or layout
     local iconSize = metrics.iconSize or layout.iconSize
     local width, iconHeight = self:scalePixelValuesToScreenVector(iconSize, iconSize)
     local padding, gap = self:scalePixelToScreenWidth(metrics.padding), self:scalePixelToScreenWidth(metrics.gap)
-    -- Centre the symbol and label as one unit. Long translated labels still
-    -- have the complete inner width available, including during preheating.
-    local available = math.max(rightX - leftX - 2 * padding - width - gap, 0.000001)
+    -- The matrix and TFT windows reserve a fixed cell to the left of the divider.
+    local rightPadding = cluster and self:scalePixelToScreenWidth(metrics.rightPadding) or padding
+    local available = math.max(rightX - leftX - padding - rightPadding - width - gap, 0.000001)
     self.dashboardStatusTextGeometry = self.dashboardStatusTextGeometry or {}
     setTextBold(true)
     local size = getDashboardTextSize(self.dashboardStatusTextGeometry, label,
         self:scalePixelToScreenHeight(metrics.textSize), available, "label")
     local geometry = self.dashboardStatusTextGeometry.label
     if geometry.matrix ~= matrix then
-        local labelWidth = matrix and getMatrixTextWidth(label, size) or getTextWidth(size, label)
+        local labelWidth = matrix and getMatrixTextWidth(label, size, available) or getTextWidth(size, label)
         geometry.matrix, geometry.inset = matrix, math.max(0, available - labelWidth) * 0.5
     end
-    padding = padding + geometry.inset
+    if not cluster then padding = padding + geometry.inset end
     if isLit then
         local haloWidth, haloHeight = self:scalePixelValuesToScreenVector(ADS_Hud.SPEEDMETER_EXTENSION.haloSize,
             ADS_Hud.SPEEDMETER_EXTENSION.haloSize)
         self.dashboardStatusHalo:setPosition(leftX + padding + (width - haloWidth) * 0.5, y + (height - haloHeight) * 0.5)
         self.dashboardStatusHalo:setDimension(haloWidth, haloHeight)
         self.dashboardStatusHalo:setColor(color[1], color[2], color[3], (color[4] or 1) * ADS_Hud.SPEEDMETER_EXTENSION.haloAlpha)
-        self.dashboardStatusHalo:render()
+        ADS_Hud.renderStarterTint(self.dashboardStatusHalo, self.starterHud and self.starterHud.lamp)
     end
-    icon:setVisible(true)
-    icon:setDimension(width, iconHeight)
-    icon:setPosition(leftX + padding, y + (height - iconHeight) * 0.5)
+    if matrix then
+        icon = self:getMatrixSymbol(preheatLabelKey and "preheat" or indicatorId,
+            leftX + padding + width * 0.5, y + height * 0.5, iconHeight)
+    else
+        icon:setVisible(true)
+        icon:setDimension(width, iconHeight)
+        icon:setPosition(leftX + padding, y + (height - iconHeight) * 0.5)
+    end
     icon:setColor(unpack(color))
-    icon:render()
+    ADS_Hud.renderStarterTint(icon, isLit and self.starterHud and self.starterHud.lamp)
 
-    local textX = leftX + padding + width + gap
+    local textX = leftX + padding + width + gap + (cluster and geometry.inset or 0)
     setTextAlignment(RenderText.ALIGN_LEFT)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
     setTextColor(unpack(color))
     if not (matrix and self:drawMatrixText(label, textX, y + (height - size) * 0.5, size,
-        color, RenderText.ALIGN_LEFT, 1, rightX - padding - textX, "status")) then
+        color, RenderText.ALIGN_LEFT, 1, rightX - rightPadding - textX, "status")) then
         -- Native middle alignment puts the capitals just below the triangle.
         local lift = (status or cluster and not matrix) and self:scalePixelToScreenHeight(layout.digital.textLift) or 0
         renderText(textX, y + height * 0.5 + lift, size, label)
@@ -3649,8 +3980,10 @@ function ADS_Hud:drawDashboardStatus(speedMeter, indicatorId, color)
     -- last, so the lower edge cannot be covered by the panel's contents.
     border:setPosition(leftX, y)
     border:setDimension(rightX - leftX, height)
-    local idleAlpha = status and 0.28 * status.alpha or 0.18 * panel.trimAlpha
-    border:setColor(color[1], color[2], color[3], (color[4] or 1) * (isLit and 1 or idleAlpha))
+    local idle = status and color == layout.inactiveColor
+    local contour = idle and layout.idleContour or color
+    local alpha = isLit and 1 or (idle and 1 or status and 0.28 or 0.18) * ADS_Hud.getDashboardAlpha()
+    border:setColor(contour[1], contour[2], contour[3], (contour[4] or 1) * alpha)
     border:render()
     setTextBold(false)
     setTextColor(1, 1, 1, 1)
@@ -3693,7 +4026,7 @@ end
 -- Align the flow unit or pedal setting with the bottom of the bold reading.
 function ADS_Hud:drawDashboardFraction(indicator, posX, posY, valueSize, reading)
     local arc = ADS_Hud.DASHBOARD_ARC
-    local width = indicator.textWidth
+    local width = indicator.fractionWidth or indicator.textWidth
     local geometry = indicator.fractionGeometry
     if geometry == nil or geometry.text ~= reading.text or geometry.maxText ~= reading.maxText
         or geometry.valueSize ~= valueSize or geometry.width ~= width then
@@ -3712,26 +4045,66 @@ function ADS_Hud:drawDashboardFraction(indicator, posX, posY, valueSize, reading
         geometry = geometry or {}
         geometry.text, geometry.maxText, geometry.valueSize, geometry.width = reading.text, reading.maxText, valueSize, width
         geometry.mainSize, geometry.suffixSize, geometry.mainWidth = valueSize, suffixSize, mainWidth
+        geometry.left = indicator.textOffsetX
+        if indicator.fractionLeft then
+            -- Shift a long pair within the available slot before shrinking it.
+            local total = mainWidth + suffixWidth * suffixSize / maxSize
+            geometry.left = math.clamp(geometry.left - total * 0.5, indicator.fractionLeft,
+                indicator.fractionLeft + width - total)
+        end
         indicator.fractionGeometry = geometry
     end
 
-    local x, y = posX + indicator.textOffsetX, posY + indicator.textOffsetY
-    setTextColor(readingColor(reading.color, reading.alpha))
-    renderText(x, y, geometry.mainSize, reading.text)
+    local x, y = posX + geometry.left, posY + indicator.textOffsetY
+    road.drawReading(self, reading.name, reading.text, x, y, geometry.mainSize, reading.color, reading.alpha)
     setTextBold(false)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
-    setTextColor(readingColor(reading.suffixColor or arc.maxTextColor, reading.alpha))
-    renderText(x + geometry.mainWidth, y - geometry.mainSize * 0.5, geometry.suffixSize, reading.maxText)
+    road.drawReading(self, reading.name == "engine" and "pedalLimit", reading.maxText,
+        x + geometry.mainWidth, y - geometry.mainSize * (self.centeredReadings and 0.375 or 0.5), geometry.suffixSize,
+        reading.suffixColor or arc.maxTextColor, reading.alpha, RenderText.ALIGN_LEFT, RenderText.VERTICAL_ALIGN_BOTTOM)
     setTextBold(true)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+end
+
+-- Fit the two font sizes as one centred line. Layout changes clear textGeometry.
+function road.drawStackedValue(hud, reading, x, y, motorOff, alpha)
+    local indicator, stack = reading.indicator, hud.stackedReadings
+    local geometry = indicator.textGeometry
+    if not geometry or geometry.text ~= reading.text then
+        local size = hud.indicatorValueTextSize
+        local unitSize = hud:scalePixelToScreenHeight(stack.unitSize)
+        local width = getTextWidth(size, reading.digits)
+        -- Oil pressure already has bar/psi in its caption. Centre the digits alone.
+        local offset = 0
+        if reading.unit ~= "" then
+            offset = width + hud:scalePixelToScreenWidth(stack.unitGap)
+            width = offset + getTextWidth(unitSize, reading.unit)
+        end
+        local fit = math.min(1, indicator.textWidth / width)
+        geometry = geometry or {}
+        geometry.text, geometry.halfWidth = reading.text, width * fit * 0.5
+        geometry.size, geometry.unitSize = size * fit, unitSize * fit
+        geometry.unitOffset = offset * fit
+        -- Both digital counter fonts share the native unit's optical centre.
+        geometry.unitDrop = hud.readingStyle and 0 or (geometry.size - geometry.unitSize) * 0.35
+        indicator.textGeometry = geometry
+    end
+    x = x - geometry.halfWidth
+    road.drawReading(hud, reading.name, reading.digits, x, y, geometry.size, reading.color, alpha)
+    if reading.unit == "" then return end
+    if motorOff then setTextColor(1, 1, 1, 1) end
+    renderText(x + geometry.unitOffset, y - geometry.unitDrop, geometry.unitSize, reading.unit)
 end
 
 function ADS_Hud:drawDashboardCaptions(posX, posY, tempSign, readings)
     if self.indicatorCaptionTextSize == nil then return end
     local arc = ADS_Hud.DASHBOARD_ARC
     setTextBold(false)
-    setTextAlignment(RenderText.ALIGN_RIGHT)
-    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+    local centered = self.stackedReadings or self.centeredReadings
+    local alignment = centered and RenderText.ALIGN_CENTER or RenderText.ALIGN_RIGHT
+    local vertical = centered and RenderText.VERTICAL_ALIGN_MIDDLE or RenderText.VERTICAL_ALIGN_BOTTOM
+    setTextAlignment(alignment)
+    setTextVerticalAlignment(vertical)
     for _, reading in ipairs(readings) do
         -- The value pass already resolved sensor availability and preferences.
         -- A printed zero is a reading; only missing text leaves a bare dot.
@@ -3740,9 +4113,14 @@ function ADS_Hud:drawDashboardCaptions(posX, posY, tempSign, readings)
             local text = reading.caption or arc.captionTexts[indicator.name]
             if text == "celsius" and tempSign == "°F" then text = "fahrenheit" end
             if text then
-                setTextColor(readingColor(reading.captionColor or arc.captionColor, reading.captionAlpha))
-                renderText(posX + indicator.captionOffsetX, posY + indicator.captionOffsetY,
-                    self.indicatorCaptionTextSize, text)
+                local layout = reading.layout
+                local captionSize = self.indicatorCaptionTextSize
+                if self.centeredReadings then
+                    captionSize = getDashboardTextSize(layout, text, captionSize, layout.captionWidth, "captionGeometry")
+                end
+                road.drawReading(self, reading.combined and "pressureCaption", text,
+                    posX + layout.captionOffsetX, posY + layout.captionOffsetY, captionSize,
+                    reading.captionColor or arc.captionColor, reading.captionAlpha, alignment, vertical)
                 if reading.lossText then
                     -- Keep the main digits steady. The lower line has room
                     -- between the ring and the right-aligned t/h caption.
@@ -3754,8 +4132,8 @@ function ADS_Hud:drawDashboardCaptions(posX, posY, tempSign, readings)
                     end
                     local size = getDashboardTextSize(indicator, reading.lossText, self.indicatorCaptionTextSize,
                         indicator.lossWidth, "lossGeometry")
-                    setTextColor(readingColor(reading.color, reading.alpha))
-                    renderText(posX + indicator.lossX, posY + indicator.captionOffsetY, size, reading.lossText)
+                    road.drawReading(self, "harvestLoss", reading.lossText, posX + indicator.lossX,
+                        posY + indicator.captionOffsetY, size, reading.color, reading.alpha, alignment, vertical)
                 end
             end
         end
@@ -3836,9 +4214,15 @@ function ADS_Hud:updateTurnLightPhase(vehicle)
     return self.turnLightPhaseOn
 end
 
--- The 1980 gearbox thermometer changes the gauge layout, not the light plate.
+-- The saved 71-84 option covers both plates. Auto still follows the vehicle year.
 local function getLightStyle(vehicle)
     local style = ADS_Config.getLightSymbolIndex(vehicle.spec_AdvancedDamageSystem)
+    if style == ADS_Config.DASHBOARD_INDEX.lamps then
+        local year = ADS_Config.getDashboardYear(vehicle.spec_AdvancedDamageSystem)
+        if year and year >= ADS_Config.HUD.TRANSMISSION_GAUGE_FIRST_YEAR and year < ADS_Config.HUD.SEGMENT_DISPLAY_FIRST_YEAR then
+            return ADS_Config.DASHBOARD_INDEX.four
+        end
+    end
     return ADS_Config.resolveHudStyle(vehicle, style)
 end
 
@@ -3846,7 +4230,8 @@ local function getVintageLightKey(index)
     local styles = ADS_Config.DASHBOARD_INDEX
     if index == styles.ivory then return "ivoryLights" end
     if index == styles.sector then return "sectorLights" end
-    if index == styles.lamps or index == styles.four then return "arrowLights" end
+    if index == styles.lamps then return "squareLights" end
+    if index == styles.four then return "arrowLights" end
     if index == styles.bars or index == styles.lcd then return "rockerLights" end
     if index == styles.numeric then return "numericLights" end
     if index == styles.amber then return "amberLights" end
@@ -3862,7 +4247,7 @@ local displayLightColumns = {numericLights = 0, amberLights = 1, colorLights = 2
 local function newSevenLightStrip(hud, column)
     local lights = ADS_Hud.LIGHT_SYMBOLS
     local file = hud.modDirectory .. (column and lights.displayTexture or lights.rockerTexture)
-    local size = column and {1024, 512} or lights.textureSize
+    local size = {1024, column and 1024 or 512}
     local panel = Overlay.new(file, 0, 0, 0, 0)
     local offX, onX = 316, 416
     if column then
@@ -3891,16 +4276,21 @@ local function newVintageLights(hud, key)
     local column = displayLightColumns[key]
     if key == "rockerLights" or column then return newSevenLightStrip(hud, column) end
     local lights = ADS_Hud.LIGHT_SYMBOLS
-    local arrows = key == "arrowLights"
-    local file = hud.modDirectory .. (arrows and lights.arrowTexture
+    local square = key == "squareLights"
+    local arrows = square or key == "arrowLights"
+    local file = hud.modDirectory .. (square and lights.squareTexture or arrows and lights.arrowTexture
         or key == "sectorLights" and lights.sectorTexture or lights.ivoryTexture)
-    local size = {512, 512}
+    local size = arrows and {1024, 512} or lights.textureSize
     local panel = Overlay.new(file, 0, 0, 0, 0)
     panel:setUVs(GuiUtils.getUVs({4, 24, 200, 464}, size))
+    panel.sockets = {}
     local function lens(row, y)
         local radius = ADS_Hud.SPEEDMETER_EXTENSION.outerRadius
         local x = -math.sqrt(radius * radius - y * y) - lights.shift * 0.5
         local lamp = Overlay.new(file, 0, 0, 0, 0)
+        -- Exclude the solid centre of each lens, keeping the caption below.
+        local half = arrows and 10 or key == "ivoryLights" and 8 or 9
+        panel.sockets[#panel.sockets + 1] = {x - half, y - half, x + half, y + half}
         lamp.spriteWidth, lamp.spriteHeight = 40, arrows and 40 or 52
         lamp.adsLightX, lamp.adsLightY = x - 20, y + 20 - lamp.spriteHeight
         lamp.offUVs = GuiUtils.getUVs({224, row, 120, 3 * lamp.spriteHeight}, size)
@@ -3915,14 +4305,14 @@ local function newVintageLights(hud, key)
     return {panel = panel, turn = lens(16, 44), high = lens(208, -32)}
 end
 
-local function drawVintageLens(lamp, lit, x, y, px, py)
+local function drawVintageLens(hud, lamp, lit, x, y, px, py)
     if lamp.lit ~= lit then
         lamp.lit = lit
         lamp:setUVs(lit and lamp.onUVs or lamp.offUVs)
     end
     lamp:setPosition(x + lamp.adsLightX * px, y + lamp.adsLightY * py)
     lamp:setDimension(lamp.spriteWidth * px, lamp.spriteHeight * py)
-    lamp:render()
+    ADS_Hud.renderDashboardLayer(lamp, false, lit and hud.starterHud and hud.starterHud.lamp)
 end
 
 -- Only inspect the loaded light groups on entry or when switching strips.
@@ -3962,12 +4352,17 @@ local function layoutRockers(lamps, lights, kind)
     local spacing = count == 7 and 30.5 or 208 / count
     local y = spacing * (count - 1) * 0.5
     local radius = ADS_Hud.SPEEDMETER_EXTENSION.outerRadius
+    local sockets = {}
+    lamps.panel.sockets = sockets
     local function place(button, fitted)
         button.fitted = fitted
         if not fitted then return end
         local x = -math.sqrt(radius * radius - y * y) - ADS_Hud.LIGHT_SYMBOLS.shift * 0.5
         button.spriteWidth, button.spriteHeight = count == 4 and 42 or 38, count == 4 and 33 or 30
         button.adsLightX, button.adsLightY = x - button.spriteWidth * 0.5, y - button.spriteHeight * 0.5
+        -- 88 x 64 sprites have transparent gutters and rounded corners.
+        local w, h = button.spriteWidth * 32 / 88, button.spriteHeight * 24 / 64
+        sockets[#sockets + 1] = {x - w, y - h, x + w, y + h}
         y = y - spacing
     end
     place(lamps.left, true)
@@ -4001,32 +4396,52 @@ function ADS_Hud:drawVintageLights(vehicle, x, y, dark, key, lcd)
             panel:setUVs(lcd and panel.lcdUVs or panel.barsUVs)
         end
     end
-    renderInstrumentHousing(panel, left, y - extension.halfHeight * py, 100 * px, 2 * extension.halfHeight * py)
+    local bottom = y - extension.halfHeight * py
+    panel:setPosition(left, bottom)
+    panel:setDimension(100 * px, 2 * extension.halfHeight * py)
+    local alpha = ADS_Hud.getDashboardAlpha()
+    if panel.a ~= alpha then panel:setColor(nil, nil, nil, alpha) end
+    -- Sockets are disjoint and ordered top to bottom. Draw each intervening
+    -- band once, so the lens centres replace the fill instead of darkening it.
+    if alpha == 1 then
+        panel:render()
+    else
+        local right, top = left + panel.width, bottom + panel.height
+        for _, socket in ipairs(panel.sockets) do
+            local x1, x2 = x + socket[1] * px, x + socket[3] * px
+            local y1, y2 = y + socket[2] * py, y + socket[4] * py
+            panel:render(left, y2, right, top)
+            panel:render(left, y1, x1, y2)
+            panel:render(x2, y1, right, y2)
+            top = y1
+        end
+        panel:render(left, bottom, right, top)
+    end
 
     local state = vehicle.spec_lights.turnLightState
     local turn = not dark and self:updateTurnLightPhase(vehicle)
     local high = not dark and isLightTypeActive(vehicle, Lights.LIGHT_TYPE_HIGHBEAM)
     if lamps.turn then
-        drawVintageLens(lamps.turn, turn, x, y, px, py)
+        drawVintageLens(self, lamps.turn, turn, x, y, px, py)
     else
-        drawVintageLens(lamps.left, turn and state ~= Lights.TURNLIGHT_RIGHT, x, y, px, py)
-        drawVintageLens(lamps.right, turn and state ~= Lights.TURNLIGHT_LEFT, x, y, px, py)
+        drawVintageLens(self, lamps.left, turn and state ~= Lights.TURNLIGHT_RIGHT, x, y, px, py)
+        drawVintageLens(self, lamps.right, turn and state ~= Lights.TURNLIGHT_LEFT, x, y, px, py)
     end
     if lamps.low then
         local low = not dark and not high and isLightTypeActive(vehicle, Lights.LIGHT_TYPE_DEFAULT)
-        drawVintageLens(lamps.low, low, x, y, px, py)
+        drawVintageLens(self, lamps.low, low, x, y, px, py)
     end
-    drawVintageLens(lamps.high, high, x, y, px, py)
+    drawVintageLens(self, lamps.high, high, x, y, px, py)
     if lamps.beacon then
         if lamps.workFront.fitted then
-            drawVintageLens(lamps.workFront, not dark and lamps.workFront.isActive(vehicle), x, y, px, py)
+            drawVintageLens(self, lamps.workFront, not dark and lamps.workFront.isActive(vehicle), x, y, px, py)
         end
         if lamps.workBack.fitted then
-            drawVintageLens(lamps.workBack, not dark and lamps.workBack.isActive(vehicle), x, y, px, py)
+            drawVintageLens(self, lamps.workBack, not dark and lamps.workBack.isActive(vehicle), x, y, px, py)
         end
         if lamps.beacon.fitted then
             local automatic = lamps.beacon.automatic and vehicle.spec_lights.lastIsActiveForLights == true
-            drawVintageLens(lamps.beacon, not dark and (automatic or lamps.beacon.isActive(vehicle)), x, y, px, py)
+            drawVintageLens(self, lamps.beacon, not dark and (automatic or lamps.beacon.isActive(vehicle)), x, y, px, py)
         end
     end
 end
@@ -4081,6 +4496,7 @@ function ADS_Hud:drawLightArc(vehicle, posX, posY, dark)
         self.lightArcStyle = index
     end
     local lights = ADS_Hud.LIGHT_SYMBOLS
+    local inactive = index == styles.modern and lights.modernSegment or lights.inactiveSegment
     self:updateTurnLightPhase(vehicle)
 
     for i, lightSymbol in ipairs(symbols) do
@@ -4089,16 +4505,16 @@ function ADS_Hud:drawLightArc(vehicle, posX, posY, dark)
             and vehicle.spec_lights.lastIsActiveForLights == true
         local color = lightSymbol.color
         cell.segment:setPosition(posX + cell.segmentOffsetX, posY + cell.segmentOffsetY)
-        cell.segment:setColor(unpack(isLit and color or lights.inactiveSegment))
-        cell.segment:render()
+        cell.segment:setColor(unpack(isLit and color or inactive))
+        ADS_Hud.renderStarterTint(cell.segment, isLit and self.starterHud and self.starterHud.lamp)
         if isLit then
             self.lightHalo:setPosition(posX + cell.haloOffsetX, posY + cell.haloOffsetY)
             self.lightHalo:setColor(color[1], color[2], color[3], lights.haloAlpha)
-            self.lightHalo:render()
+            ADS_Hud.renderStarterTint(self.lightHalo, self.starterHud and self.starterHud.lamp)
         end
         lightSymbol.icon:setPosition(posX + cell.offsetX, posY + cell.offsetY)
         lightSymbol.icon:setColor(unpack(isLit and color or lights.inactiveColor))
-        lightSymbol.icon:render()
+        ADS_Hud.renderStarterTint(lightSymbol.icon, isLit and self.starterHud and self.starterHud.lamp)
     end
 end
 
@@ -4187,9 +4603,9 @@ local function oilPressurePosition(spec)
     return gaugeRange(bar, 1, 6, 0.35, 1)
 end
 
-local function voltagePosition(spec)
+local function voltagePosition(spec, hydraulicTemperature, hydraulicWarning, vehicle, hud)
     -- Needle travel uses 12 V equivalents. Only the printed numbers change for 24 V.
-    local v = spec.systemVoltageV or 0
+    local v = hud and not hud.segmentDisplay and hud.starterHud and hud.starterHud.volts or spec.systemVoltageV or 0
     -- Keep the normal regulator ceiling just inside the green band.
     local maxV = ADS_Config.ELECTRICAL.MAX_SYSTEM_VOLTAGE + 0.1
     if v < 12 then return gaugeRange(v, 9, 12, 0, 0.25) end
@@ -4198,7 +4614,7 @@ local function voltagePosition(spec)
     return gaugeRange(v, maxV, 16, 0.80, 1)
 end
 
-local analogAtlasSize = {512, 512}
+local analogAtlasSize = {1024, 512}
 -- Match the sockets in analogPanels.dds and loaderAnalogPanel.dds. The chord includes clearance for
 -- the two bezels and the radial divider between adjacent instruments.
 local function dialLayout(radius, inset, gap)
@@ -4228,6 +4644,22 @@ end
 local amberDay, amberNight = {1, 0.73, 0.20, 1}, {0.76, 0.47, 0.10, 1}
 function ADS_Hud.getInverseColor(backlit)
     return backlit and amberNight or amberDay
+end
+
+-- Each instrument owns its white mask. Panel and dial styles are independent.
+do
+    local slots = {
+        engine = 0, coolant = 1, oil = 2, transmission = 3, battery = 4,
+        hydraulicTemperature = 5, hydraulicPressure = 6, sprayPressure = 7, sprayFlow = 8,
+        road = 9, hourglass = 10, cruise = 11, throughput = 12
+    }
+
+    function ADS_Hud.newLcdSymbol(id, style)
+        local slot = slots[id]
+        local icon = Overlay.new(ADS_Hud.modDirectory .. "images/icons/hud/" .. style .. "Symbols.dds", 0, 0, 0, 0)
+        icon:setUVs(GuiUtils.getUVs({slot % 4 * 64 + 2, math.floor(slot / 4) * 64 + 2, 60, 60}, {256, 256}))
+        return icon
+    end
 end
 
 -- The drum moves from the lamp strip to the fourth readout on the colour LCD.
@@ -4350,14 +4782,10 @@ function sectorDial.newPressureGauge()
         needle = Overlay.new(ADS_Hud.modDirectory .. "images/textures/ui/vintageGauges.dds", 0, 0, 0, 0)}
 end
 
-local function newAnalogGauge(id, u, v, read, iconSize, vintage)
+local function newAnalogGauge(id, read, iconSize, vintage)
     local texture = ADS_Hud.modDirectory .. (vintage and "images/textures/ui/vintageGauges.dds" or "images/textures/ui/analogGauges.dds")
     local face = Overlay.new(texture, 0, 0, 0, 0)
     local needle = Overlay.new(texture, 0, 0, 0, 0)
-    if not vintage then
-        face:setUVs(GuiUtils.getUVs({u, v, 256, 256}, analogAtlasSize))
-        needle:setUVs(GuiUtils.getUVs({256, 256, 256, 256}, analogAtlasSize))
-    end
     return {face = face, needle = needle, read = read, id = id, iconSize = iconSize,
         icon = id == "sprayPressure" and Overlay.new(ADS_Hud.modDirectory .. "images/icons/hud/sprayPressure.dds", 0, 0, 0, 0)
             or (id == "transmission" or id == "hydraulicTemperature") and newDashboardLamp(id)
@@ -4366,11 +4794,12 @@ end
 
 -- A vertical strip runs 0..9..0 so the carry rolls through the same window
 -- without spilling into the tachometer. Only the tenths strip is inverted.
-function ADS_Hud.newCounterDrums(integer)
+function ADS_Hud.newCounterDrums(integer, distance, meterDigits)
     local path = ADS_Hud.modDirectory .. "images/textures/ui/serviceDrums.dds"
     local size = {256, 512}
     local drums = {path = path, wheels = {}, frame = Overlay.new(path, 0, 0, 0, 0), integer = integer}
-    if not integer then
+    drums.meterDigits = meterDigits
+    if not integer and not distance then
         drums.mark = Overlay.new(path, 0, 0, 0, 0)
         -- Both tiles keep the h at the same size and leave room for the shutter.
         drums.hoursUV = GuiUtils.getUVs({76, 68, 48, 64}, size)
@@ -4427,12 +4856,13 @@ local function updateDrumPositions(drums, value, now)
     drums.value = value
     local whole = math.floor(position)
     local roll = position - whole
-    -- Reserve the leading wheel during a carry, also when rolling back from 100.
-    local extent = math.max(value, math.ceil(position))
+    -- Fractional hour ticks must not add the thousands wheel at 999.91 h.
+    -- Service and cruise retain their leading wheel throughout a carry.
+    local extent = drums.meterDigits and whole or math.max(value, math.ceil(position))
     if drums.extent ~= extent then
         drums.extent = extent
-        drums.count = drums.integer and 2 or 5
-        local limit = drums.integer and 100 or 100000
+        drums.count = drums.meterDigits or (drums.integer and 2 or 5)
+        local limit = 10 ^ drums.count
         while extent >= limit do
             drums.count = drums.count + 1
             limit = limit * 10
@@ -4445,8 +4875,8 @@ local function updateDrumPositions(drums, value, now)
             }
         end
     end
-    -- The hour shaft takes six minutes per digit. Cache subpixel positions
-    -- so the slowly moving strip does not need new UVs on every frame.
+    -- Both shafts carry through 9/0 in the last part of the turn. Cache
+    -- subpixel positions so slow movement does not need new UVs every frame.
     local carry = roll
     if not drums.integer then
         carry = math.max(0, 1 - (1 - roll) / ADS_Config.HUD.HOUR_DRUM_CARRY_FRACTION)
@@ -4464,9 +4894,9 @@ local function updateDrumPositions(drums, value, now)
     end
 end
 
--- x is the left edge, y the centre. Hours arrive as unrounded tenths so a
--- stopped engine holds the same partial digit, even after switching vehicles.
-function ADS_Hud:drawCounterDrums(drums, value, now, x, y, width, height)
+-- x is the left edge, y the centre. Unrounded tenths keep the wheels at the
+-- same partial turn when stopped, even after switching vehicles.
+function ADS_Hud:drawCounterDrums(drums, value, now, x, y, width, height, iconWidth)
     if value ~= value or value >= math.huge then return end
     if drums.value ~= value or drums.start then
         updateDrumPositions(drums, value, now)
@@ -4475,15 +4905,17 @@ function ADS_Hud:drawCounterDrums(drums, value, now, x, y, width, height)
     -- Reposition only when the vanilla anchor moves, HUD scale changes or
     -- an exceptionally long reading needs an extra wheel in the same window.
     if drums.x ~= x or drums.y ~= y or drums.width ~= width
-        or drums.height ~= height or drums.visibleCount ~= drums.count then
+        or drums.height ~= height or drums.visibleCount ~= drums.count or drums.iconWidth ~= iconWidth then
         drums.x, drums.y, drums.width, drums.height = x, y, width, height
+        drums.iconWidth = iconWidth
         drums.visibleCount = drums.count
-        local step = (width - self:scalePixelToScreenWidth(2)) / drums.count
+        local step = (width - (iconWidth or 0) - self:scalePixelToScreenWidth(2)) / drums.count
+        local center = x + (width + (iconWidth or 0)) * 0.5
         local digitHeight = height * 44 / 56
         for i = 1, drums.count do
             local overlay = drums.wheels[i].overlay
             overlay:setDimension(step, digitHeight)
-            overlay:setPosition(x + width * 0.5 + (drums.count * 0.5 - i) * step, y - digitHeight * 0.5)
+            overlay:setPosition(center + (drums.count * 0.5 - i) * step, y - digitHeight * 0.5)
         end
         drums.frame:setDimension(width, height)
         drums.frame:setPosition(x, y - height * 0.5)
@@ -4493,8 +4925,8 @@ function ADS_Hud:drawCounterDrums(drums, value, now, x, y, width, height)
             drums.mark:setPosition(x + width, y - drums.mark.height * 0.5)
         end
     end
-    for i = 1, drums.count do drums.wheels[i].overlay:render() end
-    drums.frame:render()
+    for i = 1, drums.count do ADS_Hud.renderDashboardLayer(drums.wheels[i].overlay) end
+    ADS_Hud.renderDashboardLayer(drums.frame, true)
 end
 end
 
@@ -4534,7 +4966,7 @@ end
 -- Service and speedometer windows share seven-segment glyphs. A supplied
 -- frame includes its own glass and trim, fitted to the register width,
 -- and uses the service mask's white edges for clean tinted segments.
-function ADS_Hud.newLcdCounter(integer, inverse, glyphTexture, frame)
+function ADS_Hud.newLcdCounter(integer, inverse, glyphTexture, frame, distance)
     local path = ADS_Hud.modDirectory .. (glyphTexture or frame and serviceTexture or inverse and inverseTexture or lcdTexture)
     local lcd = {frame = frame or newLcdFrame(), path = path, inverse = inverse, digits = {}, digitUVs = {}}
     for i = 0, 9 do
@@ -4542,9 +4974,11 @@ function ADS_Hud.newLcdCounter(integer, inverse, glyphTexture, frame)
     end
     if not integer then
         lcd.dot = Overlay.new(path, 0, 0, 0, 0)
-        lcd.hours = Overlay.new(path, 0, 0, 0, 0)
         lcd.dot:setUVs(GuiUtils.getUVs({324, 822, 6, 6}, lcdTextureSize))
-        lcd.hours:setUVs(GuiUtils.getUVs({340, 824, 24, 32}, lcdTextureSize))
+        if not distance then
+            lcd.hours = Overlay.new(path, 0, 0, 0, 0)
+            lcd.hours:setUVs(GuiUtils.getUVs({340, 824, 24, 32}, lcdTextureSize))
+        end
     end
     return lcd
 end
@@ -4644,7 +5078,7 @@ function ADS_Hud:drawServiceLcd(vehicle, centerX, centerY, backlit, lostPower, i
         place(lcd.hours, tenths + step + 1, showService and -1 or -4, 6, showService and 6.6 or 8)
     end
     drawServiceHousing(self, getClassicDashboardIndex(self, vehicle), centerX, y)
-    lcd.frame:render()
+    ADS_Hud.renderDashboardLayer(lcd.frame, true, self.starterHud and self.starterHud.backlight)
     if lostPower then return end
     if showService then
         lcd.mark:render()
@@ -4663,6 +5097,11 @@ end
 
 function ADS_Hud:releaseDashboardInstruments()
     self.dashboardFrame = nil
+    if self.matrixSymbols then
+        matrixSymbols.restore(self)
+        for _, icon in pairs(self.matrixSymbols) do icon:delete() end
+        self.matrixSymbols = nil
+    end
     for _, indicator in pairs(self.hydraulicIndicators or {}) do
         if indicator.ring then
             indicator.ring:delete()
@@ -4711,7 +5150,7 @@ function ADS_Hud:releaseDashboardInstruments()
             self[key] = nil
         end
     end
-    for _, key in ipairs({"ivoryLights", "sectorLights", "arrowLights", "rockerLights",
+    for _, key in ipairs({"ivoryLights", "sectorLights", "squareLights", "arrowLights", "rockerLights",
             "numericLights", "amberLights", "colorLights"}) do
         local lamps = self[key]
         if lamps then
@@ -4720,9 +5159,8 @@ function ADS_Hud:releaseDashboardInstruments()
         end
     end
     if self.modernStatus then
+        self.modernStatus.panel:delete()
         self.modernStatus.border:delete()
-        self.modernStatus.fill:delete()
-        self.modernStatus.corners:delete()
         self.modernStatus = nil
     end
     if self.oilPressureIndicator then
@@ -4740,7 +5178,8 @@ function ADS_Hud:releaseDashboardInstruments()
     end
     if self.sprayLcd then
         local window = self.sprayLcd
-        window.icon:delete()
+        if window.lcdIcon then window.lcdIcon:delete() end
+        if window.numericIcon then window.numericIcon:delete() end
         window.lcdBar:delete()
         for _, digit in ipairs(window.flow.digits) do digit:delete() end
         for _, digit in ipairs(window.pressure.digits) do digit:delete() end
@@ -4787,7 +5226,12 @@ function ADS_Hud:releaseDashboardInstruments()
         self.fuelLcd:delete()
         self.fuelLcd = nil
     end
-    for _, key in ipairs({"numericInstruments", "inverseInstruments", "colorInstruments"}) do
+    self.activeGaugeLegends = nil
+    for _, key in ipairs({"barsLegends", "lcdLegends", "numericLegends"}) do
+        for _, legend in pairs(self[key] or {}) do legend:delete() end
+        self[key] = nil
+    end
+    for _, key in ipairs({"numericInstruments", "carNumericInstruments", "inverseInstruments", "colorInstruments"}) do
         for _, gauge in pairs(self[key] or {}) do
             gauge.icon:delete()
             gauge.lcdBar:delete()
@@ -4834,11 +5278,11 @@ function ADS_Hud:releaseDashboardInstruments()
     self.analogGauges, self.analogTime, self.vintageDial = nil, nil, nil
 end
 
--- Icon and window centres relative to the speedometer, in the same order
--- as the moulded recesses in earlyDigitalPanels.dds and loaderBarsPanel.dds.
+-- Icon, window and optional caption centres relative to the speedometer,
+-- following the recesses in earlyDigitalPanels.dds and loaderBarsPanel.dds.
 local segmentCenters = {
-    [3] = {{-135, -137}, {-151, -151}, {-138, -122}},
-    [4] = {{-130, -132}, {-149, -151.5}, {-151.5, -148.5}, {-131, -115}},
+    [3] = {{-130.8, -139}, {-151, -151}, {-134.5, -122}},
+    [4] = {{-127, -132, -121}, {-149, -151.5, -145.5}, {-150, -148.5, -151}, {-129, -115, -138}},
     [5] = {{-125, -131}, {-144, -148.5}, {-152, -152}, {-146, -142}, {-129, -117}}
 }
 
@@ -4865,7 +5309,26 @@ local function layoutSegmentGauge(hud, gauge, i, count)
     local size = gauge.id == "oil" and 28 or 23
     local iconCenter, barCenter = centers[1], centers[2]
     local iconY, barY = mid + 7, mid - 18
-    if count == 5 then
+    if count == 3 then
+        -- Align the symbol between the printed caption and the lowered recess.
+        size = gauge.id == "oil" and 28 or 22
+        iconY, barY = mid + 3.8, mid - 22
+    elseif count == 4 then
+        size = gauge.id == "oil" and 24 or 18
+        iconY = mid + (gauge.id == "oil" and 4.5 or 3.65)
+        hud.barsLegends = hud.barsLegends or {}
+        hud.activeGaugeLegends = hud.barsLegends
+        local legend = hud.barsLegends[gauge.id]
+        if not legend then
+            -- TEMP, OIL, TRANS, VOLTS and the alternate third caption SPRAY.
+            local row = gauge.id == "sprayPressure" and 4 or i - 1
+            legend = Overlay.new(hud.modDirectory .. "images/textures/ui/barsLegends.dds", 0, 0, 0, 0)
+            legend:setUVs(GuiUtils.getUVs({28, 4 + row * 48, 200, 40}, {256, 256}))
+            hud.barsLegends[gauge.id] = legend
+        end
+        legend:setDimension(hud:scalePixelValuesToScreenVector(40, 8))
+        legend.adsX, legend.adsY = hud:scalePixelValuesToScreenVector(centers[3] - 20, mid + 15.5 - 4)
+    elseif count == 5 then
         size = gauge.id == "hydraulicPressure" and 26 or gauge.id == "oil" and 25 or 18
         iconY, barY = mid + 7.25, mid - 14
     end
@@ -4892,7 +5355,9 @@ local function layoutLcdGauge(hud, gauge, i, count, sprayer)
     end
     local mid = (getDashboardSeparatorY(i - 1, count) + getDashboardSeparatorY(i, count)) * 0.5
     local size = gauge.id == "oil" and 28 or 23
-    local iconY, barY = mid + 9, mid - 12
+    -- The three-window recesses sit eight atlas texels higher to clear the dividers.
+    local lift = count == 3 and 3.625 or 0
+    local iconY, barY = mid + 9 + lift, mid - 12 + lift
     -- Stagger the windows along the curve, especially at the top and bottom.
     local iconX = 4 - math.sqrt(155 ^ 2 - (mid + 5) ^ 2)
     local barX = 4 - math.sqrt(155 ^ 2 - (mid - 7) ^ 2)
@@ -4905,6 +5370,31 @@ local function layoutLcdGauge(hud, gauge, i, count, sprayer)
     gauge.icon:setDimension(hud:scalePixelValuesToScreenVector(size, size))
     gauge.x, gauge.y = hud:scalePixelValuesToScreenVector(barX - 27, barY - 7)
     gauge.lcdBar:setDimension(hud:scalePixelValuesToScreenVector(54, 14))
+
+    -- The combined sprayer window has its own layout and no standalone symbol.
+    if count > 4 then return end
+    hud.lcdLegends = hud.lcdLegends or {}
+    hud.activeGaugeLegends = hud.lcdLegends
+    local legend = hud.lcdLegends[gauge.id]
+    if not legend then
+        legend = Overlay.new(hud.modDirectory .. "images/textures/ui/lcdLegends.dds", 0, 0, 0, 0)
+        local ink = ADS_Hud.DASHBOARD_ARC.printedLegendColor
+        legend:setColor(ink[1], ink[2], ink[3], ADS_Hud.getDashboardAlpha())
+        hud.lcdLegends[gauge.id] = legend
+    end
+    -- TEMP, OIL, VOLTS follow the three fixed windows. The wider oil can
+    -- needs shorter rules between the letters and the symbol on four rows.
+    local row = count == 3 and i - 1 or gauge.id == "oil" and 4 or 3
+    local cx, cy = iconX, iconY
+    if count == 3 then
+        cx, cy = barX, barY - 15.5
+        if gauge.id == "battery" then cx = cx + 3 end
+    elseif i == 1 then
+        cx, cy = cx - 1, cy - 1.3
+    end
+    legend:setUVs(GuiUtils.getUVs({11, 6 + row * 48, 234, 36}, {256, 256}))
+    legend:setDimension(hud:scalePixelValuesToScreenVector(52, 8))
+    legend.adsX, legend.adsY = hud:scalePixelValuesToScreenVector(cx - 26, cy - 4)
 end
 
 -- Since 1995 each window has a symbol and a ten-cell strip. The 2006 colour
@@ -4928,14 +5418,14 @@ local function loaderPressurePosition(spec, _, _, vehicle, hud)
     return pump and pump.relief > 0 and math.clamp(pressure / pump.relief, 0, 1) or 0
 end
 
-function loaderDial.newPressureGauge()
+function loaderDial.newPressureGauge(roundDials)
     local atlas = ADS_Hud.modDirectory .. loaderDial.lampTexture
-    local face = Overlay.new(atlas, 0, 0, 0, 0)
+    local dials = ADS_Hud.modDirectory .. "images/textures/ui/analogGauges.dds"
+    local face = Overlay.new(roundDials and dials or atlas, 0, 0, 0, 0)
     local icon = Overlay.new(atlas, 0, 0, 0, 0)
-    local needle = Overlay.new(ADS_Hud.modDirectory .. "images/textures/ui/analogGauges.dds", 0, 0, 0, 0)
-    face:setUVs(GuiUtils.getUVs({768, 8, 256, 256}, loaderDial.atlas))
+    local needle = Overlay.new(dials, 0, 0, 0, 0)
+    if not roundDials then face:setUVs(GuiUtils.getUVs({768, 8, 256, 256}, loaderDial.atlas)) end
     icon:setUVs(GuiUtils.getUVs({832, 320, 128, 128}, loaderDial.atlas))
-    needle:setUVs(GuiUtils.getUVs({256, 256, 256, 256}, analogAtlasSize))
     return {id = "hydraulicPressure", face = face, icon = icon, iconSize = 29, needle = needle,
         read = loaderPressurePosition}
 end
@@ -4988,7 +5478,6 @@ local function layoutSprayLcd(hud, numeric, count)
         local path = hud.modDirectory .. lcdTexture
         gauge = {id = "sprayPressure", read = sprayDisplay.pressurePosition, lcdUVs = {},
             lcdBar = Overlay.new(hud.modDirectory .. sprayTexture, 0, 0, 0, 0),
-            icon = Overlay.new(hud.modDirectory .. "images/icons/hud/sprayPressure.dds", 0, 0, 0, 0),
             flow = {digits = {}}, pressure = {digits = {}, point = Overlay.new(path, 0, 0, 0, 0)}}
         gauge.pressure.point:setUVs(GuiUtils.getUVs({324, 822, 6, 6}, lcdTextureSize))
         for i = 1, 4 do
@@ -4999,6 +5488,14 @@ local function layoutSprayLcd(hud, numeric, count)
             gauge.lcdUVs[i] = GuiUtils.getUVs({642 + i % 3 * 128, 2 + math.floor(i / 3) * 64, 124, 60}, {1024, 512})
         end
         hud.sprayLcd = gauge
+    end
+    -- The 1990 and 1995 panels reuse the combined window, but not its nozzle.
+    if numeric then
+        gauge.numericIcon = gauge.numericIcon or ADS_Hud.newLcdSymbol("sprayPressure", "numeric")
+        gauge.icon = gauge.numericIcon
+    else
+        gauge.lcdIcon = gauge.lcdIcon or sprayDisplay.newIcon(hud, "sprayPressure")
+        gauge.icon = gauge.lcdIcon
     end
     local mid = (getDashboardSeparatorY(2, count) + getDashboardSeparatorY(3, count)) * 0.5
     local cx = -math.sqrt(152 ^ 2 - mid ^ 2)
@@ -5036,40 +5533,35 @@ function sprayDisplay.newIcon(hud, id)
     return icon
 end
 
-local function newNumericGauge(hud, id, column, read, inverse, colorLcd)
+local function newNumericGauge(hud, id, column, read, inverse, colorLcd, tall)
     local path = hud.modDirectory .. (colorLcd and "images/textures/ui/colorReadings.dds"
         or inverse and inverseTexture or numericTexture)
     local digitPath = inverse and path or hud.modDirectory .. lcdTexture
-    local gauge = {id = id, read = read, colorLcd = colorLcd, lcdBar = Overlay.new(path, 0, 0, 0, 0), lcdUVs = {}}
-    if id == "engine" then
-        gauge.icon = Overlay.new(path, 0, 0, 0, 0)
-        gauge.icon:setUVs(GuiUtils.getUVs({260, 970, 52, 52}, lcdTextureSize))
-    elseif id == "hydraulicPressure" then
-        gauge.icon = Overlay.new(hud.modDirectory .. loaderDial.lampTexture, 0, 0, 0, 0)
-        gauge.icon:setUVs(GuiUtils.getUVs({832, 320, 128, 128}, loaderDial.atlas))
-    elseif id == "sprayPressure" or id == "sprayFlow" then
-        gauge.icon = sprayDisplay.newIcon(hud, id)
-    elseif id == "throughput" then
-        gauge.icon = newCompactLampOverlay(392, 8, 112, 112)
-    elseif id == "transmission" or id == "hydraulicTemperature" then
-        gauge.icon = newDashboardLamp(id)
-    else
-        gauge.icon = g_overlayManager:createOverlay("ads_DashboardHud." .. id, 0, 0, 0, 0)
-    end
+    local barPath = tall and hud.modDirectory .. "images/textures/ui/carNumericReadings.dds" or path
+    local gauge = {id = id, read = read, colorLcd = colorLcd, lcdBar = Overlay.new(barPath, 0, 0, 0, 0), lcdUVs = {}}
+    gauge.icon = ADS_Hud.newLcdSymbol(id, colorLcd and "color" or inverse and "amber" or "numeric")
     for frame = 0, colorLcd and 32 or 21 do
-        local rect = colorLcd and {column * 102 + 2, frame * 22 + 2, 98, 18}
-            or inverse and {column * 102 + 2, frame * 28 + 4, 98, 18}
-            or {column * 102 + 2, frame * 44 + 2, 98, 42}
+        local rect
+        if tall then
+            -- Five frames per row. The three banks retain their original BC7 block alignment.
+            local slot = (id == "battery" and 2 or column) * 22 + frame
+            rect = {slot % 5 * 100 + (column * 102 + 2) % 4, math.floor(slot / 5) * 72 + 2, 98, 70}
+        else
+            rect = colorLcd and {column * 102 + 2, frame * 22 + 2, 98, 18}
+                or inverse and {column * 102 + 2, frame * 28 + 4, 98, 18}
+                or {column * 102 + 2, frame * 44 + 2, 98, 42}
+        end
         gauge.lcdUVs[frame] = GuiUtils.getUVs(rect, lcdTextureSize)
     end
-    if id == "oil" and not colorLcd then return gauge end
+    if id == "oil" and not inverse then return gauge end
     prepareNumericDigits()
     gauge.digits = {}
     for i = 1, (id == "throughput" or id == "hydraulicPressure" or id == "sprayFlow") and 4 or 3 do
         gauge.digits[i] = Overlay.new(digitPath, 0, 0, 0, 0)
     end
     -- Only the colour atlas contains the bar and psi legends. Tint them with the digits.
-    local suffixPath = (id == "hydraulicPressure" or id == "sprayPressure") and hud.modDirectory .. "images/textures/ui/colorReadings.dds"
+    local pressureUnit = id == "oil" or id == "hydraulicPressure" or id == "sprayPressure"
+    local suffixPath = pressureUnit and hud.modDirectory .. "images/textures/ui/colorReadings.dds"
         or id == "sprayFlow" and hud.modDirectory .. "images/icons/hud/sprayFlow.dds" or path
     gauge.suffix = id == "throughput" and newCombineOverlay(192, 8, 52, 40) or Overlay.new(suffixPath, 0, 0, 0, 0)
     if id == "battery" or id == "oil" or id == "throughput" or id == "sprayPressure" then
@@ -5084,11 +5576,13 @@ local function newNumericGauge(hud, id, column, read, inverse, colorLcd)
 end
 
 local function layoutNumericGauges(hud, count, inverse, colorLcd, transmission)
-    local key = colorLcd and "colorInstruments" or inverse and "inverseInstruments" or "numericInstruments"
+    local tall = not inverse and count == 3
+    local key = colorLcd and "colorInstruments" or inverse and "inverseInstruments"
+        or tall and "carNumericInstruments" or "numericInstruments"
     if hud[key] == nil then
         hud[key] = {
-            coolant = newNumericGauge(hud, "coolant", barColumns.coolant, coolantPosition, inverse, colorLcd),
-            battery = newNumericGauge(hud, "battery", barColumns.battery, voltagePosition, inverse, colorLcd)
+            coolant = newNumericGauge(hud, "coolant", barColumns.coolant, coolantPosition, inverse, colorLcd, tall),
+            battery = newNumericGauge(hud, "battery", barColumns.battery, voltagePosition, inverse, colorLcd, tall)
         }
     end
     local set = hud[key]
@@ -5111,7 +5605,7 @@ local function layoutNumericGauges(hud, count, inverse, colorLcd, transmission)
     if (not split or hud.displaySprayOil) and set.oil == nil then
         -- Reuse the load strip's plain ten-cell scale for the pressure magnitude.
         set.oil = newNumericGauge(hud, "oil", colorLcd and 4 or barColumns.oil,
-            colorLcd and colorOilPressurePosition or oilPressurePosition, inverse, colorLcd)
+            colorLcd and colorOilPressurePosition or oilPressurePosition, inverse, colorLcd, tall)
     end
     local fourth
     local sprayer = hud.displayExtraGauge == "sprayLcd"
@@ -5158,23 +5652,29 @@ local function layoutNumericGauges(hud, count, inverse, colorLcd, transmission)
             end
         end
     end
-    -- The smaller 1995-99 LCDs scale as a unit. Later readouts keep full-size
-    -- digits, with bar widths matched to their respective recesses.
+    -- Only the compact 1995-99 windows scale as a unit.
     local lcdScale = inverse and 1 or 56 / 60
+    local stacked = count == 3
+    local stack = stacked and ADS_Hud.DASHBOARD_ARC.stackedLcd[colorLcd and "color" or inverse and "amber" or "numeric"]
     -- Keep both ends of each strip inside the curved bezel of the shorter windows.
     local shortRows = (inverse and not colorLcd and count == 6) or count == 7
     local barWidth = shortRows and 50 or colorLcd and 52 or 54
-    local barDrop = shortRows and 9 or 10
+    local barDrop = stack and stack.barDrop or shortRows and 9 or 10
     -- The combined spray window has its own layout. Never lay out the same
     -- oil gauge again in its place after moving it to the first cell.
     for index = 1, sprayer and count - 1 or count do
         local i = sprayer and index >= 3 and index + 1 or index
         local gauge = gauges[i]
-        local compactDigits = gauge.id == "hydraulicPressure" or colorLcd and (gauge.id == "oil" or gauge.id == "throughput")
+        local amberOil = inverse and not colorLcd and gauge.id == "oil"
+        local compactDigits = gauge.id == "hydraulicPressure" or (inverse and gauge.id == "oil") or gauge.id == "throughput"
         local colorDecimal = colorLcd and gauge.point ~= nil
         local mid = (getDashboardSeparatorY(i - 1, count) + getDashboardSeparatorY(i, count)) * 0.5
         local cx = -math.sqrt(152 ^ 2 - mid ^ 2)
-        if inverse then
+        if tall then
+            mid, cx = (2 - i) * stack.pitch, stack.iconX[i]
+            gauge.x, gauge.y = hud:scalePixelValuesToScreenVector(cx - 24.5, mid - 23)
+            gauge.lcdBar:setDimension(hud:scalePixelValuesToScreenVector(49, 46))
+        elseif inverse then
             -- Centre the exposed bar at its own height along the dial.
             local barX = -math.sqrt(152 ^ 2 - (mid - barDrop) ^ 2)
             local barHeight = shortRows and 5 or 6
@@ -5189,8 +5689,14 @@ local function layoutNumericGauges(hud, count, inverse, colorLcd, transmission)
         -- strip even with the widest lamp-test reading (88.8 bar).
         local iconOffset = colorDecimal and 21.5 or 19
         local passivePump = not inverse and gauge.id == "hydraulicPressure"
-        if passivePump then
+        if tall then
+            size = gauge.digits and 16 or 24
+        elseif stack then
+            size = amberOil and 17.6 or gauge.id == "oil" and 22 or 20
+        elseif passivePump then
             size, iconOffset = 16.3, 15.65
+        elseif amberOil then
+            size, iconOffset = 15.6, 17.5
         elseif gauge.id == "sprayFlow" then
             size, iconOffset = 16.3, 20.2
         elseif gauge.id == "sprayPressure" then
@@ -5203,16 +5709,44 @@ local function layoutNumericGauges(hud, count, inverse, colorLcd, transmission)
             size, iconOffset = 16.5, 18
         end
         if shortRows then size = math.min(size, 17) end
+        -- Retain the wide amber silhouette in both layouts. The 1995 window is icon-only.
+        local iconWidth = size
+        if gauge.id == "oil" and not colorLcd then
+            iconWidth = inverse and size * 1.25 or tall and 28 or 22.9
+        end
         local iconX = gauge.digits and cx - iconOffset * lcdScale or cx
-        gauge.iconX, gauge.iconY = hud:scalePixelValuesToScreenVector(iconX - size / 2, mid + 3.5 * lcdScale - size / 2)
-        gauge.icon:setDimension(hud:scalePixelValuesToScreenVector(size, size))
-        if gauge.digits then
+        local iconY = mid + 3.5 * lcdScale
+        if stack then
+            iconX, iconY = stack.iconX[i], mid + (gauge.digits and stack.iconRise or 4)
+        end
+        gauge.iconX, gauge.iconY = hud:scalePixelValuesToScreenVector(iconX - iconWidth / 2, iconY - size / 2)
+        gauge.icon:setDimension(hud:scalePixelValuesToScreenVector(iconWidth, size))
+        gauge.centerReading = stacked
+        if stack and gauge.digits then
+            local digitHeight = tall and 13 or 14
+            local gap = hud:scalePixelToScreenWidth(tall and 0.85 or 1)
+            gauge.digitX, gauge.digitY = hud:scalePixelValuesToScreenVector(
+                stack.valueX[i], mid + stack.valueY - digitHeight * 0.5)
+            local width, height = hud:scalePixelValuesToScreenVector(tall and 7.6 or 8.35, digitHeight)
+            for _, digit in ipairs(gauge.digits) do digit:setDimension(width, height) end
+            gauge.step = width + gap
+            gauge.suffixOffset = width + hud:scalePixelToScreenWidth(stack.unitGap)
+            gauge.suffix:setDimension(hud:scalePixelValuesToScreenVector((tall or gauge.id == "battery") and 12 or 14, 11))
+            gauge.minus:setDimension(hud:scalePixelValuesToScreenVector(5, 2))
+            if gauge.point then
+                local pointSize = tall and 2.1 or 2.6
+                gauge.point:setDimension(hud:scalePixelValuesToScreenVector(pointSize, pointSize))
+                gauge.pointOffset = gauge.point.width + gap
+                gauge.decimalStep = gauge.step + gauge.pointOffset
+            end
+        elseif gauge.digits then
             local flow, pressure = gauge.id == "sprayFlow", gauge.id == "sprayPressure"
-            local digitOffset = flow and 2.2 or pressure and 1.06 or compactDigits and 7.5 or 7
+            local narrowDigits = flow or pressure or amberOil
+            local digitOffset = flow and 2.2 or pressure and 1.06 or amberOil and 8 or compactDigits and 7.5 or 7
             if passivePump then digitOffset = 5.8 end
             gauge.digitX, gauge.digitY = hud:scalePixelValuesToScreenVector(cx + digitOffset * lcdScale, mid - 2 * lcdScale)
-            gauge.step = hud:scalePixelToScreenWidth(((flow or pressure) and 6.25 or compactDigits and 6.5 or 7) * lcdScale)
-            local digitWidth = (flow or pressure) and 5.88 or compactDigits and 6.1 or 6.6
+            gauge.step = hud:scalePixelToScreenWidth((narrowDigits and 6.25 or compactDigits and 6.5 or 7) * lcdScale)
+            local digitWidth = narrowDigits and 5.88 or compactDigits and 6.1 or 6.6
             if gauge.digits[4] then
                 gauge.regularWidth = hud:scalePixelToScreenWidth(digitWidth * lcdScale)
                 -- Four psi digits must clear both arrows on the smaller passive LCD.
@@ -5242,6 +5776,30 @@ local function layoutNumericGauges(hud, count, inverse, colorLcd, transmission)
         end
     end
     if sprayer then gauges[3] = layoutSprayLcd(hud, true, count) end
+    if not inverse and count <= 4 then
+        hud.numericLegends = hud.numericLegends or {}
+        hud.activeGaugeLegends = hud.numericLegends
+        local width, height = hud:scalePixelValuesToScreenVector(48, 6.4)
+        local drop = hud:scalePixelToScreenHeight(10) + height * 0.5
+        for _, gauge in ipairs(gauges) do
+            local legend = hud.numericLegends[gauge.id]
+            if not legend then
+                legend = Overlay.new(hud.modDirectory .. "images/textures/ui/numericLegends.dds", 0, 0, 0, 0)
+                local row = ADS_Hud.DASHBOARD_ARC.numericLegendRows[gauge.id]
+                legend:setUVs(GuiUtils.getUVs({8, 8 + row * 40, 240, 32}, {256, 256}))
+                local ink = ADS_Hud.DASHBOARD_ARC.printedLegendColor
+                legend:setColor(ink[1], ink[2], ink[3], ADS_Hud.getDashboardAlpha())
+                hud.numericLegends[gauge.id] = legend
+            end
+            legend:setDimension(width, height)
+            legend.adsX = gauge.x + (gauge.lcdBar.width - width) * 0.5
+            -- Keep the left rule inside the curved lower edge of the housing.
+            if gauge.id == "battery" then
+                legend.adsX = legend.adsX + hud:scalePixelToScreenWidth(tall and 4 or 2)
+            end
+            legend.adsY = gauge.y - drop
+        end
+    end
 end
 
 local function numericValue(vehicle, spec, id, target, hydraulicTemperature, stopped, sprayFlow)
@@ -5312,7 +5870,7 @@ local function setNumericTint(gauge, inverse, backlit, shadow)
     if gauge.minus then gauge.minus:setColor(unpack(tint)) end
 end
 
-local function drawNumericValue(gauge, x, y, value, unit)
+local function drawNumericValue(gauge, x, y, value, unit, light)
     local point = unit ~= "psi" and gauge.point
     if gauge.unit ~= unit then
         if unit ~= "tph" then gauge.suffix:setUVs(numericSuffixes[unit]) end
@@ -5339,17 +5897,7 @@ local function drawNumericValue(gauge, x, y, value, unit)
             end
         end
     end
-    if gauge.suffix then
-        gauge.suffix:setPosition(dx + gauge.suffixOffset, dy)
-        gauge.suffix:render()
-    end
-    if value == nil then
-        -- An installed sensor still shows its unit while waiting for a sample.
-        gauge.minus:setPosition(dx, dy + gauge.digits[1].height * 0.42)
-        gauge.minus:render()
-        return
-    end
-    if gauge.value ~= value then
+    if value ~= nil and gauge.value ~= value then
         gauge.value = value
         local n = math.abs(value)
         gauge.count = n >= 1000 and gauge.digits[4] and 4 or n >= 100 and 3 or (n >= 10 or point) and 2 or 1
@@ -5358,19 +5906,36 @@ local function drawNumericValue(gauge, x, y, value, unit)
             n = math.floor(n / 10)
         end
     end
+    if gauge.centerReading then
+        -- Centre the whole run, including the sign, decimal point and unit.
+        local left = value and (gauge.count - 1) * step or 0
+        if value and point then left = left + gauge.pointOffset end
+        if value and value < 0 then left = left + step * 0.7 end
+        dx = dx + (left - gauge.suffixOffset - gauge.suffix.width) * 0.5
+    end
+    if gauge.suffix then
+        gauge.suffix:setPosition(dx + gauge.suffixOffset, dy)
+        ADS_Hud.renderStarterTint(gauge.suffix, light)
+    end
+    if value == nil then
+        -- An installed sensor still shows its unit while waiting for a sample.
+        gauge.minus:setPosition(dx, dy + gauge.digits[1].height * 0.42)
+        ADS_Hud.renderStarterTint(gauge.minus, light)
+        return
+    end
     if point then
         point:setPosition(dx - gauge.pointOffset, dy)
-        point:render()
+        ADS_Hud.renderStarterTint(point, light)
     end
     for i = 1, gauge.count do
         local digit = gauge.digits[i]
         digit:setPosition(dx, dy)
-        digit:render()
+        ADS_Hud.renderStarterTint(digit, light)
         dx = dx - (i == 1 and point and decimalStep or step)
     end
     if value < 0 and gauge.minus then
         gauge.minus:setPosition(dx + step * 0.3, dy + gauge.digits[1].height * 0.42)
-        gauge.minus:render()
+        ADS_Hud.renderStarterTint(gauge.minus, light)
     end
 end
 
@@ -5382,6 +5947,7 @@ function ADS_Hud:layoutAnalogGauges(count, segmented, lcd, numeric, inverse, col
     self.displayThroughput, self.displayExtraGauge = throughput, extraGauge
     self.inverseDisplay = inverse
     self.numericDisplay = numeric
+    self.activeGaugeLegends = nil
     if numeric then
         layoutNumericGauges(self, count, inverse, colorLcd, transmission)
         self.analogLayoutDirty, self.segmentDisplay, self.lcdDisplay, self.analogTime = false, true, true, nil
@@ -5390,9 +5956,9 @@ function ADS_Hud:layoutAnalogGauges(count, segmented, lcd, numeric, inverse, col
     local key = vintage and "vintageInstruments" or "classicInstruments"
     if self[key] == nil then
         self[key] = {
-            coolant = newAnalogGauge("coolant", 0, 0, coolantPosition, 22, vintage),
-            oil = newAnalogGauge("oil", 256, 0, vintage and vintageOilPressurePosition or oilPressurePosition, 22, vintage),
-            battery = newAnalogGauge("battery", 0, 256, voltagePosition, 24, vintage)
+            coolant = newAnalogGauge("coolant", coolantPosition, 22, vintage),
+            oil = newAnalogGauge("oil", vintage and vintageOilPressurePosition or oilPressurePosition, 22, vintage),
+            battery = newAnalogGauge("battery", voltagePosition, 24, vintage)
         }
         self.analogGauges = self.analogGauges or {}
     end
@@ -5401,13 +5967,13 @@ function ADS_Hud:layoutAnalogGauges(count, segmented, lcd, numeric, inverse, col
     local extra = sprayer and "hydraulicTemperature" or extraGauge or "transmission"
     local loaderPressure = count == 5 and extraGauge == "hydraulicTemperature"
     if (loaderPressure or count == (sprayer and 5 or 4)) and instruments[extra] == nil then
-        local read, faceU = transmissionPosition, 0
+        local read = transmissionPosition
         if extra == "sprayPressure" then
-            read, faceU = sprayDisplay.pressurePosition, 256
+            read = sprayDisplay.pressurePosition
         elseif extra == "hydraulicTemperature" then
             read = vintage and vintageHydraulicPosition or loaderOilPosition
         end
-        instruments[extra] = newAnalogGauge(extra, faceU, 0, read, 21, vintage)
+        instruments[extra] = newAnalogGauge(extra, read, 21, vintage)
     end
     local gauges = self.analogGauges
     gauges[1], gauges[2] = instruments.coolant, instruments.oil
@@ -5416,9 +5982,11 @@ function ADS_Hud:layoutAnalogGauges(count, segmented, lcd, numeric, inverse, col
     -- The colour LCD can leave a sixth hydraulic reading in this reused list.
     gauges[5], gauges[6] = nil, nil
     if loaderPressure then
-        instruments.hydraulicPressure = instruments.hydraulicPressure
-            or (vintage and sectorDial or loaderDial).newPressureGauge()
-        gauges[3], gauges[4], gauges[5] = instruments.hydraulicTemperature, instruments.hydraulicPressure, instruments.battery
+        -- The 1971 pump face is on the loader plate, the 1980 face on the gauge atlas.
+        local pressureKey = self.roundDials and "roundPressure" or "hydraulicPressure"
+        instruments[pressureKey] = instruments[pressureKey]
+            or (vintage and sectorDial or loaderDial).newPressureGauge(self.roundDials)
+        gauges[3], gauges[4], gauges[5] = instruments.hydraulicTemperature, instruments[pressureKey], instruments.battery
     elseif sprayer then
         gauges[3] = layoutSprayLcd(self, false, count)
         gauges[4] = count == 5 and instruments.hydraulicTemperature or instruments.battery
@@ -5436,8 +6004,8 @@ function ADS_Hud:layoutAnalogGauges(count, segmented, lcd, numeric, inverse, col
             local a = ((count + 1) * 0.5 - i) * angle
             local x, y = -orbit * math.cos(a), orbit * math.sin(a)
             gauge.x, gauge.y = self:scalePixelValuesToScreenVector(x - radius, y - radius)
+            local pressure = gauge.id == "oil" or gauge.id == "sprayPressure"
             if vintage then
-                local pressure = gauge.id == "oil" or gauge.id == "sprayPressure"
                 local column = gauge.id == "coolant" and 0 or pressure and 1 or 2
                 local alternate = (gauge.id == "coolant" and fahrenheit) or (gauge.id == "battery" and highVoltage)
                 local row = vintage.row + (alternate and 2 or 0)
@@ -5448,6 +6016,20 @@ function ADS_Hud:layoutAnalogGauges(count, segmented, lcd, numeric, inverse, col
                     gauge.face:setUVs(GuiUtils.getUVs({column * 256, row * 256, 256, 256}, vintageAtlasSize))
                 end
                 gauge.needle:setUVs(GuiUtils.getUVs({768, vintage.row * 256, 256, 256}, vintageAtlasSize))
+            elseif self.roundDials then
+                -- Four faces surround a padded needle tile. The clear gutter keeps
+                -- adjacent scales out of the rotated quad at lower mip levels.
+                local pump = gauge.id == "hydraulicPressure"
+                local u = (pressure or pump) and 816 or 528
+                local v = (gauge.id == "battery" or pump) and 304 or 16
+                gauge.face:setUVs(GuiUtils.getUVs({u, v, 192, 192}, analogAtlasSize))
+                gauge.needle:setUVs(GuiUtils.getUVs({704, 192, 128, 128}, analogAtlasSize))
+            else
+                if gauge.id ~= "hydraulicPressure" then
+                    local u, v = pressure and 256 or 0, gauge.id == "battery" and 256 or 0
+                    gauge.face:setUVs(GuiUtils.getUVs({u, v, 256, 256}, analogAtlasSize))
+                end
+                gauge.needle:setUVs(GuiUtils.getUVs({256, 256, 256, 256}, analogAtlasSize))
             end
             gauge.face:setDimension(w, h)
             gauge.needle:setDimension(w, h)
@@ -5493,16 +6075,17 @@ local function drawAnalogLamp(hud, icon, x, y, width, height, index, lowerRowCou
         halo:setPosition(x, y)
         halo:setDimension(width, height)
         halo:setColor(color[1], color[2], color[3], 0.55)
-        halo:render()
+        ADS_Hud.renderStarterTint(halo, hud.starterHud and hud.starterHud.lamp)
         icon:setColor(unpack(color))
     else
         icon:setColor(0.60, 0.60, 0.60, 0.90)
     end
-    local size = 14
-    local w, h = hud:scalePixelValuesToScreenVector(size, size)
+    -- Both 19 and 21 px sockets leave the same clearance around each symbol.
+    local padX, padY = hud:scalePixelValuesToScreenVector(5, 5)
+    local w, h = width - padX, height - padY
     icon:setDimension(w, h)
     icon:setPosition(x + (width - w) * 0.5, y + (height - h) * 0.5)
-    icon:render()
+    ADS_Hud.renderStarterTint(icon, color and hud.starterHud and hud.starterHud.lamp)
 end
 
 local function isAirRestrictionLampLit(spec)
@@ -5539,18 +6122,52 @@ function ADS_Hud:isOilLampDark(spec, running)
     return math.floor((now - self.oilFlashStart) / ADS_Config.HUD.OIL_CRITICAL_BLINK_MS) % 2 == 1
 end
 
-local function lampStripBounds(hud, x, right, y, height, oilOnStrip, hasTransmission, harvestCount, hasAir)
+-- The 1971–89 atlases share the single rows. Only the 1971–84 atlases include the 3+2 plate.
+local analogSockets = {
+    [2] = {520, 8, 192, 108}, [3] = {728, 8, 276, 108},
+    [4] = {520, 128, 360, 108}, [5] = {520, 248, 276, 192}
+}
+
+analogSockets.lcd = {
+    [2] = {520, 248, 192, 108}, [3] = {728, 248, 276, 108},
+    [4] = {8, 368, 270, 81}, [5] = {520, 368, 189, 132}, [6] = {724, 368, 189, 132}
+}
+
+analogSockets.numeric = {
+    [2] = {8, 520, 192, 108}, [3] = {212, 520, 276, 108},
+    [4] = {500, 520, 360, 108}, [5] = {8, 640, 252, 176}, [6] = {272, 640, 252, 176}
+}
+
+analogSockets.amber = {
+    [2] = {540, 640, 192, 108}, [3] = {744, 640, 276, 108},
+    [4] = {8, 832, 360, 108}, [5] = {384, 832, 252, 176}, [6] = {656, 832, 252, 176}
+}
+
+analogSockets.color = {
+    [3] = {544, 756, 172, 68}, [4] = {728, 756, 224, 68},
+    [5] = {8, 364, 189, 132}, [6] = {212, 364, 189, 132}
+}
+
+local function lampStripBounds(hud, x, right, y, height, oilOnStrip, hasTransmission, harvestCount, hasAir, year)
     -- From 2006 oil occupies the drum's old socket. The drive stays on the strip.
     local count = 2 + (hasAir and 1 or 0) + (hasTransmission and 1 or 0) + math.max(oilOnStrip and 1 or 0, harvestCount)
-    local step, row = hud:scalePixelValuesToScreenVector(19, 19)
+    local largeSockets = year < ADS_Config.HUD.SEGMENT_DISPLAY_FIRST_YEAR or count <= 4
+    local pitch = largeSockets and 21 or 19
+    local step, row = hud:scalePixelValuesToScreenVector(pitch, pitch)
     local dx, dy = hud:scalePixelValuesToScreenVector(3, 3)
     local lowerRowCount = count > 4 and count - 3 or nil
     local span = (lowerRowCount and 3 or count) * step + 2 * dx
-    -- Keep the top row level with adjacent instruments on both layouts.
     local left = (x + right - span) * 0.5
     local firstY = y + (height - row) * 0.5
+    if largeSockets and lowerRowCount then
+        -- Clear the tachometer arc and the top of the fuel gauge.
+        local shiftX, shiftY = hud:scalePixelValuesToScreenVector(3.5, 2)
+        left, firstY = left + shiftX, firstY + shiftY
+    elseif largeSockets then
+        firstY = firstY - hud:scalePixelToScreenHeight(4)
+    end
     local bottom = firstY - dy - (lowerRowCount and row or 0)
-    return left, bottom, span, firstY + row + dy - bottom, step, row, lowerRowCount, left + dx, firstY
+    return left, bottom, span, firstY + row + dy - bottom, step, row, lowerRowCount, left + dx, firstY, count, largeSockets
 end
 
 local function harvestLampStages(vehicle, count, running)
@@ -5653,44 +6270,42 @@ function ADS_Hud:drawAnalogLamps(vehicle, meter, off, charge, running, hasTransm
     end
     local lamps = self.analogLamps
     local x, right, y, height = getDashboardStatusBounds(self, meter)
-    local left, bottom, span, h, step, row, lowerRowCount, firstX, firstY =
-        lampStripBounds(self, x, right, y, height, oilOnStrip, hasTransmission, harvestCount, hasAir)
-    if lowerRowCount == 3 and colorLcd then
-        lamps.combineHousing = lamps.combineHousing or newCombineOverlay(8, 6, 168, 116)
-        renderInstrumentHousing(lamps.combineHousing, left, bottom, span, h)
-    elseif lowerRowCount == 3 then
-        local lcd = hasLcdDisplay(vehicle)
-        local key = lcd and "lcdDriveHousing" or "barDriveHousing"
-        lamps[key] = lamps[key] or newCompactLampOverlay(lcd and 196 or 8, 6, 168, 116, true)
-        renderInstrumentHousing(lamps[key], left, bottom, span, h)
-    elseif lowerRowCount then
-        local key = colorLcd and "colorHousing" or "housing"
-        lamps[key] = lamps[key] or newCompactLampOverlay(colorLcd and 196 or 8, 6, 168, 116)
-        renderInstrumentHousing(lamps[key], left, bottom, span, h)
-    else
-        local era = getClassicDashboardIndex(self, vehicle) - ADS_Config.DASHBOARD_INDEX.lamps
-        local slot = era * 2
-        if not hasAir and not hasTransmission then
-            -- Remove one interior socket. The colour strip keeps its middle oil lamp.
-            if not lamps.leftSocket then
-                local texture = self.modDirectory .. ADS_Hud.DASHBOARD_STATUS.texture
-                lamps.leftSocket = Overlay.new(texture, 0, 0, 0, 0)
-                lamps.rightSocket = Overlay.new(texture, 0, 0, 0, 0)
-            end
-            if lamps.leftSocket.atlasSlot ~= slot then
-                local u, v = 8 + slot % 3 * 340, 4 + math.floor(slot / 3) * 80
-                lamps.leftSocket:setUVs(GuiUtils.getUVs({u, v, colorLcd and 160 or 111, 72}, {1024, 1024}))
-                local endWidth = colorLcd and 86 or 111
-                lamps.rightSocket:setUVs(GuiUtils.getUVs({u + 320 - endWidth, v, endWidth, 72}, {1024, 1024}))
-                lamps.leftSocket.atlasSlot = slot
-            end
-            local leftWidth = (span + (colorLcd and step or 0)) * 0.5
-            renderInstrumentHousing(lamps.leftSocket, left, bottom, leftWidth, h)
-            renderInstrumentHousing(lamps.rightSocket, left + leftWidth, bottom, span - leftWidth, h)
+    local left, bottom, span, h, step, row, lowerRowCount, firstX, firstY, count, largeSockets =
+        lampStripBounds(self, x, right, y, height, oilOnStrip, hasTransmission, harvestCount, hasAir, year)
+    if largeSockets or year >= ADS_Config.HUD.LCD_FIRST_YEAR then
+        local lights = ADS_Hud.LIGHT_SYMBOLS
+        local key, texture, sockets, atlasHeight = nil, nil, analogSockets, 512
+        if colorLcd then
+            key, texture, sockets, atlasHeight = "colorHousing", lights.displayTexture, analogSockets.color, 1024
+        elseif year >= ADS_Config.HUD.INVERSE_LCD_FIRST_YEAR then
+            key, texture, sockets, atlasHeight = "amberHousing", lights.displayTexture, analogSockets.amber, 1024
+        elseif year >= ADS_Config.HUD.NUMERIC_LCD_FIRST_YEAR then
+            key, texture, sockets, atlasHeight = "numericHousing", lights.displayTexture, analogSockets.numeric, 1024
+        elseif year >= ADS_Config.HUD.LCD_FIRST_YEAR then
+            key, texture, sockets = "lcdHousing", lights.rockerTexture, analogSockets.lcd
+        elseif year >= ADS_Config.HUD.SEGMENT_DISPLAY_FIRST_YEAR then
+            key, texture = "rockerHousing", lights.rockerTexture
+        elseif year >= ADS_Config.HUD.TRANSMISSION_GAUGE_FIRST_YEAR then
+            key, texture = "arrowHousing", lights.arrowTexture
         else
-            local wider = hasAir and (hasTransmission or not colorLcd and (oilOnStrip or harvestCount > 0))
-            drawInstrumentHousing(self.dashboardStatusPanel, slot + (wider and 1 or 0), false, left, bottom, span, h)
+            key, texture = "squareHousing", lights.squareTexture
         end
+        local panel = lamps[key]
+        if not panel then
+            panel = Overlay.new(self.modDirectory .. texture, 0, 0, 0, 0)
+            lamps[key] = panel
+        end
+        if panel.atlasSlot ~= count then
+            panel:setUVs(GuiUtils.getUVs(sockets[count], {1024, atlasHeight}))
+            panel.atlasSlot = count
+        end
+        renderInstrumentHousing(panel, left, bottom, span, h)
+    elseif lowerRowCount == 3 then
+        lamps.barDriveHousing = lamps.barDriveHousing or newCompactLampOverlay(8, 6, 168, 116, true)
+        renderInstrumentHousing(lamps.barDriveHousing, left, bottom, span, h)
+    else
+        lamps.housing = lamps.housing or newCompactLampOverlay(8, 6, 168, 116)
+        renderInstrumentHousing(lamps.housing, left, bottom, span, h)
     end
     x, y = firstX, firstY
     drawAnalogLamp(self, lamps.battery, x, y, step, row, 0, lowerRowCount, charge)
@@ -5737,7 +6352,7 @@ local function isGaugeFault(id, spec, running)
     return id == "transmission" and (spec.transmissionTemperature or 0) >= TRANSMISSION_CRITICAL
 end
 
-local function drawSegmentReading(gauge, x, y, value, color, off, check, fault, lcd, backlit, inverse)
+local function drawSegmentReading(gauge, x, y, value, color, off, check, fault, lcd, backlit, inverse, fx)
     local colors = ADS_VehiclePerformance.COLORS
     if not off then
         if fault or (gauge.id == "battery" and value > 0.8) then
@@ -5749,6 +6364,9 @@ local function drawSegmentReading(gauge, x, y, value, color, off, check, fault, 
     local readingColor = color
     if check then color = colors.WARNING end
     local critical = color == colors.CRITICAL
+    -- Printed segments and empty sockets share a sprite. Keep the warning
+    -- banks and the ignition lamp check legible over a translucent panel.
+    local alpha = (critical or color == colors.WARNING) and 1 or ADS_Hud.getDashboardAlpha()
     -- A low-end alarm must still have a visible first segment at zero.
     local lit = check and 10 or math.max(critical and 1 or 0, math.floor(value * 10 + 0.5))
     if lcd then
@@ -5762,12 +6380,12 @@ local function drawSegmentReading(gauge, x, y, value, color, off, check, fault, 
         elseif (inverse and critical) or (not inverse and backlit) then
             index = lit + 11
         end
-        if inverse and gauge.barDim ~= backlit then
+        if gauge.lcdBar.a ~= alpha or (inverse and gauge.barDim ~= backlit) then
             gauge.barDim = backlit
-            if backlit then
-                gauge.lcdBar:setColor(0.76, 0.65, 0.50, 1)
+            if inverse and backlit then
+                gauge.lcdBar:setColor(0.76, 0.65, 0.50, alpha)
             else
-                gauge.lcdBar:setColor(1, 1, 1, 1)
+                gauge.lcdBar:setColor(1, 1, 1, alpha)
             end
         end
         if gauge.lcdFrame ~= index then
@@ -5775,7 +6393,7 @@ local function drawSegmentReading(gauge, x, y, value, color, off, check, fault, 
             gauge.lcdFrame = index
         end
         gauge.lcdBar:setPosition(x + gauge.x, y + gauge.y)
-        gauge.lcdBar:render()
+        ADS_Hud.renderStarterTint(gauge.lcdBar, fx and fx.backlight)
         return readingColor
     end
     local frame = lit + (critical and 11 or 0)
@@ -5784,7 +6402,8 @@ local function drawSegmentReading(gauge, x, y, value, color, off, check, fault, 
         gauge.frame = frame
     end
     gauge.bar:setPosition(x + gauge.x, y + gauge.y)
-    gauge.bar:render()
+    if gauge.bar.a ~= alpha then gauge.bar:setColor(nil, nil, nil, alpha) end
+    ADS_Hud.renderStarterTint(gauge.bar, fx and fx.lamp)
     return readingColor
 end
 
@@ -5799,11 +6418,122 @@ function ADS_Hud.getIsDashboardBacklit(vehicle, lostPower)
         and (lights.lightsTypesMask or 0) % ((lights.maxLightStateMask or 0) + 1) ~= 0
 end
 
+-- STARTING includes the run-up to idle. Keep its clock beyond the short
+-- brightness recovery so a stale electrical crank flag cannot restart the HUD.
+function ADS_Hud.updateNativeStart(hud, vehicle, now)
+    local motorized = vehicle.spec_motorized
+    local deadline = motorized and motorized.motorStartTime
+    local start = hud.nativeStart
+    if not start or start.vehicle ~= vehicle or start.deadline ~= deadline or now < start.frame then
+        local spec = vehicle.spec_AdvancedDamageSystem
+        local delay
+        -- The motor hook resolves the same release for exhaust and gauges
+        -- on both the host and replicas. Keep the estimates for late entry.
+        if spec.starterReleaseMs and g_currentMission.time then
+            delay = spec.starterReleaseMs - g_currentMission.time
+        else
+            local roll = spec.exhaustSmoke and spec.exhaustSmoke.coldCatch
+            local elapsed = roll and roll.elapsedMs
+            if not elapsed and spec.samples and spec.samples.coldStartCatch and ADS_Audio and ADS_Audio.getPlaybackElapsed then
+                elapsed = ADS_Audio.getPlaybackElapsed(vehicle, "vehicle.coldStartCatch")
+            end
+            if elapsed then
+                local cue = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.STARTUP_SOOT.CATCH_AT_MS
+                local speed = roll and roll.speed or 1 + ADS_VehiclePerformance.getStarterPitchTarget(vehicle)
+                delay = (cue - elapsed) / speed
+            else
+                local duration = motorized and motorized.motorStartDuration
+                delay = ADS_VehiclePerformance.getNativeCrankMs(duration)
+                if duration and deadline and deadline > 0 and g_currentMission.time then
+                    delay = delay - math.clamp(g_currentMission.time + duration - deadline, 0, duration)
+                end
+            end
+        end
+        start = {vehicle = vehicle, deadline = deadline, catchAt = now + delay}
+        hud.nativeStart = start
+    end
+    start.frame = now
+    start.caught = now >= start.catchAt
+    return start.caught
+end
+
+-- Both HUD passes share the compression beat. Never feed presentation values
+-- back into the bus, warning thresholds, motor or audio state.
+function ADS_Hud.updateStarterHud(hud, vehicle, cranking, motorState, lostPower)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local cfg = ADS_Config.HUD.STARTER_HUD
+    local fx = hud.starterHud
+    local starting = motorState == (MotorState.STARTING or 3)
+    if not starting then hud.nativeStart = nil end
+    local active = motorState ~= MotorState.ON and (cranking or spec.observedStarter ~= nil or spec.starterVoice ~= nil)
+    if not active and not fx then return end
+    if cfg.INTENSITY <= 0 or AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
+        hud.starterHud, hud.nativeStart = nil, nil
+        return
+    end
+    local now = g_time or 0
+    if starting and ADS_Hud.updateNativeStart(hud, vehicle, now) then active = false end
+    if lostPower then
+        hud.starterHud = nil
+        return
+    end
+    if fx and (fx.vehicle ~= vehicle or now < fx.time) then
+        hud.starterHud, fx = nil, nil
+    end
+    if fx and fx.frame == now and fx.cranking == active then return fx end
+    if active then
+        if not fx or not fx.cranking then
+            fx = {vehicle = vehicle, time = now, phase = 0}
+            hud.starterHud = fx
+        end
+        local sound = ADS_Config.COMPONENTS.HARD_START.SOUND
+        local voice = spec.starterVoice
+        local volts = spec.batteryTerminalVoltageV or spec.systemVoltageV or sound.LOADED_FULL_V
+        local weak = math.clamp((sound.LOADED_FULL_V - volts) / (sound.LOADED_FULL_V - sound.LOADED_WEAK_V), 0, 1)
+        local rate = 1 + (voice and (voice.loopPitch or voice.basePitch) or -sound.MAX_DROP * weak)
+        fx.phase = voice and voice.phase or fx.phase + (now - fx.time) * rate / sound.BEAT_MS
+        fx.time = now
+        local beat = math.sin(fx.phase * 2 * math.pi)
+        local load = math.clamp((sound.REST_FULL_V - volts) / (sound.REST_FULL_V - sound.LOADED_FULL_V), 0.65, 1)
+        fx.dip = math.clamp(cfg.INTENSITY * (load * cfg.NORMAL_DIM + weak * (cfg.WEAK_DIM - cfg.NORMAL_DIM)
+            + beat * cfg.PULSE_DIM * (1 + 2 * weak)), 0, 0.9)
+        -- Deepen only the compression trough, keeping the bright phase and gauge response intact.
+        fx.lightDip = math.min(0.9, fx.dip + math.max(0, beat) * cfg.EXTRA_LAMP_DIP * cfg.INTENSITY)
+        -- Replicas without a local circuit reading still have the starter cue.
+        local starter = spec.electricalConsumers and spec.electricalConsumers.STARTER
+        local hard = spec.effectRuntime and spec.effectRuntime.ENGINE_HARD_START_MODIFIER
+        local rpm = spec.observedStarter and spec.observedStarter.shaftRpm
+            or hard and hard.status == "CRANKING" and (hard.drive and hard.drive.rpm or hard.shaftRpm)
+            or starter and starter.isProspective and ADS_Electrical.getCrankRpm(starter.voltageV) or cfg.RPM * rate
+        fx.rpm = math.max(0, rpm - beat * cfg.PULSE_RPM * cfg.INTENSITY)
+        fx.volts = volts - beat * cfg.PULSE_V * cfg.INTENSITY
+    elseif not fx or now - fx.time >= cfg.RECOVERY_MS then
+        hud.starterHud = nil
+        return
+    else
+        fx.rpm, fx.volts = nil, nil
+    end
+    local styles = ADS_Config.HUD
+    local index = ADS_Config.resolveHudStyle(vehicle, ADS_Config.getDashboardIndex(spec))
+    local year = ADS_Config.HUD_DASHBOARDS[index].year
+    local sensitivity = year < styles.SEGMENT_DISPLAY_FIRST_YEAR and 1
+        or year < styles.INVERSE_LCD_FIRST_YEAR and cfg.SEGMENT_GAIN
+        or year <= styles.CLASSIC_LAST_YEAR and cfg.LCD_GAIN
+        or year <= styles.DIGITAL_LAST_YEAR and cfg.TFT_GAIN or cfg.MODERN_GAIN
+    local response = sensitivity * (1 - (now - fx.time) / cfg.RECOVERY_MS)^2
+    fx.frame, fx.cranking = now, active
+    fx.gaugeDip = fx.dip * response
+    local brightness = 1 - fx.lightDip * response
+    fx.lamp = year < styles.MATRIX_FIRST_YEAR and brightness or nil
+    fx.backlight = ADS_Hud.getIsDashboardBacklit(vehicle, lostPower) and brightness or nil
+    return fx
+end
+
 function ADS_Hud.getDashboardMotorState(vehicle, lostPower)
     local spec = vehicle.spec_AdvancedDamageSystem
     local motorState = vehicle:getMotorState()
     local isMotorOff = lostPower or (motorState == 1 and not spec.isCranking)
-    local cranking = motorState == 3 or spec.isCranking == true
+    local cranking = motorState == (MotorState.STARTING or 3) or spec.isCranking == true
     return motorState, isMotorOff, cranking
 end
 
@@ -5824,8 +6554,7 @@ end
 function ADS_Hud:updateSegmentCheck(segmented, hasLamps, off, motorState, cranking, now, dialUsesClock)
     local ignitionCheck = hasLamps and not off and (motorState == 2 or cranking)
     if not segmented then
-        -- An LCD test or digital sweep must outlast the first ignition frame
-        -- even when the mechanical gauges have no segment check of their own.
+        -- The centre LCD can have its own lamp test even with mechanical gauges.
         if not dialUsesClock then self.dashboardEnergized, self.segmentCheckStart = not off, nil end
         return false, ignitionCheck
     end
@@ -5833,15 +6562,9 @@ function ADS_Hud:updateSegmentCheck(segmented, hasLamps, off, motorState, cranki
     return elapsed ~= nil and elapsed >= 0 and elapsed < ADS_Config.HUD.SEGMENT_CHECK_MS, ignitionCheck
 end
 
-local function getClassicMessage(hud, vehicle, off, lostPower, cranking)
-    local fan = not off and hud:updateFanReversalLamp(vehicle, true)
-    local heat, id = hud:updatePreheatLamp(vehicle, lostPower or cranking, true)
-    return id or "fanReversal", heat or fan
-end
-
 local startupPair = {loops = 2}
 local function finishDashboardStart(hud, vehicle, checking, alert, sound)
-    if hud.dashboardStartState ~= "running" or checking then return end
+    if hud.setupPreview or hud.dashboardStartState ~= "running" or checking then return end
     -- Wait for the cranking loop to stop. The separate engine catch sample
     -- fades into idle for several seconds after the starter has disengaged.
     if not alert and ADS_Audio and ADS_Audio.isPlaying
@@ -5898,20 +6621,23 @@ function ADS_Hud:drawAnalogGauges(vehicle, off, lostPower, cranking, motorState,
     local inverse = hasInverseLcd(vehicle)
     local sprayOil = numeric and (sprayer or split) and not electric and not hasDashboardEngineLamp(self, vehicle)
     local backlit = lcd and ADS_Hud.getIsDashboardBacklit(vehicle, lostPower)
-    if self.analogGauges == nil or self.analogLayoutDirty or #self.analogGauges ~= count
+    local roundDials = not segmented and year >= ADS_Config.HUD.TRANSMISSION_GAUGE_FIRST_YEAR
+    if self.analogGauges == nil or self.analogLayoutDirty or #self.analogGauges ~= count or self.roundDials ~= roundDials
         or self.segmentDisplay ~= segmented or self.lcdDisplay ~= lcd or self.numericDisplay ~= numeric
         or self.inverseDisplay ~= inverse or self.colorDisplay ~= colorLcd or self.displayTransmission ~= transmissionGauge
         or self.displayThroughput ~= throughput or self.displayExtraGauge ~= extraGauge or self.displaySprayOil ~= sprayOil
         or self.vintageDial ~= vintage or self.dialFahrenheit ~= fahrenheit or self.dialHighVoltage ~= highVoltage then
-        self.displaySprayOil = sprayOil
+        self.displaySprayOil, self.roundDials = sprayOil, roundDials
         self:layoutAnalogGauges(count, segmented, lcd, numeric, inverse, colorLcd, transmissionGauge, vintage, fahrenheit, highVoltage, throughput, extraGauge)
     end
     -- Only the controlled vehicle interpolates at render rate. Snap to the
     -- current reading on entry so the previous vehicle never moves the needles.
     local now = g_time or 0
-    local weight = 1
+    local fx = self.starterHud
+    local weight, voltWeight = 1, 1
     if not segmented and self.analogTime ~= nil and now >= self.analogTime then
         weight = 1 - math.exp(-(now - self.analogTime) / ADS_Config.HUD.ANALOG_NEEDLE_TAU_MS)
+        if fx then voltWeight = 1 - math.exp(-(now - self.analogTime) / ADS_Config.HUD.STARTER_HUD.VOLT_TAU_MS) end
     end
     self.analogTime = now
     local check, ignitionCheck = self:updateSegmentCheck(segmented, hasLamps, off, motorState, cranking, now, meter.adsDialUsesStartupClock)
@@ -5964,7 +6690,15 @@ function ADS_Hud:drawAnalogGauges(vehicle, off, lostPower, cranking, motorState,
         self.voltageRecoveryPending = segmented and not inverse and (cranking or motorState ~= MotorState.ON)
     end
     local sprayFlow = 0
+    local legends = self.activeGaugeLegends
+    local legendAlpha = legends and ADS_Hud.getDashboardAlpha()
     for _, gauge in ipairs(self.analogGauges) do
+        local legend = legends and legends[gauge.id]
+        if legend then
+            if legend.a ~= legendAlpha then legend:setColor(nil, nil, nil, legendAlpha) end
+            legend:setPosition(x + legend.adsX, y + legend.adsY)
+            legend:render()
+        end
         -- A manually selected classic panel can be fitted to an EV. Leave
         -- combustion-only instruments at rest rather than reporting faults.
         local mechanical = (vintage and gauge.id == "coolant") or (not segmented and gauge.id == "sprayPressure")
@@ -6017,7 +6751,7 @@ function ADS_Hud:drawAnalogGauges(vehicle, off, lostPower, cranking, motorState,
         end
         local gaugeCheck = check and not idle and not drumStopped and not (running and (fault or color == colors.CRITICAL))
         if segmented then
-            local readingColor = drawSegmentReading(gauge, x, y, target, color, idle, gaugeCheck, fault, lcd, backlit, inverse)
+            local readingColor = drawSegmentReading(gauge, x, y, target, color, idle, gaugeCheck, fault, lcd, backlit, inverse, fx)
             if gauge.flow and not lostPower then
                 local test = off or gaugeCheck
                 setNumericTint(gauge.flow, false, backlit, off)
@@ -6032,7 +6766,7 @@ function ADS_Hud:drawAnalogGauges(vehicle, off, lostPower, cranking, motorState,
                 if off or gaugeCheck then
                     value = gauge.id == "sprayPressure" and 88 or 888
                 end
-                drawNumericValue(gauge, x, y, value, unit)
+                drawNumericValue(gauge, x, y, value, unit, inverse and fx and fx.backlight)
             end
             if gauge.id == "coolant" or lcd then color = readingColor end
             if drumStopped then color = harvestLampColor(self, 2, "threshingFlashStart", true, true) end
@@ -6058,9 +6792,13 @@ function ADS_Hud:drawAnalogGauges(vehicle, off, lostPower, cranking, motorState,
             end
         else
             local previous = lostPower and not mechanical and target or gauge.position or target
-            gauge.position = previous + (target - previous) * weight
+            if fx and not mechanical and not idle and (gauge.id == "coolant" or gauge.id == "transmission"
+                or gauge.id == "hydraulicTemperature") then
+                target = math.max(0, target - fx.gaugeDip * ADS_Config.HUD.STARTER_HUD.GAUGE_DIP)
+            end
+            gauge.position = previous + (target - previous) * (fx and gauge.id == "battery" and voltWeight or weight)
             gauge.face:setPosition(x + gauge.x, y + gauge.y)
-            gauge.face:render()
+            ADS_Hud.renderDashboardLayer(gauge.face, false, fx and fx.backlight)
         end
         if hasLamps and gauge.id == "battery" then
             charge = ignitionCheck and colors.CRITICAL or color
@@ -6103,13 +6841,15 @@ function ADS_Hud:drawAnalogGauges(vehicle, off, lostPower, cranking, motorState,
         else
             gauge.icon:setColor(1, 1, 1, off and 0.45 or 0.9)
         end
-        if not (lcd and (lostPower or unavailable)) then gauge.icon:render() end
+        if not (lcd and (lostPower or unavailable)) then
+            ADS_Hud.renderStarterTint(gauge.icon, fx and (not vintage and color and fx.lamp or fx.backlight))
+        end
         if not segmented then
             local needle = gauge.needle
             local sweep = vintage and vintage.sweep or 210
             needle:setPosition(x + gauge.x, y + gauge.y - (vintage and vintage.pivotDrop * needle.height or 0))
             needle:setRotation(math.rad(sweep * (0.5 - gauge.position)), needle.width * 0.5, needle.height * 0.5)
-            needle:render()
+            ADS_Hud.renderStarterTint(needle, fx and fx.backlight)
         end
     end
     if lcd then
@@ -6117,19 +6857,11 @@ function ADS_Hud:drawAnalogGauges(vehicle, off, lostPower, cranking, motorState,
     else
         self:drawServiceDrums(vehicle, x, y, now)
     end
-    local slots = meter.adsInstrumentBackings
-    local id, message
-    if slots and slots.messagePrepared then
-        id, message = slots.messageId, slots.messageColor
-        slots.messagePrepared = nil
-    else
-        id, message = getClassicMessage(self, vehicle, off, lostPower, cranking)
-    end
     if hasLamps then
+        local fan = not off and self:updateFanReversalLamp(vehicle, true)
+        local message, id = self:updatePreheatLamp(vehicle, lostPower or cranking, true)
         buzz = self:drawAnalogLamps(vehicle, meter, off, charge, running, hasTransmission, transmissionColor,
-            backlit, check, electric, id, message) or buzz
-    elseif message then
-        self:drawDashboardStatus(meter, id, message)
+            backlit, check, electric, id or "fanReversal", message or fan) or buzz
     elseif meter.adsAnalogHeaders then
         -- Replay only headers requested by vanilla this frame, in their live slots.
         if meter.adsVintagePanel then
@@ -6140,7 +6872,7 @@ function ADS_Hud:drawAnalogGauges(vehicle, off, lostPower, cranking, motorState,
         end
         if meter.adsRepairHeader then meter.repairIcon:adsFuelOriginalRender() end
     end
-    if buzz and ADS_Audio ~= nil then
+    if buzz and not self.setupPreview and ADS_Audio ~= nil then
         if self.dashboardStartState == "running" then self.dashboardStartState = "done" end
         local sound = numeric and "vehicle.clusterDouble" or lcd and "vehicle.clusterPiezo" or "vehicle.clusterBuzzer"
         ADS_Audio.play(vehicle, sound)
@@ -6148,7 +6880,7 @@ function ADS_Hud:drawAnalogGauges(vehicle, off, lostPower, cranking, motorState,
     if inverse then
         local severity = self.clusterSignalSeverity
         self.clusterSignalSeverity = nil
-        if severity > 0 and ADS_Audio ~= nil then
+        if severity > 0 and not self.setupPreview and ADS_Audio ~= nil then
             if colorLcd then
                 ADS_Audio.play(vehicle, severity == 2 and "vehicle.clusterColorCritical" or "vehicle.clusterColorWarning")
             else
@@ -6163,10 +6895,34 @@ function ADS_Hud:drawAnalogGauges(vehicle, off, lostPower, cranking, motorState,
     end
 end
 
+function road.startupProgress(elapsed)
+    local duration = ADS_Hud.DASHBOARD_ARC.startupSweepDuration
+    if not elapsed or elapsed < 0 or elapsed > math.ceil(duration) then return nil end
+    local t = math.min(elapsed / duration, 1)
+    return t * t * (3 - 2 * t)
+end
+
 -- The centre queues these layers until the service bezel has been drawn.
-local function finishDashboardDial(meter, progress, off)
-    if meter.adsDigitalDial then
-        ADS_SpeedMeter.drawDigitalArc(meter.adsDigitalDial, progress, off)
+local function finishDashboardDial(meter, running, off)
+    local dial = meter.adsDigitalDial
+    if dial then
+        -- A long or failed crank must not consume the sweep. Entering a running
+        -- vehicle or restoring its instrument power is not an engine start.
+        local now = g_time or 0
+        if not running then
+            dial.sweepStart = nil
+            -- Ignore native STARTING RPM and clear any trail left by a quick restart.
+            dial.target, dial.position, dial.lag = 0, 0, 0
+            if not dial.lostPower then dial.sweepPending = true end
+        elseif dial.sweepPending then
+            dial.sweepPending, dial.sweepStart = nil, now
+        end
+        local progress
+        if dial.sweepStart then
+            progress = road.startupProgress(now - dial.sweepStart)
+            if not progress then dial.sweepStart = nil end
+        end
+        ADS_SpeedMeter.drawDigitalArc(dial, progress, off)
         meter.adsDigitalDial = nil
     elseif meter.adsDashboardNeedle then
         meter.adsDashboardNeedle:render()
@@ -6297,6 +7053,9 @@ function harvestDisplay.draw(hud, frame, slot, posX, posY, starting, symbol, val
     local warning = stage == 2 and colors.CRITICAL or stage == 1 and colors.WARNING
     local tint = warning or starting and colors.WARNING
     hud:drawDashboardCellAccent(slot.name, tint or arc.inactiveColor, posX, posY, hud.dashboardAccented)
+    if hud.matrixDisplay and not icons[symbol].adsOriginal then
+        matrixSymbols.bind(hud, icons, symbol, symbol)
+    end
     local icon = icons[symbol]
     local size = slot.workIconSize
     local x, y = slot.workIconX, slot.workIconY
@@ -6324,8 +7083,17 @@ function harvestDisplay.draw(hud, frame, slot, posX, posY, starting, symbol, val
         local inset = (size - arc.emptySlotDotSize) * 0.5
         x, y = slot.emptyDotOffsetX - hud:scalePixelToScreenWidth(inset), slot.emptyDotOffsetY - hud:scalePixelToScreenHeight(inset)
     end
-    icon:setDimension(hud:scalePixelValuesToScreenVector(size, size))
-    icon:setPosition(posX + x, posY + y)
+    if hud.matrixDisplay then
+        if caption then
+            matrixSymbols.position(icon, posX + slot.matrixX, posY + slot.matrixY)
+        else
+            matrixSymbols.position(icon, posX + x + hud:scalePixelToScreenWidth(size * 0.5),
+                posY + y + hud:scalePixelToScreenHeight(size * 0.5))
+        end
+    else
+        icon:setDimension(hud:scalePixelValuesToScreenVector(size, size))
+        icon:setPosition(posX + x, posY + y)
+    end
     icon:setColor(unpack(tint or hud.framedCluster and arc.matrixIcon or arc.inactiveColor))
     icon:render()
 end
@@ -6354,8 +7122,12 @@ function sprayDisplay.drawGauge(hud, frame, slot, icon, posX, posY, starting, ac
         hud:drawDashboardRing(hud.workRing, posX, posY, progress, arc.ringColors.normal)
         size, x, y = slot.workIconSize, slot.workIconX, slot.workIconY
     end
-    icon:setDimension(hud:scalePixelValuesToScreenVector(size, size))
-    icon:setPosition(posX + x, posY + y)
+    if hud.matrixDisplay then
+        matrixSymbols.position(icon, posX + slot.matrixX, posY + slot.matrixY)
+    else
+        icon:setDimension(hud:scalePixelValuesToScreenVector(size, size))
+        icon:setPosition(posX + x, posY + y)
+    end
     local neutral = (hud.framedCluster or progress ~= nil) and arc.matrixIcon or arc.inactiveColor
     icon:setColor(unpack(test or active and ADS_Hud.COLOR_GAME_GREEN or neutral))
     icon:render()
@@ -6375,7 +7147,11 @@ function ADS_Hud:drawOilPressureGauge(frame, slot, posX, posY, stopped, lowPress
     local tint = lit and colors.CRITICAL or starting and not lowPressure and colors.WARNING or arc.inactiveColor
     self:drawDashboardCellAccent(slot.name, tint, posX, posY, self.dashboardAccented)
     local icon = self.oilPressureIndicator.icon
-    icon:setPosition(posX + (slot.oilX or slot.offsetX), posY + (slot.oilY or slot.offsetY))
+    if self.matrixDisplay then
+        matrixSymbols.position(icon, posX + slot.matrixX, posY + slot.matrixY)
+    else
+        icon:setPosition(posX + (slot.oilX or slot.offsetX), posY + (slot.oilY or slot.offsetY))
+    end
     icon:setColor(unpack(self.framedCluster and tint == arc.inactiveColor and arc.matrixIcon or tint))
     icon:render()
     frame.visible[slot.name] = true
@@ -6393,6 +7169,7 @@ function ADS_Hud:drawDashboard()
     local colors = ADS_VehiclePerformance.COLORS
     local lostPower = ADS_Hud.getIsDashboardUnpowered(spec)
     local motorState, isMotorOff, cranking = ADS_Hud.getDashboardMotorState(vehicle, lostPower)
+    ADS_Hud.updateStarterHud(self, vehicle, cranking, motorState, lostPower)
     local classic = ADS_Config.usesClassicDashboard(vehicle)
     local running = not isMotorOff and not cranking and motorState == MotorState.ON
     -- Only a witnessed start arms the tone. The visual check can restart
@@ -6411,7 +7188,7 @@ function ADS_Hud:drawDashboard()
     end
     local arc = ADS_Hud.DASHBOARD_ARC
     local readingAlpha = isMotorOff and arc.previewAlpha or 1
-    local meter = g_currentMission.hud.speedMeter
+    local meter = self.setupPreview and self or g_currentMission.hud.speedMeter
     local speedBgX, speedBgY = meter.speedBg:getPosition()
     local posX = speedBgX + meter.speedGaugeCenterOffsetX
     local posY = speedBgY + meter.speedGaugeCenterOffsetY
@@ -6422,13 +7199,11 @@ function ADS_Hud:drawDashboard()
     end
     local elapsed = (not classic or meter.adsDigitalDial)
         and dashboardCheckElapsed(self, isMotorOff, motorState == 2 or cranking, g_time or 0)
-    local duration = arc.startupSweepDuration
-    local isStarting = elapsed and elapsed >= 0 and elapsed <= math.ceil(duration)
-    local t = isStarting and math.clamp(elapsed / duration, 0, 1)
-    self.dashboardStartupProgress = isStarting and t * t * (3 - 2 * t) or nil
+    self.dashboardStartupProgress = road.startupProgress(elapsed)
+    local isStarting = self.dashboardStartupProgress ~= nil
 
     if classic then
-        finishDashboardDial(meter, self.dashboardStartupProgress, isMotorOff)
+        finishDashboardDial(meter, running, isMotorOff)
         return
     end
     local matrix = ADS_Config.usesMatrixDashboard(vehicle)
@@ -6455,7 +7230,7 @@ function ADS_Hud:drawDashboard()
                 self:drawServiceIntervalReadout(posX, posY)
             end
         end
-        finishDashboardDial(meter, nil, true)
+        finishDashboardDial(meter, false, true)
         return
     end
     local activeIndicators = spec.activeIndicators
@@ -6548,7 +7323,7 @@ function ADS_Hud:drawDashboard()
         local hiddenGauge = band and arc.slotOf[hudIndicatorId] and not band.slotOf[hudIndicatorId]
             or sprayer and hudIndicatorId == "transmission"
             or oilFirst and hudIndicatorId == "engine"
-        if not hiddenGauge then icon:setPosition(posX + hudIndicatorData.offsetX, posY + hudIndicatorData.offsetY) end
+        if not hiddenGauge then matrixSymbols.placeGauge(hudIndicatorData, posX, posY) end
         icon:setVisible(isIndicatorVisible or isReadingVisible[hudIndicatorId] == true)
 
         -- Lamp tests are visual only. Real critical warnings stay live even
@@ -6597,7 +7372,7 @@ function ADS_Hud:drawDashboard()
                 self:drawDashboardCellAccent(hudIndicatorId, isIconShown and displayColor or nil, posX, posY, accented)
             end
             icon:setColor(unpack(self.framedCluster and displayColor == arc.inactiveColor and arc.matrixIcon or displayColor))
-            icon:render()
+            ADS_Hud.renderStarterTint(icon, isIndicatorVisible and self.starterHud and self.starterHud.lamp)
         end
 
         if not hiddenGauge and not isIndicatorVisible and isReadingVisible[hudIndicatorId] ~= true
@@ -6614,7 +7389,7 @@ function ADS_Hud:drawDashboard()
         local elapsed, interval = ADS_Utils.getServiceIntervalDisplayHours(vehicle)
         self:drawServiceIntervalReadout(posX, posY, elapsed, interval, readingAlpha)
     end
-    finishDashboardDial(meter, self.dashboardStartupProgress, isMotorOff)
+    finishDashboardDial(meter, running, isMotorOff)
 
     local engineTemp, transTemp, systemVoltageV = spec.engineTemperature, spec.transmissionTemperature, spec.systemVoltageV
     local motorLoad = running and math.min(spec.dynamicMotorLoad or 0, 1) or 0
@@ -6658,6 +7433,10 @@ function ADS_Hud:drawDashboard()
         if not self.sprayIcons then
             self.sprayIcons = {pressure = sprayDisplay.newIcon(self, "sprayPressure"), flow = sprayDisplay.newIcon(self, "sprayFlow")}
         end
+        if matrix and not self.sprayIcons.pressure.adsOriginal then
+            matrixSymbols.bind(self, self.sprayIcons, "pressure", "sprayPressure")
+            matrixSymbols.bind(self, self.sprayIcons, "flow", "sprayFlow")
+        end
         local bar, switchedOn, flow = 0, false, 0
         if running then bar, switchedOn, flow = ADS_VehicleState.getSprayPressureBar(vehicle) end
         local metric = ADS_Units.isMetric()
@@ -6679,7 +7458,7 @@ function ADS_Hud:drawDashboard()
         addDashboardReading(frame, self.indicators.transmission, transTemp, 0, tempSign, hotReadingColors.transmission or white)
     end
     if not isElectric then
-        addDashboardReading(frame, self.indicators.battery, displaySystemVoltageV, 1, "V", batteryVoltageTextColor)
+        addDashboardReading(frame, self.indicators.battery, displaySystemVoltageV, 1, matrix and "" or "V", batteryVoltageTextColor)
     end
 
     local temperatureAlert, pressureAlert
@@ -6807,14 +7586,14 @@ function ADS_Hud:drawDashboard()
             -- A fitted instrument keeps its face and shows a dash for a missing sample.
             isReadingVisible[reading.name] = reading.value ~= nil or tractor or loader
             if isReadingVisible[reading.name] then
-                indicator.icon:setPosition(posX + indicator.offsetX, posY + indicator.offsetY)
+                matrixSymbols.placeGauge(indicator, posX, posY)
                 local test = isStarting and not (running and (activeColor == colors.CRITICAL or atRelief))
                 local iconColor = test and colors.WARNING or activeColor or ADS_Hud.DASHBOARD_ARC.inactiveColor
                 self:drawDashboardCellAccent(reading.name, not test and reading.sectionColor or iconColor,
                     posX, posY, accented)
                 if matrix or not arc.withoutIcon[reading.name] then
                     indicator.icon:setColor(unpack(self.framedCluster and iconColor == arc.inactiveColor and arc.matrixIcon or iconColor))
-                    indicator.icon:render()
+                    ADS_Hud.renderStarterTint(indicator.icon, iconColor ~= arc.inactiveColor and self.starterHud and self.starterHud.lamp)
                 end
             end
         end
@@ -6841,7 +7620,7 @@ function ADS_Hud:drawDashboard()
         self:syncIndicatorActivation("hydraulicPressure", pressureAlert ~= nil, pressureAlert)
         local severity = self.clusterSignalSeverity
         self.clusterSignalSeverity = nil
-        if severity > 0 and ADS_Audio ~= nil then
+        if severity > 0 and not self.setupPreview and ADS_Audio ~= nil then
             local criticalTone = matrix and "vehicle.clusterMatrixCritical" or "vehicle.clusterFramedCritical"
             ADS_Audio.play(vehicle, severity == 2 and criticalTone or warningTone)
         end
@@ -6862,14 +7641,23 @@ function ADS_Hud:drawDashboard()
                 drawEmptyGauge(self, gauge, posX, posY)
             elseif gauge ~= nil and (isMotorOff or pendingHydraulics) and isReadingVisible[indicatorId]
                 and (matrix or not arc.withoutIcon[indicatorId]) then
-                gauge.icon:setPosition(posX + gauge.offsetX, posY + gauge.offsetY)
+                matrixSymbols.placeGauge(gauge, posX, posY)
                 gauge.icon:setColor(unpack(self.framedCluster and arc.matrixIcon or arc.inactiveColor))
                 gauge.icon:render()
             end
         end
     end
 
-    setTextAlignment(RenderText.ALIGN_LEFT)
+    self.readingStyle = not matrix and road.getReadingStyle(vehicle)
+    -- Work instruments keep their own offsets, but use the same caption rule.
+    -- Fitted sensors waiting for telemetry still have a row with a placeholder.
+    local unitsInCaptions = (matrix or self.readingStyle) and (band and #band.order or #valueTexts) >= 4
+    self.centeredReadings = unitsInCaptions and self.standardGaugeLayout
+        and not isElectric and not harvest and not sprayer
+        and (band ~= nil or hasEngineLamp and hasTransmissionTemp)
+    local valueAlignment = matrix and (self.stackedReadings or self.centeredReadings)
+        and RenderText.ALIGN_CENTER or RenderText.ALIGN_LEFT
+    setTextAlignment(valueAlignment)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
     setTextBold(true)
     for _, reading in ipairs(valueTexts) do
@@ -6880,7 +7668,8 @@ function ADS_Hud:drawDashboard()
                 reading.value, reading.color, reading.alpha = 0, white, arc.unavailableAlpha
             end
             local decimals = reading.decimals
-            local width = reading.indicator.textWidth
+            reading.layout = self.centeredReadings and reading.indicator.centered or reading.indicator
+            local width = reading.layout.textWidth
             if reading.combined or loader and id == "hydraulicFlow" then
                 -- Convert the value and both ring references together. A standalone
                 -- gauge has room for its unit below the number.
@@ -6909,7 +7698,7 @@ function ADS_Hud:drawDashboard()
                 preparePedalReading(self, spec, reading)
             end
             if reading.maxText ~= nil then
-                width = width - self:getDashboardMaxReserve(reading.indicator, reading.maxText)
+                width = (reading.layout.fractionWidth or width) - self:getDashboardMaxReserve(reading.layout, reading.maxText)
             end
             local text = reading.value == nil and "-"
                 or (reading.caption ~= nil or self.framedDigital) and decimals == 0 and string.format("%.0f", reading.value)
@@ -6917,20 +7706,32 @@ function ADS_Hud:drawDashboard()
                     and formatDashboardNumber(reading.value, decimals)
                 or g_i18n:formatNumber(reading.value, decimals)
             -- Check after rounding so a reading settling to zero never flashes a bare 0.
-            -- Temperature units stay inline and retain whole degrees.
+            -- Retain whole degrees even when the unit appears only in the caption.
             if text == "0" and (reading.unit == "" or id == "engine") then text = formatDashboardNumber(0, 1) end
+            if unitsInCaptions and (reading.unit == tempSign or reading.unit == "V") then reading.unit = "" end
             reading.text = text .. reading.unit
-            reading.textSize = matrix and self.indicatorValueTextSize or getDashboardTextSize(reading.indicator,
-                reading.text, self.indicatorValueTextSize, width, "textGeometry")
-            if not matrix and isMotorOff and reading.unit ~= "" then
-                -- Only the powered preview needs a separate, brighter unit.
+            if self.stackedReadings and not matrix then
                 reading.digits = text
+            else
+                local size = self.indicatorValueTextSize
+                if self.centeredReadings and not matrix then
+                    size = reading.maxText and self.centeredFractionSize or self.centeredValueSize
+                end
+                reading.textSize = matrix and size or getDashboardTextSize(reading.layout,
+                    reading.text, size, width, "textGeometry")
+                if not matrix and isMotorOff and reading.unit ~= "" then
+                    -- Only the powered preview needs a separate, brighter unit.
+                    reading.digits = text
+                end
             end
         end
     end
     for _, valueText in ipairs(valueTexts) do
         local indicator = valueText.indicator
-        if valueText.text ~= nil then
+        if valueText.text and self.stackedReadings and not matrix then
+            road.drawStackedValue(self, valueText, posX + indicator.textOffsetX, posY + indicator.textOffsetY,
+                isMotorOff, valueText.alpha or readingAlpha)
+        elseif valueText.text ~= nil then
             if valueText.digits then
                 local geometry = indicator.textGeometry
                 if geometry.unitSize ~= valueText.textSize then
@@ -6944,14 +7745,20 @@ function ADS_Hud:drawDashboard()
                 self:drawDashboardDemand(indicator, posX, posY, valueText, self.dashboardStartupProgress)
             end
             if valueText.maxText ~= nil then
-                self:drawDashboardFraction(indicator, posX, posY, valueText.textSize, valueText)
+                self:drawDashboardFraction(valueText.layout, posX, posY, valueText.textSize, valueText)
             else
-                setTextColor(readingColor(valueText.color, valueText.alpha or readingAlpha))
-                local x, y = posX + indicator.textOffsetX, posY + indicator.textOffsetY
-                if not (matrix and self:drawMatrixText(valueText.text, x, y - valueText.textSize * 0.5,
-                    valueText.textSize, valueText.color, RenderText.ALIGN_LEFT, valueText.alpha or readingAlpha,
-                    indicator.textWidth, indicator.name)) then
-                    renderText(x, y, valueText.textSize, valueText.digits or valueText.text)
+                local layout = valueText.layout
+                local x, y = posX + layout.textOffsetX, posY + layout.textOffsetY
+                if self.centeredReadings and not matrix then
+                    setTextAlignment(RenderText.ALIGN_CENTER)
+                    road.drawReading(self, valueText.name, valueText.text, x, y, valueText.textSize,
+                        valueText.color, valueText.alpha or readingAlpha, RenderText.ALIGN_CENTER)
+                    setTextAlignment(RenderText.ALIGN_LEFT)
+                elseif not (matrix and self:drawMatrixText(valueText.text, x, y - valueText.textSize * 0.5,
+                    valueText.textSize, valueText.color, valueAlignment, valueText.alpha or readingAlpha,
+                    layout.textWidth, indicator.name)) then
+                    road.drawReading(self, valueText.name, valueText.digits or valueText.text, x, y,
+                        valueText.textSize, valueText.color, valueText.alpha or readingAlpha, valueAlignment)
                 end
                 if valueText.digits ~= nil then
                     setTextColor(1, 1, 1, 1)
@@ -7021,8 +7828,8 @@ end
 -- vanilla panel may need to move out of the extension.
 ADS_Hud.getIsSpeedMeterExtended = getIsSpeedMeterExtended
 
--- Each panel has its own local opacity. The original setting represents
--- full and partial alpha-blended passes, combined here into one draw.
+-- The saved setting represents full and partial alpha-blended passes.
+-- Round the former 99% endpoint to solid, allowing for XML float precision.
 function ADS_Hud.getBoostedAlpha(alpha, boost)
     local fullPasses = math.floor(boost)
     local fraction = boost - fullPasses
@@ -7030,19 +7837,22 @@ function ADS_Hud.getBoostedAlpha(alpha, boost)
     if fraction > 0.001 then
         transparency = transparency * (1 - alpha * fraction)
     end
+    if alpha == ADS_Hud.SPEEDMETER_EXTENSION.panelColor[4] and transparency <= 0.010001 then return 1 end
     return 1 - transparency
 end
 
 -- Renders the layer once, boosted; returns the render result.
 local function renderWithOpacityBoost(overlay, renderFunction, ...)
     local config = ADS_Config.HUD
-    local boost = config and (overlay.adsSpeedMeter and config.SPEED_METER_OPACITY_BOOST or config.BACKGROUND_OPACITY_BOOST) or 0
+    local boost = config and config.BACKGROUND_OPACITY_BOOST or 0
     local alpha = overlay.a
     if boost <= 0 or alpha == nil or alpha <= 0 or alpha >= 1 then
         return renderFunction(overlay, ...)
     end
 
-    overlay:setColor(nil, nil, nil, ADS_Hud.getBoostedAlpha(alpha, boost))
+    local target = alpha == ADS_Hud.SPEEDMETER_EXTENSION.panelColor[4] and ADS_Hud.getDashboardAlpha()
+        or ADS_Hud.getBoostedAlpha(alpha, boost)
+    overlay:setColor(nil, nil, nil, target)
     local result = renderFunction(overlay, ...)
     overlay:setColor(nil, nil, nil, alpha)
     return result
@@ -7171,84 +7981,8 @@ local function fuelColumnHeight(meter)
     return meter.barMaxScaleWidth * rotationScale + 2 * meter:scalePixelToScreenHeight(layout.barEndSize)
 end
 
--- Only the glass inside a bezel belongs to the dashboard. Keep transparent
--- gutters and the surrounding tachometer on the main background setting.
-local function setBackingBounds(rect, x, y, w, h)
-    rect.left, rect.right, rect.bottom, rect.top = x, x + w, y, y + h
-    rect.active = true
-end
-
-local function prepareInstrumentBackings(hud, meter, classic)
-    local vehicle = meter.vehicle
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local year = ADS_Config.getDashboardYear(spec)
-    local slots = hud.instrumentBackings
-    if not slots then
-        slots = {{}, {}, {}}
-        hud.instrumentBackings = slots
-    end
-    local service, lamps, fuel = slots[1], slots[2], slots[3]
-    service.active, lamps.active, fuel.active = false, false, false
-    updateDashboardOpacity(slots)
-    if vehicle.getServiceInterval and (vehicle:getServiceInterval() or 0) > 0
-        and (classic or ADS_Hud.getIsIndicatorFitted(hud.indicators.service, spec)) then
-        local x, y = meter.speedBg:getPosition()
-        x, y = x + meter.speedGaugeCenterOffsetX, y + meter.speedGaugeCenterOffsetY
-        y = classic and serviceRegisterY(hud, y) or serviceBarY(hud, y) + hud:scalePixelToScreenHeight(8.35)
-        -- Inner edges of the mechanical, LCD and matrix/TFT service bezels.
-        local lcd = classic and hasLcdDisplay(vehicle)
-        local w, h = hud:scalePixelValuesToScreenVector(lcd and 57 or 53, classic and 20 or 22)
-        setBackingBounds(service, x - w * 0.5, y - h * 0.5, w, h)
-    end
-    local column = meter.adsFuelReadingsActive and (not classic or hasNumericLcd(vehicle))
-    -- Preheating and fan reversal can replace the lamps, even on the first
-    -- frame of a cycle. Resolve the silent indication only once per draw.
-    slots.messagePrepared = classic and vehicle.getMotorState ~= nil
-    if slots.messagePrepared then
-        local lostPower = ADS_Hud.getIsDashboardUnpowered(spec)
-        local motor, off, cranking = ADS_Hud.getDashboardMotorState(vehicle, lostPower)
-        slots.messageId, slots.messageColor = getClassicMessage(hud, vehicle, off, lostPower, cranking)
-        -- Critical harvesting lamps preempt the short message window. Cut
-        -- out the full two-row backing even during the dark blink phase.
-        if slots.messageColor and not off and not cranking and motor == MotorState.ON then
-            local monitors = harvestIndicatorCount(spec)
-            local drum, drive = harvestLampStages(vehicle, monitors, true)
-            if (sprayDisplay.hasOilLamp(spec, year) and ADS_VehiclePerformance.getOilPressureWarning(spec))
-                or drum == 2 or drive == 2 or (monitors > 0 and hasColorLcd(vehicle) and hasTransmissionSensor(vehicle)
-                and isTransmissionAlarm(transmissionLampColor(spec, getActiveIndicatorColor(vehicle, "transmission", false)))) then
-                slots.messageColor = nil
-            end
-        end
-    end
-    local message = slots.messagePrepared and slots.messageColor
-    if not classic or year >= ADS_Config.HUD.ANALOG_LAMP_FIRST_YEAR or message then
-        local inset = not classic and ADS_Config.usesMatrixDashboard(vehicle) and ADS_Hud.DASHBOARD_STATUS.matrix
-        local x, right, y, height = getDashboardStatusBounds(hud, meter, true, inset, column)
-        if classic and not message then
-            setBackingBounds(lamps, lampStripBounds(hud, x, right, y, height, hasColorLcd(vehicle) or sprayDisplay.hasOilLamp(spec, year),
-                hasTransmissionSensor(vehicle, year), harvestIndicatorCount(spec), roadPanelType(spec, year) == nil))
-        else
-            setBackingBounds(lamps, x, y, right - x, height)
-        end
-    end
-    -- The game positions the repair icon after the background. Project its
-    -- native slot from the live cap, including offset changes made by mods.
-    if column and meter.speedBgRight and meter.sectionOffsetX and meter.sectionOffsetY
-        and meter.fuelOffsetX and meter.fuelOffsetY and meter.fuelBarOffsetY
-        and meter.repairOffsetX and meter.repairIconOffsetX then
-        local layout = ADS_Hud.FUEL_READINGS_LAYOUT
-        local x, y = meter.speedBgRight:getPosition()
-        local width = hud:scalePixelToScreenWidth(layout.frameWidth)
-        x = x + meter.speedBgRight.width + meter.sectionOffsetX + meter.fuelOffsetX + meter.repairOffsetX
-            + meter.repairIconOffsetX + meter.repairIcon.width * 0.5 + hud:scalePixelToScreenWidth(layout.offsetX)
-        y = y + meter.sectionOffsetY + meter.fuelOffsetY + meter.fuelBarOffsetY
-        setBackingBounds(fuel, x - width * 0.5, y, width, fuelColumnHeight(meter))
-    end
-    if service.active or lamps.active or fuel.active then return slots end
-end
-
 function ADS_Hud:drawSpeedMeterExtension(speedMeter)
-    speedMeter.adsModernStatus, speedMeter.adsInstrumentBackings = nil, nil
+    speedMeter.adsModernStatus = nil
     if not getIsSpeedMeterExtended(speedMeter.vehicle) then return end
     local classic = ADS_Config.usesClassicDashboard(speedMeter.vehicle)
     local matrix = not classic and ADS_Config.usesMatrixDashboard(speedMeter.vehicle)
@@ -7260,8 +7994,15 @@ function ADS_Hud:drawSpeedMeterExtension(speedMeter)
     local lightStyle = ADS_Hud.getHasLightArc(speedMeter.vehicle) and getLightStyle(speedMeter.vehicle)
     local hasLightArc = lightStyle and not getVintageLightKey(lightStyle)
     if hasLightArc then
-        local lightPanel = self.lightExtensionPanel
-        lightPanel:setPosition(x - speedMeter:scalePixelToScreenWidth(ADS_Hud.LIGHT_SYMBOLS.shift), y)
+        local lightPanel, lights = self.lightExtensionPanel, ADS_Hud.LIGHT_SYMBOLS
+        if lightPanel.trimStyle ~= lightStyle then
+            local styles = ADS_Config.DASHBOARD_INDEX
+            local uv = lightStyle == styles.matrix and lights.matrixPanelUVs
+                or lightStyle == styles.framed and lights.framedPanelUVs or lights.panelUVs
+            lightPanel:setUVs(GuiUtils.getUVs(uv, lights.textureSize))
+            lightPanel.trimStyle = lightStyle
+        end
+        lightPanel:setPosition(x - speedMeter:scalePixelToScreenWidth(lights.shift), y)
         lightPanel:setDimension(self.lightExtensionPanelWidth, self.lightExtensionPanelHeight)
         renderWithOpacityBoost(lightPanel, Overlay.render)
     end
@@ -7275,11 +8016,8 @@ function ADS_Hud:drawSpeedMeterExtension(speedMeter)
     elseif digital then
         panel = getFramedCluster(self, false).panel
     elseif not ADS_Hud.getIsDashboardUnpowered(speedMeter.vehicle.spec_AdvancedDamageSystem) then
+        -- Capture the live DEF offset before the native draw restores it.
         speedMeter.adsModernStatus = prepareModernStatus(self, speedMeter)
-    end
-    if panel ~= self.speedMeterExtensionPanel
-        and ADS_Config.HUD.BACKGROUND_OPACITY_BOOST ~= ADS_Config.HUD.SPEED_METER_OPACITY_BOOST then
-        speedMeter.adsInstrumentBackings = prepareInstrumentBackings(self, speedMeter, classic)
     end
     panel:setPosition(x, y)
     panel:setDimension(width, height)
@@ -7333,7 +8071,7 @@ function ADS_Hud:drawDashboardSeparators(speedMeter, lightShift, rows, innerOnly
             local snappedY = math.floor((centerY + screenY) * g_screenHeight + 0.5) / g_screenHeight
             self.dashboardSeparator:setPosition(centerX + screenLeft, snappedY - below)
             self.dashboardSeparator:setDimension(screenWidth, height)
-            self.dashboardSeparator:render()
+            ADS_Hud.renderDashboardLayer(self.dashboardSeparator, true)
         end
     end
 end
@@ -7347,8 +8085,96 @@ function ADS_Hud:drawSpeedMeterDepth(speedMeter)
     local rightWidth = speedMeter:scalePixelToScreenWidth(extension.depthRight)
     self.speedMeterDepth:setPosition(x, y)
     self.speedMeterDepth:setDimension(width + rightWidth, height)
-    self.speedMeterDepth:render()
+    ADS_Hud.renderDashboardLayer(self.speedMeterDepth, true)
 end
+
+-- ==========================================================
+--                  VEHICLE SETUP PREVIEW
+-- ==========================================================
+
+-- This private HUD also supplies the small subset of SpeedMeterDisplay geometry
+-- used by the instruments. Its scale follows the menu, independent of HUD scale.
+function ADS_Hud.newSetupPreview()
+    local hud = setmetatable({setupPreview = true}, {__index = ADS_Hud})
+    hud:initializeInstruments()
+    hud.indicatorSoundConfig = nil
+    hud.speedBg = {getPosition = function(bg) return bg.x, bg.y end}
+    function hud:scalePixelToScreenWidth(value) return value * self.pixelWidth end
+    function hud:scalePixelToScreenHeight(value) return value * self.pixelHeight end
+    function hud:scalePixelValuesToScreenVector(x, y) return x * self.pixelWidth, y * self.pixelHeight end
+    return hud
+end
+
+function ADS_Hud:setSetupPreview(source, year, known, dashboard, speedMeter, lights)
+    -- Preserve fitted equipment but keep console overrides, faults and power
+    -- state out of the sample. Inherited methods read the preview's own spec.
+    local spec = {}
+    for key, value in pairs(source.spec_AdvancedDamageSystem) do spec[key] = value end
+    -- Lazy transmission and equipment lookups may fill profile caches.
+    if spec.vehicleProfile then
+        local profile = spec.vehicleProfile
+        spec.vehicleProfile = setmetatable({year = year, isYearKnown = known,
+            featureValues = setmetatable({}, {__index = profile.featureValues}),
+            featureSources = setmetatable({}, {__index = profile.featureSources})}, {__index = profile})
+    end
+    spec.hudPreview, spec.year, spec.isYearKnown = nil, year, known
+    ADS_Config.setModelHudStyles(spec, dashboard, speedMeter, lights)
+    spec.activeIndicators, spec.activeBreakdowns = {}, {}
+    spec.isCranking, spec.instrumentsOff, spec.systemVoltageV = false, false, 14.1
+    spec.engineTemperature, spec.transmissionTemperature, spec.dynamicMotorLoad = 87, 72, 0.48
+    spec.engineOilPressureSampled, spec.engineOilPressureBar = true, 3.5
+    spec.fuelReadings = AdvancedDamageSystem.getIsElectricVehicle(source) and {}
+        or {current = 12.8, average = 14.1, currentKmPerLiter = 2.2, averageKmPerLiter = 1.9, perHectare = 5.8}
+    if spec.hydraulicReadings then
+        spec.hydraulicReadings = {flow = 320, pressure = 105, demand = 320}
+        spec.hydraulicOilTemperature = 54
+    end
+    local vehicle = setmetatable({spec_AdvancedDamageSystem = spec}, {__index = source})
+    function vehicle:getMotorState() return MotorState.ON end
+    function vehicle:getIsADSExcluded() return false end
+    if source.spec_lights then
+        local lowBeam = 2 ^ Lights.LIGHT_TYPE_DEFAULT
+        vehicle.spec_lights = setmetatable({lightsTypesMask = lowBeam, maxLightStateMask = lowBeam,
+            beaconLightsActive = true, turnLightState = Lights.TURNLIGHT_LEFT}, {__index = source.spec_lights})
+    end
+    self.vehicle, self.turnLightPhaseOn = vehicle, true
+    self.previewLayoutDirty = true
+end
+
+function ADS_Hud:drawSetupPreview(x, y, height)
+    local pixelHeight = height / 232
+    local pixelWidth = pixelHeight * g_screenHeight / g_screenWidth
+    if self.previewLayoutDirty or self.pixelHeight ~= pixelHeight or self.pixelWidth ~= pixelWidth then
+        self.pixelWidth, self.pixelHeight = pixelWidth, pixelHeight
+        self.speedBg.width, self.speedBg.height = 232 * pixelWidth, height
+        self.speedGaugeCenterOffsetX, self.speedGaugeCenterOffsetY = 117 * pixelWidth, height * 0.5
+        self:storeScaledValues()
+        self.previewLayoutDirty = false
+    end
+    local left = ADS_Hud.SPEEDMETER_EXTENSION.outerRadius
+    if ADS_Hud.getHasLightArc(self.vehicle) then left = left + ADS_Hud.LIGHT_SYMBOLS.shift end
+    local cx = x + (left - 215) * 0.5 * pixelWidth
+    self.speedBg.x, self.speedBg.y = cx - self.speedGaugeCenterOffsetX, y - self.speedGaugeCenterOffsetY
+    ADS_SpeedMeter.drawPreview(self, self, cx, y)
+    self:drawDashboard()
+end
+
+function ADS_Hud:deleteSetupPreview()
+    self:releaseDashboardInstruments()
+    self:releasePreheatLamp()
+    for _, group in ipairs({self.indicators, self.hydraulicIndicators}) do
+        for _, indicator in pairs(group) do indicator.icon:delete() end
+    end
+    for _, key in ipairs({"speedMeterExtensionPanel", "speedMeterDepth", "dashboardStatusPanel",
+            "dashboardStatusBorder", "dashboardStatusGlow", "dashboardStatusHalo", "dashboardSeparator",
+            "speedMeterExtensionLine", "emptySlotDot", "fanReversalIcon"}) do
+        self[key]:delete()
+    end
+end
+
+-- ==========================================================
+--                    SPEEDOMETER HOOKS
+-- ==========================================================
 
 -- Vanilla renders speedBg right after positioning it, so the extension is
 -- drawn from that call to land under the gauge and everything on top of it.
@@ -7357,8 +8183,7 @@ local function renderVanillaBgLayer(overlay, ...)
     local originalRender = overlay.adsOriginalRender or Overlay.render
     local speedMeter = overlay.adsSpeedMeter
     if speedMeter ~= nil and getIsSpeedMeterExtended(speedMeter.vehicle) then
-        local useStockMask = overlay.a == 1 and (ADS_Config.HUD.SPEED_METER_OPACITY_BOOST > 0
-            or speedMeter.adsInstrumentBackings or speedMeter.adsModernStatus and speedMeter.adsModernStatus.boost > 0)
+        local useStockMask = overlay.a == 1 and (ADS_Config.HUD.BACKGROUND_OPACITY_BOOST or 0) > 0
         if ADS_SpeedMeter and ADS_Main and ADS_Main.hud and overlay ~= speedMeter.extraBackgroundImage
             and (speedMeter.adsVintageDial or useStockMask) then
             return ADS_SpeedMeter.drawBackground(speedMeter, overlay, originalRender, ...)
@@ -7370,13 +8195,23 @@ end
 
 local function renderSpeedBgWithExtension(overlay, ...)
     local hud = ADS_Main ~= nil and ADS_Main.hud or nil
-    if hud ~= nil and overlay.adsSpeedMeter ~= nil then
-        hud:drawSpeedMeterExtension(overlay.adsSpeedMeter)
+    local meter = overlay.adsSpeedMeter
+    if hud ~= nil and meter ~= nil then
+        hud:drawSpeedMeterExtension(meter)
     end
 
     local result = renderVanillaBgLayer(overlay, ...)
-    if hud ~= nil and overlay.adsSpeedMeter ~= nil then
-        hud:drawSpeedMeterDepth(overlay.adsSpeedMeter)
+    if hud ~= nil and meter ~= nil then
+        hud:drawSpeedMeterDepth(meter)
+    end
+    -- Vanilla has laid out the full panel, and the fuel glass cutout above
+    -- already uses the inset section offset with the original right edge.
+    -- Shorten only the two layers that vanilla is about to draw next.
+    if meter and meter.adsFuelInset and meter.speedBgScale and meter.speedBgRight then
+        local strip, cap = meter.speedBgScale, meter.speedBgRight
+        strip:setDimension(strip.width - meter.adsFuelInset, strip.height)
+        cap:setPosition(strip.x + strip.width, cap.y)
+        meter.adsFuelInset = nil
     end
     return result
 end
@@ -7389,7 +8224,20 @@ local function hookBgLayer(speedMeter, overlay, renderFunction)
     end
 end
 
+-- Keep the native shift animation and the overlay state expected by other mods.
+local function renderStockGear(overlay, ...)
+    local originalRender = overlay.adsOriginalRender
+    if not getIsSpeedMeterExtended(overlay.adsSpeedMeter.vehicle) then return originalRender(overlay, ...) end
+    local alpha = overlay.a
+    overlay:setColor(nil, nil, nil, alpha * ADS_Hud.getDashboardAlpha(true))
+    local ok, result = pcall(originalRender, overlay, ...)
+    overlay:setColor(nil, nil, nil, alpha)
+    if not ok then error(result) end
+    return result
+end
+
 local function installSpeedMeterExtension(speedMeter)
+    hookBgLayer(speedMeter, speedMeter.gearBg, renderStockGear)
     hookBgLayer(speedMeter, speedMeter.speedBg, renderSpeedBgWithExtension)
     hookBgLayer(speedMeter, speedMeter.speedBgScale, renderVanillaBgLayer)
     hookBgLayer(speedMeter, speedMeter.speedBgRight, renderVanillaBgLayer)
@@ -7494,7 +8342,7 @@ end
 
 local FUEL_VALUE_COLOR = {1, 1, 1, 1}
 
-local function drawReadings(hud, speedMeter, centerX, baseY, height, rows, rowCount, matrix)
+local function drawReadings(hud, speedMeter, centerX, baseY, height, rows, rowCount, matrix, readingStyle)
     local layout = ADS_Hud.FUEL_READINGS_LAYOUT
     local geometry = getReadingsGeometry(hud, speedMeter, rows, height, rowCount, matrix)
 
@@ -7514,13 +8362,18 @@ local function drawReadings(hud, speedMeter, centerX, baseY, height, rows, rowCo
             row.valueHeight, color, RenderText.ALIGN_CENTER, nil, geometry.width, index)) then
             setTextBold(true)
             setTextColor(unpack(color))
-            renderText(centerX, valueY, row.valueSize, row.value)
+            if not (readingStyle and ADS_SpeedMeter.drawModernReading(hud, index, row.value,
+                centerX, valueY, row.valueSize, color, nil, RenderText.ALIGN_CENTER, RenderText.VERTICAL_ALIGN_TOP,
+                readingStyle)) then
+                renderText(centerX, valueY, row.valueSize, row.value)
+            end
         end
 
         if index < rowCount then
             local width = speedMeter:scalePixelToScreenWidth(layout.separatorWidth)
             drawFilledRect(centerX - width * 0.5, baseY + row.separatorY, width,
-                geometry.separatorHeight, unpack(layout.separatorColor))
+                geometry.separatorHeight, layout.separatorColor[1], layout.separatorColor[2], layout.separatorColor[3],
+                layout.separatorColor[4] * ADS_Hud.getDashboardAlpha())
         end
     end
     setTextBold(false)
@@ -7596,12 +8449,14 @@ function ADS_Hud:drawFuelReadings(speedMeter, centerX, baseY, height)
     local matrix = ADS_Config.usesMatrixDashboard(speedMeter.vehicle)
     local rowCount = (matrix or roadPanelType(spec)) and 2 or #FUEL_READING_ROWS
     centerX = centerX + speedMeter:scalePixelToScreenWidth(ADS_Hud.FUEL_READINGS_LAYOUT.offsetX)
+    -- Consumption can render before the side gauges switch to the new vehicle.
     if matrix or ADS_Config.usesFramedDigitalDashboard(speedMeter.vehicle) then
         drawFuelHousing(self, speedMeter, matrix and 4 or 5, centerX, baseY, height)
     end
     if spec ~= nil and ADS_Hud.getIsDashboardUnpowered(spec) then return end
     local rows = getFuelReadingRows(self, spec ~= nil and spec.fuelReadings or nil, rowCount)
-    drawReadings(self, speedMeter, centerX, baseY, height, rows, rowCount, matrix)
+    drawReadings(self, speedMeter, centerX, baseY, height, rows, rowCount, matrix,
+        not matrix and road.getReadingStyle(speedMeter.vehicle))
 end
 
 local CLASSIC_FUEL_COLOR = {0.08, 0.09, 0.05, 1}
@@ -7644,7 +8499,7 @@ function ADS_Hud:drawClassicFuelReading(meter, backlit, check)
     local lineWidth, lineHeight = self:scalePixelValuesToScreenVector(layout.separatorWidth, inverse and 1.3 or 0.7)
     local lineY = inverse and center or center + height * 3 / 130
     drawFilledRect(cx - lineWidth * 0.5, lineY - lineHeight * 0.5, lineWidth, lineHeight,
-        color[1], color[2], color[3], 0.5)
+        color[1], color[2], color[3], 0.5 * ADS_Hud.getDashboardAlpha())
     setTextAlignment(RenderText.ALIGN_CENTER)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
     setTextColor(unpack(color))
@@ -7742,8 +8597,21 @@ local function renderBarWithFuelReadings(bar, ...)
     return bar.adsFuelOriginalRender(bar, ...)
 end
 
+-- Vanilla paints the shared three-part bar black just after the fuel icon.
+-- Consume that single pass, leaving level flashes, repair and other mods alone.
+local function setFuelBarColor(bar, r, g, b, a, ...)
+    if bar.adsFuelBackground then
+        bar.adsFuelBackground = nil
+        if r == 0 and g == 0 and b == 0 and a then a = a * ADS_Hud.getDashboardAlpha(true) end
+    end
+    return bar:adsFuelOriginalSetColor(r, g, b, a, ...)
+end
+
 local function renderReadingsHeaderIcon(icon, ...)
     local speedMeter = icon.adsHeaderSpeedMeter
+    if icon == speedMeter.fuelIcon and speedMeter.bar and not speedMeter.adsVintageDial then
+        speedMeter.bar.adsFuelBackground = getIsSpeedMeterExtended(speedMeter.vehicle)
+    end
     -- The digital clusters keep their own status and consumption
     -- screens. Both fuel strips follow the live position of the pump.
     if speedMeter.adsAnalogHeaders or speedMeter.adsVintageDial then
@@ -7776,16 +8644,20 @@ end
 local function installFuelReadings(speedMeter)
     installReadingsHeaderIcon(speedMeter, "gearIcon")
     installReadingsHeaderIcon(speedMeter, "fuelIcon")
-    if speedMeter.repairIcon == nil or speedMeter.bar == nil then
-        return
+    local bar = speedMeter.bar
+    if not bar then return end
+    if bar.setColor and not bar.adsFuelOriginalSetColor then
+        bar.adsFuelOriginalSetColor = bar.setColor
+        bar.setColor = setFuelBarColor
     end
+    bar.adsFuelBackground = nil
     local icon = speedMeter.repairIcon
+    if not icon then return end
     if icon.adsFuelSpeedMeter == nil then
         icon.adsFuelSpeedMeter = speedMeter
         icon.adsFuelOriginalRender = icon.render
         icon.render = renderRepairIconWithFuelReadings
     end
-    local bar = speedMeter.bar
     if bar.adsFuelOriginalRender == nil then
         bar.adsFuelSpeedMeter = speedMeter
         bar.adsFuelOriginalRender = bar.render
@@ -7847,6 +8719,25 @@ local function originalSpeedMeterDisplayDraw(meter, ...)
     return baseSpeedMeterDraw(meter, ...)
 end
 
+local function drawCompactSpeedMeter(meter, ...)
+    -- Keep the full scale width for vanilla's right-to-left dial placement.
+    -- Gear follows the hidden repair slot, so cancel the inset there.
+    local inset = meter.repairBarScaleWidth
+    local section, gear = meter.sectionOffsetX, meter.gearOffsetX
+    local line, icon, text = meter.aiSeperatorOffsetX, meter.aiIconOffsetX, meter.aiTextOffsetX
+    meter.adsFuelInset = inset
+    meter.sectionOffsetX, meter.gearOffsetX = section - inset, gear + inset
+    if line then meter.aiSeperatorOffsetX = line - inset end
+    if icon then meter.aiIconOffsetX = icon - inset end
+    if text then meter.aiTextOffsetX = text - inset end
+    local ok, result = pcall(originalSpeedMeterDisplayDraw, meter, ...)
+    meter.adsFuelInset = nil
+    meter.sectionOffsetX, meter.gearOffsetX = section, gear
+    meter.aiSeperatorOffsetX, meter.aiIconOffsetX, meter.aiTextOffsetX = line, icon, text
+    if not ok then error(result) end
+    return result
+end
+
 SpeedMeterDisplay.draw = function(self, ...)
     -- DEF Mod Pack can wrap this draw in either order. Never reuse a previous
     -- vehicle's gauge if this pass falls back to the native speedometer.
@@ -7859,8 +8750,7 @@ SpeedMeterDisplay.draw = function(self, ...)
     self.adsFuelDamageY = nil
     self.adsAnalogHeaders, self.adsVintagePanel = false, false
     self.adsDashboardNeedle, self.adsDigitalDial = nil, nil
-    self.adsDialUsesStartupClock = nil
-    self.adsModernStatus, self.adsInstrumentBackings = nil, nil
+    self.adsDialUsesStartupClock, self.adsModernStatus = nil, nil
     self.adsGearHeader, self.adsRepairHeader, self.adsFuelHeader = false, false, false
     self.adsDamageSelectionEnabled = g_modIsLoaded ~= nil and g_modIsLoaded.FS25_DamageBarSelection == true
 
@@ -7874,15 +8764,14 @@ SpeedMeterDisplay.draw = function(self, ...)
     local columnVehicle = self.adsDamageSelectionEnabled and (selectedTool or vehicle) or vehicle
     if getIsSpeedMeterExtended(columnVehicle) and ADS_Main ~= nil and ADS_Main.hud ~= nil then
         self.adsFuelReadingsActive = self.repairIcon ~= nil and self.bar ~= nil
-        -- ADS clears native wear. Through 1994 close the unused repair
-        -- slot instead of showing a permanently full bar or a trip computer.
-        local width, offset = self.repairBarScaleWidth, self.gearOffsetX
-        local compact = self.adsAnalogHeaders and not hasNumericLcd(vehicle) and self.adsFuelReadingsActive and width and offset
-        if compact then
-            self.repairBarScaleWidth, self.gearOffsetX = 0, offset + width
+        local result
+        if self.adsAnalogHeaders and not hasNumericLcd(vehicle) and self.adsFuelReadingsActive
+            and self.repairBarScaleWidth and self.sectionOffsetX and self.gearOffsetX
+            and vehicle.getDamageAmount and vehicle:getDamageAmount() ~= nil then
+            result = drawCompactSpeedMeter(self, ...)
+        else
+            result = originalSpeedMeterDisplayDraw(self, ...)
         end
-        local result = originalSpeedMeterDisplayDraw(self, ...)
-        if compact then self.repairBarScaleWidth, self.gearOffsetX = width, offset end
         finishDamageColumnDraw(self)
         return result
     end

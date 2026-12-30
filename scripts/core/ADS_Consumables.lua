@@ -6,7 +6,9 @@
 -- A pre-split save seeds both points from the same mixture and service hours.
 -- Harvester grease is split by confirmed mechanism. Other machines keep a shared work unit.
 -- Grease icons pair the gun with that mechanism across the HUD and service menus.
--- Header oil and filter service counters start at factory zero on the implement's own clock.
+-- Header and mower drive oils start at factory zero on their own operating clock.
+-- Headers and mowers share grease response to bearing speed and joint load.
+-- Integrated mowers keep work-unit grease and service their working transmission independently of traction.
 -- Only confirmed crop processing can use motor load in place of a missing or zero cutter reading.
 -- Pickups share measured windrow flow with the harvester for grease only.
 -- A confirmed output conveyor keeps its own point even without a drive or processor.
@@ -184,15 +186,46 @@ local function getHeaderProfile(spec)
     return caps ~= nil and caps.header or nil
 end
 
-local function getHeaderFluidCapacity(profile, key)
+local function getWorkingFluidCapacity(profile, key)
     if profile == nil then return 0 end
     if key == "gearOil" then return tonumber(profile.gearOilLiters) or 0 end
     if key == "hydraulicOil" then return tonumber(profile.hydraulicOilLiters) or 0 end
     return 0
 end
 
-local headerOilKeys = {"gearOil", "hydraulicOil"}
+local mowerService = {
+    fluidKeys = {"gearOil"},
+    noFluidKeys = {},
+    greaseKeys = {"implementJointLubrication", "implementChainLubrication"},
+    poweredGreaseKeys = {"implementJointLubrication", "workUnitLubrication"}
+}
+
+function mowerService.getProfile(spec)
+    local caps = spec and (spec.implementCapabilities or spec.adsVehicleCapabilities)
+    return caps and not caps.isADSExcluded and caps.mower or nil
+end
+
+function mowerService.getApplicable(spec, key)
+    local profile = mowerService.getProfile(spec)
+    if profile == nil or spec.isExcludedByPlayer then return false end
+    if key == "gearOil" then return getWorkingFluidCapacity(profile, key) > 0 end
+    if key == "hydraulicOil" or key == "hydraulicOilFilter" then
+        return spec.implementCapabilities ~= nil and profile.hasOwnHydraulicDrive == true
+            and getWorkingFluidCapacity(profile, "hydraulicOil") > 0
+            and (key ~= "hydraulicOilFilter" or profile.hasHydraulicFilter == true)
+    end
+    if key == "implementJointLubrication" then return profile.hasJoints == true end
+    if key == "implementChainLubrication" then return profile.hasChains == true end
+    return key == "implementFasteners" or key == "implementBearingLubrication"
+end
+
 local headerConsumableKeys = {"gearOil", "hydraulicOil", "hydraulicOilFilter"}
+local function getImplementFluidKeys(spec)
+    if getHeaderProfile(spec) or mowerService.getProfile(spec) then return headerConsumableKeys end
+end
+
+local headerOilKeys = {"gearOil", "hydraulicOil"}
+
 
 local standardGreaseKeys = {"implementJointLubrication", "implementBearingLubrication"}
 M.IMPLEMENT_LUBRICATION_KEYS = {"implementJointLubrication", "implementBearingLubrication", "implementChainLubrication"}
@@ -201,6 +234,7 @@ M.IMPLEMENT_LUBRICATION_KEYS = {"implementJointLubrication", "implementBearingLu
 -- Front hoppers have a meter but no native sowing specialization.
 local function getImplementLubricationKeys(vehicle)
     if getHeaderProfile(vehicle.spec_AdvancedDamageSystemImplement) ~= nil
+        or mowerService.getProfile(vehicle.spec_AdvancedDamageSystemImplement) ~= nil
         or vehicle.spec_sowingMachine ~= nil or vehicle.spec_planter ~= nil
         or ADS_ImplementState.isFrontHopperModel(vehicle) then
         return M.IMPLEMENT_LUBRICATION_KEYS
@@ -833,6 +867,40 @@ local function createLubricationState(consumableKey, vehicle)
     }
 end
 
+function mowerService.ensureSlots(spec, consumables)
+    if mowerService.getProfile(spec) == nil or spec.isExcludedByPlayer then return end
+    if mowerService.getApplicable(spec, "gearOil") then
+        consumables.gearOil = consumables.gearOil or createOilState(0)
+    else
+        consumables.gearOil = nil
+    end
+    if spec.implementCapabilities ~= nil then
+        if mowerService.getApplicable(spec, "hydraulicOil") then
+            consumables.hydraulicOil = consumables.hydraulicOil or createOilState(0)
+        else
+            consumables.hydraulicOil = nil
+        end
+        if mowerService.getApplicable(spec, "hydraulicOilFilter") then
+            consumables.hydraulicOilFilter = consumables.hydraulicOilFilter or createFilterState(0)
+        else
+            consumables.hydraulicOilFilter = nil
+        end
+        return
+    end
+    if mowerService.getApplicable(spec, "implementJointLubrication") then
+        consumables.implementJointLubrication = consumables.implementJointLubrication
+            or createLubricationState("implementJointLubrication")
+    else
+        consumables.implementJointLubrication = nil
+    end
+    if mowerService.getApplicable(spec, "implementChainLubrication") then
+        consumables.implementChainLubrication = consumables.implementChainLubrication or {level = 1}
+    else
+        consumables.implementChainLubrication = nil
+    end
+    consumables.implementFasteners = consumables.implementFasteners or {level = 1}
+end
+
 local function createConsumablesState(vehicle)
     local result = {
         motorOil = createOilState(),
@@ -858,6 +926,7 @@ local function createConsumablesState(vehicle)
             end
         end
     end
+    mowerService.ensureSlots(vehicle.spec_AdvancedDamageSystem, result)
     return result
 end
 
@@ -894,17 +963,18 @@ local function normalizeLubricationState(state, defaultState)
     state.tier = getDominantGreaseType(state.greaseShares)
 end
 
-local function ensureHeaderConsumables(spec)
+local function ensureImplementFluidSlots(spec)
     local consumables = spec.consumables
+    mowerService.ensureSlots(spec, consumables)
     local profile = getHeaderProfile(spec)
     if profile == nil then return end
     -- Factory fills and filters start their service counter at zero hours.
     for _, key in ipairs(headerOilKeys) do
-        if getHeaderFluidCapacity(profile, key) > 0 then
+        if getWorkingFluidCapacity(profile, key) > 0 then
             consumables[key] = consumables[key] or createOilState(0)
         end
     end
-    if getHeaderFluidCapacity(profile, "hydraulicOil") > 0 and profile.hasHydraulicFilter then
+    if getWorkingFluidCapacity(profile, "hydraulicOil") > 0 and profile.hasHydraulicFilter then
         consumables.hydraulicOilFilter = consumables.hydraulicOilFilter or createFilterState(0)
     end
 end
@@ -925,7 +995,7 @@ local function ensureImplementConsumables(spec, normalize)
         spec.consumables[M.IMPLEMENT_FASTENERS_KEY],
         defaults[M.IMPLEMENT_FASTENERS_KEY]
     )
-    ensureHeaderConsumables(spec)
+    ensureImplementFluidSlots(spec)
     return spec.consumables
 end
 
@@ -966,7 +1036,7 @@ local function isImplementFastenersApplicable(vehicle)
     if spec == nil or vehicle.isDeleted == true or spec.isExcludedByPlayer == true then
         return false
     end
-    if getHeaderProfile(spec) ~= nil then return true end
+    if getHeaderProfile(spec) ~= nil or mowerService.getApplicable(spec, M.IMPLEMENT_FASTENERS_KEY) then return true end
     if spec.implementCapabilities ~= nil and spec.implementCapabilities.seeding ~= nil then return true end
     if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement ~= nil then
         return ADS_ImplementState.isSupportedTillageImplement(vehicle) == true
@@ -981,6 +1051,7 @@ local function isImplementLubricationPointApplicable(vehicle, consumableKey)
         or vehicle.isDeleted == true or spec.isExcludedByPlayer == true then
         return false
     end
+    if mowerService.getProfile(spec) ~= nil then return mowerService.getApplicable(spec, consumableKey) end
     local caps = spec.implementCapabilities
     local header = getHeaderProfile(spec)
     if header ~= nil then
@@ -1477,6 +1548,40 @@ end
 --                    SCHEMA REGISTRATION
 -- ==========================================================
 
+local WORKING_OIL_FIELDS = {
+    {"level", "Float32", "FLOAT", 1, 0, 1.25},
+    {"quality", "Float32", "FLOAT", 1, 0, 1},
+    {"tier", "UInt8", "STRING", "ORIGINAL"},
+    {"manualReplacementPending", "Bool", "BOOL", false},
+    {"lastReplacementOperatingHours", "Float32", "FLOAT", 0, -1, nil, "replacementHours"}
+}
+local WORKING_FILTER_FIELDS = {
+    {"clogging", "Float32", "FLOAT", 0, 0, 1},
+    {"tier", "UInt8", "STRING", "ORIGINAL"},
+    {"installed", "Bool", "BOOL", true},
+    {"lastReplacementOperatingHours", "Float32", "FLOAT", 0, -1, nil, "replacementHours"}
+}
+
+local function workingFluidFields(key)
+    return key == "hydraulicOilFilter" and WORKING_FILTER_FIELDS or WORKING_OIL_FIELDS
+end
+
+local function normalizeWorkingFluidField(field, value, key)
+    local id = field[1]
+    if field[2] == "Float32" then
+        if id == "lastReplacementOperatingHours" then
+            -- Older saves may omit the factory baseline, encoded as -1 on the stream.
+            return sanitizeNumber(value, field[4], 0)
+        end
+        local ceiling = id == "level" and getFluidLevelCeiling(key) or field[6]
+        return sanitizeNumber(value, field[4], field[5], ceiling)
+    elseif id == "tier" then
+        return normalizeOilTier(value)
+    end
+    if value == nil then return field[4] end
+    return value == true
+end
+
 function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.BOOL, baseKey .. ".consumables#replacementHoursMigrated",
         "Zero replacement hours are valid service records")
@@ -1549,6 +1654,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
         end
     end
 
+    mowerService.registerSlots(schemaSavegame, baseKey, mowerService.greaseKeys, mowerService.fluidKeys)
     for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
         schemaSavegame:register(
             XMLValueType.FLOAT,
@@ -1558,45 +1664,8 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     end
 end
 
-local HEADER_OIL_FIELDS = {
-    {"level", "Float32", "FLOAT", 1, 0, 1.25},
-    {"quality", "Float32", "FLOAT", 1, 0, 1},
-    {"tier", "UInt8", "STRING", "ORIGINAL"},
-    {"manualReplacementPending", "Bool", "BOOL", false},
-    {"lastReplacementOperatingHours", "Float32", "FLOAT", 0, -1, nil, "replacementHours"}
-}
-local HEADER_FILTER_FIELDS = {
-    {"clogging", "Float32", "FLOAT", 0, 0, 1},
-    {"tier", "UInt8", "STRING", "ORIGINAL"},
-    {"installed", "Bool", "BOOL", true},
-    {"lastReplacementOperatingHours", "Float32", "FLOAT", 0, -1, nil, "replacementHours"}
-}
-
-local function headerStateFields(key)
-    return key == "hydraulicOilFilter" and HEADER_FILTER_FIELDS or HEADER_OIL_FIELDS
-end
-
-local function normalizeHeaderField(field, value, key)
-    local id = field[1]
-    if field[2] == "Float32" then
-        if id == "lastReplacementOperatingHours" then
-            -- Older saves may omit the factory baseline, encoded as -1 on the stream.
-            return sanitizeNumber(value, field[4], 0)
-        end
-        local ceiling = id == "level" and getFluidLevelCeiling(key) or field[6]
-        return sanitizeNumber(value, field[4], field[5], ceiling)
-    elseif id == "tier" then
-        return normalizeOilTier(value)
-    end
-    if value == nil then return field[4] end
-    return value == true
-end
-
-function M.registerImplementSavegameSchema(schemaSavegame, baseKey)
-    if schemaSavegame == nil or baseKey == nil then
-        return
-    end
-    for _, consumableKey in ipairs(M.IMPLEMENT_LUBRICATION_KEYS) do
+function mowerService.registerSlots(schemaSavegame, baseKey, greaseKeys, fluidKeys)
+    for _, consumableKey in ipairs(greaseKeys) do
         local pointKey = baseKey .. ".consumables." .. consumableKey
         schemaSavegame:register(XMLValueType.FLOAT, pointKey .. "#level", "Implement lubrication level")
         -- Keep the old chain attributes registered for existing saves only.
@@ -1604,7 +1673,7 @@ function M.registerImplementSavegameSchema(schemaSavegame, baseKey)
             schemaSavegame:register(
                 XMLValueType.FLOAT,
                 pointKey .. "#" .. GREASE_SHARE_ATTRIBUTES[greaseType],
-                "Share of the grease type in the implement lubrication point"
+                "Share of the grease type in the lubrication point"
             )
         end
         schemaSavegame:register(
@@ -1620,13 +1689,18 @@ function M.registerImplementSavegameSchema(schemaSavegame, baseKey)
         fastenersKey .. "#replacementHours",
         "Operating hours at the last implement fastener tightening"
     )
-    for _, key in ipairs(headerConsumableKeys) do
-        for _, field in ipairs(headerStateFields(key)) do
+    for _, key in ipairs(fluidKeys) do
+        for _, field in ipairs(workingFluidFields(key)) do
             schemaSavegame:register(XMLValueType[field[3]],
                 baseKey .. ".consumables." .. key .. "#" .. (field[7] or field[1]),
-                "Header " .. key .. " " .. field[1])
+                key .. " " .. field[1])
         end
     end
+end
+
+function M.registerImplementSavegameSchema(schemaSavegame, baseKey)
+    if schemaSavegame == nil or baseKey == nil then return end
+    mowerService.registerSlots(schemaSavegame, baseKey, M.IMPLEMENT_LUBRICATION_KEYS, headerConsumableKeys)
 end
 
 -- ==========================================================
@@ -1994,7 +2068,7 @@ function M.initializeImplementState(vehicle)
         return
     end
     spec.consumables = createImplementConsumablesState()
-    ensureHeaderConsumables(spec)
+    ensureImplementFluidSlots(spec)
     ensureImplementDebugData(spec)
 end
 
@@ -2032,6 +2106,19 @@ function M.reconcileHarvestLubrication(vehicle)
     return changed
 end
 
+-- Model edits take effect before a powered mower next runs or enters a workshop.
+function M.reconcileMowerService(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if not vehicle.isServer or mowerService.getProfile(spec) == nil or spec.consumables == nil then return false end
+
+    local consumables = spec.consumables
+    local gear, joints = consumables.gearOil, consumables.implementJointLubrication
+    local chain, fasteners = consumables.implementChainLubrication, consumables.implementFasteners
+    mowerService.ensureSlots(spec, consumables)
+    return gear ~= consumables.gearOil or joints ~= consumables.implementJointLubrication
+        or chain ~= consumables.implementChainLubrication or fasteners ~= consumables.implementFasteners
+end
+
 -- ----------------------------------------------------------
 --                     STATE MUTATION
 -- ----------------------------------------------------------
@@ -2044,15 +2131,18 @@ function M.getConsumableState(vehicle, consumableKey)
             end
         elseif consumableKey == "hydraulicOilFilter" or MANUAL_FLUID_SET[consumableKey] then
             local spec = vehicle.spec_AdvancedDamageSystemImplement
-            local profile = getHeaderProfile(spec)
+            local profile = getHeaderProfile(spec) or mowerService.getProfile(spec)
             if profile == nil or vehicle.isDeleted == true or spec.isExcludedByPlayer == true then return nil end
-            if consumableKey == "hydraulicOilFilter" then
-                if not profile.hasHydraulicFilter or getHeaderFluidCapacity(profile, "hydraulicOil") <= 0 then
+            if mowerService.getProfile(spec) ~= nil then
+                if not mowerService.getApplicable(spec, consumableKey) then return nil end
+            elseif consumableKey == "hydraulicOilFilter" then
+                if not profile.hasHydraulicFilter or getWorkingFluidCapacity(profile, "hydraulicOil") <= 0 then
                     return nil
                 end
-            elseif getHeaderFluidCapacity(profile, consumableKey) <= 0 then
+            elseif getWorkingFluidCapacity(profile, consumableKey) <= 0 then
                 return nil
             end
+            if spec.consumables ~= nil and spec.consumables[consumableKey] == nil then ensureImplementFluidSlots(spec) end
         elseif not isImplementLubricationPointApplicable(vehicle, consumableKey) then
             return nil
         end
@@ -2061,6 +2151,8 @@ function M.getConsumableState(vehicle, consumableKey)
     end
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     return spec ~= nil and spec.consumables ~= nil
+        and (not (consumableKey == "gearOil" or implementLubricationKeys[consumableKey] or M.FASTENERS_KEYS[consumableKey])
+            or mowerService.getApplicable(spec, consumableKey))
         and spec.consumables[consumableKey]
         or nil
 end
@@ -2088,6 +2180,14 @@ local HEADER_CONSUMABLE_NAMES = {
     implementChainLubrication = "ads_ws_consumable_header_chain_grease"
 }
 
+mowerService.names = {
+    gearOil = "ads_ws_consumable_gear_oil",
+    implementJointLubrication = "ads_ws_consumable_mower_joint_grease",
+    implementBearingLubrication = "ads_ws_consumable_mower_work_grease",
+    workUnitLubrication = "ads_ws_consumable_mower_work_grease",
+    implementChainLubrication = "ads_ws_consumable_mower_chain_oil"
+}
+
 function M.getConsumableNameKey(vehicle, consumableKey, defaultKey)
     local component = M.getHarvestLubricationComponent(vehicle, consumableKey)
     if component then return "ads_lubrication_point_" .. component end
@@ -2099,6 +2199,10 @@ function M.getConsumableNameKey(vehicle, consumableKey, defaultKey)
         return HEADER_CONSUMABLE_NAMES[consumableKey] or defaultKey
     end
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if mowerService.getProfile(spec or (vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement)) then
+        local name = mowerService.names[consumableKey]
+        if name then return name end
+    end
     local capabilities = spec ~= nil and spec.adsVehicleCapabilities or nil
     -- The UTTO serves only the transmission without hydraulics or beside a
     -- separate hydraulic oil.
@@ -2114,7 +2218,8 @@ end
 
 -- Separate work hydraulics with their own oil (ADS_Hydraulic.hasSeparateCircuit).
 function M.hasSeparateHydraulicOil(vehicle)
-    if getHeaderProfile(vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement) ~= nil then
+    local implement = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement
+    if getHeaderProfile(implement) ~= nil or mowerService.getProfile(implement) ~= nil then
         return M.isConsumableApplicable(vehicle, "hydraulicOil")
     end
     return ADS_Hydraulic ~= nil and ADS_Hydraulic.hasSeparateCircuit ~= nil
@@ -2148,6 +2253,7 @@ function M.isConsumableApplicable(vehicle, consumableKey)
     end
 
     if vehicle.spec_AdvancedDamageSystemImplement ~= nil
+        or consumableKey == "gearOil"
         or implementLubricationKeys[consumableKey] or M.FASTENERS_KEYS[consumableKey] == true then
         return true
     end
@@ -2512,8 +2618,17 @@ function M.topUpFluid(vehicle, consumableKey, tier)
 end
 
 function M.getFluidCapacity(vehicle, consumableKey)
-    local profile = getHeaderProfile(vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement)
-    if profile ~= nil then return getHeaderFluidCapacity(profile, consumableKey) end
+    local implement = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement
+    local profile = getHeaderProfile(implement)
+    if profile ~= nil then return getWorkingFluidCapacity(profile, consumableKey) end
+    local mower = mowerService.getProfile(implement)
+    if mower ~= nil then
+        return mowerService.getApplicable(implement, consumableKey) and getWorkingFluidCapacity(mower, consumableKey) or 0
+    end
+    if consumableKey == "gearOil" then
+        local spec = vehicle ~= nil and (vehicle.spec_AdvancedDamageSystemImplement or vehicle.spec_AdvancedDamageSystem)
+        return getWorkingFluidCapacity(mowerService.getProfile(spec), consumableKey)
+    end
     return ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getFluidCapacity ~= nil
         and ADS_VehicleProfile.getFluidCapacity(vehicle, consumableKey) or 0
 end
@@ -3150,7 +3265,7 @@ function M.tightenFasteners(vehicle, consumableKey, deltaLevel, options)
     state.level = newLevel
     if newLevel >= 0.999 or deltaLevel == nil then
         state.level = 1.0
-        state.lastReplacementOperatingHours = getCurrentOperatingHours(vehicle, implSpec)
+        state.lastReplacementOperatingHours = getCurrentOperatingHours(vehicle, implSpec or vehicle.spec_AdvancedDamageSystem)
     end
     if options == nil or options.deferDirty ~= true then
         M.raiseDirty(vehicle)
@@ -3408,6 +3523,9 @@ function M.saveState(vehicle, xmlFile, key)
             consumables[consumableKey].manualReplacementPending == true)
     end
 
+    if consumables.implementFasteners ~= nil then
+        mowerService.saveSlots(consumables, xmlFile, consumablesKey, mowerService.greaseKeys, mowerService.fluidKeys)
+    end
     xmlFile:setValue(consumablesKey .. "#replacementHoursMigrated", true)
     for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
         local replacementHours = consumables[consumableKey].lastReplacementOperatingHours
@@ -3672,28 +3790,28 @@ function M.loadState(vehicle, xmlFile, key)
         consumables[consumableKey].manualReplacementPending = xmlFile:getValue(
             consumablesKey .. "." .. consumableKey .. "#manualReplacementPending", false) == true
     end
+    mowerService.ensureSlots(spec, consumables)
+    if consumables.implementFasteners ~= nil then
+        mowerService.loadSlots(consumables, xmlFile, consumablesKey, mowerService.greaseKeys, mowerService.fluidKeys)
+    end
     M.normalizeState(vehicle)
 end
 
-function M.saveImplementState(vehicle, xmlFile, key)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
-    if spec == nil or xmlFile == nil then
-        return
-    end
-    local consumables = ensureImplementConsumables(spec)
-    local consumablesKey = key .. ".consumables"
-    for _, consumableKey in ipairs(getImplementLubricationKeys(vehicle)) do
+function mowerService.saveSlots(consumables, xmlFile, consumablesKey, greaseKeys, fluidKeys)
+    for _, consumableKey in ipairs(greaseKeys) do
         local state = consumables[consumableKey]
-        local pointKey = consumablesKey .. "." .. consumableKey
-        xmlFile:setValue(pointKey .. "#level", sanitizeNumber(state.level, M.DEFAULTS.LEVEL, 0.0, 1.0))
-        if consumableKey ~= "implementChainLubrication" then
-            local shares = normalizeGreaseShares(state.greaseShares, state.tier)
-            for _, greaseType in ipairs(M.GREASE_TYPES) do
-                xmlFile:setValue(pointKey .. "#" .. GREASE_SHARE_ATTRIBUTES[greaseType], shares[greaseType])
+        if state ~= nil then
+            local pointKey = consumablesKey .. "." .. consumableKey
+            xmlFile:setValue(pointKey .. "#level", sanitizeNumber(state.level, M.DEFAULTS.LEVEL, 0.0, 1.0))
+            if consumableKey ~= "implementChainLubrication" then
+                local shares = normalizeGreaseShares(state.greaseShares, state.tier)
+                for _, greaseType in ipairs(M.GREASE_TYPES) do
+                    xmlFile:setValue(pointKey .. "#" .. GREASE_SHARE_ATTRIBUTES[greaseType], shares[greaseType])
+                end
             end
-        end
-        if state.lastReplacementOperatingHours ~= nil then
-            xmlFile:setValue(pointKey .. "#replacementHours", sanitizeNumber(state.lastReplacementOperatingHours, 0, 0))
+            if state.lastReplacementOperatingHours ~= nil then
+                xmlFile:setValue(pointKey .. "#replacementHours", sanitizeNumber(state.lastReplacementOperatingHours, 0, 0))
+            end
         end
     end
     local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
@@ -3708,10 +3826,10 @@ function M.saveImplementState(vehicle, xmlFile, key)
             sanitizeNumber(fastenersState.lastReplacementOperatingHours, 0, 0)
         )
     end
-    for _, key in ipairs(headerConsumableKeys) do
+    for _, key in ipairs(fluidKeys) do
         local state = consumables[key]
         if state ~= nil then
-            for _, field in ipairs(headerStateFields(key)) do
+            for _, field in ipairs(workingFluidFields(key)) do
                 local value = state[field[1]]
                 if value ~= nil then xmlFile:setValue(consumablesKey .. "." .. key .. "#" .. (field[7] or field[1]), value) end
             end
@@ -3719,42 +3837,46 @@ function M.saveImplementState(vehicle, xmlFile, key)
     end
 end
 
-function M.loadImplementState(vehicle, xmlFile, key)
+function M.saveImplementState(vehicle, xmlFile, key)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
     if spec == nil or xmlFile == nil then
         return
     end
-    -- onLoad creates the base lubrication slots before the header profile exists.
-    -- Resolve optional oil and filter slots before reading their saved fields.
-    M.normalizeImplementState(vehicle)
-    local consumables = spec.consumables
+    local consumables = ensureImplementConsumables(spec)
     local consumablesKey = key .. ".consumables"
-    for _, consumableKey in ipairs(getImplementLubricationKeys(vehicle)) do
+    mowerService.saveSlots(consumables, xmlFile, consumablesKey, getImplementLubricationKeys(vehicle),
+        getImplementFluidKeys(spec) or mowerService.noFluidKeys)
+end
+
+function mowerService.loadSlots(consumables, xmlFile, consumablesKey, greaseKeys, fluidKeys)
+    for _, consumableKey in ipairs(greaseKeys) do
         local state = consumables[consumableKey]
-        local pointKey = consumablesKey .. "." .. consumableKey
-        state.level = sanitizeNumber(
-            xmlFile:getValue(pointKey .. "#level", M.DEFAULTS.LEVEL),
-            M.DEFAULTS.LEVEL,
-            0.0,
-            1.0
-        )
-        if consumableKey ~= "implementChainLubrication" then
-            local shares = nil
-            for _, greaseType in ipairs(M.GREASE_TYPES) do
-                local share = xmlFile:getValue(pointKey .. "#" .. GREASE_SHARE_ATTRIBUTES[greaseType])
-                if share ~= nil then
-                    shares = shares or {}
-                    shares[greaseType] = share
+        if state ~= nil then
+            local pointKey = consumablesKey .. "." .. consumableKey
+            state.level = sanitizeNumber(
+                xmlFile:getValue(pointKey .. "#level", M.DEFAULTS.LEVEL),
+                M.DEFAULTS.LEVEL,
+                0.0,
+                1.0
+            )
+            if consumableKey ~= "implementChainLubrication" then
+                local shares = nil
+                for _, greaseType in ipairs(M.GREASE_TYPES) do
+                    local share = xmlFile:getValue(pointKey .. "#" .. GREASE_SHARE_ATTRIBUTES[greaseType])
+                    if share ~= nil then
+                        shares = shares or {}
+                        shares[greaseType] = share
+                    end
+                end
+                if shares ~= nil then
+                    setGreaseShares(state, shares)
+                else
+                    setGreaseShares(state, createGreaseShares(M.getRecommendedGreaseType(consumableKey)))
                 end
             end
-            if shares ~= nil then
-                setGreaseShares(state, shares)
-            else
-                setGreaseShares(state, createGreaseShares(M.getRecommendedGreaseType(consumableKey)))
-            end
+            local replacementHours = tonumber(xmlFile:getValue(pointKey .. "#replacementHours"))
+            state.lastReplacementOperatingHours = replacementHours ~= nil and math.max(replacementHours, 0) or nil
         end
-        local replacementHours = tonumber(xmlFile:getValue(pointKey .. "#replacementHours"))
-        state.lastReplacementOperatingHours = replacementHours ~= nil and math.max(replacementHours, 0) or nil
     end
     local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
     local fastenersKey = consumablesKey .. "." .. M.IMPLEMENT_FASTENERS_KEY
@@ -3767,15 +3889,28 @@ function M.loadImplementState(vehicle, xmlFile, key)
     local fastenersReplacementHours = tonumber(xmlFile:getValue(fastenersKey .. "#replacementHours"))
     fastenersState.lastReplacementOperatingHours =
         fastenersReplacementHours ~= nil and math.max(fastenersReplacementHours, 0) or nil
-    for _, key in ipairs(headerConsumableKeys) do
+    for _, key in ipairs(fluidKeys) do
         local state = consumables[key]
         if state ~= nil then
-            for _, field in ipairs(headerStateFields(key)) do
+            for _, field in ipairs(workingFluidFields(key)) do
                 local value = xmlFile:getValue(consumablesKey .. "." .. key .. "#" .. (field[7] or field[1]), field[4])
-                state[field[1]] = normalizeHeaderField(field, value, key)
+                state[field[1]] = normalizeWorkingFluidField(field, value, key)
             end
         end
     end
+end
+
+function M.loadImplementState(vehicle, xmlFile, key)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or xmlFile == nil then
+        return
+    end
+    -- Resolve optional oil and filter slots after capability detection.
+    M.normalizeImplementState(vehicle)
+    local consumables = spec.consumables
+    local consumablesKey = key .. ".consumables"
+    mowerService.loadSlots(consumables, xmlFile, consumablesKey, getImplementLubricationKeys(vehicle),
+        getImplementFluidKeys(spec) or mowerService.noFluidKeys)
 end
 
 -- ==========================================================
@@ -3938,6 +4073,7 @@ function M.writeStream(vehicle, streamId)
             end
         end
     end
+    if vehicle.spec_mower ~= nil then mowerService.writePoweredSlots(streamId, consumables) end
 end
 
 function M.readStream(vehicle, streamId)
@@ -4017,6 +4153,7 @@ function M.readStream(vehicle, streamId)
             consumables[id] = nil
         end
     end
+    if vehicle.spec_mower ~= nil then mowerService.readPoweredSlots(streamId, consumables) end
     spec.radiatorFanAutoIntervalMinutes = M.isRadiatorFanAutoIntervalValid(fanInterval) and fanInterval or 0
     updateDerivedOilState(vehicle)
 end
@@ -4046,13 +4183,24 @@ function M.readUpdateStream(vehicle, streamId)
     return false
 end
 
-local function writeHeaderConsumables(streamId, consumables)
-    for _, key in ipairs(headerConsumableKeys) do
+function mowerService.mergerOilDryChanged(previous, current)
+    return ADS_Mowers ~= nil and ADS_Mowers.isMergerOilDry ~= nil
+        and ADS_Mowers.isMergerOilDry(previous) ~= ADS_Mowers.isMergerOilDry(current)
+end
+
+function mowerService.writeFluidSlots(streamId, consumables, keys, mergerTank)
+    for _, key in ipairs(keys) do
         local state = consumables[key]
         if streamWriteBool(streamId, state ~= nil) then
-            for _, field in ipairs(headerStateFields(key)) do
+            for _, field in ipairs(workingFluidFields(key)) do
                 local value = state[field[1]]
                 if field[1] == "level" then
+                    if mergerTank and key == "hydraulicOil" then
+                        local rounded = ADS_Utils.toFloat32(value)
+                        if mowerService.mergerOilDryChanged(value, rounded) then
+                            value = math.max(0, rounded + (value < rounded and -2^-24 or 2^-24))
+                        end
+                    end
                     writeServiceLevel(streamId, value, key)
                 elseif field[2] == "Float32" then
                     streamWriteFloat32(streamId, value or field[4])
@@ -4066,12 +4214,12 @@ local function writeHeaderConsumables(streamId, consumables)
     end
 end
 
-local function readHeaderConsumables(streamId, consumables)
-    for _, key in ipairs(headerConsumableKeys) do
+function mowerService.readFluidSlots(streamId, consumables, keys)
+    for _, key in ipairs(keys) do
         if streamReadBool(streamId) then
             local state = consumables[key] or (key == "hydraulicOilFilter" and createFilterState() or createOilState())
             consumables[key] = state
-            for _, field in ipairs(headerStateFields(key)) do
+            for _, field in ipairs(workingFluidFields(key)) do
                 local value
                 if field[1] == "level" then
                     value = readServiceLevel(streamId, key)
@@ -4082,8 +4230,10 @@ local function readHeaderConsumables(streamId, consumables)
                 else
                     value = streamReadBool(streamId)
                 end
-                state[field[1]] = normalizeHeaderField(field, value, key)
+                state[field[1]] = normalizeWorkingFluidField(field, value, key)
             end
+        else
+            consumables[key] = nil
         end
     end
 end
@@ -4139,13 +4289,8 @@ local function writeImplementLevel(streamId, key, level)
     streamWriteFloat32(streamId, level)
 end
 
-function M.writeImplementStream(vehicle, streamId)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
-    if spec == nil then
-        return
-    end
-    local consumables = ensureImplementConsumables(spec)
-    for _, consumableKey in ipairs(getImplementLubricationKeys(vehicle)) do
+function mowerService.writeGreaseSlots(streamId, consumables, keys)
+    for _, consumableKey in ipairs(keys) do
         local state = consumables[consumableKey]
         writeImplementLevel(streamId, consumableKey, state.level)
         if consumableKey == "implementChainLubrication" then
@@ -4158,19 +4303,26 @@ function M.writeImplementStream(vehicle, streamId)
         end
         streamWriteFloat32(streamId, sanitizeNumber(state.lastReplacementOperatingHours, -1, -1))
     end
-    local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
-    writeImplementLevel(streamId, M.IMPLEMENT_FASTENERS_KEY, fastenersState.level)
-    streamWriteFloat32(streamId, sanitizeNumber(fastenersState.lastReplacementOperatingHours, -1, -1))
-    if getHeaderProfile(spec) ~= nil then writeHeaderConsumables(streamId, consumables) end
 end
 
-function M.readImplementStream(vehicle, streamId)
+function M.writeImplementStream(vehicle, streamId)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
     if spec == nil then
         return
     end
     local consumables = ensureImplementConsumables(spec)
-    for _, consumableKey in ipairs(getImplementLubricationKeys(vehicle)) do
+    mowerService.writeGreaseSlots(streamId, consumables, getImplementLubricationKeys(vehicle))
+    local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
+    writeImplementLevel(streamId, M.IMPLEMENT_FASTENERS_KEY, fastenersState.level)
+    streamWriteFloat32(streamId, sanitizeNumber(fastenersState.lastReplacementOperatingHours, -1, -1))
+    local fluidKeys = getImplementFluidKeys(spec)
+    if fluidKeys then
+        mowerService.writeFluidSlots(streamId, consumables, fluidKeys, mowerService.getApplicable(spec, "hydraulicOil"))
+    end
+end
+
+function mowerService.readGreaseSlots(streamId, consumables, keys)
+    for _, consumableKey in ipairs(keys) do
         local state = consumables[consumableKey]
         state.level = restoreImplementLevel(sanitizeNumber(streamReadFloat32(streamId), M.DEFAULTS.LEVEL, 0.0, 1.0))
         if consumableKey == "implementChainLubrication" then
@@ -4188,12 +4340,68 @@ function M.readImplementStream(vehicle, streamId)
         local replacementHours = sanitizeNumber(streamReadFloat32(streamId), -1, -1)
         state.lastReplacementOperatingHours = replacementHours >= 0 and replacementHours or nil
     end
+end
+
+function mowerService.writePoweredSlots(streamId, consumables)
+    for _, key in ipairs(mowerService.greaseKeys) do
+        local state = consumables[key]
+        if streamWriteBool(streamId, state ~= nil) then
+            writeImplementLevel(streamId, key, state.level)
+            if state.greaseShares ~= nil then writeGreaseShares(streamId, state) end
+            streamWriteFloat32(streamId, state.lastReplacementOperatingHours or -1)
+        end
+    end
+    local fasteners = consumables.implementFasteners
+    if streamWriteBool(streamId, fasteners ~= nil) then
+        writeImplementLevel(streamId, M.IMPLEMENT_FASTENERS_KEY, fasteners.level)
+        streamWriteFloat32(streamId, fasteners.lastReplacementOperatingHours or -1)
+    end
+    mowerService.writeFluidSlots(streamId, consumables, mowerService.fluidKeys)
+end
+
+function mowerService.readPoweredSlots(streamId, consumables)
+    for _, key in ipairs(mowerService.greaseKeys) do
+        if streamReadBool(streamId) then
+            local state = consumables[key] or (key == "implementChainLubrication" and {} or createLubricationState(key))
+            state.level = restoreImplementLevel(sanitizeNumber(streamReadFloat32(streamId), 1, 0, 1))
+            if key ~= "implementChainLubrication" then
+                local shares = {}
+                for _, greaseType in ipairs(M.GREASE_TYPES) do shares[greaseType] = streamReadFloat32(streamId) end
+                setGreaseShares(state, shares)
+            end
+            local hours = streamReadFloat32(streamId)
+            state.lastReplacementOperatingHours = hours >= 0 and hours or nil
+            consumables[key] = state
+        else
+            consumables[key] = nil
+        end
+    end
+    if streamReadBool(streamId) then
+        local fasteners = consumables.implementFasteners or {}
+        fasteners.level = restoreImplementLevel(sanitizeNumber(streamReadFloat32(streamId), 1, 0, 1))
+        local hours = streamReadFloat32(streamId)
+        fasteners.lastReplacementOperatingHours = hours >= 0 and hours or nil
+        consumables.implementFasteners = fasteners
+    else
+        consumables.implementFasteners = nil
+    end
+    mowerService.readFluidSlots(streamId, consumables, mowerService.fluidKeys)
+end
+
+function M.readImplementStream(vehicle, streamId)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil then
+        return
+    end
+    local consumables = ensureImplementConsumables(spec)
+    mowerService.readGreaseSlots(streamId, consumables, getImplementLubricationKeys(vehicle))
     local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
     fastenersState.level = restoreImplementLevel(sanitizeNumber(streamReadFloat32(streamId), M.DEFAULTS.LEVEL, 0.0, 1.0))
     local fastenersReplacementHours = sanitizeNumber(streamReadFloat32(streamId), -1, -1)
     fastenersState.lastReplacementOperatingHours =
         fastenersReplacementHours >= 0 and fastenersReplacementHours or nil
-    if getHeaderProfile(spec) ~= nil then readHeaderConsumables(streamId, consumables) end
+    local fluidKeys = getImplementFluidKeys(spec)
+    if fluidKeys then mowerService.readFluidSlots(streamId, consumables, fluidKeys) end
     M.normalizeImplementState(vehicle)
 end
 
@@ -4239,6 +4447,10 @@ function M.initializeSyncState(vehicle)
     consumables._lastSync = syncState
     syncState.radiatorClogging = spec.radiatorClogging
     syncState.airIntakeClogging = spec.airIntakeClogging
+    if vehicle.spec_mower ~= nil then
+        mowerService.cachePoweredSlots(consumables, syncState)
+        mowerService.cacheFluidSlots(consumables, syncState, mowerService.fluidKeys)
+    end
     for _, id in ipairs(OPTIONAL_GREASE_KEYS) do
         local state = consumables[id]
         if state then
@@ -4323,13 +4535,19 @@ function M.initializeImplementSyncState(vehicle)
     local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
     syncState[M.IMPLEMENT_FASTENERS_KEY .. "Level"] = fastenersState.level
     syncState[M.IMPLEMENT_FASTENERS_KEY .. "ReplacementHours"] = fastenersState.lastReplacementOperatingHours
-    if getHeaderProfile(spec) ~= nil then
-        for _, key in ipairs(headerConsumableKeys) do
+    mowerService.cacheFluidSlots(consumables, syncState, getImplementFluidKeys(spec))
+end
+
+function mowerService.cacheFluidSlots(consumables, syncState, keys)
+    if keys then
+        for _, key in ipairs(keys) do
             local state = consumables[key]
             if state ~= nil then
                 local last = syncState[key] or {}
                 syncState[key] = last
-                for _, field in ipairs(headerStateFields(key)) do last[field[1]] = state[field[1]] end
+                for _, field in ipairs(workingFluidFields(key)) do last[field[1]] = state[field[1]] end
+            else
+                syncState[key] = nil
             end
         end
     end
@@ -4447,16 +4665,23 @@ function M.markImplementDirty(vehicle)
             fastenersState.level, vehicle) then
         return syncConsumables(vehicle)
     end
-    if getHeaderProfile(spec) ~= nil then
-        for _, key in ipairs(headerConsumableKeys) do
+    return mowerService.checkFluidSlots(vehicle, consumables, syncState, getImplementFluidKeys(spec))
+end
+
+function mowerService.checkFluidSlots(vehicle, consumables, syncState, keys)
+    if keys then
+        for _, key in ipairs(keys) do
             local state, last = consumables[key], syncState[key]
+            if (state == nil) ~= (last == nil) then return M.raiseDirty(vehicle) end
             if state ~= nil then
-                if last == nil then return M.raiseDirty(vehicle) end
-                for _, field in ipairs(headerStateFields(key)) do
+                for _, field in ipairs(workingFluidFields(key)) do
                     local id = field[1]
                     local previous, current = last[id], state[id]
                     if id == "level" then
-                        if (previous == 0) ~= (current == 0) or fluidLevelChanged(previous, current) then
+                        if (previous == 0) ~= (current == 0) or fluidLevelChanged(previous, current)
+                            or (key == "hydraulicOil"
+                                and mowerService.getApplicable(vehicle.spec_AdvancedDamageSystemImplement, key)
+                                and mowerService.mergerOilDryChanged(previous, current)) then
                             return syncConsumables(vehicle)
                         end
                     elseif (field[5] == 0 and syncFloatChanged(previous, current, M.SYNC_EPSILON))
@@ -4469,6 +4694,43 @@ function M.markImplementDirty(vehicle)
         end
     end
     return false
+end
+
+mowerService.levelKeys = {"implementJointLubrication", "implementChainLubrication", "implementFasteners"}
+
+function mowerService.cachePoweredSlots(consumables, syncState)
+    for _, key in ipairs(mowerService.levelKeys) do
+        local state = consumables[key]
+        if state then
+            local saved = syncState[key] or {}
+            syncState[key] = saved
+            saved.level, saved.hours = state.level, state.lastReplacementOperatingHours
+            if state.greaseShares then
+                for _, name in ipairs(M.GREASE_TYPES) do saved[name] = state.greaseShares[name] end
+            end
+        else
+            syncState[key] = nil
+        end
+    end
+end
+
+function mowerService.checkPoweredSlots(vehicle, consumables, syncState)
+    for _, key in ipairs(mowerService.levelKeys) do
+        local state, saved = consumables[key], syncState[key]
+        if (state == nil) ~= (saved == nil) then return M.raiseDirty(vehicle) end
+        if state then
+            if saved.hours ~= state.lastReplacementOperatingHours then return M.raiseDirty(vehicle) end
+            if implementLevelChanged(key, saved.level, state.level, vehicle) then return syncConsumables(vehicle) end
+            if state.greaseShares then
+                for _, name in ipairs(M.GREASE_TYPES) do
+                    if greaseShareChanged(saved[name], state.greaseShares[name], state.level) then
+                        return M.raiseDirty(vehicle)
+                    end
+                end
+            end
+        end
+    end
+    return mowerService.checkFluidSlots(vehicle, consumables, syncState, mowerService.fluidKeys)
 end
 
 function M.markDirty(vehicle)
@@ -4485,6 +4747,7 @@ function M.markDirty(vehicle)
     local transmissionHydraulicOil = consumables.transmissionHydraulicOil
     local coolant = consumables.coolant
     local syncState = consumables._lastSync or {}
+    if vehicle.spec_mower ~= nil and mowerService.checkPoweredSlots(vehicle, consumables, syncState) then return true end
     for _, filterKey in ipairs(M.FIELD_FILTER_KEYS) do
         if syncState[filterKey] ~= (consumables[filterKey].installed ~= false) then
             return M.raiseDirty(vehicle)
@@ -5256,7 +5519,7 @@ local headerHydraulicFailureComponents = {
 
 function M.headerUsesOwnHydraulicCircuit(vehicle, componentId)
     local profile = getHeaderProfile(vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement)
-    if getHeaderFluidCapacity(profile, "hydraulicOil") <= 0 then return false end
+    if getWorkingFluidCapacity(profile, "hydraulicOil") <= 0 then return false end
     if componentId == "implementHydraulicCylinders" then return profile.hydraulicCylindersUseOwnCircuit == true end
     if componentId == "implementHydraulicHoses" then return profile.hydraulicLinesUseOwnCircuit == true end
     return componentId == "headerDrive" and profile.hasOwnHydraulicDrive == true
@@ -5357,7 +5620,7 @@ do
         end
     end
 
-    local function getHeaderMaintenanceStressFactors(vehicle, profile, factorLists)
+    local function getCuttingImplementMaintenanceStressFactors(vehicle, header, factorLists)
         local result = {}
         for _, key in ipairs(M.IMPLEMENT_CONSUMABLE_KEYS) do
             if implementLubricationKeys[key] or M.FASTENERS_KEYS[key] then
@@ -5373,6 +5636,14 @@ do
         if gear > 0 then
             recordShare(result, "gearOilLubricationDeficit", gear, attributableDeficit(vehicle, vehicle, "gearOil", gear))
         end
+        if header == nil then
+            local factorId = "mowerMergerHydraulicLubricationDeficit"
+            local merger = frame.values[factorId] or 0
+            if merger > 0 then
+                recordShare(result, factorId, merger, attributableDeficit(vehicle, vehicle, "hydraulicOil", merger))
+            end
+            return result
+        end
         local drive = frame.values.headerDriveHydraulicLubricationDeficit or 0
         local cylinder = frame.values.headerCylinderHydraulicLubricationDeficit or 0
         if drive <= 0 and cylinder <= 0 then return result end
@@ -5381,7 +5652,7 @@ do
         -- most the stronger eligible source, never their sum.
         local own = frame.headerDriveOwnDeficit or 0
         local supply = frame.headerDriveSupplyDeficit or 0
-        local localCylinders = profile.hydraulicCylindersUseOwnCircuit
+        local localCylinders = header.hydraulicCylindersUseOwnCircuit
         local ownDeficit = math.max(own, localCylinders and cylinder or 0)
         local supplyDeficit = math.max(supply, not localCylinders and cylinder or 0)
         local ownCredit, supplyCredit = 0, 0
@@ -5407,9 +5678,10 @@ do
 
     function M.getMaintenanceStressFactors(vehicle, oilSource)
         local factorLists = getMaintenanceConfig().STRESS_FACTORS or {}
-        local header = getHeaderProfile(vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement)
-        if header ~= nil then
-            return getHeaderMaintenanceStressFactors(vehicle, header, factorLists)
+        local implement = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement
+        local header = getHeaderProfile(implement)
+        if header ~= nil or mowerService.getProfile(implement) ~= nil then
+            return getCuttingImplementMaintenanceStressFactors(vehicle, header, factorLists)
         end
         local result = {}
         local oilKey = oilSource ~= nil and M.getHydraulicOilKey(oilSource) or nil
@@ -5431,6 +5703,10 @@ do
                 for _, factorId in ipairs(M.getMaintenanceFactorIds(owner, key, factorLists)) do
                     if factorId == "engineLubricationDeficit" then
                         recordMotorOilShare(result, owner, condition, responsibility)
+                    elseif factorId == "gearOilLubricationDeficit" and mowerService.getProfile(spec) then
+                        local frame = spec.factorFrame
+                        local measured = frame and frame.values and frame.values[factorId] or 0
+                        recordShare(result, factorId, measured, attributableDeficit(vehicle, owner, key, measured))
                     else
                         result[factorId] = true
                     end
@@ -7755,7 +8031,15 @@ function M.updateLubricationPoints(self, dt, options, shaftLoad, stepInterval)
 
     if stepInterval == nil then ensureDebugData(spec) end
     local dtMultiplier = getLubricationDtMultiplier(dt, stepInterval)
-    if AdvancedDamageSystem.getVehicleCapability(self, "workUnitLubricationEnabled") then
+    local mower = mowerService.getProfile(spec)
+    if mower ~= nil and self.isServer then
+        if self.isUnderService == nil or not self:isUnderService() then
+            ensureImplementDebugData(spec)
+            mowerService.updateGrease(self, spec, mower, dtMultiplier, options, true)
+            mowerService.updateFasteners(self, spec, options, dtMultiplier)
+            M.updateMowerDriveOil(self, dt, options)
+        end
+    elseif AdvancedDamageSystem.getVehicleCapability(self, "workUnitLubricationEnabled") then
         self:updateWorkUnitLubrication(dtMultiplier, options, stepInterval)
     end
     if AdvancedDamageSystem.getVehicleCapability(self, "frontAxleSteeringLubricationEnabled") then
@@ -7936,6 +8220,19 @@ local function updateChainOil(vehicle, spec, dtMultiplier, options, underRoof, w
         underRoof, wet, active, dtMultiplier, dbg, parked, options)
 end
 
+-- Keep the grease-sensitive parts alongside the total. Base rotation, conveyor
+-- overhead and travel consume the same amount regardless of the grease mixture.
+function mowerService.getCuttingGreaseActivity(dbg, joint, drive, load, jointDemand, moving, extraRotation)
+    local settings = ADS_Config.HEADER_SERVICE
+    dbg.cuttingChannels = dbg.cuttingChannels or {}
+    local channels = dbg.cuttingChannels
+    channels.load = joint and jointDemand or 0
+    channels.speed = not joint and drive and (settings.GREASE_SPEED + settings.GREASE_LOAD * load) or 0
+    local rotation = joint and 0 or ((drive and settings.GREASE_ROTATION or 0) + extraRotation)
+    local travel = moving and (joint and 0.12 or 0.025) or 0
+    return rotation + channels.load + channels.speed + travel, channels
+end
+
 local function updateHeaderLubrication(vehicle, spec, profile, dtMultiplier, options)
     local settings = ADS_Config.HEADER_SERVICE
     local operating = spec.operatingState
@@ -7946,6 +8243,7 @@ local function updateHeaderLubrication(vehicle, spec, profile, dtMultiplier, opt
     if not parked and drive and profile.kind == "pickup" then
         load = ADS_Headers.getPickupGreaseLoad(vehicle) or load
     end
+    local jointDemand = motion + (profile.flex and drive and (0.25 + 0.55 * load) or 0)
     local cfg = ADS_Config.CONSUMABLES
     local rate = ADS_Config.MAINTENANCE.DEFAULT_INTERVAL * 0.5 / settings.GREASE_INTERVAL_HOURS
     local dbgPoints = spec.debugData.lubricationPoints
@@ -7964,20 +8262,78 @@ local function updateHeaderLubrication(vehicle, spec, profile, dtMultiplier, opt
                 local joint = key == "implementJointLubrication"
                 local moving = operating.isMoving == true
                 active = (joint and (motion > 0 or (profile.flex and drive))) or (not joint and drive)
-                local loadPart = joint and (motion + (profile.flex and drive and (0.25 + 0.55 * load) or 0)) or 0
-                local rotation = not joint and drive and settings.GREASE_ROTATION or 0
-                local speedPart = not joint and drive and (settings.GREASE_SPEED + settings.GREASE_LOAD * load) or 0
-                activity = rotation + loadPart + speedPart + (moving and (joint and 0.12 or 0.025) or 0)
+                activity, channels = mowerService.getCuttingGreaseActivity(dbg, joint, drive, load, jointDemand, moving, 0)
                 env = wet and open and cfg.PARKED_LUBRICATION.RAIN_MULTIPLIER or 1
                 mode = active and (joint and "hydraulic/flex" or "drive") or (moving and "transport" or "idle")
-                dbg.headerChannels = dbg.headerChannels or {}
-                channels = dbg.headerChannels
-                channels.load, channels.speed = loadPart, speedPart
             end
             dbg.mode = mode
             applyLubricationReduction(spec, key, rate, env, activity, underRoof, wet and open, active,
                 dtMultiplier, dbg, channels, options)
         end
+    end
+end
+
+-- Mower joints follow the ground in motion. At a stop only drive vibration
+-- and folding remain, even while the last crop sample is still valid.
+function mowerService.updateGrease(vehicle, spec, profile, dtMultiplier, options, powered)
+    local settings = ADS_Config.HEADER_SERVICE
+    local wear = ADS_Config.MAINTENANCE.DEFAULT_INTERVAL * 0.5 / settings.GREASE_INTERVAL_HOURS
+    local underRoof = getIsVehicleUnderRoof(vehicle, spec, options)
+    local wet = not underRoof and getIsWetWeather(options)
+    local parked = options ~= nil and options.inactive == true
+    local drive, load, merger = false, 0, false
+    if not parked then drive, load, merger = ADS_Mowers.getActivity(vehicle) end
+    load = sanitizeNumber(load, 0, 0, 1)
+    local state = spec.operatingState
+    local folding = vehicle.spec_foldable
+    local moving = state and state.isMoving == true
+        or (powered and vehicle.getLastSpeed ~= nil and math.abs(vehicle:getLastSpeed()) > ADS_Config.MAIN.INACTIVE_SPEED_THRESHOLD)
+    local foldMotion = not parked and ((state and state.hasHydraulicMotion == true)
+        or (folding ~= nil and math.abs(tonumber(folding.foldMoveDirection) or 0) > 0.1))
+    local jointActive = not parked and (drive or foldMotion)
+    local cfg = ADS_Config.COMPONENTS.MOWER
+    local jointDemand = foldMotion and cfg.JOINT_GREASE_FOLD or 0
+    if drive then
+        jointDemand = jointDemand + (moving and (cfg.JOINT_GREASE_MOVING + cfg.JOINT_GREASE_LOAD * load)
+            or cfg.JOINT_GREASE_VIBRATION)
+    end
+    local bearingKey = powered and "workUnitLubrication" or "implementBearingLubrication"
+    local dbg = spec.debugData.lubricationPoints
+    for _, key in ipairs(powered and mowerService.poweredGreaseKeys or standardGreaseKeys) do
+        if key == bearingKey or mowerService.getApplicable(spec, key) then
+            local joint = key == "implementJointLubrication"
+            local debugPoint = dbg[joint and "implementJoint" or (powered and "workUnit" or "implementBearing")]
+            local exposure = wet and joint
+            local env = exposure and ADS_Config.CONSUMABLES.PARKED_LUBRICATION.RAIN_MULTIPLIER or 1
+            local active = joint and jointActive or (not joint and drive)
+            local mode = active and "drive" or (moving and "transport" or "idle")
+            local activity, channels
+            if parked then
+                local _
+                env, activity, _, _, _, active, mode, channels = getParkedPointMultipliers(underRoof, exposure)
+            else
+                activity, channels = mowerService.getCuttingGreaseActivity(debugPoint, joint, drive, load,
+                    jointDemand, moving, merger and 0.1 or 0)
+            end
+            debugPoint.mode = mode
+            applyLubricationReduction(spec, key, wear, env, activity, underRoof, exposure, active,
+                dtMultiplier, debugPoint, channels, options)
+        end
+    end
+    if profile.hasChains == true then
+        local oil = ADS_Config.CONSUMABLES.IMPLEMENT_CHAIN_LUBRICATION
+        local chainActive = drive
+        local rate = ADS_Config.MAINTENANCE.DEFAULT_INTERVAL * 0.5 / oil.HEADER_INTERVAL_HOURS
+        local activity = chainActive and (oil.ROTATION + oil.SPEED + oil.LOAD * load) or 0
+        local mode = chainActive and "drive" or "idle"
+        if parked then
+            rate, activity = 1, underRoof and oil.UNDER_ROOF or oil.OUTSIDE
+            mode = underRoof and "parked roof" or (wet and "parked rain" or "parked")
+        end
+        local debugPoint = dbg.implementChain
+        debugPoint.mode = mode
+        applyLubricationLoss(spec.consumables.implementChainLubrication, rate, wet and oil.RAIN_MULTIPLIER or 1,
+            activity, underRoof, wet, chainActive, dtMultiplier, debugPoint, parked, options)
     end
 end
 
@@ -7993,6 +8349,14 @@ function M.updateImplementLubricationPoints(self, dt, options)
     local C = ADS_Config.CONSUMABLES
     local dtMultiplier = getLubricationDtMultiplier(dt)
 
+    local mower = mowerService.getProfile(spec)
+    if mower ~= nil then
+        if self.isUnderService == nil or not self:isUnderService() then
+            mowerService.updateGrease(self, spec, mower, dtMultiplier, options, false)
+            M.markImplementDirty(self)
+        end
+        return
+    end
     local header = getHeaderProfile(spec)
     if header ~= nil then
         updateHeaderLubrication(self, spec, header, dtMultiplier, options)
@@ -8050,7 +8414,7 @@ function M.updateImplementLubricationPoints(self, dt, options)
     M.markImplementDirty(self)
 end
 
-local function calculateImplementFastenersMultipliers(spec, options)
+local function calculateImplementFastenersMultipliers(vehicle, spec, options)
     local C = ADS_Config.CONSUMABLES
     local cfg = C.IMPLEMENT_FASTENERS or {}
     local function setting(name, default)
@@ -8063,17 +8427,25 @@ local function calculateImplementFastenersMultipliers(spec, options)
 
     local values = spec.factorFrame and spec.factorFrame.values
     local header = getHeaderProfile(spec)
-    if header ~= nil then
+    local mower = mowerService.getProfile(spec)
+    if header ~= nil or mower ~= nil then
         local vibration = values ~= nil and sanitizeNumber(values.implementVibration, 0, 0, 1) or 0
         local drag = values ~= nil and sanitizeNumber(values.implementHardSurfaceDrag, 0, 0, 1) or 0
-        local load = sanitizeNumber(state.headerHarvestLoad, 0, 0, 1)
-        local rotation = state.headerDriveActive and (0.35 + load * 0.85) or 0
-        local transport = state.isMoving and setting("TRANSPORT_BASE", 0.05) or 0
+        local drive, load = state.headerDriveActive, state.headerHarvestLoad
+        local moving = state.isMoving
+        if mower ~= nil then
+            drive, load = ADS_Mowers.getActivity(vehicle)
+            if vehicle.spec_AdvancedDamageSystem ~= nil and vehicle.getLastSpeed ~= nil then
+                moving = math.abs(vehicle:getLastSpeed()) > ADS_Config.MAIN.INACTIVE_SPEED_THRESHOLD
+            end
+        end
+        local rotation = drive and (0.35 + sanitizeNumber(load, 0, 0, 1) * 0.85) or 0
+        local transport = moving and setting("TRANSPORT_BASE", 0.05) or 0
         local activity = rotation + transport + vibration * setting("VIBRATION_BONUS", 1.20)
             + drag * setting("HARD_SURFACE_BONUS", 2.5)
         local current = spec.consumables[M.IMPLEMENT_FASTENERS_KEY].level
         local accel = current < setting("LOW_TIGHTNESS_THRESHOLD", 0.50) and setting("LOW_TIGHTNESS_MULTIPLIER", 1.35) or 1
-        return accel, activity, accel * activity, activity > 0, state.headerDriveActive and "drive" or mode
+        return accel, activity, accel * activity, activity > 0, drive and "drive" or mode
     elseif mode == "STATIC" then
         return 1, 0, 0, false, "static"
     end
@@ -8132,12 +8504,16 @@ function M.updateImplementFasteners(self, dt, options)
     ensureImplementConsumables(spec)
     ensureImplementDebugData(spec)
 
+    mowerService.updateFasteners(self, spec, options, getLubricationDtMultiplier(dt))
+    M.markImplementDirty(self)
+end
+
+function mowerService.updateFasteners(self, spec, options, dtMultiplier)
     local C = ADS_Config.CONSUMABLES
-    local dtMultiplier = getLubricationDtMultiplier(dt)
     local fastenersState = spec.consumables[M.IMPLEMENT_FASTENERS_KEY]
     local dbg = spec.debugData.implementFasteners
     local envMultiplier, activeMultiplier, totalMultiplier, isActive, mode =
-        calculateImplementFastenersMultipliers(spec, options)
+        calculateImplementFastenersMultipliers(self, spec, options)
     local baseRate = math.max(tonumber(C.IMPLEMENT_FASTENERS_REDUCE_RATE) or 0.50, 0)
     local lossPerInterval = baseRate * totalMultiplier
     local levelToReduce = lossPerInterval * dtMultiplier
@@ -8158,44 +8534,26 @@ function M.updateImplementFasteners(self, dt, options)
     dbg.levelToReduce = levelToReduce
     dbg.levelToReducePerInterval = lossPerInterval
     dbg.level = fastenersState.level
-
-    M.markImplementDirty(self)
 end
 
 -- ==========================================================
 --                         UPDATE
 -- ==========================================================
 
-function M.updateHeaderFluids(vehicle, dt, options)
-    local spec = vehicle.spec_AdvancedDamageSystemImplement
-    local profile = getHeaderProfile(spec)
-    if profile == nil or not vehicle.isServer or spec.isExcludedByPlayer == true
-        or (options ~= nil and options.inactive == true)
-        or (vehicle.isUnderService ~= nil and vehicle:isUnderService()) then return end
-    local operating = spec.operatingState
-    local drive, load, motion = operating.headerDriveActive, operating.headerHarvestLoad or 0, operating.headerHydraulicMotion or 0
-    if not drive and motion == 0 then return end
-    local consumables = ensureImplementConsumables(spec)
-    local settings = ADS_Config.HEADER_SERVICE
-    local wear = getLubricationDtMultiplier(dt) * ADS_Config.MAINTENANCE.DEFAULT_INTERVAL
-    local gearOil = consumables.gearOil
-    local gearRunning = drive and gearOil ~= nil
-    if gearRunning then
-        local activity = 0.45 + 0.80 * load
-        local tier = settings.GEAR_OIL_QUALITY_MULTIPLIERS[gearOil.tier] or 1
-        gearOil.quality = math.max(gearOil.quality - wear * activity * tier / settings.GEAR_OIL_INTERVAL_HOURS, 0)
+do
+    local function updateWorkingGearOil(vehicle, oil, profile, dt, wear, activity, settings)
+        local tier = settings.GEAR_OIL_QUALITY_MULTIPLIERS[oil.tier] or 1
+        oil.quality = math.max(oil.quality - wear * activity * tier / settings.GEAR_OIL_INTERVAL_HOURS, 0)
         local liters = getLeakEffectValue(vehicle, "IMPLEMENT_GEAR_OIL_LEAK_RATE") * dt * 0.001
-        gearOil.level = math.max(gearOil.level - liters / profile.gearOilLiters, 0)
+        oil.level = math.max(oil.level - liters / profile.gearOilLiters, 0)
     end
-    local oil = consumables.hydraulicOil
-    local driveActivity = profile.hasOwnHydraulicDrive and drive and (0.45 + 0.80 * load) or 0
-    local jointActivity = profile.hydraulicCylindersUseOwnCircuit and motion or 0
-    local activity = math.max(driveActivity, jointActivity)
-    if oil ~= nil and activity > 0 then
+
+    local function ageWorkingHydraulicOil(consumables, profile, wear, activity, settings)
+        local oil = consumables.hydraulicOil
         local C = ADS_Config.CONSUMABLES
         local tiers = profile.hydraulicOilType == "utto" and C.HYDRAULIC_OIL_TIERS or C.HVLP_OIL_TIERS
         local tier = tiers[oil.tier] or tiers.ORIGINAL
-        local filter = consumables.hydraulicOilFilter
+        local filter = profile.hasHydraulicFilter and consumables.hydraulicOilFilter or nil
         local contamination = 0
         if filter ~= nil then
             local filterTier = C.HYDRAULIC_OIL_FILTER_TIERS[filter.tier] or C.HYDRAULIC_OIL_FILTER_TIERS.ORIGINAL
@@ -8208,14 +8566,63 @@ function M.updateHeaderFluids(vehicle, dt, options)
         end
         oil.quality = math.max(oil.quality - wear * activity * tier.QUALITY_DEGRADATION_MULTIPLIER
             * (1 + contamination) / settings.HYDRAULIC_OIL_INTERVAL_HOURS, 0)
-        local effect = ADS_VehiclePerformance.resolveEffect(vehicle, "IMPLEMENT_HYDRAULIC_LEAK_RATE")
-        local rate = M.getHeaderHydraulicLeakRate(vehicle, effect, true)
-        local leakedLiters = settings.HYDRAULIC_LEAK_LOSS_PER_RATE * rate * activity * dt * 0.001
-        oil.level = math.max(oil.level - leakedLiters / profile.hydraulicOilLiters, 0)
-    elseif not gearRunning then
-        return
     end
-    M.markImplementDirty(vehicle)
+
+    function M.updateMowerDriveOil(vehicle, dt, options)
+        if not vehicle.isServer or (options ~= nil and options.inactive == true)
+            or (vehicle.isUnderService ~= nil and vehicle:isUnderService())
+            or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then return end
+        local implement = vehicle.spec_AdvancedDamageSystemImplement
+        local spec = implement or vehicle.spec_AdvancedDamageSystem
+        local profile = mowerService.getProfile(spec)
+        if profile == nil or spec.isExcludedByPlayer then return end
+        local drive, load, merger = ADS_Mowers.getActivity(vehicle)
+        if not drive then return end
+        local gearOil = M.getConsumableState(vehicle, "gearOil")
+        local conveyorOil = merger and implement ~= nil and M.getConsumableState(vehicle, "hydraulicOil") or nil
+        if gearOil == nil and conveyorOil == nil then return end
+        local settings = ADS_Config.HEADER_SERVICE
+        local wear = getLubricationDtMultiplier(dt) * ADS_Config.MAINTENANCE.DEFAULT_INTERVAL
+        local activity = 0.45 + 0.80 * sanitizeNumber(load, 0, 0, 1)
+        if gearOil ~= nil then updateWorkingGearOil(vehicle, gearOil, profile, dt, wear, activity, settings) end
+        if conveyorOil ~= nil then
+            -- This pump serves only the conveyors. Tractor-fed folding hoses
+            -- and cylinders never debit the local oil supply.
+            ageWorkingHydraulicOil(spec.consumables, profile, wear, activity, settings)
+        end
+        if implement ~= nil then M.markImplementDirty(vehicle) end
+    end
+
+    function M.updateHeaderFluids(vehicle, dt, options)
+        local spec = vehicle.spec_AdvancedDamageSystemImplement
+        local profile = getHeaderProfile(spec)
+        if profile == nil or not vehicle.isServer or spec.isExcludedByPlayer == true
+            or (options ~= nil and options.inactive == true)
+            or (vehicle.isUnderService ~= nil and vehicle:isUnderService()) then return end
+        local operating = spec.operatingState
+        local drive, load, motion = operating.headerDriveActive, operating.headerHarvestLoad or 0, operating.headerHydraulicMotion or 0
+        if not drive and motion == 0 then return end
+        local consumables = ensureImplementConsumables(spec)
+        local settings = ADS_Config.HEADER_SERVICE
+        local wear = getLubricationDtMultiplier(dt) * ADS_Config.MAINTENANCE.DEFAULT_INTERVAL
+        local gearOil = consumables.gearOil
+        local gearRunning = drive and gearOil ~= nil
+        if gearRunning then updateWorkingGearOil(vehicle, gearOil, profile, dt, wear, 0.45 + 0.80 * load, settings) end
+        local oil = consumables.hydraulicOil
+        local driveActivity = profile.hasOwnHydraulicDrive and drive and (0.45 + 0.80 * load) or 0
+        local jointActivity = profile.hydraulicCylindersUseOwnCircuit and motion or 0
+        local activity = math.max(driveActivity, jointActivity)
+        if oil ~= nil and activity > 0 then
+            ageWorkingHydraulicOil(consumables, profile, wear, activity, settings)
+            local effect = ADS_VehiclePerformance.resolveEffect(vehicle, "IMPLEMENT_HYDRAULIC_LEAK_RATE")
+            local rate = M.getHeaderHydraulicLeakRate(vehicle, effect, true)
+            local leakedLiters = settings.HYDRAULIC_LEAK_LOSS_PER_RATE * rate * activity * dt * 0.001
+            oil.level = math.max(oil.level - leakedLiters / profile.hydraulicOilLiters, 0)
+        elseif not gearRunning then
+            return
+        end
+        M.markImplementDirty(vehicle)
+    end
 end
 
 -- Fluid losses of a recorded effect snapshot on one scale: the share of the
@@ -8325,6 +8732,15 @@ function M.getLowestSupportedLubricationLevel(vehicle)
 
     local lowestLevel = 1.0
     local hasLubricationPoint = false
+    if mowerService.getProfile(spec) ~= nil then
+        for _, key in ipairs(mowerService.greaseKeys) do
+            local point = M.getConsumableState(vehicle, key)
+            if point ~= nil then
+                lowestLevel = math.min(lowestLevel, sanitizeNumber(point.level, 1, 0, 1))
+                hasLubricationPoint = true
+            end
+        end
+    end
     for _, point in ipairs(LUBRICATION_POINTS) do
         local id = point.consumableKey
         if (M.HARVEST_GREASE_INDEX[id] and spec.consumables[id] ~= nil and M.getHarvestLubricationComponent(vehicle, id))
@@ -8352,6 +8768,13 @@ M.GREASE_BLOCK_REASONS = {
 }
 
 -- Localization suffixes for individual lubrication points.
+mowerService.greaseNames = {
+    implementJointLubrication = "mower_joints",
+    implementBearingLubrication = "mower_work",
+    workUnitLubrication = "mower_work",
+    implementChainLubrication = "mower_chains"
+}
+
 local LUBRICATION_POINT_NAMES = {
     chassisLubrication = "front_axle",
     hitchLubrication = "hitch",
@@ -8393,6 +8816,9 @@ function M.getLubricationPointsName(keys, vehicle)
     local component = M.getHarvestLubricationComponent(vehicle, keys[1])
     if component then return component end
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if mowerService.getProfile(spec or (vehicle ~= nil and vehicle.spec_AdvancedDamageSystem)) then
+        return mowerService.greaseNames[keys[1]] or LUBRICATION_POINT_NAMES[keys[1]]
+    end
     if getHeaderProfile(spec) ~= nil then
         if keys[1] == "implementJointLubrication" then return "header_joints" end
         if keys[1] == "implementBearingLubrication" then return "header_work" end
@@ -8923,6 +9349,7 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "replaceFluid", M.replaceFluid)
     SpecializationUtil.registerFunction(vehicleType, "replaceADSConsumable", M.replaceConsumable)
     SpecializationUtil.registerFunction(vehicleType, "lubricateADSPoint", M.lubricatePoint)
+    SpecializationUtil.registerFunction(vehicleType, "tightenADSFasteners", M.tightenFasteners)
     SpecializationUtil.registerFunction(vehicleType, "updateConsumableSystems", M.updateConsumableSystems)
     SpecializationUtil.registerFunction(vehicleType, "updateEngineConsumables", M.updateEngineConsumables)
     SpecializationUtil.registerFunction(

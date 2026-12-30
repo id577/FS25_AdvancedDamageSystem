@@ -1,5 +1,8 @@
 -- Real operating time survives large XML values and recovers legacy wraps
 -- only when the unscaled native odometer corroborates the missing time.
+-- Drivable counts and saves distance. ADS mirrors the server's reading for
+-- every driver, including vehicles without active cruise control on join.
+-- Mechanical drums use local travel since the last server sample for display only.
 -- Dynamic load uses vanilla motorLoad, optional released-throttle damping
 -- compensation for turned-on equipment, and the existing field fluctuations.
 -- Load samples age by the time between observations, independently of FPS.
@@ -15,6 +18,7 @@
 -- The tank level and fuel usage snapshot are independent of that thermal state.
 -- The server snapshot and local tutorials share native tank queries, including
 -- RED_DIESEL. Presentation keeps unavailable tank data distinct from empty.
+-- The engine consumer also selects the Red Diesel gauge tint.
 -- Fuel readouts are transient client presentation, sampled in the 500 ms group:
 -- a time-weighted nonzero-usage window and estimated litres per hectare from
 -- that average, active working width and current speed. No saved/wire fields.
@@ -145,7 +149,7 @@ function M.getIsSimulationInactive(vehicle)
     if spec.isPtoActive then return false end
     if spec.isImplementOperating then return false end
     if spec.harvestState ~= nil and (spec.harvestState.isUnloading or spec.harvestState.isUnloadingActive) then return false end
-    if spec.externalPowerConnection ~= nil then return false end
+    if spec.externalPowerConnection ~= nil or spec.externalLoadA ~= nil then return false end
     if vehicle.isUnderService ~= nil and vehicle:isUnderService() then return false end
     if runtime ~= nil and runtime.pendingEvents ~= nil and next(runtime.pendingEvents) ~= nil then return false end
     if runtime ~= nil and runtime.pendingEventImpacts ~= nil and next(runtime.pendingEventImpacts) ~= nil then return false end
@@ -677,6 +681,7 @@ function M.finalizeLoadedState(vehicle)
     spec.crawlerMotionSpeed = 0
     spec.crawlerMotionPositions = {}
     spec.crawlerSlipStates = {}
+    spec._lastSyncOdometerMeters = M.getOdometerMeters(vehicle)
     local currentOperatingTime = getSyncOperatingTime(vehicle)
     if (spec.realOperatingTime == nil or spec.realOperatingTime <= 0) and currentOperatingTime > 0 then
         spec.realOperatingTime = currentOperatingTime
@@ -3185,6 +3190,7 @@ function M.updateFuelReadings(vehicle, dt)
     -- Native methane consumption is in kg/h. Use the same consumer as the
     -- vehicle card, including after a motor configuration change.
     local consumer = getFuelConsumer(vehicle.spec_motorized)
+    readings.redDiesel = consumer ~= nil and FillType.RED_DIESEL ~= nil and consumer.fillType == FillType.RED_DIESEL
     readings.byMass = consumer ~= nil and FillType.METHANE ~= nil and consumer.fillType == FillType.METHANE
     readings.hasSample = true
     readings.perHectare = nil
@@ -3695,6 +3701,57 @@ end
 --                   NETWORK SYNCHRONIZATION
 -- ==========================================================
 
+-- FS25 accumulates lastMovedDistance in kilometres in this exact field.
+local function nativeOdometerKm(vehicle)
+    local km = vehicle.spec_drivable.odometerMilage
+    if type(km) == "number" and km >= 0 and km < math.huge then return km end
+end
+
+-- Keep the native fractional distance intact. Whole metres on the wire avoid
+-- rounding a float across a register boundary on one side of the connection.
+function M.getOdometerMeters(vehicle, continuous)
+    if not vehicle.spec_drivable then return nil end
+    if not vehicle.isServer then
+        local spec = vehicle.spec_AdvancedDamageSystem
+        local meters = spec.odometerMeters
+        local origin = spec._odometerLocalKm
+        if not continuous or not meters or not origin then return meters end
+        local km = nativeOdometerKm(vehicle)
+        if not km or km <= origin then return meters end
+        -- Drivable advances on both peers, but their absolute readings may
+        -- differ. Never extrapolate past the next metric sync boundary.
+        return meters + math.min((km - origin) * 1000, 100 - meters % 100)
+    end
+    local km = nativeOdometerKm(vehicle)
+    if not km then return nil end
+    local meters = math.min(km * 1000, 2147483647)
+    return continuous and meters or math.floor(meters)
+end
+
+local function markOdometerChanged(vehicle, spec)
+    local meters = M.getOdometerMeters(vehicle)
+    local last = spec._lastSyncOdometerMeters
+    if meters == last then return false end
+    if meters and last and ADS_Units.getDistanceTenths(meters, true) == ADS_Units.getDistanceTenths(last, true)
+        and ADS_Units.getDistanceTenths(meters, false) == ADS_Units.getDistanceTenths(last, false) then
+        return false
+    end
+    spec._lastSyncOdometerMeters = meters
+    spec.adsSyncRevision_odometer = (spec.adsSyncRevision_odometer or 0) + 1
+    return true
+end
+
+local function writeOdometer(vehicle, streamId)
+    streamWriteInt32(streamId, M.getOdometerMeters(vehicle) or -1)
+end
+
+local function readOdometer(vehicle, streamId)
+    local meters = streamReadInt32(streamId)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.odometerMeters = meters >= 0 and meters or nil
+    spec._odometerLocalKm = spec.odometerMeters and nativeOdometerKm(vehicle)
+end
+
 local function getSyncMotorLoad(vehicle)
     if vehicle == nil or vehicle.getMotorLoadPercentage == nil then
         return 0
@@ -3743,6 +3800,7 @@ function M.raiseDirty(vehicle)
         return false
     end
 
+    markOdometerChanged(vehicle, spec)
     spec.adsSyncRevision_vehicleState = (spec.adsSyncRevision_vehicleState or 0) + 1
     vehicle:raiseDirtyFlags(spec.adsDirtyFlag_vehicleState)
     M.initializeSyncState(vehicle)
@@ -3795,6 +3853,10 @@ function M.markDirty(vehicle)
         end
     end
 
+    if markOdometerChanged(vehicle, spec) then
+        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_vehicleState)
+        return true
+    end
     return false
 end
 
@@ -3897,6 +3959,7 @@ function M.writeStream(vehicle, streamId)
         ADS_Hydraulic.writeReadings(vehicle, streamId)
     end
     writeHarvestReadings(vehicle, streamId)
+    if vehicle.spec_drivable then writeOdometer(vehicle, streamId) end
 end
 
 function M.readStream(vehicle, streamId)
@@ -3907,12 +3970,13 @@ function M.readStream(vehicle, streamId)
         ADS_Hydraulic.readReadings(vehicle, streamId)
     end
     readHarvestReadings(vehicle, streamId)
+    if vehicle.spec_drivable then readOdometer(vehicle, streamId) end
     if not vehicle.isServer then
         applyReplicatedFuelUsage(vehicle)
     end
 end
 
-function M.writeUpdateStream(vehicle, streamId, dirtyMask)
+function M.writeUpdateStream(vehicle, streamId, dirtyMask, odometerChanged)
     local spec = vehicle.spec_AdvancedDamageSystem
     if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_vehicleState) ~= 0) then
         streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(getSyncOperatingTime(vehicle), 0, 0))
@@ -3923,6 +3987,9 @@ function M.writeUpdateStream(vehicle, streamId, dirtyMask)
             ADS_Hydraulic.writeReadings(vehicle, streamId)
         end
         writeHarvestReadings(vehicle, streamId)
+    end
+    if vehicle.spec_drivable and streamWriteBool(streamId, odometerChanged == true) then
+        writeOdometer(vehicle, streamId)
     end
 end
 
@@ -3936,6 +4003,7 @@ function M.readUpdateStream(vehicle, streamId)
         end
         readHarvestReadings(vehicle, streamId)
     end
+    if vehicle.spec_drivable and streamReadBool(streamId) then readOdometer(vehicle, streamId) end
 end
 
 -- ==========================================================

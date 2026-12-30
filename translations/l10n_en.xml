@@ -53,6 +53,8 @@
         <text name="ads_hudSpeedMeter_label" text="Speedometer"/>
         <text name="ads_hudSpeedMeter_vanilla" text="Vanilla"/>
         <text name="ads_hudSpeedMeter_tooltip" text="Use the standard game speedometer, choose an ADS style by model year or use one ADS style for all compatible vehicles. ADS speedometers are available on vehicles with combustion engines and can be set independently of the dashboard."/>
+        <text name="ads_hudShowOdometer_label" text="Show odometer"/>
+        <text name="ads_hudShowOdometer_tooltip" text="Show distance in kilometres or miles above engine hours, using your ADS units. Hiding the odometer restores the speed unit. Distance is still recorded."/>
         <text name="ads_hudSpeedStyle_ivory" text="Brass"/>
         <text name="ads_hudSpeedStyle_sector" text="Chrome"/>
         <text name="ads_hudSpeedStyle_lamps" text="Colour scale"/>
@@ -82,6 +84,8 @@
         <text name="ads_def_dashboard" text="ADS dashboard"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
+        <text name="ads_unit_km" text="km"/>
+        <text name="ads_unit_mi" text="mi"/>
         <text name="ads_unit_lb_ac" text="lb/ac"/>
         <text name="ads_unit_mi_lb" text="mi/lb"/>
         <text name="ads_unit_gal" text="gal"/>
@@ -611,13 +615,11 @@
         <text name="ads_settings_section_battery_alternator" text="Electrics"/>
         <text name="ads_settings_section_other" text="AI Helper"/>
         <text name="ads_settings_section_hud" text="On-Screen Gauges (Personal Settings)"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Gauge panel background opacity"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Adjusts the background opacity of the left ADS panel and the trim around the warning lights and the status, fuel consumption and service interval displays."/>
-        <text name="ads_hudSpeedMeterOpacity_label" text="Speedometer background opacity"/>
-        <text name="ads_hudSpeedMeterOpacity_tooltip" text="Adjusts the background opacity of the main speedometer and the area behind the gear and fuel gauges on vintage and standard speedometers."/>
+        <text name="ads_hudBackgroundOpacity_label" text="Dashboard background transparency"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Adjusts the transparency of the backgrounds and trim for the dashboard, speedometer and light indicators."/>
         <text name="ads_hudShowLightSymbols_label" text="Light indicators"/>
         <text name="ads_hudShowLightSymbols_off" text="Off"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Choose a light indicator style by model year, use one style for all compatible vehicles or switch the indicators off. This setting is independent of the dashboard and speedometer. The indicator strip uses the gauge panel background opacity."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Choose a light indicator style by model year, use one style for all compatible vehicles or switch the indicators off. This setting is independent of the dashboard and speedometer."/>
         <text name="ads_hudLightStyle_ivory" text="Amber lamp"/>
         <text name="ads_hudLightStyle_sector" text="Chrome lamps"/>
         <text name="ads_hudLightStyle_lamps" text="Turn arrows"/>
@@ -700,7 +702,7 @@
         <text name="ads_electricityNightPrice_label" text="Night rate (per kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Price in game currency per kWh from 21:00 to 07:00. With one rate, the day price applies around the clock."/>
         <text name="ads_equipmentPower_label" text="Equipment needs an outlet"/>
-        <text name="ads_equipmentPower_tooltip" text="The compressor, fluid dispenser, drain cart and portable fan heaters work only when plugged in, and the mobile charger runs down. If off, everything works without a connection."/>
+        <text name="ads_equipmentPower_tooltip" text="The BS 140, compressor, fluid dispenser, drain cart and portable fan heaters need a live outlet. The MC-60 can run on its own rechargeable battery. Turn this setting off to use all equipment without plugging in."/>
         <text name="ads_mobileChargerBattery_label" text="Mobile charger capacity"/>
         <text name="ads_mobileChargerBattery_tooltip" text="The bigger the built-in battery of the MC-60, the longer it works without an outlet. If “Equipment needs an outlet” is off, its charge is not used up."/>
         <text name="ads_thermalSensitivity_tooltip" text="How much heat the engine and transmission produce under load. The higher it is, the easier they overheat."/>
@@ -1080,7 +1082,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="With the current settings, the starter has no passive wear outside starting attempts."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="Prolonged cranking and repeated attempts without sufficient pauses accelerate resource loss and stress accumulation. Low battery charge and engine faults can prolong starting and put additional strain on the starter."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="Starting requires longer cranking and the starter draws more current. The battery drains faster, making further attempts harder."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="The starter may fail to engage: clicking, grinding or free spinning without cranking the engine are possible. Complete failure prevents starting. A starter fault does not stop an engine that is already running."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="If the starter fails to engage, you may hear rapid clicks, a brief strained whir, free spinning or grinding. Complete failure prevents starting. A starter fault does not stop an engine that is already running."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="Before trying again, check the battery charge and the cause of difficult starting. Take pauses instead of cranking continuously. A faulty starter needs repair or replacement; charging the battery does not fix its damage."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Controls engine operation, adapting it to current conditions and load."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="With the current settings, about [b]%s engine operating hours[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
@@ -1513,12 +1515,12 @@
         <text name="ads_ws_tip_component_implementFrame_service" text="keep frame joints lubricated, lower smoothly at headlands and avoid sharp turns in hard or frozen ground. Inspection reveals developing frame cracks. Repair requires welding in a workshop, replacement needs welding and a heavy crane; quick repair is not available."/>
         <text name="ads_ws_tip_component_implementRunningGear_purpose" text="Supports trailed implement weight on wheels and axles during transport and headland turns."/>
         <text name="ads_ws_tip_component_implementRunningGear_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
-        <text name="ads_ws_tip_component_implementRunningGear_activity" text="most wear occurs while rolling during road and field transport. During soil work wear continues [b]more slowly[/b]."/>
+        <text name="ads_ws_tip_component_implementRunningGear_activity" text="wear occurs while moving, more slowly while mowing."/>
         <text name="ads_ws_tip_component_implementRunningGear_passive" text="Slight wear continues when parked outdoors even unused; storage under cover protects against it."/>
         <text name="ads_ws_tip_component_implementRunningGear_no_passive" text="There is no wear when parked unused, even outdoors."/>
-        <text name="ads_ws_tip_component_implementRunningGear_factors" text="strong road vibration, hard-surface drag, tight turns in soil, wet fields, overspeeding and stone hits, loose bolted connections accelerate resource loss and stress accumulation."/>
-        <text name="ads_ws_tip_component_implementRunningGear_wear" text="severe wear increases rolling drag and stresses the axle assemblies during transport."/>
-        <text name="ads_ws_tip_component_implementRunningGear_failure" text="transport handling deteriorates as running-gear assemblies weaken; dismantling the running gear prevents attaching the implement."/>
+        <text name="ads_ws_tip_component_implementRunningGear_factors" text="vibration, excessive speed and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_implementRunningGear_wear" text="from 70% wear, working speed gradually falls by up to 15%."/>
+        <text name="ads_ws_tip_component_implementRunningGear_failure" text="damaged hubs or axles reduce working speed by up to 50%. The implement cannot be attached while its running gear is dismantled."/>
         <text name="ads_ws_tip_component_implementRunningGear_service" text="slow down on uneven roads and stony ground. Repair requires a light crane in a workshop and replacement requires a light crane with machining equipment; quick repair is not available."/>
         <text name="ads_ws_tip_component_life_warning" text="This is a guide to natural wear, not a guaranteed time before failure. Adverse conditions can cause a much earlier failure."/>
         <text name="ads_ws_tip_component_section_purpose" text="Purpose"/>
@@ -1610,7 +1612,7 @@
         <text name="ads_ws_tip_filter_state_unknown" text="There is not enough confirmed data. Perform an inspection to assess the condition."/>
         <text name="ads_ws_tip_filter_state_dismantled" text="The filter has been removed. Install a suitable filter before further operation."/>
         <text name="ads_ws_tip_filter_effect_airFilter" text="Heavy contamination restricts the air supply and may reduce power and increase engine wear."/>
-        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Heavy contamination restricts the fuel supply and may reduce engine power."/>
+        <text name="ads_ws_tip_filter_effect_fuelFilter" text="Heavy contamination restricts the fuel supply and may reduce engine power. Severe clogging can prevent a diesel engine from starting."/>
         <text name="ads_ws_tip_filter_effect_oilFilter" text="Heavy contamination impairs engine oil filtration, accelerating its quality loss."/>
         <text name="ads_ws_tip_filter_effect_transmissionHydraulicOilFilter" text="Heavy contamination impairs oil filtration in the affected assemblies, accelerating its quality loss."/>
         <text name="ads_ws_tip_filter_effect_hydraulicOilFilter" text="Heavy contamination impairs filtration of the hydraulic oil, accelerating its quality loss."/>
@@ -1911,7 +1913,7 @@
         <text name="ads_inspection_tip_intro_battery_states" text="Shows signs of battery ageing. Condition and charge are different parameters: a serviceable battery may be discharged, while a worn battery may be fully charged."/>
         <text name="ads_inspection_tip_airFilter_info" text="Cleans the air entering the engine. It clogs primarily from fine dust — fastest during tillage, liming and dry harvesting under heavy engine load. Heavy contamination restricts airflow and may reduce power and increase engine wear.&#10;The filter can be removed and blown out. Blowing removes some dirt, but cannot remove accumulated permanent contamination or replace periodic renewal."/>
         <text name="ads_inspection_tip_oilFilter_info" text="Traps contaminants in engine oil. Intensive engine work increases contamination. As the filter clogs, more impurities pass through the bypass valve and the oil loses quality faster."/>
-        <text name="ads_inspection_tip_fuelFilter_info" text="Traps contaminants carried by fuel. The more fuel passes through the filter, the faster it becomes dirty. Heavy clogging restricts fuel delivery and may reduce engine power."/>
+        <text name="ads_inspection_tip_fuelFilter_info" text="Traps contaminants carried by fuel. The more fuel passes through the filter, the faster it becomes dirty. Heavy clogging restricts fuel delivery and may reduce engine power. Severe clogging can prevent a diesel engine from starting."/>
         <text name="ads_inspection_tip_hydraulicOilFilter_info" text="Traps contaminants and wear particles in the oil of the relevant systems. Intensive work accelerates contamination. As the filter clogs, it traps fewer impurities and the oil loses quality faster."/>
         <text name="ads_inspection_tip_battery_info" text="Starts the engine and powers electrical consumers. It gradually ages during use and storage. Deep discharge, high temperatures and vibration accelerate ageing.&#10;Wear reduces available capacity and starting performance. Charging restores charge but does not reverse ageing."/>
         <text name="ads_inspection_tip_airFilter_tiers" text="Lizard — an economical choice for road work and low-dust conditions.&#10;Original — for mixed work, including everyday field tasks.&#10;Premium — for intensive work in dust and prolonged harvesting."/>
@@ -2402,7 +2404,7 @@
         <text name="ads_tutorial_low_fuel_title" text="Low Fuel"/>
         <text name="ads_tutorial_low_fuel_message" text="You are about to run out of fuel. The less there is in the tank, the harder the fuel pump has to work and the faster it wears."/>
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Fuel Filter Clogged"/>
-        <text name="ads_tutorial_fuel_filter_restriction_message" text="The fuel filter is noticeably clogged. It restricts fuel flow and accelerates wear on the high-pressure fuel pump, especially under heavy load. If replacement is delayed, the engine may lose power or begin to stall. Have the filter replaced at a workshop."/>
+        <text name="ads_tutorial_fuel_filter_restriction_message" text="The fuel filter is noticeably clogged. It restricts fuel flow and accelerates wear on the high-pressure fuel pump, especially under heavy load. If replacement is delayed, the engine may lose power or begin to stall. Severe clogging can prevent a diesel engine from starting. Have the filter replaced at a workshop."/>
         <text name="ads_tutorial_idle_deposit_title" text="Extended Idling"/>
         <text name="ads_tutorial_idle_deposit_message" text="It looks like the machine has been idling for too long. With little load on the engine, deposits build up. They make the oil filter clog faster, degrade engine oil, and increase wear on some components.&#10;&#10;If the machine is not needed right now, it is better to shut the engine off."/>
         <text name="ads_tutorial_engine_overheat_title" text="Engine Overheating"/>
@@ -2420,7 +2422,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternator Under Heavy Load"/>
         <text name="ads_tutorial_alternator_load_message" text="A deeply discharged battery appears to be making the alternator work close to its limit, especially at low RPM. This accelerates alternator wear.&#10;&#10;Raise the engine speed a little to reduce the load. Better yet, recharge the battery with a Mobile Jump Starter."/>
         <text name="ads_tutorial_hard_start_title" text="Hard Start"/>
-        <text name="ads_tutorial_hard_start_message" text="The engine on the %s is hard to start. Check for a weak battery, wear or a fault. Hold the start button to crank. Long attempts wear out the starter faster."/>
+        <text name="ads_tutorial_hard_start_message" text="The engine on the %s is hard to start. Check for a weak battery, wear or a fault. Hold the start button to crank. Long attempts wear out the starter faster. If the diesel catches but stalls, release the start button and press it again."/>
         <text name="ads_tutorial_critical_failure_title" text="Critical Failure"/>
         <text name="ads_tutorial_critical_failure_message" text="Well, that is bad luck. Your %s can no longer move under its own power. If the vehicle is maintainable enough, a mobile workshop can temporarily fix the fault so you can drive to a workshop for a full repair. You can also choose Evacuation in the vehicle radial menu to pay for transport to the dealer or a farm workshop."/>
         <text name="ads_tutorial_heavy_lift_title" text="Attachment Too Heavy"/>
@@ -2566,6 +2568,8 @@
         <text name="ads_drum_trolley_function" text="Trolley for moving fluid drums."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Battery Charger &amp; Jump Starter"/>
         <text name="ads_mobile_charger_function" text="Charges batteries and helps start engines when the battery is low."/>
+        <text name="ads_portable_charger_name" text="ADS BS 140 Battery Charger &amp; Jump Starter"/>
+        <text name="ads_portable_charger_function" text="Mains-powered charger and jump starter for 12 V and 24 V batteries."/>
         <text name="ads_tool_box_name" text="Tool Case"/>
         <text name="ads_tool_box_store_name" text="ADS FS-620 Tool Case"/>
         <text name="ads_tool_box_function" text="Portable case for storing and carrying tools and supplies."/>
@@ -2942,7 +2946,10 @@
         <text name="ads_wallMount_pack" text="Remove and pack"/>
         <text name="ads_wallMount_packing" text="Removing equipment"/>
         <text name="ads_wallMount_installing" text="Installing equipment"/>
-        <text name="ads_wallMount_packBlocked" text="Could not remove the equipment. Check your permissions and make room for the box."/>
+        <text name="ads_wallMount_packBlocked" text="Could not pack the equipment. Try again."/>
+        <text name="ads_wallMount_noPermission" text="You don’t have permission to remove this equipment."/>
+        <text name="ads_wallMount_noSpace" text="No room for the box. Clear some floor space nearby."/>
+        <text name="ads_wallMount_noAccess" text="Access to the equipment is blocked. Try another angle."/>
         <text name="ads_wallMount_connected" text="Unplug all cables from the sockets first."/>
         <text name="ads_roomHeater_steps" text="LMB +   RMB −"/>
         <text name="ads_roomHeater_timer" text="Daily timer"/>
@@ -3000,6 +3007,7 @@
         <text name="ads_mainsCord_plug" text="Plug into outlet"/>
         <text name="ads_mainsCord_unplug" text="Unplug from outlet"/>
         <text name="ads_chargerMains_empty" text="The charger&apos;s battery is empty. Plug into a live outlet or start the connected generator."/>
+        <text name="ads_chargerMains_required" text="Plug into a live outlet or start the connected generator."/>
         <text name="ads_airCompressor_noPower" text="The compressor has no power. Plug into a live outlet or start the connected generator."/>
         <text name="ads_pump_noPower" text="The pump has no power. Plug into a live outlet or start the connected generator."/>
         <text name="ads_jumper_cables_action" text="Connect/disconnect jumper cables"/>
@@ -3429,6 +3437,7 @@
         <text name="ads_wrench_cart_quality_changed" text="Quality changed. Open “%s” to order."/>
         <text name="ads_wrench_order_cart" text="In cart"/>
         <text name="ads_wrench_order_bought" text="Bought"/>
+        <text name="ads_wrench_order_available" text="Available to install"/>
         <text name="ads_wrench_auto_inspect" text="Auto-inspect"/>
         <text name="ads_wrench_view_report" text="View report"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="This firmware or setting is already installed."/>
@@ -3758,6 +3767,7 @@
         <text name="ads_vs_field_maintainability" text="Maintainability factor"/>
         <text name="ads_vs_field_engine_turbocharger" text="Turbocharger"/>
         <text name="ads_vs_field_engine_electronicControl" text="Electronic engine control"/>
+        <text name="ads_vs_field_engine_dieselParticulateFilter" text="Diesel particulate filter (DPF)"/>
         <text name="ads_vs_field_engine_fuelType" text="Fuel (exhaust smoke)"/>
         <text name="ads_vs_field_cooling_thermostatType" text="Thermostat"/>
         <text name="ads_vs_field_cooling_fanDrive" text="Cooling fan drive"/>
@@ -4000,11 +4010,11 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Implement Fasteners Loosening"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="The bolted connections on your implement %s have loosened from fieldwork and transport vibration. Once tightness drops below 50%%, bolts loosen faster and wear on the frame, working units and bearings rises sharply.&#10;&#10;Hold Left Mouse Button with a ratchet (up to 8 s) or impact wrench (up to 4 s) at the fastener point beside the implement, or have a workshop tighten them."/>
         <text name="ads_tutorial_cold_start_title" text="Cold Start"/>
-        <text name="ads_tutorial_cold_start_message" text="The engine has cooled down. The colder it is, the longer the starter cranks, which wears it out faster and drains the battery. In frost, cold fuel wears the fuel pump and injectors.&#10;&#10;Built-in preheating, if fitted, makes starting easier. Hold R and wait for READY to appear.&#10;&#10;To get rid of cold start problems completely, use:&#10;• an engine block heater: have it fitted in the workshop and plug it in when you park;&#10;• a heated garage."/>
+        <text name="ads_tutorial_cold_start_message" text="The engine has cooled down. The colder it is, the longer the starter cranks, which wears it out faster and drains the battery. In frost, cold fuel wears the fuel pump and injectors. After an interrupted diesel start, a little heat stays in the engine to help the next attempt and gradually fades between attempts.&#10;&#10;Built-in preheating, if fitted, makes starting easier. Hold R and wait for READY to appear.&#10;&#10;To get rid of cold start problems completely, use:&#10;• an engine block heater: have it fitted in the workshop and plug it in when you park;&#10;• a heated garage."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Installing and Removing Equipment"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Equip the impact wrench and click the marker on the box. Choose a spot on a wall or level ground for a power post. Click again to install.&#10;&#10;To remove equipment, unplug any cables and select “%s” on the item.&#10;&#10;For both actions, stay nearby with the wrench equipped until the bar fills."/>
         <text name="ads_tutorial_equipment_power_title" text="Equipment Needs Power"/>
-        <text name="ads_tutorial_equipment_power_message" text="The air compressor, the pumps of the fluid dispenser and drain cart, and portable heaters need a power outlet. Take the plug from the housing and connect it. The cord is %s long.&#10;&#10;The MC-60 charger also runs on its own battery, but that battery drains. Recharge it from an outlet.&#10;&#10;Wall outlets and posts are sold in the shop. In the field, use the diesel generator: it has two sockets and supplies 7 kW. It trips when overloaded, so connect powerful heaters to a regular outlet."/>
+        <text name="ads_tutorial_equipment_power_message" text="The air compressor, the pumps of the fluid dispenser and drain cart, and portable heaters need a power outlet. Take the plug from the housing and connect it. The cord is %s long.&#10;&#10;The BS 140 charger needs a live outlet. The MC-60 charger also runs on its own battery, but that battery drains. Recharge it from an outlet.&#10;&#10;Wall outlets and posts are sold in the shop. In the field, use the diesel generator: it has two sockets and supplies 7 kW. It trips when overloaded, so connect powerful heaters to a regular outlet."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Drums and Canisters"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Buying fluids in drums is handy for a large fleet. Fit the LP-200 hand pump to a drum and fill canisters from it. A partly filled canister only takes the same fluid of the same quality.&#10;&#10;Move a full drum on the DT-200 trolley. A nearly empty one, up to %s, can be carried by hand.&#10;&#10;Keep empty containers: canisters and drums can be refilled with any fresh service fluid or used to collect waste fluids."/>
         <text name="ads_tutorial_tool_storage_title" text="Where to Keep Your Tools"/>
@@ -4388,7 +4398,7 @@
         <text name="ads_lab_description_electrical_contact_resistance_effect" text="Creates brief current spikes while the engine runs, which can pull system voltage down. The value is the average interval between spikes in minutes."/>
         <text name="ads_lab_description_empty_effect" text="Placeholder with no gameplay behavior. Changing its value has no effect."/>
         <text name="ads_lab_description_engine_failure" text="Stops a running engine and prevents it from starting while the effect is active."/>
-        <text name="ads_lab_description_engine_hard_start_modifier" text="The value sets the base cranking time in seconds. Below 5 °C, a diesel engine needs extra cranking time. Cylinder and piston wear increases this delay. Low charge and predicted voltage drop can both delay starting. Only the longer electrical delay applies."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="On diesels, this value indicates starting difficulty. Battery power, starter wear and oil resistance determine cranking speed. Cold and faults increase the work needed to start. Below the required speed, the engine cannot fire. Other engines use the value as a base time in seconds."/>
         <text name="ads_lab_description_engine_max_heat_modifier" text="Raises the upper end of the engine’s heat generation range. Higher values add more heat under load."/>
         <text name="ads_lab_description_engine_hesitation_chance" text="Under load, the engine briefly responds less to the accelerator. The value is the average interval between hesitations in minutes while the load is high enough."/>
         <text name="ads_lab_description_engine_knocking_noise_effect" text="Adds audible engine knock while the engine runs. The value controls its volume and the pitch rises with engine speed."/>
@@ -4446,7 +4456,7 @@
         <text name="ads_lab_description_glow_plug_heat_loss" text="Reduces the heating available during cold starts. At 100% the cycle provides no heat."/>
         <text name="ads_lab_description_glow_plug_duration_modifier" text="Extends the automatic heating cycle by the indicated percentage."/>
         <text name="ads_lab_description_starter_current_draw_modifier" text="Cranking draws more current and drains the battery faster. The value is the extra fraction of normal starter current, so 1 doubles it."/>
-        <text name="ads_lab_description_starter_engagement_failure_effect" text="A manual start may produce a click, free spin or grinding instead of cranking the engine. The value is the failure chance per attempt."/>
+        <text name="ads_lab_description_starter_engagement_failure_effect" text="If the starter fails to engage, you may hear rapid clicks, a brief strained whir, free spinning or grinding. The value is the failure chance per attempt."/>
         <text name="ads_lab_description_starter_full_failure_effect" text="The starter cannot crank the engine. Start attempts fail while the effect is active."/>
         <text name="ads_lab_description_thermostat_intermittent_stick_effect" text="While adjusting, the thermostat may briefly jam at its current opening. The value is the mean time in minutes spent adjusting before a jam."/>
         <text name="ads_lab_description_thermostat_max_opening_limit" text="Limits how far the thermostat opens. A lower value reduces coolant flow through the radiator when hot and can raise engine temperature."/>
@@ -4728,7 +4738,8 @@
         <text name="ads_ws_tip_component_implementHydraulicHoses_header_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
         <text name="ads_ws_tip_component_implementHydraulicHoses_header_no_passive" text="There is no wear during storage."/>
         <text name="ads_service_point_drain_gear_oil" text="Drain gear oil"/>
-        <text name="ads_inspection_tip_gearOil_info" text="Gear oil lubricates the header's oil-filled drive. Continued use with degraded oil increases wear. Visible leaks can lower the oil level."/>
+        <text name="ads_inspection_tip_gearOil_info" text="Gear oil lubricates the oil-filled drive. Continued use with degraded oil increases wear. Visible leaks can lower the oil level."/>
+        <text name="ads_inspection_tip_mowerHydraulicOil_info" text="This reservoir supplies the swath conveyors. Degraded oil accelerates wear. With too little oil or the filter removed, grass falls behind both decks. The tractor supplies the lift cylinders."/>
         <text name="ads_inspection_tip_headerHydraulicOil_info" text="The header has its own hydraulic oil reservoir. Check its level separately from the combine and refill it with the oil grade shown on this card."/>
         <text name="ads_inspection_tip_headerUttoOil_info" text="The header’s hydraulic drive has its own tank. Check the level separately from the combine and fill with UTTO transmission and hydraulic oil. Gear oil and HVLP are unsuitable for this tank."/>
         <text name="ads_ws_consumable_gear_oil" text="Gearbox oil"/>
@@ -4781,7 +4792,7 @@
         <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard — economical oil that loses quality sooner.&#10;Original — standard oil for routine harvesting.&#10;Premium — retains its quality longer during sustained work."/>
         <text name="ads_lab_description_header_work_failure" text="Causes uncut strips or missed pickup sections. Saws and pickups keep missing intermittently until they jam."/>
         <text name="ads_lab_description_header_stop" text="Stops cutting and pickup, while driving and unloading remain available."/>
-        <text name="ads_lab_description_implement_gear_oil_leak_rate" text="Gearbox oil lost per second while the header is running."/>
+        <text name="ads_lab_description_implement_gear_oil_leak_rate" text="Gearbox oil lost per second while the affected drive is running."/>
         <text name="ads_lab_description_header_yield_loss" text="Fraction of harvested corn lost at the row units. Combined losses are capped by the combine setting."/>
         <text name="ads_lab_preview_gearOilLubrication" text="Gearbox lubrication"/>
         <text name="ads_lab_preview_headerOilQuality" text="Header oil quality"/>
@@ -4797,5 +4808,215 @@
         <text name="ads_drum_pump_mismatch" text="The fluid or its quality grade does not match"/>
         <text name="ads_drum_pump_empty" text="The drum is empty"/>
         <text name="ads_drum_pump_busy" text="The pump is in use"/>
+        <text name="ads_component_mower_drive" text="Mower drive"/>
+        <text name="ads_log_repair_desc_mower_drive" text="Repair mower drive"/>
+        <text name="ads_lab_breakdown_mower_drive_failure" text="Mower drive failure"/>
+        <text name="ads_inspection_finding_mower_drive" text="Visible damage to the mower drive."/>
+        <text name="ads_ws_tip_component_mowerDrive_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_mowerDrive_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_mowerDrive_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_mowerDrive_purpose" text="Transmits power to the mowing mechanisms."/>
+        <text name="ads_ws_tip_component_mowerDrive_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerDrive_factors" text="Excessive mowing speed, low grease, loose fasteners and poor gearbox oil lubrication accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerDrive_wear" text="from 70% wear, working speed gradually falls by up to 15%."/>
+        <text name="ads_ws_tip_component_mowerDrive_failure" text="damage slows mowing by up to 50%. The drive stops at complete failure. Models with a serviceable gearbox can leak oil."/>
+        <text name="ads_ws_tip_component_mowerDrive_service" text="Lubricate the service points and check gearbox oil where fitted. Hand tools suffice for repair or replacement. Quick repair is available."/>
+        <text name="ads_component_mower_bar" text="Disc cutterbar"/>
+        <text name="ads_log_repair_desc_mower_bar" text="Repair disc cutterbar"/>
+        <text name="ads_lab_breakdown_mower_bar_failure" text="Disc cutterbar damage"/>
+        <text name="ads_inspection_finding_mower_bar" text="Visible damage to the discs or cutterbar."/>
+        <text name="ads_ws_tip_component_mowerBar_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_mowerBar_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_mowerBar_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_mowerBar_purpose" text="The rotating discs cut grass close to the ground."/>
+        <text name="ads_ws_tip_component_mowerBar_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerBar_factors" text="Excessive mowing speed, low grease and loose fasteners accelerate wear. Confirmed stone impacts can also damage the cutting unit."/>
+        <text name="ads_ws_tip_component_mowerBar_wear" text="from 60% wear, working speed gradually falls by up to 25%."/>
+        <text name="ads_ws_tip_component_mowerBar_failure" text="damage causes short skips and then an uncut strip. At complete failure the cutterbar jams and mowing stops."/>
+        <text name="ads_ws_tip_component_mowerBar_service" text="Repair requires machining equipment. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_component_mower_knife" text="Sickle cutterbar"/>
+        <text name="ads_log_repair_desc_mower_knife" text="Repair sickle cutterbar"/>
+        <text name="ads_lab_breakdown_mower_knife_failure" text="Sickle cutterbar damage"/>
+        <text name="ads_inspection_finding_mower_knife" text="Damaged knife sections or guards."/>
+        <text name="ads_ws_tip_component_mowerKnife_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_mowerKnife_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_mowerKnife_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_mowerKnife_purpose" text="The reciprocating knife and its guards cut grass close to the ground."/>
+        <text name="ads_ws_tip_component_mowerKnife_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerKnife_factors" text="Excessive mowing speed, low grease and loose fasteners accelerate wear. Confirmed stone impacts can also damage the cutting unit."/>
+        <text name="ads_ws_tip_component_mowerKnife_wear" text="from 60% wear, working speed gradually falls by up to 25%."/>
+        <text name="ads_ws_tip_component_mowerKnife_failure" text="broken knife sections cause short skips and then an uncut strip. At complete failure the knife jams and mowing stops."/>
+        <text name="ads_ws_tip_component_mowerKnife_service" text="Grease the service points and tighten loose fasteners. Hand tools suffice for repair or replacement. Quick repair is available."/>
+        <text name="ads_component_mower_conditioner" text="Conditioner"/>
+        <text name="ads_log_repair_desc_mower_conditioner" text="Repair conditioner"/>
+        <text name="ads_lab_breakdown_mower_conditioner_failure" text="Conditioner damage"/>
+        <text name="ads_inspection_finding_mower_conditioner" text="Visible damage to the conditioner."/>
+        <text name="ads_ws_tip_component_mowerConditioner_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_mowerConditioner_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_mowerConditioner_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_mowerConditioner_purpose" text="Crimps or scuffs the cut grass as it passes through the mower."/>
+        <text name="ads_ws_tip_component_mowerConditioner_activity" text="the mechanism wears during mowing and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_mowerConditioner_factors" text="Excessive mowing speed, low grease and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerConditioner_wear" text="from 65% wear, working speed gradually falls by up to 20%."/>
+        <text name="ads_ws_tip_component_mowerConditioner_failure" text="damage slows mowing by up to 60%. At complete failure the conditioner jams and mowing stops."/>
+        <text name="ads_ws_tip_component_mowerConditioner_service" text="Grease the service points and tighten loose fasteners. Repair uses hand tools. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_component_mower_merger" text="Swath merger"/>
+        <text name="ads_log_repair_desc_mower_merger" text="Repair swath merger"/>
+        <text name="ads_lab_breakdown_mower_merger_failure" text="Swath merger damage"/>
+        <text name="ads_inspection_finding_mower_merger" text="Visible damage to the swath merger."/>
+        <text name="ads_ws_tip_component_mowerMerger_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_mowerMerger_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_mowerMerger_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_mowerMerger_purpose" text="Moves cut grass toward a combined swath when swath merging is active."/>
+        <text name="ads_ws_tip_component_mowerMerger_activity" text="the mechanism wears while swaths are being merged."/>
+        <text name="ads_ws_tip_component_mowerMerger_factors" text="Excessive speed, poor lubrication, loose fasteners and degraded oil in a separate conveyor circuit accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerMerger_wear" text="wear affects reliability."/>
+        <text name="ads_ws_tip_component_mowerMerger_failure" text="with swath merging active, damage makes one side leave grass directly behind its mowing unit, first intermittently and eventually continuously. Mowing continues at working speed."/>
+        <text name="ads_ws_tip_component_mowerMerger_service" text="Grease the service points and oil serviceable chains. Repair uses hand tools. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_component_mower_suspension" text="Mower suspension"/>
+        <text name="ads_log_repair_desc_mower_suspension" text="Repair mower suspension"/>
+        <text name="ads_lab_breakdown_mower_suspension_failure" text="Mower suspension damage"/>
+        <text name="ads_inspection_finding_mower_suspension" text="The mowing unit suspension is deformed or damaged."/>
+        <text name="ads_ws_tip_component_mowerSuspension_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_mowerSuspension_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_mowerSuspension_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_mowerSuspension_purpose" text="Supports the integrated mowing units and helps them follow the ground."/>
+        <text name="ads_ws_tip_component_mowerSuspension_activity" text="the suspension wears during work and transport."/>
+        <text name="ads_ws_tip_component_mowerSuspension_factors" text="Vibration, low joint grease and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_mowerSuspension_wear" text="deformation can leave a narrow uncut strip along one edge."/>
+        <text name="ads_ws_tip_component_mowerSuspension_failure" text="at complete failure mowing stops."/>
+        <text name="ads_ws_tip_component_mowerSuspension_service" text="Grease the applicable joints and tighten the fasteners. Repair uses hand tools. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_vs_field_mower_hasJoints" text="Serviceable joints"/>
+        <text name="ads_vs_field_mower_hasChains" text="Manually lubricated chains"/>
+        <text name="ads_vs_field_mower_gearOilLiters" text="Gearbox oil capacity"/>
+        <text name="ads_vs_field_mower_hydraulicOilLiters" text="Merger hydraulic oil capacity"/>
+        <text name="ads_lubrication_point_mower_joints" text="Mower joints"/>
+        <text name="ads_ws_consumable_mower_joint_grease" text="Mower joints"/>
+        <text name="ads_hint_lubricate_mower_joints" text="Grease mower joints"/>
+        <text name="ads_grease_activity_mower_joints" text="Greasing mower joints"/>
+        <text name="ads_lubrication_point_mower_work" text="Mower working parts"/>
+        <text name="ads_ws_consumable_mower_work_grease" text="Mower working parts"/>
+        <text name="ads_hint_lubricate_mower_work" text="Grease mower working parts"/>
+        <text name="ads_grease_activity_mower_work" text="Greasing mower working parts"/>
+        <text name="ads_lubrication_point_mower_chains" text="Mower chains"/>
+        <text name="ads_ws_consumable_mower_chain_oil" text="Mower chains"/>
+        <text name="ads_hint_lubricate_mower_chains" text="Oil mower chains"/>
+        <text name="ads_grease_activity_mower_chains" text="Oiling mower chains"/>
+        <text name="ads_spec_system_mowing" text="Mowing system"/>
+        <text name="ads_component_assembly_mower_mechanisms" text="Mower mechanisms"/>
+        <text name="ads_mower_work_blocked" text="Mowing unavailable. Check the mower."/>
+        <text name="ads_inspection_finding_mower_leak" text="Oil traces on the mower gearbox housing."/>
+        <text name="ads_inspection_finding_mower_drive_leak" text="The mower drive is damaged and the gearbox housing is oily."/>
+        <text name="ads_mowerSkips_label" text="Missed strips with a damaged mower"/>
+        <text name="ads_mowerSkips_tooltip" text="A damaged mower can leave strips of uncut grass. You can cut them on a second pass. This setting controls missed strips only. Damage can still slow or stop the mower."/>
+        <text name="ads_vs_field_mower_kind" text="Mower construction"/>
+        <text name="ads_vs_field_mower_hasConditioner" text="Conditioner"/>
+        <text name="ads_vs_field_mower_hasMerger" text="Swath merger"/>
+        <text name="ads_vs_field_mower_hasHydraulicFilter" text="Merger hydraulic filter"/>
+        <text name="ads_vs_value_sickle" text="Sickle bar"/>
+        <text name="ads_tutorial_mower_components_title" text="Mower Components"/>
+        <text name="ads_tutorial_mower_components_message" text="Mounted and trailed mowers have their own inspections, maintenance and repairs. On self-propelled mowers, the mowing components are serviced as part of the machine. Keep fasteners tight and lubricate the service points. Check gearbox oil where fitted.&#10;&#10;Damage can slow or stop mowing. If missed strips are enabled, you can cut the grass left standing with a second pass."/>
+        <text name="ads_lab_breakdown_implement_running_gear_failure" text="Running gear failure"/>
+        <text name="ads_log_repair_desc_implement_running_gear" text="Repair running gear and axles"/>
+        <text name="ads_inspection_finding_implement_running_gear" text="Visible damage to the wheel hubs or axles."/>
+        <text name="ads_lab_effect_mower_stop" text="Mower stoppage"/>
+        <text name="ads_lab_effect_mower_cut_failure" text="Mower cutting misses"/>
+        <text name="ads_lab_effect_mower_merger_failure" text="Swath merger bypass"/>
+        <text name="ads_lab_description_mower_stop" text="Stops the affected mower while driving remains available."/>
+        <text name="ads_lab_description_mower_cut_failure" text="Leaves part of the grass uncut when mower skips are enabled. The uncut grass can be mown on a second pass."/>
+        <text name="ads_lab_description_mower_merger_failure" text="In swath merging mode, the affected side leaves cut grass directly behind its mowing unit, first intermittently and eventually continuously."/>
+        <text name="ads_inspection_tip_mower_implementJointLubrication_info" text="Grease protects the serviceable joints. Folding, working under load and transport increase consumption."/>
+        <text name="ads_inspection_tip_mower_implementBearingLubrication_info" text="Grease protects working bearings and other moving parts. Mowing consumes more grease than running empty."/>
+        <text name="ads_inspection_tip_mower_implementChainLubrication_info" text="Manually lubricated chains use oil while they run, even without mowing. Rain increases consumption."/>
+        <text name="ads_inspection_tip_mower_implementFasteners_info" text="Inspect and tighten the mower’s fasteners. Mowing and transport vibration can loosen them and accelerate wear of nearby parts."/>
+        <text name="ads_inspection_tip_mower_workUnitLubrication_info" text="Grease protects working bearings and other moving parts. Mowing consumes more grease than running empty."/>
+
+        <!-- Diesel start diagnostics -->
+        <text name="ads_debug_start_title" text="DIESEL START DIAGNOSTICS"/>
+        <text name="ads_debug_start_drive" text="STARTER DRIVE"/>
+        <text name="ads_debug_start_compression" text="COMPRESSION &amp; IGNITION"/>
+        <text name="ads_debug_start_waiting" text="Waiting for a cranking sample"/>
+        <text name="ads_debug_start_live" text="Live readings"/>
+        <text name="ads_debug_start_last_attempt" text="Last attempt: %s"/>
+        <text name="ads_debug_start_before_end" text="Before stop: %s"/>
+        <text name="ads_debug_start_ready" text="Ready"/>
+        <text name="ads_debug_start_running" text="Engine running"/>
+        <text name="ads_debug_start_starter_active" text="Starter active"/>
+        <text name="ads_debug_start_battery_depleted" text="Battery depleted"/>
+        <text name="ads_debug_start_preview" text="Test scenario"/>
+        <text name="ads_debug_start_spin_up" text="Spinning up"/>
+        <text name="ads_debug_start_low_rpm" text="Low RPM"/>
+        <text name="ads_debug_start_low_pressure" text="Low pressure"/>
+        <text name="ads_debug_start_low_temperature" text="Low temperature"/>
+        <text name="ads_debug_start_cranking" text="Cranking"/>
+        <text name="ads_debug_start_catch" text="Engine caught"/>
+        <text name="ads_debug_start_run_up" text="Running up to idle"/>
+        <text name="ads_debug_start_stalled" text="Engine stalled"/>
+        <text name="ads_debug_start_released" text="Starter released"/>
+        <text name="ads_debug_start_power_loss" text="Starter power lost"/>
+        <text name="ads_debug_start_battery_charge" text="Battery charge"/>
+        <text name="ads_debug_start_battery_temperature" text="Battery temperature"/>
+        <text name="ads_debug_start_voltage" text="Voltage (12 V scale)"/>
+        <text name="ads_debug_start_current" text="Starter current"/>
+        <text name="ads_debug_start_power" text="Input power (12 V scale)"/>
+        <text name="ads_debug_start_oil_drag" text="Oil drag"/>
+        <text name="ads_debug_start_speed_target" text="Shaft / starter-only RPM"/>
+        <text name="ads_debug_start_idle_speed_target" text="Shaft / idle RPM"/>
+        <text name="ads_debug_start_starter_speed" text="Starter RPM"/>
+        <text name="ads_debug_start_minimum_speed" text="Minimum RPM"/>
+        <text name="ads_debug_start_shaft_turns" text="Shaft revolutions"/>
+        <text name="ads_debug_start_firing" text="Intermittent firing"/>
+        <text name="ads_debug_start_combustion" text="COMBUSTION"/>
+        <text name="ads_debug_start_cylinder_count" text="Cylinders"/>
+        <text name="ads_debug_start_fires_per_stroke" text="Fires / opportunities"/>
+        <text name="ads_debug_start_combustion_speed" text="RPM from combustion"/>
+        <text name="ads_debug_start_last_combustion_impulse" text="Last combustion impulse"/>
+        <text name="ads_debug_start_takeover_speed" text="Takeover RPM"/>
+        <text name="ads_debug_start_progress" text="Catch progress"/>
+        <text name="ads_debug_start_after_start" text="POST-START COMBUSTION"/>
+        <text name="ads_debug_start_after_stable" text="COMBUSTION STABLE"/>
+        <text name="ads_debug_start_wall_warming" text="Chamber wall warming"/>
+        <text name="ads_debug_start_misses" text="Missed fires"/>
+        <text name="ads_debug_start_fire_chance" text="Last ignition probability"/>
+        <text name="ads_debug_start_burned_share" text="Fuel burned since start"/>
+        <text name="ads_debug_start_engine_ambient" text="Engine / ambient"/>
+        <text name="ads_debug_start_intake" text="Intake air temperature"/>
+        <text name="ads_debug_start_retained_heat" text="Heat from prior attempts"/>
+        <text name="ads_debug_start_preheat_assist" text="Preheat assistance"/>
+        <text name="ads_debug_start_cylinder_seal" text="Cylinder seal"/>
+        <text name="ads_debug_start_effective_ratio" text="Effective compression ratio"/>
+        <text name="ads_debug_start_pressure_minimum" text="Pressure / minimum"/>
+        <text name="ads_debug_start_charge_warming" text="Charge warming"/>
+        <text name="ads_debug_start_compressed_air" text="Compressed air"/>
+        <text name="ads_debug_start_glow_heat" text="Glow heat at ignition"/>
+        <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
+        <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
+        <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_no_fuel" text="No fuel"/>
+        <text name="ads_debug_start_air_lock" text="Air lock"/>
+        <text name="ads_debug_start_low_fuel_pressure" text="Low fuel pressure"/>
+        <text name="ads_debug_start_poor_spray" text="Poor atomization"/>
+        <text name="ads_debug_start_fuel" text="FUEL SYSTEM"/>
+        <text name="ads_debug_start_fuel_profile" text="System type"/>
+        <text name="ads_debug_start_fuel_mechanical" text="Mechanical"/>
+        <text name="ads_debug_start_fuel_electronic" text="Electronically controlled"/>
+        <text name="ads_debug_start_fuel_common_rail" text="Common Rail"/>
+        <text name="ads_debug_start_fuel_inferred" text="%s (inferred)"/>
+        <text name="ads_debug_start_fuel_injection" text="Injection"/>
+        <text name="ads_debug_start_fuel_available" text="Available"/>
+        <text name="ads_debug_start_fuel_unavailable" text="Unavailable"/>
+        <text name="ads_debug_start_fuel_pump" text="Pump output"/>
+        <text name="ads_debug_start_fuel_pressure" text="Fuel pressure / minimum"/>
+        <text name="ads_debug_start_fuel_filter" text="Filter restriction"/>
+        <text name="ads_debug_start_fuel_spray" text="Atomization quality"/>
+        <text name="ads_debug_start_fuel_air" text="Air in fuel"/>
+        <text name="ads_debug_start_fuel_dose" text="Injected dose"/>
+        <text name="ads_debug_start_fuel_unburned" text="Unburned fuel in exhaust"/>
+        <text name="ads_debug_start_fuel_heat_penalty" text="Extra ignition heat required"/>
+        <text name="ads_debug_start_unit_volt" text="V"/>
+        <text name="ads_debug_start_unit_rpm" text="rpm"/>
+        <text name="ads_debug_start_unit_turns" text="rev"/>
+        <text name="ads_debug_start_unit_bar_abs" text="bar abs"/>
+        <text name="ads_debug_start_unit_seconds" text="s"/>
     </texts>
 </l10n>

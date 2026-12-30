@@ -74,10 +74,8 @@
 -- components in order, each recorded on the server when finished, so looking away keeps
 -- them. Sector states come from the confirmed data through the workshop window's own view
 -- (ADS_WorkshopDialog.getComponentStatusView). Zones and the filter points work the wrench.
--- A component whose part is in the cart or bought but not fitted yet (ADS_PartsDialog
--- .getPartOrderState) carries a blue parts badge on its sector and zone, and a chip in its
--- card. In repair mode its icon turns blue, and so does the zone once nothing else in it is
--- known to need work.
+-- Parts badges leave condition colours intact. A compatible nearby box takes
+-- precedence over cart and purchase marks on the sector, zone and component card.
 -- A just-read point, a fully scanned zone and each revealed component send out one ring.
 -- A zone read at the chosen depth stays closed until its data goes stale, the engine has
 -- been started since (the pre-shift cache rule) or the workshop asks to recheck its system.
@@ -294,13 +292,18 @@ local pourPointKeys = {}
 local GREASE_POINT_FULL = "ads_grease_gun_point_full"
 -- Per-key grease lists and l10n names, built once: labels are drawn every frame.
 local greaseKeyLists, greaseNames = {}, {}
+
+function M.isMowerServiceTarget(target)
+    return ADS_Mowers ~= nil and ADS_Mowers.getProfile(target) ~= nil
+end
 local function getGreaseKeys(key)
     local keys = greaseKeyLists[key]
     if keys == nil then keys = {key}; greaseKeyLists[key] = keys end
     return keys
 end
 local function getGreaseName(key, target)
-    if key == "implementJointLubrication" or (ADS_Headers ~= nil and ADS_Headers.getProfile(target) ~= nil) then
+    if key == "implementJointLubrication" or M.isMowerServiceTarget(target)
+        or (ADS_Headers ~= nil and ADS_Headers.getProfile(target) ~= nil) then
         return ADS_Consumables.getLubricationPointsName(getGreaseKeys(key), target) or "implement_joints"
     end
     local name = greaseNames[key]
@@ -357,7 +360,8 @@ function manualPoints.getOwner(target, key)
     if points[key] ~= nil and points[key].headerPoint then
         return ADS_Maintenance.getWorkshopHeader(target)
     end
-    if key == "implementJointLubrication" and target ~= nil and target.spec_AdvancedDamageSystem ~= nil then
+    if key == "implementJointLubrication" and target ~= nil and target.spec_AdvancedDamageSystem ~= nil
+        and not M.isMowerServiceTarget(target) then
         return ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil
             and ADS_ImplementState.getAttachedFrontLoader(target) or nil
     end
@@ -395,6 +399,7 @@ end
 function manualPoints.buildKeys(target)
     local keys = {}
     local implement = target ~= nil and target.spec_AdvancedDamageSystemImplement ~= nil
+    local mower = M.isMowerServiceTarget(target)
     if implement then
         keys[1] = "inspection"
         for _, key in ipairs(manualPoints.implementKeys) do
@@ -404,10 +409,29 @@ function manualPoints.buildKeys(target)
         end
     else
         for _, key in ipairs(manualPointKeys) do keys[#keys + 1] = key end
-        local loader = manualPoints.getOwner(target, "implementJointLubrication")
-        if loader ~= nil and loader ~= target
-            and ADS_ServicePoints.getInspectionPointOffset(loader, "implementJointLubrication", true) ~= nil then
-            keys[#keys + 1] = "implementJointLubrication"
+        if mower then
+            for _, key in ipairs(manualPoints.implementKeys) do
+                if ADS_ServicePoints.getInspectionPointOffset(target, key, true) ~= nil then
+                    keys[#keys + 1] = key
+                end
+            end
+        else
+            local loader = manualPoints.getOwner(target, "implementJointLubrication")
+            if loader ~= nil and loader ~= target
+                and ADS_ServicePoints.getInspectionPointOffset(loader, "implementJointLubrication", true) ~= nil then
+                keys[#keys + 1] = "implementJointLubrication"
+            end
+        end
+    end
+    if mower then
+        if ADS_ServicePoints.getInspectionFluidOffset(target, "gearOil", true) ~= nil then
+            keys[#keys + 1] = "gearOil"
+        end
+        if implement and ADS_ServicePoints.getInspectionFluidOffset(target, "hydraulicOil", true) ~= nil then
+            keys[#keys + 1] = "hydraulicOil"
+        end
+        if implement and ADS_ServicePoints.getInspectionPointOffset(target, "hydraulicOilFilter", true) ~= nil then
+            keys[#keys + 1] = "hydraulicOilFilter"
         end
     end
     local header = ADS_Maintenance ~= nil and ADS_Maintenance.getWorkshopHeader ~= nil and ADS_Maintenance.getWorkshopHeader(target) or nil
@@ -607,6 +631,7 @@ local function clearFluidInspections()
     findingVehicle = nil
     if wrench.stopAutoScan ~= nil then wrench.stopAutoScan() end
     wrench.keysVehicle, wrench.scan, wrench.zonePoint, wrench.section = nil, nil, nil, nil
+    wrench.partsSnapshot = nil
     wrench.clearLoader()
     forEachManualPoint(function(_, point)
         point.inspectedAt, point.conditionKey, point.conditionColor = nil, nil, nil
@@ -922,7 +947,8 @@ end
 
 function M.getVehicleInspectionOptions(options)
     local implement = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil
-    local hoses = ADS_DrainHose ~= nil and (not implement or (ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil))
+    local hoses = ADS_DrainHose ~= nil and (not implement or M.isMowerServiceTarget(vehicle)
+        or (ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil))
         and ADS_DrainHose.hasHoses(vehicle)
     local attached = ADS_DrainHose ~= nil and not implement and M.getAttachedDrainHoseHeader(vehicle) or nil
     local headerHoses = attached ~= nil and ADS_DrainHose.hasHoses(attached)
@@ -1136,7 +1162,7 @@ local function canTarget(target, player)
         return ADS_ServicePoints.canOpenVehicleMenu(target, player)
     end
     if pourFluidKey ~= nil then
-        return target ~= nil and (target.spec_AdvancedDamageSystem ~= nil
+        return target ~= nil and (target.spec_AdvancedDamageSystem ~= nil or M.isMowerServiceTarget(target)
             or (ADS_Headers ~= nil and ADS_Headers.getProfile(target) ~= nil))
             and ADS_Workshop.canUseServiceTools(target, player)
     end
@@ -1214,8 +1240,8 @@ local function getPointOffset(target, key, player)
         local oiler = adsHandTools.isLeverOiler ~= nil and adsHandTools.isLeverOiler(serviceTool)
         if (key == "implementChainLubrication") ~= oiler then return nil end
         local owner = target
-        if key == "implementJointLubrication" and ADS_ImplementState ~= nil
-            and ADS_ImplementState.getAttachedFrontLoader ~= nil then
+        if key == "implementJointLubrication" and not M.isMowerServiceTarget(target)
+            and ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil then
             local loader = ADS_ImplementState.getAttachedFrontLoader(target)
             if loader ~= nil and canTarget(loader, player) then owner = loader end
         end
@@ -1646,9 +1672,12 @@ wrench.RECOMMENDED_COLOR = {0.847, 0.725, 0.178, 1}
 -- Ordered parts: blue is outside the condition scale. The badge is an outline while the
 -- part waits in the cart and filled once it is bought.
 wrench.ORDERED_COLOR = {0.10, 0.42, 0.85, 1}
+wrench.REPAIR_CHECK_ICON = "images/textures/ui/repairNodeCheck.dds"
 wrench.ORDER_BADGES = {
-    cart = {textKey = "ads_wrench_order_cart", color = {0.07, 0.16, 0.34, 1}, fill = MARKER_BACKGROUND},
-    bought = {textKey = "ads_wrench_order_bought", color = {0.05, 0.24, 0.52, 1}, fill = {0.05, 0.24, 0.52}}
+    cart = {priority = 2, textKey = "ads_wrench_order_cart", color = {0.07, 0.16, 0.34, 1}, fill = MARKER_BACKGROUND},
+    bought = {priority = 1, textKey = "ads_wrench_order_bought", color = {0.05, 0.24, 0.52, 1}, fill = {0.05, 0.24, 0.52}},
+    available = {priority = 3, textKey = "ads_wrench_order_available", color = {0.03, 0.28, 0.09, 1},
+        fill = MARKER_BACKGROUND, accent = {0.14, 0.85, 0.25, 1}, icon = wrench.REPAIR_CHECK_ICON}
 }
 
 --- Why the depth cannot be chosen or scanned here: an l10n key or the workshop's reason text.
@@ -1685,7 +1714,29 @@ function wrench.refresh(target)
     wrench.playReveal(target)
 end
 
+-- Share one scan across zones and the work menu. Fast inspection reveals
+-- must not rescan the fleet. Opening/retrying the picker still checks fresh stock.
+function wrench.getPartsSnapshot(target, force)
+    local snapshot = wrench.partsSnapshot
+    if snapshot == nil or snapshot.target ~= target or g_time >= snapshot.nextCheck
+        or (force and snapshot.at ~= g_time) then
+        local ctx = ADS_Workshop.getContext(AdvancedDamageSystem.WORKSHOP.PLAYER, target)
+        local inventory = ADS_PlayerWorkshop.scanParts(target, ctx)
+        snapshot = {target = target, at = g_time, nextCheck = g_time + wrench.REPAIR_CHECK_MS,
+            inventory = inventory, available = ADS_PlayerWorkshop.getAvailableInstallParts(target, inventory)}
+        wrench.partsSnapshot = snapshot
+    end
+    return snapshot
+end
+
 function wrench.refreshZones(target, attached)
+    -- Attached loader zones are inspection-only.
+    local available
+    if not attached and ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.getAvailableInstallParts ~= nil then
+        local snapshot = wrench.getPartsSnapshot(target)
+        available = snapshot.available
+        wrench.reportAt = math.min(wrench.reportAt, snapshot.nextCheck)
+    end
     local report = ADS_Maintenance.getConfirmedData(target)
     if not attached then wrench.report = report end
     local inspection = report.latestPerformanceInspection
@@ -1705,7 +1756,7 @@ function wrench.refreshZones(target, attached)
         local point = points[key]
         if point.zone and point.loaderZone == attached then
             local known, doneCount, worstRank, worstColor, pending, allStale = 0, 0, 0, nil, false, true
-            local zoneOrder, needsOrder = nil, false
+            local zoneOrder
             local components = point.components or {}
             for i, definition in ipairs(components) do
                 local section = point.sections[i] or {}
@@ -1764,14 +1815,15 @@ function wrench.refreshZones(target, attached)
                 section.badges = tierBadge ~= nil and {tierBadge} or nil
                 local orderState = ADS_PartsDialog ~= nil and ADS_PartsDialog.getPartOrderState ~= nil
                     and ADS_PartsDialog.getPartOrderState(target, definition.id) or nil
+                if available ~= nil and available[definition.id] then orderState = "available" end
                 section.orderState = orderState
                 if orderState ~= nil then
                     local badge = wrench.ORDER_BADGES[orderState]
                     section.badges = section.badges or {}
                     table.insert(section.badges, {text = g_i18n:getText(badge.textKey), color = badge.color})
-                    if zoneOrder ~= "cart" then zoneOrder = orderState end
-                elseif section.known and rank >= wrench.SEVERITY.preventiveRepair then
-                    needsOrder = true
+                    if zoneOrder == nil or badge.priority > wrench.ORDER_BADGES[zoneOrder].priority then
+                        zoneOrder = orderState
+                    end
                 end
                 local coverKey = covering ~= nil and string.format("%s|%s|%s", tostring(covering.time),
                     tostring(covering.operatingHours), tostring(covering.entryId or covering.order)) or nil
@@ -1805,7 +1857,7 @@ function wrench.refreshZones(target, attached)
             point.knownCount, point.doneCount, point.pending = known, doneCount, pending
             point.allStale = known > 0 and allStale
             point.conditionColor = worstColor
-            point.orderState, point.allOrdered = zoneOrder, zoneOrder ~= nil and not needsOrder
+            point.orderState = zoneOrder
         end
     end
     return captureBaseline
@@ -2035,9 +2087,9 @@ function wrench.updateRepairMenu()
     local options = wrench.getMenuOptions(menu)
     menu.choice = getWheelChoice(dx, dy, radius, CASE_WHEEL_DIAMETER, #options)
     if not menu.buying and g_time >= menu.nextCheck then
-        menu.nextCheck = g_time + wrench.REPAIR_CHECK_MS
-        local ctx = ADS_Workshop.getContext(AdvancedDamageSystem.WORKSHOP.PLAYER, vehicle)
-        local inventory = ADS_PlayerWorkshop.scanParts(vehicle, ctx)
+        local snapshot = wrench.getPartsSnapshot(vehicle, menu.nextCheck == 0)
+        menu.nextCheck = snapshot.nextCheck
+        local inventory = snapshot.inventory
         local rootOptions = menu.section.installed == false and wrench.DISMANTLED_OPTIONS or wrench.REPAIR_OPTIONS
         menu.states = {}
         for i, option in ipairs(rootOptions) do
@@ -3765,7 +3817,8 @@ local function getPointLabel(point)
             if point.harvestGrease then
                 return ADS_Consumables.getConsumableNameKey(vehicle, point.key, point.title)
             end
-            if point.headerPoint or (ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil) then
+            if point.headerPoint or M.isMowerServiceTarget(vehicle)
+                or (ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil) then
                 local owner = point.greaseVehicle or vehicle
                 local key = point.physicalKey or point.key
                 if ADS_ServicePoints.isLubricationPointKey(key) then
@@ -3785,7 +3838,8 @@ local function getPointLabel(point)
     if usingPart then return "ads_part_install_action" end
     if pourFluidKey ~= nil then return "ads_canister_pour" end
     if usingGrease then
-        if point.harvestGrease or (ADS_Headers ~= nil and ADS_Headers.getProfile(point.greaseVehicle) ~= nil) then
+        if point.harvestGrease or M.isMowerServiceTarget(point.greaseVehicle)
+            or (ADS_Headers ~= nil and ADS_Headers.getProfile(point.greaseVehicle) ~= nil) then
             return "ads_ws_detail_lubricate"
         end
         return "ads_hint_lubricate_" .. getGreaseName(point.key, point.greaseVehicle)
@@ -4374,7 +4428,7 @@ end
 
 local function drawInspectionDipstick(left, y, width, level, alpha, consumableKey)
     local height, radius = 0.009, 0.0035
-    local fill = math.clamp(ADS_InspectionDialog.getDipstickBarPosition(level, consumableKey), 0, 1)
+    local fill = math.clamp(ADS_InspectionDialog.getDipstickBarPosition(level), 0, 1)
     local color = ADS_InspectionDialog.getDipstickBarColor(level, consumableKey)
     local pxW, pxH = getPixelSize()
     drawRoundedRect(left, y, width, height, radius,
@@ -4388,7 +4442,8 @@ local function drawInspectionDipstick(left, y, width, level, alpha, consumableKe
     setTextAlignment(RenderText.ALIGN_CENTER)
     setTextColor(SCALE_LIMIT_MARK[1], SCALE_LIMIT_MARK[2], SCALE_LIMIT_MARK[3], alpha)
     for i = 1, 2 do
-        local position = i == 1 and ADS_InspectionDialog.DIPSTICK_MIN_POSITION or ADS_InspectionDialog.DIPSTICK_MAX_POSITION
+        local position = i == 1 and ADS_InspectionDialog.getDipstickMinPosition(consumableKey)
+            or ADS_InspectionDialog.DIPSTICK_MAX_POSITION
         drawMark(position, SCALE_LIMIT_MARK)
         renderText(left + width * position, y - 0.014, 0.009, i == 1 and "MIN" or "MAX")
     end
@@ -5014,7 +5069,8 @@ local function drawMarker(point, pulse, pulseStartedAt)
         if point.filter then
             local filterName = g_i18n:getText(ADS_Consumables.getFieldFilterNameKey(point.key, vehicle))
             title = title .. " · " .. filterName
-        elseif usingGrease and (point.harvestGrease or (ADS_Headers ~= nil and ADS_Headers.getProfile(point.greaseVehicle) ~= nil)) then
+        elseif usingGrease and (point.harvestGrease or M.isMowerServiceTarget(point.greaseVehicle)
+            or (ADS_Headers ~= nil and ADS_Headers.getProfile(point.greaseVehicle) ~= nil)) then
             local name = ADS_Consumables.getConsumableNameKey(point.greaseVehicle, point.key, point.title)
             title = title .. " · " .. g_i18n:getText(name)
         elseif pourFluidKey ~= nil then
@@ -5070,8 +5126,8 @@ function wrench.drawOrderBadge(x, y, diameter, orderState)
     x, y = x + diameter * 0.40 / g_screenAspectRatio, y + diameter * 0.40
     local size = 0.022
     drawCentered(background, x, y, size, badge.fill, 1)
-    drawCentered(outline, x, y, size, wrench.ORDERED_COLOR, 1)
-    drawCentered(getPathIcon(wrench.PARTS_ICON), x, y, size * 0.62, CREAM, 1)
+    drawCentered(outline, x, y, size, badge.accent or wrench.ORDERED_COLOR, 1)
+    drawCentered(getPathIcon(badge.icon or wrench.PARTS_ICON), x, y, size * 0.62, badge.accent or CREAM, 1)
 end
 
 -- A zone marker: grey until a component is known, then the colour of its worst status.
@@ -5106,7 +5162,6 @@ function wrench.drawZone(point, selected)
     local zoneGreyed = (inspectionMode and point.pending ~= false) or (not inspectionMode and point.allStale == true)
     local accent, fill, iconColor
     local markerColor = not zoneGreyed and point.conditionColor or nil
-    if wrench.repair and point.allOrdered then markerColor = wrench.ORDERED_COLOR end
     if markerColor ~= nil then
         local color, tone = markerColor, selected and 1 or 0.72
         accent = {color[1] * tone, color[2] * tone, color[3] * tone}
@@ -5155,9 +5210,6 @@ function wrench.drawZone(point, selected)
                 baseColor = UNSCANNED_ICON
                 iconAlpha = isScanning and (0.75 + 0.25 * scanPulse)
                     or (inspectionMode and section.known and wrench.SCAN_PENDING_ALPHA or 0.85)
-            end
-            if wrench.repair and section.orderState ~= nil then
-                baseColor = wrench.ORDERED_COLOR
             end
             if isScanning then
                 size = size * (1 + 0.14 * scanPulse)
@@ -5324,7 +5376,6 @@ wrench.BOLT_ICON = "images/textures/ui/repairHexNut.dds"
 wrench.SEAT_ZONE_TEXTURE = "images/textures/ui/seatTargetZone.dds"
 wrench.SEAT_RING_TEXTURE = "images/textures/ui/seatMoveRing.dds"
 wrench.REPAIR_EYE_ICON = "images/icons/inspection/inspection_quick_visual.dds"
-wrench.REPAIR_CHECK_ICON = "images/textures/ui/repairNodeCheck.dds"
 wrench.REPAIR_EXCLAM_ICON = "images/textures/ui/repairNodeExclam.dds"
 wrench.BOLT_DIAMETER = 0.030
 wrench.BOLT_DIAMETER_AIMED = 0.039

@@ -91,6 +91,167 @@ local function check(name, run)
     if not ok then failures[#failures + 1] = name .. "\n" .. message end
 end
 
+check("starter pulse capability is independent of the energy balance", function()
+    local v, s = make(0.05)
+    local previous = -1
+    for i = 0, 100 do
+        local _, volts = E.getStarterPreviewVoltages(v, i / 100)
+        local rpm = E.getCrankRpm(volts)
+        assert(rpm >= previous and rpm <= C.CRANK_SPEED.RATED_RPM, "non-monotonic speed at " .. i)
+        previous = rpm
+    end
+    local _, weak = E.getStarterPreviewVoltages(v, 0.05)
+    local _, full = E.getStarterPreviewVoltages(v, 1)
+    assert(E.getCrankRpm(weak) > 120 and E.getCrankRpm(weak) < 140)
+    close(E.getCrankRpm(full), 225, "rated speed")
+    close(E.getBatterySupportK(0.05), 1, "running bus still has its original support curve")
+    local function draw(withCurve)
+        local machine, state = make(0.05)
+        local curve = C.CRANK_SUPPORT
+        C.CRANK_SUPPORT = withCurve
+        state.isCranking = true
+        local before = state.batteryChargeAh
+        for i = 1, 20 do
+            at(i * 250)
+            E.updateBatteryChargingModel(machine, 250)
+        end
+        C.CRANK_SUPPORT = curve
+        return before - state.batteryChargeAh, E.getConsumerVoltage(machine, "STARTER")
+    end
+    local used, loaded = draw(C.CRANK_SUPPORT)
+    at(0)
+    local reference, strong = draw({{0, 1}, {1, 1}})
+    assert(used > 0 and loaded < strong)
+    close(used, reference, "unchanged Ah for equal crank time")
+end)
+
+check("turning, ignition speed and temperature are separate decisions", function()
+    local v, s = make(0.04)
+    s.vehicleProfile.featureValues = {["engine.fuelType"] = "diesel"}
+    assert(not P.isCrankPowerBlocked(v) and P.isCrankPowerBlocked(v, true))
+    setMotorState(v, MotorState.STARTING)
+    assert(v.mode == MotorState.OFF, "direct motor state cannot bypass the speed requirement")
+    s.consumables.battery.tier = "PREMIUM"
+    assert(not P.isCrankPowerBlocked(v, true), "greater current capability can start at the same SOC")
+    s.consumables.battery.tier, s.batterySoc = "ORIGINAL", 0.05
+    assert(not P.isCrankPowerBlocked(v, true))
+    s.rawEngineTemperature = -20
+    assert(not P.isCrankPowerBlocked(v) and P.isCrankPowerBlocked(v, true), "cold engine needs more speed")
+    s.rawEngineTemperature, s.batteryTempC = 80, -10
+    assert(P.isCrankPowerBlocked(v), "a cold weak battery cannot engage")
+    s.batterySoc, s.batteryTempC = 0.30, -20
+    assert(not P.isCrankPowerBlocked(v, true))
+    s.consumables.battery.health = 0.7
+    assert(P.isCrankPowerBlocked(v, true), "cold and wear combine even with more charge")
+    local donor = make(1, 2)
+    assert(E.establishExternalPowerConnection(v, donor))
+    assert(not P.isCrankPowerBlocked(v, true), "donor restores ignition speed")
+    assert(E.clearExternalPowerConnection(v, donor))
+    assert(P.isCrankPowerBlocked(v, true), "live supply follows cable removal")
+end)
+
+check("diesel takeover does not re-engage the starter during native acceleration", function()
+    at(0)
+    local vehicle, spec = make(1)
+    vehicle.spec_motorized = {motorStartDuration = 3500}
+    assert(E.setLabOverride(vehicle, "crankingA", 240))
+    spec.isCranking, spec.physicalStarterReleased, spec.starterReleaseMs = true, true, 150
+    at(250)
+    E.updateBatteryChargingModel(vehicle, 250)
+    close(spec.loadComponentsA.starter, 144, "last mixed interval")
+    at(500)
+    E.updateBatteryChargingModel(vehicle, 250)
+    close(spec.loadComponentsA.starter, 0, "combustion only")
+    setMotorState(vehicle, MotorState.STARTING)
+    assert(spec.physicalStarterReleased and spec.starterReleaseMs == 150)
+    at(750)
+    E.updateBatteryChargingModel(vehicle, 250)
+    close(spec.loadComponentsA.starter, 0, "native start")
+    setMotorState(vehicle, MotorState.ON)
+    assert(not spec.physicalStarterReleased and not spec.starterReleaseMs)
+end)
+
+check("starter current ends at catch while ignition and the start gate stay active", function()
+    for _, pair in ipairs({{1000, 300}, {3500, 1050}, {4700, 1200}}) do
+        at(0)
+        local vehicle, spec = make(1)
+        vehicle.spec_motorized = {motorStartDuration = pair[1]}
+        assert(E.setLabOverride(vehicle, "crankingA", 240))
+        setMotorState(vehicle, MotorState.STARTING)
+        spec.isCranking = true
+        local cutoff = pair[2]
+        close(spec.starterReleaseMs, cutoff, "native release deadline")
+        local used = 0
+        for now = 250, 1750, 250 do
+            at(now)
+            E.updateBatteryChargingModel(vehicle, 250)
+            local load = spec.loadComponentsA.starter
+            used = used + load * 250
+            if now == 250 then
+                close(load, 240, "full draw before catch")
+                setMotorState(vehicle, MotorState.STARTING)
+                close(spec.starterReleaseMs, cutoff, "duplicate start cannot extend load")
+            elseif now >= cutoff + 250 then
+                close(load, 0, "no starter current while running up")
+                assert(spec.loadComponentsA.base > 0 and E.isInStartGate(vehicle) and spec.isCranking)
+                assert(not E.getMobileChargerReadout(vehicle).isCranking)
+            end
+        end
+        close(used, 240 * cutoff, "final partial interval counted once")
+        setMotorState(vehicle, MotorState.ON)
+        assert(not spec.starterReleaseMs)
+        at(2000)
+        E.updateBatteryChargingModel(vehicle, 250)
+        close(spec.loadComponentsA.starter, 0, "no stale current at ON")
+        setMotorState(vehicle, MotorState.OFF)
+        at(2250)
+        E.updateBatteryChargingModel(vehicle, 250)
+        close(spec.loadComponentsA.starter, 240, "separate ADS crank before native STARTING")
+    end
+end)
+
+check("a long electrical interval bills only the native starter window", function()
+    local vehicle, spec = make(1)
+    vehicle.spec_motorized = {motorStartDuration = 1500}
+    assert(E.setLabOverride(vehicle, "crankingA", 200))
+    at(300)
+    setMotorState(vehicle, MotorState.STARTING)
+    spec.isCranking = true
+    at(1000)
+    E.updateBatteryChargingModel(vehicle, 1000)
+    close(spec.loadComponentsA.starter, 90, "450 ms out of 1000 ms at 200 A")
+    close((1 - spec.batterySoc) * referenceAh, (90 + spec.loadComponentsA.base) / 3600,
+        "only starter overlap and electronics discharge the battery")
+end)
+
+check("jumper cables and mobile boost release the starter before ON", function()
+    for _, jumper in ipairs({true, false}) do
+        at(0)
+        local vehicle, spec = make(0.7)
+        vehicle.spec_motorized = {motorStartDuration = 3000}
+        if jumper then
+            local donor = make(1, 2)
+            assert(E.establishExternalPowerConnection(vehicle, donor))
+        else
+            assert(E.establishMobileChargerConnection(vehicle, {}))
+        end
+        spec.isCranking = true
+        setMotorState(vehicle, MotorState.STARTING)
+        at(250)
+        E.updateBatteryChargingModel(vehicle, 250)
+        assert(spec.loadComponentsA.starter > 0 and E.getMobileChargerReadout(vehicle).isCranking)
+        at(900)
+        E.updateBatteryChargingModel(vehicle, 650)
+        assert(not E.getMobileChargerReadout(vehicle).isCranking)
+        at(1150)
+        E.updateBatteryChargingModel(vehicle, 250)
+        close(spec.loadComponentsA.starter, 0, "no external cranking demand after catch")
+        if not jumper then
+            assert(E.getMobileChargerReadout(vehicle).currentA <= C.MOBILE_CHARGER_MAX_OUTPUT_A)
+        end
+    end
+end)
+
 check("standalone battery inputs are shared only within one solve", function()
     local vehicle, spec = make(1, 1, -25)
     spec.consumables.battery.health = 0.75
@@ -247,6 +408,52 @@ check("jumper starter rejects an empty donor", function()
     P.startMotor(receiver, function() error("empty pair reached native start") end, true, true)
 end)
 
+check("jumper leads respect donor charge, resistance, running output and local loads", function()
+    local receiver, a = make(0, 1)
+    local donor, b = make(0, 2)
+    assert(E.establishExternalPowerConnection(receiver, donor))
+    assert(not E.hasSufficientCrankPower(receiver), "two empty batteries")
+    b.batterySoc = 1
+    assert(E.hasSufficientCrankPower(receiver), "healthy parked donor")
+    b.batteryTempC, b.consumables.battery.health = -20, 0.5
+    assert(not E.hasSufficientCrankPower(receiver), "cold worn donor cannot supply 250 A through leads")
+    b.batteryTempC, b.consumables.battery.health = 25, 1
+    a.batteryCapacityAh = 225
+    assert(not E.hasSufficientCrankPower(receiver), "375 A exceeds parked donor capability")
+    donor.mode, b.iAltRaw, b.iLoads = MotorState.ON, 220, 10
+    assert(E.hasSufficientCrankPower(receiver), "running donor covers the shortfall")
+    b.iLoads = 190
+    assert(not E.hasSufficientCrankPower(receiver), "donor loads have priority")
+    a.batterySoc = 0.05
+    assert(E.hasSufficientCrankPower(receiver), "both batteries contribute")
+    a.batterySoc, b.iLoads = 0, 10
+    assert(E.clearExternalPowerConnection(receiver, donor))
+    assert(not E.hasSufficientCrankPower(receiver), "no stale support after disconnect")
+end)
+
+check("running donor alternator carries the partner's starter before charging", function()
+    local receiver, a = make(0, 1)
+    local donor, b = make(1, 2)
+    assert(E.setLabOverride(receiver, "crankingA", 320))
+    assert(E.setLabOverride(receiver, "freezeCharge", 1))
+    assert(E.establishExternalPowerConnection(receiver, donor))
+    at(250)
+    E.updateBatteryChargingModel(receiver, 250)
+    assert(not E.hasSufficientCrankPower(receiver))
+    assert(E.getConsumerVoltage(receiver, "STARTER") <= C.CONSUMERS.STARTER.failV)
+    donor.mode = MotorState.ON
+    at(500)
+    E.updateBatteryChargingModel(receiver, 250)
+    assert(b.iAltRaw > b.iLoads and E.hasSufficientCrankPower(receiver))
+    assert(E.getConsumerVoltage(receiver, "STARTER") > C.CONSUMERS.STARTER.failV)
+    a.isCranking = true
+    at(750)
+    E.updateBatteryChargingModel(receiver, 250)
+    close(b.iAltAvail, b.iAltRaw, "all available alternator output goes to the loaded pair")
+    donor.mode = MotorState.OFF
+    assert(not E.hasSufficientCrankPower(receiver), "switching off removes alternator assistance immediately")
+end)
+
 check("jumper starter accepts a healthy donor", function()
     local receiver = make(0, 1)
     local healthy = make(1, 2)
@@ -281,6 +488,31 @@ check("empty receiver and charged donor share a load", function()
     A.updateScheduledSimulation(donor, 250)
     A.updateScheduledSimulation(receiver, 250)
     close((1 - a.batterySoc - b.batterySoc) * referenceAh, 36 * 200 / 3600000, "unpowered receiver stops consuming")
+end)
+
+check("insufficient current cannot win a repeated or pre-approved start", function()
+    local vehicle, spec = make(0)
+    local source = {typeName = g_currentModName .. ".adsPortableCharger"}
+    local previous = ADS_MobileCharger
+    ADS_MobileCharger = {
+        isPortable = function(item) return item == source end,
+        getAvailableAh = function(item) return item.availableAh or math.huge end
+    }
+    assert(E.establishMobileChargerConnection(vehicle, source))
+    local attempts = 0
+    local function native() attempts = attempts + 1 end
+    for i = 1, 50 do P.startMotor(vehicle, native, true, true) end
+    assert(attempts == 0, "120 A cannot turn this starter alone")
+    spec.batterySoc = 0.05
+    P.startMotor(vehicle, native, true, true)
+    assert(attempts == 1, "battery now covers the shortfall")
+    spec.batterySoc = 0
+    local mobile = {availableAh = 0.001}
+    spec.externalPowerConnection.object = mobile
+    assert(not E.hasSufficientCrankPower(vehicle), "nearly depleted MC-60 runs out before catch")
+    mobile.availableAh = 1
+    assert(E.hasSufficientCrankPower(vehicle))
+    ADS_MobileCharger = previous
 end)
 
 check("mobile charger releases the starter immediately", function()

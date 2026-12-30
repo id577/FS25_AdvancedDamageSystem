@@ -10,7 +10,7 @@ local vehicles = ADS_VehicleCatalog.vehicles
 vehicles["basegame:data/vehicles/johnDeere/series8R/series8R.xml"] = {
     features = {
         components = {glowPlugSet = false},
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -21,6 +21,7 @@ vehicles["basegame:data/vehicles/johnDeere/series8R/series8R.xml"] = {
         }
     },
     references = {
+        "DPF: https://www-cm-us.deere.com/en-us/products-solutions/tractors/row-crop-4wd-tractors/8-series-tractors",
         "Cold start: Deere 8R family, ether kit BRE10598 or intake grid heater: https://shop.deere.com/us/product/BRE10598%3A-Cold-Weather-Starting-Solenoid-Kit/p/BRE10598",
         "tractordata.com: John Deere 8R 410",
         "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
@@ -32,7 +33,7 @@ vehicles["basegame:data/vehicles/johnDeere/series8R/series8R.xml"] = {
 vehicles["basegame:data/vehicles/caseIH/magnumT4B/magnumT4B.xml"] = {
     features = {
         components = {glowPlugSet = false, intakeAirHeater = true},
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = false},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -43,6 +44,7 @@ vehicles["basegame:data/vehicles/caseIH/magnumT4B/magnumT4B.xml"] = {
         }
     },
     references = {
+        "Stage IV SCR without DPF: https://www.caseih.com/en/africamiddleeast/our-innovations/engine-technology/about-performance-efficiency",
         "Cold start: Case IH Magnum AFS Connect operator manual, intake grid heater: https://www.scribd.com/document/845671351/Operator-s-Manual-Case380",
         "tractordata.com: Case IH Magnum 380",
         "Claude estimate (pump type)",
@@ -104,7 +106,7 @@ vehicles["basegame:data/vehicles/fendt/mt1100/mt1100.xml"] = {
 -- 200 bar, front lift 5697 kg. Rear lift 12500 kg remains an estimate; hydraulic oil is separate from transmission oil.
 vehicles["basegame:data/vehicles/fendt/vario1000/vario1000.xml"] = {
     features = {
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -114,14 +116,16 @@ vehicles["basegame:data/vehicles/fendt/vario1000/vario1000.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"TractorData: Fendt 1050 Vario (pump flow, pressure and front lift)", "Fendt 1000 Vario brochure (separate oil supplies): https://www.fendt.com/int/geneva-assets/widget/14290/699834-fendt1000variogen3-2101-pl796-en-web.pdf", "Claude estimate: rearLiftCapacityKg, separateSteeringPump"}
+    references = {
+        "DPF: https://api.fendt.com/techdata/GB/en/1152748/Fendt-1000-Vario",
+        "TractorData: Fendt 1050 Vario (pump flow, pressure and front lift)", "Fendt 1000 Vario brochure (separate oil supplies): https://www.fendt.com/int/geneva-assets/widget/14290/699834-fendt1000variogen3-2101-pl796-en-web.pdf", "Claude estimate: rearLiftCapacityKg, separateSteeringPump"}
 }
 
 -- Fendt 900 Vario Gen7: variable pump 165 l/min (220/430 optional), rear lift about 12650 kg,
 -- front about 5690 kg. Hydraulic and transmission oils are separate; 200 bar remains an analogy.
 vehicles["basegame:data/vehicles/fendt/vario900/vario900.xml"] = {
     features = {
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -131,14 +135,16 @@ vehicles["basegame:data/vehicles/fendt/vario900/vario900.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"Fendt 900 Vario Gen7 API technical data (lift values converted from daN)", "Fendt 900 Vario Gen7 brochure (separate oil supplies): https://dam.agcocorp.com/content/dam/multisite/fendt/marketing/multi-region/documents/marketing-material/brochures/tractors/900-vario-gen7/en/Fendt900VarioGen7_EN_web.pdf", "Claude estimate: reliefPressureBar, separateSteeringPump"}
+    references = {
+        "DPF: https://api.fendt.com/techdata/GB/en/1153774",
+        "Fendt 900 Vario Gen7 API technical data (lift values converted from daN)", "Fendt 900 Vario Gen7 brochure (separate oil supplies): https://dam.agcocorp.com/content/dam/multisite/fendt/marketing/multi-region/documents/marketing-material/brochures/tractors/900-vario-gen7/en/Fendt900VarioGen7_EN_web.pdf", "Claude estimate: reliefPressureBar, separateSteeringPump"}
 }
 
 -- John Deere 7R (7R 350 class, 305 hp in the game): 163 l/min standard (223 optional), 204 bar, rear lift 6894 kg
 -- at 610 mm (7847 kg optional), front 3488 kg at the ends.
 vehicles["basegame:data/vehicles/johnDeere/series7R/series7R.xml"] = {
     features = {
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -156,6 +162,7 @@ vehicles["basegame:data/vehicles/johnDeere/series7R/series7R.xml"] = {
         {configurations = {motor = 5}, features = {components = {glowPlugSet = false}}},
     },
     references = {
+        "DPF: https://www.deere.com/assets/pdfs/region-1/products/tractors/7R_Brochure.pdf#page=40",
         "Cold start: Deere 7R 270 uses the 6.8 L PSS. The 290-350 use the 9.0 L PVS with ether starting aid: https://www.deere.ca/assets/pdfs/common/products/tractors/7r-tractor-brochure.pdf#page=19",
         "Cold start: Deere PSS 6068 Stage V glow plugs: https://www.deere.com.au/en/industrial-engines/final-tier-4-stage-v/6068ci550/",
         "Cold start: Deere ether starting aid applications: https://shop.deere.com/us/product/RE556468%3A-80%25-Premium-Ether-Starting-Aid%2C-198-gram--7-Oz-/p/RE556468",
@@ -169,7 +176,7 @@ vehicles["basegame:data/vehicles/johnDeere/series7R/series7R.xml"] = {
 vehicles["basegame:data/vehicles/johnDeere/series8RT/series8RT.xml"] = {
     features = {
         components = {glowPlugSet = false},
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -179,6 +186,7 @@ vehicles["basegame:data/vehicles/johnDeere/series8RT/series8RT.xml"] = {
         }
     },
     references = {
+        "DPF: https://www-cm-us.deere.com/en-us/products-solutions/tractors/row-crop-4wd-tractors/8-series-tractors",
         "Cold start: Deere 8R family, ether kit BRE10598 or intake grid heater: https://shop.deere.com/us/product/BRE10598%3A-Cold-Weather-Starting-Solenoid-Kit/p/BRE10598",
         "John Deere 8RT 370 (implement pump and tracked steering): https://www.deere.ca/en/tractors/row-crop-tractors/row-crop-8-family/8rt-370-tractor/",
         "TractorData: John Deere 8RT 370 (pressure and rear lift)",
@@ -192,7 +200,7 @@ vehicles["basegame:data/vehicles/johnDeere/series8RT/series8RT.xml"] = {
 vehicles["basegame:data/vehicles/johnDeere/series8RX/series8RX.xml"] = {
     features = {
         components = {glowPlugSet = false},
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -203,6 +211,7 @@ vehicles["basegame:data/vehicles/johnDeere/series8RX/series8RX.xml"] = {
         }
     },
     references = {
+        "DPF: https://www-cm-us.deere.com/en-us/products-solutions/tractors/row-crop-4wd-tractors/8-series-tractors",
         "Cold start: Deere 8R family, ether kit BRE10598 or intake grid heater: https://shop.deere.com/us/product/BRE10598%3A-Cold-Weather-Starting-Solenoid-Kit/p/BRE10598",
         "John Deere 8RX 370 factory price pages, code 4032 (9072 kg, base equipment): https://www.deere.com/assets/pdfs/region-4/industries/government-and-military-sales/contracts/price-pages/agricultural/Tractors_7000-8000_Jan2022.pdf",
         "TractorData: John Deere 8RX 370: https://www.tractordata.com/farm-tractors/010/6/4/10647-john-deere-8rx-370.html",
@@ -214,7 +223,7 @@ vehicles["basegame:data/vehicles/johnDeere/series8RX/series8RX.xml"] = {
 vehicles["basegame:data/vehicles/johnDeere/series9R/series9R.xml"] = {
     features = {
         components = {glowPlugSet = false},
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -224,6 +233,7 @@ vehicles["basegame:data/vehicles/johnDeere/series9R/series9R.xml"] = {
         }
     },
     references = {
+        "DPF: https://shop.deere.com/us/product/TA17727%3A-DPF-Sensor-Heat-Shield/p/TA17727",
         "Cold start: Deere ether starting aid applications: https://shop.deere.com/us/product/RE556468%3A-80%25-Premium-Ether-Starting-Aid%2C-198-gram--7-Oz-/p/RE556468",
         "tractordata.com: John Deere 9R 540",
         "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
@@ -235,7 +245,7 @@ vehicles["basegame:data/vehicles/johnDeere/series9R/series9R.xml"] = {
 vehicles["basegame:data/vehicles/johnDeere/series9RX/series9RX.xml"] = {
     features = {
         components = {glowPlugSet = false},
-        engine = {electronicControl = true},
+        engine = {electronicControl = true, dieselParticulateFilter = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
             powerSteering = true,
@@ -246,6 +256,7 @@ vehicles["basegame:data/vehicles/johnDeere/series9RX/series9RX.xml"] = {
         }
     },
     references = {
+        "DPF: https://shop.deere.com/us/product/TA17727%3A-DPF-Sensor-Heat-Shield/p/TA17727",
         "Cold start: Deere ether starting aid applications: https://shop.deere.com/us/product/RE556468%3A-80%25-Premium-Ether-Starting-Aid%2C-198-gram--7-Oz-/p/RE556468",
         "John Deere 9RX 540 (208/416 l/min; rear hitch 6804/9072 kg): https://www.deere.ca/en/tractors/4wd-track-tractors/9rx-540/",
         "FS25 johnDeere/series9RX/series9RX.xml: parentFile series9R/series9R.xml",

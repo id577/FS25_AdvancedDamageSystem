@@ -138,11 +138,13 @@ local performanceFile = assert(io.open("scripts/core/ADS_VehiclePerformance.lua"
 local source = performanceFile:read("*a")
 performanceFile:close()
 local start = assert(source:find("function ADS_VehiclePerformance.startMotor", 1, true))
-local finish = assert(source:find("--               GEAR_SHIFT_FAILURE_CHANCE", start, true))
+local finish = assert(source:find("\nend\nend", start, true))
+local power = assert(source:find("local function usesAuthoritativeCrankPower", 1, true))
+local powerEnd = assert(source:find("function M.getNativeCrankMs", power, true))
 ADS_VehiclePerformance = {resolveEffect = function() return nil end,
     getDismantledComponentWarning = function() return nil end}
 assert(loadstring("local M = ADS_VehiclePerformance; local getEffectState = function() end\n"
-    .. source:sub(start, finish - 1)))()
+    .. source:sub(power, powerEnd - 1) .. source:sub(start, finish + 3)))()
 local warning, nativeCalls = nil, 0
 g_i18n = {getText = function(_, name) return name == "ads_engine_start_missing_filter" and "Missing: %s" or name end}
 g_currentMission = {controlledVehicle = vehicle, showBlinkingWarning = function(_, message) warning = message end}

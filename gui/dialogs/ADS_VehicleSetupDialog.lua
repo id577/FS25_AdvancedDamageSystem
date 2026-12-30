@@ -2,7 +2,7 @@
 --                    VEHICLE SETUP DIALOG
 -- ==========================================================
 -- The admin's window for the per-model construction values of ADS_VehicleSetup.
--- The three HUD choices use the same style labels as personal settings.
+-- The dashboard tab previews all three draft styles and the same year field as General.
 -- Tabs on the left (inventory navigation style), the fields of the tab on the
 -- right: the value to choose, the default (catalog, game data or estimate)
 -- and where the shown value comes from. Edits are a draft for the whole
@@ -24,6 +24,7 @@ local modDirectory = g_currentModDirectory
 local ICON_DIRECTORY = "images/icons/workshop/"
 local TAB_ICON_DIRECTORY = ICON_DIRECTORY .. "summary/"
 local TAB_ICONS = {
+    dashboard = ICON_DIRECTORY .. "workshop_performance_max_speed.dds",
     general = TAB_ICON_DIRECTORY .. "workshop_vehicle_reliability.dds",
     seeding = TAB_ICON_DIRECTORY .. "workshop_components.dds",
     tillage = TAB_ICON_DIRECTORY .. "workshop_components.dds",
@@ -39,7 +40,7 @@ local TAB_COLOR = {0.8513, 0.8513, 0.8513, 1}
 local TAB_ACTIVE_COLOR = {0.02, 0.02, 0.02, 1}
 -- Rows and section headings that fit the list without scrolling.
 local VISIBLE_ROWS = 12
-local MAX_TABS = 8
+local MAX_TABS = 9
 -- White undo arrow (128 px, DXT5), tinted red by its profile.
 local RESET_ICON = ICON_DIRECTORY .. "vehicle_setup_undo.dds"
 
@@ -337,6 +338,10 @@ end
 
 function M:onClose()
     self.adsVsOpen = false
+    if self.previewHud then
+        self.previewHud:deleteSetupPreview()
+        self.previewHud = nil
+    end
     self.vehicle, self.states, self.draft, self.sections = nil, {}, {}, {}
     M:superClass().onClose(self)
 end
@@ -459,6 +464,7 @@ end
 -- construction stay visible in grey and cannot be edited.
 local function isFieldLocked(self, state)
     local path = state.path
+    if path == "engine.dieselParticulateFilter" then return getShownByPath(self, FUEL_TYPE_FIELD) ~= "diesel" end
     if state.tab == "hydraulics" and path ~= HYDRAULICS_SWITCH then
         local enabled = getShownByPath(self, HYDRAULICS_SWITCH)
         if enabled ~= nil and enabled ~= true then return true end
@@ -488,10 +494,28 @@ local function isFieldLocked(self, state)
     return false
 end
 
+-- Resolve the same pending values as the rows, including a reset of an applied year.
+function M:draw()
+    M:superClass().draw(self)
+    if not self.adsVsOpen or self.activeTab ~= "dashboard" or not self.vehicle then return end
+    local pos, size = self.setupPanel.absPosition, self.setupPanel.absSize
+    if not self.previewHud or self.previewDirty then
+        local year = findState(self, "year")
+        local known = self.draft.year ~= nil or year.defaultSource ~= "default"
+        self.previewHud = self.previewHud or ADS_Hud.newSetupPreview()
+        self.previewHud:setSetupPreview(self.vehicle, getShown(self, year), known,
+            getShownByPath(self, "dashboard"), getShownByPath(self, "speedMeter"), getShownByPath(self, "lightSymbols"))
+        self.previewDirty = false
+    end
+    -- Four 40px rows below the 36px header leave 325px for the instruments.
+    self.previewHud:drawSetupPreview(pos[1] + size[1] * 0.5, pos[2] + size[2] * 162 / 521, size[2] * 292 / 521)
+end
+
 function M:reloadFields()
+    self.previewDirty = true
     local params, drains, parts = {}, {}, {}
     for _, state in ipairs(self.states) do
-        if state.tab == self.activeTab then
+        if state.tab == self.activeTab or self.activeTab == "dashboard" and state.path == "year" then
             if state.field.componentId ~= nil then
                 parts[#parts + 1] = state
             elseif state.field.drainKey ~= nil then
@@ -522,7 +546,7 @@ function M:updateTabs()
             button:setVisible(tab ~= nil)
             button.adsTab = tab
             if tab ~= nil then
-                self["tabText" .. index]:setText(getText("ads_vs_tab_" .. tab))
+                self["tabText" .. index]:setText(getText(tab == "dashboard" and "ads_hudDashboard" or "ads_vs_tab_" .. tab))
                 self["tabIcon" .. index]:setImageFilename(modDirectory .. TAB_ICONS[tab])
                 local isActive = tab == self.activeTab
                 local color = isActive and TAB_ACTIVE_COLOR or TAB_COLOR
@@ -655,6 +679,7 @@ function M:onClickValue(choiceIndex, option)
 end
 
 function M:refreshRows()
+    self.previewDirty = true
     self.fieldList:reloadData()
 end
 

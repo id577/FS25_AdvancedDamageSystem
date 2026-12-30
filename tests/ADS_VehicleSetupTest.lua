@@ -352,7 +352,7 @@ S.applyModelValues(key, {year = 1999, dashboard = "sector", ["electrical.nominal
     speedMeter = "vanilla", lightSymbols = "off",
     ["engine.fuelType"] = "petrol", ["components.thermostat"] = false})
 local otherKey = "fs25_mod:vehicles/other.xml"
-S.applyModelValues(otherKey, {["consumableGrades.airFilter"] = "S"})
+S.applyModelValues(otherKey, {["consumableGrades.airFilter"] = "S", ["engine.dieselParticulateFilter"] = false})
 equal(S.saveToXMLFile(), true, "saved")
 local function switchMission(save, multiplayer, server, admin)
     g_currentMission = {time = 0, missionInfo = {savegameDirectory = save},
@@ -370,6 +370,7 @@ equal(loaded["hydraulics.reliefPressureBar"], 190, "loaded hydraulic value")
 equal(loaded["engine.fuelType"], "petrol", "loaded string")
 equal(loaded["components.thermostat"], false, "loaded component presence")
 equal(S.getOverrides(otherKey)["consumableGrades.airFilter"], "S", "models not in the mission kept")
+equal(S.getOverrides(otherKey)["engine.dieselParticulateFilter"], false, "DPF removal survives reload")
 local legacyKey = "fs25_mod:vehicles/legacy.xml"
 local legacyPath = "C:/save2/" .. S.FILE_NAME
 local legacy = {[S.FILE_ROOT .. "#version"] = 1}
@@ -448,7 +449,7 @@ local function roundTrip(event)
 end
 local values = {year = 1999, dashboard = "sector", ["electrical.nominalVoltage"] = 12,
     speedMeter = "color", lightSymbols = "lamps",
-    ["engine.turbocharger"] = true, ["transmission.type"] = "powershift"}
+    ["engine.turbocharger"] = true, ["engine.dieselParticulateFilter"] = true, ["transmission.type"] = "powershift"}
 local request = roundTrip(E.newRequest(vehicle, values))
 equal(request.kind, E.KINDS.REQUEST, "request kind")
 equal(request.vehicle, vehicle, "request vehicle")
@@ -461,6 +462,7 @@ equal(request.values["engine.turbocharger"], true, "request boolean")
 equal(request.values["transmission.type"], "powershift", "request string")
 local model = roundTrip(E.newModel(key, values))
 equal(model.key, key, "model key")
+equal(model.values["engine.dieselParticulateFilter"], true, "DPF model broadcast")
 equal(model.values.dashboard, "sector", "dashboard broadcast")
 equal(model.values.speedMeter, "color", "dial broadcast and join")
 equal(model.values.lightSymbols, "lamps", "light strip broadcast and join")
@@ -506,6 +508,51 @@ do
     setup:populateCellForItemInSection(nil, 1, 1, row)
     equal(option.adsChoices[option.state - 1], 2018, "one year back after refresh")
     equal(option.adsChoices[option.state + 1], 2020, "one year forward after refresh")
+end
+do
+    local setup = D.new()
+    assert(setup:setVehicle(vehicle))
+    equal(setup.tabs[2], "dashboard", "dashboard follows General")
+    setup.activeTab, setup.adsVsOpen = "dashboard", true
+    setup.setupPanel = {absPosition = {0, 0}, absSize = {0.5, 0.5}}
+    setup.fieldList = {reloadData = function() end}
+    setup:reloadFields()
+    local items = setup.sections[1].items
+    equal(#items, 4, "only year and three styles above the preview")
+    for i, path in ipairs({"year", "dashboard", "speedMeter", "lightSymbols"}) do
+        equal(items[i].path, path, "preview row " .. i)
+    end
+    local updates, shown = 0
+    setup.previewHud = {
+        setSetupPreview = function(_, _, ...) updates, shown = updates + 1, {...} end,
+        drawSetupPreview = function() end,
+        deleteSetupPreview = function(self) self.deleted = true end
+    }
+    D.superClass = function() return {draw = function() end, onClose = function() end} end
+    setup.stored, setup.draft = {dashboard = "modern"}, {dashboard = "modern"}
+    items[2].value, items[2].baseValue = "modern", "hud"
+    setup:onClickValue(1, {adsPath = "year", adsChoices = {2012}})
+    setup:onClickValue(1, {adsPath = "speedMeter", adsChoices = {"ivory"}})
+    setup:onClickValue(1, {adsPath = "lightSymbols", adsChoices = {"off"}})
+    setup:draw()
+    setup:draw()
+    equal(updates, 1, "unchanged draws reuse the preview")
+    equal(shown[1], 2012, "pending year")
+    equal(shown[2], true, "draft year is known")
+    equal(shown[3], "modern", "stored dashboard")
+    equal(shown[4], "ivory", "pending speedometer")
+    equal(shown[5], "off", "pending light strip")
+    setup:onClickReset({adsPath = "dashboard"})
+    setup:draw()
+    equal(shown[3], "hud", "reset inherits personal style before Apply")
+    setup:onClickDefaults()
+    setup:draw()
+    equal(shown[1], items[1].value, "defaults restore original year")
+    equal(shown[4], items[3].value, "defaults restore original speedometer")
+    local preview = setup.previewHud
+    setup:onClose()
+    equal(preview.deleted, true, "closing releases the preview")
+    D.superClass = nil
 end
 local dialog = D.new()
 dialog.stored, dialog.draft = {}, {}
@@ -737,6 +784,24 @@ do
     local setup = D.new()
     setup.fieldList = {reloadData = function() end}
     assert(setup:setVehicle(diesel), "open diesel vehicle setup")
+    local dpf = "engine.dieselParticulateFilter"
+    local row = makeCell()
+    setup.sections = {{items = {stateByPath(setup.states, dpf)}}}
+    setup:populateCellForItemInSection(nil, 1, 1, row)
+    equal(row.attrs.fieldValue.disabled, false, "DPF editable for a diesel")
+    setup.draft["engine.fuelType"] = "petrol"
+    setup:populateCellForItemInSection(nil, 1, 1, row)
+    equal(row.attrs.fieldValue.disabled, true, "switching to petrol locks DPF before applying")
+    setup.draft["engine.fuelType"] = nil
+    setup:populateCellForItemInSection(nil, 1, 1, row)
+    setup:onClickValue(2, row.attrs.fieldValue)
+    equal(S.handleRequest(diesel, setup.draft, true), S.RESULTS.OK, "apply DPF in vehicle setup")
+    equal(P.getHasDieselParticulateFilter(diesel), true, "engine reads fitted DPF")
+    assert(setup:setVehicle(diesel))
+    setup:onClickReset({adsPath = dpf})
+    equal(S.handleRequest(diesel, setup.draft, true), S.RESULTS.OK, "clear DPF override")
+    equal(P.getHasDieselParticulateFilter(diesel), false, "restore default filtration")
+    assert(setup:setVehicle(diesel))
     local heaterState = stateByPath(setup.states, heaterPath)
     local glowState = stateByPath(setup.states, glowPath)
     equal(heaterState.value, false, "intake heater is initially absent")

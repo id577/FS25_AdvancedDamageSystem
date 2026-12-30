@@ -179,6 +179,8 @@ local STATUS_PRIORITY = {
 
 local LUBRICATION_POINTS = {
     {consumableKey = "workUnitLubrication", titleKey = "ads_inspection_lubrication_work_unit"},
+    {consumableKey = "implementJointLubrication", titleKey = "ads_lubrication_point_implement_joints"},
+    {consumableKey = "implementChainLubrication", titleKey = "ads_lubrication_point_seed_chain"},
     {consumableKey = "harvestDriveLubrication", titleKey = "ads_lubrication_point_harvest_drive", harvestLubrication = true},
     {consumableKey = "harvestProcessingLubrication", titleKey = "ads_lubrication_point_harvest_processing", harvestLubrication = true},
     {consumableKey = "harvestUnloadingLubrication", titleKey = "ads_lubrication_point_harvest_unloading", harvestLubrication = true},
@@ -272,9 +274,10 @@ end
 ADS_InspectionDialog.DIPSTICK_MIN_POSITION = DIPSTICK_MIN_POSITION
 ADS_InspectionDialog.DIPSTICK_MAX_POSITION = DIPSTICK_MAX_POSITION
 
-function ADS_InspectionDialog.getDipstickBarPosition(value, consumableKey)
+-- Equal levels always occupy the same width. Only the MIN mark varies by fluid.
+function ADS_InspectionDialog.getDipstickBarPosition(value)
     value = math.max(tonumber(value) or 0, 0)
-    local minLevel = ADS_Config.getDipstickLevelThresholds(consumableKey)
+    local minLevel = ADS_Config.CONSUMABLES.DIPSTICK_MIN_LEVEL
     -- The bar ends at the overfill ceiling, so an overfilled system shows above MAX.
     local displayMaxLevel = math.max(tonumber(ADS_Config.CONSUMABLES.FLUID_OVERFILL_MAX_LEVEL)
         or DIPSTICK_DISPLAY_MAX_LEVEL, ADS_ServicePoints.DIPSTICK_MAX_LEVEL + 0.01)
@@ -295,6 +298,11 @@ function ADS_InspectionDialog.getDipstickBarPosition(value, consumableKey)
                     / (displayMaxLevel - ADS_ServicePoints.DIPSTICK_MAX_LEVEL),
                 1
             )
+end
+
+function ADS_InspectionDialog.getDipstickMinPosition(consumableKey)
+    local minLevel = ADS_Config.getDipstickLevelThresholds(consumableKey)
+    return ADS_InspectionDialog.getDipstickBarPosition(minLevel)
 end
 
 function ADS_InspectionDialog.getDipstickBarColor(value, consumableKey)
@@ -384,7 +392,7 @@ end
 -- manual inspection: badges after the name (size grade where the part has one, then the
 -- quality tier or grease type) and the hours since replacement (fluids and parts with a
 -- replacement counter; lubrication has none). Nil for points without a consumable.
-local FLUID_DETAIL_KEYS = {motorOil = true, transmissionHydraulicOil = true, coolant = true, hydraulicOil = true}
+local FLUID_DETAIL_KEYS = {motorOil = true, transmissionHydraulicOil = true, coolant = true, hydraulicOil = true, gearOil = true}
 function ADS_InspectionDialog.getInspectionPointDetails(vehicle, key)
     local spec = vehicle ~= nil and (vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement) or nil
     local consumables = spec ~= nil and spec.consumables or nil
@@ -483,7 +491,7 @@ local function configureBar(cell, row)
     local supported = row.supported ~= false
     local value = tonumber(row.value) or 0
     local barPosition = row.barMode == "dipstick"
-        and ADS_InspectionDialog.getDipstickBarPosition(value, row.consumableKey) or clamp01(value, 0)
+        and ADS_InspectionDialog.getDipstickBarPosition(value) or clamp01(value, 0)
     fill:setVisible(supported)
     marker:setVisible(supported)
 
@@ -622,8 +630,9 @@ end
 local function refreshServiceRow(self, row, headerConsumables)
     local key = row.consumableKey
     local consumables
-    if row.harvestLubrication then
-        consumables = self.vehicle.spec_AdvancedDamageSystem.consumables
+    if row.harvestLubrication or row.mowerService then
+        local spec = self.vehicle.spec_AdvancedDamageSystem or self.vehicle.spec_AdvancedDamageSystemImplement
+        consumables = spec.consumables
     elseif headerConsumables and (row.owner or self.vehicle) == self.headerOwner then
         consumables = headerConsumables
     end
@@ -631,12 +640,12 @@ local function refreshServiceRow(self, row, headerConsumables)
     if state == nil then return false end
     if key == "implementFasteners" then
         local status = ADS_ServicePoints.getFastenersCondition(state.level)
-        local hoursChanged = self.isImplement and row.replacementHours ~= state.lastReplacementOperatingHours
+        local hoursChanged = (self.isImplement or row.mowerService) and row.replacementHours ~= state.lastReplacementOperatingHours
         if status == row.conditionStatusKey and not hoursChanged then return false end
         row.conditionStatusKey = status
         if hoursChanged then
             row.replacementHours = state.lastReplacementOperatingHours
-            row.replacement = ADS_Utils.formatConsumableReplacementHours(self.headerOwner, state)
+            row.replacement = ADS_Utils.formatConsumableReplacementHours(row.owner or self.vehicle, state)
         end
     elseif row.harvestLubrication or ADS_Consumables.LUBRICATION_KEYS[key] then
         local status = ADS_ServicePoints.getLubricationCondition(state.level)
@@ -644,7 +653,7 @@ local function refreshServiceRow(self, row, headerConsumables)
         row.conditionStatusKey, row.greaseTier = status, state.tier
         row.tierBadge = getConsumableTierBadge(consumables, key)
     else
-        return updateHeaderConsumable(row, self.headerOwner, consumables)
+        return updateHeaderConsumable(row, row.owner or self.vehicle, consumables)
     end
     return true
 end
@@ -666,8 +675,8 @@ local function refreshHarvestRows(self)
     local spec = self.headerOwner and self.headerOwner.spec_AdvancedDamageSystemImplement
     local headerConsumables = spec and spec.consumables
     local changed = refreshServiceList(self, self.lubricationData, self.lubricationList, headerConsumables)
+    changed = refreshServiceList(self, self.technicalFluidsData, self.technicalFluidsList, headerConsumables) or changed
     if headerConsumables then
-        changed = refreshServiceList(self, self.technicalFluidsData, self.technicalFluidsList, headerConsumables) or changed
         changed = refreshServiceList(self, self.filtersData, self.filtersList, headerConsumables) or changed
     end
     if changed then self:updateInspectionSummary(true) end
@@ -771,7 +780,7 @@ function ADS_InspectionDialog:updateFluidCardLayout()
     list.cellDatabase.technicalFluidsRowTemplate:setSize(width, nil)
 end
 
-local function layoutFluidCard(cell, width)
+local function layoutFluidCard(cell, width, consumableKey)
     -- The replacement counter and the volume share one column on the right;
     -- six gauges side by side leave room only for the narrow one.
     local counterWidth = width < 260 and 84 or 100
@@ -791,9 +800,10 @@ local function layoutFluidCard(cell, width)
     setColumnPosition(cell:getAttribute("inspectionDrainAction"), width - 45)
     resize("inspectionLevelContainer", barWidth)
     resize("inspectionLevelTrack", barWidth)
-    setColumnPosition(cell:getAttribute("inspectionMinMarker"), barWidth * DIPSTICK_MIN_POSITION - 1)
+    local minX = barWidth * ADS_InspectionDialog.getDipstickMinPosition(consumableKey)
+    setColumnPosition(cell:getAttribute("inspectionMinMarker"), minX - 1)
     setColumnPosition(cell:getAttribute("inspectionMaxMarker"), barWidth * DIPSTICK_MAX_POSITION - 1)
-    setColumnPosition(cell:getAttribute("inspectionMinLabel"), barWidth * DIPSTICK_MIN_POSITION - 12)
+    setColumnPosition(cell:getAttribute("inspectionMinLabel"), minX - 12)
     setColumnPosition(cell:getAttribute("inspectionMaxLabel"), barWidth * DIPSTICK_MAX_POSITION - 12)
 end
 
@@ -1037,6 +1047,7 @@ function ADS_InspectionDialog:updateScreen()
     end
 
     if self.headerOwner ~= nil then self:appendHeaderRows(self.headerOwner) end
+    if ADS_Mowers ~= nil and ADS_Mowers.getProfile(self.vehicle) ~= nil then self:appendMowerServiceRows() end
 
     local modeChanged = self:updateModeLayout()
     self:updateVehicleSummary()
@@ -1051,6 +1062,45 @@ function ADS_InspectionDialog:updateScreen()
         list:setDelegate(self)
         local switchesTemplate = list == self.lubricationList or list == self.findingsList
         list:reloadData(modeChanged and switchesTemplate)
+    end
+end
+
+function ADS_InspectionDialog:appendMowerServiceRows()
+    local vehicle = self.vehicle
+    local spec = vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement
+    local consumables = spec.consumables
+    for _, row in ipairs(self.lubricationData) do
+        if row.greaseOwner == nil and (row.owner == nil or row.owner == vehicle) and (row.consumableKey == "implementFasteners"
+            or ADS_Consumables.LUBRICATION_KEYS[row.consumableKey]) then row.mowerService = true end
+    end
+    for _, key in ipairs(ADS_ServicePoints.HEADER_FLUID_KEYS) do
+        if (key == "gearOil" or self.isImplement) and ADS_Consumables.isConsumableApplicable(vehicle, key) then
+            local title = key == "gearOil" and "ads_ws_consumable_gear_oil" or "ads_inspection_hydraulic_oil"
+            local row = {mowerService = true, owner = vehicle, target = key, consumableKey = key,
+                iconKey = key, title = g_i18n:getText(title), supported = true,
+                higherIsBetter = true, barMode = "dipstick", showBar = true}
+            updateHeaderConsumable(row, vehicle, consumables)
+            self.technicalFluidsData[#self.technicalFluidsData + 1] = row
+        end
+    end
+    local filter = "hydraulicOilFilter"
+    if self.isImplement and ADS_Consumables.isConsumableApplicable(vehicle, filter) then
+        local row = {mowerService = true, owner = vehicle, target = filter, consumableKey = filter,
+            iconKey = filter, sizeBadge = ADS_Utils.getConsumableSizeBadge(vehicle, filter),
+            title = g_i18n:getText("ads_ws_consumable_hydraulic_filter"), supported = true}
+        updateHeaderConsumable(row, vehicle, consumables)
+        table.insert(self.lubricationData, 1, row)
+    end
+    if not self.isImplement and ADS_Consumables.isConsumableApplicable(vehicle, "implementFasteners") then
+        local state = consumables.implementFasteners
+        self.lubricationData[#self.lubricationData + 1] = {
+            mowerService = true, consumableKey = "implementFasteners", iconKey = "implementFasteners",
+            title = g_i18n:getText("ads_fasteners_point_implement"),
+            conditionStatusKey = ADS_ServicePoints.getFastenersCondition(state.level),
+            replacementHours = state.lastReplacementOperatingHours,
+            replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, state),
+            supported = true
+        }
     end
 end
 
@@ -1295,7 +1345,7 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
     local showActions = ADS_Config.isSimplifiedServiceEnabled()
     local showDrain = showActions and row.supported ~= false
     if list == self.technicalFluidsList and self.fluidCardWidth ~= nil then
-        layoutFluidCard(cell, self.fluidCardWidth)
+        layoutFluidCard(cell, self.fluidCardWidth, row.consumableKey)
         FLUID_BADGE_LAYOUT.MAX_RIGHT = self.fluidCardWidth - (showDrain and 51 or 15)
     end
 
@@ -1622,7 +1672,8 @@ function ADS_InspectionDialog:update(dt)
         elseif not self.isImplement and ADS_Headers ~= nil
             and ADS_Maintenance.getWorkshopHeader(self.vehicle) ~= self.headerOwner then
             self:updateScreen()
-        elseif self.headerOwner or (not self.isImplement and self.hasHarvestLubrication) then
+        elseif self.headerOwner or (not self.isImplement and self.hasHarvestLubrication)
+            or (ADS_Mowers ~= nil and ADS_Mowers.getProfile(self.vehicle) ~= nil) then
             refreshHarvestRows(self)
         end
     end

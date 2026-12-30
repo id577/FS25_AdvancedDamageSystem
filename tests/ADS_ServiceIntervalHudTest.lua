@@ -262,8 +262,8 @@ assert(overlays == 12 and hud.serviceHousing.styleIndex == ADS_Config.DASHBOARD_
 glyphs = {}
 assert(hud:drawMatrixText("-6,5°F", 0.5, 0.25, 0.01, {1, 1, 1}, RenderText.ALIGN_RIGHT, 1, 0.012))
 assert(#glyphs == 6, "degree signs and punctuation occupy one glyph each")
-for _, glyph in ipairs(glyphs) do near(glyph.height, 0.01) end
-near(glyphs[1].x, 0.5 - 0.012)
+for _, glyph in ipairs(glyphs) do near(glyph.height * g_screenHeight, 9) end
+near(glyphs[1].x * g_screenWidth, 800 - 19)
 near(glyphs[6].x + glyphs[6].width, 0.5)
 assert(not hud:drawMatrixText("6" .. string.char(194), 0.5, 0.25, 0.01, {1, 1, 1}, RenderText.ALIGN_CENTER)
     and #glyphs == 6, "unsupported text falls back before drawing any characters")
@@ -277,8 +277,30 @@ assert(#glyphs == 1, "shorter readings hide the old trailing glyphs")
 glyphs = {}
 hud:drawMatrixText("-6,4°F", 0.6, 0.25, 0.01, {1, 0, 0}, RenderText.ALIGN_RIGHT, 1, 0.02)
 assert(overlays == previousCount and #glyphs == 6)
-near(glyphs[1].x, 0.6 - 0.02)
+assert(glyphs[1].x >= 0.6 - 0.02, "condensed text stays inside the window")
+near(glyphs[6].x + glyphs[6].width, 0.6)
 sameColor(glyphs[6].color, {1, 0, 0, 1})
+-- A two-pixel dot pitch survives only if the glyph starts on a pixel edge.
+-- Switch resolutions on the same HUD and exercise both normal and narrow banks.
+for _, sample in ipairs({
+    {720, 5, 3}, {1080, 9, 5, 3}, {1440, 13, 9, 5}, {2160, 20, 14, 9}
+}) do
+    g_screenHeight, g_screenWidth = sample[1], sample[1] * 16 / 9
+    for _, width in ipairs({sample[3], sample[4]}) do
+        glyphs = {}
+        local limit = (width * 2 + 1) / g_screenWidth
+        assert(hud:drawMatrixText("88", 0.5013, 0.2473, 9 / 1080, {1, 1, 1}, RenderText.ALIGN_CENTER, 1, limit))
+        assert(#glyphs == 2 and overlays == previousCount)
+        for _, glyph in ipairs(glyphs) do
+            near(glyph.x * g_screenWidth, math.floor(glyph.x * g_screenWidth + 0.5))
+            near(glyph.y * g_screenHeight, math.floor(glyph.y * g_screenHeight + 0.5))
+            near(glyph.width * g_screenWidth, width)
+            near(glyph.height * g_screenHeight, sample[2])
+            assert(glyph.uvs[3] == width and glyph.uvs[4] == sample[2], "no resampling of the dot mask")
+        end
+        near((glyphs[2].x - glyphs[1].x - glyphs[1].width) * g_screenWidth, 1)
+    end
+end
 hud:releaseDashboardInstruments()
 assert(deletes == overlays and not hud.serviceHousing and not hud.matrixLines,
     "all glyph slots and the bezel are released with the HUD")

@@ -225,7 +225,7 @@ end
 function M.beginPlugServer(vehicle, key, player)
     if vehicle == nil or not vehicle.isServer or getConfig().LITERS_PER_SECOND[key] == nil
         or ADS_ServicePoints.getDrainBlockKey(vehicle, player, key) ~= nil then return false end
-    local mount = ADS_Headers ~= nil and ADS_Headers.getServiceMount(vehicle) or nil
+    local mount = ADS_ServicePoints.getWorkingUnitServiceMount ~= nil and ADS_ServicePoints.getWorkingUnitServiceMount(vehicle) or nil
     if mount ~= nil and isPlugPending(vehicle, key, player) then return false end
     local config = ADS_Config.SERVICE_POINTS.RATCHET
     -- An open plug is screwed back in (a short turn) instead of opened.
@@ -233,16 +233,16 @@ function M.beginPlugServer(vehicle, key, player)
     local closing = flow ~= nil
     local readyAt = g_time + (closing and ADS_Config.getRatchetCloseDurationMs() or config.DURATION_MS)
     pendingPlugs[player] = {vehicle = vehicle, key = key, tool = player:getHeldHandTool(), closing = closing,
-        headerMount = mount, headerFlow = mount ~= nil and flow or nil,
+        serviceMount = mount, expectedFlow = mount ~= nil and flow or nil,
         readyAt = readyAt, expiresAt = readyAt + config.FINISH_GRACE_MS, nextCheck = g_time}
     return true
 end
 
 local function isPlugWorkValid(player, pending)
-    if pending.headerMount ~= nil then
+    if pending.serviceMount ~= nil then
         local flows = serverFlows[pending.vehicle]
-        if not ADS_Headers.isServiceMountCurrent(pending.vehicle, pending.headerMount)
-            or (flows and flows[pending.key]) ~= pending.headerFlow then return false end
+        if not ADS_ServicePoints.isWorkingUnitServiceMountCurrent(pending.vehicle, pending.serviceMount)
+            or (flows and flows[pending.key]) ~= pending.expectedFlow then return false end
     end
     return g_time < pending.expiresAt and not player.isDeleted and player:getHeldHandTool() == pending.tool
         and ADS_ServicePoints.getDrainBlockKey(pending.vehicle, player, pending.key) == nil

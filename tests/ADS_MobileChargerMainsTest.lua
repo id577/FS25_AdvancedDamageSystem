@@ -75,8 +75,8 @@ local function newOutlet(x, id, isClient)
     Outlet.outlets[outlet] = true
     return outlet
 end
-local function newCharger(x, isClient, isCompressor)
-    local charger = {isServer = not isClient, isClient = false, rootNode = node(x), dirty = 0,
+local function newCharger(x, isClient, isCompressor, typeName)
+    local charger = {typeName = typeName, isServer = not isClient, isClient = false, rootNode = node(x), dirty = 0,
         getIsSynchronized = function() return true end, getNextDirtyFlag = function() return 4 end,
         raiseDirtyFlags = function(self, flag) assert(flag == 4) self.dirty = self.dirty + 1 end,
         raiseActive = function() end, getIsControlled = function(self) return self.pushed end}
@@ -778,6 +778,52 @@ assert(Cord.getOutlet(loaded) == nil, "a skipped saved connection stays stowed")
 local old = newCharger(0)
 Charger.onPostLoad(old, {xmlFile = {getValue = function(_, _, default) return default end}, key = key})
 assert(old[SPEC].chargeAh == 100, "older saves start with a full charger")
+
+-- A portable charger has no charge to save, replicate or refill. The same
+-- outlet feeds either voltage and meters only the attached consumer.
+do
+    local bs = newCharger(0, false, false, "ADS_TEST.adsPortableCharger")
+    local grid = newOutlet(2, "bs140-test")
+    local target = tractor(0.05, false, bs)
+    local hand = {["spec_ADS_TEST.adsHandTools"] = {isMobileChargerCables = true}}
+    local leads = hand["spec_ADS_TEST.adsHandTools"]
+    bs.spec_handToolHolders = {handToolHolders = {{getSpawnedHandTool = function() return hand end}}}
+    assert(Charger.isPortable(bs) and bs[SPEC].chargeAh == nil and bs[SPEC].dirtyFlag == nil)
+    Charger.onPostLoad(bs, {})
+    Charger.saveToXMLFile(bs, {}, key)
+    Charger.onWriteStream(bs, nil, remote)
+    Charger.onReadStream(bs, nil, server)
+    Charger.onWriteUpdateStream(bs, nil, remote, 4)
+    Charger.onReadUpdateStream(bs, nil, 0, server)
+    assert(Charger.getAvailableAh(bs) == 0 and not ADS_Electrical.hasExternalStartPower(target))
+    Cord.setEnds(bs, nil, grid)
+    assert(Charger.getAvailableAh(bs) == math.huge and ADS_Electrical.hasExternalStartPower(target))
+    assert(Charger.getMainsLoadKW(bs) == 0)
+    Charger.rechargeServer(bs, 1)
+    assert(bs[SPEC].chargeAh == nil)
+    leads.connectedVehicleA = target
+    local previousCatalog = ADS_VehicleProfile.getCatalogValue
+    local voltage = 12
+    ADS_VehicleProfile.getCatalogValue = function(_, path)
+        if path == "electrical.nominalVoltage" then return voltage end
+    end
+    local load = Charger.getMainsLoadKW(bs)
+    assert(load > 0 and load <= C.BS140_CHARGE_CURRENT_A * kwPerAmp)
+    voltage = 24
+    near(Charger.getMainsLoadKW(bs), 2 * load, 1e-8, "automatic 24 V generator demand")
+    local start = meteredKWh()
+    Charger.consumeServer(bs, 1, nil, nil, target)
+    near(meteredKWh() - start, 2 * kwPerAmp, 1e-8, "24 V grid consumption")
+    ADS_VehicleProfile.getCatalogValue = previousCatalog
+    leads.connectedVehicleA = nil
+    Cord.setEnds(bs, nil, nil)
+    assert(Charger.getAvailableAh(bs) == 0 and not ADS_Electrical.hasExternalStartPower(target))
+    C.EQUIPMENT_NEEDS_POWER = false
+    assert(Charger.getAvailableAh(bs) == math.huge and ADS_Electrical.hasExternalStartPower(target))
+    C.EQUIPMENT_NEEDS_POWER = true
+    assert(Charger.getAvailableAh(bs) == 0 and bs[SPEC].chargeAh == nil)
+    Cord.onDelete(bs)
+end
 
 -- ----------------------------------------------------------
 --                    PLUG IN THE HAND

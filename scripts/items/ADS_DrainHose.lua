@@ -70,12 +70,15 @@ function M.hasHose(vehicle, key)
 end
 
 function M.hasHoses(vehicle)
+    if vehicle == nil then return false end
     local header = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil
-    local keys = header and ADS_ServicePoints.HEADER_FLUID_KEYS or ADS_ServicePoints.DRAIN_KEYS
+    local mower = ADS_Mowers ~= nil and ADS_Mowers.getProfile(vehicle) ~= nil
+    local implement = header or mower and vehicle.spec_AdvancedDamageSystemImplement ~= nil
+    local keys = implement and ADS_ServicePoints.HEADER_FLUID_KEYS or ADS_ServicePoints.DRAIN_KEYS
     for _, key in ipairs(keys) do
         if M.hasHose(vehicle, key) then return true end
     end
-    return false
+    return mower and not implement and M.hasHose(vehicle, "gearOil")
 end
 
 function M.getOffset(vehicle, key)

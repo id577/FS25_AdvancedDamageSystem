@@ -408,7 +408,7 @@ ADS_Config = {
     COMPONENTS = {
         VEHICLE_LIFESPAN = 120,
         PASSIVE_WEAR_ENABLED = true,
-        HEADER_SKIPS_ENABLED = true,
+        HEADER_SKIPS_ENABLED = true, MOWER_SKIPS_ENABLED = true,
         SYSTEM_STRESS_GLOBAL_MULTIPLIER = 0.9
     },
     SPECIALIZATION = { ENABLE_WARNING_MESSAGES = true },
@@ -462,6 +462,10 @@ Logging = { error = function() end }
 local runtimes = {}
 local starterAttempts = 0
 ADS_VehiclePerformance = {
+    syncStarterPitch = function(target, id, runtime, starting)
+        assert(starting and runtime.status == "CRANKING")
+        ADS_EffectSyncEvent.send(target, id, "CRANKING", 0, 0, -0.15)
+    end,
     getEffectRuntime = function(_, effectId)
         runtimes[effectId] = runtimes[effectId] or {}
         return runtimes[effectId]
@@ -564,7 +568,7 @@ assertEventRoundTrip(
 local settingsDefaults = ADS_SettingsSyncEvent.emptyNew()
 resetStream()
 settingsDefaults:writeStream(1, serverConnection)
-assertEqual(#stream, 59, "settings field count")
+assertEqual(#stream, 60, "settings field count")
 assertDeepEqual(stream[27], {"float32", 0.8}, "parked speed reuses the cooling divisor slot")
 assertEqual(stream[1][2], ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, "settings float fallback reads config")
 assertEqual(stream[3][2], ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED, "settings bool fallback reads config")
@@ -581,9 +585,12 @@ assertDeepEqual(stream[56], {"bool", true}, "electricity costs appended")
 assertDeepEqual(stream[57], {"bool", true}, "day and night rates appended")
 assertDeepEqual(stream[58], {"float32", 0.20}, "day tariff appended")
 assertDeepEqual(stream[59], {"float32", 0.10}, "night tariff appended")
+assertDeepEqual(stream[60], {"bool", true}, "mower misses appended")
+settingsDefaults.mowerSkipsEnabled = false
 settingsDefaults.headerSkipsEnabled = false
 resetStream()
 settingsDefaults:writeStream(1, serverConnection)
+assertDeepEqual(stream[60], {"bool", false}, "mower misses disabled")
 assertDeepEqual(stream[52], {"bool", false}, "explicitly disabled misses survive serialization")
 
 ADS_SettingsPage:generateAllSteps()
@@ -747,7 +754,7 @@ ADS_EffectSyncEvent.new(vehicle, "ENGINE_HARD_START_MODIFIER", "CRANKING", 300, 
 assertEqual(starterAttempts, 1, "hard-start bookkeeping runs once")
 assertEqual(#broadcastCalls, 1, "hard-start relayed once")
 assertEqual(broadcastCalls[1].sendLocal, nil, "hard-start relay sendLocal")
-assertEqual(broadcastCalls[1].ignoreConnection, ownerConnection, "hard-start relay excludes sender")
+assertEqual(broadcastCalls[1].ignoreConnection, nil, "driver also receives authoritative starter pitch")
 assertEqual(broadcastCalls[1].relevantObject, vehicle, "hard-start relay relevant object")
 
 -- Step 5: ADS_EffectSyncEvent & ADS_ConsumableActionRequestEvent implement support

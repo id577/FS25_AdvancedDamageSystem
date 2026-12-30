@@ -95,4 +95,19 @@ for _, isCase in ipairs({false, true}) do
     deliver(class, sent, host, remote)
     assert(grips == before + 1 and Box.getSlotItem(container, 1) == nil and reply == nil)
 end
+
+-- A remote client must forget the old slots before a network ID is reused.
+g_server = nil
+local trafficVehicle = {id = 77}
+Box.applyNetworkState(77, 1, {143})
+assert(Box.isSlotOccupied(trafficVehicle, 1))
+Box.onVehicleDelete(trafficVehicle)
+assert(not Box.isSlotOccupied(trafficVehicle, 1))
+
+-- Traffic mods can delete vehicles after both network endpoints have gone.
+g_client = nil
+NetworkUtil.getObjectId = function() error("network lookup during map teardown") end
+Box.onVehicleDelete(trafficVehicle)
+Box.reset()
+Box.onVehicleDelete(trafficVehicle)
 print("ADS_ToolBoxTakeTest: PASS")

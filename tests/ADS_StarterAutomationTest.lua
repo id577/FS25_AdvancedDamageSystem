@@ -21,13 +21,14 @@ end
 
 math.clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
 MotorState = {OFF = 0, STARTING = 3, ON = 4}
-ADS_Config = {COMPONENTS = {STARTER_AUTOMATIC_RETRY_INTERVAL_MS = 1000}}
+dofile("scripts/ADS_Config.lua")
 AdvancedDamageSystem = {}
 g_currentMission = {time = 0, missionInfo = {automaticMotorStartEnabled = false}}
 local attempts, syncs = 0, 0
 ADS_Factors = {recordEvent = function(_, id) if id == "starterAttempt" then attempts = attempts + 1 end end}
 ADS_EffectSyncEvent = {send = function() syncs = syncs + 1 end}
 ADS_VehiclePerformance = {
+    EffectRegistry = {ENGINE_HARD_START_MODIFIER = {}},
     STARTER_ENGAGEMENT_FAILURE_CLICK_SHARE = 0.4,
     STARTER_ENGAGEMENT_FAILURE_FREE_SPIN_SHARE = 0.3,
     resolveEffect = function(vehicle, id) return vehicle.resolved[id] end,
@@ -38,7 +39,7 @@ ADS_VehiclePerformance = {
 
 -- Production code from the starter attempt limiter through startMotor.
 local text = source("scripts/core/ADS_VehiclePerformance.lua")
-local start = assert(text:find("local function getStarterAttemptTimeMs()", 1, true))
+local start = assert(text:find("do\nlocal function getStarterAttemptTimeMs()", 1, true))
 local finish = assert(text:find("--               GEAR_SHIFT_FAILURE_CHANCE", start, true))
 assert(loadstring("local M = ADS_VehiclePerformance\n"
     .. "local getEffectState, playBreakdownSound, syncStarterCrankingSample = ...\n"

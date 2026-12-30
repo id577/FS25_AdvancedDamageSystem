@@ -7,6 +7,87 @@ from PIL import Image
 
 
 ROOT = Path(__file__).resolve().parents[1]
+# Every speedometer has one row. A missing sign or clipped range letter can
+# make forward and reverse labels identical even when the digits still work.
+with Image.open(ROOT / "images/textures/ui/gearLabels.dds") as atlas:
+    assert atlas.size == (1024, 512)
+    gear_alpha = np.asarray(atlas.getchannel("A"))
+for row in range(12):
+    top = 7 + row * 42
+    masks = set()
+    for column, char in enumerate("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-+./"):
+        x = 24 + column * 25
+        mask = gear_alpha[top:top+36, x-11:x+11]
+        assert mask.max() > 200, (row, char)
+        assert gear_alpha[top:top+36, x-12].max() < 80, (row, char)
+        assert gear_alpha[top:top+36, x+11].max() < 80, (row, char)
+        if char in "0123456789RNDHLMI-":
+            masks.add((mask > 128).tobytes())
+    assert len(masks) == len("0123456789RNDHLMI-"), row
+
+# A row of lit dots must retain separate peaks in the compressed font.
+# The E has an unbroken vertical stem and an unbroken top row in both grids.
+with Image.open(ROOT / "images/textures/ui/matrixReadings.dds") as atlas:
+    assert atlas.size == (256, 256)
+    alpha = np.asarray(atlas.getchannel("A"))
+for top, cell_w, cell_h, width, height, pitch_x, pitch_y in (
+    (0, 8, 8, 3, 5, 1, 1), (16, 8, 12, 5, 9, 2, 2), (40, 8, 12, 3, 9, 1, 2),
+    (64, 16, 16, 9, 13, 2, 2), (112, 8, 16, 5, 13, 1, 2),
+    (144, 16, 22, 14, 20, 3, 3), (212, 11, 22, 9, 20, 2, 3),
+):
+    columns = 256 // cell_w
+    digits = set()
+    for cell in range(43):
+        x = 1 + cell_w * (cell % columns)
+        y = top + 1 + cell_h * (cell // columns)
+        mask = alpha[y:y+height, x:x+width]
+        assert mask.shape == (height, width) and mask.max() > 220
+        if cell < 10:
+            digits.add((mask > 180).tobytes())
+        if cell == 14:
+            for stem, pitch in ((mask[0], pitch_x), (mask[:, 0], pitch_y)):
+                assert stem[::pitch].min() > 220
+                if pitch > 1:
+                    assert stem[pitch-1::pitch].max() < 165
+    assert len(digits) == 10, "matrix digits must remain distinct"
+
+# LCDs leave all tinting to the HUD. The 1995 sprayer shares one nozzle
+# for pressure and flow, so slot 8 is unused. Only the colour LCD has a drum.
+for style, slots in (("numeric", (*range(8), 9, 10, 11)), ("amber", range(12)), ("color", range(13))):
+    with Image.open(ROOT / f"images/icons/hud/{style}Symbols.dds") as atlas:
+        assert atlas.size == (256, 256)
+        symbols = np.asarray(atlas)
+        assert symbols[:, :, :3].min() == 255
+    shapes = set()
+    for slot in slots:
+        x, y = slot % 4 * 64, slot // 4 * 64
+        mask = symbols[y:y+64, x:x+64, 3]
+        assert mask.max() == 255 and not mask[[0, -1], :].any() and not mask[:, [0, -1]].any()
+        shapes.add((mask > 128).tobytes())
+    assert len(shapes) == len(slots)
+
+# Matrix symbols are white masks. Runtime tint supplies the entire warning colour.
+with Image.open(ROOT / "images/icons/hud/matrixSymbols.dds") as atlas:
+    assert atlas.size == (256, 256)
+    symbols = np.asarray(atlas)
+for top, stride, span, pitch in ((0, 12, 9, 1), (12, 20, 17, 2), (52, 24, 21, 2), (100, 36, 32, 3)):
+    columns = 256 // stride
+    shapes = set()
+    for slot in range(22):
+        if slot < 19:
+            x = 1 + slot % columns * stride
+            y = top + slot // columns * stride + 1
+        else:
+            x = 1 + {12: 0, 20: 0, 24: 60, 36: 132}[stride] + (slot - 19) * stride
+            y = 245 if stride == 12 else 209
+        tile = symbols[y:y+span, x:x+span]
+        mask = tile[:, :, 3]
+        assert (mask > 220).sum() >= 20 and tile[mask > 220, :3].min() >= 250
+        if pitch > 1:
+            assert mask[pitch-1::pitch].max() < 180 and mask[:, pitch-1::pitch].max() < 180
+        shapes.add((mask > 220).tobytes())
+    assert len(shapes) == 22, "each instrument and warning must have a distinct symbol"
+
 # A lit arc fades only at its own separators, including the eight-row loader panel.
 for texture, width, layouts in (("dashboardGlow", 512, range(1, 8)), ("loaderDashboardGlow", 128, (8,))):
     with Image.open(ROOT / f"images/textures/ui/{texture}.dds") as atlas:
@@ -56,6 +137,25 @@ with Image.open(ROOT / "images/textures/ui/loaderLampPanel.dds") as atlas:
         x = round(127.5 + 111.4 * np.sin(angle))
         y = round(127.5 - 111.4 * np.cos(angle))
         assert np.allclose(face[y, x, :3], colour, atol=10) and face[y, x, 3] > 240
+
+with Image.open(ROOT / "images/textures/ui/analogGauges.dds") as atlas:
+    # The 1980-84 needle rotates between four faces. Leave clear pixels on
+    # both sides of each UV edge so filtering cannot pick up a nearby dial.
+    assert atlas.size == (1024, 512)
+    dials = np.asarray(atlas)
+    needle = dials[186:326, 698:838, 3]
+    assert needle[70, 70] > 240 and needle[35, 70] > 240
+    assert not needle[:12].any() and not needle[-12:].any()
+    assert not needle[:, :12].any() and not needle[:, -12:].any()
+    # Check every coloured band against the corresponding 1971 instrument.
+    for u, v, original in ((528, 16, dials[:256, :256]), (816, 16, dials[:256, 256:512]),
+                           (528, 304, dials[256:, :256]), (816, 304, face)):
+        for ratio in np.arange(0.025, 1, 0.05):
+            angle = np.radians(210 * (ratio - 0.5))
+            dx, dy = np.sin(angle), -np.cos(angle)
+            old = original[round(127.5 + 111.4 * dy), round(127.5 + 111.4 * dx)]
+            new = dials[v + round(95.5 + 82.7 * dy), u + round(95.5 + 82.7 * dx)]
+            assert np.allclose(old, new, atol=10), (u, v, ratio, old, new)
 
 with Image.open(ROOT / "images/textures/ui/loaderBarsPanel.dds") as atlas:
     # Five recessed windows and the pump's amber segments share one atlas.
@@ -179,6 +279,19 @@ for left in (0, 256):
         else:
             assert alpha > 220 and (red > green) == (left == 256 and angle > 40)
 
+# Check the actual clipped area, not just the centre pixel. The fuel and DEF
+# windows share UVs. Narrow early tubes, float gauges and LCDs differ in width.
+for style in ("ivory", "sector", "lamps", "four", "bars", "lcd", "numeric", "amber", "color", "matrix", "framed", "modern"):
+    with Image.open(ROOT / f"images/textures/ui/{style}SpeedMeter.dds") as atlas:
+        alpha = np.asarray(atlas.getchannel("A"))
+    width = 72 if style in ("ivory", "sector", "lamps", "four", "bars") else 32
+    half = 5 if style in ("ivory", "sector") else 8
+    inset = round((9 - half) * width / 18)
+    for left in ((752,) if width == 72 else (752, 792)):
+        # 3 HUD pixels at either end of the 130 px glass / 496 texel sprite.
+        socket = alpha[531:1005, left+inset:left+width-inset]
+        assert socket.min() > 240, f"{style} glass exposes a hole in the panel"
+
 with Image.open(ROOT / "images/textures/ui/modernSpeedMeter.dds") as atlas:
     alpha = np.asarray(atlas.getchannel("A"))
 
@@ -193,7 +306,7 @@ for name, x, y, width in (("tip", 256, 800, 64), ("rising", 8, 832, 224), ("fall
     radius = np.hypot((col + 0.5 - width / 2) / 2, 120 - (row + 0.5) / 2)
     assert radius.min() >= 82 and radius.max() <= 115, f"{name} leaks outside the RPM ring"
 
-# Different slider settings must not leave a square behind the curved outline.
+# The shared background shows through the rounded status outline.
 border = alpha[944:992, 264:448]
 fill = alpha[640:688, 832:1016]
 corners = alpha[704:752, 832:1016]
@@ -215,6 +328,7 @@ assert frame[8:-8, 8:-8].max() < 8
 for style, height, lenses in (
     ("ivory", 156, ((16, 0), (208, 2))),
     ("sector", 156, ((8, 0), (176, 1), (344, 2))),
+    ("square", 120, ((4, 1), (132, 1), (260, 2), (388, 1))),
     ("arrow", 120, ((4, 1), (132, 1), (260, 2), (388, 1))),
 ):
     with Image.open(ROOT / f"images/textures/ui/{style}Lights.dds") as atlas:
@@ -222,19 +336,34 @@ for style, height, lenses in (
     for row, channel in lenses:
         for left in (224, 368):
             mask = lights[row:row + height, left:left + 120, 3]
-            assert mask[60, 60] > 240
+            # Match the backing cutout in newVintageLights at three texels per HUD pixel.
+            half = {"ivory": 8, "sector": 9, "square": 10, "arrow": 10}[style] * 3
+            assert mask[60-half:60+half, 60-half:60+half].min() > 240
             assert not mask[[0, -1], :].any() and not mask[:, [0, -1]].any()
-        assert int(lights[row + 60, 428, channel]) > int(lights[row + 60, 284, channel]) + 80
+        # The 1971-84 lenses carry pale symbols at the centre. Sample the glass above them.
+        sample_y = row + (36 if style in ("square", "arrow") else 60)
+        assert int(lights[sample_y, 428, channel]) > int(lights[sample_y, 284, channel]) + 80
 
 # The 1985–94 switches carry their own light bars. The active colour and
 # transparent margins must survive BC7 compression in each pair of sprites.
 with Image.open(ROOT / "images/textures/ui/rockerLights.dds") as atlas:
+    assert atlas.size == (1024, 512)
     lights = np.asarray(atlas)
+for x, y, count in ((520, 8, 2), (728, 8, 3), (520, 128, 4)):
+    for i in range(count):
+        cx = x + 54 + 84 * i
+        assert lights[y + 22:y + 86, cx - 32:cx + 32, 3].min() > 240
+# The first LCD has one continuous amber rim for each of the five layouts.
+for x, y, w, h in ((520, 248, 192, 108), (728, 248, 276, 108), (8, 368, 270, 81),
+                   (520, 368, 189, 132), (724, 368, 189, 132)):
+    window = lights[y:y+h, x:x+w]
+    assert window[10:-10, 10:-10, 3].min() > 240
+    assert (window[:13, 16:-16, 0].max(axis=0) > 140).all()
 for slot, channel in enumerate((1, 1, 2, 1, 1, 0, 1)):
     row = 8 + slot * 72
     for left in (316, 416):
         mask = lights[row:row + 64, left:left + 88, 3]
-        assert mask[32, 44] > 240
+        assert mask[8:56, 12:76].min() > 240
         assert not mask[[0, -1], :].any() and not mask[:, [0, -1]].any()
     assert lights[row + 48, 360, :3].max() < 60
     active = lights[row + 48, 460, :3]
@@ -244,13 +373,34 @@ for slot, channel in enumerate((1, 1, 2, 1, 1, 0, 1)):
 # on the inverse LCD, green on the other two panels.
 with Image.open(ROOT / "images/textures/ui/displayLights.dds") as atlas:
     lights = np.asarray(atlas)
+assert lights.shape[:2] == (1024, 1024)
+for x, y, w, h in ((8, 520, 192, 108), (212, 520, 276, 108), (500, 520, 360, 108),
+                   (8, 640, 252, 176), (272, 640, 252, 176)):
+    window = lights[y:y+h, x:x+w]
+    assert window[13:-13, 13:-13, 3].min() > 240
+    assert (window[10:13, 16:-16, 0].max(axis=0) > 140).all()
+# Amber separators sit between symbols, including the centred pair on the five-lamp strip.
+for x, y, count in ((540, 640, 2), (744, 640, 3), (8, 832, 4), (384, 832, 5), (656, 832, 6)):
+    pitch = 84 if count <= 4 else 76
+    for row, columns in enumerate((count,) if count <= 4 else (3, count - 3)):
+        cy = y + 12 + pitch // 2 + row * pitch
+        start = x + 12 + (pitch // 2 if row and columns == 2 else 0)
+        for col in range(1, columns):
+            cx = start + pitch * col
+            assert lights[cy, cx-2:cx+1, 0].max() > 115
+            assert lights[cy, cx-pitch//2, 0] < 60
+# The colour LCD keeps its oil symbol in every layout.
+for x, y, w, h in ((544, 756, 172, 68), (728, 756, 224, 68), (8, 364, 189, 132), (212, 364, 189, 132)):
+    window = lights[y:y+h, x:x+w]
+    assert window[10:-10, 10:-10, 3].min() > 240
+    assert (window[:8, 12:-12, 2].max(axis=0) > 85).all()
 for column, work in enumerate((1, 0, 1)):
     for slot, channel in enumerate((1, 1, 2, work, work, 0, 1)):
         row = 8 + slot * 72
         x = 472 + column * 184
         for left in (x, x + 92):
             mask = lights[row:row + 64, left:left + 88, 3]
-            assert mask[32, 44] > 240
+            assert mask[8:56, 12:76].min() > 240
             assert not mask[[0, -1], :].any() and not mask[:, [0, -1]].any()
         assert lights[row + 14:row + 50, x + 24:x + 64, :3].max() < 110
         peak = lights[row + 14:row + 50, x + 116:x + 156, :3].max(axis=(0, 1))

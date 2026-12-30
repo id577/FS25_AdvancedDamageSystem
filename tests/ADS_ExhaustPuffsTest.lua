@@ -1,5 +1,5 @@
 -- Independent puff integration: age-based motion, subframe births, bounded
--- renderers, immutable birth data, lifecycle and existing effect serialization.
+-- renderers, immutable birth data, cold firing cues and effect serialization.
 local checks = 0
 local function check(value, message)
     checks = checks + 1
@@ -21,6 +21,9 @@ dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_VehicleCatalog.lua")
 dofile("scripts/core/ADS_VehicleProfile.lua")
+dofile("scripts/core/ADS_VehicleState.lua")
+dofile("scripts/core/ADS_Electrical.lua")
+dofile("scripts/core/ADS_DieselFuel.lua")
 dofile("scripts/core/ADS_VehiclePerformance.lua")
 dofile("scripts/input/ADS_ThrottleControl.lua")
 dofile("scripts/core/ADS_ExhaustPuffs.lua")
@@ -815,14 +818,563 @@ local function startingVehicle()
     handler.apply(subject)
     return subject
 end
+-- Native running exhaust and post-start misses share the outlet without
+-- tinting the existing plume or using a starter sound as the clock.
+do
+    local subject = startingVehicle()
+    local spec = subject.spec_AdvancedDamageSystem
+    local layer = spec.exhaustSmoke
+    local response = ADS_Config.COMPONENTS.HARD_START.AFTER_START.MISS
+    local white = P.getProfile("white").COLOR
+    subject.motorState, subject.running = MotorState.ON, true
+    drive(subject, 200, 20)
+    local color = layer.color[1]
+    local pulse = {age=response.ATTACK_MS, leading=true, fuel=0, temp=-10}
+    spec.dieselMiss = pulse
+    frame(subject, 20)
+    check(layer.afterStartMist == nil, "dry miss emits no fuel plume")
+    pulse.fuel = 1
+    spec.starterTail = {physical=true, crank={mistCode=11}, elapsedMs=50, speed=1}
+    frame(subject, 20)
+    spec.starterTail = nil
+    local jet = layer.afterStartMist
+    local first = layer.active[#layer.active].puff
+    check(jet.leading and jet.overlay and first.red == white[1], "cold missed charge has a leading white puff")
+    check(layer.color[1] == color and first.jetY > 0, "running exhaust keeps its mix")
+    pulse.leading, pulse.age = false, pulse.age + 20
+    frame(subject, 20)
+    check(not jet.leading and jet.extraRate > 0 and jet.pressure < 1, "same jet decays")
+    pulse.leading, pulse.age, pulse.temp, pulse.fuel = true, response.ATTACK_MS, 80, 0.25
+    frame(subject, 20)
+    local warm = layer.active[#layer.active].puff
+    check(warm.red < first.red and warm.opacity < first.opacity, "smaller warm dose emits thinner grey mist")
+    spec.dieselMiss = nil
+    P.release(subject)
+end
+-- Drive the actual firing scheduler before presentation, as onUpdate and
+-- onPostUpdate do. A dark load-sensitive mix must not tint cranking mist.
+do
+    local originalAudio, shots = ADS_Audio, 0
+    local hard = "ENGINE_HARD_START_MODIFIER"
+    local white = P.getProfile("white").COLOR
+    effect.value, effect.metadata = 0.5, {profile=1, load=1}
+    ADS_Audio = {
+        play = function(_, id) if id == "vehicle.coldStartPuff" then shots = shots + 1 end end,
+        setPitch = function() end, updateLoop = function() end
+    }
+    local subject = startingVehicle()
+    local spec = subject.spec_AdvancedDamageSystem
+    local layer = spec.exhaustSmoke
+    subject.isServer = false
+    spec.samples, spec.rawEngineTemperature, spec.isCranking = {starterCranking={}}, -25, true
+    local count = births
+    drive(subject, 500, 20)
+    check(births == count, "generic or refused cranks never produce diesel smoke")
+    spec.observedStarter = {id=hard}
+    V.receiveColdCrankSound(subject, 11900, 9517, 12000)
+    local function step()
+        V.updateColdCrankSound(subject, 20)
+        frame(subject, 20)
+    end
+    for i = 1, 50 do step() end
+    check(shots == 0 and births > count and births - count < cfg.IDLE_RATE, "light mist precedes first firing")
+    local weak = layer.active[1].puff
+    check(weak.red == white[1] and weak.blue == white[3] and weak.jetY < cfg.EXIT_SPEED_MPS,
+        "slow white mist ignores ordinary soot and throttle")
+    for i = 1, 120 do step() end
+    check(shots == 0 and not spec.coldCrankSound.firingMs, "no firing or pressure pulse during early cranking")
+    for i = 1, 125 do
+        step()
+        if shots > 0 then break end
+    end
+    local hit = layer.active[#layer.active].puff
+    check(shots == 1 and hit.bornMs == layer.clockMs and hit.jetY > weak.jetY and hit.opacity > weak.opacity,
+        "firing creates a stronger leading puff on the sound frame")
+    check(hit.red == white[1] and layer.startupBurstAtMs == nil and layer.visualThrottle == 0,
+        "cold strokes cannot arm or darken the native startup burst")
+    count = births
+    for i = 1, 6 do step() end
+    check(births >= count + 2, "firing emits a short train behind its leading puff")
+    V.receiveStarterSound(subject, hard, "IDLE")
+    count = births
+    drive(subject, 100, 20)
+    check(births == count and #layer.active > 0, "release stops births and lets existing mist drift")
+    drive(subject, 2000, 20)
+    check(#layer.active == 0, "interrupted cold exhaust drains")
+    P.release(subject)
+
+    -- Actual fire packets own both the sound and the leading jet. A dry
+    -- interval leaves neither, and audio muting cannot turn off the smoke.
+    do
+        subject = startingVehicle()
+        subject.isServer = false
+        spec = subject.spec_AdvancedDamageSystem
+        layer = spec.exhaustSmoke
+        spec.samples, spec.rawEngineTemperature = {starterCranking={}}, -20
+        spec.observedStarter = {id=hard, mistCode=1}
+        V.receiveColdCrankSound(subject, 1, 777, 0, "")
+        local oldShots = shots
+        count = births
+        for i = 1, 120 do step() end
+        check(births == count and shots == oldShots, "no seeded strokes or mist when dry")
+        spec.observedStarter.mistCode = 11
+        V.receiveStarterPulses(subject, 15 * 16 + 6)
+        step()
+        step()
+        check(shots == oldShots and not spec.starterVoice.firingMs, "wait for the compression stroke")
+        step()
+        check(shots == oldShots + 1 and layer.active[#layer.active].puff.bornMs == layer.clockMs
+            and layer.crankMist.leading, "physical audio and exhaust share an impulse")
+        local audio = ADS_Config.RUNTIME_STATES.COLD_ENGINE.FIRING_SOUND
+        local enabled = audio.ENABLED
+        audio.ENABLED = false
+        V.receiveStarterPulses(subject, 12 * 16)
+        V.finishStarterPulses(spec)
+        spec.observedStarter = nil
+        step()
+        check(layer.crankMist.leading and layer.crankMist.pressure == 12 / 15 and shots == oldShots + 1,
+            "last muted combustion still produces the matching jet after PASSED")
+        audio.ENABLED = enabled
+        P.release(subject)
+    end
+
+    -- Road starters accelerate silently on the same first firing. It still
+    -- emits a lighter white stroke, with no tractor audio.
+    local voices = ADS_Config.COMPONENTS.HARD_START.SOUND.PROFILES
+    for _, voice in ipairs({voices.CAR, voices.TRUCK, voices.ELECTRONIC}) do
+        subject = startingVehicle()
+        subject.isServer = false
+        spec = subject.spec_AdvancedDamageSystem
+        layer = spec.exhaustSmoke
+        spec.samples, spec.rawEngineTemperature, spec.isCranking = {starterCranking={}}, -25, true
+        spec.starterSoundProfile, spec.observedStarter = voice, {id=hard}
+        shots = 0
+        V.receiveColdCrankSound(subject, 11900, 9517, 12000)
+        for i = 1, 295 do
+            step()
+            if spec.coldCrankSound.firingMs then break end
+        end
+        local lead = layer.active[#layer.active].puff
+        check(lead.bornMs == layer.clockMs and shots == (voice.BANK and 0 or 1), "profiled first stroke")
+        near(lead.opacity, hit.opacity * voice.MIST, 1e-8, "vehicle-specific white mist")
+        P.release(subject)
+    end
+
+    -- Warm mist builds even in long gaps. The real mixed scheduler still
+    -- supplies the exact frame and pressure of each stronger stroke.
+    local function warmAttempt(profile, temp)
+        subject = startingVehicle()
+        subject.isServer = false
+        spec = subject.spec_AdvancedDamageSystem
+        layer = spec.exhaustSmoke
+        spec.samples, spec.rawEngineTemperature = {starterCranking={}}, temp
+        spec.observedStarter = {id=hard}
+        V.receiveColdCrankSound(subject, 5900, 742931, 6000, profile, true)
+    end
+    local function runWarm(profile, muted, disabled, dt)
+        dt = dt or 20
+        local sound = ADS_Config.COMPONENTS.HARD_START.SOUND
+        sound.ENABLED, cfg.WARM_CRANK.ENABLED = not muted, not disabled
+        warmAttempt(profile, 84)
+        local traces, emitted, last = {}, 0, nil
+        -- End in the pause before the last three strokes. Comparing partway
+        -- through a 95 ms jet would count different fractions at each FPS.
+        for i = 1, math.floor(5500 / dt + 0.5) do
+            local before, voices = births, shots
+            V.updateStarterSound(subject, dt)
+            frame(subject, dt)
+            local cycle = spec.starterVoice
+            local hitNow = cycle and cycle.firingMs == cycle.elapsedMs
+            check(shots - voices == (hitNow and not muted and 1 or 0), "warm sound follows accepted strokes")
+            check(not spec.coldCrankSound and not layer.coldCatch and not layer.startupBurstAtMs,
+                "warm faults cannot arm either startup burst")
+            if hitNow then
+                last = i
+                traces[#traces + 1] = i
+                if not disabled then
+                    local puff = layer.active[#layer.active].puff
+                    check(math.abs(puff.bornMs - layer.clockMs) < 0.001 and puff.red < white[1], "warm jet starts on the firing frame")
+                    check(puff.opacity > cfg.OPACITY, "firing stroke rises above the haze")
+                    near(layer.warmCrankMist.pressure, cycle.firingStrength, 0.0001, "warm jet follows firing strength")
+                end
+            end
+            if disabled then
+                check(births == before, "disabled warm smoke emits nothing")
+            elseif births > before and (not last or (i - last - 1) * dt >= cfg.WARM_CRANK.FIRING_DURATION_MS) then
+                check(cycle.elapsedMs >= cfg.WARM_CRANK.HAZE_DELAY_MS, "no immediate haze")
+                near(layer.active[#layer.active].puff.opacity, cfg.OPACITY * cfg.WARM_CRANK.HAZE_OPACITY_SCALE,
+                    1e-8, "silent gaps carry only thin haze")
+            end
+            emitted = emitted + births - before
+        end
+        V.receiveStarterSound(subject, hard, "IDLE")
+        count = births
+        drive(subject, 200, 20)
+        check(births == count and not spec.starterVoice, "key release ends warm pulses")
+        P.release(subject)
+        sound.ENABLED, cfg.WARM_CRANK.ENABLED = true, true
+        return traces, emitted
+    end
+    local neutral, gray = runWarm("warm")
+    local quiet, quietGray = runWarm("warm", true)
+    check(#neutral >= 4 and neutral[1] < 100 and gray > #neutral, "plain warm emits before the catch")
+    check(neutral[2] - neutral[1] > neutral[#neutral] - neutral[#neutral - 1], "warm strokes get closer together")
+    check(#neutral == #quiet and gray == quietGray, "muting the starter preserves neutral warm smoke")
+    local air = runWarm("air")
+    local mixed = "air+injector+compression+uneven"
+    local hits, amount = runWarm(mixed)
+    local silentHits, silentAmount = runWarm(mixed, true)
+    local audibleHits, disabledAmount = runWarm(mixed, false, true)
+    local dragHits, dragAmount = runWarm("+drag")
+    check(#air > #hits and #hits > 0 and amount > #hits, "mixed faults miss strokes but still produce short jets")
+    check(#hits == #silentHits and #hits == #audibleHits and amount == silentAmount,
+        "audio and smoke switches preserve the shared schedule")
+    check(disabledAmount == 0 and #dragHits == 0 and dragAmount > 0 and dragAmount < amount,
+        "mechanical drag alone leaves haze without inventing firings")
+    for _, fps in ipairs({30, 60, 120}) do
+        local frames, total = runWarm(mixed, false, false, 1000 / fps)
+        check(#frames == #hits and total == amount, "warm strokes and puff count at " .. fps .. " fps")
+    end
+
+    -- A battery-only delay has neither a timing cue nor an audio dependency.
+    subject = startingVehicle()
+    spec = subject.spec_AdvancedDamageSystem
+    spec.rawEngineTemperature, spec.startButtonHeld = 85, true
+    spec.effectRuntime = {[hard]={status="IDLE"}}
+    local liters, reads = 50, 0
+    subject.getFillUnitFillLevel = function() reads = reads + 1; return liters end
+    subject.getFillUnitCapacity = function() return 100 end
+    count = births
+    drive(subject, 2000, 10)
+    check(births == count and reads == 0, "key alone never samples the tank or emits")
+    spec.effectRuntime[hard].status = "CRANKING"
+    drive(subject, cfg.WARM_CRANK.HAZE_DELAY_MS, 10)
+    check(births == count, "short cranks finish without haze")
+    drive(subject, 2000, 10)
+    check(births > count and reads <= 33 and not spec.starterVoice, "unprofiled crank samples fuel on the control timer")
+    liters = 0
+    drive(subject, 100, 10)
+    count = births
+    drive(subject, 2200, 10)
+    check(births == count and #spec.exhaustSmoke.active == 0, "empty tank stops new smoke and old haze drains")
+    liters = 50
+    spec.consumables = {fuelFilter={installed=false}}
+    drive(subject, 3000, 10)
+    check(births == count, "missing fuel filter blocks the haze")
+    spec.consumables.fuelFilter.installed = true
+    spec.effectRuntime[hard].status = "PASSED"
+    drive(subject, 2000, 10)
+    check(births == count, "no haze during the handoff to native startup")
+    P.release(subject)
+
+    warmAttempt("injector", 85)
+    subject.getFillUnitFillLevel = function() return 0 end
+    subject.getFillUnitCapacity = function() return 100 end
+    count = births
+    for i = 1, 200 do
+        V.updateStarterSound(subject, 20)
+        frame(subject, 20)
+    end
+    check(spec.starterVoice.firingMs and births == count, "empty tank also suppresses scheduled warm jets")
+    P.release(subject)
+
+    -- A replica receives mixture changes without another intro or start event.
+    warmAttempt("injector", 85)
+    spec.observedStarter.mistCode = 1
+    count = births
+    drive(subject, 1800, 10)
+    check(births == count, "a dry line suppresses the local warm haze")
+    spec.observedStarter.mistCode = 11
+    drive(subject, 2400, 10)
+    check(births > count, "authoritative delivery resumes during this attempt")
+    P.release(subject)
+
+    -- Simulate losing delivery during cold cranking, with the shared firing
+    -- clock still active. Neither leading puffs nor the recorded roll bypass it.
+    subject = startingVehicle()
+    spec = subject.spec_AdvancedDamageSystem
+    spec.rawEngineTemperature = -25
+    spec.coldCrankSound = {elapsedMs=100, firingMs=100, firingStrength=1}
+    reads, liters = 0, 0
+    subject.getFillUnitFillLevel = function() reads = reads + 1; return liters end
+    subject.getFillUnitCapacity = function() return 100 end
+    count = births
+    drive(subject, 1000, 10)
+    check(births == count and reads <= 11, "empty tank suppresses cold strokes at control tick cost")
+    spec.coldCrankSound = nil
+    P.setColdCatch(subject, 0, false)
+    drive(subject, 1000, 10)
+    check(births == count and spec.exhaustSmoke.coldCatch.nextStroke > 1, "cold roll also requires fuel")
+    liters = 50
+    drive(subject, 500, 10)
+    check(births > count, "fuel returning refreshes the roll without a new attempt")
+    P.release(subject)
+
+    -- Compare equivalent strokes so changes in rhythm cannot mask the mix.
+    local function warmStroke(profile, temp, testTemp)
+        warmAttempt(profile, temp)
+        if testTemp then spec.starterTest = {temperatureC = testTemp} end
+        local cycle = spec.starterVoice
+        cycle.firingMs, cycle.firingStrength = cycle.elapsedMs, 1
+        frame(subject, 20)
+        local mist = layer.warmCrankMist
+        local red, size, extra = mist.color[1], mist.size, mist.extraPuffs
+        check(spec.rawEngineTemperature == temp, "a starter test must not change actual coolant temperature")
+        local first = layer.active[1].puff
+        setMotorState(subject, MotorState.STARTING)
+        drive(subject, 200, 20)
+        check(layer.startupBurstAtMs and first.red == red and layer.active[#layer.active].puff.red == red,
+            "native STARTING keeps the warm mist until starter release")
+        drive(subject, spec.starterReleaseMs - g_time + 100, 10)
+        check(layer.visualSoot and layer.active[#layer.active].puff.red ~= red,
+            "normal exhaust takes over at starter release")
+        P.release(subject)
+        return red, size, extra
+    end
+    local gray, normalSize, normalExtra = warmStroke("air", 85)
+    local injector, injectorSize = warmStroke("injector", 85)
+    local pale, large, strong = warmStroke("compression+uneven", 85)
+    local blend, combined, combinedExtra = warmStroke(mixed, 85)
+    local _, pumpSize, pumpExtra = warmStroke("pump", 85)
+    local _, reducedSize, reducedExtra = warmStroke(mixed .. "+pump", 85)
+    local cool, coolSize = warmStroke("air", 25)
+    local preview, previewSize = warmStroke("air", -20, 85)
+    check(preview == gray and previewSize == normalSize, "preview uses the chosen temperature for firing smoke")
+    check(injector < gray and gray < blend and blend < pale and pale < white[1], "mixed smoke blends gray and pale jets")
+    check(pumpSize < normalSize and normalSize < injectorSize and injectorSize < large and large < combined,
+        "pump weakens the jet while injectors and low compression increase its volume")
+    check(pumpExtra < normalExtra and normalExtra < strong and reducedExtra < combinedExtra and reducedSize < combined,
+        "mixed density follows fuel supply and compression")
+    check(cool > gray and coolSize > normalSize, "cooler engines have paler, larger jets")
+
+    -- The warm voice ends at PASSED. Preserve its mix without replaying a
+    -- stroke, including through the 500 ms gap before native STARTING.
+    warmAttempt("injector", 85)
+    subject.spec_motorized.motorStartDuration = 3500
+    drive(subject, 2800, 20)
+    local tail = layer.warmCrankMist
+    local initialRate, tint = tail.rate, tail.color[1]
+    V.receiveStarterSound(subject, hard, "PASSED", false, 0, 6000)
+    check(not spec.starterVoice and not spec.observedStarter, "cranking voice ended before native start")
+    count = births
+    drive(subject, ADS_Config.COMPONENTS.HARD_START.MOTOR_START_DELAY_MS, 10)
+    check(births > count and tail.color[1] == tint and tail.pressure == 0,
+        "confirmed warm start keeps injector haze through PASSED without extra firing")
+    setMotorState(subject, MotorState.STARTING)
+    local release = spec.starterReleaseMs
+    count = births
+    drive(subject, release - g_time - 10, 10)
+    check(births > count and tail.rate > initialRate and tail.color[1] == tint and not layer.visualSoot,
+        "warm haze intensifies up to the shared release")
+    for _, slot in ipairs(layer.active) do
+        near(slot.puff.red, tint, 1e-8, "running exhaust stays off throughout native cranking")
+    end
+    frame(subject, 10)
+    check(layer.visualSoot and not layer.warmCrankAtMs and layer.startupBurstAtMs == release,
+        "release ends the warm haze and starts soot on the same frame")
+    P.release(subject)
+
+    -- The recorded firing roll continues after PASSED and through the
+    -- native motor transition. Verify actual white births against its clock.
+    local firingCfg = ADS_Config.RUNTIME_STATES.COLD_ENGINE.FIRING_SOUND
+    for _, fps in ipairs({30, 60, 120}) do
+        subject = startingVehicle()
+        subject.isServer = false
+        spec = subject.spec_AdvancedDamageSystem
+        layer = spec.exhaustSmoke
+        local speed = fps == 60 and 1 or 0.75
+        spec.samples = {starterCranking = {}, starterCrankingEnd = {}}
+        spec.observedStarter = {id=hard, starterPitch=speed - 1}
+        local position, rolls, hits, sootAt = 0, 0, 0, nil
+        ADS_Audio.isPlaying = function() return false end
+        ADS_Audio.play = function(_, id, options)
+            if id == "vehicle.coldStartCatch" then
+                rolls = rolls + 1
+                near(options.pitch, speed - 1, 0.0001, "cold catch pitch follows battery voltage")
+                near(options.volumeScale, firingCfg.VOLUME * firingCfg.CATCH_VOLUME, 0.0001, "shared firing volume")
+            end
+            return true
+        end
+        ADS_Audio.getPlaybackElapsed = function(_, id)
+            check(id == "vehicle.coldStartCatch", "read only the firing recording")
+            return position
+        end
+        V.receiveColdCrankSound(subject, 500, 9517, 12000)
+        V.receiveStarterSound(subject, hard, "PASSED")
+        check(rolls == 1 and not spec.coldCrankSound and layer.coldCatch, "confirmed catch takes over from cranking")
+        local dt = 1000 / fps
+        for i = 1, fps * 3 do
+            if i == math.floor(fps / 2) then setMotorState(subject, MotorState.STARTING) end
+            if i == fps * 2 then setMotorState(subject, MotorState.ON) end
+            position = i * dt * speed
+            frame(subject, dt)
+            if layer.visualSoot and not sootAt then sootAt = position end
+            local stroke = cfg.COLD_CRANK.CATCH_STROKES[hits + 1]
+            if stroke and position >= stroke[1] then
+                local leader = layer.active[#layer.active].puff
+                check(math.abs(leader.bornMs - layer.clockMs) < 0.001 and leader.red == white[1],
+                    "white catch stroke " .. (hits + 1) .. " at " .. fps .. " fps")
+                near(layer.crankMist.pressure, stroke[2], 0.0001, "each stroke follows the recording's accent")
+                hits = hits + 1
+            end
+            check(layer.birthsThisFrame <= cfg.MAX_BIRTHS_PER_FRAME, "catch respects frame budget")
+        end
+        check(hits == 24 and not layer.coldCatch, "all firing cues finish without replay")
+        near(sootAt, cfg.STARTUP_SOOT.CATCH_AT_MS, dt, "soot follows the pitched catch at " .. fps .. " fps")
+        local finished = layer.clockMs
+        drive(subject, 200, 20)
+        local regular = 0
+        for _, slot in ipairs(layer.active) do
+            if slot.puff.bornMs > finished then
+                check(slot.puff.red ~= white[1], "no more white strokes after the roll")
+                regular = regular + 1
+            end
+        end
+        check(regular > 0, "the regular running mix remains after the roll")
+        P.release(subject)
+    end
+    -- A long crank clears the final white strokes together, including
+    -- particles already in flight, without shortening the firing clock.
+    for _, speed in ipairs({1, 0.75, 0.9}) do
+        subject = startingVehicle()
+        subject.isServer = false
+        spec = subject.spec_AdvancedDamageSystem
+        layer = spec.exhaustSmoke
+        local filtered = speed == 0.9
+        if filtered then spec.starterTest = {exhaust="dpf"} end
+        spec.pendingCrankMs, spec.rawEngineTemperature = 22000, -20
+        P.setColdCatch(subject, speed - 1, false)
+        local roll = layer.coldCatch
+        drive(subject, 500, 10)
+        setMotorState(subject, MotorState.STARTING)
+        drive(subject, spec.starterReleaseMs - g_time - 1, 10)
+        check(not roll.fadeAtMs and not layer.visualSoot, "white mist holds until starter release")
+        local sample
+        for _, slot in ipairs(layer.active) do
+            if slot.puff.coldRoll == roll and layer.clockMs - slot.puff.bornMs < 300 then sample = slot.puff end
+        end
+        check(sample, "white particles are in flight before release")
+        frame(subject, 2)
+        check((layer.visualSoot == nil) == filtered and roll.fadeAtMs, "white fade starts at release even with DPF")
+        local _, _, _, _, alpha = P.getPuffPose(sample, roll.fadeAtMs + 200 - sample.bornMs)
+        near(alpha, sample.opacity * 0.5, 1e-6, "half opacity after 200 ms")
+        drive(subject, 410, 10)
+        check((layer.visualSoot == nil) == filtered and layer.coldCatch == roll and #layer.active > 0, "running exhaust and firing continue")
+        for _, slot in ipairs(layer.active) do
+            check(not slot.puff.coldRoll, "late firing cannot bring the white cloud back")
+        end
+        drive(subject, 700, 10)
+        check(roll.nextStroke == #cfg.COLD_CRANK.CATCH_STROKES + 1 and not layer.coldCatch, "roll finishes on time")
+        P.release(subject)
+    end
+    subject = startingVehicle()
+    layer = subject.spec_AdvancedDamageSystem.exhaustSmoke
+    P.setColdCatch(subject, -0.25, false)
+    frame(subject, 16)
+    check(layer.coldCatch.nextStroke == 1, "silent catch honors the slower starter")
+    frame(subject, 16)
+    check(layer.coldCatch.nextStroke == 2 and layer.crankMist.leading, "silent firing uses elapsed time")
+    setMotorState(subject, MotorState.STARTING)
+    setMotorState(subject, MotorState.OFF)
+    count = births
+    drive(subject, 500, 20)
+    check(not layer.coldCatch and births == count, "aborting a catch cancels further strokes")
+    P.release(subject)
+    ADS_Audio = originalAudio
+
+    -- Same pulse area at different frame rates, including with no sound
+    -- samples loaded. The normal profile takes over at starter release.
+    local expected
+    for _, stepMs in ipairs({10, 25, 50, 100}) do
+        subject = startingVehicle()
+        spec = subject.spec_AdvancedDamageSystem
+        spec.rawEngineTemperature, spec.observedStarter = -25, {id=hard}
+        V.receiveColdCrankSound(subject, 14900, 50, 15000)
+        local cycle = spec.coldCrankSound
+        cycle.firingMs, cycle.firingStrength = cycle.elapsedMs, 1
+        count = births
+        frame(subject, 10)
+        for i = 1, 200 / stepMs do
+            V.updateColdCrankSound(subject, stepMs)
+            frame(subject, stepMs)
+        end
+        expected = expected or births - count
+        check(births - count == expected and expected >= 6, "frame-independent cold firing budget")
+        layer = spec.exhaustSmoke
+        local original = layer.active[1].puff
+        setMotorState(subject, MotorState.STARTING)
+        drive(subject, 200, 20)
+        check(not layer.visualSoot and layer.active[#layer.active].puff.red == white[1], "no early running smoke")
+        drive(subject, spec.starterReleaseMs - g_time + 100, 10)
+        check(layer.startupBurstAtMs ~= nil and layer.active[#layer.active].puff.red ~= white[1]
+            and original.red == white[1], "native handoff restores regular profile without recoloring old mist")
+        P.release(subject)
+    end
+    subject = vehicle(true)
+    subject.running = false
+    local second, hidden = newNode(20), newNode(20)
+    setVisibility(hidden, false)
+    nodes[second].position = {2, 0, 0}
+    subject.spec_motorized.exhaustEffects = {{node=10}, {node=second}, {node=hidden}}
+    handler.apply(subject)
+    spec = subject.spec_AdvancedDamageSystem
+    spec.coldCrankSound = {elapsedMs=100, firingMs=100, firingStrength=1}
+    count = births
+    cfg.COLD_CRANK.ENABLED = false
+    P.setColdCatch(subject, 0, false)
+    check(not spec.exhaustSmoke.coldCatch, "disabled cranking smoke cannot arm the firing roll")
+    frame(subject, 20)
+    check(births == count, "disabled cranking smoke ignores the firing cue")
+    cfg.COLD_CRANK.ENABLED = true
+    spec.coldCrankSound.elapsedMs, spec.coldCrankSound.firingMs = 250, 250
+    frame(subject, 20)
+    layer = spec.exhaustSmoke
+    check(births == count + 2 and layer.active[1].puff.originX == 0 and layer.active[2].puff.originX == 2,
+        "the same firing reaches each installed pipe and skips hidden alternatives")
+    P.release(subject)
+    delete(second)
+    delete(hidden)
+    check(loads == releases, "cold exhaust uses and releases the existing pool")
+end
 effect.value, effect.metadata = 0.5, {profile=3}
+-- Mission and rendering clocks have unrelated origins. Exercise the real
+-- motor hook with short, long, capped and pitched starts on a listen host.
+do
+    local previous = g_currentMission
+    g_currentMission = {time=4000}
+    for _, duration in ipairs({1000, 3000, 6000, 4500}) do
+        local subject = startingVehicle()
+        local spec = subject.spec_AdvancedDamageSystem
+        local layer = spec.exhaustSmoke
+        subject.spec_motorized.motorStartDuration = duration
+        if duration == 4500 then
+            spec.effectRuntime = {ENGINE_HARD_START_MODIFIER={status="PASSED", coldReleaseMs=g_currentMission.time + 1370}}
+        end
+        setMotorState(subject, MotorState.STARTING)
+        local delay = duration == 4500 and 1370 or V.getNativeCrankMs(duration)
+        near(layer.startupBurstAtMs, g_currentMission.time + delay, 1e-6, "use the motor release deadline")
+        local beforeStart = births
+        g_currentMission.time = g_currentMission.time + delay - 1
+        frame(subject, 20)
+        check(not layer.visualSoot and births == beforeStart and not nodes[30].visible, "no running smoke before release")
+        g_currentMission.time = g_currentMission.time + 1
+        frame(subject, 20)
+        check(layer.visualSoot and layer.visualThrottle == 1, "shared mission deadline wins over layer age")
+        P.release(subject)
+    end
+    g_currentMission = previous
+end
 for _, remoteClient in ipairs({false, true}) do
     v = startingVehicle()
     v.isServer = not remoteClient
     state = v.spec_AdvancedDamageSystem.exhaustSmoke
+    v.spec_AdvancedDamageSystem.pendingCrankMs = 22000
     check(setMotorState(v, MotorState.STARTING) == "native transition", "start hook preserves native result")
     local startupAt = state.startupBurstAtMs
-    drive(v, cfg.STARTUP_BURST_DELAY_MS - 10, 10)
+    check(startupAt == v.spec_AdvancedDamageSystem.starterReleaseMs, "reuse electrical cutoff")
+    before = births
+    drive(v, startupAt - g_time - 10, 10)
+    check(births == before and not nodes[30].visible, "no early ADS idle or stock exhaust")
     check(state.visualThrottle == 0 and state.startupBurstAtMs == startupAt,
         "startup waits for the configured delay without dropping the pending impulse")
     setMotorState(v, MotorState.STARTING)
@@ -838,25 +1390,27 @@ for _, remoteClient in ipairs({false, true}) do
         "startup leaves engine input and real throttle history untouched")
     local startupPuff
     for _, slot in ipairs(state.active) do
-        if slot.puff.bornMs > startupAt + 20 then startupPuff = slot.puff; break end
+        if state.clockMs - slot.puff.bornMs < g_time - startupAt - 20 then startupPuff = slot.puff; break end
     end
-    check(startupPuff ~= nil, "delayed startup creates new full-pedal puffs after the idle interval")
+    check(startupPuff ~= nil, "starter release creates new full-pedal puffs")
     local startupOpacity, startupJet = startupPuff.opacity, startupPuff.jetY
     local white = P.getProfile("white").COLOR
-    near(startupPuff.red, white[1], 0, "startup retains the active color profile")
-    near(startupPuff.opacity, math.clamp(cfg.OPACITY * (1 + cfg.THROTTLE_OPACITY_GAIN), 0, 1),
-        1e-9, "startup uses the fixed puff opacity with full-pedal concentration")
+    near(startupPuff.red, cfg.COLOR[1], 1e-9, "mechanical catch punches through a white profile")
+    near(state.color[1], white[1], 0, "underlying warm-up mix is unchanged")
+    near(startupPuff.opacity, cfg.OPACITY * (1 + cfg.THROTTLE_OPACITY_GAIN) * (1 + cfg.STARTUP_SOOT.LONG_OPACITY_GAIN * state.startupSoot),
+        1e-9, "startup soot gains density on the existing full-pedal jet")
     check(startupPuff.jetY > cfg.EXIT_SPEED_MPS * (1 + cfg.JET_SPEED_VARIATION),
         "startup reuses the strong full-pedal launch instead of the idle jet")
     v.rpm = 1600
     drive(v, cfg.STARTUP_BURST_FADE_MS / 2, 10)
     near(state.visualThrottle, 0.5, 1e-9, "startup smoothly fades to half pedal")
+    near(state.visualSoot, state.startupSoot * 0.5, 1e-9, "soot fades with the startup jet")
     near(state.frequency, math.clamp(v.rpm * cfg.PULSE_HZ_PER_RPM, cfg.PULSE_MIN_HZ, cfg.PULSE_MAX_HZ),
         1e-9, "startup pulse frequency follows actual rpm")
     setMotorState(v, MotorState.STARTING)
     near(state.startupBurstAtMs, startupAt, 0, "repeated STARTING never retriggers the impulse")
     drive(v, cfg.STARTUP_BURST_FADE_MS / 2, 10)
-    check(state.startupBurstAtMs == nil and state.visualThrottle == 0,
+    check(state.startupBurstAtMs == nil and state.visualThrottle == 0 and not state.visualSoot,
         "startup impulse ends even when the native started flag stays false")
     check(startupPuff.opacity == startupOpacity and startupPuff.jetY == startupJet,
         "startup fade leaves previously emitted smoke unchanged")
@@ -876,6 +1430,7 @@ for _, remoteClient in ipairs({false, true}) do
         "motor shutdown clears pressure even if there is no further runtime tick")
     setMotorState(v, MotorState.IGNITION)
     setMotorState(v, MotorState.STARTING)
+    near(state.startupSoot, cfg.STARTUP_SOOT.QUICK, 1e-9, "a later ordinary start forgets the previous long crank")
     check(state.startupBurstAtMs ~= nil, "a new ignition cycle arms a new impulse")
     drive(v, 50, 10)
     setMotorState(v, MotorState.OFF)
@@ -925,7 +1480,7 @@ setMotorState(v, MotorState.ON)
 drive(v, 100, 10)
 check(state.startupBurstAtMs == impulseAt and state.visualThrottle == 0,
     "an early ON preserves the pending impulse without bypassing its delay")
-drive(v, cfg.STARTUP_BURST_DELAY_MS - 200 + 100, 10)
+drive(v, impulseAt - g_time + 100, 10)
 check(state.startupBurstAtMs == impulseAt and state.visualThrottle == 1,
     "scheduled startup fires even when the engine reached ON during the delay")
 drive(v, cfg.STARTUP_BURST_HOLD_MS + cfg.STARTUP_BURST_FADE_MS, 10)
@@ -939,7 +1494,7 @@ check(v.spec_AdvancedDamageSystem.exhaustSmoke == nil, "starting cannot create a
 v = startingVehicle()
 state = v.spec_AdvancedDamageSystem.exhaustSmoke
 setMotorState(v, MotorState.STARTING)
-drive(v, cfg.STARTUP_BURST_DELAY_MS + 100, 10)
+drive(v, v.spec_AdvancedDamageSystem.starterReleaseMs - g_time + 100, 10)
 handler.remove(v)
 before = births
 drive(v, 100, 10)
@@ -1062,6 +1617,95 @@ local function warmVehicle(client)
     subject.raiseDirtyFlags = function(self) self.dirtyCalls = (self.dirtyCalls or 0) + 1 end
     subject.spec_AdvancedDamageSystem.adsDirtyFlag_breakdowns = 1
     return subject
+end
+
+-- Compare identical cranks with real component wear, a developing failure,
+-- and the preview. Exercise both the mist and the leading particle.
+do
+    local function sample(temp, resource, progress, preview)
+        local subject = warmVehicle(true)
+        local spec = subject.spec_AdvancedDamageSystem
+        subject.running, spec.rawEngineTemperature = false, temp
+        spec.components = {highPressureFuelPump={resource=resource}}
+        if progress then
+            spec.activeBreakdowns.HIGH_PRESSURE_FUEL_PUMP_FAILURE =
+                {breakdownProgress=progress, componentId="highPressureFuelPump"}
+        end
+        if preview then spec.starterTest = {temperatureC=temp, pump=true} end
+        V.invalidateResolvedEffects(subject)
+        handler.apply(subject)
+        spec.observedStarter = {id="ENGINE_HARD_START_MODIFIER"}
+        local cycle = {elapsedMs=3000, warm=temp > 0}
+        if cycle.warm then spec.starterVoice = cycle else spec.coldCrankSound = cycle end
+        local before = births
+        drive(subject, 3000, 20)
+        local count = births - before
+        cycle.firingMs, cycle.firingStrength = cycle.elapsedMs, 1
+        frame(subject, 20)
+        local layer = spec.exhaustSmoke
+        local mist = cycle.warm and layer.warmCrankMist or layer.crankMist
+        local last = layer.active[#layer.active]
+        local opacity = last and last.puff.opacity or 0
+        local extra = mist and mist.extraPuffs or 0
+        P.release(subject)
+        return count, opacity, extra
+    end
+    for _, temp in ipairs({-25, 85}) do
+        local normal, full, maxExtra = sample(temp, 1)
+        local worn, light = sample(temp, 0)
+        local partial, faint, fewer = sample(temp, 1, 0.5)
+        local bad, weak, least = sample(temp, 1, 0.9)
+        local off, none, zero = sample(temp, 1, 1)
+        check(normal > worn and worn > partial and partial > bad and off == 0, "pump limits mist at " .. temp)
+        check(full > light and light > faint and faint > weak and weak > none and none == 0, "leading puff fades with fuel")
+        check(maxExtra > fewer and fewer > least and least > zero and zero == 0, "pump limits the firing train")
+        local _, combined = sample(temp, 0, 0.5)
+        near(combined, faint, 1e-8, "one pump never incurs two smoke penalties")
+        local _, test = sample(temp, 1, nil, true)
+        check(test < full and test > weak, "pump preview works with a healthy installed pump")
+    end
+end
+
+-- A failed engine may still turn over. Use the actual stopping contributions
+-- to distinguish loss of compression from loss of fuel or injection control.
+do
+    local subject = warmVehicle(true)
+    local spec = subject.spec_AdvancedDamageSystem
+    subject.running, spec.rawEngineTemperature = false, 85
+    spec.observedStarter = {id="ENGINE_FAILURE"}
+    spec.activeBreakdowns.CYLINDER_PISTON_CRANKTRAIN_FAILURE =
+        {breakdownProgress=1, componentId="cylinderPistonCranktrain"}
+    V.invalidateResolvedEffects(subject)
+    handler.apply(subject)
+    local before = births
+    drive(subject, 3000, 20)
+    check(births > before, "compression loss alone still permits fuel mist")
+    local warmCount = births - before
+    local layer = spec.exhaustSmoke
+    local pale = layer.active[#layer.active].puff.red
+    check(pale > cfg.COLOR[1] and pale < P.getProfile("white").COLOR[1], "warm compression loss gives light gray mist")
+    spec.rawEngineTemperature = -25
+    before = births
+    drive(subject, 3000, 20)
+    check(births - before > warmCount and layer.active[#layer.active].puff.red == P.getProfile("white").COLOR[1],
+        "cold compression loss gives dense white mist without any firing clock")
+    check(not layer.crankMist.leading and layer.crankMist.pressure == 0, "unburnt fuel invents no strokes")
+    for _, id in ipairs({"HIGH_PRESSURE_FUEL_PUMP_FAILURE", "INJECTOR_SET_FAILURE",
+        "ENGINE_CONTROL_UNIT_FAILURE", "FUEL_FILTER_CLOGGING", "FUEL_LINE_AIR_LEAK"}) do
+        spec.activeBreakdowns[id] = {breakdownProgress=1}
+        V.invalidateResolvedEffects(subject)
+        local failure = V.resolveEffect(subject, "ENGINE_FAILURE")
+        check(#failure.contributions == 2, id .. " also prevents starting")
+        for _, temp in ipairs({-25, 85}) do
+            spec.rawEngineTemperature = temp
+            drive(subject, 100, 20)
+            before = births
+            drive(subject, 3000, 20)
+            check(births == before, id .. " suppresses mist even with compression loss at " .. temp)
+        end
+        spec.activeBreakdowns[id] = nil
+    end
+    P.release(subject)
 end
 
 -- The base preset is derived presentation, not a saved debug effect or a
@@ -1425,6 +2069,116 @@ for _, failure in ipairs({
     spec.activeBreakdowns = {}
     V.invalidateResolvedEffects(subject)
     near(V.resolveEffect(subject, name).value, wear.value, 1e-9, "removing a failure returns to wear-only intensity")
+end
+
+-- Use actual baseline, wear and breakdown contributions. Compare the jet
+-- itself, including warm load darkening which must not bypass the filter.
+do
+    local function catch(options)
+        local subject = warmVehicle(true)
+        local spec = subject.spec_AdvancedDamageSystem
+        subject.motorState, subject.running = MotorState.OFF, false
+        subject.getMotorState = function(self) return self.motorState end
+        ADS_VehicleProfile.refreshCatalog(subject)
+        if options.kind then spec.adsVehicleCapabilities = {resolvedVehicleType=options.kind} end
+        spec.vehicleProfile.electronicEngineControl = not options.mechanical
+        spec.vehicleProfile.catalogValues["engine.dieselParticulateFilter"] = options.dpf
+        spec.engineAirSupplyLevel = options.supply
+        spec.starterTest = options.test
+        spec.components = {injectorSet = {resource = options.resource or 1}}
+        if options.failure then
+            spec.activeBreakdowns.INJECTOR_SET_FAILURE = {breakdownProgress=options.failure, componentId="injectorSet"}
+        end
+        if options.restricted then spec.activeBreakdowns.INSUFFICIENT_AIR_SUPPLY = {breakdownProgress=1} end
+        V.invalidateResolvedEffects(subject)
+        handler.apply(subject)
+        if options.retry then
+            subject.isServer = false
+            if options.retry == "early" then P.receiveStarterSoot(subject, options.ms) end
+        else
+            spec.pendingCrankMs = options.ms
+        end
+        if options.runUp then
+            spec.physicalStarterReleased, spec.starterReleaseMs = true, g_time - 3000
+        end
+        setMotorState(subject, MotorState.STARTING)
+        if options.runUp then
+            check(spec.starterReleaseMs < g_time and spec.exhaustSmoke.startupBurstAtMs == g_time,
+                "free-running diesel cannot consume the soot burst before successful start")
+        end
+        if options.retry == "late" then
+            local at = spec.exhaustSmoke.startupBurstAtMs
+            drive(subject, 100, 10)
+            P.receiveStarterSoot(subject, options.ms)
+            check(at == spec.exhaustSmoke.startupBurstAtMs, "late retry cue cannot reschedule the burst")
+        end
+        check(not spec.pendingCrankMs, "no duration left for another start")
+        drive(subject, spec.exhaustSmoke.startupBurstAtMs - g_time + 150, 10)
+        local layer = spec.exhaustSmoke
+        local puff = layer.active[#layer.active].puff
+        check(layer.clockMs - puff.bornMs < g_time - layer.startupBurstAtMs, "sample an actual catch puff")
+        local soot = layer.visualSoot or 0
+        if soot == 0 then
+            check(layer.visualSoot == nil and layer.visualThrottle == 0 and layer.visualDemand == 0,
+                "clean starts have no synthetic throttle, tint or jet")
+            near(puff.red, layer.color[1], 1e-9, "retain normal running color")
+        end
+        P.release(subject)
+        return soot, puff.red, puff.opacity, puff.startSize, layer.visualDemand
+    end
+    local mechanical, black, thick, small, quickJet = catch({mechanical=true})
+    check(catch({mechanical=true, runUp=true, ms=20000}) > mechanical, "run-up retains cranking soot")
+    local peak = cfg.OPACITY * (1 + cfg.THROTTLE_OPACITY_GAIN)
+    near(thick, peak * (1 + cfg.STARTUP_SOOT.OPACITY_GAIN * mechanical), 1e-9, "unchanged quick catch")
+    local shortSoot, _, shortPeak = catch({mechanical=true, ms=3000, supply=0, failure=1})
+    near(shortPeak, peak * (1 + cfg.STARTUP_SOOT.OPACITY_GAIN * shortSoot), 1e-9, "no duration boost from faults")
+    local ecu, gray, thin = catch({})
+    local filtered, pale, faint = catch({dpf=true})
+    check(black < gray and gray < pale and thick > thin and thin > faint, "real warm jet follows injection and DPF")
+    check(filtered == 0 and ecu < 0.1 and mechanical < 0.25, "ordinary starts give only a light puff without DPF")
+    local medium = catch({mechanical=true, ms=6000})
+    for _, timing in ipairs({"early", "late"}) do
+        near(catch({mechanical=true, retry=timing, ms=6000}), medium, 1e-9, "native retry cue " .. timing)
+    end
+    local long, dark, dense, large, longJet = catch({mechanical=true, ms=22000})
+    check(mechanical < medium and medium < long and long > 1.7 and dark < black, "duration drives saturation")
+    check(dense >= 0.45 and dense <= 0.5 and large > small and longJet > quickJet, "dense mechanical catch")
+    local midSoot, _, midPeak = catch({mechanical=true, ms=10000})
+    check(midPeak > peak * (1 + cfg.STARTUP_SOOT.OPACITY_GAIN * midSoot)
+        and midPeak < peak * (1 + cfg.STARTUP_SOOT.LONG_OPACITY_GAIN * midSoot), "gradual boost")
+    local _, _, retryPeak = catch({mechanical=true, ms=22000, retry="late"})
+    near(retryPeak, dense, 1e-9, "retry duration controls density on clients")
+    check(catch({mechanical=true, ms=120000}) <= cfg.STARTUP_SOOT.LONG, "long attempt stays bounded")
+    local dpfSoot, _, dpfPeak = catch({ms=22000, dpf=true, supply=0, failure=1})
+    check(dpfSoot == 0, "filter suppresses the difficult catch")
+    near(dpfPeak, cfg.OPACITY, 1e-9, "no extra opacity through the DPF")
+    do
+        local car, _, carPeak = catch({kind="car", ms=22000})
+        local truck, _, truckPeak = catch({kind="truck", ms=22000})
+        local classic, _, classicPeak = catch({kind="truck", mechanical=true, ms=22000})
+        local tractor, _, tractorPeak = catch({ms=22000})
+        check(0 < car and car < truck and truck < tractor and tractor < classic and classic < long, "long start tint by class")
+        check(faint < carPeak and carPeak < truckPeak and truckPeak < tractorPeak
+            and tractorPeak < classicPeak and classicPeak < dense, "long start opacity by class")
+        check(catch({kind="car"}) == 0 and catch({kind="carFillable", ms=3000}) == 0, "clean quick car starts")
+        check(catch({kind="truck"}) < ecu and catch({kind="truck",mechanical=true}) < mechanical, "quick truck starts")
+        check(catch({kind="car", failure=1}) > car and catch({kind="truck",supply=0}) > truck, "road faults still matter")
+        near(catch({kind="car", retry="late", ms=22000}), car, 1e-9, "retained cranking on a road diesel")
+        check(catch({kind="truck",mechanical=true,ms=22000,dpf=true}) == 0, "DPF overrides vehicle class")
+    end
+    local wear, fault = catch({resource=0.1}), catch({failure=1})
+    check(ecu < wear and wear < fault, "injector wear and failure intensify catch")
+    near(catch({failure=1, resource=0}), fault, 1e-9, "no double counting injector wear and failure")
+    local intake = catch({supply=0})
+    check(ecu < intake, "blocked intake matters before the runtime state ramps up")
+    near(catch({supply=0, restricted=true}), intake, 1e-9, "same restriction counted once")
+    local mixed = catch({supply=0, failure=1})
+    check(mixed > fault and mixed > intake, "fuel and air problems combine")
+    check(catch({supply=0, failure=1, dpf=true}) == 0, "filter overrides injector and intake faults")
+    near(catch({mechanical=true, test={exhaust="ecu", injector=true, intake=true}}), mixed, 1e-9,
+        "console test uses the same soot model")
+    near(catch({test={exhaust="dpf"}}), filtered, 1e-9, "console DPF preview")
+    near(catch({dpf=true, test={exhaust="mechanical"}}), mechanical, 1e-9, "console mechanical preview")
 end
 
 -- Renderer blending: a weak failure tints the permanent base layer, a strong

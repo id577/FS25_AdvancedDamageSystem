@@ -4774,6 +4774,24 @@ function M.spawnDismantledComponentBox(vehicle, componentId, removedSnapshot)
     })
 end
 
+local function isInstallCandidate(box, vehicle, componentId)
+    return not box.isDeleted and not isDepartingPartsBox(box) and not ADS_SparePartsBox.isReserved(box)
+        and ADS_SparePartsBox.isCompatible(box, vehicle, componentId, nil)
+end
+
+--- One pass for all wrench badges, without sorting or measuring picker distances.
+function M.getAvailableInstallParts(vehicle, inventory)
+    local available = {}
+    for _, box in ipairs(inventory.boxes or {}) do
+        local state = ADS_SparePartsBox.getState(box)
+        local id = state ~= nil and state.componentId or nil
+        if id ~= nil and not available[id] and isInstallCandidate(box, vehicle, id) then
+            available[id] = true
+        end
+    end
+    return available
+end
+
 --- Returns compatible free boxes for component installation sorted for the radial
 --- picker: new parts first (by tier, then distance), then used parts by condition
 --- (higher resource, lower stress, higher tier, closer distance).
@@ -4785,8 +4803,7 @@ function M.getInstallCandidates(vehicle, componentId, inventory, player)
         px, py, pz = getPlayerPosition(player)
     end
     for _, box in ipairs(inventory.boxes or {}) do
-        if not box.isDeleted and not isDepartingPartsBox(box) and not ADS_SparePartsBox.isReserved(box)
-            and ADS_SparePartsBox.isCompatible(box, vehicle, componentId, nil) then
+        if isInstallCandidate(box, vehicle, componentId) then
             local isUsed = ADS_SparePartsBox.isUsed(box)
             local state = ADS_SparePartsBox.getState(box)
             local distance = nil

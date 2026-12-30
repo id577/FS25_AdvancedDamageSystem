@@ -16,6 +16,9 @@ local STANDALONE_BREAKDOWNS = {
 }
 
 local NAMED_COMPONENT_FAILURES = {
+    MOWER_DRIVE_FAILURE = true, MOWER_BAR_FAILURE = true, MOWER_KNIFE_FAILURE = true,
+    MOWER_CONDITIONER_FAILURE = true, MOWER_MERGER_FAILURE = true, MOWER_SUSPENSION_FAILURE = true,
+    IMPLEMENT_RUNNING_GEAR_FAILURE = true,
     HEADER_DRIVE_FAILURE = true, HEADER_KNIFE_FAILURE = true, HEADER_CORN_FAILURE = true,
     HEADER_DISCS_FAILURE = true, HEADER_BAR_FAILURE = true, HEADER_SAWS_FAILURE = true,
     HEADER_PICKUP_FAILURE = true, HEADER_FEED_FAILURE = true,
@@ -170,7 +173,11 @@ function M.effectTicks(vehicle, row)
     for _, effect in ipairs(effects or {}) do
         if effect.id ~= "EMPTY_EFFECT" and ADS_VehiclePerformance.isEntryApplicable(vehicle, effect) then
             local threshold = effectThreshold(effect)
-            if effect.id == "HEADER_WORK_FAILURE" and row.id ~= "HEADER_SAWS_FAILURE"
+            if effect.id == "MOWER_CUT_FAILURE" or effect.id == "MOWER_MERGER_FAILURE" then
+                local cfg = ADS_Config.COMPONENTS.MOWER
+                local thresholdValue = effect.id == "MOWER_CUT_FAILURE" and cfg.STRIP_THRESHOLD or cfg.MERGER_CONTINUOUS_THRESHOLD
+                ticks[#ticks + 1], seen[thresholdValue] = thresholdValue, true
+            elseif effect.id == "HEADER_WORK_FAILURE" and row.id ~= "HEADER_SAWS_FAILURE"
                 and row.id ~= "HEADER_PICKUP_FAILURE" then
                 local strip = ADS_Config.COMPONENTS.HEADER.STRIP_THRESHOLD
                 ticks[#ticks + 1], seen[strip] = strip, true

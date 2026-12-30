@@ -62,6 +62,7 @@ Overlay = {new = function()
 end}
 SpeedMeterDisplay = {draw = function(self)
     self.drawRepairWidth, self.drawGearOffset = self.repairBarScaleWidth, self.gearOffsetX
+    if self.drawLayout then return self:drawLayout() end
     if self.warningExtraImage ~= nil then self.warningExtraImage:setPosition(0.7, 0.1) end
     local shift = self.shift or 0
     local function drawBar(name, x)
@@ -244,10 +245,11 @@ print("ADS fuel/DEF layout without the hydraulic column passed")
 AdvancedDamageSystem = {getIsElectricVehicle = function() return false end}
 vehicle.spec_AdvancedDamageSystem.year, vehicle.spec_AdvancedDamageSystem.isYearKnown = 1965, true
 meter.gearIcon = overlay()
+meter.sectionOffsetX = 0.009
 textDraws, barDraws, iconDraws = {}, {}, 0
 meter:draw()
 assert(#textDraws == 0 and #barDraws == 2 and barDraws[1] == "fuel" and barDraws[2] == "DEF")
-assert(meter.drawRepairWidth == 0 and math.abs(meter.drawGearOffset + 0.009) < 0.000001)
+assert(meter.drawRepairWidth == 0.021 and math.abs(meter.drawGearOffset + 0.009) < 0.000001)
 assert(meter.repairBarScaleWidth == 0.021 and meter.gearOffsetX == -0.030)
 meter.gearIcon:render()
 meter.fuelIcon:render()
@@ -259,10 +261,63 @@ for _, year in ipairs({1980, 1984, 1985, 1989, 1990, 1994}) do
     vehicle.spec_AdvancedDamageSystem.year = year
     textDraws, barDraws = {}, {}
     meter:draw()
-    assert(#textDraws == 0 and not hud.fuelLcd and meter.adsAnalogHeaders and meter.drawRepairWidth == 0,
-        "pre-1995 clusters keep the repair slot closed")
+    assert(#textDraws == 0 and not hud.fuelLcd and meter.adsAnalogHeaders and not meter.adsFuelColumnX,
+        "pre-1995 clusters omit the consumption readout")
     assert(#barDraws == 2 and barDraws[1] == "fuel" and barDraws[2] == "DEF",
         "classic clusters retain the native fuel and DEF bars")
+end
+-- Mirror the native right-to-left layout, including the optional attached DEF slot.
+do
+    local oldExtension, oldDepth = hud.drawSpeedMeterExtension, hud.drawSpeedMeterDepth
+    function hud:drawSpeedMeterExtension(display) display.leftEdge = ADS_Hud.getSpeedMeterLeftEdge(display) end
+    function hud:drawSpeedMeterDepth() end
+    meter.speedBg, meter.speedBgScale, meter.speedBgRight = overlay(), overlay(), overlay()
+    meter.speedGaugeCenterOffsetX, meter.speedGaugeCenterOffsetY = 0.117, 0.116
+    meter.speedBg.width, meter.speedBgRight.width = 0.232, 0.023
+    meter.aiSeperatorOffsetX, meter.aiIconOffsetX, meter.aiTextOffsetX = -0.114, -0.109, -0.049
+    function meter:scalePixelValuesToScreenVector(w, h) return w/1000, h/1000 end
+    function meter:drawLayout()
+        local right = 0.94
+        local strip, cap = self.speedBgScale, self.speedBgRight
+        cap:setPosition(right - cap.width, 0.1)
+        local repair = self.vehicle:getDamageAmount() ~= nil and self.repairBarScaleWidth or 0
+        strip:setDimension(0.030 + 0.021 + self.defWidth + repair, 0.232)
+        strip:setPosition(cap.x - strip.width, cap.y)
+        self.speedBg:setPosition(strip.x - self.speedBg.width, cap.y)
+        self.speedBg:render()
+        strip:render()
+        cap:render()
+        self.fuelX = right + self.sectionOffsetX - 0.030 - self.defWidth
+        self.gearX = self.fuelX - (repair > 0 and 0.030 or 0) + self.gearOffsetX
+        self.aiX = right + self.aiIconOffsetX
+    end
+    local function near(x, expected) assert(math.abs(x - expected) < 1e-8, x .. " ~= " .. expected) end
+    for _, defWidth in ipairs({0, 0.026}) do
+        meter.defWidth = defWidth
+        for _, year in ipairs({1995, 1994, 1965, 1995}) do
+            vehicle.spec_AdvancedDamageSystem.year = year
+            meter:draw()
+            local inset = year < 1995 and 0.021 or 0
+            local cap, strip = meter.speedBgRight, meter.speedBgScale
+            near(meter.speedBg.x, 0.94 - 0.023 - 0.072 - defWidth - 0.232)
+            near(meter.leftEdge, meter.speedBg.x + 0.117 - ADS_Hud.SPEEDMETER_EXTENSION.outerRadius/1000)
+            near(meter.gearX, 0.94 + 0.009 - 0.090 - defWidth)
+            near(strip.x, meter.speedBg.x + meter.speedBg.width)
+            near(strip.x + strip.width, cap.x)
+            near(cap.x + cap.width, 0.94 - inset)
+            near(meter.fuelX + defWidth, 0.94 - 0.021 - inset)
+            near(meter.aiX, 0.94 - 0.109 - inset)
+            assert(meter.sectionOffsetX == 0.009 and meter.gearOffsetX == -0.030 and meter.aiIconOffsetX == -0.109)
+        end
+    end
+    vehicle.spec_AdvancedDamageSystem.year = 1994
+    vehicle.getDamageAmount = function() return nil end
+    meter:draw()
+    near(meter.speedBgRight.x + meter.speedBgRight.width, 0.94)
+    near(meter.speedBgScale.width, 0.051 + meter.defWidth)
+    vehicle.getDamageAmount = damageMethod
+    meter.drawLayout, meter.speedBg, meter.speedBgScale, meter.speedBgRight = nil, nil, nil, nil
+    hud.drawSpeedMeterExtension, hud.drawSpeedMeterDepth = oldExtension, oldDepth
 end
 vehicle.spec_AdvancedDamageSystem.fuelReadings = readings
 meter.fuelIcon:setColor(0.1, 0.2, 0.3, 0.4)
@@ -415,18 +470,19 @@ spec.engineLubricationLevel, spec.engineOilPressureSampled, spec.engineOilPressu
 spec.activeIndicators.oil, spec.activeBreakdowns = nil, nil
 do
     local config = ADS_Config.HUD
-    local left, speed = config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST
-    for _, boosts in ipairs({{0, 2.5}, {2.5, 0}, {2.5, 1}}) do
-        config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = boosts[1], boosts[2]
-        local expected = ADS_Hud.getBoostedAlpha(ADS_Hud.SPEEDMETER_EXTENSION.panelColor[4], boosts[1])
+    local saved = config.BACKGROUND_OPACITY_BOOST
+    for _, boost in ipairs({0, 1, 2.5}) do
+        config.BACKGROUND_OPACITY_BOOST = boost
+        local expected = 1 - math.sqrt(1 - ADS_Hud.getBoostedAlpha(ADS_Hud.SPEEDMETER_EXTENSION.panelColor[4], boost))
         for _, fitted in ipairs({true, false}) do
             local frame = drawLateCluster(fitted, false)
-            local housing = fitted and hud.analogLamps.colorHousing or hud.dashboardStatusPanel
+            local housing = hud.analogLamps.colorHousing
+            assert(housing.atlasSlot == (fitted and 5 or 4))
             assert(frame.a == expected and housing.a == expected,
-                "both right housings track the left panel independently of the speedometer")
+                "both right housings use shared trim opacity")
         end
     end
-    config.BACKGROUND_OPACITY_BOOST, config.SPEED_METER_OPACITY_BOOST = left, speed
+    config.BACKGROUND_OPACITY_BOOST = saved
 end
 local matrixDraws = {}
 local originalDrawMatrixText = ADS_Hud.drawMatrixText

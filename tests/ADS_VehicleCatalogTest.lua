@@ -126,7 +126,7 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
     for group in pairs(entry.features or {}) do
         if group == "year" then
             equal(M.validateFeature(group, entry.features[group]), true, "valid catalog year: " .. identity)
-        elseif identity:lower() == dailyKey or group == "fluidCapacities" or group == "electrical"
+        elseif identity:lower() == dailyKey or group == "fluidCapacities" or group == "electrical" or group == "engine"
             or (group == "equipment" and identity:match("^[Ff][Ss]25_")) then
             local filename = identity:gsub("^basegame:", ""):gsub("^([Ff][Ss]25_[^:]+):", "C:/Mods/%1/")
             local object = {configFileName = filename}
@@ -159,12 +159,12 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
                 local value = M.getObjectCatalogValue(object, path)
                 equal(M.validateFeature(path, value), true, "valid seeding field: " .. identity .. " " .. path)
             end
-        elseif group == "header" then
+        elseif group == "header" or group == "mower" or (group == "tillage" and entry.features.mower) then
             local object = {configFileName = identity:gsub("^basegame:", "")}
-            for field, expected in pairs(entry.features.header) do
+            for field, expected in pairs(entry.features[group]) do
                 local path = group .. "." .. field
-                equal(M.validateFeature(path, expected), true, "valid header entry " .. identity .. " " .. path)
-                equal(M.getObjectCatalogValue(object, path), expected, "resolved header entry " .. identity .. " " .. path)
+                equal(M.validateFeature(path, expected), true, "valid equipment entry " .. identity .. " " .. path)
+                equal(M.getObjectCatalogValue(object, path), expected, "resolved equipment entry " .. identity .. " " .. path)
             end
         elseif group == "tillage" then
             local object = {configFileName = identity:gsub("^basegame:", "")}
@@ -177,10 +177,9 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
                 equal(M.validateFeature(path, installed), true, "valid component: " .. identity .. " " .. path)
                 equal(M.getObjectCatalogValue(object, path), installed, "component declaration: " .. identity .. " " .. path)
             end
-        elseif group == "engine" or group == "equipment" then
+        elseif group == "equipment" then
             local object = {configFileName = identity:gsub("^basegame:", "")}
-            local path = group == "engine" and "engine.electronicControl" or "equipment.hasAirCompressor"
-            equal(type(M.getObjectCatalogValue(object, path)), "boolean", "bundled hardware field: " .. identity)
+            equal(type(M.getObjectCatalogValue(object, "equipment.hasAirCompressor")), "boolean", "bundled hardware field: " .. identity)
         else
             equal(group, "hydraulics", "bundled entry declares only supported feature groups: " .. identity)
         end
@@ -285,6 +284,32 @@ do
     equal(air, false, "Pm Trac shield configuration has no supply coupling")
     equal(source, "catalog:variant(1)", "Pm Trac shield uses the hitch declaration")
     equal(M.getHasAirCompressor(hitch), true, "Pm Trac standard hitch has an air supply")
+end
+
+do
+    local path = "engine.dieselParticulateFilter"
+    local function filter(model, declared)
+        local machine = makeVehicle({configFileName = "data/vehicles/" .. model,
+            spec_motorized = {consumers = {{fillType=FillType.DIESEL}, {fillType=FillType.DEF}}},
+            xmlFile = {
+                hasProperty = function(_, k) return k == M.DPF_XML_KEY and declared ~= nil end,
+                getValue = function(_, k) if k == M.DPF_XML_KEY then return declared end end
+            }}, {categoryName = "tractorsL", specs = {year = 2025, weight = 8000, power = 250}})
+        local fitted = M.getHasDieselParticulateFilter(machine)
+        return fitted, profile(machine).featureSources[path]
+    end
+    local jd = "johnDeere/series8R/series8R.xml"
+    equal(M.getObjectCatalogValue({configFileName = dailyPath}, path), true, "factory DPF on the Daily 70S18HA8 WX")
+    equal(filter(jd), true, "factory DPF on the 8R")
+    equal(filter("fendt/vario900/vario900.xml"), true, "factory DPF on the 900")
+    local fitted, source = filter("caseIH/magnumT4B/magnumT4B.xml")
+    equal(fitted, false, "SCR without DPF")
+    equal(source, "catalog:vehicle", "explicitly unfiltered version")
+    fitted, source = filter("unlisted/tractor.xml")
+    equal(fitted, false, "recent year plus DEF cannot confirm a DPF")
+    equal(source, "default", "unknown equipment stays distinguishable")
+    equal(filter("unlisted/tractor.xml", true), true, "mod XML can install DPF")
+    equal(filter(jd, false), false, "mod XML can remove factory DPF")
 end
 
 -- Some petrol and intake-heated machines also consume DIESEL in FS25.
@@ -716,6 +741,7 @@ do
     equal(maint, 0.95, "Daily shop maintainability")
     equal(M.getTransmissionType(daily), "automatic", "Daily transmission independent of locale")
     equal(M.getEngineFuelType(daily), "diesel", "Daily engine fuel")
+    equal(M.getDieselInjectionType(daily), "commonRail", "Daily F1C common-rail injection")
     equal(caps(daily).hasTurbocharger, true, "Daily VGT")
     equal(caps(daily).hasFrontDrivenAxle, true, "Daily permanent AWD")
     equal(M.getHasAirCompressor(daily), false, "workshop blower is separate")
@@ -730,6 +756,68 @@ end
 local baseCapacities = baseline.spec_AdvancedDamageSystem.fluidCapacities
 local baseGrade = M.getConsumableGrade(baseline, "airFilter")
 local baseComponents = table.concat(componentIds(baseline), ",")
+
+do
+    local dieselMotor = {consumers = {{fillType = FillType.DIESEL}}}
+    local function expectInjection(vehicle, expected, expectedSource, expectedInference, label)
+        local injectionType, source, inferred = M.getDieselInjectionType(vehicle)
+        equal(injectionType, expected, label)
+        equal(source, expectedSource, label .. " source")
+        equal(inferred, expectedInference, label .. " inference")
+    end
+
+    expectInjection(makeVehicle({configFileName = "C:/Mods/FS25_IH955/ih955.xml", spec_motorized = dieselMotor}),
+        "mechanical", "catalog:vehicle", false, "IH955 distributor pump")
+    equal(M.getCrankingCylinderCount(makeVehicle({configFileName = "C:/Mods/FS25_IH955/ih955.xml", spec_motorized = dieselMotor})),
+        6, "IH955 six-cylinder firing order overrides size estimate")
+    expectInjection(makeVehicle({configFileName = "data/vehicles/caseIH/vestrum130/vestrum130.xml", spec_motorized = dieselMotor}),
+        "commonRail", "catalog:vehicle", false, "Vestrum FPT common rail before the inference threshold")
+    expectInjection(makeVehicle({configFileName = "C:/Mods/FS25_VOLVO_NL_EDC/NL12EDC.xml", spec_motorized = dieselMotor}),
+        "electronic", "catalog:vehicle", false, "Volvo NL12EDC electronically regulated inline pump")
+
+    local originalCatalog = ADS_VehicleCatalog.vehicles
+    local recent = {categoryName = "tractorsM", specs = {year = 2024}}
+    local unknown = {categoryName = "tractorsM", specs = {}}
+    ADS_VehicleCatalog.vehicles = {[key] = {features = {engine = {dieselParticulateFilter = true}}}}
+    expectInjection(makeVehicle({spec_motorized = dieselMotor}, unknown), "electronic", "heuristic:engineControl", true,
+        "DPF and undated electronic-control estimate leave the injection circuit unknown")
+    expectInjection(makeVehicle({spec_motorized = dieselMotor}, recent), "commonRail", "heuristic:yearAndEngineControl", true,
+        "known recent year and electronic control support the common-rail estimate")
+    local legacy = {spec_AdvancedDamageSystem = {vehicleProfile = {
+        featureValues = {["engine.fuelType"] = "diesel"},
+        electronicEngineControl = false, isYearKnown = true, year = 2024
+    }}}
+    expectInjection(legacy, "mechanical", "heuristic:engineControl", true,
+        "cached diesel and mechanical control work before native consumer data arrives")
+    profile(legacy).electronicEngineControl = true
+    expectInjection(legacy, "commonRail", "heuristic:yearAndEngineControl", true,
+        "cached electronic control supports the estimate without rebuilding the profile")
+
+    ADS_VehicleCatalog.vehicles = {[key] = {features = {engine = {electronicControl = false}}, variants = {
+        {configurations = {motor = 2}, features = {engine = {injectionType = "electronic"}}}
+    }}}
+    local tractor = makeVehicle({spec_motorized = dieselMotor}, recent)
+    expectInjection(tractor, "mechanical", "heuristic:engineControl", true, "recent diesel with mechanical control")
+    tractor.configurations.motor = 2
+    M.refreshCatalog(tractor)
+    expectInjection(tractor, "electronic", "catalog:variant(1)", false, "selected motor overrides the estimate")
+
+    local xmlValue = "commonRail"
+    tractor.xmlFile = {getValue = function(_, path)
+        if path == M.DIESEL_INJECTION_TYPE_XML_KEY then return xmlValue end
+    end}
+    M.refreshCatalog(tractor)
+    expectInjection(tractor, "commonRail", "xml", false, "vehicle XML overrides the selected motor declaration")
+
+    xmlValue = "highPressure"
+    M.refreshCatalog(tractor)
+    expectInjection(tractor, "electronic", "catalog:variant(1)", false, "invalid XML leaves catalog evidence in effect")
+    equal(#profile(tractor).warnings, 1, "invalid injection type warning")
+    tractor.spec_motorized = {consumers = {{fillType = FillType.PETROL}}}
+    M.refreshCatalog(tractor)
+    expectInjection(tractor, nil, nil, nil, "a petrol consumer disables the diesel injection declaration")
+    ADS_VehicleCatalog.vehicles = originalCatalog
+end
 
 do
     equal(M.getEngineFuelType(baseline), "unknown", "missing engine fuel is not presumed diesel")

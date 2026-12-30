@@ -158,6 +158,21 @@ local function makeVehicle(opts)
     return vehicle
 end
 
+-- A diesel running up on combustion keeps the engine in its start cycle.
+do
+    local v = makeVehicle({motorStarted = false, componentIds = {"starterMotor"}, factors = {cranking = 1}})
+    local spec = v.spec_AdvancedDamageSystem
+    spec.isCranking = true
+    equal(M.isComponentActive(v, "starterMotor"), true, "starter active before takeover")
+    M.update(v, 250)
+    assertTrue(spec.componentDebug.starterMotor.factorWearRate > 0, "starter wears while cranking")
+
+    spec.physicalStarterReleased = true
+    equal(M.isComponentActive(v, "starterMotor"), false, "starter released during diesel run-up")
+    M.update(v, 250)
+    equal(spec.componentDebug.starterMotor.factorWearRate, 0, "starter cranking wear stops at takeover")
+end
+
 -- 2. Hitch and PTO do NOT take factor wear or stress when idle (even with zero grease/oil).
 do
     local v = makeVehicle({

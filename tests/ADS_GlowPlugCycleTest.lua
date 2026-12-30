@@ -61,6 +61,44 @@ local function grid(temp, resource, failure)
     return v, s
 end
 
+-- Both heater types pass their healthy cycle energy to the cylinder model.
+-- The legacy reference curves still drive the preheat and bypass thresholds.
+for _, make in ipairs({tractor, grid}) do
+    for _, temp in ipairs({-10, -15, -25, -30}) do
+        local v, s = make(temp)
+        s.year = 1985
+        assert(not E.hasElectronicEngineControl(v))
+        local unheated = handler.getCrankingDurationMs(v, 0, 0)
+        local modern = make(temp)
+        near(unheated, handler.getCrankingDurationMs(modern, 0, 0) * 1.5)
+        assert(G.start(v) and G.start(modern))
+        local cycle = s.glowPlugCycle.durationMs
+        advance(v, cycle)
+        G.update(modern)
+        local heat, intake, nominal = G.getStoredHeat(v)
+        local charge = {engineC = temp, compression = 1}
+        ADS_DieselStart.initialize(v, charge, 0)
+        near(heat, 1)
+        near(nominal, cycle / 1000)
+        assert(intake == (make == grid))
+        local cfg = ADS_Config.COMPONENTS.HARD_START.COMPRESSION
+        if intake then
+            near(charge.glowC, 0)
+            near(charge.intakeC, charge.ambientC + (temp - charge.ambientC) * cfg.WALL_SHARE
+                + nominal * cfg.INTAKE_C_PER_S)
+        else
+            near(charge.glowC, nominal * cfg.GLOW_C_PER_S)
+        end
+        local heated = handler.getCrankingDurationMs(modern, 0, G.getStartEfficiency(modern))
+        near(handler.getCrankingDurationMs(v, 0, G.getStartEfficiency(v)), heated)
+        v, s = make(temp)
+        s.year = 1985
+        assert(G.start(v))
+        advance(v, cycle / 2)
+        near(handler.getCrankingDurationMs(v, 0, G.getStartEfficiency(v)), (unheated + heated) / 2)
+    end
+end
+
 -- Real cold-state registration, handler lifecycle and cooling. READY can
 -- appear between two 100 ms runtime ticks, so also check immediately.
 do
@@ -212,6 +250,20 @@ do
     near(G.getStartEfficiency(v), 0)
 end
 
+-- A warm, weak battery can turn a cold diesel below its unassisted speed.
+-- Checking the required RPM must never consume the heater cycle.
+do
+    local v, s = tractor(-10)
+    s.components.alternator = {resource = 1}
+    s.batterySoc, s.batteryTempC = 0.05, 20
+    s.electricalLabOverrides = {extraLoadA = 0}
+    s.iLoads = 4
+    assert(not P.isCrankPowerBlocked(v) and P.isCrankPowerBlocked(v, true))
+    assert(G.start(v))
+    advance(v, 5000)
+    assert(G.isReady(v) and not P.isCrankPowerBlocked(v, true) and G.isReady(v))
+end
+
 -- Exercise real battery resistance at the coldest fully compensated point.
 do
     local forecast = g_currentMission.environment.weather.forecast
@@ -275,24 +327,26 @@ for _ = 1, 10 do advance(v, 300) end
 assert(handler.getCrankingDurationMs(v, 0, G.getStartEfficiency(v)) == 0,
     "full heating must leave exactly zero delay even across uneven binary fractions")
 
+-- At -15 C a full cycle leaves 2 seconds of the 15-second cold delay.
+local fullEfficiency = 1 - 2 / 15
 v, s = tractor(-15)
 assert(G.start(v))
 advance(v, 3000)
-near(G.getStartEfficiency(v), 0.4)
+near(G.getStartEfficiency(v), fullEfficiency / 2)
 assert(not G.isActive(v))
 advance(v, 5000)
-near(G.getStartEfficiency(v), 0.4)
+near(G.getStartEfficiency(v), fullEfficiency / 2)
 advance(v, 12500)
-near(G.getStartEfficiency(v), 0.2)
+near(G.getStartEfficiency(v), fullEfficiency / 4)
 advance(v, 12500)
 near(G.getStartEfficiency(v), 0)
 assert(G.start(v))
 advance(v, 6000)
-near(G.getStartEfficiency(v), 0.8)
+near(G.getStartEfficiency(v), fullEfficiency)
 assert(G.start(v))
 near(s.factorRuntime.pendingEventImpacts.glowOverheat.intensity, 1)
 advance(v, 6000)
-near(G.getStartEfficiency(v), 0.9)
+near(G.getStartEfficiency(v), 1 - 1 / 15)
 assert(s.factorRuntime.pendingEvents.glowCycle == 3)
 v, s = tractor(-15)
 assert(G.start(v))
@@ -305,13 +359,13 @@ v, s = tractor(-15, 0.1)
 assert(G.start(v))
 near(s.glowPlugCycle.durationMs, 7215)
 advance(v, 7300)
-near(G.getStartEfficiency(v), 0.8 * (1 - 0.45 * 0.45))
+near(G.getStartEfficiency(v), fullEfficiency * (1 - 0.45 * 0.45))
 v, s = tractor(-15, 0.1, 0.5)
 assert(G.start(v))
 near(s.glowPlugCycle.durationMs, 7950)
 near(s.glowPlugCycle.currentA, 22.5)
 advance(v, 7950)
-near(G.getStartEfficiency(v), 0.3)
+near(G.getStartEfficiency(v), fullEfficiency * 0.375)
 v, s = tractor(-15, 0, 1)
 assert(G.start(v))
 near(s.glowPlugCycle.currentA, 0)
@@ -321,7 +375,7 @@ v, s = tractor(-15)
 assert(G.start(v))
 s.rawSystemVoltageV = 10.25
 advance(v, 6000)
-near(G.getStartEfficiency(v), 0.4)
+near(G.getStartEfficiency(v), fullEfficiency / 2)
 assert(not G.isActive(v))
 
 v, s = tractor(0)

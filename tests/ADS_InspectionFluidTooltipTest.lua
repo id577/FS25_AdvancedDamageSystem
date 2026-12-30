@@ -1100,9 +1100,17 @@ do
             "the volume lines up with the replacement counter")
         local bar = attrs.inspectionLevelTrack.size[1]
         check(math.abs(bar + 27 / 1920 - volume.position[1]) < 1e-6
-            and math.abs(attrs.inspectionMinMarker.position[1] + 1 / 1920 - bar * 0.65) < 1e-6
+            and math.abs(attrs.inspectionMinMarker.position[1] + 1 / 1920 - bar * 0.609375) < 1e-6
+            and math.abs(attrs.inspectionMinLabel.position[1] + 12 / 1920 - bar * 0.609375) < 1e-6
             and math.abs(attrs.inspectionMaxMarker.position[1] + 1 / 1920 - bar * 0.85) < 1e-6,
             "scale limits follow the resized track")
+        local oilWidth = attrs.inspectionLevelFill.size[1]
+        report.technicalFluidsData[1].consumableKey = "coolant"
+        report:populateCellForItemInSection(list, 1, 1, card)
+        check(math.abs(attrs.inspectionMinMarker.position[1] + 1 / 1920 - bar * 0.65) < 1e-6
+            and math.abs(attrs.inspectionMinLabel.position[1] + 12 / 1920 - bar * 0.65) < 1e-6
+            and math.abs(oilWidth - bar * 0.65) < 1e-6 and attrs.inspectionLevelFill.size[1] == oilWidth,
+            "rebinding at the same level moves MIN but keeps the fill width")
         check(math.abs(attrs.inspectionDrainAction.position[1] + 45 / 1920 - width) < 1e-6
             and counter.position[1] + counter.size[1] < width, "actions fit the narrowest card")
     end
