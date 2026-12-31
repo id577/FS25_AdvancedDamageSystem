@@ -592,8 +592,10 @@ do
         return arrow.x + arrow.width * 0.5 - texts.MAX.x
     end
     assert(math.abs(readOil(1, 1)) < 1e-9 and texts.ads_inspection_status_serviceable)
+    assert(not texts.ads_inspection_problem_points, "no panel for a healthy reading")
     assert(readOil(1.12, 1) > 0 and texts.ads_ws_detail_dipstick_above_maximum
         and not texts.ads_inspection_status_serviceable, "overfill replaces the healthy label above MAX")
+    assert(texts.ads_inspection_problem_points and texts["1"], "a red dipstick counts even with healthy oil")
     readOil(1.12, 0.6)
     local overfill, quality
     for line in pairs(texts) do
@@ -601,7 +603,47 @@ do
         quality = quality or line:find("ads_inspection_status_oil_darkened", 1, true)
     end
     assert(overfill and quality, "overfill does not suppress a quality warning")
+    readOil(0.1, 1)
+    assert(texts.ads_inspection_problem_points and texts["1"], "a confirmed low level counts once")
+    local function drawPeripheral(y, elapsed)
+        project = function(x, h, z)
+            if fluidProjection(x, h, z) == 0.5 then return 0.5, y end
+            return fluidProjection(x, h, z)
+        end
+        g_time = g_time + elapsed
+        ADS_ServicePointHud.update(player, nil, true)
+        texts, rendered, bars = {}, {}, {}
+        ADS_ServicePointHud.draw()
+        local mark, flash
+        for _, item in ipairs(rendered) do
+            if math.abs(item.y + item.height * 0.5 - y) < 1e-6 then
+                if item.path:find("servicePointMarker.dds", 1, true) and math.abs(item.height - 24/1080) < 1e-6 then mark = item end
+                if item.path:find("servicePointRing.dds", 1, true) then flash = item end
+            end
+        end
+        return mark, flash
+    end
+    local _, firstWave = drawPeripheral(0.74, 0)
+    local mark, flash = drawPeripheral(0.74, ADS_Config.SERVICE_POINTS.MENU_OPEN_MS)
+    assert(mark and flash and not findRendered("consumables/motorOil.dds"),
+        "a red point folds into a compact alert and its discovery wave survives the fold")
+    assert(firstWave and flash.height > firstWave.height, "the wave expands even as its marker shrinks")
+    local left = texts.ads_inspection_problem_points.x
+    local oldHud = g_currentMission.hud
+    g_currentMission.hud = {inputHelp = {lineBg = {width = 0.2}, getVisible = function() return true end}}
+    mark, flash = drawPeripheral(0.74, 1000)
+    assert(mark and not flash and texts.ads_inspection_problem_points.x >= left + 0.2,
+        "the pulse ends and the counter clears the visible F1 panel")
+    g_currentMission.hud = oldHud
+    drawPeripheral(1.1, 100)
+    assert(texts.ads_inspection_problem_points and texts["1"], "off-screen results stay in the total")
+    ADS_Config.HUD.SOFT_FOCUS_CONE = false
+    assert(not drawPeripheral(0.74, 100) and findRendered("consumables/motorOil.dds") and texts["1"],
+        "classic mode keeps the expanded glyph and the same count")
+    ADS_Config.HUD.SOFT_FOCUS_CONE = true
+    project = fluidProjection
     readOil(0.81, 0.6)
+    assert(not texts.ads_inspection_problem_points, "rechecking a noncritical point clears the alert")
 end
 -- Starting the engine drops the cached results, like the pre-shift cache.
 vehicle.getIsMotorStarted = function() return true end
@@ -1500,6 +1542,30 @@ do
         ADS_ServicePointHud.draw()
         assert(findRendered("components/starterMotor.dds"), "classic mode restores the other zone immediately")
         engineY, ADS_Config.HUD.SOFT_FOCUS_CONE = oldY, true
+    end
+
+    do
+        local oldView, oldScope = ADS_WorkshopDialog.getComponentStatusView, ADS_Maintenance.getOpenZoneInspectionScope
+        local inspected = {}
+        zones[1].components[2] = {id = "alternator"}
+        ADS_Maintenance.getOpenZoneInspectionScope = function() return inspected end
+        ADS_WorkshopDialog.getComponentStatusView = function() return {statusId = "fault"} end
+        local function refreshProblems()
+            g_time, texts, rendered = g_time + 1100, {}, {}
+            updateWrench()
+            ADS_ServicePointHud.draw()
+            return texts.ads_inspection_problem_points
+        end
+        assert(refreshProblems() and texts["1"], "a confirmed coolant warning follows the vehicle into wrench inspection")
+        inspected.starterMotor, inspected.alternator = true, true
+        assert(refreshProblems() and texts["2"], "two confirmed red components in one zone add one point")
+        inspected.gearbox = true
+        assert(refreshProblems() and texts["3"], "a second inspected zone adds one alert")
+        ADS_WorkshopDialog.getComponentStatusView = oldView
+        assert(refreshProblems() and texts["1"], "a fresh healthy report removes only the zone alerts")
+        ADS_Maintenance.getOpenZoneInspectionScope = oldScope
+        zones[1].components[2] = nil
+        refreshProblems()
     end
 
     -- The mounted boom is a separate scan target inside the tractor's wrench session.

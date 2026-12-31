@@ -114,6 +114,8 @@
 -- Parts badges leave condition colours intact. A compatible nearby box takes
 -- precedence over cart and purchase marks on the sector, zone and component card.
 -- A just-read point, a fully scanned zone and each revealed component send out one ring.
+-- Confirmed red readings keep a compact exclamation mark outside the cone.
+-- The inspection total includes off-screen points and counts a wrench zone only once.
 -- A zone read at the chosen depth stays closed until its data goes stale, the engine has
 -- been started since (the pre-shift cache rule) or the workshop asks to recheck its system.
 -- A blocked point shows the reason in smaller orange text inside its action label.
@@ -191,7 +193,7 @@ local STYLE = {
     MAIN_RING_SCALE = 1.28,
     POINT_DIAMETER = 0.039,
     -- Radial distances in screen heights, independent of the interaction radius.
-    CONE_RADIUS = 0.18, DOT_DIAMETER = 11 / 1080,
+    CONE_RADIUS = 0.18, DOT_DIAMETER = 11 / 1080, ALERT_DIAMETER = 24 / 1080,
     VEHICLE_SCALE = 1.10,
     -- Wrench inspection zones look like the vehicle marker: a little larger, with the outer ring.
     ZONE_SCALE = 1.30,
@@ -559,6 +561,23 @@ function manualPoints.read(target, point, result)
     end
 end
 
+function manualPoints.isRed(color)
+    local critical = ADS_ConsumableTooltip and ADS_ConsumableTooltip.COLORS and ADS_ConsumableTooltip.COLORS.CRITICAL
+    return color ~= nil and critical ~= nil and color[1] == critical[1]
+        and color[2] == critical[2] and color[3] == critical[3]
+end
+
+function manualPoints.overfilled(point)
+    return point.barMode == "dipstick" and point.level ~= nil and point.level > ADS_ServicePoints.DIPSTICK_MAX_LEVEL
+end
+
+-- Use the same reading the card shows. An uninspected symptom is not a diagnosis.
+function manualPoints.isProblem(point)
+    if point.zone then return wrench.level ~= nil and point.zoneProblem end
+    return point.inspectedAt ~= nil and point.conditionKey ~= nil
+        and (manualPoints.isRed(point.conditionColor) or manualPoints.overfilled(point))
+end
+
 -- Equal readings: numbers within a dipstick-invisible margin, tables field by field.
 function manualPoints.same(a, b)
     if type(a) ~= type(b) then return false end
@@ -627,6 +646,9 @@ function wrench.addZones(keys, owner, attached)
                 title = zone.definition.label or "ads_inspection_zone_" .. zone.id,
                 icon = M.getZoneIconPath(zone), nextProbe = 0, nextBlockCheck = 0, sections = {}}
             points[key] = point
+        end
+        if (not attached and wrench.keysVehicle ~= owner) or (attached and wrench.loader ~= owner) then
+            point.zoneProblem, point.flashAt = nil, nil
         end
         point.components = zone.components
         keys[#keys + 1] = key
@@ -1713,6 +1735,7 @@ wrench.SCAN_FLASH_MS = 320
 -- A just-read point or a fully scanned zone sends out the same ring, a little longer as
 -- its marker is larger. A cached result restored later than RECENT does not flash.
 wrench.POINT_FLASH_MS = 420
+wrench.ALERT_FLASH_MS = 680
 wrench.POINT_FLASH_RECENT_MS = 2000
 wrench.flashColor = {}
 
@@ -1813,7 +1836,7 @@ function wrench.refreshZones(target, attached)
         local point = points[key]
         if point.zone and point.loaderZone == attached then
             local known, doneCount, worstRank, worstColor, pending, allStale = 0, 0, 0, nil, false, true
-            local zoneOrder
+            local zoneOrder, zoneProblem
             local components = point.components or {}
             for i, definition in ipairs(components) do
                 local section = point.sections[i] or {}
@@ -1906,6 +1929,9 @@ function wrench.refreshZones(target, attached)
                 end
                 if section.known then
                     known = known + 1
+                    if installed and red and (section.defectRevealed or (section.done and not section.stale)) then
+                        zoneProblem = true
+                    end
                     if not section.stale or section.defectRevealed then allStale = false end
                     if rank > worstRank then worstRank, worstColor = rank, color end
                 end
@@ -1914,6 +1940,12 @@ function wrench.refreshZones(target, attached)
             point.knownCount, point.doneCount, point.pending = known, doneCount, pending
             point.allStale = known > 0 and allStale
             point.conditionColor = worstColor
+            -- The first fault can arrive before the last sector, including during auto-scan.
+            if zoneProblem and not point.zoneProblem and wrench.reveal and wrench.reveal.point == point
+                and wrench.reveal.vehicle == vehicle then
+                point.flashAt = g_time
+            end
+            point.zoneProblem = zoneProblem
             point.orderState = zoneOrder
         end
     end
@@ -1948,11 +1980,13 @@ function wrench.playReveal(target)
         end
     end
     wrench.reveal = nil
-    -- The zone marker flashes once its last component has been read.
+    -- A red zone already flashed on discovery. Other zones flash on completion.
     local zoneComponents = reveal.point.components or {}
     local lastComponent = zoneComponents[#zoneComponents]
     for _, componentId in ipairs(reveal.components) do
-        if lastComponent ~= nil and componentId == lastComponent.id then reveal.point.flashAt = g_time end
+        if not reveal.point.zoneProblem and lastComponent ~= nil and componentId == lastComponent.id then
+            reveal.point.flashAt = g_time
+        end
     end
     if arrived and red and ADS_Audio ~= nil and ADS_Audio.play2D("ui.radial.scanError") then return end
     playMenuSound(reveal.sound)
@@ -2580,10 +2614,7 @@ function wrench.updateAutoScan(player, allowFocus)
             local point = task.point
             manualPoints.read(vehicle, point, point)
             point.inspectedAt, point.flashAt = g_time, g_time
-            local color, critical = point.conditionColor, ADS_ConsumableTooltip ~= nil
-                and ADS_ConsumableTooltip.COLORS ~= nil and ADS_ConsumableTooltip.COLORS.CRITICAL or nil
-            local red = color ~= nil and critical ~= nil and color[1] == critical[1]
-                and color[2] == critical[2] and color[3] == critical[3]
+            local red = manualPoints.isRed(point.conditionColor)
             if not (red and ADS_Audio ~= nil and ADS_Audio.play2D("ui.radial.scanError")) then
                 playMenuSound("result")
             end
@@ -3826,10 +3857,7 @@ function M.update(player, held, allowFocus, pourKey)
             manualPoints.read(vehicle, fluidInspection, fluidInspection)
             fluidInspection.inspectedAt, fluidInspection.flashAt = g_time, g_time
             -- A critical (red) reading answers with the error sound, as a red component does.
-            local color, critical = fluidInspection.conditionColor, ADS_ConsumableTooltip ~= nil
-                and ADS_ConsumableTooltip.COLORS ~= nil and ADS_ConsumableTooltip.COLORS.CRITICAL or nil
-            local red = color ~= nil and critical ~= nil and color[1] == critical[1]
-                and color[2] == critical[2] and color[3] == critical[3]
+            local red = manualPoints.isRed(fluidInspection.conditionColor)
             if not (red and ADS_Audio ~= nil and ADS_Audio.play2D("ui.radial.scanError")) then
                 playMenuSound("result")
             end
@@ -5135,7 +5163,7 @@ local function drawManualInspection(point, label)
     local details = point.details
     local level = point.barMode == "dipstick" and point.level or nil
     local status, color = g_i18n:getText(point.conditionKey), point.conditionColor
-    if level ~= nil and level > ADS_ServicePoints.DIPSTICK_MAX_LEVEL then
+    if manualPoints.overfilled(point) then
         -- Preserve any quality warning already revealed by the inspection.
         local overfill = g_i18n:getText("ads_ws_detail_dipstick_above_maximum")
         status = point.conditionKey == "ads_inspection_status_serviceable" and overfill or overfill .. " · " .. status
@@ -5531,11 +5559,21 @@ end
 function wrench.drawPointFlash(point, diameter, color, growth)
     if point.flashAt == nil then return end
     local age = g_time - point.flashAt
-    if age < 0 or age >= wrench.POINT_FLASH_MS then
+    local duration = point.problem and wrench.ALERT_FLASH_MS or wrench.POINT_FLASH_MS
+    if age < 0 or age >= duration then
         point.flashAt = nil
         return
     end
-    local progress = 1 - age / wrench.POINT_FLASH_MS
+    local progress = 1 - age / duration
+    if point.problem then
+        -- A folding marker must not pull the outgoing wave back toward its centre.
+        if point.alertStartedAt ~= point.flashAt then
+            point.alertStartedAt, point.alertDiameter = point.flashAt, diameter
+        end
+        drawCentered(mainRing, point.x, point.y, point.alertDiameter * (1.05 + 1.10 * (1 - progress)),
+            STYLE.ACTION_CORAL, 0.95 * progress * progress)
+        return
+    end
     drawCentered(mainRing, point.x, point.y, diameter * STYLE.MAIN_RING_SCALE * (1 + (growth or 0.55) * (1 - progress)),
         color or CREAM, 0.85 * progress * progress * point.markerDetail)
 end
@@ -5580,6 +5618,19 @@ function serviceMarker.drawDisk(x, y, diameter, fill, dotColor, detail, missing,
 end
 
 function serviceMarker.drawBase(point, diameter, fill, dotColor, missing)
+    if point.problem and point.markerDetail < 1 then
+        -- Cross-fade the exclamation mark into the component at the same anchor.
+        local x, y, alpha = point.x, point.y, 1 - point.markerDetail
+        local masks = serviceMarker.drawDisk(x, y, diameter, fill, dotColor, 1)
+        local paper = wheel.paper
+        drawCentered(background, x, y, diameter * 0.90, STYLE.ACTION_CORAL, alpha)
+        drawCentered(background, x, y, diameter * 0.73, fill, 1)
+        local stroke = diameter * 0.14
+        drawRoundedRect(x - stroke * 0.5 / g_screenAspectRatio, y - diameter * 0.04,
+            stroke / g_screenAspectRatio, diameter * 0.32, stroke * 0.5, paper[1], paper[2], paper[3], alpha)
+        drawCentered(background, x, y - diameter * 0.20, stroke, paper, alpha)
+        return masks
+    end
     return serviceMarker.drawDisk(point.x, point.y, diameter, fill, dotColor, point.markerDetail, missing)
 end
 
@@ -5587,6 +5638,7 @@ function serviceMarker.draw(point, selected, target, phase, progress)
     local x, y = point.x, point.y
     local missing = point.partMissing
     local reading = not target and point.conditionColor or nil
+    if point.problem and manualPoints.overfilled(point) then reading = ADS_ConsumableTooltip.COLORS.CRITICAL end
     local dotColor = reading or (target and wheel.accent or wheel.paper)
     local detail = point.markerDetail
     if detail == 0 then
@@ -5657,6 +5709,11 @@ function findingIcon.draw(x, y, diameter, color, alpha, idle)
 end
 
 local function drawMarker(point, phase, progress, hubAlpha)
+    if point.problem and point.markerDetail == 0 then
+        wrench.drawPointFlash(point, STYLE.ALERT_DIAMETER, STYLE.ACTION_CORAL)
+        serviceMarker.drawBase(point, STYLE.ALERT_DIAMETER, wheel.fill, STYLE.ACTION_CORAL)
+        return
+    end
     if point.key == "inspection" and inspectionWheel.progress == 0 and isBoxWheelShown() then
         drawBoxWheel(point)
         return
@@ -5839,6 +5896,7 @@ function wrench.drawZone(point, selected)
     local inspectionMode = wrench.level ~= nil
     local zoneGreyed = (inspectionMode and point.pending ~= false) or (not inspectionMode and point.allStale == true)
     local accent = not zoneGreyed and point.conditionColor or UNSCANNED_ACCENT_AIMED
+    if point.problem and zoneGreyed then accent = wrench.CRITICAL_COLOR end
     if point.markerDetail == 0 then
         serviceMarker.drawBase(point, STYLE.DOT_DIAMETER, wheel.fill, accent)
         return
@@ -8052,14 +8110,56 @@ function pointLook.underReticle(p, cone, scanPoint)
         -- Open wheels, repairs, scans and parts-order badges remain legible.
         local active = p == focus or p == previewPoint or p == scanPoint or p.drawDepth < 0 or p.orderState
         p.markerDetail = cone and serviceMarker.coneDetail(p, distanceSq, active) or 1
-        p.clipRadius = radius * p.markerDetail + STYLE.DOT_DIAMETER * 0.5 * (1 - p.markerDetail)
+        local collapsed = p.problem and STYLE.ALERT_DIAMETER or STYLE.DOT_DIAMETER
+        p.clipRadius = radius * p.markerDetail + collapsed * 0.5 * (1 - p.markerDetail)
     end
     return distanceSq <= radius * radius
+end
+
+function serviceMarker.drawProblemCount(count)
+    local aspect, font, height = g_screenAspectRatio, 0.015, 0.036
+    local pxW, pxH = getPixelSize()
+    local counter = serviceMarker.counter
+    if counter == nil then
+        counter = {label = g_i18n:getText("ads_inspection_problem_points")}
+        serviceMarker.counter = counter
+    end
+    if setTextBold then setTextBold(true) end
+    if counter.count ~= count or counter.aspect ~= aspect or counter.screenHeight ~= g_screenHeight then
+        counter.count, counter.aspect, counter.screenHeight = count, aspect, g_screenHeight
+        counter.text = tostring(count)
+        counter.labelWidth = getTextWidth(font, counter.label)
+        counter.valueWidth = math.max(0.012 / aspect, getTextWidth(font, counter.text))
+    end
+    local left, top = g_hudAnchorLeft or g_safeFrameOffsetX or 0.025, g_hudAnchorTop or (1 - (g_safeFrameOffsetY or 0.035))
+    -- Keep the top-left corner free for the native F1 controls when visible.
+    local help = g_currentMission.hud and g_currentMission.hud.inputHelp
+    if help and help.lineBg and help:getVisible() then
+        left = left + math.max(help.lineBg.width, help.comboBg and help.comboBg.width or 0) + 0.010 / aspect
+    end
+    local width = counter.labelWidth + counter.valueWidth + 0.073 / aspect
+    local mid, bottom = top - height * 0.5, top - height
+    local divider = left + 0.049 / aspect + counter.labelWidth
+    local accent, paper = STYLE.ACTION_CORAL, wheel.paper
+    caption.drawFrame(left, bottom, width, height, 1, pxW, pxH)
+    drawRoundedRect(left, bottom + 0.003, 0.0035 / aspect, height - 0.006, 0.00175,
+        accent[1], accent[2], accent[3], 1)
+    drawCentered(caption.icon(caption.tiles.warning), left + 0.021 / aspect, mid, 0.018, accent, 1)
+    drawFilledRect(divider, bottom + 0.008, pxW, height - 0.016, paper[1], paper[2], paper[3], 0.32)
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextColor(paper[1], paper[2], paper[3], 1)
+    renderText(left + 0.037 / aspect, mid - font * 0.36, font, counter.label)
+    local number = STYLE.ACTION_WARNING
+    setTextColor(number[1], number[2], number[3], 1)
+    renderText(divider + 0.012 / aspect, mid - font * 0.36, font, counter.text)
+    if setTextBold then setTextBold(false) end
+    setTextColor(1, 1, 1, 1)
 end
 
 local function drawPoints(showCase, showDrain, showStore)
     ensureMarkerOverlays()
     local queue = pointLook.layout
+    local problems = 0
     storeMarker.coveredAtReticle = false
     storeMarker.hub = nil
     if showStore then
@@ -8070,8 +8170,13 @@ local function drawPoints(showCase, showDrain, showStore)
     if showDrain then
         local boxShown = isBoxWheelShown()
         local activeRepair = wrench.repair and wrench.hasActiveRepair()
+        local inspecting = manualInspectionVehicle == vehicle and (manualPoints.isPreShiftMode() or wrench.level ~= nil)
+            and not boxShown and not wrench.repair
         for _, key in ipairs(pointKeys) do
             local p = points[key]
+            -- Count cached results in the existing pass, before projection and occlusion.
+            p.problem = inspecting and p.offset ~= nil and manualPoints.isProblem(p)
+            if p.problem then problems = problems + 1 end
             p.coveredAtReticle = false
             if p.visible and (previewPoint == nil or p == previewPoint) and (not boxShown or key == "inspection") then
                 local x, y, depth = pointLook.project(nil, p.worldX, p.worldY, p.worldZ)
@@ -8124,6 +8229,7 @@ local function drawPoints(showCase, showDrain, showStore)
         queue[i] = nil
     end
     pointLook.nextMarker, pointLook.lastMarker = nil, nil
+    if problems > 0 then serviceMarker.drawProblemCount(problems) end
 end
 
 local function canDrawCrosshair(player)
@@ -8262,6 +8368,7 @@ function M.delete()
     caption.slots, caption.current, caption.previous, caption.result = {}, nil, nil, nil
     caption.markers = setmetatable({}, caption.weakKeys)
     serviceMarker.skid.visual = nil
+    serviceMarker.counter = nil
     M.evacuationLook = {}
     pointLook.store, pointLook.holder, pointLook.filler = {}, {}, {}
     wrench.cartReturn = nil
