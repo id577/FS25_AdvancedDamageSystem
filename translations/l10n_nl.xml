@@ -48,13 +48,17 @@
         <text name="ads_units_tooltip" text="Eenheden voor volume, druk, gewicht, afstand en verbruik in ADS. Snelheid en temperatuur volgen de spelinstellingen."/>
         <text name="ads_hudFuelUnit_label" text="Brandstofverbruik"/>
         <text name="ads_hudFuelUnit_tooltip" text="Toon het huidige en gemiddelde verbruik per uur of de afstand per hoeveelheid brandstof."/>
+        <text name="ads_hudBrandedDashboards_label" text="Merkgebonden dashboards"/>
+        <text name="ads_hudBrandedDashboards_tooltip" text="Bij selectie op bouwjaar gebruiken voertuigen vanaf bouwjaar 2011 de stijl van hun eigen merk als die beschikbaar is. Merkstijlen zijn altijd handmatig te kiezen."/>
         <text name="ads_hudDashboard" text="Instrumentenpaneel"/>
-        <text name="ads_hudDashboard_tooltip" text="Kies op basis van het bouwjaar of gebruik hetzelfde paneel voor alle voertuigen. De keuze verandert de instrumenten en waarschuwingssignalen."/>
+        <text name="ads_hudDashboard_tooltip" text="Kies op basis van het bouwjaar of gebruik hetzelfde paneel voor alle voertuigen. De keuze verandert de instrumenten en waarschuwingssignalen. Bij selectie op bouwjaar geldt ook de instelling voor merkgebonden dashboards."/>
         <text name="ads_hudSpeedMeter_label" text="Snelheidsmeter"/>
         <text name="ads_hudSpeedMeter_vanilla" text="Standaard"/>
-        <text name="ads_hudSpeedMeter_tooltip" text="Gebruik de standaardsnelheidsmeter van het spel, kies een ADS-stijl op basis van het modeljaar of gebruik één ADS-stijl voor alle geschikte voertuigen. ADS-snelheidsmeters zijn beschikbaar voor voertuigen met een verbrandingsmotor en zijn onafhankelijk van het dashboard in te stellen."/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Gebruik de standaardsnelheidsmeter van het spel, kies een ADS-stijl op basis van het modeljaar of gebruik één ADS-stijl voor alle geschikte voertuigen. ADS-snelheidsmeters zijn beschikbaar voor voertuigen met een verbrandingsmotor en zijn onafhankelijk van het dashboard in te stellen. Bij selectie op bouwjaar geldt ook de instelling voor merkgebonden dashboards."/>
         <text name="ads_hudShowOdometer_label" text="Kilometerteller tonen"/>
         <text name="ads_hudShowOdometer_tooltip" text="Toont de afstand boven de motoruren, in kilometers of mijlen volgens de ADS-instellingen. Als je de teller verbergt, verschijnt de snelheidseenheid weer en loopt de teller door."/>
+        <text name="ads_hudSoftFocusCone_label" text="Geleidelijke focuskegel"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Servicemarkeringen verder van het vizier worden kleine gekleurde stippen. Bij het vizier verschijnen pictogrammen. Zet dit uit om bij alle zichtbare markeringen pictogrammen te tonen."/>
         <text name="ads_hudSpeedStyle_ivory" text="Messing"/>
         <text name="ads_hudSpeedStyle_sector" text="Chroom"/>
         <text name="ads_hudSpeedStyle_lamps" text="Kleurenschaal"/>
@@ -81,6 +85,16 @@
         <text name="ads_dash_matrix" text="Puntmatrix"/>
         <text name="ads_dash_framed" text="Digitale boog"/>
         <text name="ads_dash_modern" text="Modern"/>
+        <text name="ads_dash_johnDeere" text="John Deere"/>
+        <text name="ads_dash_fendt" text="Fendt"/>
+        <text name="ads_dash_claas" text="CLAAS"/>
+        <text name="ads_dash_caseIH" text="Case IH"/>
+        <text name="ads_dash_newHolland" text="New Holland"/>
+        <text name="ads_dash_masseyFerguson" text="Massey Ferguson"/>
+        <text name="ads_dash_valtra" text="Valtra"/>
+        <text name="ads_dash_deutzFahr" text="Deutz-Fahr"/>
+        <text name="ads_dash_kubota" text="Kubota"/>
+        <text name="ads_dash_jcb" text="JCB"/>
         <text name="ads_def_dashboard" text="ADS-instrumentenpaneel"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
@@ -331,6 +345,7 @@
         <text name="ads_glow_plug_preheat_hint" text="ADS: Gloeibougies inschakelen"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Inlaatlucht voorverwarmen"/>
         <text name="ads_preheat_not_equipped" text="Dit voertuig heeft geen voorgloeisysteem."/>
+        <text name="ads_preheat_insufficient_power" text="Onvoldoende vermogen om voor te verwarmen. Laad de accu op of sluit een krachtigere stroombron aan."/>
         <text name="ads_hud_preheating" text="VOORGLOEIEN"/>
         <text name="ads_hud_preheat_ready" text="GEREED"/>
         <text name="ads_hud_preheat_not_needed" text="NIET NODIG"/>
@@ -619,7 +634,7 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Past de transparantie aan van de achtergronden en randen van het instrumentenpaneel, de snelheidsmeter en de verlichtingsindicatoren."/>
         <text name="ads_hudShowLightSymbols_label" text="Lichtindicatoren"/>
         <text name="ads_hudShowLightSymbols_off" text="Uit"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Kies de stijl van de lichtindicatoren op basis van het modeljaar, gebruik één stijl voor alle geschikte voertuigen of schakel de indicatoren uit. Deze instelling staat los van het dashboard en de snelheidsmeter."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Kies de stijl van de lichtindicatoren op basis van het modeljaar, gebruik één stijl voor alle geschikte voertuigen of schakel de indicatoren uit. Deze instelling staat los van het dashboard en de snelheidsmeter. Bij selectie op bouwjaar geldt ook de instelling voor merkgebonden dashboards."/>
         <text name="ads_hudLightStyle_ivory" text="Amberlampje"/>
         <text name="ads_hudLightStyle_sector" text="Verchroomde lampjes"/>
         <text name="ads_hudLightStyle_lamps" text="Richtingpijlen"/>
@@ -702,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Nachttarief (per kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Prijs in spelvaluta per kWh van 21:00 tot 07:00. Bij één tarief geldt de dagprijs dag en nacht."/>
         <text name="ads_equipmentPower_label" text="Apparatuur heeft een stopcontact nodig"/>
-        <text name="ads_equipmentPower_tooltip" text="De BS 140, compressor, vloeistofdispenser, aftapwagen en draagbare ventilatorkachels hebben een stopcontact met stroom nodig. De MC-60 kan op zijn eigen oplaadbare accu werken. Schakel deze instelling uit om alle apparatuur zonder aansluiting te gebruiken."/>
+        <text name="ads_equipmentPower_tooltip" text="De BS 140, compressor, draagbare ventilatorkachels en de pompen van de standaard FD-200 en OD-65 hebben een stopcontact met stroom nodig. De MC-60 en de accu-uitvoeringen van de FD-200 en OD-65 kunnen op hun eigen accu werken. Schakel deze instelling uit om alle apparatuur zonder aansluiting te gebruiken."/>
         <text name="ads_mobileChargerBattery_label" text="Capaciteit van de mobiele lader"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Hoe groter de ingebouwde accu van de MC-60, hoe langer hij zonder stopcontact werkt. Als ‘Apparatuur heeft een stopcontact nodig’ uit staat, wordt er geen lading verbruikt."/>
         <text name="ads_thermalSensitivity_tooltip" text="Hoeveel warmte motor en transmissie onder belasting produceren. Hoe hoger, hoe makkelijker ze oververhit raken."/>
@@ -740,10 +755,10 @@
         <text name="ads_spec_last_maintenance_until_format" text="%s tot %s"/>
         <text name="ads_field_inspection_in_progress" text="Inspectie vóór dienst wordt uitgevoerd..."/>
         <text name="ads_canister_pour" text="Gieten"/>
-        <text name="ads_canister_pour_title_motor_oil" text="Motorolie bijvullen..."/>
-        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Transmissie-/hydraulische olie bijvullen..."/>
-        <text name="ads_canister_pour_title_hydraulic_oil" text="Hydraulische olie wordt bijgevuld..."/>
-        <text name="ads_canister_pour_title_coolant" text="Koelvloeistof bijvullen..."/>
+        <text name="ads_canister_pour_title_motor_oil" text="Motorolie bijvullen"/>
+        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Transmissie-/hydrauliekolie bijvullen"/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Hydrauliekolie bijvullen"/>
+        <text name="ads_canister_pour_title_coolant" text="Koelvloeistof bijvullen"/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
         <text name="ads_ws_option_yes" text="Ja"/>
@@ -1082,7 +1097,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="Met de huidige instellingen heeft de startmotor buiten startpogingen geen passieve slijtage."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="Lang doorstarten en herhaalde pogingen zonder voldoende pauzes versnellen slijtage en stressopbouw. Een lage acculading en motorstoringen kunnen het starten verlengen en de startmotor extra belasten."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="Het starten vereist langer doorstarten en de startmotor trekt meer stroom. De accu raakt sneller leeg, waardoor volgende pogingen moeilijker worden."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="Als de startmotor niet aangrijpt, hoor je soms snel getik, een korte moeizame draai, vrij ronddraaien of een schurend geluid. Volledige uitval verhindert starten. Een defecte startmotor stopt een al draaiende motor niet."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="Zelfs met een volle accu kan een beschadigde startmotor te weinig koppel leveren om een koude diesel te starten. Als de startmotor niet aangrijpt, hoor je soms snel getik, een korte moeizame draai, vrij ronddraaien of een schurend geluid. Volledige uitval verhindert starten. Een defecte startmotor stopt een al draaiende motor niet."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="Controleer vóór een nieuwe poging de acculading en de oorzaak van het moeizame starten. Neem pauzes in plaats van continu door te starten. Een defecte startmotor moet worden gerepareerd of vervangen; de accu opladen herstelt de schade niet."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Regelt de werking van de motor en past die aan de huidige omstandigheden en belasting aan."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="Met de huidige instellingen ongeveer [b]%s motorbedrijfsuren[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
@@ -2337,6 +2352,7 @@
         <text name="ads_welcome_guide_workshop_text" text="Kies 'Repareren' in de werkplaats van de dealer om onderhoud in te plannen. Kies bij een storing 'Inspectie' en repareer of vervang dan het onderdeel."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
+        <text name="ads_notification_confirm" text="Begrepen"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Vervuiling radiateur en luchtinlaat"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="De radiateur of luchtinlaten lijken verstopt. Een verstopte radiateur houdt warmte vast, verstopte luchtinlaten kunnen vermogen kosten en het verbruik verhogen. Kijk naar het voertuig en houd R ingedrukt voor inspectie. Reinig met een blaaspistool op een compressor, boordluchtset of servicestation, of met een aanwezige omkeerbare ventilator."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Binnenkort smering nodig"/>
@@ -2422,7 +2438,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Dynamo zwaar belast"/>
         <text name="ads_tutorial_alternator_load_message" text="Een diep ontladen accu lijkt de dynamo tot het uiterste te laten werken, vooral bij lage toerentallen. Dit versnelt de slijtage van de dynamo.&#10;&#10;Verhoog het motortoerental een beetje om de belasting te verminderen. Beter nog: laad de accu op met een Mobiele starthulp."/>
         <text name="ads_tutorial_hard_start_title" text="Moeilijk starten"/>
-        <text name="ads_tutorial_hard_start_message" text="De motor van de %s start moeilijk. Mogelijke oorzaken zijn een zwakke accu, slijtage of een defect. Houd de startknop ingedrukt. Lang starten versnelt de slijtage van de startmotor. Als de diesel aanslaat en weer afslaat, laat dan de startknop los en druk hem opnieuw in."/>
+        <text name="ads_tutorial_hard_start_message" text="De motor van de %s start moeilijk. Mogelijke oorzaken zijn een zwakke accu, slijtage of een defect. Houd de startknop ingedrukt. Lang starten versnelt de slijtage van de startmotor. Zodra de motor aanslaat, kan een beetje gas in neutraal helpen om hem gelijkmatig te laten lopen. Als de diesel aanslaat en weer afslaat, laat dan de startknop los en druk hem opnieuw in."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritieke storing"/>
         <text name="ads_tutorial_critical_failure_message" text="Tja, pech gehad. Je %s kan niet meer op eigen kracht rijden. Als het voertuig goed genoeg onderhoudbaar is, kan een mobiele werkplaats de storing tijdelijk verhelpen zodat je naar een werkplaats kunt rijden voor een volledige reparatie. Kies «Berging» in het radiale voertuigmenu om het voertuig naar de dealer of een werkplaats van je boerderij te laten brengen."/>
         <text name="ads_tutorial_heavy_lift_title" text="Werktuig te zwaar"/>
@@ -2526,7 +2542,7 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Draagbare opvangbak"/>
         <text name="ads_drain_pan_function" text="Draagbare opvangbak voor het verversen van olie en koelvloeistof."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Verrijdbare opvangbak voor vloeistoffen"/>
-        <text name="ads_oil_drain_cart_function" text="Verrijdbare opvangbak met pomp om gebruikte vloeistoffen op te vangen en naar vaten over te pompen."/>
+        <text name="ads_oil_drain_cart_function" text="Verrijdbare opvangbak met pomp om gebruikte vloeistoffen op te vangen en naar vaten over te pompen. Met de optionele accu pomp je per lading ongeveer negen volle bakken van 65 l leeg. Volledig opladen duurt ongeveer 4 speluren. Het snoer voedt de standaardpomp. Bij de uitvoering met accu dient het alleen om de accu op te laden."/>
         <text name="ads_oil_drain_cart_insert" text="Opvangbak inschuiven" />
         <text name="ads_oil_drain_cart_retract" text="Bak uittrekken en handgreep optillen" />
         <text name="ads_oil_drain_cart_moving" text="Opvangbak beweegt" />
@@ -2541,6 +2557,8 @@
         <text name="ads_canister_fill_generator" text="Generator bijtanken"/>
         <text name="ads_generator_start" text="Generator starten"/>
         <text name="ads_generator_stop" text="Generator uitzetten"/>
+        <text name="ads_generator_starting" text="Generator starten…"/>
+        <text name="ads_generator_stopping" text="Generator uitschakelen…"/>
         <text name="ads_generator_empty" text="De brandstof van de generator is op"/>
         <text name="ads_generator_overload" text="Generator uitgeschakeld door overbelasting"/>
         <text name="ads_generator_load" text="Elektrische belasting"/>
@@ -2556,14 +2574,17 @@
         <text name="ads_air_gun_not_in_toolbox" text="Geen blaaspistool in de gereedschapskist van dit voertuig"/>
         <text name="ads_air_gun_not_connected" text="Sluit het blaaspistool aan op de persluchtaansluiting van een voertuig"/>
         <text name="ads_air_gun_engine_off" text="Start de motor van %s: de compressor levert de lucht"/>
-        <text name="ads_air_gun_hose_off" text="De luchtslang is losgeschoten: te ver van %s"/>
+        <text name="ads_air_gun_hose_off" text="Slang losgeraakt. Ga dichter bij %s staan en sluit de slang opnieuw aan."/>
         <text name="ads_air_compressor_function" text="Elektrische luchtcompressor met blaaspistool om radiatoren, luchtinlaten en uitgenomen luchtfilters schoon te blazen."/>
         <text name="ads_jumper_cables_name" text="Startkabels"/>
         <text name="ads_jumper_cables_store_name" text="ADS JC-350 Startkabels"/>
         <text name="ads_jumper_cables_function" text="Startkabels om een motor met de accu van een ander voertuig te starten."/>
         <text name="ads_canister_hand_name" text="Jerrycan (in hand)"/>
         <text name="ads_oil_dispenser_name" text="ADS FD-200 Vloeistofdispenser"/>
-        <text name="ads_oil_dispenser_function" text="Verrijdbare vloeistofdispenser met pomp en tappistool om machines vanuit een vat met olie of koelvloeistof te vullen."/>
+        <text name="ads_oil_dispenser_function" text="Verrijdbare vloeistofdispenser met pomp en tappistool om machines vanuit een vat met olie of koelvloeistof te vullen. Een volle optionele accu pompt 2–3 vaten motorolie bij het nominale debiet. Volledig opladen duurt ongeveer 15 uur in het spel."/>
+        <text name="ads_oil_dispenser_config_battery" text="Ingebouwde accu"/>
+        <text name="ads_oil_dispenser_config_withoutBattery" text="Zonder accu"/>
+        <text name="ads_oil_dispenser_config_withBattery" text="Met accu"/>
         <text name="ads_drum_trolley_name" text="ADS DT-200 Vatenkar"/>
         <text name="ads_drum_trolley_function" text="Vatenkar voor het verplaatsen van vaten met vloeistoffen."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Mobiele starthulp"/>
@@ -2661,6 +2682,15 @@
         <text name="ads_daily_cargo_extend" text="Laadplateau uitschuiven"/>
         <text name="ads_daily_cargo_retract" text="Laadplateau inschuiven"/>
         <text name="ads_daily_cargo_stow_first" text="Schuif eerst het laadplateau in"/>
+        <text name="ads_daily_shutter_opening" text="Rolluik gaat open…"/>
+        <text name="ads_daily_shutter_closing" text="Rolluik gaat dicht…"/>
+        <text name="ads_daily_cargo_extending" text="Laadplateau schuift uit…"/>
+        <text name="ads_daily_cargo_retracting" text="Laadplateau schuift in…"/>
+        <text name="ads_sd_crane_deploying" text="Kraan klapt uit…"/>
+        <text name="ads_sd_crane_folding" text="Kraan klapt in…"/>
+        <text name="ads_sd_hook_lowering" text="Haak zakt…"/>
+        <text name="ads_sd_hook_raising" text="Haak gaat omhoog…"/>
+        <text name="ads_sd_hook_raise_first" text="Til eerst de haak op"/>
         <text name="ads_sd_paint_lower" text="Onderkant opbouw"/>
         <text name="ads_sd_paint_upper" text="Bovenkant en rolluiken"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Werkplaatsopbouw voor pick-up"/>
@@ -2734,7 +2764,7 @@
         <text name="ads_impact_wrench_name" text="Snoerloze slagsleutel"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Snoerloze slagsleutel"/>
         <text name="ads_charger_cables_range_warning" text="De kabels zijn te kort! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Te ver van de acculader (maximaal %s %s)"/>
+        <text name="ads_charger_cables_too_far" text="Zet de lader dichterbij. Kabelbereik: %s %s."/>
         <text name="ads_skid_gun_motor_oil" text="Motoroliepistool"/>
         <text name="ads_skid_gun_utto" text="UTTO-oliepistool"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Hydrauliekoliepistool"/>
@@ -2777,6 +2807,10 @@
         <text name="ads_waste_pump_target" text="Vat %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="De opvangbak is leeg"/>
         <text name="ads_waste_pump_full" text="Dit vat is vol"/>
+        <text name="ads_waste_pump_accessDenied" text="Je hebt geen toegang tot deze apparatuur."/>
+        <text name="ads_waste_pump_outOfReach" text="Ga dichter bij de apparatuur staan."/>
+        <text name="ads_waste_pump_busy" text="Deze apparatuur is al in gebruik."/>
+        <text name="ads_waste_pump_unavailable" text="Overpompen is niet beschikbaar."/>
         <text name="ads_waste_drum_fresh_fluid" text="In dit vat zit verse vloeistof"/>
         <text name="ads_skid_waste_oil_hose" text="Slang van de onderste tank"/>
         <text name="ads_skid_waste_coolant_hose" text="Slang van de bovenste tank"/>
@@ -2964,6 +2998,7 @@
         <text name="ads_roomHeater_turnOn" text="Kachel aanzetten"/>
         <text name="ads_roomHeater_turnOff" text="Kachel uitzetten"/>
         <text name="ads_roomHeater_changeMode" text="Verwarmingsstand wijzigen"/>
+        <text name="ads_roomHeater_target" text="Doel"/>
         <text name="ads_roomHeater_changeTarget" text="Doeltemperatuur wijzigen"/>
         <text name="ads_roomHeater_fan" text="Alleen ventilator"/>
         <text name="ads_roomHeater_half" text="Half vermogen"/>
@@ -2983,6 +3018,34 @@
         <text name="ads_thermometer_mount" text="Thermometer aan de muur hangen"/>
         <text name="ads_thermometer_aim" text="Richt op een nabije muur"/>
         <text name="ads_thermometer_cancel" text="Montage annuleren"/>
+        <text name="ads_wo8_name" text="ADS WO-8 Generator op afgewerkte olie"/>
+        <text name="ads_wo8_function" text="Levert tot 8 kW aan de boerderij. Handmatig starten en stoppen. Verbruikt ook stationair olie. Het net levert de rest."/>
+        <text name="ads_wo8_delivery_name" text="ADS WO-8 Generator op pallet"/>
+        <text name="ads_wo8_delivery_function" text="Verplaats de pallet met een heftruck. Zet hem neer, trek de vorken terug en monteer de generator met een slagmoersleutel."/>
+        <text name="ads_wo8_delivery_install" text="Generator monteren"/>
+        <text name="ads_wo8_delivery_confirm" text="Plaats bevestigen"/>
+        <text name="ads_wo8_delivery_cancel" text="Montage annuleren"/>
+        <text name="ads_wo8_delivery_pack" text="Generator verpakken"/>
+        <text name="ads_wo8_delivery_blocked" text="Controleer de toegangsrechten, helling en vrije ruimte."/>
+        <text name="ads_wo8_open" text="Vulklep openen"/>
+        <text name="ads_wo8_close" text="Vulklep sluiten"/>
+        <text name="ads_wo8_wand" text="WO-8 Aanzuigslang"/>
+        <text name="ads_wo8_take" text="Slang pakken"/>
+        <text name="ads_wo8_return" text="Slang terughangen"/>
+        <text name="ads_wo8_refill_action" text="WO-8 bijvullen"/>
+        <text name="ads_wo8_refill_oil_only" text="Gebruik alleen afgewerkte olie zonder koelvloeistof."/>
+        <text name="ads_wo8_refill_busy" text="De WO-8 wordt al bijgevuld."/>
+        <text name="ads_wo8_stop_first" text="Zet eerst de motor uit."/>
+        <text name="ads_wo8_return_first" text="Hang de aanzuigslang terug in de houder."/>
+        <text name="ads_wo8_close_first" text="Sluit de vulklep."/>
+        <text name="ads_wo8_pack_active" text="De WO-8 wordt ingepakt."/>
+        <text name="ads_wo8_unstrap" text="Verwijder de spanbanden."/>
+        <text name="ads_wo8_lower" text="Zet de pallet neer en trek de vorken terug."/>
+        <text name="ads_wo8_sell_oil" text="Bij verkoop van de WO-8 gaat de afgewerkte olie in de tank verloren (%s)."/>
+        <text name="ads_wo8_idle" text="Stationair"/>
+        <text name="ads_inv_wo8_reading" text="Maand · Verbruik %s kWh · Opgewekt %s kWh · Bespaard %s · %s"/>
+        <text name="ads_tutorial_wo8_title" text="ADS WO-8 Generator op afgewerkte olie"/>
+        <text name="ads_tutorial_wo8_message" text="Gebruik een heftruck en slagmoersleutel voor montage vanaf de pallet. Open de rode klep en vul afgewerkte olie bij via de vulopening of aanzuigslang. Start de motor handmatig. Ook stationair verbruikt hij olie. De meter telt alleen stroom van het net."/>
         <text name="ads_em100_name" text="ADS EM-100 Elektriciteitsmeter"/>
         <text name="ads_em100_function" text="Monteer de meter aan de muur om het netstroomverbruik van de hele boerderij te bekijken. MENU wisselt van pagina. RESET keert terug naar de hoofdpagina zonder de meterstanden te wissen."/>
         <text name="ads_em100_mount" text="Elektriciteitsmeter aan de muur monteren"/>
@@ -3010,6 +3073,14 @@
         <text name="ads_chargerMains_required" text="Sluit het apparaat aan op een stopcontact met stroom of start de aangesloten generator."/>
         <text name="ads_airCompressor_noPower" text="De compressor heeft geen stroom. Sluit het apparaat aan op een stopcontact met stroom of start de aangesloten generator."/>
         <text name="ads_pump_noPower" text="De pomp heeft geen stroom. Sluit het apparaat aan op een stopcontact met stroom of start de aangesloten generator."/>
+        <text name="ads_pump_batteryEmpty" text="De accu van de FD-200 is leeg. Sluit de dispenser aan op een stopcontact met stroom om de accu op te laden."/>
+        <text name="ads_pump_batteryRecovering" text="De accu van de FD-200 wordt opgeladen. Wacht tot er voldoende lading is om de pomp te starten."/>
+        <text name="ads_drainCart_batteryEmpty" text="De accu van de OD-65 is leeg. Sluit de wagen aan op een stopcontact met stroom om de accu op te laden."/>
+        <text name="ads_drainCart_batteryRecovering" text="De accu van de OD-65 wordt opgeladen. Wacht tot de accu 2% lading heeft om de pomp te starten."/>
+        <text name="ads_fdBattery_label" text="Accu"/>
+        <text name="ads_fdBattery_charging" text="%d%% · laadt op"/>
+        <text name="ads_fdBattery_wait" text="%d%% · laadt op, pomp niet beschikbaar"/>
+        <text name="ads_fdBattery_low" text="%d%% · opladen vereist"/>
         <text name="ads_jumper_cables_action" text="Startkabels aansluiten/loskoppelen"/>
         <text name="ads_jumper_cables_connected" text="Startkabels aangesloten op %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Voertuig is niet geschikt om startkabels aan te sluiten"/>
@@ -3021,14 +3092,18 @@
         <text name="ads_jumper_cables_both_already_connected" text="Startkabels zijn al aangesloten op %s en %s"/>
         <text name="ads_jumper_cables_disconnected" text="Startkabels losgekoppeld van %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="De kabels zijn losgeraakt omdat de afstand groter is dan de kabellengte."/>
-        <text name="ads_jumper_cables_is_too_far" text="%s staat te ver van %s"/>
+        <text name="ads_jumper_cables_is_too_far" text="Zet %s dichter bij %s om de startkabels aan te sluiten."/>
         <text name="ads_canister_take_in_hand" text="Jerrycan oppakken"/>
         <text name="ads_canister_put_down" text="Jerrycan neerzetten"/>
         <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
         <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_level_maximum" text="Maximum"/>
         <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Vetspuit: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Vetspuit leeg"/>
+        <text name="ads_supply_load_cartridge" text="Plaats een patroon"/>
+        <text name="ads_supply_pan_empty" text="Opvangbak leeg"/>
+        <text name="ads_supply_pan_full" text="%s · Bak vol"/>
         <text name="ads_activity_source_canister" text="Jerrycan %s %s"/>
         <text name="ads_activity_source_dispenser" text="Vat %s %s"/>
         <text name="ads_activity_source_drain_cart" text="Opvangbak %s %s"/>
@@ -3677,6 +3752,8 @@
         <text name="ads_farm_jack_function" text="Hydraulische krik met verticale plunjer om landbouwmachines op te tillen."/>
         <text name="ads_tractor_jack_lower" text="Krik laten zakken en losmaken" />
         <text name="ads_tractor_jack_pump" text="Krik pompen" />
+        <text name="ads_tractor_jack_wait" text="Wacht tot de hendel terugkeert" />
+        <text name="ads_tractor_jack_max_height" text="Maximale hoogte bereikt" />
         <text name="ads_tractor_jack_anchor" text="Krik vastzetten" />
         <text name="ads_tractor_jack_fit_adapter" text="Krikverlengstuk plaatsen (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Krikverlengstuk verwijderen" />
@@ -4010,11 +4087,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Losse bouten op werktuig"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="De boutverbindingen op uw werktuig %s zijn losgeraakt door veldwerk en transporttrillingen. Onder de 50 %% stijgt de slijtage van frame, werkorganen en lagers sterk.&#10;&#10;Houd de linkermuisknop ingedrukt met een ratel (tot 8 s) of slagmoersleutel (tot 4 s) bij het boutpunt, of laat het in de werkplaats doen."/>
         <text name="ads_tutorial_cold_start_title" text="Koude start"/>
-        <text name="ads_tutorial_cold_start_message" text="De motor is afgekoeld. Hoe kouder hij is, hoe langer de startmotor draait: die slijt sneller en maakt de accu leeg. Bij vorst slijten de brandstofpomp en de injectoren door koude brandstof. Na een afgebroken startpoging blijft er wat warmte in de dieselmotor achter, die de volgende poging vergemakkelijkt en tijdens de pauze geleidelijk verdwijnt.&#10;&#10;De ingebouwde voorverwarming, indien aanwezig, maakt starten makkelijker. Houd R ingedrukt en wacht tot GEREED verschijnt.&#10;&#10;Zo los je problemen met koud starten volledig op:&#10;• een motorblokverwarmer: laat hem in de werkplaats inbouwen en sluit hem bij het parkeren aan op een stopcontact;&#10;• een verwarmde garage."/>
+        <text name="ads_tutorial_cold_start_message" text="De motor is afgekoeld. Hoe kouder hij is, hoe langer de startmotor draait: die slijt sneller en maakt de accu leeg. Bij vorst slijten de brandstofpomp en de injectoren door koude brandstof. Na een afgebroken startpoging blijft er wat warmte in de dieselmotor achter, die de volgende poging vergemakkelijkt en tijdens de pauze geleidelijk verdwijnt.&#10;&#10;De ingebouwde voorverwarming, indien aanwezig, maakt starten makkelijker. Houd R ingedrukt en wacht tot GEREED verschijnt. Bij te weinig vermogen voor de voorverwarming verschijnt er een waarschuwing in plaats van GEREED.&#10;&#10;Zo los je problemen met koud starten volledig op:&#10;• een motorblokverwarmer: laat hem in de werkplaats inbouwen en sluit hem bij het parkeren aan op een stopcontact;&#10;• een verwarmde garage."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Apparatuur monteren en demonteren"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Pak de slagmoersleutel en klik op de markering op de doos. Kies een plek op de muur of voor een stroompaal een vlakke plek op de grond. Klik nogmaals om de montage te starten.&#10;&#10;Trek voor demontage alle kabels los en kies ‘%s’ op het apparaat.&#10;&#10;Blijf in beide gevallen in de buurt met de slagmoersleutel in de hand tot de balk vol is."/>
         <text name="ads_tutorial_equipment_power_title" text="Apparatuur heeft stroom nodig"/>
-        <text name="ads_tutorial_equipment_power_message" text="De compressor, de pompen van de vloeistofdispenser en de verrijdbare opvangbak en draagbare kachels hebben een stopcontact nodig. Pak de stekker van de behuizing en sluit hem aan. De kabel is %s lang.&#10;&#10;De BS 140 heeft een stopcontact met stroom nodig. De lader MC-60 werkt ook op zijn eigen accu, maar die loopt leeg. Laad hem op via een stopcontact.&#10;&#10;Wandstopcontacten en stroomzuilen koop je in de winkel. Gebruik op het veld de dieselgenerator: die heeft twee stopcontacten en levert 7 kW. Bij overbelasting schakelt hij uit, dus sluit zware kachels aan op een gewoon stopcontact."/>
+        <text name="ads_tutorial_equipment_power_message" text="Sluit de compressor, de standaard FD-200 en OD-65, draagbare kachels en de BS 140 aan op een stopcontact met stroom. Pak de stekker van de behuizing. De kabel is %s lang. De MC-60 werkt op zijn eigen oplaadbare accu. Op het veld levert de DG7500 in totaal 7 kW via twee stopcontacten."/>
+        <text name="ads_tutorial_dispenser_battery_title" text="Accu van de FD-200"/>
+        <text name="ads_tutorial_dispenser_battery_message" text="Met een volle accu pomp je 2–3 vaten motorolie bij het nominale debiet. Bij een lager debiet verbruik je meer lading per liter. Sluit de dispenser aan op een stopcontact met stroom. Volledig opladen duurt ongeveer 15 uur in het spel. Na ontlading kan de pomp bij 2% weer starten. Bekijk de acculading in het infovenster."/>
+        <text name="ads_tutorial_drain_cart_battery_title" text="Accu van de OD-65"/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Met een volle accu pomp je ongeveer negen volle bakken van 65 l leeg. Het snoer dient alleen om de accu op te laden. Sluit de wagen aan op een stopcontact met stroom. Volledig opladen duurt ongeveer 4 speluren. Na ontlading kan de pomp bij 2% lading weer starten. Bekijk het accuniveau in het informatievenster van de wagen."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Vaten en jerrycans"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Vloeistoffen in vaten kopen is handig voor een groot machinepark. Zet de handpomp LP-200 op een vat en vul er jerrycans mee. Een aangebroken jerrycan neemt alleen dezelfde vloeistof van dezelfde kwaliteit aan.&#10;&#10;Verplaats een vol vat met de vatenkar DT-200. Een bijna leeg vat, tot %s, kun je in de handen dragen.&#10;&#10;Gooi lege vaten en jerrycans niet weg: er kan elke verse servicevloeistof of afgewerkte vloeistof in."/>
         <text name="ads_tutorial_tool_storage_title" text="Gereedschap opbergen"/>
@@ -4975,6 +5056,7 @@
         <text name="ads_debug_start_progress" text="Catch progress"/>
         <text name="ads_debug_start_after_start" text="VERBRANDING NA DE START"/>
         <text name="ads_debug_start_after_stable" text="STABIELE VERBRANDING"/>
+        <text name="ads_debug_start_after_timeout" text="TIJDSLIMIET NA DE START"/>
         <text name="ads_debug_start_wall_warming" text="Opwarming van de kamerwand"/>
         <text name="ads_debug_start_misses" text="Gemiste ontstekingen"/>
         <text name="ads_debug_start_fire_chance" text="Laatste ontstekingskans"/>
@@ -4992,6 +5074,7 @@
         <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
         <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
         <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_injection_power" text="Lage voedingsspanning injectie"/>
         <text name="ads_debug_start_no_fuel" text="Geen brandstof"/>
         <text name="ads_debug_start_air_lock" text="Lucht in het brandstofcircuit"/>
         <text name="ads_debug_start_low_fuel_pressure" text="Lage brandstofdruk"/>

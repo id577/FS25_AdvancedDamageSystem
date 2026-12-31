@@ -46,8 +46,13 @@ for entry in desc.findall('storeItems/storeItem'):
         assert path==ROOT/'objects/ivecoDaily/daily.xml'
         assert xml.findtext('storeData/category')=='cars'
     elif xml.getroot().tag=='placeable':
-        assert xml.findtext('storeData/category')=='placeableMisc'
-        assert xml.findtext('storeData/brush/category')=='buildings'
+        if path == ROOT / 'objects/wo8/wo8.xml':
+            assert xml.findtext('storeData/category') == 'generators'
+            assert xml.findtext('storeData/brush/category') == 'production'
+            assert xml.findtext('storeData/brush/tab') == 'generators'
+        else:
+            assert xml.findtext('storeData/category')=='placeableMisc'
+            assert xml.findtext('storeData/brush/category')=='buildings'
     else:
         assert xml.findtext('storeData/category')==name,path
         if xml.findtext('storeData/showInStore','true')=='true': visible+=1

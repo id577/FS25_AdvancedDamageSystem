@@ -8,7 +8,7 @@ Read the [contribution rules](CONTRIBUTING.md) and [technical guidelines](https:
 
 Browse [open issues](https://github.com/id577/FS25_AdvancedDamageSystem/issues) and the [Development Board](https://github.com/users/id577/projects/1/views/1). The [task lifecycle](CONTRIBUTING.md#task-lifecycle) explains each stage and priority. Look for `help wanted` to find available work and `good first issue` for beginner-friendly tasks.
 
-Check the assignee, recent comments, and linked pull requests. To claim a free `help wanted` implementation task, comment “I'll work on this.” If the issue asks for a plan, wait for the maintainer to approve it before coding. For staged work, check whether each stage needs approval. For other existing issues, ask before starting. Discuss major new ideas before investing time in them.
+Check the assignee, recent comments, and linked pull requests. To claim a free `help wanted` implementation task, comment вЂњI'll work on this.вЂќ If the issue asks for a plan, wait for the maintainer to approve it before coding. For staged work, check whether each stage needs approval. For other existing issues, ask before starting. Discuss major new ideas before investing time in them.
 
 You can share feedback or test results without claiming a task. See the [label guide](CONTRIBUTING.md#issue-labels) for ways to help.
 
@@ -20,7 +20,7 @@ A **fork** is your copy on GitHub. A **clone** is the local copy you edit. A **b
 
 1. Open the [ADS repository](https://github.com/id577/FS25_AdvancedDamageSystem) and select **Fork**. Keep the name `FS25_AdvancedDamageSystem`. Clear **Copy the main branch only** if offered so your fork includes `dev`. Create the fork.
 2. Close FS25. Back up important saves and move existing ADS folders and ZIPs outside `mods`. Keep a separate test save. Development builds may change saved data.
-3. In GitHub Desktop, sign in and choose **File → Clone repository**. Select **your fork**. Set the final local path to the folder below, adjusting it if Windows redirects Documents.
+3. In GitHub Desktop, sign in and choose **File в†’ Clone repository**. Select **your fork**. Set the final local path to the folder below, adjusting it if Windows redirects Documents.
 
 ```text
 C:\Users\<username>\Documents\My Games\FarmingSimulator2025\mods\FS25_AdvancedDamageSystem
@@ -31,9 +31,9 @@ C:\Users\<username>\Documents\My Games\FarmingSimulator2025\mods\FS25_AdvancedDa
 
 ### Start each task from an up-to-date dev branch
 
-1. On GitHub, open **your fork**, select `dev`, then use **Sync fork → Update branch** if behind. Check that the source is the original ADS `dev`. If GitHub reports conflicts, stop and ask for help before discarding anything.
+1. On GitHub, open **your fork**, select `dev`, then use **Sync fork в†’ Update branch** if behind. Check that the source is the original ADS `dev`. If GitHub reports conflicts, stop and ask for help before discarding anything.
 2. In Desktop, finish or stash outstanding work, select `dev`, then **Fetch origin** and **Pull origin** if offered. This brings the updated fork down to your computer.
-3. Choose **Current Branch → New Branch**. Start from `dev` and use a descriptive name such as `fix/123-hydraulic-temperature` or `translation/german`. Check the active branch before editing.
+3. Choose **Current Branch в†’ New Branch**. Start from `dev` and use a descriptive name such as `fix/123-hydraulic-temperature` or `translation/german`. Check the active branch before editing.
 
 See GitHub's guides to [syncing a fork](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork) and [updating a local branch](https://docs.github.com/en/desktop/working-with-your-remote-repository-on-github-or-github-enterprise/syncing-your-branch-in-github-desktop).
 
@@ -189,7 +189,7 @@ Use a tractor with an active hydraulic simulation in single-player or on the hos
 **Use a disposable save copy.** This changes component state and can affect saved progress. Keep an untouched baseline in case the game autosaves.
 
 1. Run `ads_setComponentResource` without arguments. The expected missing-component message is followed by `ADS: Available components:` for this vehicle.
-2. If the list includes `alternator`, run `ads_setComponentResource alternator 0.25`. The value is remaining resource on a 0–1 scale. Look for `0.250` and the separately calculated efficiency in the confirmation.
+2. If the list includes `alternator`, run `ads_setComponentResource alternator 0.25`. The value is remaining resource on a 0вЂ“1 scale. Look for `0.250` and the separately calculated efficiency in the confirmation.
 3. Repeat the relevant test and compare with the baseline. This sets wear directly and does not demonstrate how quickly normal operation causes it. Discard the test copy afterwards.
 
 For more commands, search for `addConsoleCommand` in [ADS_ConsoleCommands.lua](https://github.com/id577/FS25_AdvancedDamageSystem/blob/dev/scripts/ADS_ConsoleCommands.lua) and read the matching handler before use. Some commands change the vehicle even when arguments are omitted.
@@ -268,7 +268,7 @@ The workshop is active while parked. By default ADS measures 20 metres from the 
 
 Use one native fill unit per entry. The filler is the target for a drum trolley gun and the reference point for nearby barrels. The outlet anchors the hose. The holder node positions the parked tool and its interaction point. For diesel, configure a native exactFillRootNode on the delivery tank for fuel triggers. Keep the engine consumer separate. For used fluids, the hose handles both collection and transfer to compatible drums.
 
-For a supply gun, optional `stowedHose` points to a separate hose mesh or group that disappears on pickup. Set `hoseLeadLength` in metres to guide the first part of the live hose along the outlet’s local +Z axis. A `display` group uses the skid’s whole-litre layout with children `digit1_0` through `digit3_9` and `unitL`. Each digit position has ten initially hidden shapes.
+For a supply gun, optional `stowedHose` points to a separate hose mesh or group that disappears on pickup. Set `hoseLeadLength` in metres to guide the first part of the live hose along the outletвЂ™s local +Z axis. A `display` group uses the skidвЂ™s whole-litre layout with children `digit1_0` through `digit3_9` and `unitL`. Each digit position has ten initially hidden shapes.
 
 Only set `bayIndex` on vehicles implementing `adsGetIsDailyServiceBayOpen`. The optional `accessPlane` on `adsServiceFluids` restricts shuttered mounts and fillers to its negative Z side. See `objects/superDutyWorkshop/superDutyWorkshop.xml` for four shuttered reels and an independently accessible diesel nozzle.
 
@@ -310,28 +310,48 @@ A mod with its own pouring hand tool may wrap `ADS_Canisters.getHeldPourFluid(ha
 
 ## Drawing electrical power from another mod
 
-Call these methods on the **server** after the supplying vehicle has loaded. For an implement, use the tractor that supplies it. Check for the methods so your mod also works without ADS. Use a unique string per device on that vehicle, including your mod name and an instance identifier if several attachments can be connected.
+Call these methods on the **server** after the supplying vehicle has loaded. Check for each method if ADS is optional. For an attached implement, register on the tractor that supplies it. Give each device a unique string on that vehicle, including the mod name and an instance identifier. Two callers using the same ID control the same load.
+
+| Vehicle method | Result |
+| --- | --- |
+| `adsGetElectricalBusVoltage()` | Latest bus voltage and nominal voltage (12 or 24 V), even with no load registered. Reading the bus draws no current. |
+| `adsSetElectricalConsumer(id, amps)` | Returns true after accepting a constant current in amperes. Replaces the previous demand for that ID. Zero removes it. Invalid requests return false and leave the previous demand unchanged. The combined add-on limit defaults to 1,000 A per vehicle. |
+| `adsGetElectricalConsumerSupply(id)` | Bus voltage and delivered amperes for this device. When power is limited, each consumer receives a proportional share. A dead bus supplies zero current. |
+
+Both readings use physical volts. A reading of `nil` means unavailable. This includes a remote client, a deleted vehicle or a vehicle excluded from ADS. A device reading is also unavailable for an unknown ID or while waiting for the first electrical update after a demand or supply change. Changing one device leaves the last settled readings of unchanged devices available. A successful setter call confirms registration only. Check the actual supply before operating the device.
+
+### Example for an implement pump
+
+Capture the mod name when the script loads. Keep one state table per implement instance. Call the switch function on attach, switch changes and restoration after loading. Call it with `nil, false` on detach or deletion, even when the implement no longer has a root vehicle.
 
 ```lua
--- Capture the name while the mod script loads.
-local pumpId = g_currentModName .. ".transferPump"
+local modName = g_currentModName
 
--- Call on a switch change and when restoring the device after loading.
-local function setPump(vehicle, enabled)
-    if not vehicle.isServer or not vehicle.adsSetElectricalConsumer then return false end
-    return vehicle:adsSetElectricalConsumer(pumpId, enabled and 8 or 0)
+local function createPump(implement)
+    return {id = modName .. ".pump." .. tostring(implement.rootNode)}
 end
 
--- Sample on the device's normal server update after switching on.
-local function readPump(vehicle)
-    if not vehicle.isServer or not vehicle.adsGetElectricalConsumerSupply then return nil end
-    local volts, amps = vehicle:adsGetElectricalConsumerSupply(pumpId)
-    if volts == nil then return nil end
-    return volts, amps
+local function switchPump(pump, tractor, enabled)
+    local target = enabled and tractor or nil
+    if pump.source and pump.source ~= target then
+        pump.source:adsSetElectricalConsumer(pump.id, 0)
+        pump.source = nil
+    end
+    if not target then return true end
+    if not target.isServer or not target.adsSetElectricalConsumer then return false end
+    if not target:adsSetElectricalConsumer(pump.id, 8) then return false end
+    pump.source = target
+    return true
+end
+
+local function readPump(pump)
+    if not pump.source then return nil end
+    return pump.source:adsGetElectricalConsumerSupply(pump.id)
 end
 ```
 
-- `adsSetElectricalConsumer(id, amps)` adds or replaces a constant current in amperes. Zero removes it. Repeating the same value is safe. Invalid requests return false and leave the previous load unchanged. The combined add-on limit is 1,000 A per vehicle by default.
-- `adsGetElectricalConsumerSupply(id)` returns bus voltage in physical volts (12 V or 24 V system) and delivered current in amperes for this device. A limited supply reduces its share. An unpowered bus returns zero after the solve. A missing device, an excluded vehicle or a pending load change returns nil. Wait for the next electrical update before evaluating a new load.
-- Demand stays connected with the key off. Call `setPump(vehicle, false)` on switch-off, detach or deletion, using the old supplying vehicle before changing tractors. Handle ignition, undervoltage cutoffs and restart thresholds in your device. ADS suspends simulation while the vehicle is excluded.
-- ADS accounts for the electrical load and synchronizes its normal vehicle state. Your mod owns access checks, saved switch state and replication of device behavior. Reapply demand when restoring the device. Send changes only, since changing demand settles the previous electrical interval.
+Sample `readPump(pump)` on the device's normal server update. After a low-voltage cutoff, remove the demand and monitor `tractor:adsGetElectricalBusVoltage()` if available. Use a higher restart threshold to avoid rapid switching. For a device rated in watts, divide the rated watts by the nominal voltage to request its rated current. ADS holds that current demand until you change it.
+
+Demand stays connected with the key off. ADS suspends simulation during exclusion and resumes outstanding demand on return. A zero request still removes a device while excluded. Send changes only, since changing demand settles the previous electrical interval.
+
+ADS accounts for the electrical load and synchronizes its normal vehicle state. Your mod owns access checks, ignition rules, saved switch state and replication of device behavior. Recreate the runtime ID and reapply the switch state after loading.

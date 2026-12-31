@@ -1,6 +1,6 @@
 -- Shared gameplay settings require admin access. Personal tutorial, HUD and sound
 -- preferences are available to every client and save immediately to its profile.
--- Dashboard, speedometer and light strip each have a separate model-year selector.
+-- Dashboard, speedometer and light strip can use automatic or manual styles.
 -- An open session tracks its own edits independently of incoming server settings.
 ADS_SettingsPage = ADS_SettingsPage or {}
 ADS_InGameSettings = ADS_SettingsPage
@@ -950,6 +950,12 @@ function M:initializeSettingsPageControls(targetPage)
     -- outside the synchronized server settings session.
     M:addSectionHeader(page, g_i18n:getText("ads_settings_section_hud"))
 
+    page.ads_hudBrandedDashboards = M:addBinaryOption(
+        page,
+        "onHudBrandedDashboardsChanged",
+        g_i18n:getText("ads_hudBrandedDashboards_label"),
+        g_i18n:getText("ads_hudBrandedDashboards_tooltip")
+    )
     page.ads_hudDashboard = M:addMultiTextOption(
         page,
         "onHudDashboardChanged",
@@ -997,6 +1003,13 @@ function M:initializeSettingsPageControls(targetPage)
         fuelModeTexts(),
         g_i18n:getText("ads_hudFuelUnit_label"),
         g_i18n:getText("ads_hudFuelUnit_tooltip")
+    )
+
+    page.ads_hudSoftFocusCone = M:addBinaryOption(
+        page,
+        "onHudSoftFocusConeChanged",
+        g_i18n:getText("ads_hudSoftFocusCone_label"),
+        g_i18n:getText("ads_hudSoftFocusCone_tooltip")
     )
 
     deleteElementById(page, "subTitlePrefab")
@@ -1162,6 +1175,7 @@ function M:updateADSSettings(currentPage)
     if currentPage.ads_instantEvacuation ~= nil then
         currentPage.ads_instantEvacuation:setIsChecked(pending.instantEvacuation == true, false, false)
     end
+    currentPage.ads_hudBrandedDashboards:setIsChecked(ADS_Config.HUD.BRANDED_DASHBOARDS, false, false)
     currentPage.ads_hudDashboard:setState(ADS_Config.HUD.DASHBOARD)
     currentPage.ads_hudSpeedMeter:setState(ADS_Config.HUD.CUSTOM_SPEED_METER and ADS_Config.HUD.SPEED_METER_STYLE + 1 or 1)
     currentPage.ads_hudShowOdometer:setIsChecked(ADS_Config.HUD.SHOW_ODOMETER, false, false)
@@ -1170,6 +1184,7 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_hudUnitSystem:setState(ADS_Config.HUD.UNIT_SYSTEM)
     currentPage.ads_hudFuelUnit:setTexts(fuelModeTexts())
     currentPage.ads_hudFuelUnit:setState(ADS_Config.HUD.FUEL_MODE)
+    currentPage.ads_hudSoftFocusCone:setIsChecked(ADS_Config.HUD.SOFT_FOCUS_CONE, false, false)
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
     setIndex(currentPage.ads_workshopCloseHour, steps.hours.values, pending.closeHour)
 
@@ -1634,6 +1649,10 @@ function M:onHudSpeedMeterChanged(state)
     applyHudPreferences({ CUSTOM_SPEED_METER = state > 1, SPEED_METER_STYLE = math.max(1, state - 1) })
 end
 
+function M:onHudBrandedDashboardsChanged(state)
+    applyHudPreferences({ BRANDED_DASHBOARDS = state == BinaryOptionElement.STATE_RIGHT })
+end
+
 function M:onHudShowOdometerChanged(state)
     applyHudPreferences({ SHOW_ODOMETER = state == BinaryOptionElement.STATE_RIGHT })
 end
@@ -1657,6 +1676,10 @@ function M:onHudFuelUnitChanged(state)
     if ADS_Config.HUD_FUEL_MODES[state] ~= nil then
         applyHudPreferences({ FUEL_MODE = state })
     end
+end
+
+function M:onHudSoftFocusConeChanged(state)
+    applyHudPreferences({ SOFT_FOCUS_CONE = state == BinaryOptionElement.STATE_RIGHT })
 end
 
 function M:onHudShowLightSymbolsChanged(state)

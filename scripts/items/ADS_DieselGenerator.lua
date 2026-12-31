@@ -13,13 +13,17 @@
 -- Split fuel use when a charger fills up or a block heater starts holding
 -- temperature. Neither change alters the instantaneous overload reading.
 -- Before native tank serialization, apply the same fuel limit a connected
--- block heater would request when its tractor is saved.
+-- block heater would request when its tractor is saved. Pump trolleys also
+-- keep their charging clocks aligned with the fuel reading, so the next
+-- pump discharge cannot reopen an interval that has already been billed.
 -- Replicate watts once per change. Clients derive the sound and smoke steps
 -- and estimate game time remaining from the synchronized tank. The diesel loop
 -- dips briefly when a load comes on, then settles as the governor catches up.
 -- Sustained overload stops the diesel and both outlets. The server times
 -- it in real seconds and sends a one-shot warning, never replayed on join.
 -- The client keeps only firing engines and their last drifting puffs.
+-- The starter marker shows phase progress without making the switch actionable.
+-- A peer joining mid-transition has no start time and shows a rotating arc until the next phase.
 
 ADS_DieselGenerator = ADS_DieselGenerator or {}
 local M = ADS_DieselGenerator
@@ -153,13 +157,22 @@ function M.setFuelCapOpenServer(vehicle, open)
     setCapOpen(vehicle, spec, spec.pours > 0)
 end
 
+-- Only the first return value is actionable. A moving starter instead returns
+-- a caption and progress (false when the initial snapshot has no elapsed time).
 function M.getControlKey(vehicle, player)
     local spec = getSpec(vehicle)
     if spec == nil or spec.capOpen or not inReach(vehicle, player, spec.key)
         or player:getHeldHandTool() ~= nil or player:getAreHandsHoldingObject()
         or ADS_MainsCord.getHeld(player) ~= nil or ADS_PowerOutlet.getHeldOutlet(player) ~= nil then return end
     if spec.phase == RUNNING then return "ads_generator_stop" end
-    if spec.phase ~= OFF then return end
+    if spec.phase == STARTING or spec.phase == STOPPING then
+        local starting = spec.phase == STARTING
+        local cfg = ADS_Config.DIESEL_GENERATOR
+        local duration = starting and cfg.START_MS or cfg.STOP_MS
+        local elapsed = vehicle.isServer and spec.elapsed or spec.phaseStartedAt and g_time - spec.phaseStartedAt
+        return nil, starting and "ads_generator_starting" or "ads_generator_stopping",
+            elapsed and math.clamp(elapsed / duration, 0, 1) or false
+    end
     if vehicle:getFillUnitFillLevel(1) <= 0 then return "ads_generator_empty" end
     return "ads_generator_start"
 end
@@ -266,6 +279,10 @@ local function setPhase(vehicle, spec, phase, initial, dry)
         end
     end
     if not spec.presentation then return end
+    -- Derive the remote animation from the phase edge. Only the server changes
+    -- the phase, even if its completion packet arrives after the local animation.
+    spec.phaseStartedAt = not vehicle.isServer and not initial and (phase == STARTING or phase == STOPPING)
+        and g_time or nil
     spec.ignitionMs = not initial and phase == STARTING and 0 or nil
     if powered or spec.ignitionMs ~= nil or spec.smoke ~= nil then
         clientEngines[vehicle] = spec
@@ -336,9 +353,9 @@ local function splitFuel(hours, load, cut, drop, cut2, drop2, available)
     end
 end
 
-local function consumeFuel(vehicle, spec)
+local function consumeFuel(vehicle, spec, now)
     if spec.depletedAtMs then return false end
-    local now = gameTimeMs()
+    now = now or gameTimeMs()
     local previous = spec.lastTime
     local hours = (now - previous) / 3600000
     spec.lastTime = now
@@ -360,15 +377,19 @@ local function consumeFuel(vehicle, spec)
             fraction = splitFuel(hours, initial, cut, drop, cut2, drop2, -delta) / hours
         end
         spec.depletedAtMs = previous + (now - previous) * fraction
-        return false
     end
-    return true, load
+    if spec.phase == RUNNING then
+        local poweredUntil = spec.depletedAtMs or now
+        ADS_MainsCord.applyGeneratorCharge(spec.sockets[1], now, poweredUntil)
+        ADS_MainsCord.applyGeneratorCharge(spec.sockets[2], now, poweredUntil)
+    end
+    return spec.depletedAtMs == nil, load
 end
 
--- A consumer can settle before the fuel timer. Only if the tank could run
--- dry at rated load, settle both sockets together up to this same instant.
+-- Settle both sockets early if fuel could run out or a consumer must
+-- close its load history (e.g. FD-200 charger restart or save).
 -- The normal timer still owns overload protection and the shutdown sequence.
-function M.settlePowerUntil(outlet, now, loadChanging)
+function M.settlePowerUntil(outlet, now, loadChanging, settleElapsed)
     local state = outlet.adsPowerOutlet
     local vehicle = state and state.generator
     local spec = vehicle and active[vehicle]
@@ -384,8 +405,8 @@ function M.settlePowerUntil(outlet, now, loadChanging)
             local info = g_currentMission.missionInfo
             interval = interval + math.max(config.FUEL_INTERVAL_MS - spec.elapsed, 0) * (info and info.timeScale or 1)
         end
-        if interval * config.RATED_L_PER_HOUR / 3600000 >= vehicle:getFillUnitFillLevel(1) then
-            consumeFuel(vehicle, spec)
+        if settleElapsed or interval * config.RATED_L_PER_HOUR / 3600000 >= vehicle:getFillUnitFillLevel(1) then
+            consumeFuel(vehicle, spec, now)
         end
     end
     return spec.depletedAtMs and math.min(now, spec.depletedAtMs) or now

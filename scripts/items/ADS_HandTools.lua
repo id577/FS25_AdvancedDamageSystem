@@ -2,6 +2,10 @@ adsHandTools = adsHandTools or {}
 
 local M = adsHandTools
 
+-- The held tool owns its hover hint. Only action results and changes of state
+-- send a timed card, with a separate tone for interrupted work.
+-- The supply card reads the active tool's native units, including streamed gun levels.
+
 -- ==========================================================
 --                         CONSTANTS
 -- ==========================================================
@@ -55,11 +59,14 @@ local LEGACY_JUMPER_CABLES_FILENAME = string.lower(g_currentModDirectory .. "obj
 -- The charger clamps also connect to a loose battery part on the ground
 -- (ADS_ConsumablePack); the server then charges it on the cables' timer.
 -- Attached jumper and charger leads release when their configured range is exceeded.
--- Joining clients resolve the mobile charger or service station's single
--- target from the initial stream before showing the leads and disconnect action.
+-- Initial streams and live events retain unloaded cable endpoints by ID.
+-- The latest event replaces both ends, including a disconnect during join.
 -- Parked clamps are released two ways: empty hands clicking the connected
 -- target put them into the player's hands ("jumperDisconnect"); the charger's
 -- holder action (R) at the pocket leaves them stored there ("jumperStore").
+-- Both require access to the charger. Taking clamps at the battery also
+-- requires access to the target. Owners can always reclaim leads at the unit
+-- after permission to work on a customer's vehicle expires.
 -- Both play the disconnect sound for every peer near the tool.
 -- Vehicle exclusion releases both ends through the same replicated state.
 local connectedPowerTools = {}
@@ -196,13 +203,15 @@ local TETHERED_PAINT = {
         body = "gunVisual", bodyMaterial = 1
     },
     [string.lower(g_currentModDirectory .. "objects/oilDispenser/oilDispenser.xml"):gsub("\\", "/")] = {
-        body = "body", bodyMaterial = 1, tool = "gun_body", toolMaterial = 2
+        body = "body", bodyMaterial = 1, tool = "gun_body", toolMaterial = 2,
+        extraBody = "fdBatteryKit", extraBodyMaterial = 0
     },
     [string.lower(g_currentModDirectory .. "objects/drumTrolley/drumTrolley.xml"):gsub("\\", "/")] = {
         body = "body", bodyMaterial = 0
     },
     [string.lower(g_currentModDirectory .. "objects/oilDrainCart/oilDrainCart.xml"):gsub("\\", "/")] = {
-        body = "cartVisual", bodyMaterial = 2, tool = "gun_body", toolMaterial = 2
+        body = "cartVisual", bodyMaterial = 2, tool = "gun_body", toolMaterial = 2,
+        extraBody = "odBatteryKit", extraBodyMaterial = 0
     }
 }
 
@@ -335,6 +344,9 @@ local function updateEquipmentPaint(vehicle, configItem)
     if paint ~= nil then
         local color = configItem:getColorAndMaterialFromVehicle(vehicle)
         applyEquipmentPaint(vehicle, paint.body, paint.bodyMaterial, color)
+        if paint.extraBody ~= nil then
+            applyEquipmentPaint(vehicle, paint.extraBody, paint.extraBodyMaterial, color)
+        end
         for _, holder in ipairs(holders) do
             applyEquipmentPaint(holder.spawnedHandTool, paint.tool, paint.toolMaterial, color)
         end
@@ -474,20 +486,21 @@ function M.installToolBoxColorHooks()
                 -- R cancels the current placement even beside a tool holder.
                 if (ADS_DrumPlacement ~= nil and ADS_DrumPlacement.isActive())
                     or (ADS_HeaterDelivery ~= nil and ADS_HeaterDelivery.isActive())
+                    or (ADS_WasteOilDelivery ~= nil and ADS_WasteOilDelivery.isActive())
                     or (ADS_InstallationBox ~= nil and ADS_InstallationBox.isActive()) then return false end
                 if ADS_ToolCase ~= nil and ADS_ToolCase.blocksHolderAction ~= nil
                     and ADS_ToolCase.blocksHolderAction(activatable) then return false end
                 if isConnectedChargerHolder(activatable.handToolHolder) then
-                    local player = g_localPlayer
-                    local isActivatable = activatable.handToolHolder.isPlayerInRange == true and player ~= nil
-                        and (player.getIsHoldingHandTool == nil or not player:getIsHoldingHandTool())
+                    local holder = activatable.handToolHolder
+                    if not holder.isPlayerInRange then return false end
+                    local tool = holder:getHandTool()
+                    if not M.canStoreMobileCharger(tool, g_localPlayer) then return false end
                     -- the parked leads' "take" becomes "disconnect and store"
-                    local tool = activatable.handToolHolder:getHandTool()
                     local target = tool[SPEC_NAME].connectedVehicleA
                     activatable.adsTakeText = activatable.adsTakeText or activatable.activateText
                     activatable.activateText = string.format(g_i18n:getText("ads_hint_jumper_disconnect"),
                         target ~= nil and target.getFullName ~= nil and target:getFullName() or "")
-                    return isActivatable
+                    return true
                 end
                 if activatable.adsTakeText ~= nil then
                     activatable.activateText = activatable.adsTakeText
@@ -745,30 +758,39 @@ end
 --                       JUMPER CABLES
 -- ----------------------------------------------------------
 
+local function usesStoredClampMesh(holder)
+    local vehicle = holder.parent
+    return (ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(vehicle))
+        or (ADS_MobileCharger ~= nil and ADS_MobileCharger.isPortable(vehicle))
+end
+
 local function updateJumperCablesVisibility(handTool)
     local spec = ensureSpec(handTool)
-    if spec.toolKind ~= "jumperCables" then
+    if spec.toolKind ~= "jumperCables" or not handTool.isClient or ADS_Utils.isHeadlessServer() then
         return
     end
 
     local tethered = handTool.spec_tethered
     local holder = tethered ~= nil and tethered.attachedHolder or nil
     local isStored = spec.isMobileChargerCables and holder ~= nil and holder:getHandTool() == handTool
-    local isChargerConnected = spec.isMobileChargerCables and spec.connectedVehicleA ~= nil
-    local hideAtSkid = isStored and ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(holder.parent)
+    local connectedA = spec.connectedVehicleA ~= nil or spec.pendingJumperVehicleAId ~= nil
+    local connectedB = spec.connectedVehicleB ~= nil or spec.pendingJumperVehicleBId ~= nil
+    local isChargerConnected = spec.isMobileChargerCables and connectedA
+    -- The BS 140 and service stations have their own parked pair of clamps.
+    local hideStoredHandClamps = isStored and usesStoredClampMesh(holder)
     isStored = isStored and not isChargerConnected
 
     if spec.leftPairNode ~= nil and spec.leftPairNode ~= 0 then
-        setVisibility(spec.leftPairNode, not hideAtSkid
-            and (isStored or (not isChargerConnected and spec.connectedVehicleA == nil)))
+        setVisibility(spec.leftPairNode, not hideStoredHandClamps
+            and (isStored or (not isChargerConnected and not connectedA)))
     end
 
     if spec.rightPairNode ~= nil and spec.rightPairNode ~= 0 then
-        setVisibility(spec.rightPairNode, not hideAtSkid
-            and (isStored or (not isChargerConnected and spec.connectedVehicleB == nil)))
+        setVisibility(spec.rightPairNode, not hideStoredHandClamps
+            and (isStored or (not isChargerConnected and not connectedB)))
     end
     if spec.stowedLeads ~= nil and spec.stowedLeads ~= 0 then
-        setVisibility(spec.stowedLeads, spec.connectedVehicleA == nil and spec.connectedVehicleB == nil)
+        setVisibility(spec.stowedLeads, not connectedA and not connectedB)
     end
 end
 
@@ -903,6 +925,15 @@ local function getMobileChargerMaxDistance(source)
         return (config.FIELD_SERVICE_SKID or {}).CHARGER_MAX_CONNECTION_DISTANCE or 12.0
     end
     return (config.HAND_TOOLS or {}).MOBILE_CHARGER_MAX_CONNECTION_DISTANCE or 8.0
+end
+
+local function showToolNotice(text, kind, duration)
+    if text == nil or g_currentMission == nil then return end
+    if ADS_Hud ~= nil and ADS_Hud.showToolNotice ~= nil then
+        ADS_Hud.showToolNotice(text, duration or 2200, kind)
+    elseif ADS_Utils == nil or ADS_Utils.isHeadlessServer == nil or not ADS_Utils.isHeadlessServer() then
+        g_currentMission:showBlinkingWarning(text, duration or 2200)
+    end
 end
 
 local function getMobileChargerRangeText(source)
@@ -1121,7 +1152,7 @@ local function getActionHintText(handTool)
             setActionText(handTool, pointLabel)
             return nil
         end
-        -- Unconnected or engine off: no line at all; a press says why in red.
+        -- Unconnected or engine off: no line at all; a press explains why.
         if getAirSupplyBlockText(handTool, spec) ~= nil then
             setActionText(handTool, spec.activateText)
             return nil
@@ -1822,7 +1853,7 @@ local function isAirSupplied(handTool, spec)
         and vehicle:getIsMotorStarted() == true
 end
 
---- Red warning why the gun gives no air, or nil.
+--- Explain why the gun gives no air, or nil.
 function getAirSupplyBlockText(handTool, spec)
     if not spec.isVehicleAirGun then
         if ADS_MainsCord == nil or ADS_MainsCord.getIsPowered(getAirCompressor(handTool)) then return nil end
@@ -2212,7 +2243,7 @@ function M.onHandToolTaken(holder, handTool)
         or handTool.spec_tethered == nil or handTool.spec_tethered.attachedHolder ~= holder then
         return
     end
-    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(holder.parent) then
+    if usesStoredClampMesh(holder) then
         updateJumperCablesVisibility(handTool)
     end
     if not handTool.isServer or spec.connectedVehicleA == nil then return end
@@ -2500,8 +2531,8 @@ function M:applyAirSupplyState(state, vehicle)
         end
         if state == "airSupplyLost" and previous ~= nil and g_localPlayer ~= nil
             and self:getCarryingPlayer() == g_localPlayer then
-            g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_air_gun_hose_off"),
-                previous.getFullName ~= nil and previous:getFullName() or ""), 2500)
+            showToolNotice(string.format(g_i18n:getText("ads_air_gun_hose_off"),
+                previous.getFullName ~= nil and previous:getFullName() or ""), "stopped", 2500)
         end
     end
     self:raiseActive()
@@ -2509,7 +2540,7 @@ end
 
 function M:showAirSupplyRefusal(textKey)
     if self.isClient and g_currentMission ~= nil and g_i18n:hasText(textKey) then
-        g_currentMission:showBlinkingWarning(g_i18n:getText(textKey), 2200)
+        showToolNotice(g_i18n:getText(textKey))
     end
 end
 
@@ -3246,22 +3277,16 @@ local function isLocalOwner(handTool)
         and handTool:getCarryingPlayer() == g_localPlayer
 end
 
-local function showWarning(text)
-    if text ~= nil and g_currentMission ~= nil then
-        g_currentMission:showBlinkingWarning(text, 2200)
-    end
-end
-
 local function showGreaseBlockReason(reason, vehicle)
     local reasons = ADS_Consumables.GREASE_BLOCK_REASONS
     if reason == reasons.FOR_SALE then
-        showWarning(g_i18n:getText("ads_ws_error_vehicleForSale"))
+        showToolNotice(g_i18n:getText("ads_ws_error_vehicleForSale"))
     elseif reason == reasons.CONTRACT_LOCKED then
-        showWarning(ADS_RepairContracts.getWorkLockText())
+        showToolNotice(ADS_RepairContracts.getWorkLockText())
     elseif reason == reasons.NO_VEHICLE then
-        showWarning(g_i18n:getText("ads_grease_gun_no_vehicle"))
+        showToolNotice(g_i18n:getText("ads_grease_gun_no_vehicle"))
     elseif reason == reasons.NOT_REQUIRED then
-        showWarning(string.format(g_i18n:getText("ads_grease_gun_lubrication_not_require"), getVehicleName(vehicle)))
+        showToolNotice(string.format(g_i18n:getText("ads_grease_gun_lubrication_not_require"), getVehicleName(vehicle)))
     end
 end
 
@@ -3299,11 +3324,11 @@ onGreaseReload = function(handTool)
     end
     local grams, _, tier = M.getGunGrease(handTool)
     if M.isLeverOiler(handTool) then
-        showWarning(string.format(g_i18n:getText("ads_oiler_reloaded"),
-            formatRoundedGreaseAmount(grams, "ml"), ADS_Units.label("ml", g_i18n:getText("ads_unit_ml_short"))))
+        showToolNotice(string.format(g_i18n:getText("ads_oiler_reloaded"),
+            formatRoundedGreaseAmount(grams, "ml"), ADS_Units.label("ml", g_i18n:getText("ads_unit_ml_short"))), "info")
     else
-        showWarning(string.format(g_i18n:getText("ads_grease_gun_reloaded"), getTierName(tier),
-            formatRoundedGreaseAmount(grams, "g"), ADS_Units.label("g", g_i18n:getText("ads_unit_gram_short"))))
+        showToolNotice(string.format(g_i18n:getText("ads_grease_gun_reloaded"), getTierName(tier),
+            formatRoundedGreaseAmount(grams, "g"), ADS_Units.label("g", g_i18n:getText("ads_unit_gram_short"))), "info")
     end
 end
 
@@ -3449,7 +3474,7 @@ function M:applyGreaseReloadResult(accepted, reason)
     if reload == nil or reload.handTool ~= self or not reload.awaitingServer then return end
     if not accepted then
         clearReload()
-        if reason ~= nil then showWarning(g_i18n:getText(reason)) end
+        if reason ~= nil then showToolNotice(g_i18n:getText(reason)) end
         return
     end
     reload.accepted = true
@@ -3468,7 +3493,7 @@ local function cancelReload(handTool, showMessage)
         ADS_Audio.stop(handTool, "tool.greaseGun.reload")
     end
     if showMessage then
-        showWarning(g_i18n:getText(ensureSpec(handTool).isOilRefill and "ads_oiler_cancelled" or "ads_grease_gun_reload_cancelled"))
+        showToolNotice(g_i18n:getText(ensureSpec(handTool).isOilRefill and "ads_oiler_cancelled" or "ads_grease_gun_reload_cancelled"), "stopped")
     end
 end
 
@@ -3602,7 +3627,7 @@ local function updateReloadClient(handTool, dt)
         local reason = reload.isOiler and getOilRefillAccessBlockKey(handTool, reload.cartridge) or nil
         if reason ~= nil then
             cancelReload(handTool, false)
-            showWarning(g_i18n:getText(reason))
+            showToolNotice(g_i18n:getText(reason))
             return
         end
     end
@@ -3624,7 +3649,7 @@ local function updateReloadClient(handTool, dt)
         local accepted, reason = handTool:reloadGreaseServer(cartridge, nil)
         -- Host fill changes are synchronous, including a refused request.
         clearReload()
-        if not accepted and reason ~= nil then showWarning(g_i18n:getText(reason)) end
+        if not accepted and reason ~= nil then showToolNotice(g_i18n:getText(reason)) end
     else
         ADS_HandToolSyncEvent.send(handTool, "reload", cartridge)
         handTool:raiseActive()
@@ -3680,7 +3705,7 @@ local function requestGreaseUse(handTool)
     if cartridge ~= nil then
         local reason = getReloadBlockKey(handTool, cartridge, spec)
         if reason ~= nil then
-            showWarning(g_i18n:getText(reason))
+            showToolNotice(g_i18n:getText(reason))
         else
             startReload(handTool, cartridge)
         end
@@ -3709,7 +3734,7 @@ local function requestGreaseUse(handTool)
     end
 
     if tier == nil or grams <= 0 then
-        showWarning(g_i18n:getText(spec.isLeverOiler and "ads_oiler_empty" or "ads_grease_gun_empty"))
+        showToolNotice(g_i18n:getText(spec.isLeverOiler and "ads_oiler_empty" or "ads_grease_gun_empty"))
         return
     end
 
@@ -3835,32 +3860,19 @@ function M.getGreaseReloadPoint(handTool)
     return nil, nil, nil, nil, nil, spec.nearbyGreaseCartridges, spec.isOilRefill
 end
 
---- Owner client: amount in the held gun, oiler or chain oil bottle.
-local function drawGunGreaseLine(handTool)
-    local item = getGunItem(handTool)
-    if item == nil or g_currentMission == nil or g_currentMission.addExtraPrintText == nil then return end
-
-    local spec = ensureSpec(handTool)
-    local grams, capacity, tier
+--- Read only the active proxy. Guns stream the owner's level separately from the parked item.
+function M.getHeldSupply(handTool)
+    local spec = handTool[SPEC_NAME]
+    if spec == nil or not spec.isActive then return end
     if spec.toolKind == "chainOilBottle" then
-        grams, capacity = item:getFillUnitFillLevel(GREASE_FILL_UNIT), item:getFillUnitCapacity(GREASE_FILL_UNIT)
-    else
-        grams, capacity, tier = M.getGunGrease(handTool)
+        local item = getGunItem(handTool)
+        if item == nil then return end
+        return "chainOil", item:getFillUnitFillLevel(GREASE_FILL_UNIT), item:getFillUnitCapacity(GREASE_FILL_UNIT)
+    elseif spec.toolKind == "greaseGun" then
+        local amount, capacity, tier = M.getGunGrease(handTool)
+        if spec.isLeverOiler then return "oiler", amount, capacity end
+        return "grease", tier and amount or 0, capacity, tier
     end
-    if spec.isOilRefill then
-        local title = spec.isLeverOiler and "ads_lever_oiler_name" or "ads_filltype_chain_oil"
-        g_currentMission:addExtraPrintText(string.format("%s: %s / %s %s", g_i18n:getText(title),
-            ADS_Units.number(grams, "ml", 0), ADS_Units.number(capacity, "ml", 0),
-            ADS_Units.label("ml", g_i18n:getText("ads_unit_ml_short"))))
-        return
-    end
-    if tier == nil or grams <= 0 then
-        g_currentMission:addExtraPrintText(g_i18n:getText("ads_grease_gun_empty"))
-        return
-    end
-    g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_grease_gun_hud_level"),
-        formatRoundedGreaseAmount(grams, "g"), formatRoundedGreaseAmount(capacity, "g"),
-        ADS_Units.label("g", g_i18n:getText("ads_unit_gram_short")), getTierName(tier)))
 end
 
 --- Client HUD data for the local player's last stroke, or nil: the points'
@@ -3919,7 +3931,10 @@ end
 
 function M:shouldDeferJumperRelease()
     local spec = ensureSpec(self)
-    return hasConnectedJumperPair(spec) or (spec.pendingJumperRequests or 0) > 0
+    -- Both ends may already be attached on the server while one is still loading here.
+    return (spec.pendingJumperRequests or 0) > 0 or (spec.isPhysicalJumperCables
+        and (spec.connectedVehicleA ~= nil or spec.pendingJumperVehicleAId ~= nil)
+        and (spec.connectedVehicleB ~= nil or spec.pendingJumperVehicleBId ~= nil))
 end
 
 local function onLegacyJumperCablesLoaded(handTool, vehicles, loadingState)
@@ -3960,6 +3975,19 @@ local function migrateLegacyJumperCables(handTool, spec)
     loading:load(onLegacyJumperCablesLoaded, handTool)
 end
 
+local function canReleaseChargerLeads(source, player, target)
+    local access = g_currentMission and g_currentMission.accessHandler
+    return source ~= nil and player ~= nil and access ~= nil and access.canPlayerAccess ~= nil
+        and access:canPlayerAccess(source, player)
+        and (target == nil or access:canPlayerAccess(target, player))
+end
+
+local function hasFreeHandsOnFoot(player)
+    return (player.getIsInVehicle == nil or not player:getIsInVehicle())
+        and (player.getIsHoldingHandTool == nil or not player:getIsHoldingHandTool())
+        and (player.getAreHandsHoldingObject == nil or not player:getAreHandsHoldingObject())
+end
+
 --- The same access/reach rules drive the empty-hands hint and the server
 --- request. Only the parked mobile tool's current target can be disconnected.
 function M.canDisconnectMobileCharger(tool, target, player)
@@ -3973,13 +4001,9 @@ function M.canDisconnectMobileCharger(tool, target, player)
         or player == nil or player.rootNode == nil or tool.isDeleted or target.isDeleted then
         return false
     end
-    local mission = g_currentMission
-    return getTargetPlayerDistance(target, player) <= math.max(getRaycastDistance() + 1, 6)
-        and (player.getIsInVehicle == nil or not player:getIsInVehicle())
-        and (player.getIsHoldingHandTool == nil or not player:getIsHoldingHandTool())
-        and (player.getAreHandsHoldingObject == nil or not player:getAreHandsHoldingObject())
-        and (mission == nil or mission.accessHandler == nil or mission.accessHandler.canPlayerAccess == nil
-            or mission.accessHandler:canPlayerAccess(target, player))
+    return hasFreeHandsOnFoot(player)
+        and getTargetPlayerDistance(target, player) <= math.max(getRaycastDistance() + 1, 6)
+        and canReleaseChargerLeads(holder.parent, player, target)
 end
 
 --- Releasing parked clamps at the charger itself: the player stands at the
@@ -3996,15 +4020,23 @@ function M.canStoreMobileCharger(tool, player)
     if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(holder.parent) then
         return ADS_FieldServiceSkid.canDisconnectChargerAtHolder(holder, player)
     end
-    return (player.getIsInVehicle == nil or not player:getIsInVehicle())
+    return hasFreeHandsOnFoot(player)
         and getObjectDistance(player, holder.parent) <= (ADS_Config.HAND_TOOLS.MOBILE_CHARGER.STORE_REACH or 3)
+        and canReleaseChargerLeads(holder.parent, player)
+end
+
+local function canReleaseParkedClamps(tool, spec, state, target, player)
+    if state == "jumperStore" then
+        return normalizeConnectedVehicle(target) == spec.connectedVehicleA and M.canStoreMobileCharger(tool, player)
+    end
+    return state == "jumperDisconnect" and M.canDisconnectMobileCharger(tool, target, player)
 end
 
 --- Client: release the parked charger clamps ("jumperDisconnect" into the
 --- hands from the target, "jumperStore" into the pocket at the charger).
 function M.requestParkedChargerAction(tool, state, target)
     local spec = tool ~= nil and tool[SPEC_NAME] or nil
-    if spec == nil or target == nil then return end
+    if spec == nil or not canReleaseParkedClamps(tool, spec, state, target, g_localPlayer) then return end
     spec.localReleaseRequested = true
     if state == "jumperDisconnect" then
         -- equip the clamps once the native holder transfer reaches this client
@@ -4074,13 +4106,7 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
         player = connectionPlayer
     end
     if parkedDisconnect then
-        local allowed
-        if state == "jumperStore" then
-            allowed = M.canStoreMobileCharger(self, player) and normalizeConnectedVehicle(targetVehicle) == spec.connectedVehicleA
-        else
-            allowed = M.canDisconnectMobileCharger(self, targetVehicle, player)
-        end
-        if not allowed then return false end
+        if not canReleaseParkedClamps(self, spec, state, targetVehicle, player) then return false end
         local target = spec.connectedVehicleA
         ADS_Electrical.clearMobileChargerConnection(target, getMobileChargerSource(self))
         spec.connectedVehicleA = nil
@@ -4104,7 +4130,7 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
         return false
     end
 
-    -- Disconnecting is always allowed; connecting must not change the
+    -- Exclusion and sale status do not prevent cleanup. Connecting must not change the
     -- seller's battery or use it as a power source for another vehicle.
     local normalizedTarget = normalizeConnectedVehicle(vehicle)
     local isDisconnect = normalizedTarget ~= nil
@@ -4135,7 +4161,7 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
         local isInReach = vehicle ~= nil and player ~= nil and player.rootNode ~= nil
             and getTargetPlayerDistance(vehicle, player) <= maxPlayerDistance
 
-        if not canAccess then
+        if not canAccess or (isDisconnect and not canReleaseChargerLeads(source, player)) then
             resultState = "jumperNoAccess"
         elseif not isInReach then
             resultState = "jumperPlayerTooFar"
@@ -4240,16 +4266,28 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
     return resultState == "jumperSelected" or resultState == "jumperConnected" or resultState == "jumperDisconnected"
 end
 
-function M:applyJumperCablesState(state, targetVehicle, connectedVehicleA, connectedVehicleB)
+-- A battery pack can be registered before its grade and clamp nodes exist.
+-- Only a nonzero, unresolved ID needs another update. Local calls pass objects.
+local function resolveJumperEndpoint(id, object)
+    if id == nil then return object end
+    if id == 0 then return nil end
+    local vehicle = NetworkUtil.getObject(id)
+    if vehicle == nil or (vehicle.getIsSynchronized ~= nil and not vehicle:getIsSynchronized()) then
+        return nil, id
+    end
+    return vehicle
+end
+
+function M:applyJumperCablesState(state, targetVehicle, connectedVehicleA, connectedVehicleB, idA, idB)
     local spec = ensureSpec(self)
-    spec.pendingJumperVehicleAId = nil
-    spec.pendingJumperVehicleBId = nil
-    spec.connectedVehicleA = connectedVehicleA
-    spec.connectedVehicleB = connectedVehicleB
+    spec.connectedVehicleA, spec.pendingJumperVehicleAId = resolveJumperEndpoint(idA, connectedVehicleA)
+    spec.connectedVehicleB, spec.pendingJumperVehicleBId = resolveJumperEndpoint(idB, connectedVehicleB)
     if spec.isPhysicalJumperCables then
         if spec.pendingJumperRequests ~= nil and state ~= "jumperSync" and state ~= "jumperAutoDisconnected" then
             spec.pendingJumperRequests = math.max(spec.pendingJumperRequests - 1, 0)
         end
+    end
+    if spec.isPhysicalJumperCables or spec.pendingJumperVehicleAId ~= nil or spec.pendingJumperVehicleBId ~= nil then
         self:raiseActive()
     end
     if ADS_MobileCharger ~= nil then ADS_MobileCharger.onCableStateChanged(self) end
@@ -4264,8 +4302,8 @@ function M:applyJumperCablesState(state, targetVehicle, connectedVehicleA, conne
             ADS_Audio.play(self, "tool.jumperCables.disconnect")
         end
         if spec.localReleaseRequested and targetVehicle ~= nil and targetVehicle.getFullName ~= nil then
-            g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_disconnected"),
-                targetVehicle:getFullName()), 2200)
+            showToolNotice(string.format(g_i18n:getText("ads_jumper_cables_disconnected"),
+                targetVehicle:getFullName()), "info")
         end
         spec.localReleaseRequested = nil
         return
@@ -4281,20 +4319,22 @@ function M:applyJumperCablesState(state, targetVehicle, connectedVehicleA, conne
     local firstVehicleName = firstVehicle ~= nil and firstVehicle.getFullName ~= nil and firstVehicle:getFullName() or nil
 
     if state == "jumperSelected" and targetName ~= nil then
-        g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_connected"), targetName), 2200)
+        showToolNotice(string.format(g_i18n:getText("ads_jumper_cables_connected"), targetName), "info")
         if spec.samples ~= nil and spec.samples.jumperCablesConnect ~= nil then
             if ADS_Audio ~= nil then ADS_Audio.play(self, "tool.jumperCables.connect") end
         end
     elseif state == "jumperConnected" and targetName ~= nil then
+        local kind = "info"
         local text = string.format(g_i18n:getText("ads_jumper_cables_connected"), targetName)
         if spec.isMobileChargerCables and ADS_MobileCharger ~= nil then
             local source = getMobileChargerSource(self)
             if ADS_MobileCharger.getAvailableAh(source) <= 0 then
+                kind = "warning"
                 local needsMains = ADS_MobileCharger.isPortable(source)
                 text = g_i18n:getText(needsMains and "ads_chargerMains_required" or "ads_chargerMains_empty")
             end
         end
-        g_currentMission:showBlinkingWarning(text, 2200)
+        showToolNotice(text, kind)
         if spec.samples ~= nil and spec.samples.jumperCablesConnect ~= nil then
             if ADS_Audio ~= nil then ADS_Audio.play(self, "tool.jumperCables.connect") end
         end
@@ -4302,38 +4342,38 @@ function M:applyJumperCablesState(state, targetVehicle, connectedVehicleA, conne
             if ADS_Audio ~= nil then ADS_Audio.play(self, "tool.jumperCables.sparks") end
         end
     elseif state == "jumperDisconnected" and targetName ~= nil then
-        g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_disconnected"), targetName), 2200)
+        showToolNotice(string.format(g_i18n:getText("ads_jumper_cables_disconnected"), targetName), "info")
         if spec.samples ~= nil and spec.samples.jumperCablesDisconnect ~= nil then
             if ADS_Audio ~= nil then ADS_Audio.play(self, "tool.jumperCables.disconnect") end
         end
     elseif state == "jumperAutoDisconnected" then
-        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_auto_disconnected"), 2200)
+        showToolNotice(g_i18n:getText("ads_jumper_cables_auto_disconnected"), "stopped")
         if spec.samples ~= nil and spec.samples.jumperCablesDisconnect ~= nil then
             if ADS_Audio ~= nil then ADS_Audio.play(self, "tool.jumperCables.disconnect") end
         end
     elseif state == "jumperTooFar" and targetName ~= nil and firstVehicleName ~= nil then
-        g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_is_too_far"), targetName, firstVehicleName), 2200)
+        showToolNotice(string.format(g_i18n:getText("ads_jumper_cables_is_too_far"), targetName, firstVehicleName))
     elseif state == "jumperFull" and spec.connectedVehicleA ~= nil and spec.connectedVehicleB ~= nil then
-        g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_both_already_connected"), spec.connectedVehicleA:getFullName(), spec.connectedVehicleB:getFullName()), 2200)
+        showToolNotice(string.format(g_i18n:getText("ads_jumper_cables_both_already_connected"), spec.connectedVehicleA:getFullName(), spec.connectedVehicleB:getFullName()))
     elseif state == "vehicleForSale" then
-        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_ws_error_vehicleForSale"), 2200)
+        showToolNotice(g_i18n:getText("ads_ws_error_vehicleForSale"))
     elseif state == "chargerTooFar" then
-        g_currentMission:showBlinkingWarning(getMobileChargerRangeText(getMobileChargerSource(self)), 2200)
+        showToolNotice(getMobileChargerRangeText(getMobileChargerSource(self)))
     elseif state == "chargerAlreadyConnected" and spec.connectedVehicleA ~= nil and spec.connectedVehicleA.getFullName ~= nil then
-        g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_charger_cables_already_connected"),
-            spec.connectedVehicleA:getFullName()), 2200)
+        showToolNotice(string.format(g_i18n:getText("ads_charger_cables_already_connected"),
+            spec.connectedVehicleA:getFullName()))
     elseif state == "jumperTerminalsDisconnected" then
-        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_battery_terminals_disconnected_warning"), 2200)
+        showToolNotice(g_i18n:getText("ads_battery_terminals_disconnected_warning"))
     elseif state == "jumperNoBattery" then
-        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_no_battery"), 2200)
+        showToolNotice(g_i18n:getText("ads_jumper_cables_no_battery"))
     elseif state == "jumperAlreadyConnected" then
-        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_already_connected"), 2200)
+        showToolNotice(g_i18n:getText("ads_jumper_cables_already_connected"))
     elseif state == "jumperNoAccess" then
-        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_no_access"), 2200)
+        showToolNotice(g_i18n:getText("ads_jumper_cables_no_access"))
     elseif state == "jumperPlayerTooFar" then
-        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_player_too_far"), 2200)
+        showToolNotice(g_i18n:getText("ads_jumper_cables_player_too_far"))
     elseif state == "jumperInvalid" then
-        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_impossible_to_connect"), 2200)
+        showToolNotice(g_i18n:getText("ads_jumper_cables_impossible_to_connect"))
     end
 end
 
@@ -4370,7 +4410,7 @@ function M:onHeldStart()
     self:raiseActive()
 
     if spec.toolKind == 'jumperCables' and self.isClient and spec.connectedVehicleA ~= nil and spec.connectedVehicleB ~= nil then
-        g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_both_already_connected"), spec.connectedVehicleA:getFullName(), spec.connectedVehicleB:getFullName()), 2200)
+        showToolNotice(string.format(g_i18n:getText("ads_jumper_cables_both_already_connected"), spec.connectedVehicleA:getFullName(), spec.connectedVehicleB:getFullName()))
     end
 
     log_dbg("Hand tool equipped:", getToolKind(self))
@@ -4483,7 +4523,7 @@ function M:onActionCallback(actionName, inputValue)
     end
 
     -- Vehicle air gun: the aimed air outlet point owns the click (connect, or the
-    -- disconnect choices); without air the press only says why, in red.
+    -- disconnect choices); without air the press explains the restriction.
     if spec.isVehicleAirGun and isPressed then
         local player = self:getCarryingPlayer()
         if ADS_ServicePointHud ~= nil and ADS_ServicePointHud.handleAirGunClick ~= nil
@@ -4494,7 +4534,7 @@ function M:onActionCallback(actionName, inputValue)
         local blockText = getAirSupplyBlockText(self, spec)
         if blockText ~= nil then
             spec.activatePressed = false
-            if self.isClient then g_currentMission:showBlinkingWarning(blockText, 2200) end
+            if self.isClient then showToolNotice(blockText) end
             return
         end
     end
@@ -4504,7 +4544,7 @@ function M:onActionCallback(actionName, inputValue)
         local blockText = getAirSupplyBlockText(self, spec)
         if blockText ~= nil then
             spec.activatePressed = false
-            if self.isClient then g_currentMission:showBlinkingWarning(blockText, 2200) end
+            if self.isClient then showToolNotice(blockText) end
             return
         end
     end
@@ -4540,7 +4580,7 @@ function M:onActionCallback(actionName, inputValue)
         if spec.isMobileChargerCables then
             local target = normalizeConnectedVehicle(vehicle)
             if target ~= spec.connectedVehicleA and isDailyChargerSelfTarget(getMobileChargerSource(self), target) then
-                g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_impossible_to_connect"), 2200)
+                showToolNotice(g_i18n:getText("ads_jumper_cables_impossible_to_connect"))
                 return
             end
         end
@@ -4557,7 +4597,7 @@ function M:onActionCallback(actionName, inputValue)
                 ADS_JumperCablesEvent.sendRequest(self, "jumperInteract", vehicle)
             end
         else
-            g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_impossible_to_connect"), 2200)
+            showToolNotice(g_i18n:getText("ads_jumper_cables_impossible_to_connect"))
         end
     end
 
@@ -4566,24 +4606,24 @@ function M:onActionCallback(actionName, inputValue)
 
         if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then
             if self.isClient then
-                g_currentMission:showBlinkingWarning(g_i18n:getText("ads_ws_error_vehicleForSale"), 2200)
+                showToolNotice(g_i18n:getText("ads_ws_error_vehicleForSale"))
             end
         elseif isContractWorkLocked(vehicle) then
             if self.isClient then
-                g_currentMission:showBlinkingWarning(ADS_RepairContracts.getWorkLockText(), 2200)
+                showToolNotice(ADS_RepairContracts.getWorkLockText())
             end
         elseif not needsBlowOut and self.isClient then
-            g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_air_blower_cleaning_not_require"), vehicle:getFullName()), 2200)
+            showToolNotice(string.format(g_i18n:getText("ads_air_blower_cleaning_not_require"), vehicle:getFullName()))
         elseif isAlreadyClean and self.isClient and (isFilter or isAimingAtBlowOutZone(spec, vehicle)) then
             -- "Already clean" only when aimed into a radiator or air intake zone; off the zones
             -- the blowing itself says where to aim.
-            g_currentMission:showBlinkingWarning(string.format(getAirBlowerCleanText(isFilter), vehicle:getFullName()), 2200)
+            showToolNotice(string.format(getAirBlowerCleanText(isFilter), vehicle:getFullName()))
         end
     end
 
     if vehicle == nil then
         if spec.toolKind == "airBlower" and self.isClient then
-            g_currentMission:showBlinkingWarning(g_i18n:getText("ads_air_blower_no_vehicle"), 2200)
+            showToolNotice(g_i18n:getText("ads_air_blower_no_vehicle"))
         end
     end
 end
@@ -4632,13 +4672,10 @@ function M:onUpdate(dt)
     local spec = ensureSpec(self)
     if spec.migrateJumperCables then migrateLegacyJumperCables(self, spec) end
     if spec.pendingJumperVehicleAId ~= nil or spec.pendingJumperVehicleBId ~= nil then
-        local a = spec.pendingJumperVehicleAId ~= nil and NetworkUtil.getObject(spec.pendingJumperVehicleAId) or nil
-        local b = spec.pendingJumperVehicleBId ~= nil and NetworkUtil.getObject(spec.pendingJumperVehicleBId) or nil
-        -- A loose battery can be registered before its grade and clamp nodes are ready.
-        if spec.isMobileChargerCables and a ~= nil and a.getIsSynchronized ~= nil and not a:getIsSynchronized() then
-            a = nil
-        end
-        if (spec.pendingJumperVehicleAId == nil or a ~= nil) and (spec.pendingJumperVehicleBId == nil or b ~= nil) then
+        local a, pendingA = resolveJumperEndpoint(spec.pendingJumperVehicleAId, spec.connectedVehicleA)
+        local b, pendingB = resolveJumperEndpoint(spec.pendingJumperVehicleBId, spec.connectedVehicleB)
+        if pendingA == nil and pendingB == nil then
+            -- Restore presentation without replaying the live event or acknowledging another request.
             M.applyJumperCablesState(self, "jumperSync", nil, a, b)
         else
             self:raiseActive()
@@ -4665,7 +4702,10 @@ function M:onUpdate(dt)
             sendHandToolStateToServer(self, "stop")
         end
         local blockText = getAirSupplyBlockText(self, spec)
-        if blockText ~= nil and self.isClient then g_currentMission:showBlinkingWarning(blockText, 2200) end
+        -- A lost hose already reported the vehicle and reason in applyAirSupplyState.
+        if blockText ~= nil and self.isClient and (not spec.isVehicleAirGun or spec.airSupplyVehicle ~= nil) then
+            showToolNotice(blockText, "stopped")
+        end
     end
     if spec.airHoseEnd ~= nil then
         updateAirBlowerHose(self, spec)
@@ -4820,31 +4860,31 @@ function M:onUpdate(dt)
         if forSale then
             hintKey = vehicleId .. ":for_sale"
             if spec.lastAirBlowerHintKey ~= hintKey and self.isClient then
-                g_currentMission:showBlinkingWarning(g_i18n:getText("ads_ws_error_vehicleForSale"), 2200)
+                showToolNotice(g_i18n:getText("ads_ws_error_vehicleForSale"))
             end
         elseif isContractWorkLocked(vehicle) then
             hintKey = vehicleId .. ":contract_locked"
             if spec.lastAirBlowerHintKey ~= hintKey and self.isClient then
-                g_currentMission:showBlinkingWarning(ADS_RepairContracts.getWorkLockText(), 2200)
+                showToolNotice(ADS_RepairContracts.getWorkLockText())
             end
         elseif not needsBlowOut then
             hintKey = vehicleId .. ":not_require"
             if spec.lastAirBlowerHintKey ~= hintKey then
                 if self.isClient then
-                    g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_air_blower_cleaning_not_require"), vehicle:getFullName()), 2200)
+                    showToolNotice(string.format(g_i18n:getText("ads_air_blower_cleaning_not_require"), vehicle:getFullName()))
                 end
             end
         elseif not isFilter and not canClean then
             -- Off the radiator and air intake zones: say where to aim, clean or not.
             hintKey = vehicleId .. ":aim_zone"
             if spec.lastAirBlowerHintKey ~= hintKey and self.isClient then
-                g_currentMission:showBlinkingWarning(getBlowOutAimText(vehicle), 2200)
+                showToolNotice(getBlowOutAimText(vehicle))
             end
         elseif isAlreadyClean then
             hintKey = vehicleId .. ":already_clean"
             if spec.lastAirBlowerHintKey ~= hintKey then
                 if self.isClient then
-                    g_currentMission:showBlinkingWarning(string.format(getAirBlowerCleanText(isFilter), vehicle:getFullName()), 2200)
+                    showToolNotice(string.format(getAirBlowerCleanText(isFilter), vehicle:getFullName()))
                 end
             end
         end
@@ -4953,13 +4993,14 @@ function M:onReadStream(streamId, connection)
     if spec.toolKind == "greaseGun" and not self.isServer then
         spec.greaseStrokeCount, spec.greaseReloadCount = 0, 0
     end
-    if spec.isPhysicalJumperCables then
-        if streamReadBool(streamId) then spec.pendingJumperVehicleAId = NetworkUtil.readNodeObjectId(streamId) end
-        if streamReadBool(streamId) then spec.pendingJumperVehicleBId = NetworkUtil.readNodeObjectId(streamId) end
-        if spec.pendingJumperVehicleAId ~= nil or spec.pendingJumperVehicleBId ~= nil then self:raiseActive() end
-    elseif spec.isMobileChargerCables and streamReadBool(streamId) then
-        spec.pendingJumperVehicleAId = NetworkUtil.readNodeObjectId(streamId)
-        self:raiseActive()
+    if spec.isPhysicalJumperCables or spec.isMobileChargerCables then
+        spec.pendingJumperVehicleAId = streamReadBool(streamId) and NetworkUtil.readNodeObjectId(streamId) or nil
+        spec.pendingJumperVehicleBId = spec.isPhysicalJumperCables and streamReadBool(streamId)
+            and NetworkUtil.readNodeObjectId(streamId) or nil
+        if spec.pendingJumperVehicleAId ~= nil or spec.pendingJumperVehicleBId ~= nil then
+            updateJumperCablesVisibility(self)
+            self:raiseActive()
+        end
     end
     if spec.isVehicleAirGun and streamReadBool(streamId) then
         spec.airSupplyPendingId = NetworkUtil.readNodeObjectId(streamId)
@@ -5028,15 +5069,15 @@ function M:onDraw()
     end
 
     if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
-        ADS_Hud.setHandActionHint(spec.actionNoticeText, spec.actionHintIcon)
+        if spec.isMobileChargerCables and spec.actionNoticeText ~= nil then
+            ADS_Hud.setHandActionHint(spec.actionNoticeText, ADS_Hud.TOOL_WARNING_ICON, ADS_Hud.TOOL_WARNING_COLOR)
+        else
+            ADS_Hud.setHandActionHint(spec.actionNoticeText, spec.actionHintIcon)
+        end
     end
     if ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
         ADS_Hud.showHandActionContext(spec.actionHintText, spec.actionHintIcon, InputAction.ACTIVATE_HANDTOOL,
             spec.actionContextText or spec.activateText)
-    end
-
-    if spec.toolKind == "greaseGun" or spec.toolKind == "chainOilBottle" then
-        drawGunGreaseLine(self)
     end
 end
 

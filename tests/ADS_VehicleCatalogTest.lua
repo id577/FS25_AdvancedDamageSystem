@@ -793,11 +793,12 @@ do
     expectInjection(legacy, "commonRail", "heuristic:yearAndEngineControl", true,
         "cached electronic control supports the estimate without rebuilding the profile")
 
-    ADS_VehicleCatalog.vehicles = {[key] = {features = {engine = {electronicControl = false}}, variants = {
+    ADS_VehicleCatalog.vehicles = {[key] = {features = {engine = {electronicControl = false, hasFuelShutoffSolenoid = true}}, variants = {
         {configurations = {motor = 2}, features = {engine = {injectionType = "electronic"}}}
     }}}
     local tractor = makeVehicle({spec_motorized = dieselMotor}, recent)
     expectInjection(tractor, "mechanical", "heuristic:engineControl", true, "recent diesel with mechanical control")
+    equal(M.getCatalogValue(tractor, "engine.hasFuelShutoffSolenoid"), true, "powered mechanical stop")
     tractor.configurations.motor = 2
     M.refreshCatalog(tractor)
     expectInjection(tractor, "electronic", "catalog:variant(1)", false, "selected motor overrides the estimate")
@@ -805,9 +806,11 @@ do
     local xmlValue = "commonRail"
     tractor.xmlFile = {getValue = function(_, path)
         if path == M.DIESEL_INJECTION_TYPE_XML_KEY then return xmlValue end
+        if path == M.FUEL_SHUTOFF_XML_KEY then return false end
     end}
     M.refreshCatalog(tractor)
     expectInjection(tractor, "commonRail", "xml", false, "vehicle XML overrides the selected motor declaration")
+    equal(M.getCatalogValue(tractor, "engine.hasFuelShutoffSolenoid"), false, "XML can remove a catalog valve")
 
     xmlValue = "highPressure"
     M.refreshCatalog(tractor)

@@ -189,4 +189,24 @@ local clearsBeforeServer = #clears
 assert(M.handleJumperCablesActionServer(serverTool, "jumperInteract", serverVehicle))
 assert(serverTransfers == 1 and serverHolder:getHandTool() == serverTool)
 assert(serverTool[key].connectedVehicleA == serverVehicle and #clears == clearsBeforeServer)
+
+-- The native holder stores the spawned tool during load, including the shop
+-- preview. BS 140 displays its integrated clamps until that tool is taken.
+local portableHolder, portableTool = newCharger(true, true, 70)
+portableHolder.parent.typeName = "ADS_TEST.adsPortableCharger"
+portableTool[key].connectedVehicleA = nil
+assert(portableHolder:onPickupHandTool(portableTool))
+assert(visible[70] and visible[71] == false and visible[72] == false, "only the integrated clamps show at rest")
+assert(portableHolder:onDropHandTool(portableTool) == portableTool)
+assert(visible[70] == false and visible[71] and visible[72], "taking the tool swaps the clamp meshes immediately")
+assert(portableHolder:onPickupHandTool(portableTool))
+assert(visible[70] and visible[71] == false and visible[72] == false, "return restores the integrated clamps")
+
+local headlessHolder, headlessTool = newCharger(true, true, 80)
+headlessHolder.parent.typeName = "ADS_TEST.adsPortableCharger"
+headlessTool[key].connectedVehicleA = nil
+g_dedicatedServer = {}
+assert(headlessHolder:onPickupHandTool(headlessTool) and headlessHolder:onDropHandTool(headlessTool) == headlessTool)
+assert(visible[80] == nil and visible[81] == nil and visible[82] == nil, "dedicated hosts skip clamp presentation")
+g_dedicatedServer = nil
 print("ADS_MobileChargerReturnTest: PASS")

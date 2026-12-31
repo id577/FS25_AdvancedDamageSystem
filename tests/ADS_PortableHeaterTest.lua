@@ -63,6 +63,7 @@ end
 
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/items/ADS_PowerOutlet.lua")
+dofile("scripts/items/ADS_PumpBattery.lua")
 dofile("scripts/items/ADS_MainsCord.lua")
 dofile("scripts/items/ADS_PortableHeater.lua")
 

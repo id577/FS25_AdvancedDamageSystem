@@ -24,6 +24,7 @@
 -- picks up briefly and coasts to silence below idle. Other shutdowns
 -- retain the source through the declared ending even if the loop reports idle.
 -- After ON, missed power strokes briefly pull down the playing motor layers.
+-- The last attenuation fades with the tachometer, without restarting a loop.
 -- Without a usable motor loop, the normal starter catch remains available.
 -- SoundManager queues the steady loop behind its optional one-shot run-up.
 -- The transition follows playback speed even when pitch changes mid-start.
@@ -1000,7 +1001,13 @@ function M.updateDieselMiss(vehicle, pulse, cfg)
     local samples = motor and motor.motorSamples
     local run = vehicle.spec_AdvancedDamageSystem.dieselRunSound
     local pitch = 1 - pulse.offset * cfg.PITCH_SHARE
-    local volume = 1 - math.clamp(pulse.offset * cfg.DUCK_SCALE, 0, cfg.MAX_DUCK)
+    -- Fade the actual attenuation after its limiter. Otherwise a strong
+    -- miss stays at maximum ducking for the first part of the transition.
+    local duck = math.clamp(pulse.offset * cfg.DUCK_SCALE, 0, cfg.MAX_DUCK)
+    if pulse.handoffMs and pulse.age >= cfg.ATTACK_MS then
+        duck = math.clamp(pulse.handoffOffset * cfg.DUCK_SCALE, 0, cfg.MAX_DUCK) * pulse.handoffWeight
+    end
+    local volume = 1 - duck
     if samples then
         for _, sample in ipairs(samples) do modulateMiss(pulse, sample, pitch, volume) end
     end

@@ -307,6 +307,7 @@ Utils.appendedFunction = function(original, appended)
 end
 local notification, actionHint, inspectionProgress
 ADS_Hud = {showNotification = function(text) notification = text end,
+    showToolNotice = function(text) notification = text end,
     clearHandActionHint = function() end, setHandActionHint = function() end,
     showHandActionContext = function(_, _, _, text) actionHint = text end,
     clearFieldInspectionActivity = function() inspectionProgress = nil end,

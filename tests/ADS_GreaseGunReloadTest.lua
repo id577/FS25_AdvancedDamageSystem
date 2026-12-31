@@ -129,10 +129,11 @@ local function begin(tool)
 end
 
 local tool,spec,nodes = newTool()
-local rendered, labels = {}, 0
+local rendered, labels, colors = {}, 0, {}
 Overlay = { new = function(path)
     return {
-        setPosition = function() end, setDimension = function() end, setColor = function() end,
+        setPosition = function() end, setDimension = function() end,
+        setColor = function(_, r, g, b) colors[path] = {r, g, b} end,
         setUVs = function() end, render = function() rendered[path] = (rendered[path] or 0) + 1 end
     }
 end }
@@ -154,7 +155,9 @@ function player:getHeldHandTool() return tool end
 dofile("gui/hud/ADS_ServicePointHud.lua")
 local iconPath = "/mod/images/icons/service/consumables/greaseReload.dds"
 local ringPath = "/mod/images/textures/ui/servicePointProgress.dds"
+local wavePath = "/mod/images/textures/ui/servicePointRing.dds"
 local function drawReload()
+    g_time = (g_time or 0) + 201
     rendered, labels = {}, 0
     ADS_ServicePointHud.draw()
     M.onDraw(tool)
@@ -164,6 +167,7 @@ spec.actionHintTimer = 0
 M.onUpdate(tool,0)
 drawReload()
 assert(rendered[iconPath] == 1 and rendered[ringPath] == nil, "aim draws the icon before the reload starts")
+assert(colors[iconPath][1] < 0.05 and not rendered[wavePath], "focus stops the idle wave and uses dark ink")
 nearbySource = cartridge
 M.onUpdate(tool,201)
 drawReload()
@@ -171,9 +175,11 @@ assert(rendered[iconPath] == 1 and labels > 0, "aim takes priority over the prox
 target = nil
 sourceDistance = 1.49
 M.onUpdate(tool,201)
+g_time = 1650 - 201
 drawReload()
 assert(rendered[iconPath] == 1 and labels == 0 and rendered[ringPath] == nil,
     "a visible cartridge under 1.5 m shows one icon without aim")
+assert(rendered[wavePath] == 1 and colors[iconPath][1] > 0.8, "one available cartridge emits a soft wave")
 sourceDistance = 1.5
 M.onUpdate(tool,201)
 drawReload()
@@ -186,6 +192,17 @@ drawReload()
 assert(rendered[iconPath] == nil, "a solid hit in front of the cartridge hides both marker states")
 obstructed = false
 nearbySource = nil
+do
+    local gun = tool:getCanisterVehicle()
+    local oldType = gun.getFillUnitFillType
+    gun.grams, gun.getFillUnitFillType = 400, cartridge.getFillUnitFillType
+    M.onUpdate(tool,201)
+    drawReload()
+    assert(select(4, M.getGreaseReloadPoint(tool)) and colors[iconPath][2] == 0.46
+        and not rendered[wavePath] and not rendered[ringPath], "a full gun shows a quiet blocked marker")
+    gun.grams, gun.getFillUnitFillType = 80, oldType
+    M.onUpdate(tool,201)
+end
 begin(tool)
 assert(not poses[sourceNode].visible and cartridge.grams==400,"loose source disappears at the start without early consumption")
 assert(sounds[#sounds] == "tool.greaseGun.reload")
@@ -210,7 +227,7 @@ local point, _, _, _, progress = M.getGreaseReloadPoint(tool)
 assert(point == cartridge)
 near(progress,.59,"reload progress still uses the configured duration")
 drawReload()
-assert(rendered[iconPath] == 1 and rendered[ringPath] == 2, "reload draws the track and progress around the icon")
+assert(rendered[iconPath] == 1 and rendered[ringPath] == 3, "reload draws the track, arc and tip around the icon")
 M.onUpdate(tool,duration*.20)
 assert(not poses[nodes.reloadCartridge].visible and #requests==0, "inserted prop disappears inside the closing tube")
 M.onUpdate(tool,duration*.21)

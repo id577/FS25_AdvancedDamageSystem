@@ -12,6 +12,7 @@ local M = adsCanisterHandTool
 -- disconnect the canister simply returns to where it was taken.
 -- On join, defer the factory body, label and tape until the parked vehicle
 -- has synchronized. Its current fluid can differ from its factory label.
+-- The HUD reads the local grip's live supply separately from contextual actions and part condition.
 -- A diesel pour uses the nozzle's refuel prompt and the canister's normal tilt.
 -- The initial stream includes the current pour and target so a player who
 -- joins during refuelling sees the same open filler and tilted canister.
@@ -1546,13 +1547,35 @@ function M:onUpdate(dt)
     end
 end
 
+--- Kind, unconverted amount, capacity and optional fill type or grease tier.
+--- Resolve the live item here so a new fluid or cartridge is visible without re-equipping.
+function M.getHeldSupply(handTool)
+    local spec = handTool ~= nil and not handTool.isDeleted and getSpec(handTool) or nil
+    if spec == nil or spec.isReleased or spec.releaseRequested or not handTool:getIsHeld()
+        or not isLocalOwner(handTool) then return end
+    if spec.canPour then
+        local fillType, liters = ADS_Canisters.getHeldPourFluid(handTool)
+        return "canister", liters, spec.capacity, fillType
+    elseif spec.isToolProxy then
+        if ADS_DrainPanHandTool.getSpec(handTool) ~= nil then
+            local pan = ADS_DrainPanHandTool.getPan(handTool)
+            if pan == nil then return end
+            local fillType, liters, capacity = ADS_OilDrainCart.getWasteFluid(pan)
+            return "drainPan", liters < 0.01 and 0 or liters, capacity, fillType
+        end
+        return adsHandTools.getHeldSupply(handTool)
+    elseif handTool.adsCarryMlTitle ~= nil then
+        local item = spec.vehicle
+        if item == nil or item.isDeleted then return end
+        local kind = handTool.adsCarryMlTitle == "ads_lever_oiler_name" and "oiler" or "chainOil"
+        return kind, item:getFillUnitFillLevel(1), item:getFillUnitCapacity(1)
+    end
+end
+
 function M:onDraw()
     local spec = getSpec(self)
-    -- A tool proxy's hint line is drawn by adsHandTools.
-    if spec.isToolProxy or spec.filterGripNode ~= nil or not self:getIsHeld() or not isLocalOwner(self) or g_currentMission == nil
-        or g_currentMission.addExtraPrintText == nil then
-        return
-    end
+    if spec.isToolProxy or spec.filterGripNode ~= nil or not self:getIsHeld() or not isLocalOwner(self)
+        or g_currentMission == nil then return end
 
     if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
         ADS_Hud.setHandActionHint(spec.actionNoticeText, spec.actionHintIcon, ADS_Hud.COLOR_HINT_WARNING)
@@ -1562,33 +1585,13 @@ function M:onDraw()
             g_i18n:getText(spec.pourActionKey or "ads_canister_pour"))
     end
 
-    if not spec.canPour then
-        -- Both chain oil items carry their own synchronized fill unit in ml.
-        local item = spec.vehicle
-        if self.adsCarryMlTitle ~= nil and item ~= nil and not item.isDeleted then
-            g_currentMission:addExtraPrintText(string.format("%s: %s / %s %s", g_i18n:getText(self.adsCarryMlTitle),
-                ADS_Units.number(item:getFillUnitFillLevel(1), "ml", 0), ADS_Units.number(item:getFillUnitCapacity(1), "ml", 0),
-                ADS_Units.label("ml", g_i18n:getText("ads_unit_ml_short"))))
-            return
+    -- Carried parts such as batteries and filters keep their native condition lines.
+    if not spec.canPour and self.adsCarryMlTitle == nil and ADS_ConsumablePack ~= nil
+        and g_currentMission.addExtraPrintText ~= nil then
+        for _, line in ipairs(ADS_ConsumablePack.getInfoLines(spec.vehicle)) do
+            g_currentMission:addExtraPrintText(string.format("%s: %s", line.title, line.value))
         end
-        -- A carried part (battery, air filter): the state of the parked part.
-        if ADS_ConsumablePack ~= nil then
-            for _, line in ipairs(ADS_ConsumablePack.getInfoLines(spec.vehicle)) do
-                g_currentMission:addExtraPrintText(string.format("%s: %s", line.title, line.value))
-            end
-        end
-        return
     end
-
-    local fillTypeIndex, liters = ADS_Canisters.getHeldPourFluid(self)
-    local fillType = fillTypeIndex ~= nil and g_fillTypeManager:getFillTypeByIndex(fillTypeIndex) or nil
-    local title = g_i18n:getText(ADS_Canisters.TITLE_KEY)
-    if (liters or 0) > 0 and fillType ~= nil then
-        title = title .. " (" .. fillType.title .. ")"
-    end
-    g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"), title,
-        ADS_Units.number(liters or 0, "l", 1), ADS_Units.number(spec.capacity or 0, "l", 0),
-        ADS_Units.label("l", g_i18n:getText("unit_literShort"))))
 end
 
 -- ==========================================================

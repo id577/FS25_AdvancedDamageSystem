@@ -27,7 +27,7 @@
         <canBeReset>true</canBeReset>
         <showInVehicleMenu>false</showInVehicleMenu>
         <components>
-            <component centerOfMass="0 0.10 0" solverIterationCount="10" mass="7.8"/>
+            <component centerOfMass="0 0.078 0" solverIterationCount="16" mass="7.8"/>
         </components>
     </base>
 

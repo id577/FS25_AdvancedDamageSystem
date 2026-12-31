@@ -26,7 +26,7 @@ end
 function streamReadUIntN(stream, width) return read(stream, width) end
 function streamWriteUInt32(stream, value) streamWriteUIntN(stream, value, 32) end
 function streamReadUInt32(stream) return streamReadUIntN(stream, 32) end
-function streamWriteBool(stream, value) write(stream, value, "bool") end
+function streamWriteBool(stream, value) write(stream, value, "bool") return value end
 function streamReadBool(stream) return read(stream, "bool") end
 function streamWriteFloat32(stream, value) write(stream, ADS_Utils.toFloat32(value), "float32") end
 function streamReadFloat32(stream) return read(stream, "float32") end
@@ -47,7 +47,8 @@ local toServer, toClient, toOtherClient, unknownClient = connection(true), conne
 local player, otherPlayer = {farmId = 1}, {farmId = 2}
 local players = {[toClient] = player, [toOtherClient] = otherPlayer}
 local rows = {
-    [1] = {kw = 1.25, kWh = 31.5, cost = 12.75, lifetimeKWh = 100.5, dayKWh = 28, nightKWh = 3.5},
+    [1] = {kw = 1.25, kWh = 31.5, cost = 12.75, lifetimeKWh = 100.5, dayKWh = 28, nightKWh = 3.5,
+        generatedKW = 8, generatedKWh = 32, savedCost = 5.5},
     [2] = {kw = 2.5, kWh = 71.5, cost = 22.75, lifetimeKWh = 200.5, dayKWh = 59, nightKWh = 12.5}
 }
 local localFarmId, reads, lookupCount
@@ -104,6 +105,7 @@ deliver(toClient.sent[1], toServer)
 local reading = sync.getFarmReading(1)
 assert(reading.kw == 1.25 and reading.kWh == 31.5 and reading.cost == 12.75 and reading.lifetimeKWh == 100.5)
 assert(reading.dayKWh == 28 and reading.nightKWh == 3.5)
+assert(reading.generatedKW == 8 and reading.generatedKWh == 32 and reading.savedCost == 5.5)
 
 g_time = 3000
 sync.getFarmReading(1)
@@ -144,6 +146,8 @@ sync.getFarmReading(2)
 deliver(toServer.sent[8], toClient)
 deliver(toClient.sent[6], toServer)
 assert(sync.getFarmReading(2).lifetimeKWh == 200.5, "a fresh, authorized reading follows the new farm")
+assert(sync.getFarmReading(2).generatedKWh == 0 and #toClient.sent[6] == #toClient.sent[1] - 3,
+    "without generation the server omits all three optional floats")
 assert(#toOtherClient.sent == 0, "other clients on the same farm receive no unsolicited readings")
 
 g_time = 9000

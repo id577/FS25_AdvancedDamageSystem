@@ -105,7 +105,7 @@ for messageId in pairs(ADS_Config.TUTORIAL.MESSAGE_DEFAULTS) do
     expected[messageId] = index % 2 == 0
     messages[messageId] = expected[messageId]
 end
-equal(index, 71, "all current messages covered")
+equal(index, 74, "all current messages covered")
 equal(ADS_Config.saveTutorialSettings(), true, "save all message values")
 ADS_Config.unloadTutorialSettings()
 mission(false, true, "mapB")
@@ -316,9 +316,9 @@ local function openPage(multiplayer, client, server, admin)
 end
 local personalControls = {
     ads_tutorialMode = true, ads_tutorialResetTips = true,
-    ads_hudDashboard = true, ads_hudSpeedMeter = true, ads_hudBackgroundOpacity = true,
+    ads_hudBrandedDashboards = true, ads_hudDashboard = true, ads_hudSpeedMeter = true, ads_hudBackgroundOpacity = true,
     ads_hudFuelUnit = true, ads_hudShowOdometer = true,
-    ads_hudUnitSystem = true, ads_hudShowLightSymbols = true
+    ads_hudUnitSystem = true, ads_hudShowLightSymbols = true, ads_hudSoftFocusCone = true
 }
 for _, role in ipairs({
     {"singleplayer", false, true, true, false, true},
@@ -335,6 +335,7 @@ for _, role in ipairs({
     equal(page.noPermissionText.visible, false, name .. " no permission overlay hidden")
     equal(page.ads_tutorialMode.checked, true, name .. " retains preference on opening")
     equal(page.ads_hudSpeedMeterOpacity, nil, name .. " uses a single HUD opacity control")
+    equal(page.ads_hudSoftFocusCone.checked, true, name .. " enables soft focus by default")
     equal(page.ads_exhaustSmoke, nil, name .. " hides the suspended smoke toggle")
     equal(page.ads_smokeSettings, nil, name .. " hides the suspended smoke editor")
     equal(sectionTitles[1], "ads_settings_section_gameplay", "gameplay is the first named section")
@@ -384,24 +385,35 @@ equal(pageModule.ads_hasPendingSettingsChange, false, "history reset leaves shar
 confirmation = nil
 pageModule:onResetSettingsClicked()
 equal(confirmation, nil, "ordinary player cannot open shared reset")
-pageModule:onHudDashboardChanged(7)
+local caseIH = ADS_Config.DASHBOARD_INDEX.caseIH
+local newHolland = ADS_Config.DASHBOARD_INDEX.newHolland
+pageModule:onHudDashboardChanged(newHolland)
 equal(hudSaves, 1, "ordinary MP player can choose a local dashboard")
+pageModule:onHudBrandedDashboardsChanged(1)
+equal(ADS_Config.HUD.BRANDED_DASHBOARDS, false, "ordinary MP player can disable local brand matching")
+equal(hudSaves, 2, "brand selection saves only in the HUD profile")
 pageModule:onHudSpeedMeterChanged(1)
 equal(ADS_Config.HUD.CUSTOM_SPEED_METER, false, "speedometer can be disabled independently")
-equal(ADS_Config.HUD.DASHBOARD, 7, "switching speedometer preserves dashboard")
+equal(ADS_Config.HUD.DASHBOARD, newHolland, "switching speedometer preserves the New Holland dashboard")
 pageModule:onHudShowOdometerChanged(1)
 equal(ADS_Config.HUD.SHOW_ODOMETER, false, "ordinary MP player can hide mileage locally")
-pageModule:onHudShowLightSymbolsChanged(13)
-pageModule:onHudSpeedMeterChanged(8)
+pageModule:onHudSoftFocusConeChanged(1)
+equal(ADS_Config.HUD.SOFT_FOCUS_CONE, false, "ordinary MP player can disable soft focus locally")
+local valtraLights = ADS_Config.DASHBOARD_INDEX.valtra
+pageModule:onHudShowLightSymbolsChanged(valtraLights)
+pageModule:onHudSpeedMeterChanged(caseIH + 1)
 pageModule:onHudBackgroundOpacityChanged(7)
 pageModule:onHudFuelUnitChanged(2)
 pageModule:onHudUnitSystemChanged(2)
 equal(page.ads_hudFuelUnit.texts[1], "ads_unit_gal_hour", "hourly choice follows gallons")
 equal(page.ads_hudFuelUnit.texts[2], "ads_hud_fuel_unit_mpg", "distance choice follows gallons")
-equal(page.ads_hudDashboard.state, 7, "HUD refresh retains the selected dashboard")
-equal(page.ads_hudSpeedMeter.state, 8, "HUD refresh retains the dial")
+equal(page.ads_hudDashboard.state, newHolland, "HUD refresh retains the New Holland dashboard")
+equal(page.ads_hudSpeedMeter.state, caseIH + 1, "HUD refresh retains the Case IH dial")
 equal(page.ads_hudShowOdometer.checked, false, "switching units keeps the odometer hidden")
-equal(page.ads_hudShowLightSymbols.state, 13, "HUD refresh retains the light strip")
+equal(page.ads_hudSoftFocusCone.checked, false, "HUD refresh retains the disabled soft focus cone")
+equal(page.ads_hudShowLightSymbols.state, valtraLights, "HUD refresh retains the Valtra light strip")
+equal(ADS_Config.HUD_LIGHT_STYLES[ADS_Config.HUD.LIGHT_SYMBOL_STYLE], ADS_Config.DASHBOARD_INDEX.valtra,
+    "Valtra light strip is selected independently")
 equal(page.ads_hudBackgroundOpacity.state, 7, "HUD refresh retains 30% transparency")
 equal(page.ads_hudFuelUnit.state, 2, "system change retains distance mode")
 pageModule:onHudUnitSystemChanged(1)

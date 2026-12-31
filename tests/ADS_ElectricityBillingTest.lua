@@ -68,6 +68,7 @@ ADS_WallHeater = {
 }
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_RoomProbe.lua")
+dofile("scripts/core/ADS_FarmGeneration.lua")
 dofile("scripts/core/ADS_Electricity.lua")
 g_currentModName = nil -- The mod loader's context need not still exist at map load.
 local grid, price = ADS_Electricity, ADS_Config.ELECTRICITY
@@ -237,3 +238,38 @@ grid.loadMap()
 grid.startMission()
 grid.onCalendarChanged()
 assert(not grid.loadFromXMLFile() and not grid.saveToXMLFile() and #payments[1] == 6)
+
+-- Only external energy is chargeable. Own production and avoided cost
+-- survive a save but start a new monthly record at midnight.
+g_server = {}
+grid.reset()
+grid.loadMap()
+price.ENABLED, price.DUAL_RATE, price.DAY_PRICE, price.NIGHT_PRICE = true, true, 0.2, 0.1
+env.currentDay, env.currentMonotonicDay, env.currentDayInPeriod = 14, 26, 1
+env.currentYear, env.currentPeriod, env.daysPerPeriod, env.dayTime = 2, 2, 1, 20 * hour
+grid.startMission()
+local state = {order = 1, liters = 100}
+local unit = {isServer = true, adsWasteOilGenerator = state, getOwnerFarmId = function() return 1 end}
+assert(grid.connect(unit))
+grid.setGeneratorRunning(unit, state, true)
+fan(1, 10)
+env.dayTime = 22 * hour
+save()
+reload()
+local record = grid.getReadings()[1]
+near(record.kWh, 4)
+near(record.generatedKWh, 16)
+near(record.savedCost, 2.4)
+near(record.cost, 0.6)
+grid.connect(unit)
+grid.restoreGenerator(unit, state)
+fan(1, 10)
+env.currentDay, env.currentMonotonicDay, env.currentPeriod, env.dayTime = 15, 27, 3, hour
+grid.onCalendarChanged()
+near(payments[1][7], 1)
+near(notices[1][7].kWh, 8)
+record = grid.getReadings()[1]
+near(record.generatedKWh, 8)
+near(record.kWh, 2)
+near(record.savedCost, 0.8)
+near(record.lifetimeKWh, 10)

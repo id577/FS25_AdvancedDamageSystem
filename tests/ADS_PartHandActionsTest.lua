@@ -57,7 +57,7 @@ Overlay = {new = function(path) return {setUVs = function() end, setDimension = 
     render = function() draws[path] = true end,
     delete = function() end} end}
 drawFilledRect = function(_, y, _, _, r, g, b)
-    if r == 0.016 and g == 0.015 and b == 0.011 then
+    if r == 0.012 and g == 0.015 and b == 0.014 then
         captionBottom = captionBottom == nil and y or math.min(captionBottom, y)
     end
 end
@@ -127,7 +127,7 @@ local action = assert(labels.ads_part_install_action)
 local warning = assert(labels.ads_part_install_wrong_grade)
 assert(captionBottom ~= nil and warning.y > captionBottom, "the wrong-size warning shares the install plaque")
 assert(warning.y < action.y and warning.size < action.size, "the warning is smaller and below the action")
-assert(warning.color[1] == 1 and warning.color[2] == 0.5 and warning.color[3] == 0, "the warning is orange")
+assert(warning.color[1] == 1 and warning.color[2] == 0.46 and warning.color[3] == 0.38, "incompatible parts use the coral blocked caption")
 reason, slot, spawned = nil, false, nil
 look(); H.startAction(player); M.updateInstallClient(tool, 6000)
 assert(installed == 3 and spawned == nil, "empty slot installs without spawning a removed part")

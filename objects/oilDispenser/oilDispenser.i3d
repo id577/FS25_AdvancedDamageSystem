@@ -18,6 +18,7 @@
     <File fileId="34" filename="../../images/textures/powerOutlets/powerPlug_diffuse.dds"/>
     <File fileId="35" filename="../../images/textures/powerOutlets/powerPlug_normal.dds"/>
     <File fileId="36" filename="../../images/textures/powerOutlets/powerPlug_specular.dds"/>
+    <File fileId="37" filename="oilDispenserBattery.i3d"/>
   </Files>
 
 
@@ -178,6 +179,10 @@
       </TransformGroup>
       <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
       <ReferenceNode name="oilDispenserBeltHulls" referenceId="15" referenceRuntimeLoaded="true" nodeId="100"/>
+      <!-- Factory battery option, shown by design objectChanges. -->
+      <TransformGroup name="fdBattery" visibility="false" nodeId="256">
+        <ReferenceNode name="fdBatteryAsset" referenceId="37" referenceRuntimeLoaded="true" nodeId="257"/>
+      </TransformGroup>
     </Shape>
   </Scene>
 

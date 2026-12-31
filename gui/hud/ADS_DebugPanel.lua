@@ -4122,6 +4122,7 @@ local STARTER_RESULT_KEYS = {
     ["LOW PRESSURE"] = "low_pressure",
     ["LOW TEMP"] = "low_temperature",
     ["NO FUEL"] = "no_fuel",
+    ["INJECTION POWER"] = "injection_power",
     ["AIR LOCK"] = "air_lock",
     ["LOW FUEL PRESSURE"] = "low_fuel_pressure",
     ["POOR SPRAY"] = "poor_spray",
@@ -4365,11 +4366,13 @@ function M.drawStarterPanel(hud)
     end
 
     if after then
-        local color = after.stable and colors.good or colors.ignition
-        local title = after.stable and "after_stable" or "after_start"
+        local color = after.stalled and colors.low or after.stable and colors.good or colors.ignition
+        local title = after.stalled and "stalled" or after.stable and "after_stable"
+            or after.timedOut and "after_timeout" or "after_start"
         rect(left, afterTop - afterHeight, width - 2 * padding, afterHeight, colors.card)
         text(left + padding, afterTop - line * 0.45, t(title), color, true, cardWidth - 2 * padding)
-        local clock = f(after.elapsedMs, "%.2f", t("unit_seconds"), 0.001)
+        local elapsedMs = after.timedOut and after.runningMs or after.elapsedMs
+        local clock = f(elapsedMs, "%.2f", t("unit_seconds"), 0.001)
         if spec.dieselAfterStart and after.strokes > 0 then clock = t("live") .. "  " .. clock end
         text(right + padding, afterTop - line * 0.45, clock, color, true, cardWidth - 2 * padding)
         metric(left, 1.5, "idle_speed_target", f(after.rpm, "%.0f") .. " / " .. f(after.idleRpm, "%.0f", rpmUnit), colors.drive, afterTop)

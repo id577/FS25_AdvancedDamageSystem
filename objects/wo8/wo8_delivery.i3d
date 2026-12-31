@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="wo8_delivery" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="6" filename="../../images/textures/wo8/wo8_decals.dds"/>
+    <File fileId="1" filename="../../images/textures/wo8/wo8_diffuse.dds"/>
+    <File fileId="2" filename="../../images/textures/wo8/wo8_normal.dds"/>
+    <File fileId="5" filename="../../images/textures/wo8/wo8_paintMask.dds"/>
+    <File fileId="3" filename="../../images/textures/wo8/wo8_specular.dds"/>
+    <File fileId="4" filename="../adsPaintMaskShader.xml"/>
+    <File fileId="8" filename="wo8LcdShader.xml"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_wo8" materialId="1" customShaderId="4">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
+      <Custommap name="mPaintMask" fileId="5"/>
+      <CustomParameter name="colorScale" value="0.075 0.091 0.119"/>
+    </Material>
+    <Material name="ads_wo8Collision" materialId="5">
+    </Material>
+    <Material name="ads_wo8Markings" materialId="3" specularColor="0.219608 1 0" alphaBlending="true" customShaderId="8" customShaderVariation="markings">
+      <Texture fileId="6"/>
+    </Material>
+    <Material name="ads_wo8Unpainted" materialId="2">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="wo8_delivery.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="wo8_delivery_component1" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" solverIterationCount="10" clipDistance="155" nodeId="23" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="5">
+      <Shape name="dynamicMountTrigger" shapeId="2" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" nodeId="24" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="5"/>
+      <Shape name="beltPackage" shapeId="3" nodeId="25" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="5"/>
+      <TransformGroup name="mountPoint" translation="0 1.73 0.23" nodeId="26"/>
+      <TransformGroup name="visual" translation="0 0.08 0" nodeId="27">
+        <Shape name="paintedBody" shapeId="4" clipDistance="155" nodeId="28" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        <Shape name="starterSwitch" translation="-0.776 1.077 0.577" rotation="0 0 32" shapeId="5" clipDistance="35" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <Shape name="fuelHatch" translation="-0.942 0.59 0.552" shapeId="6" clipDistance="155" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="2,3"/>
+        <Shape name="exhaustFlap" translation="0.789 1.906 -0.357" shapeId="7" clipDistance="80" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <Shape name="radiatorFan" translation="0.952 1.015 0" shapeId="8" clipDistance="48" nodeId="32" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <Shape name="cabinet" shapeId="9" clipDistance="155" nodeId="33" castsShadows="true" receiveShadows="true" materialIds="2,3"/>
+      </TransformGroup>
+      <Shape name="pallet" shapeId="10" clipDistance="155" nodeId="34" castsShadows="true" receiveShadows="true" materialIds="2,3"/>
+      <Shape name="palletRunner1" translation="-1.04 0 0" shapeId="11" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="35" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="5"/>
+      <Shape name="palletRunner2" translation="-0.43 0 0" shapeId="11" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="36" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="5"/>
+      <Shape name="palletRunner3" translation="0.43 0 0" shapeId="11" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="37" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="5"/>
+      <Shape name="palletRunner4" translation="1.04 0 0" shapeId="11" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="38" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="5"/>
+      <Shape name="palletDeck" shapeId="12" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="39" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="5"/>
+    </Shape>
+  </Scene>
+
+</i3D>

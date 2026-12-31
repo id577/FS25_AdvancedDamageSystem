@@ -53,6 +53,8 @@ ADS_HeaterDelivery = {
     confirm = function() confirmCount = confirmCount + 1; active = false end
 }
 
+local delivery = ADS_HeaterDelivery
+
 local wrench = setmetatable({
     getIsHeld = function(self) return player.tool == self end,
     getIsActiveForInput = function(self) return player.tool == self end,
@@ -65,13 +67,13 @@ ADS_ServicePointHud = {
     updateCase = noOp, clearCase = noOp, getCaseChoice = noOp,
     update = noOp, clear = noOp,
     getFocus = function()
-        if aimed and player.tool == wrench then return package, nil, "install" end
+        if aimed and player.tool == wrench then return package, nil, delivery.INSTALL end
     end,
     getWorldControlFocus = function() return returning end,
     activateWorldControl = function() error("preview left-click must not return the wrench") end,
     startAction = function(p)
         assert(p == player and aimed and player.tool == wrench)
-        ADS_HeaterDelivery.start(package)
+        delivery.start(package)
         return true
     end
 }
@@ -122,4 +124,29 @@ assert(not active and confirmCount == 1 and pickupCount == 1)
 returning, aimed = nil, false
 tick()
 assert(not grip.active and not primary.active)
-print("ADS heater delivery input passed")
+
+local woActive, busy
+ADS_WasteOilDelivery = {
+    INSTALL = "unpack WO-8", ACTION = "confirm WO-8", CANCEL = "cancel WO-8",
+    isActive = function() return woActive end,
+    isBusy = function() return busy end,
+    start = function(box) assert(box == package); startCount = startCount + 1; woActive = true end,
+    cancel = function() woActive = false end,
+    confirm = function() confirmCount = confirmCount + 1; woActive, busy = false, true end
+}
+delivery, aimed = ADS_WasteOilDelivery, true
+tick()
+assert(primary.active and primary.text == "unpack WO-8")
+leftClick(wrench)
+tick()
+assert(woActive and grip.text == "cancel WO-8" and primary.text == "confirm WO-8")
+leftClick(wrench)
+tick()
+assert(not woActive and busy and confirmCount == 2 and not grip.active)
+leftClick(wrench)
+assert(startCount == 3 and confirmCount == 2, "A pending exchange owns the wrench click")
+busy = false
+tick()
+assert(not grip.active and primary.active and primary.text == "unpack WO-8")
+
+print("ADS heater and WO-8 delivery input passed")

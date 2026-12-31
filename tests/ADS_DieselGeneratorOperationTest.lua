@@ -250,14 +250,23 @@ local function click(connection, start)
 end
 click(stranger, true)
 assert(#host.played == 0)
+g_time = 1000
 click(world.toClient, true)
 click(world.toClient, true)
 sync(host, client, false)
+local function checkTransition(item, expected, progress)
+    local action, phase, fraction = DG.getControlKey(item, player)
+    assert(action == nil and phase == expected and fraction == progress, "moving starter must only show progress")
+end
+checkTransition(host, "ads_generator_starting", 0)
+g_time = g_time + config.START_MS / 2
+checkTransition(client, "ads_generator_starting", 0.5)
 assert(#host.played == 2 and host.played[1] == prefix .. "switchOn")
 panel(host, "0,00 / 7,00 kW", "0,50 l/h", "~ 36 h")
 assert(client.played[1] == prefix .. "switchOn" and client.played[2] == prefix .. "start")
 local midStart = machine(false, 18)
 sync(host, midStart, true)
+checkTransition(midStart, "ads_generator_starting", false)
 DG.updateClient(config.EXHAUST.FIRE_DELAY_MS - 1)
 assert(host[specName].smoke == nil, "no exhaust while the starter turns")
 DG.updateClient(80)
@@ -270,12 +279,14 @@ local idle = client[specName].smoke.lastPuff
 assert(idle.red > startup.red and idle.opacity < startup.opacity, "brief puff settles to idle")
 assert(not DG.canReachFuelFiller(host, player))
 DG.updateServer(config.START_MS - 1)
+checkTransition(host, "ads_generator_starting", (config.START_MS - 1) / config.START_MS)
 powered(host, false)
 clock.currentDay, clock.dayTime = 8, 2300
 DG.updateServer(1)
 sync(host, client, false)
 powered(client, true)
 powered(host, true)
+assert(DG.getControlKey(client, player) == "ads_generator_stop" and select(2, DG.getControlKey(client, player)) == nil)
 assert(client.played[3] == prefix .. "run" and host.played[3] == prefix .. "run")
 assert(client.loop.pitch == 0 and client.loop.volumeScale == 1)
 for _ = 1, 60 do DG.updateClient(16) end
@@ -387,7 +398,12 @@ assert(not client.playing[prefix .. "run"] and warnings == 1)
 panel(client, "0,00 / 7,00 kW", "0,00 l/h", "—")
 DG.updateClient(120)
 assert(client[specName].smoke == nil)
-DG.updateServer(config.STOP_MS)
+DG.updateServer(config.STOP_MS / 2)
+g_time = g_time + config.STOP_MS / 2
+checkTransition(host, "ads_generator_stopping", 0.5)
+checkTransition(client, "ads_generator_stopping", 0.5)
+DG.updateServer(config.STOP_MS / 2)
+assert(DG.getControlKey(host, player) == "ads_generator_start")
 sync(host, joiner, false)
 assert(not joiner.playing[prefix .. "run"], "a coalesced stop must silence the loop")
 assert(joiner.loop.pitch == 0 and joiner.loop.volumeScale == 1, "shutdown clears pitch and gain")
@@ -752,6 +768,34 @@ do
     -- Saving the tractor later must not spend any of that saved diesel.
     dofile("scripts/core/ADS_Electricity.lua")
     ADS_Electricity.startMission()
+    -- Save the generator first, even if engine heaters are disabled. The
+    -- DC dispenser must get only the powered part of the last interval.
+    for _, liters in ipairs({0.2, 18}) do
+        clock.dayTime = 0
+        local generator = machine(true, liters)
+        local cart = world.trolley()
+        local dispenser = cart[ADS_OilBarrels.DISPENSER_SPEC]
+        dispenser.chargeAh, dispenser.chargePercent, dispenser.batteryFlag = 8.8, 0, 4
+        cart[cord] = {cordOutlet = {x = 1}, plugPoint = {x = 1}, dirtyFlag = 8}
+        ADS_MainsCord.setEnds(cart, nil, O.getGeneratorOutlet(generator, 1))
+        DG.requestServer(generator, player, true)
+        clock.dayTime = config.START_MS * 360
+        DG.updateServer(config.START_MS)
+        local before = generator:getFillUnitFillLevel(1)
+        local rate = DG.getFuelRateLph(true, 0.0352)
+        clock.dayTime = clock.dayTime + 3600000
+        local enabled = ADS_Config.ENGINE_BLOCK_HEATER.ENABLED
+        ADS_Config.ENGINE_BLOCK_HEATER.ENABLED = false
+        ADS_Electricity.prepareSave()
+        ADS_Config.ENGINE_BLOCK_HEATER.ENABLED = enabled
+        local savedFuel = generator:getFillUnitFillLevel(1)
+        world.near(savedFuel, math.max(0, before - rate), "FD-200 demand before generator save")
+        ADS_OilDispenser.saveToXMLFile(cart, world.xml(), "vehicle" .. world.trolleyKey)
+        world.near(dispenser.chargeAh, 8.8 + math.min(1, before / rate) * 35.2 / 15)
+        world.near(generator:getFillUnitFillLevel(1), savedFuel, "no fuel debit after snapshot")
+        ADS_MainsCord.setEnds(cart, nil, nil)
+        DG.onDelete(generator)
+    end
     local function saveHeating(liters, generatorFirst, expectedFuel)
         clock.dayTime = 0
         local generator = machine(true, liters)

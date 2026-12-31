@@ -4,6 +4,7 @@
 -- Native hands move the lowered jack. The server anchors the chassis before
 -- pumping and releases it once the jack is fully lowered.
 -- The chassis carries world points for the anchor, pump and saddle adapter.
+-- The pump stays visible while the handle returns and at full height, with a reason for each lockout.
 -- An optional saddle adapter is fitted before anchoring and follows the saddle.
 -- Both jacks share paint slot names but use different meshes and material indices.
 -- Every client hears a pump stroke and the pressure release when a motion starts.
@@ -143,8 +144,8 @@ function M.getActionKey(jack, action)
         if spec.elapsed == nil and spec.stroke < config().PUMP_STROKES then
             return "ads_tractor_jack_pump"
         end
-        -- Keep the pump marker visible between strokes and at full height.
-        return nil, "ads_tractor_jack_pump"
+        -- The last stroke still has to finish before the jack is fully raised.
+        return nil, "ads_tractor_jack_pump", spec.elapsed ~= nil and "ads_tractor_jack_wait" or "ads_tractor_jack_max_height"
     elseif action == M.ACTION.ANCHOR_OR_LOWER then
         return spec.anchored and "ads_tractor_jack_lower" or "ads_tractor_jack_anchor"
     elseif action == M.ACTION.TOGGLE_ADAPTER and spec.adapterNode ~= nil

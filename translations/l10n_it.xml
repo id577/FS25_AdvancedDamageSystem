@@ -48,13 +48,17 @@
         <text name="ads_units_tooltip" text="Unità di volume, pressione, peso, distanza e consumo in ADS. Velocità e temperatura seguono le impostazioni del gioco."/>
         <text name="ads_hudFuelUnit_label" text="Consumo carburante"/>
         <text name="ads_hudFuelUnit_tooltip" text="Mostra il consumo istantaneo e medio all’ora o la distanza per volume di carburante."/>
+        <text name="ads_hudBrandedDashboards_label" text="Quadri strumenti per marca"/>
+        <text name="ads_hudBrandedDashboards_tooltip" text="Con la selezione per anno, i veicoli prodotti dal 2011 usano lo stile della propria marca, se disponibile. Gli stili per marca sono sempre selezionabili manualmente."/>
         <text name="ads_hudDashboard" text="Quadro strumenti"/>
-        <text name="ads_hudDashboard_tooltip" text="Scegli in base all’anno di produzione o usa lo stesso quadro per tutti i veicoli. La scelta cambia gli strumenti e i segnali di avviso."/>
+        <text name="ads_hudDashboard_tooltip" text="Scegli in base all’anno di produzione o usa lo stesso quadro per tutti i veicoli. La scelta cambia gli strumenti e i segnali di avviso. La selezione per anno tiene conto anche dell’impostazione dei quadri strumenti per marca."/>
         <text name="ads_hudSpeedMeter_label" text="Tachimetro"/>
         <text name="ads_hudSpeedMeter_vanilla" text="Standard"/>
-        <text name="ads_hudSpeedMeter_tooltip" text="Usa il tachimetro standard del gioco, scegli uno stile ADS in base all’anno del modello o usa uno stile ADS per tutti i veicoli compatibili. I tachimetri ADS sono disponibili sui veicoli con motore a combustione e si impostano indipendentemente dal quadro strumenti."/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Usa il tachimetro standard del gioco, scegli uno stile ADS in base all’anno del modello o usa uno stile ADS per tutti i veicoli compatibili. I tachimetri ADS sono disponibili sui veicoli con motore a combustione e si impostano indipendentemente dal quadro strumenti. La selezione per anno tiene conto anche dell’impostazione dei quadri strumenti per marca."/>
         <text name="ads_hudShowOdometer_label" text="Mostra contachilometri"/>
         <text name="ads_hudShowOdometer_tooltip" text="Mostra la distanza sopra le ore motore, in chilometri o miglia secondo le unità di ADS. Nascondendo il contachilometri ricompare l’unità di velocità e il conteggio continua."/>
+        <text name="ads_hudSoftFocusCone_label" text="Cono di messa a fuoco graduale"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Gli indicatori di servizio lontani dal mirino diventano punti colorati. Le icone appaiono vicino al mirino. Disattiva questa opzione per mostrare le icone su tutti gli indicatori visibili."/>
         <text name="ads_hudSpeedStyle_ivory" text="Ottone"/>
         <text name="ads_hudSpeedStyle_sector" text="Cromato"/>
         <text name="ads_hudSpeedStyle_lamps" text="Scala a colori"/>
@@ -81,6 +85,16 @@
         <text name="ads_dash_matrix" text="Matrice"/>
         <text name="ads_dash_framed" text="Arco digitale"/>
         <text name="ads_dash_modern" text="Moderno"/>
+        <text name="ads_dash_johnDeere" text="John Deere"/>
+        <text name="ads_dash_fendt" text="Fendt"/>
+        <text name="ads_dash_claas" text="CLAAS"/>
+        <text name="ads_dash_caseIH" text="Case IH"/>
+        <text name="ads_dash_newHolland" text="New Holland"/>
+        <text name="ads_dash_masseyFerguson" text="Massey Ferguson"/>
+        <text name="ads_dash_valtra" text="Valtra"/>
+        <text name="ads_dash_deutzFahr" text="Deutz-Fahr"/>
+        <text name="ads_dash_kubota" text="Kubota"/>
+        <text name="ads_dash_jcb" text="JCB"/>
         <text name="ads_def_dashboard" text="Quadro strumenti ADS"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
@@ -331,6 +345,7 @@
         <text name="ads_glow_plug_preheat_hint" text="ADS: Attiva le candelette"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Preriscalda l’aria di aspirazione"/>
         <text name="ads_preheat_not_equipped" text="Questo veicolo non dispone di un sistema di preriscaldamento."/>
+        <text name="ads_preheat_insufficient_power" text="Potenza insufficiente per il preriscaldamento. Carica la batteria o collega una fonte più potente."/>
         <text name="ads_hud_preheating" text="PRERISCALDAMENTO"/>
         <text name="ads_hud_preheat_ready" text="PRONTO"/>
         <text name="ads_hud_preheat_not_needed" text="NON NECESSARIO"/>
@@ -619,7 +634,7 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Regola la trasparenza degli sfondi e delle cornici del quadro strumenti, del tachimetro e delle spie delle luci."/>
         <text name="ads_hudShowLightSymbols_label" text="Spie delle luci"/>
         <text name="ads_hudShowLightSymbols_off" text="Disattivate"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Scegli lo stile delle spie delle luci in base all’anno del modello, usa uno stile per tutti i veicoli compatibili o disattiva le spie. Questa impostazione è indipendente dal quadro strumenti e dal tachimetro."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Scegli lo stile delle spie delle luci in base all’anno del modello, usa uno stile per tutti i veicoli compatibili o disattiva le spie. Questa impostazione è indipendente dal quadro strumenti e dal tachimetro. La selezione per anno tiene conto anche dell’impostazione dei quadri strumenti per marca."/>
         <text name="ads_hudLightStyle_ivory" text="Spia ambra"/>
         <text name="ads_hudLightStyle_sector" text="Spie cromate"/>
         <text name="ads_hudLightStyle_lamps" text="Frecce direzionali"/>
@@ -702,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Tariffa notturna (per kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Prezzo in valuta di gioco per kWh dalle 21:00 alle 07:00. Con la tariffa unica si applica sempre il prezzo diurno."/>
         <text name="ads_equipmentPower_label" text="Le attrezzature richiedono una presa"/>
-        <text name="ads_equipmentPower_tooltip" text="Il BS 140, il compressore, il distributore di fluidi, il carrello di scarico e i termoventilatori portatili richiedono una presa alimentata. Il MC-60 può funzionare con la propria batteria ricaricabile. Disattiva questa impostazione per usare tutte le attrezzature senza collegarle."/>
+        <text name="ads_equipmentPower_tooltip" text="Il BS 140, il compressore, i termoventilatori portatili e le pompe dell’FD-200 e dell’OD-65 di serie richiedono una presa alimentata. Il MC-60 e le versioni con batteria dell’FD-200 e dell’OD-65 possono funzionare con la propria batteria. Disattiva questa impostazione per usare tutte le attrezzature senza collegarle."/>
         <text name="ads_mobileChargerBattery_label" text="Capacità del caricabatterie mobile"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Più grande è la batteria integrata dell'MC-60, più a lungo funziona senza presa. Se «Le attrezzature richiedono una presa» è disattivato, la carica non si consuma."/>
         <text name="ads_thermalSensitivity_tooltip" text="Quanto calore producono motore e trasmissione sotto carico. Più è alta, più facilmente si surriscaldano."/>
@@ -740,10 +755,10 @@
         <text name="ads_spec_last_maintenance_until_format" text="%s fino alle %s"/>
         <text name="ads_field_inspection_in_progress" text="Ispezione pre-turno in corso..."/>
         <text name="ads_canister_pour" text="Versa"/>
-        <text name="ads_canister_pour_title_motor_oil" text="Aggiunta olio motore in corso..."/>
-        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Aggiunta olio trasmissione / idraulico in corso..."/>
-        <text name="ads_canister_pour_title_hydraulic_oil" text="Rabbocco dell&apos;olio idraulico in corso..."/>
-        <text name="ads_canister_pour_title_coolant" text="Aggiunta liquido di raffreddamento in corso..."/>
+        <text name="ads_canister_pour_title_motor_oil" text="Rabbocco olio motore"/>
+        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Rabbocco olio trasmissione/idraulico"/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Rabbocco olio idraulico"/>
+        <text name="ads_canister_pour_title_coolant" text="Rabbocco refrigerante"/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
         <text name="ads_ws_option_yes" text="Si"/>
@@ -1082,7 +1097,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="Con le impostazioni attuali, il motorino non subisce usura passiva al di fuori dei tentativi di avviamento."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="L’azionamento prolungato e i tentativi ripetuti senza pause sufficienti accelerano l’usura e l’accumulo di stress. Una batteria poco carica e guasti al motore possono prolungare l’avviamento e sollecitare ulteriormente il motorino."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="L’avviamento richiede una rotazione più lunga e il motorino assorbe più corrente. La batteria si scarica più rapidamente, rendendo più difficili i tentativi successivi."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="Se il motorino di avviamento non si innesta, si possono sentire scatti rapidi, un breve giro a fatica, una rotazione a vuoto o uno stridio. Un guasto completo impedisce l’avviamento. Un guasto al motorino non arresta un motore già in funzione."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="Anche con la batteria carica, un motorino di avviamento danneggiato può non avere abbastanza coppia per avviare un diesel a freddo. Se il motorino di avviamento non si innesta, si possono sentire scatti rapidi, un breve giro a fatica, una rotazione a vuoto o uno stridio. Un guasto completo impedisce l’avviamento. Un guasto al motorino non arresta un motore già in funzione."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="Prima di riprovare, controlla la carica della batteria e la causa dell’avviamento difficile. Fai delle pause anziché azionare continuamente il motorino. Un motorino guasto richiede riparazione o sostituzione; ricaricare la batteria non elimina i suoi danni."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Controlla il funzionamento del motore, adattandolo alle condizioni e al carico attuali."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento del motore[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
@@ -2337,6 +2352,7 @@
         <text name="ads_welcome_guide_workshop_text" text="Nell’officina del concessionario, scegli «Ripara» per richiedere la manutenzione. In caso di guasto, scegli «Ispezione», poi ripara o sostituisci il pezzo."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
+        <text name="ads_notification_confirm" text="Capito"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiatore e prese d'aria ostruiti"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Sembra che il radiatore o le prese d’aria siano intasati. Un radiatore intasato trattiene il calore. Prese d’aria ostruite possono ridurre la potenza e aumentare i consumi. Guarda la macchina e tieni premuto R per ispezionarla. Pulisci con una pistola ad aria (compressore, aria di bordo o stazione di servizio) o con la ventola reversibile, se presente."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrificazione necessaria a breve"/>
@@ -2422,7 +2438,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternatore sotto carico pesante"/>
         <text name="ads_tutorial_alternator_load_message" text="Una batteria profondamente scaricata sembra far lavorare l&apos;alternatore vicino al limite, soprattutto a basso regime. Questo ne accelera l&apos;usura.&#10;&#10;Aumenta un po&apos; il regime del motore per ridurre il carico. Meglio ancora: ricarica la batteria con un avviatore d&apos;emergenza."/>
         <text name="ads_tutorial_hard_start_title" text="Avviamento difficile"/>
-        <text name="ads_tutorial_hard_start_message" text="Il motore del %s fatica ad avviarsi. Le cause possono essere la batteria scarica, l’usura o un guasto. Tieni premuto il pulsante di avviamento. I tentativi lunghi usurano il motorino di avviamento. Se il diesel si avvia e poi si spegne, rilascia il pulsante di avviamento e premilo di nuovo."/>
+        <text name="ads_tutorial_hard_start_message" text="Il motore del %s fatica ad avviarsi. Le cause possono essere la batteria scarica, l’usura o un guasto. Tieni premuto il pulsante di avviamento. I tentativi lunghi usurano il motorino di avviamento. Dopo l’avviamento, accelera leggermente in folle per aiutare il motore a girare regolarmente. Se il diesel si avvia e poi si spegne, rilascia il pulsante di avviamento e premilo di nuovo."/>
         <text name="ads_tutorial_critical_failure_title" text="Guasto critico"/>
         <text name="ads_tutorial_critical_failure_message" text="Beh, che sfortuna. Il tuo %s non può più muoversi con i propri mezzi. Se il veicolo è sufficientemente manutenibile, un&apos;officina mobile può riparare temporaneamente il guasto così potrai raggiungere un&apos;officina per una riparazione completa. Scegli «Recupero» nel menu radiale del veicolo per farlo trasportare al concessionario o a un’officina dell’azienda."/>
         <text name="ads_tutorial_heavy_lift_title" text="Attrezzo troppo pesante"/>
@@ -2526,7 +2542,7 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Vasca di scarico portatile"/>
         <text name="ads_drain_pan_function" text="Vaschetta portatile per raccogliere olio e liquido di raffreddamento durante il cambio."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Vasca mobile per lo scarico dei fluidi"/>
-        <text name="ads_oil_drain_cart_function" text="Vasca di raccolta mobile con pompa per raccogliere i fluidi esausti e trasferirli nei fusti."/>
+        <text name="ads_oil_drain_cart_function" text="Vasca di raccolta mobile con pompa per raccogliere i fluidi esausti e trasferirli nei fusti. Con la batteria opzionale puoi svuotare circa nove vasche piene da 65 L per carica. La ricarica richiede circa 4 ore di gioco. Il cavo alimenta la pompa di serie. Con la batteria installata, serve solo a ricaricarla."/>
         <text name="ads_oil_drain_cart_insert" text="Spingi la vasca di scarico" />
         <text name="ads_oil_drain_cart_retract" text="Estrai la vasca e solleva la maniglia" />
         <text name="ads_oil_drain_cart_moving" text="Vasca in movimento" />
@@ -2541,6 +2557,8 @@
         <text name="ads_canister_fill_generator" text="Rifornisci il generatore"/>
         <text name="ads_generator_start" text="Avvia il generatore"/>
         <text name="ads_generator_stop" text="Spegni il generatore"/>
+        <text name="ads_generator_starting" text="Avvio del generatore…"/>
+        <text name="ads_generator_stopping" text="Arresto del generatore…"/>
         <text name="ads_generator_empty" text="Il generatore è senza carburante"/>
         <text name="ads_generator_overload" text="Generatore spento per sovraccarico"/>
         <text name="ads_generator_load" text="Carico elettrico"/>
@@ -2556,14 +2574,17 @@
         <text name="ads_air_gun_not_in_toolbox" text="Nessuna pistola di soffiaggio nella cassetta degli attrezzi di questo veicolo"/>
         <text name="ads_air_gun_not_connected" text="Collega la pistola di soffiaggio alla presa d’aria di un veicolo"/>
         <text name="ads_air_gun_engine_off" text="Avvia il motore di %s: l’aria la fornisce il suo compressore"/>
-        <text name="ads_air_gun_hose_off" text="Il tubo dell’aria si è staccato: troppo lontano da %s"/>
+        <text name="ads_air_gun_hose_off" text="Tubo scollegato. Avvicinati a %s e ricollegalo."/>
         <text name="ads_air_compressor_function" text="Compressore elettrico con pistola di soffiaggio per pulire radiatori, prese d’aria e filtri dell’aria smontati."/>
         <text name="ads_jumper_cables_name" text="Cavi di avviamento"/>
         <text name="ads_jumper_cables_store_name" text="ADS JC-350 Cavi di avviamento"/>
         <text name="ads_jumper_cables_function" text="Cavi di avviamento per avviare un motore con la batteria di un altro veicolo."/>
         <text name="ads_canister_hand_name" text="Bidone (in mano)"/>
         <text name="ads_oil_dispenser_name" text="ADS FD-200 Distributore di fluidi"/>
-        <text name="ads_oil_dispenser_function" text="Distributore mobile con pompa e pistola per rabboccare oli e liquido di raffreddamento da un fusto."/>
+        <text name="ads_oil_dispenser_function" text="Distributore mobile con pompa e pistola per rabboccare oli e liquido di raffreddamento da un fusto. A piena carica, la batteria opzionale permette di pompare 2–3 fusti di olio motore alla portata nominale. La ricarica completa richiede circa 15 ore di gioco."/>
+        <text name="ads_oil_dispenser_config_battery" text="Batteria integrata"/>
+        <text name="ads_oil_dispenser_config_withoutBattery" text="Senza batteria"/>
+        <text name="ads_oil_dispenser_config_withBattery" text="Con batteria"/>
         <text name="ads_drum_trolley_name" text="ADS DT-200 Carrello portafusti"/>
         <text name="ads_drum_trolley_function" text="Carrello per spostare i fusti di liquidi."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Avviatore d&apos;emergenza"/>
@@ -2661,6 +2682,15 @@
         <text name="ads_daily_cargo_extend" text="Estendi il pianale di carico"/>
         <text name="ads_daily_cargo_retract" text="Ritrai il pianale di carico"/>
         <text name="ads_daily_cargo_stow_first" text="Ritrai prima il pianale di carico"/>
+        <text name="ads_daily_shutter_opening" text="Apertura della serranda…"/>
+        <text name="ads_daily_shutter_closing" text="Chiusura della serranda…"/>
+        <text name="ads_daily_cargo_extending" text="Estensione del pianale di carico…"/>
+        <text name="ads_daily_cargo_retracting" text="Rientro del pianale di carico…"/>
+        <text name="ads_sd_crane_deploying" text="Apertura della gru…"/>
+        <text name="ads_sd_crane_folding" text="Chiusura della gru…"/>
+        <text name="ads_sd_hook_lowering" text="Discesa del gancio…"/>
+        <text name="ads_sd_hook_raising" text="Sollevamento del gancio…"/>
+        <text name="ads_sd_hook_raise_first" text="Prima alza il gancio"/>
         <text name="ads_sd_paint_lower" text="Parte inferiore della carrozzeria"/>
         <text name="ads_sd_paint_upper" text="Parte superiore e serrande"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Modulo officina per pick-up"/>
@@ -2734,7 +2764,7 @@
         <text name="ads_impact_wrench_name" text="Avvitatore a impulsi a batteria"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Avvitatore a impulsi a batteria"/>
         <text name="ads_charger_cables_range_warning" text="I cavi sono troppo corti! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Troppo lontano dal caricabatterie (massimo %s %s)"/>
+        <text name="ads_charger_cables_too_far" text="Avvicina il caricabatterie. Portata dei cavi: %s %s."/>
         <text name="ads_skid_gun_motor_oil" text="Pistola per olio motore"/>
         <text name="ads_skid_gun_utto" text="Pistola per olio UTTO"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Pistola per olio idraulico"/>
@@ -2777,6 +2807,10 @@
         <text name="ads_waste_pump_target" text="Fusto %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="La vasca di scarico è vuota"/>
         <text name="ads_waste_pump_full" text="Questo fusto è pieno"/>
+        <text name="ads_waste_pump_accessDenied" text="Non hai accesso a questa attrezzatura."/>
+        <text name="ads_waste_pump_outOfReach" text="Avvicinati all’attrezzatura."/>
+        <text name="ads_waste_pump_busy" text="Questa attrezzatura è già in uso."/>
+        <text name="ads_waste_pump_unavailable" text="Il travaso di fluidi non è disponibile."/>
         <text name="ads_waste_drum_fresh_fluid" text="Questo fusto contiene fluido nuovo"/>
         <text name="ads_skid_waste_oil_hose" text="Tubo del serbatoio inferiore"/>
         <text name="ads_skid_waste_coolant_hose" text="Tubo del serbatoio superiore"/>
@@ -2964,6 +2998,7 @@
         <text name="ads_roomHeater_turnOn" text="Accendi termoventilatore"/>
         <text name="ads_roomHeater_turnOff" text="Spegni termoventilatore"/>
         <text name="ads_roomHeater_changeMode" text="Cambia modalità di riscaldamento"/>
+        <text name="ads_roomHeater_target" text="Obiettivo"/>
         <text name="ads_roomHeater_changeTarget" text="Cambia temperatura obiettivo"/>
         <text name="ads_roomHeater_fan" text="Solo ventilazione"/>
         <text name="ads_roomHeater_half" text="Metà potenza"/>
@@ -2983,6 +3018,34 @@
         <text name="ads_thermometer_mount" text="Appendere il termometro alla parete"/>
         <text name="ads_thermometer_aim" text="Mira a una parete vicina"/>
         <text name="ads_thermometer_cancel" text="Annulla il montaggio"/>
+        <text name="ads_wo8_name" text="ADS WO-8 Generatore a olio esausto"/>
+        <text name="ads_wo8_function" text="Fornisce fino a 8 kW alla fattoria. Avvio e arresto manuali. Consuma olio anche al minimo. La rete copre il resto."/>
+        <text name="ads_wo8_delivery_name" text="ADS WO-8 Generatore su pallet"/>
+        <text name="ads_wo8_delivery_function" text="Trasporta il pallet con un carrello elevatore. Posalo, ritira le forche e monta il generatore con una chiave a impulsi."/>
+        <text name="ads_wo8_delivery_install" text="Installa generatore"/>
+        <text name="ads_wo8_delivery_confirm" text="Conferma posizione"/>
+        <text name="ads_wo8_delivery_cancel" text="Annulla montaggio"/>
+        <text name="ads_wo8_delivery_pack" text="Imballa generatore"/>
+        <text name="ads_wo8_delivery_blocked" text="Verifica i permessi, la pendenza e lo spazio disponibile."/>
+        <text name="ads_wo8_open" text="Apri sportello"/>
+        <text name="ads_wo8_close" text="Chiudi sportello"/>
+        <text name="ads_wo8_wand" text="Tubo di aspirazione WO-8"/>
+        <text name="ads_wo8_take" text="Prendi tubo"/>
+        <text name="ads_wo8_return" text="Riponi tubo"/>
+        <text name="ads_wo8_refill_action" text="Rifornisci WO-8"/>
+        <text name="ads_wo8_refill_oil_only" text="Usa solo olio esausto senza refrigerante."/>
+        <text name="ads_wo8_refill_busy" text="Rifornimento del WO-8 già in corso."/>
+        <text name="ads_wo8_stop_first" text="Spegni prima il motore."/>
+        <text name="ads_wo8_return_first" text="Riponi il tubo di aspirazione sul supporto."/>
+        <text name="ads_wo8_close_first" text="Chiudi lo sportello di rifornimento."/>
+        <text name="ads_wo8_pack_active" text="Imballaggio del WO-8 in corso."/>
+        <text name="ads_wo8_unstrap" text="Rimuovi le cinghie di fissaggio."/>
+        <text name="ads_wo8_lower" text="Appoggia il pallet a terra e sfila le forche."/>
+        <text name="ads_wo8_sell_oil" text="Vendendo il WO-8 perderai l’olio esausto nel serbatoio (%s)."/>
+        <text name="ads_wo8_idle" text="Al minimo"/>
+        <text name="ads_inv_wo8_reading" text="Mese · Consumo %s kWh · Produzione %s kWh · Risparmio %s · %s"/>
+        <text name="ads_tutorial_wo8_title" text="ADS WO-8 Generatore a olio esausto"/>
+        <text name="ads_tutorial_wo8_message" text="Per installare il WO-8 dal pallet usa un carrello elevatore e una chiave a impulsi. Apri lo sportello rosso e versa olio esausto nel bocchettone o usa il tubo di aspirazione. Avvia il motore a mano. Consuma olio anche al minimo. Il contatore misura solo il prelievo dalla rete."/>
         <text name="ads_em100_name" text="ADS EM-100 Contatore elettrico"/>
         <text name="ads_em100_function" text="Monta il contatore a parete per vedere quanta elettricità preleva dalla rete l’intera azienda agricola. MENU cambia pagina. RESET torna alla pagina principale senza azzerare le letture."/>
         <text name="ads_em100_mount" text="Montare il contatore a parete"/>
@@ -3010,6 +3073,14 @@
         <text name="ads_chargerMains_required" text="Collega il dispositivo a una presa alimentata o avvia il generatore collegato."/>
         <text name="ads_airCompressor_noPower" text="Il compressore non è alimentato. Collega il dispositivo a una presa alimentata o avvia il generatore collegato."/>
         <text name="ads_pump_noPower" text="La pompa non è alimentata. Collega il dispositivo a una presa alimentata o avvia il generatore collegato."/>
+        <text name="ads_pump_batteryEmpty" text="La batteria dell’FD-200 è scarica. Collega il distributore a una presa alimentata per ricaricarla."/>
+        <text name="ads_pump_batteryRecovering" text="La batteria dell’FD-200 è in carica. Attendi che la carica sia sufficiente per avviare la pompa."/>
+        <text name="ads_drainCart_batteryEmpty" text="La batteria dell’OD-65 è scarica. Collega il carrello a una presa alimentata per ricaricarla."/>
+        <text name="ads_drainCart_batteryRecovering" text="La batteria dell’OD-65 è in carica. Attendi che raggiunga il 2% per avviare la pompa."/>
+        <text name="ads_fdBattery_label" text="Batteria"/>
+        <text name="ads_fdBattery_charging" text="%d%% · in carica"/>
+        <text name="ads_fdBattery_wait" text="%d%% · in carica, pompa non disponibile"/>
+        <text name="ads_fdBattery_low" text="%d%% · ricarica necessaria"/>
         <text name="ads_jumper_cables_action" text="Collega/scollega i cavi di avviamento"/>
         <text name="ads_jumper_cables_connected" text="Cavi di avviamento collegati a %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Il veicolo non e adatto al collegamento dei cavi di avviamento"/>
@@ -3021,14 +3092,18 @@
         <text name="ads_jumper_cables_both_already_connected" text="Cavi di avviamento già collegati a %s e %s"/>
         <text name="ads_jumper_cables_disconnected" text="Cavi di avviamento scollegati da %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="I cavi si sono scollegati perché la distanza supera la loro lunghezza."/>
-        <text name="ads_jumper_cables_is_too_far" text="%s e troppo lontano da %s"/>
+        <text name="ads_jumper_cables_is_too_far" text="Avvicina %s a %s per collegare i cavi di avviamento."/>
         <text name="ads_canister_take_in_hand" text="Prendi il bidone in mano"/>
         <text name="ads_canister_put_down" text="Posa il bidone"/>
         <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
         <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_level_maximum" text="Massimo"/>
         <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Ingrassatore: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Ingrassatore vuoto"/>
+        <text name="ads_supply_load_cartridge" text="Inserisci una cartuccia"/>
+        <text name="ads_supply_pan_empty" text="Vaschetta di raccolta vuota"/>
+        <text name="ads_supply_pan_full" text="%s · Vaschetta piena"/>
         <text name="ads_activity_source_canister" text="Tanica da %s %s"/>
         <text name="ads_activity_source_dispenser" text="Fusto da %s %s"/>
         <text name="ads_activity_source_drain_cart" text="Vasca di scarico %s %s"/>
@@ -3677,6 +3752,8 @@
         <text name="ads_farm_jack_function" text="Martinetto idraulico con stelo verticale per sollevare le macchine agricole."/>
         <text name="ads_tractor_jack_lower" text="Abbassa e sblocca il cric" />
         <text name="ads_tractor_jack_pump" text="Aziona la pompa del cric" />
+        <text name="ads_tractor_jack_wait" text="Attendi il ritorno della leva" />
+        <text name="ads_tractor_jack_max_height" text="Altezza massima raggiunta" />
         <text name="ads_tractor_jack_anchor" text="Blocca il cric" />
         <text name="ads_tractor_jack_fit_adapter" text="Monta la prolunga del cric (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Rimuovi la prolunga del cric" />
@@ -4010,11 +4087,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Bulloni dell'attrezzo allentati"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="I bulloni del tuo attrezzo %s si sono allentati con il lavoro e le vibrazioni su strada. Sotto il 50 %%, l'usura di telaio, organi e cuscinetti aumenta rapidamente.&#10;&#10;Tieni premuto il tasto sinistro con cricchetto (fino a 8 s) o avvitatore (fino a 4 s) sul punto accanto all'attrezzo oppure rivolgiti all'officina."/>
         <text name="ads_tutorial_cold_start_title" text="Avviamento a freddo"/>
-        <text name="ads_tutorial_cold_start_message" text="Il motore si è raffreddato. Più è freddo, più a lungo gira il motorino di avviamento: si usura prima e scarica la batteria. Con il gelo il carburante freddo usura la pompa e gli iniettori. Dopo un tentativo di avviamento interrotto, nel motore diesel resta un po’ di calore che facilita il tentativo successivo e si disperde gradualmente durante la pausa.&#10;&#10;Il preriscaldo di serie, se presente, facilita l’avviamento. Tieni premuto R e attendi che compaia PRONTO.&#10;&#10;Per eliminare del tutto i problemi di avviamento a freddo:&#10;• un riscaldatore del blocco motore: fallo montare in officina e collegalo a una presa quando parcheggi;&#10;• un garage riscaldato."/>
+        <text name="ads_tutorial_cold_start_message" text="Il motore si è raffreddato. Più è freddo, più a lungo gira il motorino di avviamento: si usura prima e scarica la batteria. Con il gelo il carburante freddo usura la pompa e gli iniettori. Dopo un tentativo di avviamento interrotto, nel motore diesel resta un po’ di calore che facilita il tentativo successivo e si disperde gradualmente durante la pausa.&#10;&#10;Il preriscaldo di serie, se presente, facilita l’avviamento. Tieni premuto R e attendi che compaia PRONTO. Se la potenza non basta per il preriscaldo, al posto di PRONTO compare un avviso.&#10;&#10;Per eliminare del tutto i problemi di avviamento a freddo:&#10;• un riscaldatore del blocco motore: fallo montare in officina e collegalo a una presa quando parcheggi;&#10;• un garage riscaldato."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Montaggio e smontaggio delle attrezzature"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Prendi l’avvitatore a impulsi e fai clic sull’indicatore sulla scatola. Scegli un punto sulla parete o, per una colonnina elettrica, un tratto di terreno pianeggiante. Fai di nuovo clic per avviare il montaggio.&#10;&#10;Per smontare l’apparecchio, scollega i cavi e seleziona «%s» sull’apparecchio.&#10;&#10;In entrambi i casi, resta vicino con l’avvitatore in mano finché la barra non si riempie."/>
         <text name="ads_tutorial_equipment_power_title" text="L’attrezzatura richiede corrente"/>
-        <text name="ads_tutorial_equipment_power_message" text="Il compressore, le pompe del distributore e del carrello di scarico e i riscaldatori portatili hanno bisogno di una presa. Prendi la spina dalla carcassa e collegala. Il cavo è lungo %s.&#10;&#10;Il caricabatterie BS 140 richiede una presa alimentata. Il caricabatterie MC-60 funziona anche con la propria batteria, che però si scarica. Ricaricala da una presa.&#10;&#10;Prese a parete e colonnine si comprano in negozio. Sul campo usa il generatore diesel: ha due prese e fornisce 7 kW. In sovraccarico si spegne, quindi collega i riscaldatori potenti a una presa normale."/>
+        <text name="ads_tutorial_equipment_power_message" text="Collega il compressore, l’FD-200 e l’OD-65 di serie, i riscaldatori portatili e il BS 140 a una presa alimentata. Prendi la spina dall’alloggiamento. Il cavo è lungo %s. L’MC-60 funziona con la propria batteria ricaricabile. Sul campo il DG7500 eroga 7 kW complessivi su due prese."/>
+        <text name="ads_tutorial_dispenser_battery_title" text="Batteria dell’FD-200"/>
+        <text name="ads_tutorial_dispenser_battery_message" text="A piena carica puoi pompare 2–3 fusti di olio motore alla portata nominale. A portata ridotta il consumo per litro aumenta. Collega il distributore a una presa alimentata per ricaricarlo in circa 15 ore di gioco. Dopo la scarica, la pompa può ripartire al 2%. Controlla la carica nel riquadro informazioni."/>
+        <text name="ads_tutorial_drain_cart_battery_title" text="Batteria dell’OD-65"/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Una carica completa permette di svuotare circa nove vasche piene da 65 L. Il cavo serve solo a ricaricare la batteria. Collega il carrello a una presa alimentata per ricaricarlo in circa 4 ore di gioco. Dopo che la batteria si è scaricata, la pompa può ripartire al 2% di carica. Controlla la carica nel riquadro informazioni del carrello."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Fusti e taniche"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Comprare i fluidi in fusti è comodo per un parco macchine grande. Monta la pompa manuale LP-200 su un fusto e riempi da lì le taniche. In una tanica iniziata puoi aggiungere solo lo stesso fluido della stessa qualità.&#10;&#10;Sposta un fusto pieno con il carrello DT-200. Uno quasi vuoto, fino a %s, si può portare a mano.&#10;&#10;Non buttare i contenitori vuoti: in taniche e fusti puoi versare qualsiasi fluido di servizio nuovo o i fluidi esausti."/>
         <text name="ads_tutorial_tool_storage_title" text="Dove tenere gli attrezzi"/>
@@ -4975,6 +5056,7 @@
         <text name="ads_debug_start_progress" text="Catch progress"/>
         <text name="ads_debug_start_after_start" text="COMBUSTIONE DOPO L’AVVIAMENTO"/>
         <text name="ads_debug_start_after_stable" text="COMBUSTIONE STABILE"/>
+        <text name="ads_debug_start_after_timeout" text="LIMITE DOPO L’AVVIAMENTO"/>
         <text name="ads_debug_start_wall_warming" text="Riscaldamento delle pareti"/>
         <text name="ads_debug_start_misses" text="Mancate accensioni"/>
         <text name="ads_debug_start_fire_chance" text="Ultima probabilità di accensione"/>
@@ -4992,6 +5074,7 @@
         <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
         <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
         <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_injection_power" text="Bassa tensione di iniezione"/>
         <text name="ads_debug_start_no_fuel" text="Carburante assente"/>
         <text name="ads_debug_start_air_lock" text="Aria nel circuito"/>
         <text name="ads_debug_start_low_fuel_pressure" text="Pressione del carburante bassa"/>

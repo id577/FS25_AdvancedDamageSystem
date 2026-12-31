@@ -12,12 +12,17 @@
 -- closed month. The base game's finances own the paid expense history.
 -- One farm notification carries the paid amount and the closed month's kWh.
 -- Inventory and nearby wall meters share a read-only farm snapshot.
+-- With running WO-8 units only, collect simultaneous demand before
+-- posting the grid remainder. Savings never enter the money ledger.
 -- Settle room air before vehicle thermostats. Display reads wait for
 -- saved rooms without postponing a mandatory accounting boundary.
+-- At save and settings boundaries also finish off-grid pump and MC-60 charge
+-- before the power switch or a generator tank can be serialized.
 -- ==========================================================
 
 ADS_Electricity = ADS_Electricity or {}
 local M = ADS_Electricity
+local generation = ADS_FarmGeneration
 local MOD_NAME = g_currentModName
 local connections, totals = {}, {}
 local calendar, savedMonth, moneyType, display, displayTime, started
@@ -107,10 +112,10 @@ function M.getActiveTariff()
 end
 
 local function newTotals()
-    return { dayKWh = 0, nightKWh = 0, dayCost = 0, nightCost = 0 }
+    return { dayKWh = 0, nightKWh = 0, dayCost = 0, nightCost = 0, generatedKWh = 0, savedCost = 0 }
 end
 
-local function addToMonth(farm, kWh, startMs, endMs)
+local function addToMonth(farm, kWh, startMs, endMs, generated)
     local month = monthAt(startMs)
     if month <= farm.closedThrough then return end
     local total = farm.months[month]
@@ -119,7 +124,14 @@ local function addToMonth(farm, kWh, startMs, endMs)
         farm.months[month] = total
     end
     local tariff = ADS_Config.ELECTRICITY
-    local day = tariff.DUAL_RATE and kWh * dayFraction(startMs, endMs) or kWh
+    local fraction = tariff.DUAL_RATE and dayFraction(startMs, endMs) or 1
+    local day = kWh * fraction
+    if generated then
+        total.generatedKWh = total.generatedKWh + generated
+        if tariff.ENABLED then
+            total.savedCost = total.savedCost + generated * (fraction * tariff.DAY_PRICE + (1 - fraction) * tariff.NIGHT_PRICE)
+        end
+    end
     local night = kWh - day
     farm.lifetimeKWh = farm.lifetimeKWh + kWh
     total.dayKWh = total.dayKWh + day
@@ -130,14 +142,27 @@ local function addToMonth(farm, kWh, startMs, endMs)
     end
 end
 
-local function credit(entry, kWh, startMs, endMs)
-    local id = entry.farmId
-    if id == nil or not (kWh > 0 and kWh < math.huge) then return end
+local function getTotals(id)
     local farm = totals[id]
     if farm == nil then
         farm = { lifetimeKWh = 0, closedThrough = -1, months = {} }
         totals[id] = farm
     end
+    return farm
+end
+
+local function postGeneration(id, grid, generated, startMs, endMs)
+    addToMonth(getTotals(id), grid, startMs, endMs, generated)
+end
+
+local function credit(entry, kWh, startMs, endMs)
+    local id = entry.farmId
+    if id == nil or not (kWh > 0 and kWh < math.huge) then return end
+    if generation and generation.active(id) and startMs and endMs and endMs > startMs then
+        local kw = kWh * HOUR_MS / (endMs - startMs)
+        if generation.record(id, startMs, endMs, kw, kw) then return end
+    end
+    local farm = getTotals(id)
     -- Solvers already split non-uniform work. Constant loads can span
     -- midnight without a single update, including while everyone sleeps.
     if calendar and startMs and endMs then
@@ -150,6 +175,20 @@ local function credit(entry, kWh, startMs, endMs)
         end
     end
     addToMonth(farm, kWh, startMs, endMs)
+end
+
+function M.needsProfile(consumer)
+    local entry = connections[consumer]
+    return generation and entry and generation.active(entry.farmId)
+end
+
+function M.addRamp(consumer, first, last, startKW, endKW)
+    local entry = connections[consumer]
+    if not entry or last <= first then return end
+    if entry.blockHeater and ADS_Thermal.getEngineBlockHeaterSource(consumer) ~= entry.outlet then return end
+    if not generation.record(entry.farmId, first, last, startKW, endKW) then
+        credit(entry, (startKW + endKW) * 0.5 * (last - first) / HOUR_MS, first, last)
+    end
 end
 
 --- Only the physics of this consumer knows how much charge or heat was delivered.
@@ -196,7 +235,15 @@ end
 function M.toolChanged(tool)
     local holder = tool.spec_tethered and tool.spec_tethered.attachedHolder
     local appliance = holder and holder.parent
-    if connections[appliance] ~= nil then
+    if appliance and appliance.adsWasteOilGenerator then
+        -- The WO-8 scavenging pump is powered even when the engine is off.
+        -- The cart's normal suction path deliberately reports zero watts.
+        local spec = tool[ADS_OilBarrels.GUN_SPEC]
+        local request = spec and spec.wastePump
+        if request and appliance.adsWasteOilGenerator.pumping then
+            M.setLoad(appliance, ADS_Config.WASTE_OIL_GENERATOR.PUMP_KW, request.expiresAt)
+        end
+    elseif connections[appliance] ~= nil then
         M.setLoad(appliance, ADS_MainsCord.getToolLoadKW(appliance))
     end
 end
@@ -209,7 +256,8 @@ function M.connect(consumer, outlet)
     if not consumer.isServer then return end
     local state = outlet and outlet.adsPowerOutlet
     if state and (state.mobile or state.generator) then return end
-    if outlet == nil and (not consumer.adsWallHeater or consumer.adsWallHeater.portable) then return end
+    if outlet == nil and not consumer.adsWasteOilGenerator
+        and (not consumer.adsWallHeater or consumer.adsWallHeater.portable) then return end
     local owner = outlet and ADS_PowerOutlet.getSocketOwner(outlet) or consumer
     connections[consumer] = {
         owner = owner, farmId = ownerFarm(owner), outlet = outlet, kw = 0,
@@ -230,7 +278,7 @@ local function flush(consumer, entry)
         ADS_WallHeater.flushElectricity(consumer)
     elseif entry.blockHeater then
         ADS_Thermal.flushParked(consumer)
-    else
+    elseif not consumer.adsWasteOilGenerator then
         ADS_MainsCord.flushCharge(consumer)
     end
     if entry.kw > 0 then settle(entry, ADS_RoomProbe.gameTimeMs()) end
@@ -247,10 +295,18 @@ local function waitingForRoom(vehicle)
     return spec.pendingRoomLoad ~= nil
 end
 
-function M.flushAll(forDisplay)
-    local hasBlockHeaters = false
+local function includeConsumer(consumer, entry, onlyFarm, generatingOnly)
+    return entry.farmId ~= nil and (not onlyFarm or entry.farmId == onlyFarm)
+        and (not generatingOnly or generation.active(entry.farmId)) and not consumer.isDeleted and not consumer.isDeleting
+end
+
+function M.flushAll(forDisplay, onlyFarm, generatingOnly)
+    if not forDisplay and not onlyFarm and ADS_MainsCord and ADS_MainsCord.flushOffGridChargers then
+        ADS_MainsCord.flushOffGridChargers()
+    end
+    local hasBlockHeaters, waiting = false, nil
     for consumer, entry in pairs(connections) do
-        if entry.farmId ~= nil and not consumer.isDeleted and not consumer.isDeleting then
+        if includeConsumer(consumer, entry, onlyFarm, generatingOnly) then
             if entry.blockHeater then
                 hasBlockHeaters = true
             else
@@ -260,13 +316,36 @@ function M.flushAll(forDisplay)
     end
     -- A wall heater advances the air for every tractor in its building.
     -- Sample all block heaters after the last such change, in any key order.
-    if not hasBlockHeaters then return end
-    for consumer, entry in pairs(connections) do
-        if entry.blockHeater and entry.farmId ~= nil and not consumer.isDeleted and not consumer.isDeleting
-                and (not forDisplay or not waitingForRoom(consumer)) then
-            flush(consumer, entry)
+    if hasBlockHeaters then
+        for consumer, entry in pairs(connections) do
+            if entry.blockHeater and includeConsumer(consumer, entry, onlyFarm, generatingOnly) then
+                if not forDisplay or not waitingForRoom(consumer) then
+                    flush(consumer, entry)
+                elseif generation and generation.active(entry.farmId) then
+                    -- Keep the farm's other intervals pending too. After room
+                    -- restoration the parked heater can report the same span.
+                    waiting = waiting or {}
+                    waiting[entry.farmId] = true
+                end
+            end
         end
     end
+    if generation and generation.hasRunning() then
+        generation.settle(ADS_RoomProbe.gameTimeMs(), postGeneration, M.nextBoundary, onlyFarm, waiting)
+    end
+end
+
+function M.setGeneratorRunning(item, state, running)
+    local entry = connections[item]
+    if not entry then return end
+    M.flushAll(false, entry.farmId)
+    generation.setRunning(entry.farmId, state, running, ADS_RoomProbe.gameTimeMs())
+    display = nil
+end
+
+function M.restoreGenerator(item, state)
+    local entry = connections[item]
+    if entry then generation.setRunning(entry.farmId, state, state.running, ADS_RoomProbe.gameTimeMs()) end
 end
 
 function M.ownerChanged(owner)
@@ -281,6 +360,7 @@ function M.ownerChanged(owner)
 end
 
 function M.onFarmDeleted(_, farmId)
+    if generation then generation.removeFarm(farmId) end
     totals[farmId] = nil
     display = nil
     for _, entry in pairs(connections) do
@@ -289,6 +369,7 @@ function M.onFarmDeleted(_, farmId)
 end
 
 function M.reset()
+    if generation then generation.reset() end
     connections, totals = {}, {}
     calendar, savedMonth, moneyType, display, displayTime, started = nil, nil, nil, nil, nil, nil
     if ADS_ElectricitySyncEvent then ADS_ElectricitySyncEvent.reset() end
@@ -409,7 +490,7 @@ end
 
 -- A float32 round-trip loses small draws on a high lifetime meter. Store
 -- meter values and unrounded costs as decimal strings with Lua precision.
-local fields = {"dayKWh", "nightKWh", "dayCost", "nightCost"}
+local fields = {"dayKWh", "nightKWh", "dayCost", "nightCost", "generatedKWh", "savedCost"}
 local function readNumber(xml, key)
     local value = tonumber(xml:getString(key, "0"))
     if value and value >= 0 and value < math.huge then return value end
@@ -503,6 +584,31 @@ end
 --                 INVENTORY AND HOST DIAGNOSTICS
 -- ==========================================================
 
+local function currentKW(consumer, entry)
+    if entry.blockHeater and consumer.spec_AdvancedDamageSystem.pendingRoomLoad then return 0 end
+    if entry.outlet ~= nil then return ADS_PowerOutlet.getLoadKW(entry.outlet) end
+    if consumer.adsWasteOilGenerator then return entry.kw end
+    return ADS_WallHeater.getLoadKW(consumer)
+end
+
+-- A dedicated server has no displays. Advance running stations independently
+-- of client polling, without flushing loads on uninvolved farms.
+local liveDemand = {}
+function M.updateGeneration()
+    if not generation.hasRunning() then return end
+    M.flushAll(true, nil, true)
+    for consumer, entry in pairs(connections) do
+        if includeConsumer(consumer, entry, nil, true) then
+            local id = entry.farmId
+            liveDemand[id] = (liveDemand[id] or 0) + currentKW(consumer, entry)
+        end
+    end
+    for id, kw in pairs(liveDemand) do
+        generation.sample(id, kw)
+        liveDemand[id] = nil
+    end
+end
+
 --- Read on demand. A room can have several sources, so finish the live
 --- simulations before copying any farm totals. Never consume a generator's
 --- average-power reading or estimate past energy from instantaneous kW.
@@ -514,6 +620,7 @@ function M.getReadings()
         local total = farm.months[month] or newTotals()
         readings[id] = {
             kw = 0, lifetimeKWh = farm.lifetimeKWh,
+            generatedKWh = total.generatedKWh, savedCost = total.savedCost,
             kWh = total.dayKWh + total.nightKWh, cost = total.dayCost + total.nightCost,
             dayKWh = total.dayKWh, nightKWh = total.nightKWh,
             dayCost = total.dayCost, nightCost = total.nightCost
@@ -522,10 +629,7 @@ function M.getReadings()
     for consumer, entry in pairs(connections) do
         local id = entry.farmId
         if id ~= nil and not consumer.isDeleted and not consumer.isDeleting then
-            local kw
-            if entry.blockHeater and consumer.spec_AdvancedDamageSystem.pendingRoomLoad then kw = 0
-            elseif entry.outlet ~= nil then kw = ADS_PowerOutlet.getLoadKW(entry.outlet)
-            else kw = ADS_WallHeater.getLoadKW(consumer) end
+            local kw = currentKW(consumer, entry)
             local row = readings[id]
             if row == nil then
                 row = newTotals()
@@ -533,6 +637,12 @@ function M.getReadings()
                 readings[id] = row
             end
             row.kw = row.kw + kw
+        end
+    end
+    if generation then
+        for id, row in pairs(readings) do
+            row.generatedKW = generation.sample(id, row.kw)
+            row.kw = row.kw - row.generatedKW
         end
     end
     return readings

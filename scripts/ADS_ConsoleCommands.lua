@@ -9,6 +9,7 @@
 -- ads_startTest arms a temporary starter scenario in the current cab. Only
 -- the crank timer, audio and exhaust see the overrides, never the savegame.
 -- Local clicks, stall, depleted and SOC auditions bypass the real starter.
+-- ads_startSim sets initial conditions for the real single-player diesel model.
 -- ads_startDebug displays the host's diesel drive, last attempt and after-start combustion.
 -- ads_generatorLoad previews DG7500 demand using existing occupied outlets.
 -- ads_reelTest lays and rewinds a client-only cable along a walking route.
@@ -427,6 +428,123 @@ function AdvancedDamageSystem.ConsoleCommands:startDebug(...)
 end
 
 -- ----------------------------------------------------------
+--                  PHYSICAL START CONDITIONS
+-- ----------------------------------------------------------
+
+do
+local faults = {
+    injector = "INJECTOR_SET_FAILURE", pump = "HIGH_PRESSURE_FUEL_PUMP_FAILURE",
+    compression = "CYLINDER_PISTON_CRANKTRAIN_FAILURE", valves = "CYLINDER_HEAD_VALVE_TRAIN_FAILURE",
+    starter = "STARTER_MOTOR_FAILURE", ecu = "ENGINE_CONTROL_UNIT_FAILURE",
+    wiring = "ENGINE_WIRING_HARNESS_FAILURE", air = "FUEL_LINE_AIR_LEAK",
+    filter = "FUEL_FILTER_CLOGGING", glow = "GLOW_PLUG_FAILURE", grid = "INTAKE_AIR_HEATER_FAILURE"
+}
+local temperatures = {engine = 120, battery = 85, ambient = 60}
+
+local function help()
+    print("ADS: ads_startSim [cold [-20] | warm [85]] [engine=C] [ambient=C] [battery=C] [soc=%] [fault=% ...]")
+    print("Unspecified settings come from the original machine. Zero fault severity removes that fault for this test.")
+    print("Cold sets engine, air and battery together. Warm sets only the engine. Named values override presets.")
+    print("Faults 0-100%: injector pump compression valves starter ecu wiring air (fuel leak) filter glow grid")
+    print("ads_startSim cold -20 soc=100  |  ads_startSim cold -15 battery=-5 soc=45 injector=60 pump=30")
+    print("ads_startSim warm starter=60  |  ads_startSim repeat | status | reset")
+    print("Single player. Start normally. Retry with the key to keep heat. Repeat restores initial conditions.")
+    print("Reset, saving or leaving the cab restores the original ADS state. Normal game time and fuel use still apply.")
+end
+
+local function parse(args)
+    local scenario = {faults = {}, label = table.concat(args, " ")}
+    local preset, i = args[1]:lower(), 1
+    if preset == "cold" or preset == "warm" then
+        local temp = tonumber(args[2])
+        i = temp and 3 or 2
+        if preset == "cold" then
+            temp = temp or -20
+            if not (temp >= -60 and temp <= 60) then return nil, "Cold temperature must be -60 to 60 C." end
+            scenario.ambient, scenario.battery = temp, temp
+        end
+        scenario.engine = temp or 85
+        if not (scenario.engine >= -60 and scenario.engine <= temperatures.engine) then
+            return nil, "Engine temperature must be -60 to 120 C."
+        end
+    end
+    local seen = {}
+    for j = i, #args do
+        local key, number, unit = args[j]:lower():match("^([a-z]+)=([+-]?%d+%.?%d*)(%%?)$")
+        local value = tonumber(number)
+        if not value or seen[key] or not (temperatures[key] or faults[key] or key == "soc") then
+            return nil, "Unknown, duplicate or invalid setting " .. args[j] .. ". See ads_startSim help."
+        end
+        seen[key] = true
+        if temperatures[key] then
+            if unit ~= "" or value < -60 or value > temperatures[key] then
+                return nil, key .. " must be -60 to " .. temperatures[key] .. " C."
+            end
+            scenario[key] = value
+        elseif value < 0 or value > 100 then
+            return nil, key .. " must be 0 to 100%."
+        elseif key == "soc" then
+            scenario.soc = value
+        else
+            scenario.faults[faults[key]] = value
+        end
+    end
+    return scenario
+end
+
+local function report(vehicle, spec)
+    if not spec.startSim then print("ADS: Start bench off."); return end
+    print(string.format("ADS: %s | %s | engine %.1f C | ambient %.1f C | battery %.1f C, %.1f%%",
+        vehicle:getFullName(), spec.startSim.scenario.label, spec.rawEngineTemperature or spec.engineTemperature,
+        ADS_Thermal.getEnvironmentTemperature(vehicle, 20), ADS_Electrical.getBatteryTemperatureC(vehicle) or 20,
+        spec.batterySoc * 100))
+    local rt = ADS_VehiclePerformance.getEffectRuntime(vehicle, "ENGINE_HARD_START_MODIFIER")
+    local drive = rt and (rt.drive or rt.caughtDrive) or spec.starterDebugLast
+    if drive then
+        local result = drive.result or "CRANKING"
+        if result == "RELEASED" and drive.lastReason then result = result .. " / " .. drive.lastReason end
+        print(string.format("ADS: %s | %.2f s | %.0f rpm | %d firings | starter release %s",
+            result, drive.elapsedMs / 1000, drive.rpm, drive.fireCount,
+            drive.releaseMs and string.format("%.2f s", drive.releaseMs / 1000) or "-"))
+        local after = drive.afterStart
+        if after then
+            local outcome = after.stalled and "STALLED" or after.stable and "STABLE" or after.timedOut and "TIMEOUT"
+                or spec.dieselAfterStart == after and "STABILIZING" or "STOPPED"
+            print(string.format("ADS: %s | %.2f s after ON", outcome, (after.runningMs or 0) / 1000))
+        end
+    end
+end
+
+function AdvancedDamageSystem.ConsoleCommands:startSim(...)
+    local args = parseArguments(...)
+    local action = (args[1] or "help"):lower()
+    if action == "help" then help(); return end
+    local vehicle = self:getTargetVehicle()
+    if not vehicle then return end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if (action == "reset" or action == "repeat" or action == "status") and #args ~= 1 then help(); return end
+    if action == "status" then report(vehicle, spec); return end
+    if action == "reset" then
+        ADS_TestLabTools.resetStartSim(vehicle)
+        print("ADS: Start bench off.")
+        return
+    end
+    local scenario, reason
+    if action == "repeat" then
+        if not spec.startSim then print("ADS: No active start scenario."); return end
+        scenario = spec.startSim.scenario
+    else
+        scenario, reason = parse(args)
+        if not scenario then print("ADS: " .. reason); return end
+    end
+    local ok, message = ADS_TestLabTools.beginStartSim(vehicle, scenario)
+    if not ok then print("ADS: " .. message); return end
+    report(vehicle, spec)
+    print("ADS: Start normally. ads_startDebug on | ads_startSim status | repeat | reset")
+end
+end
+
+-- ----------------------------------------------------------
 --                   STARTER SCENARIOS
 -- ----------------------------------------------------------
 
@@ -502,6 +620,10 @@ function AdvancedDamageSystem.ConsoleCommands:startTest(...)
     if reset then
         ADS_VehiclePerformance.setStarterTest(vehicle, nil)
         print("ADS: Starter test off. Normal starting restored.")
+        return
+    end
+    if spec.startSim and action ~= "status" then
+        print("ADS: Use ads_startSim reset before arming a timed preview.")
         return
     end
     if action == "status" and spec.starterPreview then
@@ -2353,7 +2475,10 @@ function AdvancedDamageSystem.ConsoleCommands:nextDashboardEra(action)
         print("ADS: Restored dashboard, speedometer and light settings.")
     elseif action == nil or action == "" then
         local panels = ADS_Config.HUD_DASHBOARDS
-        local current = ADS_Config.resolveHudStyle(vehicle, ADS_Config.getDashboardIndex(spec))
+        local current = ADS_Config.getDashboardIndex(spec)
+        if current == ADS_Config.DASHBOARD_INDEX.auto then
+            current = ADS_Config.resolveHudStyle(vehicle, current)
+        end
         local nextIndex = current < #panels and current + 1 or 2 -- Skip automatic selection.
         spec.hudPreview = {era = nextIndex, speedMeter = nextIndex}
         local panel = panels[nextIndex]
@@ -5660,6 +5785,7 @@ addConsoleCommand("ads_generatorLoad", "Host preview of connected loads and esti
 addConsoleCommand("ads_electricity", "Host grid load, monthly energy and cost by tariff, and lifetime kWh per farm.", "electricity", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_starterTrace", "Logs starter attempts, motor state changes and starter wear of the current vehicle (on), every vehicle (all) or stops (off). Usage: ads_starterTrace [on|all|off]", "starterTrace", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_startDebug", "Host HUD for diesel cranking, last attempt and combustion after starting. Usage: ads_startDebug [on|off]", "startDebug", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_startSim", "Physical diesel start bench. Usage: ads_startSim cold -20 soc=60 injector=40 | repeat | status | reset | help", "startSim", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_startTest", "Preview diesel starting faults in the current cab. Usage: ads_startTest soc <0-100> [seconds] | air+injector [seconds] [engineC] | clicks | stall | depleted | help | status | reset", "startTest", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reverseFan","Starts, stops or shows the reversible-fan blow-out of the installed upgrade. Usage: ads_reverseFan [start|stop|status]", "reverseFan", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: ads_setComponentResource [componentId] [0.0-1.0]", "setComponentResource", AdvancedDamageSystem.ConsoleCommands)

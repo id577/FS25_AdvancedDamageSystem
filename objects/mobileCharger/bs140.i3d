@@ -19,7 +19,7 @@
   <Shapes externalShapesFile="bs140.i3d.shapes">
   </Shapes>
   <Scene>
-    <Shape name="bs140" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" solverIterationCount="10" nodeId="14" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2">
+    <Shape name="bs140" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" solverIterationCount="16" angularDamping="0.8" nodeId="14" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2">
       <Shape name="ammeterNeedle" translation="-0.091 0.127 0.15435" shapeId="2" clipDistance="60" nodeId="15" castsShadows="false" receiveShadows="true" materialIds="1" collision="false" />
       <Shape name="body" shapeId="3" clipDistance="100" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="1" collision="false" />
       <TransformGroup name="cableOutletNeg" translation="-0.107 0.06 0.172" nodeId="17" />

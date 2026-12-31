@@ -297,9 +297,11 @@ assert(calls[4][1] == "place" and calls[4][3] == 2)
 assert(calls[5][1] == "ground" and calls[5][2] == cart and calls[5][3] == -1204.25 and calls[5][4] == 87.5
     and calls[5][5] == world.toClient)
 local gun = {[O.GUN_SPEC] = {}, getCarryingPlayer = function() return player end}
-O.startGunPourServer = function(owner, tool, target, connection, index, step)
+O.startGunPourServer = function(owner, tool, target, connection, index, step, requestId)
     assert(owner == player and tool == gun and target == bought and connection == world.toClient)
-    assert(index == 2 and step == 10)
+    assert(index == 2 and step == 10 and requestId == 7)
+    local spec = tool[O.GUN_SPEC]
+    spec.isPouring, spec.serverRequestId, spec.pourConnection, spec.pourPlayer = true, requestId, connection, owner
     calls.started = true
 end
 O.setGunFlowServer = function(owner, tool, step)
@@ -307,8 +309,8 @@ O.setGunFlowServer = function(owner, tool, step)
     calls.adjusted = true
 end
 O.stopGunPourServer = function(tool) calls.stopped = tool == gun end
-ADS_OilDispenserEvent.sendPourRequest(gun, bought, true, 2, 10)
+ADS_OilDispenserEvent.sendPourRequest(gun, bought, true, 2, 10, 7)
 ADS_OilDispenserEvent.sendFlowStep(gun, 1)
-ADS_OilDispenserEvent.sendPourRequest(gun, nil, false)
+ADS_OilDispenserEvent.sendPourRequest(gun, nil, false, nil, nil, 7)
 assert(calls.started and calls.adjusted and calls.stopped)
 print("ADS_DrumCarryTest: passed")

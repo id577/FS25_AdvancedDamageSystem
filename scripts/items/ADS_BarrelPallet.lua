@@ -862,9 +862,12 @@ function ADS_BarrelPallet.getBarrelCount(vehicle)
 end
 
 --- Collider of the drum on this place: the target of the waste hoses and the drain pan.
-function ADS_BarrelPallet.getWasteDrumCollider(vehicle, index)
-    if not ADS_BarrelPallet.isDrumPresent(vehicle, index) then return nil end
-    local barrel = vehicle[SPEC].barrels[index]
+function ADS_BarrelPallet.getWasteDrumCollider(vehicle, index, automatic)
+    local spec = vehicle ~= nil and vehicle[SPEC] or nil
+    if spec == nil then return nil end
+    if not ADS_BarrelPallet.isDrumPresent(vehicle, index)
+        and not (automatic and spec.drums == nil and index >= 1 and index <= ADS_BarrelPallet.getBarrelCount(vehicle)) then return nil end
+    local barrel = spec.barrels[index]
     return barrel ~= nil and barrel.collision or nil
 end
 

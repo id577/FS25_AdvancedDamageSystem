@@ -139,4 +139,21 @@ check(stream.position == #stream.values, "join stream consumes every field")
 M.onUpdate(joiner, 16)
 check(joinerSpec.airSupplyVehicle == tractor, "joining peer resolves the connected machine")
 
+-- Only the carrier sees the interruption. The automatic stop must not overwrite
+-- the reason with a second generic "not connected" warning.
+local notices = {}
+ADS_Hud = {showToolNotice = function(text, duration, kind)
+    notices[#notices + 1] = {text = text, duration = duration, kind = kind}
+end}
+M.applyAirSupplyState(observer, "airSupplyLost")
+check(#notices == 0, "observer sees no local warning")
+g_localPlayer = carrier
+joinerSpec.activatePressed = true
+M.applyAirSupplyState(joiner, "airSupplyLost")
+g_localPlayer = nil
+ADS_HandToolSyncEvent.send = function() end
+M.onUpdate(joiner, 16)
+check(not joinerSpec.activatePressed and #notices == 1 and notices[1].kind == "stopped"
+    and notices[1].text == "ads_air_gun_hose_off" and notices[1].duration == 2500, "one timed hose loss notice")
+
 print(string.format("ADS_VehicleAirGunTest: PASS (%d checks)", checks))

@@ -4,6 +4,7 @@ g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 math.clamp = function(v, minimum, maximum) return math.min(math.max(v, minimum), maximum) end
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
+dofile("scripts/items/ADS_PumpBattery.lua")
 dofile("scripts/items/ADS_MainsCord.lua")
 dofile("scripts/items/ADS_MobileCharger.lua")
 dofile("scripts/items/ADS_Cables.lua")
@@ -92,9 +93,9 @@ raycastAll = function(x, y, z, dx, dy, dz, length, callback, target, mask)
         target[callback](target, chassis, x, hitY, z, hitY - y)
     end
 end
-local readoutVehicle
-ADS_Electrical = { getMobileChargerReadout = function(vehicle)
-    readoutVehicle = vehicle
+local readoutVehicle, readoutSource
+ADS_Electrical = { getMobileChargerReadout = function(vehicle, source)
+    readoutVehicle, readoutSource = vehicle, source
     return { soc = 0.5, currentA = 12 }
 end }
 
@@ -136,7 +137,7 @@ assert(ignoreSource == charger and ignoreTarget == connected, "connected chassis
 toolSpec.raycastVehicle = connected
 toolSpec.raycastHitX, toolSpec.raycastHitY, toolSpec.raycastHitZ = 11, 22, 33
 ADS_MobileCharger.onUpdate(charger, 100)
-assert(readoutVehicle == connected and visible[unitA] == true and visible[unitV] == false,
+assert(readoutVehicle == connected and readoutSource == charger and visible[unitA] == true and visible[unitV] == false,
     "display reads the original mod's connected vehicle")
 x, y, z = positive.getEnd()
 local cfg = ADS_Config.HAND_TOOLS.MOBILE_CHARGER
@@ -194,11 +195,12 @@ do
     node("body", portableRoot)
     local leads = node("chargerLeads", portableRoot)
     local needle = node("ammeterNeedle", portableRoot)
-    node("cableOutletPos", portableRoot)
-    node("cableOutletNeg", portableRoot)
+    node("cableOutletPos", portableRoot, 0.1, 0, 0.2)
+    node("cableOutletNeg", portableRoot, -0.1, 0, 0.2)
     local bs = {typeName = "ADS_TEST.adsPortableCharger", isClient = true,
         components = {{node = portableRoot}}, spec_handToolHolders = charger.spec_handToolHolders,
         ["spec_ADS_TEST.adsMobileCharger"] = {}, ["spec_ADS_TEST.adsMainsCord"] = {},
+        getNextDirtyFlag = charger.getNextDirtyFlag,
         raiseActive = function() end}
     local oldRotation, oldReadout = setRotation, ADS_Electrical.getMobileChargerReadout
     local angle, amps, writes = nil, 15, 0
@@ -225,6 +227,19 @@ do
     toolSpec.connectedVehicleA = nil
     ADS_MobileCharger.onUpdate(bs, 1)
     assert(angle == 0 and visible[leads])
+
+    holder.parent, holder.handTool = bs, nil
+    ADS_MobileCharger.onHolderChanged(holder)
+    assert(visible[leads] == false, "pickup hides the integrated clamps before the next update")
+    ADS_MobileCharger.onUpdate(bs, 1)
+    local ropes = bs["spec_ADS_TEST.adsMobileCharger"].cables.ropes
+    near(select(1, ropes.pos.getStart()), 0.1)
+    near(select(1, ropes.neg.getStart()), -0.1)
+    near(select(1, ropes.pos.getEnd()), nodes[red].x + offset[1])
+    holder.handTool = tool
+    ADS_MobileCharger.onHolderChanged(holder)
+    assert(visible[leads] and deleted[ropes.pos] and deleted[ropes.neg], "return replaces both ropes with the integrated clamps")
+    holder.parent = nil
     ADS_MobileCharger.onDelete(bs)
     ADS_Config.ELECTRICAL.EQUIPMENT_NEEDS_POWER = true
     setRotation, ADS_Electrical.getMobileChargerReadout = oldRotation, oldReadout
@@ -294,6 +309,9 @@ do
     holder.isPlayerInRange, spec.chargeAh, spec.timer = true, 50, 0
     ADS_MobileCharger.onUpdate(charger, 100)
     assert(visible[led.ledChg] and visible[led.ledPwr], "charging from the mains")
+    spec.chargeAh = 99.999
+    ADS_MobileCharger.onUpdate(charger, 1)
+    assert(not visible[led.ledFull] and visible[led.ledChg], "the last fraction still counts as charging")
     spec.chargeAh = 100
     ADS_MobileCharger.onUpdate(charger, 100)
     assert(visible[led.ledFull] and not visible[led.ledChg])

@@ -10,6 +10,7 @@
 -- overrides and Back discards the draft. A value set
 -- back to its default is no player value. Components can only be removed.
 -- Unit preferences affect choice labels. Drafts and exports use metric values.
+-- Wide numeric ranges scale around the current value, starting at one step from zero.
 -- Exports contain the applied model values from the active profile.
 -- The first opening on this profile explains that this is a one-time
 -- correction, not a game mechanic (HUD.VEHICLE_SETUP_WARNING_SEEN).
@@ -210,14 +211,19 @@ local function getChoices(field, defaultValue, shownValue)
     if field.path == "year" or count <= FULL_LIST_MAX then
         for index = 0, count - 1 do values[#values + 1] = roundToStep(field.minimum + index * step, step) end
     else
-        -- Prefer an in-range positive base so a 0 default (e.g. separate
-        -- hydraulic tank before switching circuits) never collapses the ladder.
+        -- A default outside the range can occur when switching hydraulic circuits.
         local base = tonumber(shownValue)
         if base == nil or base < field.minimum or base > field.maximum then
             base = tonumber(defaultValue)
         end
         if base == nil or base < field.minimum or base > field.maximum then
             base = math.sqrt(math.max(field.minimum, step) * field.maximum)
+        end
+        -- Multiplying zero never advances, and scaling a positive value may
+        -- never reach zero. Keep both directions available when zero is valid.
+        if field.minimum == 0 then
+            values[#values + 1] = 0
+            base = math.max(base, step)
         end
         for index = -LADDER_STEPS, LADDER_STEPS do
             local value = roundToStep(base * LADDER_FACTOR ^ index, step)

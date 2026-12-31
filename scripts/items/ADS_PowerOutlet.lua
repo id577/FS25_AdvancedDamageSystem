@@ -368,6 +368,7 @@ function M.setPowered(outlet, powered)
         end
     end
     if appliance ~= nil then
+        if outlet.isServer then ADS_MainsCord.refreshChargeIndicator(appliance) end
         if outlet.isServer and powered then ADS_MainsCord.onSupplyRestored(appliance) end
         appliance:raiseActive()
     end

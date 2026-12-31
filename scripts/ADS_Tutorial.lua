@@ -1,5 +1,6 @@
 -- Hiding interaction markers offers a one-time reminder using the triggering binding.
 -- Both pre-start voltage checks share the same battery hint.
+-- Manual diesel cranking can precede the workshop's hard-start symptom.
 -- Personal history and display decisions stay on the local client in SP/MP.
 -- Remote clients use only native or already replicated data. Server-derived
 -- conditions remain available to the host, without extending the wire protocol.
@@ -9,6 +10,7 @@
 -- Equipment advice appears on foot beside the player's own equipment. It polls
 -- the modules' own registries with the tutorial timer and ends once shown. Only
 -- tool box advice scans vehicles, and only while a storable item is in the hands.
+-- Pump battery advice is triggered by local gun input on the FD-200 and OD-65.
 -- One wrench hint covers both accessible cartons and installed controls.
 -- Missing presentation waits for readiness; an unexpected failure suspends only
 -- this module until the next map. Dialog callbacks cannot cross map sessions.
@@ -713,6 +715,14 @@ local EQUIPMENT_MESSAGES = {
     },
     MOBILE_WORKSHOP_MESSAGE,
     {
+        messageId = "WASTE_OIL_GENERATOR",
+        textKey = "ads_tutorial_wo8",
+        isRelevant = function(player)
+            return (ADS_WasteOilGenerator and isOwnObjectNearby(ADS_WasteOilGenerator.instances, player, EQUIPMENT_DISTANCE))
+                or (ADS_WasteOilDelivery and isOwnObjectNearby(ADS_WasteOilDelivery.packages, player, EQUIPMENT_DISTANCE))
+        end
+    },
+    {
         messageId = "EQUIPMENT_MOUNTING",
         textKey = "ads_tutorial_equipment_mounting",
         isRelevant = function(player)
@@ -808,6 +818,45 @@ end
 
 function M:onServicePointsHidden(binding)
     return runProtected(self, onServicePointsHidden, binding)
+end
+
+local function onDispenserBatteryInteraction(self, trolley)
+    local messages = ADS_Config.TUTORIAL.MESSAGES
+    if messages.DISPENSER_BATTERY ~= false or not canShowTipNow(self)
+        or ADS_MainsCord == nil or not ADS_MainsCord.isPowerRequired()
+        or trolley == nil or ADS_OilBarrels == nil then
+        return
+    end
+
+    local spec = trolley[ADS_OilBarrels.DISPENSER_SPEC]
+    if spec == nil or spec.chargeAh == nil then return end
+
+    showTutorialNotification(g_i18n:getText("ads_tutorial_dispenser_battery_message"), 0,
+        g_i18n:getText("ads_tutorial_dispenser_battery_title"), true)
+    messages.DISPENSER_BATTERY = true
+    finishTutorialMessage(self)
+end
+
+function M:onDispenserBatteryInteraction(trolley)
+    return runProtected(self, onDispenserBatteryInteraction, trolley)
+end
+
+local function onDrainCartBatteryInteraction(self, cart)
+    local messages = ADS_Config.TUTORIAL.MESSAGES
+    if messages.DRAIN_CART_BATTERY ~= false or not canShowTipNow(self)
+        or ADS_MainsCord == nil or not ADS_MainsCord.isPowerRequired()
+        or cart == nil or ADS_PumpBattery == nil or ADS_PumpBattery.getSpec(cart) == nil then
+        return
+    end
+
+    showTutorialNotification(g_i18n:getText("ads_tutorial_drain_cart_battery_message"), 0,
+        g_i18n:getText("ads_tutorial_drain_cart_battery_title"), true)
+    messages.DRAIN_CART_BATTERY = true
+    finishTutorialMessage(self)
+end
+
+function M:onDrainCartBatteryInteraction(cart)
+    return runProtected(self, onDrainCartBatteryInteraction, cart)
 end
 
 local function showThrottleTip(self)
@@ -937,6 +986,9 @@ local function updateTutorial(self, dt)
                     and (hasServerVehicleData or CLIENT_VEHICLE_MESSAGES[messageId] == true)
             end
             local isMotorStarted = vehicle:getIsMotorStarted()
+            -- A physical crank can be required before a timed symptom
+            -- appears in the workshop's legacy diagnostic scale.
+            local manualCrank = spec.effectRuntime and spec.effectRuntime.ENGINE_HARD_START_MODIFIER
             local speed = tonumber(vehicle:getLastSpeed()) or 0
             local engineTemperature = tonumber(spec.engineTemperature)
             local transmissionTemperature = tonumber(spec.transmissionTemperature)
@@ -1292,7 +1344,7 @@ local function updateTutorial(self, dt)
                 and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
                 -- TODO(component tutorial migration): Tune this threshold against the final cranking factor curve.
                 and crankingTimer >= 12
-                and not vehicle:hasEffect("ENGINE_HARD_START_MODIFIER") then
+                and not manualCrank and not vehicle:hasEffect("ENGINE_HARD_START_MODIFIER") then
                 showTutorialNotification(
                     g_i18n:getText("ads_tutorial_cranking_message"),
                     0,
@@ -1346,8 +1398,8 @@ local function updateTutorial(self, dt)
             -- Cold has its own advice above. This one is about a weak battery, wear or a fault.
             elseif canShowMessage("HARD_START") and coldStartDeficit <= 0
                 and (engineSystemEnabled or electricalSystemEnabled or fuelSystemEnabled)
-                and vehicle:hasEffect("ENGINE_HARD_START_MODIFIER")
-                and not isMotorStarted then
+                and not isMotorStarted
+                and (manualCrank or vehicle:hasEffect("ENGINE_HARD_START_MODIFIER")) then
                 showTutorialNotification(
                     string.format(g_i18n:getText("ads_tutorial_hard_start_message"), vehicle:getFullName()),
                     0,

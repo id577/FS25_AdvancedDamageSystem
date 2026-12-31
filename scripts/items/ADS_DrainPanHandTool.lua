@@ -6,6 +6,7 @@
 --  mixed fluids) and the request protocol are the drain cart gun's
 --  (ADS_OilDrainCart, WASTE TRANSFER): the server owns the pour, the owner
 --  client only holds the button while aiming at a drum.
+--  The held supply card reads the parked pan independently of the pour hint.
 --  Client visuals: the held pan's own body (with its label and stream
 --  outlet) and fluid surface are copied under panGrip; the fluid copy
 --  follows the parked pan's fill animation and colour on a timer. While the
@@ -345,21 +346,10 @@ function M:onDraw()
         ADS_Hud.setHandActionHint(spec.actionNoticeText, nil, ADS_Hud.COLOR_HINT_WARNING)
     end
     if ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
+        local key = spec.wasteTargetGenerator and "ads_wo8_refill_action" or "ads_drain_pan_pour"
         ADS_Hud.showHandActionContext(spec.actionHintText, nil, InputAction.ACTIVATE_HANDTOOL,
-            g_i18n:getText("ads_drain_pan_pour"), true)
+            g_i18n:getText(key), true)
     end
-
-    local pan = M.getPan(self)
-    if pan == nil or g_currentMission.addExtraPrintText == nil then return end
-    local fillTypeIndex, liters, capacity = ADS_OilDrainCart.getWasteFluid(pan)
-    if liters < 0.01 then
-        g_currentMission:addExtraPrintText(g_i18n:getText("ads_waste_pump_empty"))
-        return
-    end
-    local fillType = g_fillTypeManager:getFillTypeByIndex(fillTypeIndex)
-    g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"),
-        fillType ~= nil and fillType.title or "?", ADS_Units.number(liters, "l", 1), ADS_Units.number(capacity, "l", 0),
-        ADS_Units.label("l", g_i18n:getText("unit_literShort"))))
 end
 
 -- ==========================================================

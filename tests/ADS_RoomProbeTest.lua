@@ -1720,9 +1720,10 @@ do
             ADS_Electricity = nil
         end
         do
+            dofile("scripts/core/ADS_FarmGeneration.lua")
             dofile("scripts/core/ADS_Electricity.lua")
             local grid = ADS_Electricity
-            local function measureTariffs(intervals)
+            local function measureTariffs(intervals, generating)
                 grid.reset()
                 clock.dayTime = 16 * 3600000
                 local stage = {target = 15, power = 15, output = 0, on = true}
@@ -1736,12 +1737,22 @@ do
                     lastGameMs = ADS_RoomProbe.gameTimeMs(), zones = {zone}, links = {}, sources = {source}}
                 source.owner, source.site = owner, {heat = heat, status = "closed"}
                 assert(grid.connect(owner))
+                local unit = {order = 1, liters = 400}
+                if generating then
+                    local item = {isServer = true, adsWasteOilGenerator = unit, getOwnerFarmId = function() return 1 end}
+                    grid.connect(item)
+                    grid.setGeneratorRunning(item, unit, true)
+                end
                 for _, hours in ipairs(intervals) do
                     step(0, hours * 3600000)
                     ADS_RoomProbe.flushHeat(source.site)
                 end
                 local reading = grid.getReadings()[1]
-                assert(source.meterHours == 0 and math.abs(reading.kWh - stage.runHours * source.power) < 1e-8)
+                assert(source.meterHours == 0 and math.abs(reading.kWh + reading.generatedKWh - stage.runHours * source.power) < 1e-8)
+                if generating then
+                    assert(math.abs(reading.generatedKWh - stage.runHours * 8) < 1e-8)
+                    assert(math.abs(400 - unit.liters - 16 * 0.4 - stage.runHours * 3.2) < 1e-8)
+                end
                 return reading, zone.temperature
             end
 
@@ -1754,6 +1765,11 @@ do
                 and math.abs(sleptTemperature - steppedTemperature) < 1e-8,
                 "the overnight thermostat cycles belong to the tariff in effect when the stage runs")
             assert(slept.dayKWh / 6 > slept.nightKWh / 10, "daytime includes the initial full-power warm-up")
+            local own, ownTemp = measureTariffs({16}, true)
+            local partial, partialTemp = measureTariffs({5, 10, 1}, true)
+            assert(math.abs(own.cost - partial.cost) < 1e-8 and math.abs(own.savedCost - partial.savedCost) < 1e-8)
+            assert(math.abs(own.cost + own.savedCost - slept.cost) < 1e-8)
+            assert(math.abs(ownTemp - sleptTemperature) < 1e-8 and math.abs(partialTemp - sleptTemperature) < 1e-8)
 
             local function measureSchedule(intervals, skipUpdate)
                 grid.reset()

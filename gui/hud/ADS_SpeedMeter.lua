@@ -5,6 +5,8 @@
 -- The digital scale waits at zero until ON, then sweeps and shows live RPM.
 -- Both tachometers share the short missed-stroke correction with the cab.
 -- All period instruments share the same anchors and register layout.
+-- Speed and live RPM use fixed-pitch cells. Valtra and Massey Ferguson reserve
+-- three speed and four RPM cells, including the unlit leading positions.
 -- Through 2010 each scale uses its own printed numerals within the original bold text bounds.
 -- The 1990–2005 dials pair printed scales with powered seven-segment speed readouts.
 -- The 2006–2010 colour dial pairs rounded scale markings with solid digital speed numerals.
@@ -37,12 +39,36 @@
 -- From 2016 each cluster's counters and service hours use its scale digits with native localized units.
 -- The digital dial separates distance, hours and cruise with the left panel's
 -- dividers. Without distance, hours and their icon centre as a unit.
+-- Modern John Deere instruments use segmented RPM, italic primary readouts,
+-- and a yellow gear. The independent light strip owns the brand badge.
+-- Service sits above RPM, leaving the usual distance row free for an
+-- external odometer when ADS mileage is disabled.
+-- Modern Fendt instruments use a continuous lime tachometer, white pointer,
+-- and a shared row for hours and cruise above the service interval.
+-- Modern CLAAS instruments share the compact registers and use a printed light
+-- RPM band, red pointer, fixed-width speed cells and a continuous fuel level.
+-- Modern Case IH instruments use a stepped blue RPM arc, white pointer and
+-- segmented fuel level with an amber reserve. The compact registers share
+-- the CLAAS layout and fixed-width speed cells.
+-- New Holland CentreView puts the readouts in a blue radial hub and uses fixed
+-- tachometer colour zones, a white live marker and a gradient fuel tube.
+-- Massey Ferguson uses a split segmented sweep, a blue marker and tabular
+-- seven-segment speed and RPM readouts, with a matching segmented fuel gauge.
+-- Valtra wraps the tabular readouts in an uninterrupted segmented sweep with an
+-- amber pointer, a lime operating band and a matching white fuel scale.
+-- Deutz-Fahr uses fixed tachometer colour zones, a red pointer and a recessed
+-- speed and RPM display, with a matching green segmented fuel gauge.
+-- Kubota uses a pale LCD with dark fixed cells, an orange arc pointer and
+-- selector outline, and a white segmented fuel gauge.
+-- JCB combines a yellow segmented RPM sweep, white pointer and chamfered
+-- selector with fixed-position RPM and speed digits in a recessed display.
 -- The glass replaces the panel inside the fuel and DEF gauges. Relief and
 -- readout frames follow the dashboard setting without dimming live values.
 -- The model's dial overrides the personal choice. The dashboard owns the service
 -- register and draws the queued needle or arc above it, regardless of era.
 -- Native drawing owns gear selection, shifts, warnings, translated AI status and attachment layout.
 -- The gear column uses the dial's lettering, with native fallback for unfamiliar vehicle labels.
+-- Branded dials fit the range and upper divider below the selected dashboard's lamp housing.
 -- Red Diesel tints the fuel column while retaining the flashing reserve warning.
 -- DEF Mod Pack's optional ADS design shares the selected fuel gauge and reserves
 -- one more column only while the native speedometer is laying out a DEF vehicle.
@@ -66,6 +92,73 @@ local FUEL_DAY = {0.64, 0.75, 0.15, 1}
 local FUEL_NIGHT = {0.49, 0.49, 0.075, 1}
 local TFT_NIGHT = {0.64, 0.7, 0.77, 1}
 local DIGITAL_NIGHT = {0.72, 0.72, 0.72, 1}
+local JOHN_DEERE_WHITE = {0.984, 0.988, 1, 1}
+local JOHN_DEERE_GRAY = {0.702, 0.745, 0.776, 1}
+local JOHN_DEERE_GREEN = {0.384, 0.8, 0.443, 1}
+local JOHN_DEERE_YELLOW = {1, 0.855, 0.129, 1}
+local JOHN_DEERE_RULE = {0.337, 0.376, 0.412, 1}
+local FENDT_WHITE = {0.965, 0.969, 0.957, 1}
+local FENDT_GRAY = {0.741, 0.784, 0.792, 1}
+local FENDT_LIME = {0.675, 0.851, 0.259, 1}
+local FENDT_AMBER = {0.914, 0.608, 0.188, 1}
+local FENDT_RULE = {0.294, 0.333, 0.349, 1}
+local FENDT_FACE = {0.063, 0.09, 0.098, 1}
+local CLAAS_WHITE = {0.949, 0.949, 0.922, 1}
+local CLAAS_LIME = {0.765, 0.831, 0.204, 1}
+local CLAAS_FACE = {0.09, 0.106, 0.118, 1}
+local CASE_IH_WHITE = {0.980, 0.984, 0.980, 1}
+local CASE_IH_GRAY = {0.741, 0.788, 0.831, 1}
+local CASE_IH_BLUE = {0.314, 0.718, 1, 1}
+local CASE_IH_RULE = {0.259, 0.314, 0.388, 1}
+local CASE_IH_FUEL_BLUE = {0.169, 0.588, 1, 1}
+local CASE_IH_AMBER = {1, 0.784, 0.267, 1}
+local NEW_HOLLAND_WHITE = {0.969, 0.980, 1, 1}
+local NEW_HOLLAND_SOFT = {0.753, 0.835, 0.957, 1}
+local NEW_HOLLAND_BLUE = {0.463, 0.792, 1, 1}
+local NEW_HOLLAND_RULE = {0.349, 0.447, 0.596, 1}
+local MASSEY_FERGUSON_WHITE = {0.973, 0.98, 0.984, 1}
+local MASSEY_FERGUSON_SOFT = {0.773, 0.808, 0.835, 1}
+local MASSEY_FERGUSON_BLUE = {0.286, 0.725, 1, 1}
+local MASSEY_FERGUSON_RULE = {0.314, 0.345, 0.373, 1}
+local VALTRA_WHITE = {0.973, 0.98, 0.984, 1}
+local VALTRA_SOFT = {0.78, 0.812, 0.812, 1}
+local VALTRA_AMBER = {1, 0.686, 0.114, 1}
+local VALTRA_RULE = {0.314, 0.345, 0.353, 1}
+local VALTRA_FACE = {0.055, 0.067, 0.071, 1}
+local DEUTZ_FAHR_GREEN = {0.557, 0.855, 0.251, 1}
+local KUBOTA_WHITE = {1, 0.996, 0.98, 1}
+local KUBOTA_SOFT = {0.839, 0.847, 0.847, 1}
+local KUBOTA_ORANGE = {1, 0.451, 0.173, 1}
+local KUBOTA_RULE = {0.325, 0.349, 0.353, 1}
+local KUBOTA_LCD_INK = {0.106, 0.141, 0.114, 1}
+local JCB_WHITE = {1, 0.996, 0.98, 1}
+local JCB_SOFT = {0.788, 0.82, 0.855, 1}
+local JCB_YELLOW = {1, 0.725, 0.118, 1}
+local JCB_RULE = {0.286, 0.318, 0.345, 1}
+local JCB_SELECTOR_INK = {0.149, 0.173, 0.196, 1}
+local JCB_NIGHT = {0.76, 0.76, 0.76, 1}
+local JCB_SWEEP_SEGMENTS, JCB_OPERATING_SEGMENTS = 48, 40
+local SWEEP_SEGMENTS = 60
+local VALTRA_SWEEP_SEGMENTS = 80
+local VALTRA_SWEEP_SPANS = {81, 81, 78}
+local FENDT_TANK = {count = 16, pitch = 7.3, x = -3, width = 11, reserve = 2,
+    u = 640, bottom = 874, w = 44, rule = FENDT_RULE, ink = FENDT_LIME, warning = FENDT_AMBER}
+local CASE_IH_TANK = {count = 24, pitch = 4.8, x = -2.5, width = 11, reserve = 3,
+    u = 640, bottom = 1002.4, w = 44, rule = CASE_IH_RULE, ink = CASE_IH_FUEL_BLUE, warning = CASE_IH_AMBER}
+local MASSEY_FERGUSON_TANK = {count = 20, pitch = 5.7, x = -3, width = 11, reserve = 3,
+    u = 640, bottom = 1000, w = 44, rule = {0.216, 0.247, 0.278, 1}, ink = MASSEY_FERGUSON_WHITE,
+    warning = {0.922, 0.094, 0.2, 1}}
+local VALTRA_TANK = {count = 30, pitch = 3.85, x = -2, width = 13, reserve = 3,
+    u = 640, bottom = 1000, w = 44, rule = {0.235, 0.263, 0.278, 1}, ink = VALTRA_WHITE,
+    warning = {0.937, 0.271, 0.216, 1}}
+local DEUTZ_FAHR_TANK = {count = 18, pitch = 6.4, x = -2, width = 9, reserve = 2,
+    u = 464, bottom = 1000, w = 44, rule = {0.067, 0.09, 0.102, 1}, ink = DEUTZ_FAHR_GREEN,
+    warning = VALTRA_TANK.warning}
+local KUBOTA_TANK = {count = 18, pitch = 6.4, x = -2, width = 9, reserve = 2,
+    u = 464, bottom = 1000, w = 44, rule = {0.106, 0.114, 0.118, 1},
+    ink = {0.949, 0.949, 0.922, 1}, warning = VALTRA_TANK.warning}
+local JCB_TANK = {count = 18, pitch = 6.4, x = -2, width = 9, reserve = 2,
+    u = 464, bottom = 1000, w = 44, rule = {0.086, 0.098, 0.114, 1}, ink = JCB_YELLOW, warning = VALTRA_TANK.warning}
 local STYLES = {
     ivory = {atlas = "ivorySpeedMeter.dds", ink = {0.91, 0.77, 0.54, 1},
         font = {atlas = "ivoryDigits.dds", widths = {54, 42, 52, 52, 56, 52, 54, 52, 54, 54}, gap = 8, rpm = 132, factor = 138}},
@@ -96,6 +189,43 @@ local STYLES = {
         font = {atlas = "modernDigits.dds", pitch = 56, widths = {50, 34, 50, 50, 54, 50, 50, 50, 50, 50}, gap = 8, rpm = 120, factor = 126,
             speedOneWidth = 28, speedGap = 4, speedHeight = 64}}
 }
+STYLES.johnDeere = {atlas = "johnDeereSpeedMeter.dds", ink = JOHN_DEERE_WHITE, trim = JOHN_DEERE_WHITE,
+    lcd = true, tft = true, digital = true, johnDeere = true, font = STYLES.modern.font, accent = JOHN_DEERE_GREEN}
+STYLES.fendt = {atlas = "fendtSpeedMeter.dds", ink = FENDT_WHITE, trim = FENDT_WHITE,
+    lcd = true, tft = true, digital = true, fendt = true, accent = FENDT_LIME}
+STYLES.claas = {atlas = "claasSpeedMeter.dds", ink = CLAAS_WHITE, trim = CLAAS_WHITE,
+    lcd = true, tft = true, digital = true, claas = true, accent = CLAAS_LIME}
+STYLES.caseIH = {atlas = "caseIHSpeedMeter.dds", ink = CASE_IH_WHITE, trim = CASE_IH_WHITE,
+    lcd = true, tft = true, digital = true, caseIH = true, accent = CASE_IH_BLUE}
+STYLES.newHolland = {atlas = "newHollandSpeedMeter.dds", ink = NEW_HOLLAND_WHITE, trim = NEW_HOLLAND_WHITE,
+    lcd = true, tft = true, digital = true, newHolland = true, accent = NEW_HOLLAND_BLUE}
+STYLES.masseyFerguson = {atlas = "masseyFergusonSpeedMeter.dds", ink = MASSEY_FERGUSON_WHITE, trim = MASSEY_FERGUSON_WHITE,
+    lcd = true, tft = true, digital = true, masseyFerguson = true, accent = MASSEY_FERGUSON_BLUE}
+STYLES.valtra = {atlas = "valtraSpeedMeter.dds", ink = VALTRA_WHITE, trim = VALTRA_WHITE,
+    lcd = true, tft = true, digital = true, valtra = true, accent = VALTRA_AMBER}
+STYLES.deutzFahr = {atlas = "deutzFahrSpeedMeter.dds", ink = VALTRA_WHITE, trim = VALTRA_WHITE,
+    lcd = true, tft = true, digital = true, deutzFahr = true, accent = DEUTZ_FAHR_GREEN}
+STYLES.kubota = {atlas = "kubotaSpeedMeter.dds", ink = KUBOTA_WHITE, trim = KUBOTA_WHITE,
+    lcd = true, tft = true, digital = true, kubota = true, accent = KUBOTA_ORANGE}
+STYLES.jcb = {atlas = "jcbSpeedMeter.dds", ink = JCB_WHITE, trim = JCB_WHITE,
+    lcd = true, tft = true, digital = true, jcb = true, accent = JCB_YELLOW}
+
+local BRANDED_STYLES = {JOHNDEERE = "johnDeere", FENDT = "fendt", CLAAS = "claas", CASEIH = "caseIH",
+    NEWHOLLAND = "newHolland", MASSEYFERGUSON = "masseyFerguson", VALTRA = "valtra", DEUTZFAHR = "deutzFahr",
+    KUBOTA = "kubota", JCB = "jcb"}
+local JOHN_DEERE_DIGITS = {atlas = "johnDeereDigits.dds", widths = {58, 46, 58, 58, 60, 58, 56, 56, 56, 56}, height = 80, gap = 5}
+local BRANDED_TANK_BOTTOM, JOHN_DEERE_TANK_HEIGHT, CLAAS_TANK_HEIGHT = 14, 115, 116
+local NEW_HOLLAND_TANK_HEIGHT = 118
+
+local function dialFont(atlas, widths, x, y, pitch, gap)
+    local glyphs = {}
+    for i, width in ipairs(widths) do
+        local column, row = (i - 1) % 5, math.floor((i - 1) / 5)
+        glyphs[47 + i] = {width = width,
+            uvs = GuiUtils.getUVs({x + column * pitch - width / 2, y + row * 88 - 40, width, 80}, {1024, 1024})}
+    end
+    return {atlas = atlas, glyphs = glyphs, height = 80, gap = gap, digitWidth = math.max(unpack(widths))}
+end
 
 local function layer(texture, x, y, w, h)
     local overlay = Overlay.new(texture, 0, 0, 0, 0)
@@ -165,50 +295,67 @@ local function drawDigitalSections(dial)
     end
 end
 
--- The TFT atlas has two 80-degree sweeps at 2 texels/px, starting at
--- twelve o'clock. Only the last sweep includes the red zone.
-local function newNeedleArc()
+-- The source sweeps start at twelve o'clock, then rotate onto the dial.
+local function newNeedleArc(digitalTexture, segmentedSweep, spans, jcb)
     local texture = ADS_Hud.modDirectory .. "images/textures/ui/framedRpmArc.dds"
     local sections = {}
+    local start = 120
     for i = 1, 3 do
-        sections[i] = {overlay = Overlay.new(texture, 0, 0, 0, 0), uvs = {},
-            origin = (i == 3 and 288 or 32) / 512}
+        local span = spans and spans[i] or 80
+        sections[i] = {overlay = Overlay.new(digitalTexture or texture, 0, 0, 0, 0), uvs = {},
+            start = start, span = span,
+            origin = digitalTexture and 32 / 1024 or (i == 3 and 288 or 32) / 512,
+            bottom = digitalTexture and 112 / 1024 or 112 / 512,
+            scale = digitalTexture and 2 / 1024 or 2 / 512}
+        start = start - span
+        if jcb then
+            -- All three sections use the same sixteen cells from the atlas.
+            local section = sections[i]
+            section.origin, section.bottom, section.scale = 660 / 1024, 4 / 1024, 1.25 / 1024
+        elseif segmentedSweep then
+            -- Three separate sweeps preserve the cell shapes and gaps.
+            local section = sections[i]
+            section.origin = (i == 2 and 222 or 22) / 1024
+            section.bottom = (i == 3 and 27 or 267) / 1024
+            section.scale = 1.5 / 1024
+        end
     end
     return sections
 end
 
 local function arcCorner(section, index, c, s, x, y)
-    section.uvs[index] = section.origin + (x * c + y * s) / 256
-    section.uvs[index + 1] = (512 - 400) / 512 + (y * c - x * s) / 256
+    section.uvs[index] = section.origin + (x * c + y * s) * section.scale
+    section.uvs[index + 1] = section.bottom + (y * c - x * s) * section.scale
 end
 
-local function drawNeedleArc(dial)
+local function drawNeedleArc(dial, position)
     if dial.lostPower then return end
-    local remaining = dial.position * 240
-    for i, section in ipairs(dial.arc) do
+    local remaining = (position or dial.position) * 240
+    local inner, outer = dial.fendt and 98 or 90, (dial.fendt or dial.segmentedSweep) and 110 or 107
+    for _, section in ipairs(dial.arc) do
         -- Ignore the subpixel residual of the damped needle at a seam.
         if remaining < 0.000001 then break end
-        local fill = math.min(remaining, 80)
+        local fill = math.min(remaining, section.span)
         local part = section.overlay
         if section.current ~= fill then
             -- The right edge of the rotating quad runs through the hub.
             -- Counter-rotate its UVs so the graduations stay fixed underneath.
             local angle = math.rad(fill)
             local c, s = math.cos(angle), math.sin(angle)
-            local width, bottom = 107 * s, 90 * c
+            local width, bottom = outer * s, inner * c
             arcCorner(section, 1, c, s, -width, bottom)
-            arcCorner(section, 3, c, s, -width, 107)
+            arcCorner(section, 3, c, s, -width, outer)
             arcCorner(section, 5, c, s, 0, bottom)
-            arcCorner(section, 7, c, s, 0, 107)
+            arcCorner(section, 7, c, s, 0, outer)
             local dx, dy = dial.width / 232, dial.height / 232
             part:setUVs(section.uvs)
             part:setPosition(dial.x - dx * width, dial.y + dy * bottom)
-            part:setDimension(dx * width, dy * (107 - bottom))
-            part:setRotation(math.rad(120 - (i - 1) * 80 - fill), dx * width, -dy * bottom)
+            part:setDimension(dx * width, dy * (outer - bottom))
+            part:setRotation(math.rad(section.start - fill), dx * width, -dy * bottom)
             section.current = fill
         end
         part:render()
-        remaining = remaining - 80
+        remaining = remaining - section.span
     end
 end
 
@@ -228,28 +375,97 @@ local METER_DRUMS = 4
 local function createDial(hud, skin, id)
     local texture = skin.texture
     local dial = {hud = hud, backing = skin, id = id, ticks = layer(texture, 512, 0), narrowTank = id == "ivory" or id == "sector",
-        gear = layer(texture, 632, 520, 104, 104),
         labels = {}, lcd = skin.style.lcd, inverse = skin.style.inverse, colorLcd = skin.style.colorLcd,
-        matrix = skin.style.matrix, tft = skin.style.tft, digital = skin.style.digital}
+        matrix = skin.style.matrix, tft = skin.style.tft, digital = skin.style.digital, johnDeere = skin.style.johnDeere,
+        fendt = skin.style.fendt, claas = skin.style.claas, caseIH = skin.style.caseIH,
+        newHolland = skin.style.newHolland, masseyFerguson = skin.style.masseyFerguson,
+        valtra = skin.style.valtra, deutzFahr = skin.style.deutzFahr, kubota = skin.style.kubota, jcb = skin.style.jcb,
+        accent = skin.style.accent}
+    dial.sevenSegment = dial.masseyFerguson or dial.valtra
+    dial.compact = dial.fendt or dial.claas or dial.caseIH or dial.newHolland or dial.sevenSegment or dial.deutzFahr
+        or dial.kubota or dial.jcb
+    dial.segmentedSweep = dial.caseIH or dial.sevenSegment or dial.jcb
+    dial.secondary = dial.jcb and JCB_SOFT or dial.kubota and KUBOTA_SOFT or (dial.valtra or dial.deutzFahr) and VALTRA_SOFT
+        or dial.masseyFerguson and MASSEY_FERGUSON_SOFT
+        or dial.newHolland and NEW_HOLLAND_SOFT or dial.caseIH and CASE_IH_GRAY or FENDT_GRAY
+    dial.branded = dial.johnDeere or dial.compact
     -- Mirror only the circular relief. The outer instrument band and
     -- its coloured warning segments stay on the left.
-    local extension = ADS_Hud.SPEEDMETER_EXTENSION
-    local outer, span = extension.outerRadius, extension.depthRight
-    dial.rim = Overlay.new(ADS_Hud.modDirectory .. extension.depthTexture, 0, 0, 0, 0)
-    dial.rim:setUVs(GuiUtils.getUVs({outer, 0, -span, 232}, {outer + span, 232}))
+    if not dial.branded then
+        local extension = ADS_Hud.SPEEDMETER_EXTENSION
+        local outer, span = extension.outerRadius, extension.depthRight
+        dial.rim = Overlay.new(ADS_Hud.modDirectory .. extension.depthTexture, 0, 0, 0, 0)
+        dial.rim:setUVs(GuiUtils.getUVs({outer, 0, -span, 232}, {outer + span, 232}))
+    end
+    if not dial.johnDeere then dial.gear = layer(texture, 632, 520, 104, 104) end
+    if dial.newHolland then dial.gearRail = layer(texture, 352, 544, 96, 360) end
     if dial.digital then
         -- Tight light masks with transparent gutters. Rotating full-size
         -- quads can expose faint square edges after texture compression.
-        dial.tip = layer(texture, 256, 800, 64, 96)
-        dial.trail = Overlay.new(texture, 0, 0, 0, 0)
-        dial.rising = GuiUtils.getUVs({8, 832, 224, 96}, {1024, 1024})
-        dial.falling = GuiUtils.getUVs({248, 640, 224, 96}, {1024, 1024})
+        dial.tip = (dial.segmentedSweep or dial.deutzFahr or dial.kubota) and layer(texture, 412, 544, 64, 96)
+            or layer(texture, 256, 800, 64, 96)
+        if not dial.branded then
+            dial.trail = Overlay.new(texture, 0, 0, 0, 0)
+            dial.rising = GuiUtils.getUVs({8, 832, 224, 96}, {1024, 1024})
+            dial.falling = GuiUtils.getUVs({248, 640, 224, 96}, {1024, 1024})
+        end
     else
         dial.rule = layer(texture, 632, 648, 112, 12)
         dial.needle = dial.tft and layer(texture, 208, 720, 304, 304) or layer(texture, 0, 512)
     end
-    if dial.tft then dial.arc = dial.digital and newDigitalArc(texture) or newNeedleArc() end
-    if skin.style.font then
+    if dial.tft and not (dial.claas or dial.newHolland or dial.deutzFahr or dial.kubota) then
+        if dial.branded then
+            dial.arc = newNeedleArc(texture, dial.segmentedSweep, dial.valtra and VALTRA_SWEEP_SPANS, dial.jcb)
+        else
+            dial.arc = dial.digital and newDigitalArc(texture) or newNeedleArc()
+        end
+    end
+    if dial.compact then
+        local atlas = skin.style.atlas
+        if dial.sevenSegment then
+            dial.font = dialFont(atlas, {46, 26, 46, 46, 52, 44, 44, 44, 48, 44}, 224, 832, 49, 4)
+            dial.speedFont = dialFont(atlas, {48, 48, 48, 48, 48, 48, 48, 48, 48, 48}, 718, 680, 62, 9)
+            dial.speedFont.cellWidth = 48
+            -- The space glyph is an unlit cell. All digits include their own
+            -- inactive segments, so each position needs just one overlay.
+            dial.speedFont.glyphs[32] = {width = 48, uvs = GuiUtils.getUVs({818, 816, 48, 80}, {1024, 1024})}
+        elseif dial.kubota then
+            dial.font = dialFont(atlas, {46, 46, 46, 46, 46, 46, 46, 46, 46, 46}, 32, 584, 56, 10)
+            dial.font.glyphs[32] = {width = 46, uvs = GuiUtils.getUVs({320, 544, 46, 80}, {1024, 1024})}
+            -- The inactive segments share each coloured glyph with its active
+            -- segments. A leading blank uses the unlit glyph at the same pitch.
+            dial.speedFont = dialFont(atlas, {56, 56, 56, 56, 56, 56, 56, 56, 56, 56}, 680, 680, 73, -5)
+            dial.speedFont.cellWidth = 56
+            dial.speedFont.glyphs[32] = {width = 56, uvs = GuiUtils.getUVs({652, 816, 56, 80}, {1024, 1024})}
+        elseif dial.deutzFahr or dial.jcb then
+            dial.font = dialFont(atlas, {44, 24, 44, 46, 50, 44, 44, 44, 46, 44}, 32, 584, 56, 10)
+            dial.speedFont = dialFont(atlas, {60, 54, 58, 58, 62, 58, 58, 60, 60, 58}, 680, 680, 73, 8)
+            dial.speedFont.cellWidth = 62
+            if dial.jcb then
+                -- Blank leading cells reserve the same space with no printed segments.
+                dial.font.glyphs[32] = {width = 50, uvs = GuiUtils.getUVs({868, 828, 50, 80}, {1024, 1024})}
+                dial.speedFont.glyphs[32] = {width = 62, uvs = GuiUtils.getUVs({940, 828, 62, 80}, {1024, 1024})}
+            end
+        elseif dial.newHolland then
+            dial.font = dialFont(atlas, {48, 32, 48, 48, 48, 48, 48, 48, 48, 48}, 36, 580, 54, 4)
+            dial.speedFont = dialFont(atlas, {60, 54, 58, 58, 64, 58, 58, 60, 60, 60}, 680, 680, 73, 5)
+            dial.speedFont.cellWidth = 64
+        elseif dial.caseIH then
+            dial.font = dialFont(atlas, {46, 26, 46, 48, 52, 46, 44, 46, 48, 44}, 222, 832, 54, 4)
+            dial.speedFont = dialFont(atlas, {60, 54, 58, 58, 64, 58, 58, 60, 60, 60}, 720, 680, 66, 5)
+            dial.speedFont.cellWidth = 64
+        elseif dial.claas then
+            dial.font = dialFont(atlas, {48, 32, 48, 48, 48, 48, 48, 48, 48, 48}, 36, 580, 54, 4)
+            dial.speedFont = dialFont(atlas, {64, 46, 66, 66, 68, 66, 64, 64, 64, 64}, 680, 680, 73, 5)
+            dial.speedFont.cellWidth = 68
+        else
+            dial.font = dialFont(atlas, {44, 32, 44, 44, 48, 46, 44, 44, 44, 44}, 286, 668, 54, 4)
+            dial.speedFont = dialFont(atlas, {52, 38, 54, 52, 54, 54, 54, 54, 52, 54}, 720, 680, 60, 7)
+            dial.speedFont.cellWidth = 54
+        end
+        dial.rpmFont = dial.sevenSegment and dial.speedFont or dial.font
+        dial.printedLines = {}
+    elseif skin.style.font then
         dial.font, dial.printedLines = skin.style.font, {}
     end
     if dial.lcd then
@@ -284,10 +500,12 @@ local function createDial(hud, skin, id)
                     glyphs[48 + n] = {width = 26, uvs = dial.hours.digitUVs[n]}
                 end
                 glyphs[49] = {width = 7, uvs = GuiUtils.getUVs({53, 820, 7, 42}, {512, 1024})}
-                dial.speedFont = {atlas = "inverseReadings.dds", height = 42, gap = 4, glyphs = glyphs}
+                dial.speedFont = {atlas = "inverseReadings.dds", height = 42, gap = 4, cellWidth = 26, glyphs = glyphs}
             end
         end
-        if dial.font and dial.font.speedOneWidth then
+        if dial.johnDeere then
+            dial.speedFont = JOHN_DEERE_DIGITS
+        elseif dial.font and dial.font.speedOneWidth then
             -- Dedicated speed digits occupy the right side of the scale atlas.
             local glyphs, height = {}, dial.font.speedHeight or 68
             for n = 0, 9 do
@@ -295,11 +513,13 @@ local function createDial(hud, skin, id)
                 local width = n == 1 and dial.font.speedOneWidth or 42
                 glyphs[48 + n] = {width = width, uvs = GuiUtils.getUVs({x - width / 2, y - height / 2, width, height}, {512, 256})}
             end
-            dial.speedFont = {atlas = dial.font.atlas, height = height, gap = dial.font.speedGap, glyphs = glyphs}
+            dial.speedFont = {atlas = dial.font.atlas, height = height, gap = dial.font.speedGap, cellWidth = 42, glyphs = glyphs}
         end
-        dial.glass = Overlay.new(texture, 0, 0, 0, 0)
-        dial.dayGlass = GuiUtils.getUVs({752, 520, 32, 496}, {1024, 1024})
-        dial.nightGlass = GuiUtils.getUVs({792, 520, 32, 496}, {1024, 1024})
+        if not dial.branded then
+            dial.glass = Overlay.new(texture, 0, 0, 0, 0)
+            dial.dayGlass = GuiUtils.getUVs({752, 520, 32, 496}, {1024, 1024})
+            dial.nightGlass = GuiUtils.getUVs({792, 520, 32, 496}, {1024, 1024})
+        end
     else
         dial.glass = layer(texture, 752, 520, 72, 496)
         dial.hours = ADS_Hud.newCounterDrums(false, false, METER_DRUMS)
@@ -312,7 +532,40 @@ local function createDial(hud, skin, id)
         dial.hours.bezel = registerBezel(row, false, dial.lcd)
         dial.cruise.bezel = registerBezel(row, true, dial.lcd)
     end
-    if dial.digital then
+    if dial.compact then
+        dial.roadSymbol = layer(texture, 752, 520, 64, 64)
+        dial.hoursSymbol = layer(texture, 816, 520, 64, 64)
+        dial.cruiseSymbol = layer(texture, 880, 520, 64, 64)
+        dial.fuelSymbol = layer(texture, 944, 520, 64, 64)
+    end
+    if dial.newHolland then
+        dial.fuelScale = layer(texture, 24, 776, 80, 240)
+        dial.fuelFill = layer(texture, 128, 776, 32, 230)
+    elseif dial.claas then
+        dial.fuelScale = layer(texture, 32, 768, 64, 232)
+    elseif dial.fendt or dial.segmentedSweep or dial.deutzFahr or dial.kubota then
+        local tank = dial.jcb and JCB_TANK or dial.kubota and KUBOTA_TANK or dial.deutzFahr and DEUTZ_FAHR_TANK
+            or dial.valtra and VALTRA_TANK
+            or dial.masseyFerguson and MASSEY_FERGUSON_TANK
+            or dial.fendt and FENDT_TANK or CASE_IH_TANK
+        dial.segmentedTank = tank
+        dial.fuelScale = Overlay.new(texture, 0, 0, 0, 0)
+        if dial.caseIH then dial.fuelTicks = layer(texture, 464, 652, 40, 240) end
+        if dial.masseyFerguson then dial.fuelFrame = layer(texture, 452, 780, 56, 234) end
+        if dial.deutzFahr or dial.kubota or dial.jcb then dial.fuelFrame = layer(texture, 404, 764, 56, 236) end
+        dial.fuelFillUVs, dial.fuelAboveReserveUVs = {}, {}
+        local pitch = 2 * tank.pitch
+        for lit = 1, tank.count do
+            local y = tank.bottom - pitch * lit
+            dial.fuelFillUVs[lit] = GuiUtils.getUVs({tank.u, y, tank.w, pitch * lit}, {1024, 1024})
+            if lit > tank.reserve then
+                dial.fuelAboveReserveUVs[lit] = GuiUtils.getUVs({tank.u, y, tank.w, pitch * (lit - tank.reserve)}, {1024, 1024})
+            end
+        end
+    elseif dial.johnDeere then
+        dial.fuelScale = layer(texture, 632, 512, 64, 460)
+        dial.fuelSymbol = layer(texture, 712, 520, 64, 64)
+    elseif dial.digital then
         dial.liquid = layer(texture, 656, 688, 40, 320)
     elseif skin.style.segmentedFuel then
         -- Crop one illuminated strip from the bottom. Each cell has the same
@@ -331,7 +584,9 @@ local function createDial(hud, skin, id)
         dial.liquid = layer(texture, 840, 520, 24, 32)
         dial.float = layer(texture, 880, 520, 48, 20)
     end
-    local radius = dial.digital and 73 or 66
+    local radius = dial.jcb and 76 or dial.kubota and 78 or dial.deutzFahr and 77 or dial.sevenSegment and 74 or dial.newHolland and 75
+        or dial.claas and 84 or dial.caseIH and 81 or dial.fendt and 80
+        or dial.johnDeere and 78 or dial.digital and 73 or 66
     for i = 0, 6 do
         local angle = math.rad(i * 40 - 120)
         dial.labels[i + 1] = {x = math.sin(angle) * radius, y = math.cos(angle) * radius}
@@ -357,7 +612,7 @@ local function createOdometer(dial)
     end
     if dial.lcdSymbols then
         dial.odometer.icon = ADS_Hud.newLcdSymbol("road", dial.id)
-    elseif not dial.matrix then
+    elseif not dial.matrix and not dial.compact then
         dial.odometer.icon = Overlay.new(ADS_Hud.modDirectory .. "images/textures/ui/odometerRoad.dds", 0, 0, 0, 0)
     end
     if dial.hours.bezel then
@@ -368,7 +623,7 @@ end
 local function releaseOdometer(dial)
     local counter = dial.odometer
     if not counter then return end
-    if not dial.matrix then counter.icon:delete() end
+    if counter.icon and not dial.matrix then counter.icon:delete() end
     if dial.hours.pairFrame then dial.hours.pairFrame:delete() end
     if counter.bezel then counter.bezel:delete() end
     if dial.matrix or dial.tft then
@@ -428,17 +683,33 @@ function M.release(hud)
             releasePrintedLines(dial)
             if dial.gearLabels then releasePrintedLines(dial.gearLabels) end
             dial.ticks:delete()
-            dial.rim:delete()
+            if dial.rim then dial.rim:delete() end
             if dial.digital then
                 dial.tip:delete()
-                dial.trail:delete()
+                if dial.trail then dial.trail:delete() end
             else
                 dial.needle:delete()
                 dial.rule:delete()
             end
-            dial.gear:delete()
-            dial.glass:delete()
-            dial.liquid:delete()
+            if dial.compact then
+                dial.gear:delete()
+                dial.roadSymbol:delete()
+                dial.hoursSymbol:delete()
+                dial.cruiseSymbol:delete()
+                dial.fuelSymbol:delete()
+                dial.fuelScale:delete()
+                if dial.fuelTicks then dial.fuelTicks:delete() end
+                if dial.fuelFrame then dial.fuelFrame:delete() end
+                if dial.fuelFill then dial.fuelFill:delete() end
+                if dial.gearRail then dial.gearRail:delete() end
+            elseif dial.johnDeere then
+                dial.fuelScale:delete()
+                dial.fuelSymbol:delete()
+            else
+                dial.gear:delete()
+                dial.glass:delete()
+                dial.liquid:delete()
+            end
             if dial.redSegments then dial.redSegments:delete() end
             if dial.lcdSymbols then
                 dial.lcdSymbols.hourglass:delete()
@@ -471,16 +742,20 @@ local function layout(dial, meter, cx, cy)
     dial.x, dial.y, dial.width, dial.height = cx, cy, w, h
     dial.ticks:setPosition(cx - w * 0.5, cy - h * 0.5)
     dial.ticks:setDimension(w, h)
-    dial.rim:setPosition(cx, cy - h * 0.5)
-    dial.rim:setDimension(w * ADS_Hud.SPEEDMETER_EXTENSION.depthRight / 232, h)
+    local dx, dy = w / 232, h / 232
+    if dial.rim then
+        dial.rim:setPosition(cx, cy - h * 0.5)
+        dial.rim:setDimension(w * ADS_Hud.SPEEDMETER_EXTENSION.depthRight / 232, h)
+    end
     if dial.digital then
         -- Both sprites cover y = 72..120 relative to the stock dial centre.
-        local dx, dy = w / 232, h / 232
         dial.lightPivotY = -72 * dy
         dial.tip:setPosition(cx - 16 * dx, cy - dial.lightPivotY)
         dial.tip:setDimension(32 * dx, 48 * dy)
-        dial.trail:setPosition(cx - 56 * dx, cy - dial.lightPivotY)
-        dial.trail:setDimension(112 * dx, 48 * dy)
+        if dial.trail then
+            dial.trail:setPosition(cx - 56 * dx, cy - dial.lightPivotY)
+            dial.trail:setDimension(112 * dx, 48 * dy)
+        end
     else
         dial.needle:setPosition(cx - w * 0.5, cy - h * 0.5)
         dial.needle:setDimension(w, h)
@@ -489,14 +764,15 @@ local function layout(dial, meter, cx, cy)
         for _, section in ipairs(dial.arc) do section.current = nil end
     end
     for _, label in ipairs(dial.labels) do
-        label.screenX, label.screenY = cx + label.x * w / 232, cy + label.y * h / 232
+        label.screenX, label.screenY = cx + label.x * dx, cy + label.y * dy
     end
 end
 
 local function getDial(hud, vehicle, style)
     local index = ADS_Config.resolveHudStyle(vehicle, style)
     local id = ADS_Config.HUD_DASHBOARDS[index].id
-    local skin = getSkin(hud, id)
+    local brand = id == "modern" and BRANDED_STYLES[ADS_Config.getHudBrand(vehicle, "speedMeter")]
+    local skin = getSkin(hud, brand or id)
     skin.dial = skin.dial or createDial(hud, skin, id)
     return skin.dial
 end
@@ -523,7 +799,7 @@ local function drawTankBacking(part, dial, x, y)
     local right, top = x + part.width, y + part.height
     local left, edge = dial.tankLeft, dial.tankRight
     local offset = dial.defWidth or 0
-    if right <= left or x >= edge + offset or top <= dial.tankBottom or y >= dial.tankTop then
+    if not left or right <= left or x >= edge + offset or top <= dial.tankBottom or y >= dial.tankTop then
         part:render()
         return
     end
@@ -535,6 +811,27 @@ local function drawTankBacking(part, dial, x, y)
         part:render(math.max(x, edge), bottom, math.min(right, left + offset), upper)
     end
     if right > edge + offset then part:render(math.max(x, edge + offset), bottom, right, upper) end
+end
+
+local function setTankCutout(dial, x, y, dx, dy)
+    if dial.segmentedTank then
+        -- The spaces between the discrete segments show the same panel.
+        dial.tankLeft = nil
+    elseif dial.newHolland then
+        -- Cut out only the straight glass interior. The rounded corners
+        -- need the panel underneath them.
+        dial.tankLeft, dial.tankRight = x - 2 * dx, x + 8 * dx
+        dial.tankBottom = y + (BRANDED_TANK_BOTTOM + 5) * dy
+        dial.tankTop = y + (BRANDED_TANK_BOTTOM + NEW_HOLLAND_TANK_HEIGHT - 5) * dy
+    elseif dial.johnDeere or dial.claas then
+        dial.tankLeft, dial.tankRight = x - dx, x + (dial.claas and 8 or 6) * dx
+        dial.tankBottom = y + BRANDED_TANK_BOTTOM * dy
+        dial.tankTop = dial.tankBottom + (dial.claas and CLAAS_TANK_HEIGHT or JOHN_DEERE_TANK_HEIGHT) * dy
+    else
+        local half = (dial.narrowTank and 5 or 8) * dx
+        dial.tankLeft, dial.tankRight = x - half, x + half
+        dial.tankBottom, dial.tankTop = y + 3 * dy, y + 127 * dy
+    end
 end
 
 local function prepareTankBacking(hud, meter, dial)
@@ -552,10 +849,7 @@ local function prepareTankBacking(hud, meter, dial)
     local x, y = cap:getPosition()
     x = x + cap.width + meter.sectionOffsetX + meter.fuelOffsetX + meter.fuelBarOffsetX
     y = y + meter.sectionOffsetY + meter.fuelOffsetY + meter.fuelBarOffsetY
-    local dx, dy = meter.speedBg.width / 232, meter.speedBg.height / 232
-    local half = (dial.narrowTank and 5 or 8) * dx
-    dial.tankLeft, dial.tankRight = x - half, x + half
-    dial.tankBottom, dial.tankTop = y + 3 * dy, y + 127 * dy
+    setTankCutout(dial, x, y, meter.speedBg.width / 232, meter.speedBg.height / 232)
 end
 
 -- Keep all three live background anchors. The dial mask meets the stretch
@@ -604,7 +898,146 @@ end
 --                  FUEL, GEARS AND STEERING
 -- ==========================================================
 
+local function drawDialSymbol(icon, x, y, dx, dy, size, ink, alpha)
+    icon:setPosition(x - size * 0.5 * dx, y - size * 0.5 * dy)
+    icon:setDimension(size * dx, size * dy)
+    icon:setColor(ink[1], ink[2], ink[3], alpha or 1)
+    icon:render()
+end
+
+local function drawTankSegments(scale, tank, x, y, dx, dy, count, uvs, r, g, b, a)
+    scale:setPosition(x + tank.x * dx, y)
+    scale:setDimension(tank.width * dx, count * tank.pitch * dy)
+    scale:setUVs(uvs)
+    scale:setColor(r, g, b, a)
+    scale:render()
+end
+
+local function drawSegmentedTank(dial, x, y, dx, dy, glass, fraction, def, redDiesel)
+    local scale, tank = dial.fuelScale, dial.segmentedTank
+    local bottom = y + BRANDED_TANK_BOTTOM * dy
+    local light = dial.backlit and 0.72 or 1
+    if glass then
+        if dial.fuelFrame then
+            dial.fuelFrame:setPosition(x - 4.5 * dx, bottom - 1.5 * dy)
+            dial.fuelFrame:setDimension(14 * dx, 117 * dy)
+            dial.fuelFrame:setColor(light, light, light, ADS_Hud.getDashboardAlpha())
+            dial.fuelFrame:render()
+        end
+        drawTankSegments(scale, tank, x, bottom, dx, dy, tank.count, dial.fuelFillUVs[tank.count], unpack(tank.rule))
+        local ink = dial.secondary
+        if dial.fuelTicks then
+            dial.fuelTicks:setPosition(x + 9 * dx, bottom - 3 * dy)
+            dial.fuelTicks:setDimension(10 * dx, 120 * dy)
+            dial.fuelTicks:setColor(unpack(ink))
+            dial.fuelTicks:render()
+        end
+        if not def then drawDialSymbol(dial.fuelSymbol, x + 2.5 * dx, bottom - 11 * dy, dx, dy, 14, ink) end
+    end
+    if dial.lostPower or fraction <= 0 then return true end
+    local lit = math.max(1, math.floor(math.clamp(fraction, 0, 1) * tank.count + 0.5))
+    local low = fraction <= 0.1
+    local r, g, b = unpack(tank.ink)
+    if def then r, g, b = 0.055, 0.51, 1 end
+    if redDiesel then r, g, b = 1, 0.025, 0.012 end
+    local alpha = low and math.abs(math.cos(g_time / 300)) or 1
+    if def or redDiesel then
+        drawTankSegments(scale, tank, x, bottom, dx, dy, lit, dial.fuelFillUVs[lit], r * light, g * light, b * light, alpha)
+        return true
+    end
+    local reserve, warning = math.min(lit, tank.reserve), tank.warning
+    drawTankSegments(scale, tank, x, bottom, dx, dy, reserve, dial.fuelFillUVs[reserve],
+        warning[1] * light, warning[2] * light, warning[3] * light, alpha)
+    if lit > tank.reserve then
+        drawTankSegments(scale, tank, x, bottom + tank.reserve * tank.pitch * dy, dx, dy, lit - tank.reserve,
+            dial.fuelAboveReserveUVs[lit], r * light, g * light, b * light, alpha)
+    end
+    return true
+end
+
+local function drawContinuousBrandedTank(dial, x, y, dx, dy, glass, fraction, def, redDiesel)
+    local claas = dial.claas
+    local bottom = y + BRANDED_TANK_BOTTOM * dy
+    local left = x - dx
+    local width = (claas and 9 or 7) * dx
+    local height = (claas and CLAAS_TANK_HEIGHT or JOHN_DEERE_TANK_HEIGHT) * dy
+    local light = dial.backlit and 0.72 or 1
+    if glass then
+        local r, g, b = 0.259, 0.294, 0.314
+        if claas then r, g, b = 0.318, 0.353, 0.373 end
+        drawFilledRect(left, bottom, width, height, r, g, b, ADS_Hud.getDashboardAlpha())
+        local scale = dial.fuelScale
+        scale:setPosition(x - 3 * dx, bottom)
+        scale:setDimension(16 * dx, height)
+        scale:setColor(unpack(dial.tint))
+        scale:render()
+        if not def then
+            if claas then
+                drawDialSymbol(dial.fuelSymbol, x + 3.5 * dx, bottom - 11 * dy, dx, dy, 16, dial.tint)
+            else
+                local icon = dial.fuelSymbol
+                icon:setPosition(x - 6 * dx, bottom - 19 * dy)
+                icon:setDimension(16 * dx, 16 * dy)
+                local color = dial.lostPower and JOHN_DEERE_GRAY or JOHN_DEERE_YELLOW
+                icon:setColor(color[1] * light, color[2] * light, color[3] * light, 1)
+                icon:render()
+            end
+        end
+    end
+    fraction = dial.check and 1 or math.clamp(fraction, 0, 1)
+    if fraction <= 0 or dial.lostPower then return true end
+    local level = fraction * height
+    local low = fraction <= 0.1
+    local r, g, b = unpack(dial.accent)
+    if def then r, g, b = 0.055, 0.51, 1 end
+    if redDiesel then r, g, b = 1, 0.025, 0.012 end
+    if not low then
+        drawFilledRect(left, bottom, width, level, r * light, g * light, b * light, 1)
+        if claas then return true end
+    end
+    local reserve = low and level or math.min(level, 9 * dy)
+    drawFilledRect(left, bottom, width, reserve, 0.863, 0.314, 0.231, low and math.abs(math.cos(g_time / 300)) or 1)
+    return true
+end
+
+local function drawNewHollandTank(dial, x, y, dx, dy, glass, fraction, def, redDiesel)
+    local bottom = y + BRANDED_TANK_BOTTOM * dy
+    local light = dial.backlit and 0.72 or 1
+    if glass then
+        local scale = dial.fuelScale
+        scale:setPosition(x - 4 * dx, bottom - dy)
+        scale:setDimension(20 * dx, (NEW_HOLLAND_TANK_HEIGHT + 2) * dy)
+        scale:setColor(light, light, light, ADS_Hud.getDashboardAlpha())
+        scale:render()
+        if not def then
+            drawDialSymbol(dial.fuelSymbol, x + 3 * dx, bottom - 10 * dy, dx, dy, 16, dial.tint)
+        end
+    end
+    fraction = math.clamp(fraction, 0, 1)
+    if dial.lostPower or fraction <= 0 then return true end
+    local left, base = x - dx, bottom + 1.5 * dy
+    local width, height = 8 * dx, (NEW_HOLLAND_TANK_HEIGHT - 3) * dy
+    local level = height * fraction
+    local low = fraction <= 0.1
+    local alpha = low and math.abs(math.cos(g_time / 300)) or 1
+    local r, g, b = unpack(NEW_HOLLAND_BLUE)
+    if def then r, g, b = 0.055, 0.51, 1 end
+    if redDiesel or low then r, g, b = 1, 0.21, 0.12 end
+    local fill = dial.fuelFill
+    fill:setPosition(left, base)
+    fill:setDimension(width, height)
+    fill:setColor(r * light, g * light, b * light, alpha)
+    fill:render(left, base, left + width, base + level)
+    local meniscus = math.min(level, 0.9 * dy)
+    drawFilledRect(left, base + level - meniscus, width, meniscus,
+        light, (low and g or 1) * light, (low and b or 1) * light, alpha)
+    return true
+end
+
 local function drawTank(dial, x, y, dx, dy, glass, fraction, def, redDiesel)
+    if dial.segmentedTank then return drawSegmentedTank(dial, x, y, dx, dy, glass, fraction, def, redDiesel) end
+    if dial.newHolland then return drawNewHollandTank(dial, x, y, dx, dy, glass, fraction, def, redDiesel) end
+    if dial.branded then return drawContinuousBrandedTank(dial, x, y, dx, dy, glass, fraction, def, redDiesel) end
     if glass then
         dial.glass:setPosition(x - 9 * dx, y)
         dial.glass:setDimension(18 * dx, 130 * dy)
@@ -703,6 +1136,16 @@ local function renderGearButton(icon)
     button:render()
 end
 
+local function recordBrandedGearButton(icon, ...)
+    local dial = icon.adsBrandedDial
+    local labels = dial.gearLabels
+    if labels and labels.meter then
+        labels.selectedY, labels.selectedAlpha = icon.y, icon.a
+        return
+    end
+    return icon.adsBrandedRender(icon, ...)
+end
+
 local function renderAssistIcon(icon, ...)
     -- Keep ready and active states distinguishable from the idle icon.
     local r, g, b, a = icon.r, icon.g, icon.b, icon.a
@@ -710,7 +1153,8 @@ local function renderAssistIcon(icon, ...)
         local trim = icon.adsAssistTrim
         icon:setColor(trim[1], trim[2], trim[3], a)
     elseif r == HUD.COLOR.ACTIVE[1] and g == HUD.COLOR.ACTIVE[2] then
-        icon:setColor(1, 0.42, 0.045, a)
+        local color = icon.adsAssistActive
+        if color then icon:setColor(color[1], color[2], color[3], a) else icon:setColor(1, 0.42, 0.045, a) end
     end
     local ok, result = pcall(icon.adsAssistRender, icon, ...)
     icon:setColor(r, g, b, a)
@@ -718,9 +1162,10 @@ local function renderAssistIcon(icon, ...)
     return result
 end
 
-local function setAssistStyle(icon, trim)
+local function setAssistStyle(icon, trim, active)
     if not icon then return end
     icon.adsAssistTrim = trim
+    icon.adsAssistActive = active
     if trim then
         icon.adsAssistRender = icon.render
         icon.render = renderAssistIcon
@@ -740,7 +1185,7 @@ local function drawDigitalSeparator(left, lineY, width, py)
 end
 
 local function drawAssistRule(meter, dial, cx, cy)
-    if not dial.assist then return end
+    if dial.branded or not dial.assist then return end
     local px, py = dial.width / 232, dial.height / 232
     local x, y = meter:getPosition()
     local lineY = y + meter.aiSeperatorOffsetY
@@ -761,11 +1206,59 @@ local function drawAssistRule(meter, dial, cx, cy)
     ADS_Hud.renderDashboardLayer(dial.rule, true)
 end
 
+local function drawBrandedRules(dial, meter, cx, cy)
+    local dx, dy = dial.width / 232, dial.height / 232
+    local cap = meter.speedBgRight
+    local edge = cap and cap.x + cap.width or cx + 208 * dx
+    local left = cx + (dial.compact and 110 or 109) * dx
+    local width = edge - 5 * dx - left
+    local ink = dial.johnDeere and JOHN_DEERE_RULE or dial.jcb and JCB_RULE or dial.kubota and KUBOTA_RULE
+        or (dial.valtra or dial.deutzFahr) and VALTRA_RULE or dial.masseyFerguson and MASSEY_FERGUSON_RULE
+        or dial.newHolland and NEW_HOLLAND_RULE or dial.caseIH and CASE_IH_RULE or FENDT_RULE
+
+    -- Re-evaluate on every draw. The same dial can be paired with a different
+    -- header without changing its size, even while the vehicle is stationary.
+    local bottom = meter.adsRightHeaderBottom and (meter.adsRightHeaderBottom - cy) / dy or math.huge
+    local gap, rangeHalfHeight = 2, 5.5
+    local twoRows = bottom < 65 + rangeHalfHeight + gap
+    dial.rangeY = twoRows and 54 or 65
+    dial.gearStep = twoRows and 22 or 27
+    if width > 0 then
+        local thickness = dial.compact and 0.65 or 0.7
+        local top = math.min((dial.compact and 77 or 76) + thickness * 0.5, bottom - gap)
+        -- Keep a stable gap even when the range is empty. The fuel scale and
+        -- consumption label also occupy the space below a two-row housing.
+        if not twoRows and top - thickness >= dial.rangeY + rangeHalfHeight + gap then
+            drawFilledRect(left, cy + (top - thickness) * dy, width, thickness * dy, unpack(ink))
+        end
+        drawFilledRect(left, cy - (78 + thickness * 0.5) * dy, width, thickness * dy, unpack(ink))
+    end
+    if dial.johnDeere then
+        drawFilledRect(cx - 36 * dx, cy - 46.35 * dy, 72 * dx, 0.7 * dy, unpack(JOHN_DEERE_RULE))
+        drawFilledRect(cx - 35 * dx, cy - 73.35 * dy, 70 * dx, 0.7 * dy, unpack(JOHN_DEERE_RULE))
+        return
+    end
+    if dial.segmentedSweep or dial.newHolland or dial.deutzFahr or dial.kubota then return end -- The borders are printed on the face.
+    local half = dial.claas and 49 or 53
+    drawFilledRect(cx - half * dx, cy - (dial.claas and 75.35 or 73.35) * dy, 2 * half * dx, 0.7 * dy, unpack(FENDT_RULE))
+end
+
 -- Scope presentation changes to one native draw, including hooks installed
 -- by other mods. No stock dimensions or icons are replaced between frames.
 local function updateDialBacklight(dial, backlit)
     if not dial.lcd or dial.backlit == backlit then return end
     dial.backlit = backlit
+    if dial.branded then
+        dial.tint = backlit and (dial.jcb and JCB_NIGHT or TFT_NIGHT) or dial.backing.ink
+        if dial.arc then
+            for _, section in ipairs(dial.arc) do section.overlay:setColor(unpack(dial.tint)) end
+            dial.ticks:setColor(unpack(dial.tint))
+        else
+            local light = backlit and 0.76 or 1
+            dial.ticks:setColor(light, light, light, 1)
+        end
+        return
+    end
     dial.glass:setUVs(backlit and dial.nightGlass or dial.dayGlass)
     if dial.tft then
         local arc = ADS_Hud.DASHBOARD_ARC
@@ -789,6 +1282,7 @@ end
 
 function M.drawPanel(meter, original, ...)
     local dial = prepare(ADS_Main.hud, meter)
+    meter.adsBrandedCenterX, meter.adsBrandedCenterY = nil, nil
     meter.adsDialUsesStartupClock = dial and (dial.inverse or dial.digital)
     if not dial then return original(meter, ...) end
     meter.adsVintageDial, meter.adsVintagePanel = dial, true
@@ -800,6 +1294,7 @@ function M.drawPanel(meter, original, ...)
         dial.starterRpm = fx and fx.rpm
         dial.starterLight = not (dial.matrix or dial.tft) and fx and fx.backlight or nil
     end
+    if dial.branded then dial.motorRunning = state == MotorState.ON end
     local start = ADS_Main.hud.nativeStart
     dial.runningUp = start and start.caught and not dial.lostPower
     if dial.inverse then
@@ -813,17 +1308,23 @@ function M.drawPanel(meter, original, ...)
     local gearOff = dial.lcd and dial.lostPower
     if gear then
         gear.adsGearButton = dial.gear
-        gear.render = gearOff and skipRender or renderGearButton
+        if dial.branded then
+            gear.adsBrandedDial, gear.adsBrandedRender = dial, gearRender
+        end
+        gear.render = gearOff and skipRender or dial.branded and recordBrandedGearButton or renderGearButton
     end
     if gearOff then meter.gearTextSize = 0 end
     local offset, width = meter.aiSeperatorOffsetX, meter.aiSeperatorWidth
+    local aiTextSize = meter.aiTextSize
     dial.assist = meter.vehicle.getAIAutomaticSteeringState ~= nil and offset ~= nil and width ~= nil
     if dial.assist then
         dial.ruleEnd = offset + width
         -- The short-lived mode name uses the midpoint of this same line.
         meter.aiSeperatorOffsetX, meter.aiSeperatorWidth = offset + width * 0.5, 0
-        setAssistStyle(meter.aiSteeringIcon, dial.tint or dial.backing.trim)
-        setAssistStyle(meter.aiWorkerIcon, dial.tint or dial.backing.trim)
+        local active = dial.accent
+        if dial.branded then meter.aiTextSize = (dial.compact and 13 or 14) * meter.speedBg.height / 232 end
+        setAssistStyle(meter.aiSteeringIcon, dial.tint or dial.backing.trim, active)
+        setAssistStyle(meter.aiWorkerIcon, dial.tint or dial.backing.trim, active)
     end
     -- The right cap stays fixed. Moving the first slot also moves the gear,
     -- consumption and status slots, including the cutouts for both tanks.
@@ -842,8 +1343,12 @@ function M.drawPanel(meter, original, ...)
         meter.aiSeperatorOffsetX, meter.aiSeperatorWidth = offset, width
         setAssistStyle(meter.aiSteeringIcon, nil)
         setAssistStyle(meter.aiWorkerIcon, nil)
+        meter.aiTextSize = aiTextSize
     end
-    if gear then gear.render, gear.adsGearButton = gearRender, nil end
+    if gear then
+        gear.render, gear.adsGearButton = gearRender, nil
+        gear.adsBrandedDial, gear.adsBrandedRender = nil, nil
+    end
     if gearOff then meter.gearTextSize = gearTextSize end
     meter.adsVintageDial = nil
     if not ok then error(result) end
@@ -872,6 +1377,31 @@ function M.drawDigitalArc(dial, startup, off)
     end
     dial.lag = ((dial.lag or 0) + target - previous) * decay
     dial.time, dial.position = now, target
+    if dial.branded then
+        if dial.arc then
+            -- Leave the printed red zone visible above the live fill.
+            local fill
+            if dial.jcb then
+                fill = math.min(JCB_OPERATING_SEGMENTS, math.floor(target * JCB_SWEEP_SEGMENTS + 0.5)) / JCB_SWEEP_SEGMENTS
+            elseif dial.valtra then
+                fill = math.min(67, math.floor(target * VALTRA_SWEEP_SEGMENTS + 0.5)) / VALTRA_SWEEP_SEGMENTS
+            elseif dial.segmentedSweep then
+                fill = math.min(50, math.floor(target * SWEEP_SEGMENTS + 0.5)) / SWEEP_SEGMENTS
+            elseif dial.fendt then
+                fill = math.min(target, 220 / 240)
+            else
+                fill = math.min(40, math.floor(target * 48 + 0.5)) / 48
+            end
+            drawNeedleArc(dial, fill)
+            dial.tip:setColor(unpack(dial.tint))
+        else
+            local light = dial.backlit and 0.76 or 1
+            dial.tip:setColor(light, light, light, 1)
+        end
+        dial.tip:setRotation(math.rad(120 - 240 * target), dial.tip.width * 0.5, dial.lightPivotY)
+        dial.tip:render()
+        return
+    end
     drawDigitalSections(dial)
 
     local rotation = math.rad(120 - 240 * target)
@@ -901,6 +1431,7 @@ end
 -- changes in the motor's RPM range never require another dial texture.
 local function prepareDialGlyphs(font)
     local atlas = {512, 256}
+    font.digitWidth = math.max(unpack(font.widths))
     local pitch = font.pitch or 96
     local glyphs = {}
     for i, width in ipairs(font.widths) do
@@ -909,8 +1440,10 @@ local function prepareDialGlyphs(font)
         glyphs[48 + n] = {width = width, uvs = GuiUtils.getUVs({x - width / 2, y - 40, width, 80}, atlas)}
     end
     -- Legends occupy 48 texels vertically. Normalize advances to the 80-texel digit height.
-    glyphs.rpm = {width = font.rpm * 80 / 48, uvs = GuiUtils.getUVs({128 - font.rpm / 2, 200, font.rpm, 48}, atlas)}
-    glyphs["×100"] = {width = font.factor * 80 / 48, uvs = GuiUtils.getUVs({384 - font.factor / 2, 200, font.factor, 48}, atlas)}
+    if font.rpm then
+        glyphs.rpm = {width = font.rpm * 80 / 48, uvs = GuiUtils.getUVs({128 - font.rpm / 2, 200, font.rpm, 48}, atlas)}
+        glyphs["×100"] = {width = font.factor * 80 / 48, uvs = GuiUtils.getUVs({384 - font.factor / 2, 200, font.factor, 48}, atlas)}
+    end
     if font == STYLES.framed.font or font == STYLES.modern.font then
         -- Localized decimal and grouping marks share the legends' baseline.
         for mark, x in pairs({["."] = 16, [","] = 40, ["'"] = 224, [" "] = 256}) do
@@ -930,7 +1463,7 @@ local function fitPrintedLine(dial, key, text, x, y, size, bottom, slotWidth)
     end
     if line.text == text and line.x == x and line.y == y and line.size == size and line.slotWidth == slotWidth
         and line.screenWidth == g_screenWidth and line.screenHeight == g_screenHeight then return line end
-    local font = key == "speed" and dial.speedFont or dial.font
+    local font = key == "engineRpm" and dial.rpmFont or (key == "speed" or key == "engineRpm") and dial.speedFont or dial.font
     if not font.glyphs then prepareDialGlyphs(font) end
     local glyphs = font.glyphs
     local stamp = glyphs[text == "RPM" and "rpm" or text]
@@ -939,18 +1472,24 @@ local function fitPrintedLine(dial, key, text, x, y, size, bottom, slotWidth)
         -- Non-breaking spaces, narrow non-breaking spaces and typographic apostrophes.
         run = text:gsub("\194\160", " "):gsub("\226\128\175", " "):gsub("’", "'")
     end
+    local cellWidth = font.cellWidth or (key == "speed" or key == "engineRpm") and font.digitWidth
     local count = stamp and 1 or #run
     local width = (count - 1) * font.gap
     for i = 1, count do
         local glyph = stamp or glyphs[string.byte(run, i)]
         if not glyph then return nil end
-        width = width + glyph.width
+        width = width + (cellWidth or glyph.width)
     end
-    local maxWidth, maxHeight = getTextWidth(size, text), getTextHeight(size, text)
+    -- Measuring the current number with a proportional font would move unchanged digits.
+    local maxWidth = cellWidth and (slotWidth or count * getTextWidth(size, "0")) or getTextWidth(size, text)
+    local maxHeight = cellWidth and size or getTextHeight(size, text)
     if slotWidth then maxWidth = math.min(maxWidth, slotWidth) end
     if width <= 0 or maxWidth <= 0 or maxHeight <= 0 then return nil end
     local height = math.min(maxHeight, size * 0.75)
-    local scale = math.min(maxWidth / width, height * g_screenHeight / ((font.height or 80) * g_screenWidth))
+    -- Size the RPM cells for four digits even at idle, then centre the visible digits.
+    local fitWidth = key == "engineRpm" and count < 4 and 4 * cellWidth + 3 * font.gap or width
+    local scale = math.min(maxWidth / fitWidth, height * g_screenHeight / ((font.height or 80) * g_screenWidth))
+    if key == "speed" then line.right = x + width * scale * 0.5 end
     local left = x - width * scale * 0.5
     local base = bottom and y + (maxHeight - height) * 0.5 or y - height * 0.5
     if bottom and slotWidth then base = y end -- Align both service sizes with the native slash and unit.
@@ -964,8 +1503,9 @@ local function fitPrintedLine(dial, key, text, x, y, size, bottom, slotWidth)
         end
         sprite:setUVs(glyph.uvs)
         sprite:setDimension(glyph.width * scale, height)
-        sprite:setPosition(left, base)
-        left = left + (glyph.width + font.gap) * scale
+        local advance = cellWidth or glyph.width
+        sprite:setPosition(left + (advance - glyph.width) * scale * 0.5, base)
+        left = left + (advance + font.gap) * scale
     end
     line.text, line.x, line.y, line.size, line.count = text, x, y, size, count
     line.slotWidth = slotWidth
@@ -992,23 +1532,33 @@ end
 local GEAR_ROWS = {ivory = 0, sector = 1, lamps = 2, four = 3, bars = 4, lcd = 5,
     numeric = 6, amber = 7, color = 8, matrix = 9, framed = 10, modern = 11}
 local GEAR_CHARACTERS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-+./"
+local DEUTZ_FAHR_GEAR_WIDTHS = {["1"] = 32, E = 32, F = 32, I = 26, J = 30, L = 32, ["-"] = 22, ["."] = 14, ["/"] = 30}
 
 local function gearLabels(dial)
     if dial.gearLabels then return dial.gearLabels end
-    local style = STYLES[dial.id]
+    local printed = dial.deutzFahr or dial.kubota or dial.jcb
+    local style = printed and dial.backing.style or STYLES[dial.id]
     if not style.gearFont then
-        local row, atlas = GEAR_ROWS[dial.id], {1024, 512}
+        local row, atlas = GEAR_ROWS[dial.id], {1024, printed and 1024 or 512}
         local glyphs = {}
         for i = 1, #GEAR_CHARACTERS do
             local key = string.byte(GEAR_CHARACTERS, i)
-            local width = 22
-            if key == 49 then width = row >= 5 and row <= 7 and 8 or 16 end -- 1
-            if key == 73 then width = 14 end -- I
-            if key == 46 then width = 8 end -- decimal
-            local x = 24 + (i - 1) * 25
-            glyphs[key] = {width = width, uvs = GuiUtils.getUVs({x - width / 2, 7 + row * 42, width, 36}, atlas)}
+            if printed then
+                local width = DEUTZ_FAHR_GEAR_WIDTHS[GEAR_CHARACTERS:sub(i, i)] or 34
+                local x = 22 + (i - 1) % 10 * 39
+                local y = 754 + math.floor((i - 1) / 10) * 64
+                glyphs[key] = {width = width, uvs = GuiUtils.getUVs({x - width / 2, y - 24, width, 48}, atlas)}
+            else
+                local width = 22
+                if key == 49 then width = row >= 5 and row <= 7 and 8 or 16 end -- 1
+                if key == 73 then width = 14 end -- I
+                if key == 46 then width = 8 end -- decimal
+                local x = 24 + (i - 1) * 25
+                glyphs[key] = {width = width, uvs = GuiUtils.getUVs({x - width / 2, 7 + row * 42, width, 36}, atlas)}
+            end
         end
-        style.gearFont = {atlas = "gearLabels.dds", glyphs = glyphs, height = 36, gap = 4}
+        style.gearFont = {atlas = printed and style.atlas or "gearLabels.dds", glyphs = glyphs,
+            height = printed and 48 or 36, gap = 4}
     end
     dial.gearLabels = {font = style.gearFont, printedLines = {}}
     return dial.gearLabels
@@ -1033,13 +1583,85 @@ end
 local function recordGearRange(labels, gear, range, available, automatic, ...)
     -- A replacement HUD that never asks for the native rows keeps its own text.
     labels.meter.gearTextSize = 0
+    labels.current = gear
     if gear ~= nil and not automatic then labels.range = range end
     return gear, range, available, automatic, ...
 end
 
+local function drawBrandedGearLabel(labels, slot, text, x, y, size, width, ink, alpha)
+    if text == nil or text == "" then return end
+    if type(text) ~= "string" then text = tostring(text) end
+    local line = #text <= 6 and fitPrintedLine(labels, slot, text, x, y, size, false, width)
+    if line then
+        drawPrintedLine(line, ink, 1, alpha)
+    else
+        local measured = getTextWidth(size, text)
+        setTextColor(ink[1], ink[2], ink[3], alpha or 1)
+        renderText(x, y, size * math.min(1, width / math.max(measured, 0.000001)), text)
+    end
+end
+
+local function drawGearRail(dial, x, y, dx, dy)
+    if not dial.gearRail then return end
+    local rail = dial.gearRail
+    rail:setPosition(x - 12 * dx, y - 77 * dy)
+    rail:setDimension(24 * dx, 90 * dy)
+    ADS_Hud.renderDashboardLayer(rail, true)
+end
+
+local function brandedGearInk(dial)
+    if dial.jcb then return JCB_SELECTOR_INK end
+    if dial.valtra then return VALTRA_FACE end
+    if dial.claas then return CLAAS_FACE end
+    if dial.fendt then return FENDT_FACE end
+    return dial.compact and dial.backing.ink or JOHN_DEERE_YELLOW
+end
+
+local function compactGearGeometry(dial)
+    if dial.deutzFahr or dial.kubota or dial.jcb then return -4, 28, 28 end
+    if dial.valtra then return -4, 27, 28 end
+    return 5, 26, 26
+end
+
+local function drawBrandedGears(meter, dial, labels, x, y, width)
+    if labels.current == nil then return end
+    local selected = 2
+    for i, text in ipairs(meter.gearTexts) do
+        if labels.selectedY and meter.gearBgOffsetY then
+            if math.abs(labels.selectedY - y - meter.gearBgOffsetY[i]) < 0.000001 then selected = i end
+        elseif text == labels.current then
+            selected = i
+        end
+    end
+    local py = dial.height / 232
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+    local gray = dial.compact and dial.secondary or JOHN_DEERE_GRAY
+    local ink = brandedGearInk(dial)
+    local center, step, badge = -5, dial.gearStep
+    if dial.compact then center, step, badge = compactGearGeometry(dial) end
+    local full = dial.compact and 20 or 25
+    local small = dial.compact and 12 or 13
+    drawGearRail(dial, x, dial.y, dial.width / 232, py)
+    drawBrandedGearLabel(labels, 4, labels.range, x, dial.y + dial.rangeY * py, 11 * py, width, gray)
+    for i = 1, 3 do
+        local current = i == selected
+        local row = dial.y + (center + (i - (dial.compact and 3 or selected)) * step) * py
+        local alpha = current and labels.selectedAlpha
+            or i == 2 and meter.gearWarningTime and math.abs(math.cos(meter.gearWarningTime / 200)) or nil
+        if dial.compact and current then
+            drawDialSymbol(dial.gear, x, row, dial.width / 232, py, badge, SPEED_WHITE, alpha)
+        end
+        local labelWidth = (dial.deutzFahr or dial.kubota or dial.jcb) and current
+            and math.min(width, 19 * dial.width / 232) or width
+        drawBrandedGearLabel(labels, i, meter.gearTexts[i], x, row, (current and full or small) * py,
+            labelWidth, current and ink or gray, alpha)
+    end
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+end
+
 local function drawGearText(meter, original, x, y, ...)
     local dial, vehicle, size = meter.adsVintageDial, meter.vehicle, meter.gearTextSize
-    if not dial or not size or size <= 0 or not vehicle or not vehicle.getGearInfoToDisplay
+    if not dial or dial.branded and not dial.y or not size or size <= 0 or not vehicle or not vehicle.getGearInfoToDisplay
         or not meter.gearTexts or not meter.gearGroupTextOffsetY or not meter.gearTextOffsetY
         or not meter.gearBg or not meter.gearBg.width or meter.gearBg.width <= 0 then
         return original(meter, x, y, ...)
@@ -1052,6 +1674,7 @@ local function drawGearText(meter, original, x, y, ...)
     end
     local previous = rawget(vehicle, "getGearInfoToDisplay")
     labels.source, labels.range, labels.meter = vehicle.getGearInfoToDisplay, nil, meter
+    labels.current, labels.selectedY, labels.selectedAlpha = nil, nil, nil
     rawset(vehicle, "getGearInfoToDisplay", labels.query)
     local ok, result = pcall(original, meter, x, y, ...)
     local captured = meter.gearTextSize == 0
@@ -1065,9 +1688,14 @@ local function drawGearText(meter, original, x, y, ...)
     setTextAlignment(RenderText.ALIGN_CENTER)
     setTextBold(true)
     setTextColor(1, 1, 1, 1)
-    drawGearLabel(labels, 4, labels.range, x, y + meter.gearGroupTextOffsetY, size, width, SPEED_WHITE)
-    for i = 1, 3 do
-        drawGearLabel(labels, i, meter.gearTexts[i], x, y + meter.gearTextOffsetY[i], size, width, SPEED_WHITE)
+    if dial.branded then
+        drawBrandedGears(meter, dial, labels, x, y, width)
+        setTextColor(1, 1, 1, 1)
+    else
+        drawGearLabel(labels, 4, labels.range, x, y + meter.gearGroupTextOffsetY, size, width, SPEED_WHITE)
+        for i = 1, 3 do
+            drawGearLabel(labels, i, meter.gearTexts[i], x, y + meter.gearTextOffsetY[i], size, width, SPEED_WHITE)
+        end
     end
     setTextBold(false)
     setTextAlignment(RenderText.ALIGN_LEFT)
@@ -1148,6 +1776,15 @@ function M.drawModernReading(hud, key, text, x, y, size, ink, alpha, alignment, 
 end
 
 local function speedGeometry(dial, px)
+    if dial.jcb then return 44 * px, -13.5 * px end
+    if dial.kubota then return 48 * px, -4 * px end
+    if dial.deutzFahr then return 46 * px, -16 * px end
+    if dial.valtra then return 51 * px, -17 * px end
+    if dial.masseyFerguson then return 54 * px, -17 * px end
+    if dial.newHolland then return 52 * px, -17 * px end
+    if dial.claas or dial.caseIH then return 60 * px, -17 * px end
+    if dial.fendt then return 61 * px, -18 * px end
+    if dial.johnDeere then return 46 * px, -17 * px end
     if dial.digital then return 40 * px, -14 * px end
     return 16 * px, -20.5 * px
 end
@@ -1155,12 +1792,29 @@ end
 local function fitPrintedSpeed(dial, speed, x, cy, size, offset)
     local value = math.floor(g_i18n:getSpeed(speed) + 0.5)
     if dial.speedValue ~= value then
-        dial.speedValue, dial.speedString = value, tostring(value)
+        dial.speedValue = value
+        dial.speedString = (dial.sevenSegment or dial.kubota or dial.jcb) and string.format("%3d", value) or tostring(value)
     end
     -- The needleless display centres the visible digits on the hub. Its native
     -- baseline includes font padding that varies with the text renderer.
-    local y = dial.digital and cy or cy + offset
-    return fitPrintedLine(dial, "speed", dial.speedString, x, y, size, not dial.digital)
+    local dx, dy = dial.width / 232, dial.height / 232
+    if dial.jcb then
+        return fitPrintedLine(dial, "speed", dial.speedString, dial.x - 14 * dx, cy + 3 * dy, size, false, 86 * dx)
+    elseif dial.kubota then
+        return fitPrintedLine(dial, "speed", dial.speedString, dial.x - 12 * dx, cy + 4 * dy, size, false, 72 * dx)
+    end
+    local y = dial.deutzFahr and cy + 5 * dy or dial.newHolland and cy + 2.5 * dy or dial.segmentedSweep and cy + 3 * dy
+        or dial.claas and cy + 5 * dy or dial.fendt and cy + 4 * dy
+        or dial.johnDeere and cy + 2 * dy or dial.digital and cy or cy + offset
+    local width = dial.johnDeere and 78 * dx or nil
+    if dial.compact then
+        x = x - (dial.deutzFahr and 13 or dial.valtra and 11 or dial.masseyFerguson and 14 or dial.newHolland and 7 or 5) * dx
+        -- Two atlas texels per design pixel, capped at the available hub width.
+        local font, count = dial.speedFont, #dial.speedString
+        width = math.min(dial.deutzFahr and 90 or dial.sevenSegment and 72 or dial.newHolland and 68 or dial.fendt and 74 or 84,
+            (count * font.cellWidth + (count - 1) * font.gap) * 0.5) * dx
+    end
+    return fitPrintedLine(dial, "speed", dial.speedString, x, y, size, not dial.digital, width)
 end
 
 local function drawTachometerLabels(dial, cx, cy, step, unit, unitX, unitY, factorX, factorY)
@@ -1171,12 +1825,14 @@ local function drawTachometerLabels(dial, cx, cy, step, unit, unitX, unitY, fact
     local px = dial.height / 232
     setTextAlignment(RenderText.ALIGN_CENTER)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
-    local ink = dial.tint or dial.backlit and AMBER or dial.backing.ink
+    local ink = dial.claas and CLAAS_FACE or dial.tint or dial.backlit and AMBER or dial.backing.ink
     local light = dial.starterLight or 1
     setTextColor(ink[1] * light, ink[2] * light, ink[3] * light, ink[4])
     setTextBold(true)
-    local printedScale = dial.font and not dial.matrix
-    local scaleSize = px * (dial.digital and 11.5 or 13)
+    local printedScale = dial.font and not dial.matrix and not dial.johnDeere
+    local scaleSize = px * (dial.claas and 15
+        or (dial.segmentedSweep or dial.newHolland or dial.deutzFahr or dial.kubota) and 12 or dial.fendt and 11
+        or dial.johnDeere and 10.5 or dial.digital and 11.5 or 13)
     for i, label in ipairs(dial.labels) do
         local line = printedScale and fitPrintedLine(dial, i, label.text, label.screenX, label.screenY, scaleSize)
         if line then
@@ -1188,21 +1844,100 @@ local function drawTachometerLabels(dial, cx, cy, step, unit, unitX, unitY, fact
             renderText(label.screenX, label.screenY, scaleSize, label.text)
         end
     end
-    local rpm = dial.font and (unit == "RPM" or unit == "rpm")
-        and fitPrintedLine(dial, "rpm", unit, cx + unitX, cy + unitY, px * 9)
-    local factor = dial.font and fitPrintedLine(dial, "factor", "×100", cx + factorX, cy + factorY, px * 9)
-    if rpm then drawPrintedLine(rpm, ink, light) else renderText(cx + unitX, cy + unitY, px * 9, unit) end
-    if factor then drawPrintedLine(factor, ink, light) else renderText(cx + factorX, cy + factorY, px * 9, "×100") end
+    if dial.fendt then
+        setTextColor(unpack(FENDT_GRAY))
+        renderText(cx - 69 * dial.width / 232, cy - 56 * px, 9 * px, "×100")
+    elseif dial.johnDeere then
+        local dx = dial.width / 232
+        setTextColor(unpack(JOHN_DEERE_GRAY))
+        renderText(cx - 62 * dx, cy - 48 * px, 7 * px, "×100")
+    elseif not (dial.claas or dial.segmentedSweep or dial.newHolland or dial.deutzFahr or dial.kubota) then
+        local rpm = dial.font and (unit == "RPM" or unit == "rpm")
+            and fitPrintedLine(dial, "rpm", unit, cx + unitX, cy + unitY, px * 9)
+        local factor = dial.font and fitPrintedLine(dial, "factor", "×100", cx + factorX, cy + factorY, px * 9)
+        if rpm then drawPrintedLine(rpm, ink, light) else renderText(cx + unitX, cy + unitY, px * 9, unit) end
+        if factor then drawPrintedLine(factor, ink, light) else renderText(cx + factorX, cy + factorY, px * 9, "×100") end
+    end
     setTextBold(false)
     setTextColor(1, 1, 1, 1)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
     setTextAlignment(RenderText.ALIGN_LEFT)
 end
 
+local function drawJohnDeereRpm(dial, rpm)
+    local dx, dy = dial.width / 232, dial.height / 232
+    local x, y, size = dial.x - 11 * dx, dial.y + 33 * dy, 20 * dy
+    local rounded = math.max(0, math.floor(rpm + 0.5))
+    if dial.engineRpm ~= rounded then dial.engineRpm, dial.engineRpmText = rounded, tostring(rounded) end
+    setTextAlignment(RenderText.ALIGN_CENTER)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+    setTextBold(true)
+    local line = fitPrintedLine(dial, "engineRpm", dial.engineRpmText, x, y, size, false, 52 * dx)
+    if line then
+        drawPrintedLine(line, dial.tint, 1)
+    else
+        setTextColor(unpack(dial.tint))
+        renderText(x, y, size, dial.engineRpmText)
+    end
+    setTextColor(unpack(JOHN_DEERE_GRAY))
+    renderText(dial.x + 27 * dx, dial.y + 31 * dy, 9 * dy, "r/min")
+    setTextColor(1, 1, 1, 1)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextBold(false)
+end
+
+local function drawCompactRpm(dial, rpm, unit)
+    local dx, dy = dial.width / 232, dial.height / 232
+    local segmented = dial.sevenSegment
+    local x = dial.x - ((dial.deutzFahr or dial.kubota or dial.jcb) and 10 or segmented and 12 or (dial.caseIH or dial.newHolland) and 8
+        or dial.claas and 6 or 0) * dx
+    local y = dial.y + (dial.jcb and 38 or dial.kubota and 37 or dial.deutzFahr and 41 or segmented and 46
+        or dial.newHolland and 41.5 or 49) * dy
+    local size = (dial.jcb and 20 or dial.kubota and 18 or dial.deutzFahr and 19 or segmented and 22 or dial.newHolland and 24 or 23) * dy
+    local colored = dial.fendt or dial.deutzFahr or dial.jcb
+    local ink = dial.kubota and KUBOTA_LCD_INK or colored and dial.accent or dial.tint
+    local light = colored and dial.backlit and 0.72 or 1
+    local rounded = math.max(0, math.floor(rpm + 0.5))
+    if dial.engineRpm ~= rounded then
+        dial.engineRpm = rounded
+        dial.engineRpmText = (segmented or dial.kubota or dial.jcb) and string.format("%4d", rounded) or tostring(rounded)
+    end
+    setTextAlignment(RenderText.ALIGN_CENTER)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+    setTextBold(true)
+    local line = fitPrintedLine(dial, "engineRpm", dial.engineRpmText, x, y, size, false, (segmented and 49 or 44) * dx)
+    if line then
+        drawPrintedLine(line, ink, light)
+    else
+        setTextColor(unpack(ink))
+        renderText(x, y, size, dial.engineRpmText)
+    end
+    setTextColor(unpack(dial.secondary))
+    if dial.jcb then
+        renderText(dial.x + 28 * dx, y - dy, 10 * dy, "r/min")
+    elseif dial.kubota then
+        setTextColor(unpack(KUBOTA_LCD_INK))
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        renderText(dial.x + 14 * dx, y, 10 * dy, "r/min")
+    elseif dial.deutzFahr then
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        renderText(dial.x + 19 * dx, y - dy, 10 * dy, unit)
+    else
+        renderText(dial.x + (dial.newHolland and 26 or dial.segmentedSweep and 30 or dial.claas and 35 or 36) * dx,
+            y - (dial.newHolland and 1.5 or dial.claas and 1 or 3) * dy, (dial.newHolland and 9 or 10) * dy,
+            dial.valtra and "r/min" or (dial.segmentedSweep or dial.newHolland) and unit or "1/min")
+    end
+    setTextColor(1, 1, 1, 1)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextBold(false)
+end
+
 local function drawTachometerFace(dial)
     -- The right background strip overlaps the outer 13 px of the relief.
     -- Wait until all three background slices have been drawn.
-    ADS_Hud.renderDashboardLayer(dial.rim, true)
+    if dial.rim then ADS_Hud.renderDashboardLayer(dial.rim, true) end
     -- Each scale includes its own dark outer ring in the same sprite.
     ADS_Hud.renderDashboardLayer(dial.ticks, false, dial.starterLight)
 end
@@ -1247,8 +1982,11 @@ local function drawTachometer(dial, meter, cx, cy)
             local spec = meter.vehicle.spec_AdvancedDamageSystem
             local pulse = spec and spec.dieselMiss
             local rpm = dial.starterRpm or idle or motor:getLastMotorRpm()
+            if dial.branded and not dial.motorRunning then rpm = 0 end
             if pulse then rpm = rpm * (1 - pulse.offset) end
             target = math.clamp(rpm / (600 * step), 0, 1)
+            if dial.compact then drawCompactRpm(dial, rpm, meter.rpmUnitText)
+            elseif dial.johnDeere then drawJohnDeereRpm(dial, rpm) end
         end
     end
     drawTachometerPointer(dial, meter, target, pointerOff)
@@ -1304,13 +2042,23 @@ local function renderRegisterIcon(icon, ...)
         dial.setpoint, active = dial.vehicle:getCruiseControlDisplayInfo()
     else
         dial.showHours = true
+        if dial.compact then return end
+        if dial.johnDeere and not dial.distance then return end
         if dial.distance then drawPairedRegister(dial, dial.hours) end
     end
     if registerOff then return end
     local oldX, oldY, oldWidth, oldHeight
     local pairedHours = dial.distance and not cruise
     local native, alpha = icon, icon.a
-    if (dial.matrix or dial.lcdSymbols) and (not cruise or not hasCustomCruiseIcon(dial, icon)) then
+    if dial.compact then
+        dial.cruiseActive, dial.cruiseAlpha = active, alpha
+        dial.customCruise = hasCustomCruiseIcon(dial, icon)
+        if not dial.customCruise then return end
+        oldX, oldY = icon:getPosition()
+        oldWidth, oldHeight = icon.width, icon.height
+        local row = (dial.claas or dial.segmentedSweep and not dial.jcb or dial.newHolland) and HOURS_Y - 1.5 or HOURS_Y
+        positionRegisterIcon(dial, icon, "cruise", row, (dial.newHolland or dial.sevenSegment or dial.kubota or dial.jcb) and 20 or 24, 15)
+    elseif (dial.matrix or dial.lcdSymbols) and (not cruise or not hasCustomCruiseIcon(dial, icon)) then
         if pairedHours then
             icon = positionRegisterIcon(dial, icon, "hourglass", HOURS_Y)
         elseif cruise then
@@ -1332,7 +2080,10 @@ local function renderRegisterIcon(icon, ...)
         end
     end
     local r, g, b, a = icon.r, icon.g, icon.b, icon.a
-    if active then
+    if active and dial.compact then
+        local ink = dial.accent
+        icon:setColor(ink[1], ink[2], ink[3], alpha)
+    elseif active then
         icon:setColor(1, 0.42, 0.045, alpha)
     else
         local trim = pairedHours and registerColor(dial) or dial.tint or dial.backing.trim
@@ -1557,8 +2308,116 @@ local function layoutDigitalHours(dial, vehicle)
     dial.hoursLeft = 10 * dx - dial.hours.textWidth * 0.5
 end
 
+local function drawCompactRegisterText(counter, x, y, size, width, ink)
+    if counter.fitText ~= counter.text or counter.fitSize ~= size or counter.fitWidth ~= width then
+        counter.fitText, counter.fitSize, counter.fitWidth = counter.text, size, width
+        local measured = getTextWidth(size, counter.text)
+        counter.fittedSize = size * math.min(1, width / math.max(measured, 0.000001))
+    end
+    setTextColor(unpack(ink))
+    renderText(x, y, counter.fittedSize, counter.text)
+end
+
+local function drawCompactRegisters(dial, meter, cx, cy, dx, dy)
+    if dial.lostPower then return end
+    local ink = dial.tint or dial.backing.ink
+    local nh, segmented = dial.newHolland, dial.sevenSegment
+    local wide = nh or segmented or dial.deutzFahr or dial.kubota or dial.jcb
+    local iconDrop = (dial.claas or dial.caseIH) and 2 * dy or (nh or segmented) and dy or 0
+    local secondary = wide and dial.secondary or FENDT_GRAY
+    setTextBold(true)
+    setTextAlignment(RenderText.ALIGN_CENTER)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+    if dial.kubota or dial.jcb then
+        dial.speedUnit = dial.speedUnit or {}
+        dial.speedUnit.text = g_i18n:getSpeedMeasuringUnit()
+        drawCompactRegisterText(dial.speedUnit, cx + (dial.jcb and 45 or 43) * dx, cy - (dial.jcb and 5 or 6) * dy,
+            12 * dy, 32 * dx, dial.jcb and secondary or KUBOTA_LCD_INK)
+    elseif dial.deutzFahr then
+        setTextColor(unpack(dial.backing.ink))
+        renderText(cx + 46 * dx, cy - 6 * dy, 11 * dy, g_i18n:getSpeedMeasuringUnit())
+    elseif dial.valtra then
+        local speed = dial.printedLines.speed
+        local unitX = math.max(cx + 26 * dx, speed and speed.right and speed.right + 5 * dx or cx)
+        setTextColor(unpack(ink))
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        renderText(unitX, cy - 7 * dy, 12 * dy, g_i18n:getSpeedMeasuringUnit())
+        setTextAlignment(RenderText.ALIGN_CENTER)
+    elseif nh then
+        setTextColor(unpack(secondary))
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        renderText(cx + 28 * dx, cy - 5 * dy, 10 * dy, g_i18n:getSpeedMeasuringUnit())
+        setTextAlignment(RenderText.ALIGN_CENTER)
+    else
+        setTextColor(unpack(segmented and ink or dial.fendt and FENDT_GRAY or dial.accent))
+        renderText(cx + (segmented and 41 or 51) * dx, cy - 5 * dy, (segmented and 12 or 13) * dy,
+            g_i18n:getSpeedMeasuringUnit())
+    end
+    setTextColor(unpack(dial.secondary))
+    if dial.distance then
+        local y = cy + DISTANCE_Y * dy
+        local counter = dial.odometer
+        if counter.value ~= dial.distance or counter.language ~= g_i18n.languageShort then
+            counter.value, counter.language = dial.distance, g_i18n.languageShort
+            counter.text = g_i18n:formatNumber(dial.distance / 10, 1)
+        end
+        drawDialSymbol(dial.roadSymbol, cx - ((dial.deutzFahr or dial.kubota or dial.jcb) and 28 or segmented and 29 or nh and 25 or 23) * dx,
+            y - iconDrop, dx, dy, 13, wide and secondary or ink)
+        drawCompactRegisterText(counter, cx - (wide and dx or 0), y, 13 * dy, (segmented and 32 or 35) * dx, ink)
+        if wide then setTextColor(unpack(secondary)) end
+        renderText(cx + ((dial.deutzFahr or dial.kubota or dial.jcb) and 25 or segmented and 28 or nh and 26 or 23) * dx, y - dy,
+            9 * dy, dial.distanceUnit)
+    end
+    local y = cy + (HOURS_Y + (wide and 0 or 1)) * dy
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    if dial.showHours then
+        local value = getHoursValue(dial.vehicle or meter.vehicle, true)
+        if value == value and value < math.huge then
+            local counter = dial.hours
+            if counter.value ~= value or counter.language ~= g_i18n.languageShort then
+                counter.value, counter.language = value, g_i18n.languageShort
+                counter.text = g_i18n:formatNumber(value / 10, 1) .. " " .. g_i18n:getText("ads_ws_hours_unit")
+            end
+            drawDialSymbol(dial.hoursSymbol, cx - (wide and 47 or 38) * dx, y - iconDrop, dx, dy, 15, secondary)
+            drawCompactRegisterText(counter, cx - (wide and 33 or 26) * dx, y, 13 * dy, 42 * dx, ink)
+        end
+    end
+    if dial.setpoint ~= nil then
+        local speed = math.max(0, math.floor(g_i18n:getSpeed(dial.setpoint) + 0.5))
+        if dial.cruise.value ~= speed then dial.cruise.value, dial.cruise.text = speed, tostring(speed) end
+        if not dial.customCruise then
+            drawDialSymbol(dial.cruiseSymbol, cx + (wide and 20 or 24) * dx, y - 1.25 * iconDrop, dx, dy, 15,
+                dial.cruiseActive and dial.accent or secondary, dial.cruiseAlpha)
+        end
+        drawCompactRegisterText(dial.cruise, cx + 36 * dx, y, 16 * dy, 25 * dx, ink)
+    end
+    setTextBold(false)
+    setTextColor(1, 1, 1, 1)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+end
+
 local function drawRegisters(dial, meter, cx, cy)
     local dx, dy = dial.width / 232, dial.height / 232
+    if dial.compact then return drawCompactRegisters(dial, meter, cx, cy, dx, dy) end
+    if dial.johnDeere and not dial.lostPower then
+        -- With mileage, place the unit beyond the last cell, including the padding around a narrow 1.
+        -- Otherwise keep it above the space used by Enhanced Vehicle ODO/Trip.
+        local x, y = cx, cy - 22 * dy
+        if dial.distance then
+            local speed = dial.printedLines.speed
+            x = math.max(cx + 19 * dx, speed and speed.right and speed.right + 4 * dx or cx + 40 * dx)
+            y = cy - 10 * dy
+        end
+        setTextAlignment(dial.distance and RenderText.ALIGN_LEFT or RenderText.ALIGN_CENTER)
+        setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+        setTextBold(true)
+        setTextColor(unpack(dial.tint))
+        renderText(x, y, 10 * dy, g_i18n:getSpeedMeasuringUnit())
+        setTextColor(1, 1, 1, 1)
+        setTextBold(false)
+        setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+        setTextAlignment(RenderText.ALIGN_LEFT)
+    end
     if dial.distance then
         drawPairedRegister(dial, dial.odometer)
         if not (dial.lcd and dial.lostPower) then
@@ -1568,7 +2427,7 @@ local function drawRegisters(dial, meter, cx, cy)
             icon:setColor(color[1], color[2], color[3], dial.showHours and meter.workingHours.a or 1)
             icon:render()
         end
-    elseif not (dial.lcd and dial.lostPower) then
+    elseif not dial.johnDeere and not (dial.lcd and dial.lostPower) then
         setTextAlignment(RenderText.ALIGN_CENTER)
         setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
         setTextBold(true)
@@ -1579,14 +2438,17 @@ local function drawRegisters(dial, meter, cx, cy)
         setTextAlignment(RenderText.ALIGN_LEFT)
     end
     if dial.showHours and not dial.distance then
-        if not dial.digital then
+        if dial.johnDeere then
+            drawRegister(dial, dial.hours, getHoursValue(dial.vehicle or meter.vehicle, true),
+                cx - 36 * dx, cy + HOURS_Y * dy, 72 * dx, 21 * dy)
+        elseif not dial.digital then
             drawRegister(dial, dial.hours, getHoursValue(dial.vehicle or meter.vehicle, dial.lcd),
                 cx - 19 * dx, cy - 58 * dy, 46 * dx, 19 * dy)
         elseif dial.hoursLeft then
             drawTftValue(dial, dial.hours, cx + dial.hoursLeft, cy - 58 * dy)
         end
     end
-    if dial.digital and not dial.lostPower then
+    if dial.digital and not dial.johnDeere and not dial.lostPower then
         local left, width = cx - 36 * dx, 72 * dx
         if dial.distance then
             drawDigitalSeparator(left, cy + (DISTANCE_Y + HOURS_Y) * 0.5 * dy, width, dy)
@@ -1598,7 +2460,7 @@ local function drawRegisters(dial, meter, cx, cy)
     end
     if dial.setpoint ~= nil then
         local speed = math.max(0, math.floor(g_i18n:getSpeed(dial.setpoint) + 0.5))
-        drawRegister(dial, dial.cruise, speed, cx - (dial.digital and 5 or 1) * dx, cy + CRUISE_Y * dy,
+        drawRegister(dial, dial.cruise, speed, cx - (dial.johnDeere and 9 or dial.digital and 5 or 1) * dx, cy + CRUISE_Y * dy,
             (dial.digital and 32 or 24) * dx, (dial.digital and 21 or 19) * dy)
     elseif not dial.lcd then
         dial.cruise.value = nil
@@ -1613,6 +2475,10 @@ local PREVIEW_SPEED, PREVIEW_DISTANCE = 26, 128400
 local PREVIEW_HOURS_SOURCE = {
     getOperatingTime = function() return 74.2 * 3600000 end,
     getCruiseControlDisplayInfo = function() return 32, false end
+}
+local COMPACT_PREVIEW_HOURS_SOURCE = {
+    getOperatingTime = function() return 87.2 * 3600000 end,
+    getCruiseControlDisplayInfo = function() return 53, true end
 }
 
 local function previewPart(hud, id)
@@ -1714,10 +2580,10 @@ local function drawPreviewRegisters(hud, meter, dial, cx, cy, dx, dy)
     meter.workingHours = workingHours
     positionPart(workingHours, cx - 45 * dx, cy - 73 * dy, 30 * dx, 30 * dy)
     positionPart(cruise, cx - 30 * dx, cy - 100 * dy, 30 * dx, 30 * dy)
-    prepareDistance(dial, ADS_Config.HUD.SHOW_ODOMETER and PREVIEW_DISTANCE or nil)
-    dial.vehicle, dial.cruiseIcon = PREVIEW_HOURS_SOURCE, cruise
+    prepareDistance(dial, ADS_Config.HUD.SHOW_ODOMETER and (dial.compact and 124600 or PREVIEW_DISTANCE) or nil)
+    dial.vehicle, dial.cruiseIcon = dial.compact and COMPACT_PREVIEW_HOURS_SOURCE or PREVIEW_HOURS_SOURCE, cruise
     dial.showHours, dial.setpoint = false, nil
-    if dial.digital and not dial.distance then layoutDigitalHours(dial, dial.vehicle) end
+    if dial.digital and not dial.branded and not dial.distance then layoutDigitalHours(dial, dial.vehicle) end
     useRegister(workingHours, dial)
     workingHours:render()
     restoreIcon(workingHours)
@@ -1734,7 +2600,7 @@ local function drawPreviewColumns(hud, meter, dial, cx, cy, dx, dy, electric)
     local trim = dial and (dial.tint or dial.backing.trim) or WHITE
     local fuel = previewPart(hud, electric and "icon_electricCharge" or "icon_fuel")
     local gear = previewPart(hud, "icon_gear")
-    local fuelX, baseY = cx + 188 * dx, cy - 69 * dy
+    local fuelX, baseY = cx + (dial and dial.branded and 189 or 188) * dx, cy - 69 * dy
     positionPart(fuel, fuelX - 16 * dx, cy + 75 * dy, 30 * dx, 30 * dy)
     positionPart(gear, cx + 112 * dx, cy + 75 * dy, 30 * dx, 30 * dy)
     fuel:setColor(unpack(trim))
@@ -1745,22 +2611,49 @@ local function drawPreviewColumns(hud, meter, dial, cx, cy, dx, dy, electric)
     meter.adsFuelHeader, meter.adsGearHeader = classic, classic
     meter.adsFuelColumnX, meter.adsFuelColumnY, meter.adsFuelColumnHeight = nil, nil, nil
     if dial then
-        drawTank(dial, fuelX, baseY, dx, dy, true, 0.68, false)
+        drawTank(dial, fuelX, baseY, dx, dy, true,
+            (dial.valtra or dial.deutzFahr or dial.kubota or dial.jcb) and 0.8 or dial.compact and 0.75 or 0.68, false)
     else
         drawFilledRect(fuelX - 3 * dx, baseY, 6 * dx, 130 * dy, 0, 0, 0, ADS_Hud.getDashboardAlpha(true))
         drawFilledRect(fuelX - 3 * dx, baseY + 2 * dy, 6 * dx, 86 * dy, 1, 0.43, 0, 1)
     end
-    local gearButton = dial and dial.gear or previewPart(hud, "gearBg")
-    positionPart(gearButton, cx + 115 * dx, cy - 18 * dy, 26 * dx, 26 * dy)
-    if not dial then gearButton:setColor(unpack(HUD.COLOR.ACTIVE)) end
-    ADS_Hud.renderDashboardLayer(gearButton, true)
-    setTextAlignment(RenderText.ALIGN_CENTER)
-    setTextColor(unpack(trim))
-    drawGearLabel(dial and gearLabels(dial), 2, "D", cx + 128 * dx, cy - 11 * dy, 12 * dy, 22 * dx, trim)
-    setTextColor(1, 1, 1, 1)
-    setTextAlignment(RenderText.ALIGN_LEFT)
-    if classic then
-        if ADS_Config.getDashboardYear(vehicle.spec_AdvancedDamageSystem) >= ADS_Config.HUD.NUMERIC_LCD_FIRST_YEAR then
+    if dial and dial.branded then
+        setTextAlignment(RenderText.ALIGN_CENTER)
+        setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+        setTextBold(true)
+        local labels = gearLabels(dial)
+        if dial.compact then
+            local ink = brandedGearInk(dial)
+            local gray = dial.secondary
+            local center, step, badge = compactGearGeometry(dial)
+            drawGearRail(dial, cx + 128 * dx, cy, dx, dy)
+            drawDialSymbol(dial.gear, cx + 128 * dx, cy + center * dy, dx, dy, badge, SPEED_WHITE)
+            drawBrandedGearLabel(labels, 3, "D", cx + 128 * dx, cy + center * dy, 20 * dy,
+                ((dial.deutzFahr or dial.kubota or dial.jcb) and 19 or 22) * dx, ink)
+            drawBrandedGearLabel(labels, 2, "N", cx + 128 * dx, cy + (center - step) * dy, 12 * dy, 22 * dx, gray)
+            drawBrandedGearLabel(labels, 1, "R", cx + 128 * dx, cy + (center - 2 * step) * dy, 12 * dy, 22 * dx, gray)
+        else
+            drawBrandedGearLabel(labels, 3, "6", cx + 126 * dx, cy + (dial.gearStep - 5) * dy, 13 * dy, 22 * dx, JOHN_DEERE_GRAY)
+            drawBrandedGearLabel(labels, 2, "5", cx + 126 * dx, cy - 5 * dy, 25 * dy, 22 * dx, JOHN_DEERE_YELLOW)
+            drawBrandedGearLabel(labels, 1, "4", cx + 126 * dx, cy - (dial.gearStep + 5) * dy, 13 * dy, 22 * dx, JOHN_DEERE_GRAY)
+        end
+        setTextBold(false)
+        setTextColor(1, 1, 1, 1)
+        setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+        setTextAlignment(RenderText.ALIGN_LEFT)
+    else
+        local gearButton = dial and dial.gear or previewPart(hud, "gearBg")
+        positionPart(gearButton, cx + 115 * dx, cy - 18 * dy, 26 * dx, 26 * dy)
+        if not dial then gearButton:setColor(unpack(HUD.COLOR.ACTIVE)) end
+        ADS_Hud.renderDashboardLayer(gearButton, true)
+        setTextAlignment(RenderText.ALIGN_CENTER)
+        setTextColor(unpack(trim))
+        drawGearLabel(dial and gearLabels(dial), 2, "D", cx + 128 * dx, cy - 11 * dy, 12 * dy, 22 * dx, trim)
+        setTextColor(1, 1, 1, 1)
+        setTextAlignment(RenderText.ALIGN_LEFT)
+    end
+    if classic and not (dial and dial.branded) then
+        if ADS_Config.getDashboardYear(vehicle.spec_AdvancedDamageSystem, vehicle) >= ADS_Config.HUD.NUMERIC_LCD_FIRST_YEAR then
             meter.adsFuelColumnX = cx + (158 + ADS_Hud.FUEL_READINGS_LAYOUT.offsetX) * dx
             meter.adsFuelColumnY, meter.adsFuelColumnHeight = baseY, 130 * dy
         end
@@ -1777,13 +2670,12 @@ function M.drawPreview(hud, meter, cx, cy)
     local dx, dy = meter.speedBg.width / 232, meter.speedBg.height / 232
     local x, y = meter.speedBg:getPosition()
     local dial
+    meter.adsBrandedCenterX, meter.adsBrandedCenterY = nil, nil
     if style > 0 and not electric then
         dial = getDial(hud, vehicle, style)
         layout(dial, meter, cx, cy)
         updateDialBacklight(dial, ADS_Hud.getIsDashboardBacklit(vehicle, false))
-        local half = (dial.narrowTank and 5 or 8) * dx
-        dial.tankLeft, dial.tankRight = cx + 188 * dx - half, cx + 188 * dx + half
-        dial.tankBottom, dial.tankTop = cy - 66 * dy, cy + 58 * dy
+        setTankCutout(dial, cx + (dial.branded and 189 or 188) * dx, cy - 69 * dy, dx, dy)
     end
     if not dial then
         local native = prepareNativePreview(hud, vehicle, dx, dy)
@@ -1794,17 +2686,28 @@ function M.drawPreview(hud, meter, cx, cy)
         drawTachometerFace(dial)
         local motor = vehicle.spec_motorized and vehicle.spec_motorized.motor
         local step = motor and motor.getMaxRpm and tachometerStep(motor) or 5
-        drawTachometerLabels(dial, cx, cy, step, g_i18n:getText("unit_rpmShort"), -64 * dx, -50 * dy, 64 * dx, -50 * dy)
-        drawTachometerPointer(dial, meter, 0.58, false)
+        local rpmUnit = g_i18n:getText("unit_rpmShort")
+        drawTachometerLabels(dial, cx, cy, step, rpmUnit, -64 * dx, -50 * dy, 64 * dx, -50 * dy)
+        local target, sampleSpeed = 0.58, PREVIEW_SPEED
+        if dial.branded then meter.adsBrandedCenterX, meter.adsBrandedCenterY = cx, cy end
+        if dial.compact then
+            target, sampleSpeed = 0.65, 18
+            drawCompactRpm(dial, 600 * step * target, rpmUnit)
+        elseif dial.johnDeere then
+            drawJohnDeereRpm(dial, 600 * step * 0.58)
+        end
+        if dial.branded then drawBrandedRules(dial, meter, cx, cy) end
+        drawTachometerPointer(dial, meter, target, false)
         setTextAlignment(RenderText.ALIGN_CENTER)
         setTextBold(true)
         setTextColor(unpack(dial.tint or dial.backing.trim))
         local size, offset = speedGeometry(dial, dy)
-        local speed = dial.font and fitPrintedSpeed(dial, PREVIEW_SPEED, cx, cy, size, offset)
+        local speed = dial.font and fitPrintedSpeed(dial, sampleSpeed, cx, cy, size, offset)
         if speed then
-            drawPrintedLine(speed, dial.tint or dial.backing.trim, 1)
+            local ink = dial.kubota and SPEED_WHITE or (dial.deutzFahr or dial.jcb) and dial.backing.ink or dial.tint or dial.backing.trim
+            drawPrintedLine(speed, ink, dial.kubota and dial.ticks.r or 1)
         else
-            renderText(cx, cy + offset, size, tostring(math.floor(g_i18n:getSpeed(PREVIEW_SPEED) + 0.5)))
+            renderText(cx, cy + offset, size, tostring(math.floor(g_i18n:getSpeed(sampleSpeed) + 0.5)))
         end
         setTextColor(1, 1, 1, 1)
         setTextBold(false)
@@ -1832,11 +2735,13 @@ local function drawSpeedMeter(meter, superFunc, cx, cy, ...)
         dial.x, dial.y, dial.width, dial.height = cx, cy, meter.speedBg.width, meter.speedBg.height
     else
         layout(dial, meter, cx, cy)
+        if dial.branded then meter.adsBrandedCenterX, meter.adsBrandedCenterY = cx, cy end
     end
     prepareDistance(dial, meters)
     if not dial.stock then
         drawTachometer(dial, meter, cx, cy)
-        drawAssistRule(meter, dial, cx, cy)
+        if dial.branded then drawBrandedRules(dial, meter, cx, cy)
+        else drawAssistRule(meter, dial, cx, cy) end
     end
 
     -- Keep chained mod hooks and the native anchors. Only hide the speed
@@ -1844,7 +2749,7 @@ local function drawSpeedMeter(meter, superFunc, cx, cy, ...)
     local speed
     local speedOff = dial.lcd and dial.lostPower
     local speedLimit, speedOffset = speedGeometry(dial, dial.height / 232)
-    if dial.font then speedLimit = math.min(meter.speedTextSize, speedLimit) end
+    if dial.font and not dial.compact then speedLimit = math.min(meter.speedTextSize, speedLimit) end
     if dial.font and not speedOff and meter.speedTextSize > 0 and vehicle.getLastSpeed then
         local kmh = vehicle:getLastSpeed()
         if kmh and kmh >= 0 then
@@ -1864,7 +2769,7 @@ local function drawSpeedMeter(meter, superFunc, cx, cy, ...)
     dial.vehicle, dial.cruiseIcon = meter.vehicle, cruise
     dial.showHours, dial.setpoint = false, nil
     if hours then
-        if dial.digital and not dial.distance then layoutDigitalHours(dial, meter.vehicle) end
+        if dial.digital and not dial.branded and not dial.distance then layoutDigitalHours(dial, meter.vehicle) end
         useRegister(hours, dial)
         meter.workingHoursTextSize = 0
     end
@@ -1890,7 +2795,10 @@ local function drawSpeedMeter(meter, superFunc, cx, cy, ...)
     meter.speedUnitTextSize = unitSize
     meter.gaugeUnitTextSize, meter.gaugeFactorTextSize = rpmSize, factorSize
     if not ok then error(result) end
-    if speed then drawPrintedLine(speed, SPEED_WHITE, 1) end
+    if speed then
+        local ink = dial.kubota and SPEED_WHITE or dial.sevenSegment and dial.tint or dial.compact and dial.backing.ink or SPEED_WHITE
+        drawPrintedLine(speed, ink, dial.kubota and dial.ticks.r or 1)
+    end
     drawRegisters(dial, meter, cx, cy)
     return result
 end

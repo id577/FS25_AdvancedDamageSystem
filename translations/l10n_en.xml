@@ -48,13 +48,17 @@
         <text name="ads_units_tooltip" text="Sets units for volume, pressure, weight, distance and fuel use in ADS. Speed and temperature follow the game settings."/>
         <text name="ads_hudFuelUnit_label" text="Fuel display"/>
         <text name="ads_hudFuelUnit_tooltip" text="Show current and average fuel use per hour or distance per fuel volume."/>
+        <text name="ads_hudBrandedDashboards_label" text="Branded dashboards"/>
+        <text name="ads_hudBrandedDashboards_tooltip" text="When selecting by model year, vehicles from 2011 onward use their brand’s style if one is available. Branded styles are always available for manual selection."/>
         <text name="ads_hudDashboard" text="Dashboard"/>
-        <text name="ads_hudDashboard_tooltip" text="Choose by model year or use one dashboard for all vehicles. This changes the instruments and warning signals."/>
+        <text name="ads_hudDashboard_tooltip" text="Choose by model year or use one dashboard for all vehicles. This changes the instruments and warning signals. Automatic selection also follows the branded dashboards setting."/>
         <text name="ads_hudSpeedMeter_label" text="Speedometer"/>
         <text name="ads_hudSpeedMeter_vanilla" text="Vanilla"/>
-        <text name="ads_hudSpeedMeter_tooltip" text="Use the standard game speedometer, choose an ADS style by model year or use one ADS style for all compatible vehicles. ADS speedometers are available on vehicles with combustion engines and can be set independently of the dashboard."/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Use the standard game speedometer, choose an ADS style by model year or use one ADS style for all compatible vehicles. ADS speedometers are available on vehicles with combustion engines and can be set independently of the dashboard. Automatic selection also follows the branded dashboards setting."/>
         <text name="ads_hudShowOdometer_label" text="Show odometer"/>
         <text name="ads_hudShowOdometer_tooltip" text="Show distance in kilometres or miles above engine hours, using your ADS units. Hiding the odometer restores the speed unit. Distance is still recorded."/>
+        <text name="ads_hudSoftFocusCone_label" text="Soft focus cone"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Service-point markers away from the reticle shrink to coloured dots. Icons appear near the reticle. Turn this off to keep icons on all visible markers."/>
         <text name="ads_hudSpeedStyle_ivory" text="Brass"/>
         <text name="ads_hudSpeedStyle_sector" text="Chrome"/>
         <text name="ads_hudSpeedStyle_lamps" text="Colour scale"/>
@@ -81,6 +85,16 @@
         <text name="ads_dash_matrix" text="Dot matrix"/>
         <text name="ads_dash_framed" text="Digital arc"/>
         <text name="ads_dash_modern" text="Modern"/>
+        <text name="ads_dash_johnDeere" text="John Deere"/>
+        <text name="ads_dash_fendt" text="Fendt"/>
+        <text name="ads_dash_claas" text="CLAAS"/>
+        <text name="ads_dash_caseIH" text="Case IH"/>
+        <text name="ads_dash_newHolland" text="New Holland"/>
+        <text name="ads_dash_masseyFerguson" text="Massey Ferguson"/>
+        <text name="ads_dash_valtra" text="Valtra"/>
+        <text name="ads_dash_deutzFahr" text="Deutz-Fahr"/>
+        <text name="ads_dash_kubota" text="Kubota"/>
+        <text name="ads_dash_jcb" text="JCB"/>
         <text name="ads_def_dashboard" text="ADS dashboard"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
@@ -331,6 +345,7 @@
         <text name="ads_glow_plug_preheat_hint" text="ADS: Preheat glow plugs"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Preheat intake air"/>
         <text name="ads_preheat_not_equipped" text="This vehicle is not equipped with an engine preheater."/>
+        <text name="ads_preheat_insufficient_power" text="Not enough power to preheat. Charge the battery or connect a stronger power source."/>
         <text name="ads_hud_preheating" text="PREHEATING"/>
         <text name="ads_hud_preheat_ready" text="READY"/>
         <text name="ads_hud_preheat_not_needed" text="NOT NEEDED"/>
@@ -619,7 +634,7 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Adjusts the transparency of the backgrounds and trim for the dashboard, speedometer and light indicators."/>
         <text name="ads_hudShowLightSymbols_label" text="Light indicators"/>
         <text name="ads_hudShowLightSymbols_off" text="Off"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Choose a light indicator style by model year, use one style for all compatible vehicles or switch the indicators off. This setting is independent of the dashboard and speedometer."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Choose a light indicator style by model year, use one style for all compatible vehicles or switch the indicators off. This setting is independent of the dashboard and speedometer. Automatic selection also follows the branded dashboards setting."/>
         <text name="ads_hudLightStyle_ivory" text="Amber lamp"/>
         <text name="ads_hudLightStyle_sector" text="Chrome lamps"/>
         <text name="ads_hudLightStyle_lamps" text="Turn arrows"/>
@@ -702,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Night rate (per kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Price in game currency per kWh from 21:00 to 07:00. With one rate, the day price applies around the clock."/>
         <text name="ads_equipmentPower_label" text="Equipment needs an outlet"/>
-        <text name="ads_equipmentPower_tooltip" text="The BS 140, compressor, fluid dispenser, drain cart and portable fan heaters need a live outlet. The MC-60 can run on its own rechargeable battery. Turn this setting off to use all equipment without plugging in."/>
+        <text name="ads_equipmentPower_tooltip" text="The BS 140, compressor, portable fan heaters and pumps on the standard FD-200 and OD-65 need a live outlet. The MC-60 and battery-equipped versions of the FD-200 and OD-65 can run on their own batteries. Turn this setting off to use all equipment without plugging in."/>
         <text name="ads_mobileChargerBattery_label" text="Mobile charger capacity"/>
         <text name="ads_mobileChargerBattery_tooltip" text="The bigger the built-in battery of the MC-60, the longer it works without an outlet. If “Equipment needs an outlet” is off, its charge is not used up."/>
         <text name="ads_thermalSensitivity_tooltip" text="How much heat the engine and transmission produce under load. The higher it is, the easier they overheat."/>
@@ -740,10 +755,10 @@
         <text name="ads_spec_last_maintenance_until_format" text="%s until %s"/>
         <text name="ads_field_inspection_in_progress" text="Performing pre-shift inspection..."/>
         <text name="ads_canister_pour" text="Pour"/>
-        <text name="ads_canister_pour_title_motor_oil" text="Topping up engine oil..."/>
-        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Topping up transmission / hydraulic oil..."/>
-        <text name="ads_canister_pour_title_hydraulic_oil" text="Topping up hydraulic oil..."/>
-        <text name="ads_canister_pour_title_coolant" text="Topping up coolant..."/>
+        <text name="ads_canister_pour_title_motor_oil" text="Top up engine oil"/>
+        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Top up transmission/hydraulic oil"/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Top up hydraulic oil"/>
+        <text name="ads_canister_pour_title_coolant" text="Top up coolant"/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
         <text name="ads_ws_option_yes" text="Yes"/>
@@ -1082,7 +1097,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="With the current settings, the starter has no passive wear outside starting attempts."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="Prolonged cranking and repeated attempts without sufficient pauses accelerate resource loss and stress accumulation. Low battery charge and engine faults can prolong starting and put additional strain on the starter."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="Starting requires longer cranking and the starter draws more current. The battery drains faster, making further attempts harder."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="If the starter fails to engage, you may hear rapid clicks, a brief strained whir, free spinning or grinding. Complete failure prevents starting. A starter fault does not stop an engine that is already running."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="A damaged starter may lack the torque to start a cold diesel even with a fully charged battery. If the starter fails to engage, you may hear rapid clicks, a brief strained whir, free spinning or grinding. Complete failure prevents starting. A starter fault does not stop an engine that is already running."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="Before trying again, check the battery charge and the cause of difficult starting. Take pauses instead of cranking continuously. A faulty starter needs repair or replacement; charging the battery does not fix its damage."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Controls engine operation, adapting it to current conditions and load."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="With the current settings, about [b]%s engine operating hours[/b] for a new original part under baseline conditions. Actual life depends on vehicle reliability, part grade and operating conditions."/>
@@ -2337,6 +2352,7 @@
         <text name="ads_welcome_guide_workshop_text" text="At the dealer’s workshop, select Repair. You can book maintenance there. If there is a fault, select Inspection, then repair or replace the part."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
+        <text name="ads_notification_confirm" text="Got it"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiator and Air Intake Contamination"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Looks like your radiator or air intakes are clogged. Your engine may run hot, lose power or burn more fuel. Look at the machine and hold R to inspect it. Use a blow gun with a compressor, onboard air or a field service station, or run the reversible fan if fitted."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrication Required Soon"/>
@@ -2422,7 +2438,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternator Under Heavy Load"/>
         <text name="ads_tutorial_alternator_load_message" text="A deeply discharged battery appears to be making the alternator work close to its limit, especially at low RPM. This accelerates alternator wear.&#10;&#10;Raise the engine speed a little to reduce the load. Better yet, recharge the battery with a Mobile Jump Starter."/>
         <text name="ads_tutorial_hard_start_title" text="Hard Start"/>
-        <text name="ads_tutorial_hard_start_message" text="The engine on the %s is hard to start. Check for a weak battery, wear or a fault. Hold the start button to crank. Long attempts wear out the starter faster. If the diesel catches but stalls, release the start button and press it again."/>
+        <text name="ads_tutorial_hard_start_message" text="The engine on the %s is hard to start. Check for a weak battery, wear or a fault. Hold the start button to crank. Long attempts wear out the starter faster. Once it catches, a little throttle in neutral can help it run steadily. If the diesel catches but stalls, release the start button and press it again."/>
         <text name="ads_tutorial_critical_failure_title" text="Critical Failure"/>
         <text name="ads_tutorial_critical_failure_message" text="Well, that is bad luck. Your %s can no longer move under its own power. If the vehicle is maintainable enough, a mobile workshop can temporarily fix the fault so you can drive to a workshop for a full repair. You can also choose Evacuation in the vehicle radial menu to pay for transport to the dealer or a farm workshop."/>
         <text name="ads_tutorial_heavy_lift_title" text="Attachment Too Heavy"/>
@@ -2526,7 +2542,7 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Portable Drain Pan"/>
         <text name="ads_drain_pan_function" text="Portable drain pan for collecting used oil and coolant during fluid changes."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Fluid Drain Cart"/>
-        <text name="ads_oil_drain_cart_function" text="Mobile drain pan with a pump for collecting used fluids and transferring them to drums."/>
+        <text name="ads_oil_drain_cart_function" text="Mobile drain pan with a pump for collecting used fluids and transferring them to drums. The optional battery empties about nine full 65 L loads per charge and recharges in about 4 in-game hours. The cord powers the standard pump. With the battery fitted, it only charges the battery."/>
         <text name="ads_oil_drain_cart_insert" text="Slide in drain cart" />
         <text name="ads_oil_drain_cart_retract" text="Pull out drain cart and raise handle" />
         <text name="ads_oil_drain_cart_moving" text="Drain cart moving" />
@@ -2541,6 +2557,8 @@
         <text name="ads_canister_fill_generator" text="Refuel generator"/>
         <text name="ads_generator_start" text="Start generator"/>
         <text name="ads_generator_stop" text="Stop generator"/>
+        <text name="ads_generator_starting" text="Starting generator…"/>
+        <text name="ads_generator_stopping" text="Stopping generator…"/>
         <text name="ads_generator_empty" text="Generator out of fuel"/>
         <text name="ads_generator_overload" text="Generator shut down due to overload"/>
         <text name="ads_generator_load" text="Electrical load"/>
@@ -2556,14 +2574,17 @@
         <text name="ads_air_gun_not_in_toolbox" text="No blow gun in this vehicle's tool box"/>
         <text name="ads_air_gun_not_connected" text="Connect the blow gun to a vehicle's air outlet"/>
         <text name="ads_air_gun_engine_off" text="Start the engine of %s: its compressor supplies the air"/>
-        <text name="ads_air_gun_hose_off" text="The air hose came off: too far from %s"/>
+        <text name="ads_air_gun_hose_off" text="Hose disconnected. Move closer to %s and reconnect."/>
         <text name="ads_air_compressor_function" text="Electric compressor with a blow gun for cleaning radiators, air intakes and removed air filters."/>
         <text name="ads_jumper_cables_name" text="Jumper Cables"/>
         <text name="ads_jumper_cables_store_name" text="ADS JC-350 Jumper Cables"/>
         <text name="ads_jumper_cables_function" text="Jump leads for starting an engine from another vehicle’s battery."/>
         <text name="ads_canister_hand_name" text="Canister (in hand)"/>
         <text name="ads_oil_dispenser_name" text="ADS FD-200 Fluid Dispenser"/>
-        <text name="ads_oil_dispenser_function" text="Mobile dispenser with a pump and nozzle for filling machinery with oil or coolant from a drum."/>
+        <text name="ads_oil_dispenser_function" text="Mobile dispenser with a pump and nozzle for filling machinery with oil or coolant from a drum. On a full charge, the optional battery pumps 2–3 drums of engine oil at nominal flow. A full recharge takes about 15 in-game hours."/>
+        <text name="ads_oil_dispenser_config_battery" text="Built-in Battery"/>
+        <text name="ads_oil_dispenser_config_withoutBattery" text="Without Battery"/>
+        <text name="ads_oil_dispenser_config_withBattery" text="With Battery"/>
         <text name="ads_drum_trolley_name" text="ADS DT-200 Drum Trolley"/>
         <text name="ads_drum_trolley_function" text="Trolley for moving fluid drums."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Battery Charger &amp; Jump Starter"/>
@@ -2661,6 +2682,15 @@
         <text name="ads_daily_cargo_extend" text="Extend cargo tray"/>
         <text name="ads_daily_cargo_retract" text="Retract cargo tray"/>
         <text name="ads_daily_cargo_stow_first" text="Retract the cargo tray first"/>
+        <text name="ads_daily_shutter_opening" text="Opening shutter…"/>
+        <text name="ads_daily_shutter_closing" text="Closing shutter…"/>
+        <text name="ads_daily_cargo_extending" text="Extending cargo tray…"/>
+        <text name="ads_daily_cargo_retracting" text="Retracting cargo tray…"/>
+        <text name="ads_sd_crane_deploying" text="Deploying crane…"/>
+        <text name="ads_sd_crane_folding" text="Folding crane…"/>
+        <text name="ads_sd_hook_lowering" text="Lowering hook…"/>
+        <text name="ads_sd_hook_raising" text="Raising hook…"/>
+        <text name="ads_sd_hook_raise_first" text="Raise the hook first"/>
         <text name="ads_sd_paint_lower" text="Lower body"/>
         <text name="ads_sd_paint_upper" text="Upper body and shutters"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Pickup Workshop Body"/>
@@ -2734,7 +2764,7 @@
         <text name="ads_impact_wrench_name" text="Cordless Impact Wrench"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Cordless Impact Wrench"/>
         <text name="ads_charger_cables_range_warning" text="The cables are too short! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Too far from the charger (maximum %s %s)"/>
+        <text name="ads_charger_cables_too_far" text="Move the charger closer. Cable reach: %s %s."/>
         <text name="ads_skid_gun_motor_oil" text="Engine oil gun"/>
         <text name="ads_skid_gun_utto" text="UTTO gun"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Hydraulic oil gun"/>
@@ -2777,6 +2807,10 @@
         <text name="ads_waste_pump_target" text="Drum %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="The drain cart is empty"/>
         <text name="ads_waste_pump_full" text="This drum is full"/>
+        <text name="ads_waste_pump_accessDenied" text="You don’t have access to this equipment."/>
+        <text name="ads_waste_pump_outOfReach" text="Move closer to the equipment."/>
+        <text name="ads_waste_pump_busy" text="This equipment is already in use."/>
+        <text name="ads_waste_pump_unavailable" text="Fluid transfer is unavailable."/>
         <text name="ads_waste_drum_fresh_fluid" text="This drum holds fresh fluid"/>
         <text name="ads_skid_waste_oil_hose" text="Lower tank hose"/>
         <text name="ads_skid_waste_coolant_hose" text="Upper tank hose"/>
@@ -2964,6 +2998,7 @@
         <text name="ads_roomHeater_turnOn" text="Turn heater on"/>
         <text name="ads_roomHeater_turnOff" text="Turn heater off"/>
         <text name="ads_roomHeater_changeMode" text="Change heat mode"/>
+        <text name="ads_roomHeater_target" text="Target"/>
         <text name="ads_roomHeater_changeTarget" text="Change target temperature"/>
         <text name="ads_roomHeater_fan" text="Fan only"/>
         <text name="ads_roomHeater_half" text="Half heat"/>
@@ -2983,6 +3018,34 @@
         <text name="ads_thermometer_mount" text="Mount thermometer on wall"/>
         <text name="ads_thermometer_aim" text="Aim at a nearby wall"/>
         <text name="ads_thermometer_cancel" text="Cancel mounting"/>
+        <text name="ads_wo8_name" text="ADS WO-8 Waste Oil Generator"/>
+        <text name="ads_wo8_function" text="Supplies up to 8 kW to farm equipment. Start and stop it manually. It burns used oil even at idle. The grid covers any shortfall."/>
+        <text name="ads_wo8_delivery_name" text="ADS WO-8 Generator on Pallet"/>
+        <text name="ads_wo8_delivery_function" text="Move the packed generator with a forklift. Set it down, withdraw the forks and install it with an impact wrench."/>
+        <text name="ads_wo8_delivery_install" text="Install generator"/>
+        <text name="ads_wo8_delivery_confirm" text="Confirm generator placement"/>
+        <text name="ads_wo8_delivery_cancel" text="Cancel placement"/>
+        <text name="ads_wo8_delivery_pack" text="Pack generator"/>
+        <text name="ads_wo8_delivery_blocked" text="Check land access, level ground and clearance around the generator."/>
+        <text name="ads_wo8_open" text="Open filling compartment"/>
+        <text name="ads_wo8_close" text="Close filling compartment"/>
+        <text name="ads_wo8_wand" text="WO-8 suction hose"/>
+        <text name="ads_wo8_take" text="Take suction hose"/>
+        <text name="ads_wo8_return" text="Return suction hose"/>
+        <text name="ads_wo8_refill_action" text="Refuel WO-8"/>
+        <text name="ads_wo8_refill_oil_only" text="The WO-8 accepts only used oil without coolant."/>
+        <text name="ads_wo8_refill_busy" text="The WO-8 is already being refuelled."/>
+        <text name="ads_wo8_stop_first" text="Stop the engine first."/>
+        <text name="ads_wo8_return_first" text="Return the suction hose to its holder."/>
+        <text name="ads_wo8_close_first" text="Close the filling compartment."/>
+        <text name="ads_wo8_pack_active" text="The WO-8 is being packed."/>
+        <text name="ads_wo8_unstrap" text="Remove the tension belts."/>
+        <text name="ads_wo8_lower" text="Set the pallet down and withdraw the forks."/>
+        <text name="ads_wo8_sell_oil" text="Selling the WO-8 will discard the used oil in its tank (%s)."/>
+        <text name="ads_wo8_idle" text="Idling"/>
+        <text name="ads_inv_wo8_reading" text="Month · Load %s kWh · Generated %s kWh · Saved %s · %s"/>
+        <text name="ads_tutorial_wo8_title" text="ADS WO-8 Waste Oil Generator"/>
+        <text name="ads_tutorial_wo8_message" text="Use a forklift and an impact wrench to install a packed WO-8. Open the red hatch and use the suction hose or fill the inlet with used oil. Start the engine manually. Stop it when demand drops to avoid burning oil at idle. The meter counts only grid power."/>
         <text name="ads_em100_name" text="ADS EM-100 Electricity Meter"/>
         <text name="ads_em100_function" text="Mount the meter on a wall to view grid electricity use for the whole farm. MENU switches pages. RESET returns to the main page without clearing the readings."/>
         <text name="ads_em100_mount" text="Mount meter on wall"/>
@@ -3010,6 +3073,14 @@
         <text name="ads_chargerMains_required" text="Plug into a live outlet or start the connected generator."/>
         <text name="ads_airCompressor_noPower" text="The compressor has no power. Plug into a live outlet or start the connected generator."/>
         <text name="ads_pump_noPower" text="The pump has no power. Plug into a live outlet or start the connected generator."/>
+        <text name="ads_pump_batteryEmpty" text="The FD-200 battery is discharged. Plug the dispenser into a live outlet to recharge it."/>
+        <text name="ads_pump_batteryRecovering" text="The FD-200 battery is charging. Wait until it has enough charge to start the pump."/>
+        <text name="ads_drainCart_batteryEmpty" text="The OD-65 battery is discharged. Plug the cart into a live outlet to recharge it."/>
+        <text name="ads_drainCart_batteryRecovering" text="The OD-65 battery is charging. Wait until it reaches 2% to start the pump."/>
+        <text name="ads_fdBattery_label" text="Battery"/>
+        <text name="ads_fdBattery_charging" text="%d%% · charging"/>
+        <text name="ads_fdBattery_wait" text="%d%% · charging, pump unavailable"/>
+        <text name="ads_fdBattery_low" text="%d%% · charge required"/>
         <text name="ads_jumper_cables_action" text="Connect/disconnect jumper cables"/>
         <text name="ads_jumper_cables_connected" text="Jumper cables connected to %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Vehicle is not suitable for connecting jumper cables"/>
@@ -3021,14 +3092,18 @@
         <text name="ads_jumper_cables_both_already_connected" text="Jumper cables already connected to %s and %s"/>
         <text name="ads_jumper_cables_disconnected" text="Jumper cables disconnected from %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Leads disconnected. The distance exceeded their reach."/>
-        <text name="ads_jumper_cables_is_too_far" text="%s is too far from %s"/>
+        <text name="ads_jumper_cables_is_too_far" text="Move %s closer to %s to connect the leads."/>
         <text name="ads_canister_take_in_hand" text="Take canister in hand"/>
         <text name="ads_canister_put_down" text="Put down canister"/>
         <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
         <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_level_maximum" text="Maximum"/>
         <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Grease gun: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Grease gun empty"/>
+        <text name="ads_supply_load_cartridge" text="Load a cartridge"/>
+        <text name="ads_supply_pan_empty" text="Drain pan empty"/>
+        <text name="ads_supply_pan_full" text="%s · Pan full"/>
         <text name="ads_activity_source_canister" text="Canister %s %s"/>
         <text name="ads_activity_source_dispenser" text="Drum %s %s"/>
         <text name="ads_activity_source_drain_cart" text="Drain cart %s %s"/>
@@ -3677,6 +3752,8 @@
         <text name="ads_farm_jack_function" text="Hydraulic jack with a vertical ram for lifting farm machinery."/>
         <text name="ads_tractor_jack_lower" text="Lower and release jack" />
         <text name="ads_tractor_jack_pump" text="Pump jack" />
+        <text name="ads_tractor_jack_wait" text="Wait for the handle to return" />
+        <text name="ads_tractor_jack_max_height" text="Maximum height reached" />
         <text name="ads_tractor_jack_anchor" text="Anchor jack" />
         <text name="ads_tractor_jack_fit_adapter" text="Fit jack adapter (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Remove jack adapter" />
@@ -4010,11 +4087,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Implement Fasteners Loosening"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="The bolted connections on your implement %s have loosened from fieldwork and transport vibration. Once tightness drops below 50%%, bolts loosen faster and wear on the frame, working units and bearings rises sharply.&#10;&#10;Hold Left Mouse Button with a ratchet (up to 8 s) or impact wrench (up to 4 s) at the fastener point beside the implement, or have a workshop tighten them."/>
         <text name="ads_tutorial_cold_start_title" text="Cold Start"/>
-        <text name="ads_tutorial_cold_start_message" text="The engine has cooled down. The colder it is, the longer the starter cranks, which wears it out faster and drains the battery. In frost, cold fuel wears the fuel pump and injectors. After an interrupted diesel start, a little heat stays in the engine to help the next attempt and gradually fades between attempts.&#10;&#10;Built-in preheating, if fitted, makes starting easier. Hold R and wait for READY to appear.&#10;&#10;To get rid of cold start problems completely, use:&#10;• an engine block heater: have it fitted in the workshop and plug it in when you park;&#10;• a heated garage."/>
+        <text name="ads_tutorial_cold_start_message" text="The engine has cooled down. The colder it is, the longer the starter cranks, which wears it out faster and drains the battery. In frost, cold fuel wears the fuel pump and injectors. After an interrupted diesel start, a little heat stays in the engine to help the next attempt and gradually fades between attempts.&#10;&#10;Built-in preheating, if fitted, makes starting easier. Hold R and wait for READY to appear. If there is too little power to preheat, a warning appears instead of READY.&#10;&#10;To get rid of cold start problems completely, use:&#10;• an engine block heater: have it fitted in the workshop and plug it in when you park;&#10;• a heated garage."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Installing and Removing Equipment"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Equip the impact wrench and click the marker on the box. Choose a spot on a wall or level ground for a power post. Click again to install.&#10;&#10;To remove equipment, unplug any cables and select “%s” on the item.&#10;&#10;For both actions, stay nearby with the wrench equipped until the bar fills."/>
         <text name="ads_tutorial_equipment_power_title" text="Equipment Needs Power"/>
-        <text name="ads_tutorial_equipment_power_message" text="The air compressor, the pumps of the fluid dispenser and drain cart, and portable heaters need a power outlet. Take the plug from the housing and connect it. The cord is %s long.&#10;&#10;The BS 140 charger needs a live outlet. The MC-60 charger also runs on its own battery, but that battery drains. Recharge it from an outlet.&#10;&#10;Wall outlets and posts are sold in the shop. In the field, use the diesel generator: it has two sockets and supplies 7 kW. It trips when overloaded, so connect powerful heaters to a regular outlet."/>
+        <text name="ads_tutorial_equipment_power_message" text="Plug the compressor, standard FD-200 and OD-65, portable heaters and BS 140 into a live outlet. Take the plug from the housing. The cord is %s long. The MC-60 runs on its own rechargeable battery. In the field, the DG7500 supplies two outlets with 7 kW total."/>
+        <text name="ads_tutorial_dispenser_battery_title" text="FD-200 Battery"/>
+        <text name="ads_tutorial_dispenser_battery_message" text="At nominal flow, a full charge pumps 2–3 drums of engine oil. Lower flow uses more charge per litre. Plug into a live outlet to recharge in about 15 in-game hours. After running empty, the pump can restart at 2% charge. Check the charge in the dispenser’s info box."/>
+        <text name="ads_tutorial_drain_cart_battery_title" text="OD-65 Battery"/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="A full charge pumps about nine full 65 L loads. The cord only charges the battery. Plug the cart into a live outlet to recharge in about 4 in-game hours. After running empty, the pump can restart at 2% charge. Check the charge in the cart’s info box."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Drums and Canisters"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Buying fluids in drums is handy for a large fleet. Fit the LP-200 hand pump to a drum and fill canisters from it. A partly filled canister only takes the same fluid of the same quality.&#10;&#10;Move a full drum on the DT-200 trolley. A nearly empty one, up to %s, can be carried by hand.&#10;&#10;Keep empty containers: canisters and drums can be refilled with any fresh service fluid or used to collect waste fluids."/>
         <text name="ads_tutorial_tool_storage_title" text="Where to Keep Your Tools"/>
@@ -4975,6 +5056,7 @@
         <text name="ads_debug_start_progress" text="Catch progress"/>
         <text name="ads_debug_start_after_start" text="POST-START COMBUSTION"/>
         <text name="ads_debug_start_after_stable" text="COMBUSTION STABLE"/>
+        <text name="ads_debug_start_after_timeout" text="POST-START TIMEOUT"/>
         <text name="ads_debug_start_wall_warming" text="Chamber wall warming"/>
         <text name="ads_debug_start_misses" text="Missed fires"/>
         <text name="ads_debug_start_fire_chance" text="Last ignition probability"/>
@@ -4992,6 +5074,7 @@
         <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
         <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
         <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_injection_power" text="Low injection supply voltage"/>
         <text name="ads_debug_start_no_fuel" text="No fuel"/>
         <text name="ads_debug_start_air_lock" text="Air lock"/>
         <text name="ads_debug_start_low_fuel_pressure" text="Low fuel pressure"/>

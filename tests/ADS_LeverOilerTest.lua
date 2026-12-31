@@ -151,6 +151,10 @@ spec.actionHintTimer=math.huge
 H.onActionCallback(tool, nil, 1)
 H.onUpdate(tool, duration)
 assert(bottle.ml==200 and reservoir.ml==300 and poses[7].visible and not poses[8])
+do
+    local kind, ml, capacity = H.getHeldSupply(tool)
+    assert(kind == "oiler" and ml == 300 and capacity == 300)
+end
 near(material.getCost(bottle),3.2)
 near(material.getCost(reservoir),4.8)
 near(logged,0)
@@ -347,10 +351,11 @@ near(material.getCost(loose),4.8)
 assert(not grip.isReleased and not held.isDeleted)
 H.onUpdate(proxy,0)
 assert(select(4,H.getGreaseReloadPoint(proxy)) and not proxy:reloadGreaseServer(loose,connection))
-local line
-g_currentMission.addExtraPrintText=function(_,text) line=text end
+g_currentMission.addExtraPrintText=function() error("duplicate native level line") end
 H.onDraw(proxy)
-assert(line:find("ads_filltype_chain_oil",1,true) and line:find("200 / 500",1,true))
+local kind, ml, capacity = H.getHeldSupply(proxy)
+assert(kind == "chainOil" and ml == 200 and capacity == 500)
+g_currentMission.addExtraPrintText = nil
 
 -- The owner sends one existing reload event, the server rechecks the
 -- remaining room at completion and only the owner gets the result.

@@ -26,6 +26,7 @@ local M = ADS_VehicleProfile
 -- RED_DIESEL is reported by the Red Diesel mod for converted farm machinery.
 -- Diesel injection architecture uses model declarations and a dated engine-control
 -- estimate when the native fuel consumer supplies only the fuel type.
+-- Only explicit declarations identify a powered-open mechanical stop valve.
 -- Startup soot filtration requires a DPF declaration. FS25 exposes neither
 -- a stock DPF flag nor a reliable equivalent in the exhaust effect.
 -- Front hopper packers follow the purchased wheel configuration on every peer.
@@ -43,6 +44,7 @@ M.FLUID_CAPACITY_XML_KEY = "vehicle.advancedDamageSystem.fluidCapacities"
 M.TURBOCHARGER_XML_KEY = "vehicle.advancedDamageSystem.turbocharger#value"
 M.DPF_XML_KEY = "vehicle.advancedDamageSystem.dieselParticulateFilter#value"
 M.DIESEL_INJECTION_TYPE_XML_KEY = "vehicle.advancedDamageSystem.dieselInjectionType#value"
+M.FUEL_SHUTOFF_XML_KEY = "vehicle.advancedDamageSystem.fuelShutoffSolenoid#value"
 M.CONSUMABLE_GRADE_XML_KEY = "vehicle.advancedDamageSystem.consumableGrades"
 M.HARVEST_XML_KEY = "vehicle.advancedDamageSystem.harvest"
 M.COTTON_SPINDLE_XML_KEY = "vehicle.advancedDamageSystem.harvest#spindlePicker"
@@ -168,6 +170,7 @@ local FEATURE_RULES = {
     ["engine.electronicControl"] = {kind = "boolean"},
     ["engine.dieselParticulateFilter"] = {kind = "boolean"},
     ["engine.fuelType"] = {values = enum("diesel", "petrol", "methane", "electric", "unknown")},
+    ["engine.hasFuelShutoffSolenoid"] = {kind = "boolean"},
     ["engine.injectionType"] = {values = enum("mechanical", "electronic", "commonRail")},
     ["engine.cylinders"] = {kind = "number", minimum = 1, maximum = 16, integer = true},
     ["electrical.nominalVoltage"] = {values = enum(12, 24)},
@@ -948,6 +951,13 @@ local function resolveCatalogInto(vehicle, profile)
             profile.catalogValues[path], profile.catalogSources[path] = injectionType, "xml"
         elseif injectionType ~= nil then
             M.addProfileWarning(vehicle, "invalid vehicle XML value for " .. path)
+        end
+    end
+    if xml and xml.getValue and (xml.hasProperty == nil or xml:hasProperty(M.FUEL_SHUTOFF_XML_KEY)) then
+        local fitted = xml:getValue(M.FUEL_SHUTOFF_XML_KEY)
+        if type(fitted) == "boolean" then
+            profile.catalogValues["engine.hasFuelShutoffSolenoid"] = fitted
+            profile.catalogSources["engine.hasFuelShutoffSolenoid"] = "xml"
         end
     end
     applyPlayerLayer(profile)
@@ -1850,6 +1860,8 @@ function M.registerXMLPaths(schema)
         "Force turbocharger applicability: true installs the component, false removes it"
     )
     schema:register(XMLValueType.BOOL, M.DPF_XML_KEY, "Diesel particulate filter fitted to the exhaust")
+    schema:register(XMLValueType.BOOL, M.FUEL_SHUTOFF_XML_KEY,
+        "Mechanical diesel pump requires an energized fuel shutoff solenoid to inject")
     schema:register(XMLValueType.STRING, M.DIESEL_INJECTION_TYPE_XML_KEY,
         "Diesel injection system: mechanical, electronic or commonRail")
     schema:register(XMLValueType.BOOL, M.COTTON_SPINDLE_XML_KEY,

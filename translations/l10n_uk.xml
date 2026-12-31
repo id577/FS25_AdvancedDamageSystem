@@ -48,13 +48,17 @@
         <text name="ads_units_tooltip" text="Одиниці об’єму, тиску, маси, відстані й витрати пального в ADS. Швидкість і температура залежать від налаштувань гри."/>
         <text name="ads_hudFuelUnit_label" text="Витрата пального"/>
         <text name="ads_hudFuelUnit_tooltip" text="Показувати миттєву й середню витрату за годину або пробіг на заданий об’єм пального."/>
+        <text name="ads_hudBrandedDashboards_label" text="Фірмові панелі приладів"/>
+        <text name="ads_hudBrandedDashboards_tooltip" text="Під час вибору за роком випуску на техніці від 2011 року використовується стиль її марки, якщо він доступний. Фірмові стилі завжди можна вибрати вручну."/>
         <text name="ads_hudDashboard" text="Панель приладів"/>
-        <text name="ads_hudDashboard_tooltip" text="За роком випуску або одна панель для всієї техніки. Вибір змінює прилади та попереджувальні сигнали."/>
+        <text name="ads_hudDashboard_tooltip" text="За роком випуску або одна панель для всієї техніки. Вибір змінює прилади та попереджувальні сигнали. Під час вибору за роком випуску також враховується налаштування фірмових панелей."/>
         <text name="ads_hudSpeedMeter_label" text="Спідометр"/>
         <text name="ads_hudSpeedMeter_vanilla" text="Штатний"/>
-        <text name="ads_hudSpeedMeter_tooltip" text="Виберіть штатний спідометр гри, стиль ADS за роком випуску або один стиль ADS для всієї сумісної техніки. Спідометри ADS доступні на техніці з ДВЗ і налаштовуються окремо від панелі приладів."/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Виберіть штатний спідометр гри, стиль ADS за роком випуску або один стиль ADS для всієї сумісної техніки. Спідометри ADS доступні на техніці з ДВЗ і налаштовуються окремо від панелі приладів. Під час вибору за роком випуску також враховується налаштування фірмових панелей."/>
         <text name="ads_hudShowOdometer_label" text="Показувати пробіг"/>
         <text name="ads_hudShowOdometer_tooltip" text="Показувати пробіг над мотогодинами в кілометрах або милях за налаштуваннями ADS. Якщо приховати пробіг, знову з’явиться одиниця швидкості. Підрахунок триватиме."/>
+        <text name="ads_hudSoftFocusCone_label" text="М’який конус огляду"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Позначки точок обслуговування подалі від прицілу згортаються в кольорові точки. Біля прицілу видно значки. Вимкніть це налаштування, щоб бачити значки на всіх видимих позначках."/>
         <text name="ads_hudSpeedStyle_ivory" text="Латунь"/>
         <text name="ads_hudSpeedStyle_sector" text="Хром"/>
         <text name="ads_hudSpeedStyle_lamps" text="Кольорова шкала"/>
@@ -81,6 +85,16 @@
         <text name="ads_dash_matrix" text="Матрична"/>
         <text name="ads_dash_framed" text="Цифрова дуга"/>
         <text name="ads_dash_modern" text="Сучасна"/>
+        <text name="ads_dash_johnDeere" text="John Deere"/>
+        <text name="ads_dash_fendt" text="Fendt"/>
+        <text name="ads_dash_claas" text="CLAAS"/>
+        <text name="ads_dash_caseIH" text="Case IH"/>
+        <text name="ads_dash_newHolland" text="New Holland"/>
+        <text name="ads_dash_masseyFerguson" text="Massey Ferguson"/>
+        <text name="ads_dash_valtra" text="Valtra"/>
+        <text name="ads_dash_deutzFahr" text="Deutz-Fahr"/>
+        <text name="ads_dash_kubota" text="Kubota"/>
+        <text name="ads_dash_jcb" text="JCB"/>
         <text name="ads_def_dashboard" text="Панель приладів ADS"/>
         <text name="ads_unit_kg_ha" text="кг/га"/>
         <text name="ads_unit_km_100kg" text="км/100 кг"/>
@@ -331,6 +345,7 @@
         <text name="ads_glow_plug_preheat_hint" text="ADS: Увімкнути свічки розжарювання"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Підігріти впускне повітря"/>
         <text name="ads_preheat_not_equipped" text="На цій техніці немає системи передпускового підігріву."/>
+        <text name="ads_preheat_insufficient_power" text="Для передпускового підігріву бракує потужності. Зарядіть акумулятор або під'єднайте потужніше джерело."/>
         <text name="ads_hud_preheating" text="ПЕРЕДПУСКОВИЙ ПІДІГРІВ"/>
         <text name="ads_hud_preheat_ready" text="ГОТОВО"/>
         <text name="ads_hud_preheat_not_needed" text="НЕ ПОТРІБНО"/>
@@ -619,7 +634,7 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Регулює прозорість фону й обрамлення панелі приладів, спідометра та індикаторів освітлення."/>
         <text name="ads_hudShowLightSymbols_label" text="Індикатори світла"/>
         <text name="ads_hudShowLightSymbols_off" text="Вимкнено"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Виберіть оформлення індикаторів світла за роком випуску, задайте одне для всієї сумісної техніки або вимкніть індикатори. Це налаштування не залежить від панелі приладів і спідометра."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Виберіть оформлення індикаторів світла за роком випуску, задайте одне для всієї сумісної техніки або вимкніть індикатори. Це налаштування не залежить від панелі приладів і спідометра. Під час вибору за роком випуску також враховується налаштування фірмових панелей."/>
         <text name="ads_hudLightStyle_ivory" text="Бурштинова лампа"/>
         <text name="ads_hudLightStyle_sector" text="Хромовані лампи"/>
         <text name="ads_hudLightStyle_lamps" text="Стрілки поворотів"/>
@@ -702,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Нічний тариф (за кВт·год)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Ціна за кВт·год в ігровій валюті з 21:00 до 07:00. За єдиного тарифу цілодобово діє денна ціна."/>
         <text name="ads_equipmentPower_label" text="Обладнанню потрібна розетка"/>
-        <text name="ads_equipmentPower_tooltip" text="BS 140, компресор, роздавач рідин, зливний візок і переносні тепловентилятори потребують живлення від розетки. MC-60 може працювати від власного акумулятора. Якщо налаштування вимкнено, усе обладнання працює без підключення."/>
+        <text name="ads_equipmentPower_tooltip" text="BS 140, компресор, переносні тепловентилятори та насоси стандартних FD-200 і OD-65 потребують живлення від розетки. MC-60, а також FD-200 і OD-65 із вбудованим акумулятором можуть працювати автономно. Якщо налаштування вимкнено, усе обладнання працює без підключення."/>
         <text name="ads_mobileChargerBattery_label" text="Ємність пуско-зарядного пристрою"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Що більший вбудований акумулятор MC-60, то довше пристрій працює без розетки. Якщо «Обладнанню потрібна розетка» вимкнено, заряд не витрачається."/>
         <text name="ads_thermalSensitivity_tooltip" text="Скільки тепла виділяють двигун і коробка передач під навантаженням. Що вище, то легше їх перегріти."/>
@@ -740,10 +755,10 @@
         <text name="ads_spec_last_maintenance_until_format" text="%s до %s"/>
         <text name="ads_field_inspection_in_progress" text="Виконується передзмінний огляд..."/>
         <text name="ads_canister_pour" text="Залити"/>
-        <text name="ads_canister_pour_title_motor_oil" text="Виконується доливання моторної олії..."/>
-        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Виконується доливання трансмісійної / гідравлічної олії..."/>
-        <text name="ads_canister_pour_title_hydraulic_oil" text="Виконується доливання гідравлічної оливи..."/>
-        <text name="ads_canister_pour_title_coolant" text="Виконується доливання охолоджувальної рідини..."/>
+        <text name="ads_canister_pour_title_motor_oil" text="Доливання моторної оливи"/>
+        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Доливання трансмісійної / гідравлічної оливи"/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Доливання гідравлічної оливи"/>
+        <text name="ads_canister_pour_title_coolant" text="Доливання охолоджувальної рідини"/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
         <text name="ads_ws_option_yes" text="Так"/>
@@ -1082,7 +1097,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="За поточних налаштувань пасивного зносу стартера поза спробами запуску немає."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="Тривале прокручування та повторні спроби без достатніх перерв прискорюють втрату ресурсу й накопичення стресу. Недостатній заряд батареї та несправності двигуна можуть затягувати запуск і додатково навантажувати стартер."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="Запуск потребує тривалішого прокручування, стартер споживає більше струму. Батарея розряджається швидше, а повторні спроби стають складнішими."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="Під час невдалого запуску можна почути часті клацання, короткий натужний ривок стартера, обертання вхолосту або скрегіт. За повної відмови запуск стає неможливим. Несправність стартера не зупиняє вже працюючий двигун."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="Навіть за повного заряду акумулятора пошкодженому стартеру може забракнути крутного моменту для запуску холодного дизеля. Під час невдалого запуску можна почути часті клацання, короткий натужний ривок стартера, обертання вхолосту або скрегіт. За повної відмови запуск стає неможливим. Несправність стартера не зупиняє вже працюючий двигун."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="Перед повторними спробами перевірте заряд батареї та причину складного запуску. Робіть перерви замість безперервного прокручування. Несправному стартеру потрібен ремонт або заміна; заряджання батареї не усуває його пошкоджень."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Керує роботою двигуна, пристосовуючи її до поточних умов і навантаження."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="За поточних налаштувань — близько [b]%s мотогодин роботи двигуна[/b] для нової оригінальної деталі в базових умовах. Фактичний строк залежить від надійності техніки, класу деталі та умов експлуатації."/>
@@ -2337,6 +2352,7 @@
         <text name="ads_welcome_guide_workshop_text" text="У майстерні дилера натисніть «Ремонт», щоб замовити ТО. У разі несправності виберіть «Огляд», потім відремонтуйте чи замініть деталь."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
+        <text name="ads_notification_confirm" text="Зрозуміло"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Засмічення радіатора та впуску"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Схоже, забився радіатор або повітрозабірники. Забитий радіатор гірше відводить тепло, а забиті повітрозабірники можуть знизити потужність і збільшити витрату пального. Для огляду дивіться на техніку й утримуйте R. Чистіть продувним пістолетом від компресора, бортової пневмосистеми чи сервісної станції або реверсивним вентилятором, якщо він є."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Незабаром потрібне змащування"/>
@@ -2422,7 +2438,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Генератор під великим навантаженням"/>
         <text name="ads_tutorial_alternator_load_message" text="Сильно розряджений акумулятор, здається, змушує генератор працювати на межі своїх можливостей, особливо на низьких обертах. Це прискорює його знос.&#10;&#10;Трохи підвищіть оберти двигуна, щоб зменшити навантаження. Ще краще — перезарядіть акумулятор за допомогою мобільного пускозарядного пристрою."/>
         <text name="ads_tutorial_hard_start_title" text="Важкий запуск"/>
-        <text name="ads_tutorial_hard_start_message" text="Двигун %s запускається важко. Можливі причини — слабкий акумулятор, знос або несправність. Утримуйте кнопку запуску. Тривале прокручування прискорює знос стартера. Якщо дизель схопив і заглух, відпустіть кнопку запуску й натисніть її знову."/>
+        <text name="ads_tutorial_hard_start_message" text="Двигун %s запускається важко. Можливі причини — слабкий акумулятор, знос або несправність. Утримуйте кнопку запуску. Тривале прокручування прискорює знос стартера. Одразу після запуску можна злегка додати газу на нейтральній передачі, щоб двигун запрацював рівніше. Якщо дизель схопив і заглух, відпустіть кнопку запуску й натисніть її знову."/>
         <text name="ads_tutorial_critical_failure_title" text="Критична відмова"/>
         <text name="ads_tutorial_critical_failure_message" text="Що ж, це невдача. Ваш %s більше не може рухатися власним ходом. Якщо техніка достатньо ремонтопридатна, мобільна майстерня може тимчасово усунути несправність, щоб ви дісталися до майстерні для повного ремонту. Щоб доставити техніку до дилера або у свою майстерню, виберіть «Евакуація» в радіальному меню техніки."/>
         <text name="ads_tutorial_heavy_lift_title" text="Заважке обладнання"/>
@@ -2526,7 +2542,7 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Переносна зливна ванна"/>
         <text name="ads_drain_pan_function" text="Переносна ванночка для збору оливи й антифризу під час заміни."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Пересувна зливна ванна"/>
-        <text name="ads_oil_drain_cart_function" text="Пересувна ванна з насосом для збору відпрацьованих рідин і перекачування їх у бочки."/>
+        <text name="ads_oil_drain_cart_function" text="Пересувна ванна з насосом для збирання відпрацьованих рідин і перекачування їх у бочки. Заряду додаткового акумулятора вистачає приблизно на дев’ять повних ванн по 65 л. Повне заряджання триває близько 4 ігрових годин. У стандартній версії кабель живить насос, а у версії з акумулятором слугує лише для заряджання."/>
         <text name="ads_oil_drain_cart_insert" text="Засунути зливну ванну" />
         <text name="ads_oil_drain_cart_retract" text="Витягнути ванну й підняти ручку" />
         <text name="ads_oil_drain_cart_moving" text="Ванна переміщується" />
@@ -2541,6 +2557,8 @@
         <text name="ads_canister_fill_generator" text="Заправити генератор"/>
         <text name="ads_generator_start" text="Запустити генератор"/>
         <text name="ads_generator_stop" text="Заглушити генератор"/>
+        <text name="ads_generator_starting" text="Запуск генератора…"/>
+        <text name="ads_generator_stopping" text="Зупинка генератора…"/>
         <text name="ads_generator_empty" text="У генераторі немає пального"/>
         <text name="ads_generator_overload" text="Генератор вимкнувся через перевантаження"/>
         <text name="ads_generator_load" text="Навантаження"/>
@@ -2556,14 +2574,17 @@
         <text name="ads_air_gun_not_in_toolbox" text="У ящику цієї техніки немає продувного пістолета"/>
         <text name="ads_air_gun_not_connected" text="Під'єднайте пістолет до пневмовиходу техніки"/>
         <text name="ads_air_gun_engine_off" text="Запустіть двигун %s: повітря дає його компресор"/>
-        <text name="ads_air_gun_hose_off" text="Шланг від'єднався: надто далеко від %s"/>
+        <text name="ads_air_gun_hose_off" text="Шланг від’єднався. Підійдіть ближче до %s і під’єднайте його знову."/>
         <text name="ads_air_compressor_function" text="Електричний компресор із пістолетом для продування радіаторів, повітрозабірників і знятих повітряних фільтрів."/>
         <text name="ads_jumper_cables_name" text="Пускові дроти"/>
         <text name="ads_jumper_cables_store_name" text="ADS JC-350 Пускові дроти"/>
         <text name="ads_jumper_cables_function" text="Пускові проводи для запуску двигуна від акумулятора іншої машини."/>
         <text name="ads_canister_hand_name" text="Каністра (в руці)"/>
         <text name="ads_oil_dispenser_name" text="ADS FD-200 Роздавач рідин"/>
-        <text name="ads_oil_dispenser_function" text="Пересувний роздавач із насосом і пістолетом для заправлення техніки оливами й антифризом із бочки."/>
+        <text name="ads_oil_dispenser_function" text="Пересувний роздавач із насосом і пістолетом для заправлення техніки оливами й антифризом із бочки. Повного заряду додаткового акумулятора вистачає на 2–3 бочки моторної оливи за номінальної подачі. Повне заряджання триває близько 15 ігрових годин."/>
+        <text name="ads_oil_dispenser_config_battery" text="Вбудований акумулятор"/>
+        <text name="ads_oil_dispenser_config_withoutBattery" text="Без акумулятора"/>
+        <text name="ads_oil_dispenser_config_withBattery" text="З акумулятором"/>
         <text name="ads_drum_trolley_name" text="ADS DT-200 Візок для бочок"/>
         <text name="ads_drum_trolley_function" text="Візок для перевезення бочок із рідинами."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Мобільний пускозарядний пристрій"/>
@@ -2661,6 +2682,15 @@
         <text name="ads_daily_cargo_extend" text="Висунути вантажну платформу"/>
         <text name="ads_daily_cargo_retract" text="Засунути вантажну платформу"/>
         <text name="ads_daily_cargo_stow_first" text="Спочатку засуньте вантажну платформу"/>
+        <text name="ads_daily_shutter_opening" text="Відкривання ролети…"/>
+        <text name="ads_daily_shutter_closing" text="Закривання ролети…"/>
+        <text name="ads_daily_cargo_extending" text="Висування платформи…"/>
+        <text name="ads_daily_cargo_retracting" text="Засування платформи…"/>
+        <text name="ads_sd_crane_deploying" text="Розкладання крана…"/>
+        <text name="ads_sd_crane_folding" text="Складання крана…"/>
+        <text name="ads_sd_hook_lowering" text="Опускання гака…"/>
+        <text name="ads_sd_hook_raising" text="Піднімання гака…"/>
+        <text name="ads_sd_hook_raise_first" text="Спочатку підніміть гак"/>
         <text name="ads_sd_paint_lower" text="Нижня частина кузова"/>
         <text name="ads_sd_paint_upper" text="Верх кузова та шторки"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Кузов-майстерня для пікапа"/>
@@ -2734,7 +2764,7 @@
         <text name="ads_impact_wrench_name" text="Акумуляторний гайковерт"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Акумуляторний гайковерт"/>
         <text name="ads_charger_cables_range_warning" text="Кабелі завкороткі! (%d м)"/>
-        <text name="ads_charger_cables_too_far" text="Занадто далеко від зарядного пристрою (максимум %s %s)"/>
+        <text name="ads_charger_cables_too_far" text="Перемістіть зарядний пристрій ближче. Довжина кабелів — %s %s."/>
         <text name="ads_skid_gun_motor_oil" text="Пістолет моторної оливи"/>
         <text name="ads_skid_gun_utto" text="Пістолет оливи UTTO"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Пістолет гідравлічної оливи"/>
@@ -2777,6 +2807,10 @@
         <text name="ads_waste_pump_target" text="Бочка %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="Зливна ванна порожня"/>
         <text name="ads_waste_pump_full" text="Ця бочка повна"/>
+        <text name="ads_waste_pump_accessDenied" text="У вас немає доступу до цього обладнання."/>
+        <text name="ads_waste_pump_outOfReach" text="Підійдіть ближче до обладнання."/>
+        <text name="ads_waste_pump_busy" text="Це обладнання вже використовується."/>
+        <text name="ads_waste_pump_unavailable" text="Перекачування рідини недоступне."/>
         <text name="ads_waste_drum_fresh_fluid" text="У цій бочці свіжа рідина"/>
         <text name="ads_skid_waste_oil_hose" text="Шланг нижньої касети"/>
         <text name="ads_skid_waste_coolant_hose" text="Шланг верхньої касети"/>
@@ -2964,6 +2998,7 @@
         <text name="ads_roomHeater_turnOn" text="Увімкнути обігрівач"/>
         <text name="ads_roomHeater_turnOff" text="Вимкнути обігрівач"/>
         <text name="ads_roomHeater_changeMode" text="Змінити режим"/>
+        <text name="ads_roomHeater_target" text="Ціль"/>
         <text name="ads_roomHeater_changeTarget" text="Змінити цільову температуру"/>
         <text name="ads_roomHeater_fan" text="Вентиляція"/>
         <text name="ads_roomHeater_half" text="Половина потужності"/>
@@ -2983,6 +3018,34 @@
         <text name="ads_thermometer_mount" text="Повісити термометр на стіну"/>
         <text name="ads_thermometer_aim" text="Наведіться на стіну поруч"/>
         <text name="ads_thermometer_cancel" text="Скасувати встановлення"/>
+        <text name="ads_wo8_name" text="ADS WO-8 Електростанція на відпрацьованій оливі"/>
+        <text name="ads_wo8_function" text="Забезпечує фермі до 8 кВт. Ручний запуск і зупинка. Витрачає оливу навіть на холостому ходу. Решту потужності дає мережа."/>
+        <text name="ads_wo8_delivery_name" text="ADS WO-8 Електростанція на піддоні"/>
+        <text name="ads_wo8_delivery_function" text="Перевезіть піддон навантажувачем. Опустіть його, приберіть вила й установіть станцію гайковертом."/>
+        <text name="ads_wo8_delivery_install" text="Установити станцію"/>
+        <text name="ads_wo8_delivery_confirm" text="Підтвердити розміщення"/>
+        <text name="ads_wo8_delivery_cancel" text="Скасувати монтаж"/>
+        <text name="ads_wo8_delivery_pack" text="Запакувати станцію"/>
+        <text name="ads_wo8_delivery_blocked" text="Перевірте права на ділянку, рівність поверхні та вільне місце."/>
+        <text name="ads_wo8_open" text="Відкрити заправний відсік"/>
+        <text name="ads_wo8_close" text="Закрити заправний відсік"/>
+        <text name="ads_wo8_wand" text="Забірний шланг WO-8"/>
+        <text name="ads_wo8_take" text="Взяти шланг"/>
+        <text name="ads_wo8_return" text="Повернути шланг"/>
+        <text name="ads_wo8_refill_action" text="Заправити WO-8"/>
+        <text name="ads_wo8_refill_oil_only" text="Використовуйте лише відпрацьовану оливу без антифризу."/>
+        <text name="ads_wo8_refill_busy" text="WO-8 вже заправляють."/>
+        <text name="ads_wo8_stop_first" text="Спочатку заглушіть двигун."/>
+        <text name="ads_wo8_return_first" text="Поверніть забірний шланг у тримач."/>
+        <text name="ads_wo8_close_first" text="Закрийте заправний відсік."/>
+        <text name="ads_wo8_pack_active" text="Триває пакування WO-8."/>
+        <text name="ads_wo8_unstrap" text="Зніміть стяжні ремені."/>
+        <text name="ads_wo8_lower" text="Опустіть піддон на майданчик і приберіть вила."/>
+        <text name="ads_wo8_sell_oil" text="У разі продажу WO-8 ви втратите відпрацьовану оливу в баку (%s)."/>
+        <text name="ads_wo8_idle" text="Холостий хід"/>
+        <text name="ads_inv_wo8_reading" text="Місяць · Витрати %s кВт·год · Вироблено %s кВт·год · Економія %s · %s"/>
+        <text name="ads_tutorial_wo8_title" text="ADS WO-8 Електростанція на відпрацьованій оливі"/>
+        <text name="ads_tutorial_wo8_message" text="Для монтажу WO-8 з піддона потрібні навантажувач і гайковерт. Відкрийте червоний люк і заправте станцію відпрацьованою оливою через горловину або шлангом. Запустіть двигун вручну. Він витрачає оливу й на холостому ходу. Лічильник враховує лише енергію з мережі."/>
         <text name="ads_em100_name" text="ADS EM-100 Лічильник електроенергії"/>
         <text name="ads_em100_function" text="Встановіть лічильник на стіну, щоб бачити споживання електроенергії з мережі всією фермою. MENU перемикає сторінки. RESET повертає на головну сторінку без скидання показів."/>
         <text name="ads_em100_mount" text="Повісити лічильник на стіну"/>
@@ -3010,6 +3073,14 @@
         <text name="ads_chargerMains_required" text="Підключіть до розетки з живленням або запустіть під’єднаний генератор."/>
         <text name="ads_airCompressor_noPower" text="Компресор не під’єднаний до мережі. Підключіть до розетки з живленням або запустіть під’єднаний генератор."/>
         <text name="ads_pump_noPower" text="Насос не під’єднаний до мережі. Підключіть до розетки з живленням або запустіть під’єднаний генератор."/>
+        <text name="ads_pump_batteryEmpty" text="Акумулятор FD-200 розряджений. Підключіть візок до розетки з живленням, щоб його зарядити."/>
+        <text name="ads_pump_batteryRecovering" text="Акумулятор FD-200 заряджається. Зачекайте, поки заряду вистачить для запуску насоса."/>
+        <text name="ads_drainCart_batteryEmpty" text="Акумулятор OD-65 розряджений. Підключіть візок до розетки з живленням, щоб зарядити його."/>
+        <text name="ads_drainCart_batteryRecovering" text="Акумулятор OD-65 заряджається. Зачекайте, поки рівень заряду досягне 2%, щоб запустити насос."/>
+        <text name="ads_fdBattery_label" text="Акумулятор"/>
+        <text name="ads_fdBattery_charging" text="%d %% · заряджається"/>
+        <text name="ads_fdBattery_wait" text="%d %% · заряджається, насос недоступний"/>
+        <text name="ads_fdBattery_low" text="%d %% · потрібне заряджання"/>
         <text name="ads_jumper_cables_action" text="Під'єднати/від'єднати дроти"/>
         <text name="ads_jumper_cables_connected" text="Пускові дроти під'єднано до %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Техніка не підходить для під'єднання пускових дротів"/>
@@ -3021,14 +3092,18 @@
         <text name="ads_jumper_cables_both_already_connected" text="Пускові дроти вже з'єднують %s та %s"/>
         <text name="ads_jumper_cables_disconnected" text="Пускові дроти від'єднано від %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Дроти від’єдналися. Не вистачило довжини кабелю."/>
-        <text name="ads_jumper_cables_is_too_far" text="%s занадто далеко від %s"/>
+        <text name="ads_jumper_cables_is_too_far" text="Зблизьте %s і %s, щоб під’єднати пускові дроти."/>
         <text name="ads_canister_take_in_hand" text="Взяти каністру в руку"/>
         <text name="ads_canister_put_down" text="Поставити каністру"/>
         <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
         <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_level_maximum" text="Максимум"/>
         <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Шприц: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Шприц порожній"/>
+        <text name="ads_supply_load_cartridge" text="Вставте картридж"/>
+        <text name="ads_supply_pan_empty" text="Зливна ванночка порожня"/>
+        <text name="ads_supply_pan_full" text="%s · Ванночка повна"/>
         <text name="ads_activity_source_canister" text="Каністра %s %s"/>
         <text name="ads_activity_source_dispenser" text="Бочка %s %s"/>
         <text name="ads_activity_source_drain_cart" text="Зливна ванна %s %s"/>
@@ -3677,6 +3752,8 @@
         <text name="ads_farm_jack_function" text="Гідравлічний домкрат із вертикальним штоком для підйому сільгосптехніки."/>
         <text name="ads_tractor_jack_lower" text="Опустити та звільнити домкрат" />
         <text name="ads_tractor_jack_pump" text="Прокачати домкрат" />
+        <text name="ads_tractor_jack_wait" text="Дочекайтеся повернення рукоятки" />
+        <text name="ads_tractor_jack_max_height" text="Досягнуто максимальної висоти" />
         <text name="ads_tractor_jack_anchor" text="Зафіксувати домкрат" />
         <text name="ads_tractor_jack_fit_adapter" text="Установити проставку (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Зняти проставку" />
@@ -4010,11 +4087,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Послаблення кріплення знаряддя"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Болтові з'єднання на знарядді %s послабилися від роботи в ґрунті та вібрації при перевезенні. Нижче 50%% кріплення розкручується швидше й різко прискорює знос рами, органів та підшипників.&#10;&#10;Утримуйте ліву кнопку миші з тріскачкою (до 8 с) або гайковертом (до 4 с) біля точки кріплення, або зверніться до майстерні."/>
         <text name="ads_tutorial_cold_start_title" text="Холодний запуск"/>
-        <text name="ads_tutorial_cold_start_message" text="Двигун охолов. Що він холодніший, то довше крутить стартер: він швидше зношується й розряджає акумулятор. Холодне паливо в мороз зношує паливний насос і форсунки. Після перерваної спроби запуску в дизельному двигуні залишається трохи тепла, яке полегшує наступну спробу й поступово розсіюється під час паузи.&#10;&#10;Штатний передпусковий підігрів, якщо він є, полегшує запуск. Утримуйте R і дочекайтеся напису «ГОТОВО».&#10;&#10;Повністю усунути проблеми з холодним запуском допоможуть:&#10;• електропідігрівач двигуна: установіть його в майстерні та підключайте до розетки на стоянці;&#10;• гараж з обігрівачем."/>
+        <text name="ads_tutorial_cold_start_message" text="Двигун охолов. Що він холодніший, то довше крутить стартер: він швидше зношується й розряджає акумулятор. Холодне паливо в мороз зношує паливний насос і форсунки. Після перерваної спроби запуску в дизельному двигуні залишається трохи тепла, яке полегшує наступну спробу й поступово розсіюється під час паузи.&#10;&#10;Штатний передпусковий підігрів, якщо він є, полегшує запуск. Утримуйте R і дочекайтеся напису «ГОТОВО». Якщо потужності для підігріву забракне, замість «ГОТОВО» з’явиться попередження.&#10;&#10;Повністю усунути проблеми з холодним запуском допоможуть:&#10;• електропідігрівач двигуна: установіть його в майстерні та підключайте до розетки на стоянці;&#10;• гараж з обігрівачем."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Монтаж і демонтаж обладнання"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Візьміть гайковерт і натисніть на позначку на коробці. Виберіть місце на стіні або рівний майданчик для стійки з розетками. Натисніть ще раз, щоб почати монтаж.&#10;&#10;Щоб зняти обладнання, від’єднайте кабелі й виберіть «%s» на самому пристрої.&#10;&#10;В обох випадках залишайтеся поруч із гайковертом у руках, доки шкала не заповниться."/>
         <text name="ads_tutorial_equipment_power_title" text="Обладнанню потрібне живлення"/>
-        <text name="ads_tutorial_equipment_power_message" text="Компресору, насосам роздавача та зливної ванни, а також переносним обігрівачам потрібна розетка. Візьміть вилку на корпусі та підключіть її, довжина дроту %s.&#10;&#10;Зарядному пристрою BS 140 потрібна розетка з живленням. Зарядний пристрій MC-60 працює й від власного акумулятора, але той розряджається. Підзаряджайте його від розетки.&#10;&#10;Настінні розетки та стійки продаються в магазині. У полі використовуйте дизельний генератор: він має дві розетки й потужність 7 кВт. У разі перевантаження він вимкнеться, тому потужні обігрівачі підключайте до звичайної розетки."/>
+        <text name="ads_tutorial_equipment_power_message" text="Компресор, стандартні FD-200 і OD-65, переносні обігрівачі та BS 140 потребують розетки з живленням. Візьміть вилку з корпусу. Довжина кабелю — %s. MC-60 працює від власного акумулятора. У полі DG7500 подає 7 кВт на дві розетки."/>
+        <text name="ads_tutorial_dispenser_battery_title" text="Акумулятор FD-200"/>
+        <text name="ads_tutorial_dispenser_battery_message" text="Повного заряду вистачає на 2–3 бочки моторної оливи за номінальної подачі. За малої подачі витрата заряду на літр більша. Підключіть візок до розетки з живленням. Повне заряджання триває близько 15 ігрових годин. Після розряджання насос знову запрацює за 2 % заряду. Заряд видно у вікні інформації про візок."/>
+        <text name="ads_tutorial_drain_cart_battery_title" text="Акумулятор OD-65"/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Повного заряду вистачає приблизно на дев’ять повних ванн по 65 л. Кабель слугує лише для заряджання акумулятора. Підключіть візок до розетки з живленням. Повне заряджання займає близько 4 ігрових годин. Після розрядження насос знову запрацює за 2% заряду. Рівень заряду показано в інформаційному вікні візка."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Бочки й каністри"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Купувати рідини в бочках зручно для великого парку. Установіть на бочку ручний насос LP-200 і наповнюйте з неї каністри. У почату каністру можна долити лише ту саму рідину тієї самої якості.&#10;&#10;Повну бочку перевозьте на візку DT-200. Майже порожню, до %s, можна взяти в руки.&#10;&#10;Не викидайте порожню тару: у каністри й бочки можна залити будь-яку свіжу сервісну рідину або злити відпрацьовану."/>
         <text name="ads_tutorial_tool_storage_title" text="Де зберігати інструменти"/>
@@ -4975,6 +5056,7 @@
         <text name="ads_debug_start_progress" text="Catch progress"/>
         <text name="ads_debug_start_after_start" text="ЗГОРЯННЯ ПІСЛЯ ПУСКУ"/>
         <text name="ads_debug_start_after_stable" text="СТАБІЛЬНЕ ЗГОРЯННЯ"/>
+        <text name="ads_debug_start_after_timeout" text="ЛІМІТ ЧАСУ ПІСЛЯ ПУСКУ"/>
         <text name="ads_debug_start_wall_warming" text="Нагрівання стінок камери"/>
         <text name="ads_debug_start_misses" text="Пропуски спалахів"/>
         <text name="ads_debug_start_fire_chance" text="Імовірність останнього спалаху"/>
@@ -4992,6 +5074,7 @@
         <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
         <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
         <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_injection_power" text="Низька напруга живлення впорскування"/>
         <text name="ads_debug_start_no_fuel" text="Немає пального"/>
         <text name="ads_debug_start_air_lock" text="Повітряна пробка"/>
         <text name="ads_debug_start_low_fuel_pressure" text="Низький тиск пального"/>

@@ -211,6 +211,82 @@ do
     hud.CUSTOM_SPEED_METER, hud.SHOW_LIGHT_SYMBOLS = oldSpeed, oldLights
     S.applyModelValues(key, {})
 end
+do
+    local hud, styles = ADS_Config.HUD, ADS_Config.DASHBOARD_INDEX
+    local originalBrandLookup = g_brandManager.getBrandByIndex
+    local originalGetBrand, originalBrand = vehicle.getBrand, vehicle.brand
+    local originalAutomatic = hud.BRANDED_DASHBOARDS
+    vehicle.brand = {name = "LIZARD"}
+    vehicle.getBrand = function() return 2 end
+    g_brandManager.getBrandByIndex = function(_, index)
+        if index == 2 then return {name = "CLAAS"} end
+        if index == 3 then return {name = "CASEIH"} end
+        if index == 4 then return {name = "NEWHOLLAND"} end
+        if index == 5 then return {name = "MASSEYFERGUSON"} end
+        if index == 6 then return {name = "VALTRA"} end
+        if index == 7 then return {name = "DEUTZFAHR"} end
+        if index == 8 then return {name = "KUBOTA"} end
+        if index == 9 then return {name = "JCB"} end
+        return {name = "LIZARD"}
+    end
+    hud.BRANDED_DASHBOARDS = true
+    S.applyModelValues(key, {year = 2010, dashboard = "auto", speedMeter = "auto", lightSymbols = "auto"})
+    equal(ADS_Config.getIsClaasHud(vehicle, "dashboard"), false, "2010 CLAAS follows the generic era")
+    S.applyModelValues(key, {year = 2011, dashboard = "auto", speedMeter = "auto", lightSymbols = "auto"})
+    for _, part in ipairs({"dashboard", "speedMeter", "lights"}) do
+        equal(ADS_Config.getHudBrand(vehicle, part), "CLAAS", "automatic follows the configured brand for " .. part)
+        equal(ADS_Config.getIsClaasHud(other, part), false, "automatic still follows each machine's own brand")
+    end
+    equal(ADS_Config.getDashboardYear(spec(vehicle), vehicle), ADS_Config.HUD_DASHBOARDS[styles.modern].year,
+        "automatic CLAAS uses the modern layout year")
+    hud.BRANDED_DASHBOARDS = false
+    equal(ADS_Config.getIsClaasHud(vehicle, "dashboard"), false, "automatic follows the brand setting")
+    S.applyModelValues(key, {dashboard = "claas", speedMeter = "claas", lightSymbols = "claas"})
+    for _, part in ipairs({"dashboard", "speedMeter", "lights"}) do
+        equal(ADS_Config.getIsClaasHud(other, part), true, "model override selects CLAAS for " .. part)
+    end
+    hud.BRANDED_DASHBOARDS = true
+    for brandIndex, brandName in pairs({
+        [3] = "CASEIH", [4] = "NEWHOLLAND", [5] = "MASSEYFERGUSON", [6] = "VALTRA", [7] = "DEUTZFAHR",
+        [8] = "KUBOTA", [9] = "JCB"
+    }) do
+        vehicle.getBrand = function() return brandIndex end
+        S.applyModelValues(key, {year = 2010, dashboard = "auto", speedMeter = "auto", lightSymbols = "auto"})
+        for _, part in ipairs({"dashboard", "speedMeter", "lights"}) do
+            equal(ADS_Config.getHudBrand(vehicle, part), false, "2010 " .. brandName .. " follows the generic era for " .. part)
+        end
+        S.applyModelValues(key, {year = 2011, dashboard = "auto", speedMeter = "auto", lightSymbols = "auto"})
+        for _, part in ipairs({"dashboard", "speedMeter", "lights"}) do
+            equal(ADS_Config.getHudBrand(vehicle, part), brandName, "2011 " .. brandName .. " matches automatically for " .. part)
+        end
+        equal(ADS_Config.getDashboardYear(spec(vehicle), vehicle), ADS_Config.HUD_DASHBOARDS[styles.modern].year,
+            "automatic " .. brandName .. " uses the modern layout year")
+    end
+    hud.BRANDED_DASHBOARDS = false
+    S.applyModelValues(key, {year = 2011, dashboard = "caseIH", speedMeter = "fendt", lightSymbols = "auto"})
+    equal(ADS_Config.getHudBrand(other, "dashboard"), "CASEIH", "model override selects Case IH on another brand")
+    equal(ADS_Config.getHudBrand(other, "speedMeter"), "FENDT", "model dial remains independent")
+    equal(ADS_Config.getHudBrand(vehicle, "lights"), false, "automatic lights honor the brand setting")
+    S.applyModelValues(key, {year = 2010, dashboard = "fendt", speedMeter = "caseIH", lightSymbols = "newHolland"})
+    equal(ADS_Config.getHudBrand(other, "dashboard"), "FENDT", "model dashboard remains independent")
+    equal(ADS_Config.getHudBrand(other, "speedMeter"), "CASEIH", "model dial remains independent of New Holland lights")
+    equal(ADS_Config.getHudBrand(other, "lights"), "NEWHOLLAND", "explicit New Holland lights ignore year and brand preference")
+    S.applyModelValues(key, {year = 2010, dashboard = "masseyFerguson", speedMeter = "caseIH", lightSymbols = "newHolland"})
+    equal(ADS_Config.getHudBrand(other, "dashboard"), "MASSEYFERGUSON", "explicit Massey Ferguson dashboard ignores year and brand preference")
+    equal(ADS_Config.getHudBrand(other, "speedMeter"), "CASEIH", "model dial remains independent of Massey Ferguson dashboard")
+    equal(ADS_Config.getHudBrand(other, "lights"), "NEWHOLLAND", "model lights remain independent of Massey Ferguson dashboard")
+    S.applyModelValues(key, {year = 2010, dashboard = "kubota", speedMeter = "kubota", lightSymbols = "kubota"})
+    for _, part in ipairs({"dashboard", "speedMeter", "lights"}) do
+        equal(ADS_Config.getHudBrand(other, part), "KUBOTA", "explicit Kubota ignores year and brand preference for " .. part)
+    end
+    S.applyModelValues(key, {year = 2010, dashboard = "jcb", speedMeter = "jcb", lightSymbols = "jcb"})
+    for _, part in ipairs({"dashboard", "speedMeter", "lights"}) do
+        equal(ADS_Config.getHudBrand(other, part), "JCB", "explicit JCB ignores year and brand preference for " .. part)
+    end
+    vehicle.getBrand, vehicle.brand = originalGetBrand, originalBrand
+    g_brandManager.getBrandByIndex = originalBrandLookup
+    hud.BRANDED_DASHBOARDS = originalAutomatic
+end
 S.applyModelValues(key, {year = 1995, ["transmission.type"] = "variable", ["hydraulics.pumpFlowLpm"] = 95,
     ["hydraulics.autoThrottle"] = "stepped", ["consumableGrades.battery"] = "L", bogus = 1})
 equal(S.getOverrides(key).bogus, nil, "invalid entries are not stored")
@@ -352,7 +428,10 @@ S.applyModelValues(key, {year = 1999, dashboard = "sector", ["electrical.nominal
     speedMeter = "vanilla", lightSymbols = "off",
     ["engine.fuelType"] = "petrol", ["components.thermostat"] = false})
 local otherKey = "fs25_mod:vehicles/other.xml"
-S.applyModelValues(otherKey, {["consumableGrades.airFilter"] = "S", ["engine.dieselParticulateFilter"] = false})
+S.applyModelValues(otherKey, {dashboard = "fendt", speedMeter = "newHolland", lightSymbols = "caseIH",
+    ["consumableGrades.airFilter"] = "S", ["engine.dieselParticulateFilter"] = false})
+local masseyKey = "fs25_mod:vehicles/massey.xml"
+S.applyModelValues(masseyKey, {dashboard = "masseyFerguson", speedMeter = "masseyFerguson", lightSymbols = "masseyFerguson"})
 equal(S.saveToXMLFile(), true, "saved")
 local function switchMission(save, multiplayer, server, admin)
     g_currentMission = {time = 0, missionInfo = {savegameDirectory = save},
@@ -371,6 +450,12 @@ equal(loaded["engine.fuelType"], "petrol", "loaded string")
 equal(loaded["components.thermostat"], false, "loaded component presence")
 equal(S.getOverrides(otherKey)["consumableGrades.airFilter"], "S", "models not in the mission kept")
 equal(S.getOverrides(otherKey)["engine.dieselParticulateFilter"], false, "DPF removal survives reload")
+equal(S.getOverrides(otherKey).dashboard, "fendt", "branded model dashboard survives reload")
+equal(S.getOverrides(otherKey).speedMeter, "newHolland", "New Holland model dial survives reload")
+equal(S.getOverrides(otherKey).lightSymbols, "caseIH", "Case IH model light style survives reload")
+for _, part in ipairs({"dashboard", "speedMeter", "lightSymbols"}) do
+    equal(S.getOverrides(masseyKey)[part], "masseyFerguson", "Massey Ferguson model " .. part .. " survives reload")
+end
 local legacyKey = "fs25_mod:vehicles/legacy.xml"
 local legacyPath = "C:/save2/" .. S.FILE_NAME
 local legacy = {[S.FILE_ROOT .. "#version"] = 1}
@@ -401,7 +486,7 @@ equal(files[otherExport][exportPrefix .. "(1)#key"], nil, "the second file also 
 equal(S.handleRequest(vehicle, {}, true), S.RESULTS.OK, "reset an existing shared model")
 switchMission("C:/save2", false, true)
 equal(S.getOverrides(key), nil, "an older save cannot resurrect explicit resets")
-equal(#S.getModelKeys(), 2, "reset models are absent from export and the configured model list")
+equal(#S.getModelKeys(), 3, "reset models are absent from export and the configured model list")
 
 local personal = files[sharedPath]
 switchMission("C:/server1", true, true)
@@ -447,25 +532,25 @@ local function roundTrip(event)
     equal(#stream, 0, "stream fully read")
     return copy
 end
-local values = {year = 1999, dashboard = "sector", ["electrical.nominalVoltage"] = 12,
-    speedMeter = "color", lightSymbols = "lamps",
+local values = {year = 1999, dashboard = "masseyFerguson", ["electrical.nominalVoltage"] = 12,
+    speedMeter = "caseIH", lightSymbols = "newHolland",
     ["engine.turbocharger"] = true, ["engine.dieselParticulateFilter"] = true, ["transmission.type"] = "powershift"}
 local request = roundTrip(E.newRequest(vehicle, values))
 equal(request.kind, E.KINDS.REQUEST, "request kind")
 equal(request.vehicle, vehicle, "request vehicle")
 equal(request.values.year, 1999, "request number")
-equal(request.values.dashboard, "sector", "dashboard request")
-equal(request.values.speedMeter, "color", "dial request")
-equal(request.values.lightSymbols, "lamps", "light strip request")
+equal(request.values.dashboard, "masseyFerguson", "Massey Ferguson dashboard request")
+equal(request.values.speedMeter, "caseIH", "Case IH dial request")
+equal(request.values.lightSymbols, "newHolland", "New Holland light strip request")
 equal(request.values["electrical.nominalVoltage"], 12, "voltage request")
 equal(request.values["engine.turbocharger"], true, "request boolean")
 equal(request.values["transmission.type"], "powershift", "request string")
 local model = roundTrip(E.newModel(key, values))
 equal(model.key, key, "model key")
 equal(model.values["engine.dieselParticulateFilter"], true, "DPF model broadcast")
-equal(model.values.dashboard, "sector", "dashboard broadcast")
-equal(model.values.speedMeter, "color", "dial broadcast and join")
-equal(model.values.lightSymbols, "lamps", "light strip broadcast and join")
+equal(model.values.dashboard, "masseyFerguson", "Massey Ferguson dashboard broadcast")
+equal(model.values.speedMeter, "caseIH", "Case IH dial broadcast and join")
+equal(model.values.lightSymbols, "newHolland", "New Holland light strip broadcast and join")
 equal(model.values["electrical.nominalVoltage"], 12, "voltage broadcast and join")
 equal(model.values["transmission.type"], "powershift", "model values")
 equal(next(roundTrip(E.newModel(key, nil)).values), nil, "empty model clears")
@@ -600,6 +685,37 @@ g_i18n = {
         return textKey
     end
 }
+-- Zero is a valid capacity on implements. Exercise both directions through
+-- the same row refresh that rebuilds the choices after each click.
+do
+    local units = ADS_Config.HUD.UNIT_SYSTEM
+    ADS_Config.HUD.UNIT_SYSTEM = 2
+    for path, field in pairs(S.FIELDS_BY_PATH) do
+        if field.kind == "number" and field.minimum == 0 then
+            local setup, row = D.new(), makeCell()
+            local state = {path = path, tab = field.tab, field = field,
+                value = 0, defaultValue = 0, source = "game", defaultSource = "game"}
+            setup.stored, setup.draft, setup.states, setup.sections = {}, {}, {state}, {{items = {state}}}
+            setup.fieldList = {reloadData = function() setup:populateCellForItemInSection(nil, 1, 1, row) end}
+            setup:refreshRows()
+            local option = row.attrs.fieldValue
+            equal(option.disabled, false, path .. " editable at zero")
+            setup:onClickValue(option.state + 1, option)
+            equal(setup.draft[path], field.step, path .. " first positive step")
+            equal(option.adsChoices[option.state + 1], 2 * field.step, path .. " next step after refresh")
+            setup:onClickValue(option.state - 1, option)
+            equal(setup.draft[path], nil, path .. " returning to zero clears the override")
+
+            state.value, state.defaultValue = 10, 10
+            setup:refreshRows()
+            equal(option.adsChoices[1], 0, path .. " zero available with positive default")
+            setup:onClickValue(1, option)
+            equal(setup.draft[path], 0, path .. " explicit zero override")
+            equal(option.adsChoices[option.state + 1], field.step, path .. " can raise zero override")
+        end
+    end
+    ADS_Config.HUD.UNIT_SYSTEM = units
+end
 do
     local setup, row = D.new(), makeCell()
     setup.stored, setup.draft = {dashboard = "ivory"}, {dashboard = "ivory"}
@@ -607,16 +723,29 @@ do
     setup.fieldList = {reloadData = function() end}
     setup:populateCellForItemInSection(nil, 1, 1, row)
     local option = row.attrs.fieldValue
-    equal(#option.texts, 14, "inherit, automatic and twelve styles")
+    equal(#option.texts, 24, "inherit, automatic, twelve era styles and ten branded dashboards")
     equal(option.state, 3, "current model style")
     equal(option.texts[1], "ads_vs_dashboard_hud", "inherit local HUD")
     setup:onClickValue(2, option)
     equal(setup.draft.dashboard, "auto", "explicit automatic selection")
+    setup:onClickValue(#option.texts - 5, option)
+    equal(setup.draft.dashboard, "newHolland", "explicit New Holland dashboard")
+    setup:onClickValue(#option.texts - 4, option)
+    equal(setup.draft.dashboard, "masseyFerguson", "explicit Massey Ferguson dashboard")
+    setup:onClickValue(#option.texts - 3, option)
+    equal(setup.draft.dashboard, "valtra", "explicit Valtra dashboard")
+    setup:onClickValue(#option.texts - 2, option)
+    equal(setup.draft.dashboard, "deutzFahr", "explicit Deutz-Fahr dashboard")
+    setup:onClickValue(#option.texts - 1, option)
+    equal(setup.draft.dashboard, "kubota", "explicit Kubota dashboard")
+    setup:onClickValue(#option.texts, option)
+    equal(option.texts[#option.texts], "ads_dash_jcb", "JCB dashboard label")
+    equal(setup.draft.dashboard, "jcb", "explicit JCB dashboard")
     setup:onClickValue(1, option)
     equal(setup.draft.dashboard, nil, "inherit removes model override")
     for _, sample in ipairs({
-        {speedState, 15, "framed", "vanilla", "ads_hudSpeedMeter_vanilla", "ads_hudSpeedStyle_framed 16–20"},
-        {lightState, 14, "amber", "off", "ads_hudShowLightSymbols_off", "ads_hudLightStyle_amber 00–05"}
+        {speedState, 25, "framed", "vanilla", "ads_hudSpeedMeter_vanilla", "ads_hudSpeedStyle_framed 16–20"},
+        {lightState, 24, "amber", "off", "ads_hudShowLightSymbols_off", "ads_hudLightStyle_amber 00–05"}
     }) do
         local state = sample[1]
         setup.stored, setup.draft = {[state.path] = sample[3]}, {[state.path] = sample[3]}
@@ -631,6 +760,19 @@ do
         equal(setup.draft[state.path], sample[4], "explicit stock or off")
         setup:onClickValue(3, option)
         equal(setup.draft[state.path], "auto", "force model year")
+        setup:onClickValue(#option.texts - 5, option)
+        equal(setup.draft[state.path], "newHolland", "explicit New Holland style")
+        setup:onClickValue(#option.texts - 4, option)
+        equal(setup.draft[state.path], "masseyFerguson", "explicit Massey Ferguson style")
+        setup:onClickValue(#option.texts - 3, option)
+        equal(setup.draft[state.path], "valtra", "explicit Valtra style")
+        setup:onClickValue(#option.texts - 2, option)
+        equal(setup.draft[state.path], "deutzFahr", "explicit Deutz-Fahr style")
+        setup:onClickValue(#option.texts - 1, option)
+        equal(setup.draft[state.path], "kubota", "explicit Kubota style")
+        setup:onClickValue(#option.texts, option)
+        equal(option.texts[#option.texts], "ads_dash_jcb", "JCB style label")
+        equal(setup.draft[state.path], "jcb", "explicit JCB style")
         setup:onClickValue(1, option)
         equal(setup.draft[state.path], nil, "clear model choice")
     end

@@ -4,6 +4,7 @@
 -- Inventory and nearby meters share one poll per farm member. The server replies only to
 -- the requesting member and only when its acknowledged snapshot differs.
 -- Repeating an unacknowledged snapshot needs no subscription or timer.
+-- Only include the three generation fields when any of them is nonzero.
 -- Paid bills are separate one-shot events, independent of display polling.
 
 ADS_ElectricitySyncEvent = ADS_ElectricitySyncEvent or {}
@@ -91,6 +92,11 @@ function M:writeStream(streamId, connection)
         streamWriteFloat32(streamId, reading.lifetimeKWh)
         streamWriteFloat32(streamId, reading.dayKWh)
         streamWriteFloat32(streamId, reading.nightKWh)
+        if streamWriteBool(streamId, reading.generatedKW > 0 or reading.generatedKWh > 0 or reading.savedCost > 0) then
+            streamWriteFloat32(streamId, reading.generatedKW)
+            streamWriteFloat32(streamId, reading.generatedKWh)
+            streamWriteFloat32(streamId, reading.savedCost)
+        end
     end
 end
 
@@ -99,14 +105,18 @@ local function getWireReading(reading)
     return {
         kw = ADS_Utils.toFloat32(reading.kw), kWh = ADS_Utils.toFloat32(reading.kWh),
         cost = ADS_Utils.toFloat32(reading.cost), lifetimeKWh = ADS_Utils.toFloat32(reading.lifetimeKWh),
-        dayKWh = ADS_Utils.toFloat32(reading.dayKWh), nightKWh = ADS_Utils.toFloat32(reading.nightKWh)
+        dayKWh = ADS_Utils.toFloat32(reading.dayKWh), nightKWh = ADS_Utils.toFloat32(reading.nightKWh),
+        generatedKW = ADS_Utils.toFloat32(reading.generatedKW or 0),
+        generatedKWh = ADS_Utils.toFloat32(reading.generatedKWh or 0),
+        savedCost = ADS_Utils.toFloat32(reading.savedCost or 0)
     }
 end
 
 local function sameReading(a, b)
     return a == b or (a ~= nil and b ~= nil and a.kw == b.kw and a.kWh == b.kWh
         and a.cost == b.cost and a.lifetimeKWh == b.lifetimeKWh
-        and a.dayKWh == b.dayKWh and a.nightKWh == b.nightKWh)
+        and a.dayKWh == b.dayKWh and a.nightKWh == b.nightKWh
+        and a.generatedKW == b.generatedKW and a.generatedKWh == b.generatedKWh and a.savedCost == b.savedCost)
 end
 
 local function reply(connection, farmId, requestId, revision)
@@ -152,8 +162,14 @@ function M:readStream(streamId, connection)
         reading = {
             kw = streamReadFloat32(streamId), kWh = streamReadFloat32(streamId),
             cost = streamReadFloat32(streamId), lifetimeKWh = streamReadFloat32(streamId),
-            dayKWh = streamReadFloat32(streamId), nightKWh = streamReadFloat32(streamId)
+            dayKWh = streamReadFloat32(streamId), nightKWh = streamReadFloat32(streamId),
+            generatedKW = 0, generatedKWh = 0, savedCost = 0
         }
+        if streamReadBool(streamId) then
+            reading.generatedKW = streamReadFloat32(streamId)
+            reading.generatedKWh = streamReadFloat32(streamId)
+            reading.savedCost = streamReadFloat32(streamId)
+        end
     end
     local poll = clientPoll
     if g_server == nil and connection == poll.connection and connection == getServerConnection()

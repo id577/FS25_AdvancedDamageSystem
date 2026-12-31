@@ -2,8 +2,10 @@ dofile("scripts/ADS_Units.lua")
 -- Waste pump targeting, server ownership, fluid conservation and lease expiry.
 g_currentModName, g_currentModDirectory = "ADS", ""
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
 dofile("scripts/items/ADS_UsedFluids.lua")
 dofile("scripts/items/ADS_BarrelPallet.lua")
+dofile("scripts/items/ADS_PumpBattery.lua")
 dofile("scripts/items/ADS_OilDrainCart.lua")
 local pump, cfg = ADS_OilDrainCart, ADS_Config.OIL_DRAIN_CART
 local gunSpec, cartSpec, palletSpec = "gunSpec", "spec_ADS.adsOilDrainCart", "spec_ADS.adsBarrelPallet"
@@ -30,6 +32,7 @@ local function container(capacity, liters, fillType, units)
     function self:getOwnerFarmId() return 1 end
     function self:addFillUnitFillLevel(farm, index, delta, fill)
         if self.refuse then return 0 end
+        if delta > 0 and self.maxAddition ~= nil then delta = math.min(delta, self.maxAddition) end
         local unit = self.units[index]
         assert(farm == 1 and (unit.fillType == fill or unit.liters == 0))
         local after = math.max(0, math.min(unit.capacity, unit.liters + delta))
@@ -76,9 +79,13 @@ local function step(ms)
     pump.updatePumpServer(gun, ms)
 end
 
--- The cart's pump runs only on mains.
-local powered = false
-ADS_MainsCord = {getIsPowered = function(vehicle) return vehicle ~= cart or powered end}
+-- The standard cart's pump runs only on mains.
+local powered, needsPower = false, true
+ADS_MainsCord = {
+    getIsPowered = function(vehicle) return not needsPower or vehicle ~= cart or powered end,
+    isPowerRequired = function() return needsPower end,
+    flushCharge = function() end
+}
 pump.requestPumpStart(gun, cart)
 assert(not spec.isPouring and spec.actionNoticeText == "ads_pump_noPower", "an unplugged cart does not pump")
 assert(not pump.startPumpServer(gun, player, pallet, 2), "the server refuses it as well")
@@ -89,7 +96,14 @@ powered = false
 step(100)
 assert(not spec.isPouring and cart.units[1].liters == 5, "unplugging stops the pump")
 pump.requestPumpStop(gun)
-powered = true
+
+local battery = cart[cartSpec]
+battery.batteryFlag, battery.chargeAh = 1, 12
+function cart:raiseDirtyFlags() end
+ADS_PumpBattery.setChargeAh(cart, 12)
+local function close(actual, expected, message)
+    assert(math.abs(actual - expected) < 1e-6, message)
+end
 
 obstructed = true
 pump.requestPumpStart(gun, cart)
@@ -101,6 +115,7 @@ step(60)
 assert(cart.units[1].liters == 5)
 step(40)
 assert(cart.units[1].liters == 4.75 and pallet.units[2].liters == 100.25, "a batched step conserves the full elapsed volume")
+close(battery.chargeAh, 12 - 0.25 / 60, "the unplugged battery pump uses charge for the actual transfer")
 assert(pallet.units[2].fillType == fluids and pallet.units[1].fillType == oil and pallet.units[1].liters == 100,
     "only the selected oil drum is reclassified")
 
@@ -143,19 +158,33 @@ assert(not spec.isPouring and spec.wastePumpRequest == nil, "moving the crosshai
 
 pump.requestPumpStart(gun, cart)
 pallet.refuse = true
+local beforeCharge = battery.chargeAh
 step(100)
 assert(cart.units[1].liters == 4.75 and pallet.units[1].liters == 100 and pallet.units[1].fillType == oil,
     "a rejected addition restores the source and the receiving type")
+close(battery.chargeAh, beforeCharge, "a refused deposit uses no charge")
 pump.requestPumpStop(gun)
 pallet.refuse, cart.refuse = false, true
 assert(pump.startPumpServer(gun, player, pallet, 1))
 step(100)
 assert(not spec.isPouring and pallet.units[1].liters == 100, "a refused withdrawal cannot create waste")
+close(battery.chargeAh, beforeCharge, "a refused withdrawal uses no charge")
 cart.refuse, pallet.units[1].liters = false, 199.9
 assert(pump.startPumpServer(gun, player, pallet, 1))
 step(100)
 assert(not spec.isPouring and pallet.units[1].liters == 200 and math.abs(cart.units[1].liters - 4.65) < 0.000001,
     "a full drum stops pumping and leaves the excess in the cart")
+close(battery.chargeAh, beforeCharge - 0.1 / 60, "a full drum charges for the accepted fraction of the step")
+
+local beforeLiters = cart.units[1].liters
+beforeCharge = battery.chargeAh
+pallet.maxAddition = 0.125
+assert(pump.startPumpServer(gun, player, pallet, 2))
+step(100)
+close(cart.units[1].liters, beforeLiters - 0.125, "a fill-unit limit returns the unaccepted portion")
+close(battery.chargeAh, beforeCharge - 0.125 / 60, "the battery pays for the accepted volume only")
+pump.stopPumpServer(gun, player)
+pallet.maxAddition = nil
 
 Event = {new = function(mt) return setmetatable({}, mt) end}
 Class = function(class) return {__index = class} end
@@ -168,44 +197,158 @@ local function read(stream) local value = stream[cursor]; cursor = cursor + 1; r
 NetworkUtil = {writeNodeObject = write, readNodeObject = read}
 streamWriteUIntN, streamWriteBool, streamReadUIntN, streamReadBool = write, write, read, read
 local connection = {getIsServer = function() return false end}
-local function receive(action, sender)
+local pressId, reply = net.REQUEST_MODULUS - 3, nil
+function connection:sendEvent(event)
+    assert(event.gun == gun and event.action == net.ACTION.REPLY and event.requestId == pressId)
+    assert(reply == nil, "only one reply per transition")
+    reply = {}
+    event:writeStream(reply, self)
+end
+local function receive(action, sender, expectedReason, drum)
+    if action == net.ACTION.START then pressId = (pressId + 1) % net.REQUEST_MODULUS end
+    reply = nil
     local stream = {}
     local event = net.emptyNew()
-    event.gun, event.action, event.pallet, event.index = gun, action, pallet, 2
+    event.gun, event.action, event.pallet, event.index, event.requestId = gun, action, pallet, drum or 2, pressId
     cursor = 1
     event:writeStream(stream, connection)
     g_currentMission.connectionsToPlayer[connection] = sender
     event:readStream(stream, connection)
     assert(cursor == #stream + 1)
+    if action == net.ACTION.START then
+        local receiveReply = pump.receivePumpReply
+        local decoded
+        pump.receivePumpReply = function(tool, id, started, reason)
+            assert(tool == gun and id == pressId and started == (expectedReason == nil))
+            assert(reason == expectedReason, tostring(reason) .. " instead of " .. tostring(expectedReason))
+            decoded = true
+        end
+        cursor = 1
+        net.emptyNew():readStream(reply, {getIsServer = function() return true end})
+        assert(decoded and cursor == #reply + 1)
+        pump.receivePumpReply = receiveReply
+        reply = nil
+    else
+        assert(reply == nil, "no traffic back for renewal or release")
+    end
 end
-receive(net.ACTION.START, {})
+beforeCharge = battery.chargeAh
+receive(net.ACTION.START, {}, "ads_waste_pump_accessDenied")
 assert(not spec.isPouring, "only the carrying player may start pumping")
+close(battery.chargeAh, beforeCharge, "an unauthorized request cannot consume battery charge")
 pallet.forbidden = true
-receive(net.ACTION.START, player)
+receive(net.ACTION.START, player, "ads_waste_pump_accessDenied")
 assert(not spec.isPouring, "server denies a pallet without access")
 pallet.forbidden = false
 player.rootNode.x = -4
-receive(net.ACTION.START, player)
+receive(net.ACTION.START, player, "ads_waste_pump_outOfReach")
 assert(not spec.isPouring, "a distant barrel cannot be reached through a forged target")
 player.rootNode.x = 0
+do
+    local level, charge = pallet.units[2].liters, battery.chargeAh
+    pallet.units[2].liters = 200
+    receive(net.ACTION.START, player, "ads_waste_pump_full")
+    pallet.units[2].liters = level
+    battery.chargeAh = nil
+    receive(net.ACTION.START, player, "ads_pump_noPower")
+    battery.chargeAh = charge
+    assert(ADS_UsedFluids.reserveSource(cart, 1, pallet))
+    receive(net.ACTION.START, player, "ads_waste_pump_busy")
+    ADS_UsedFluids.releaseSource(cart, 1, pallet)
+end
 receive(net.ACTION.START, player)
 assert(spec.isPouring and spec.wastePump.index == 2)
 receive(net.ACTION.STOP, {})
 assert(spec.isPouring)
+local expiresAt = spec.wastePump.expiresAt
 g_time = g_time + cfg.PUMP_REQUEST_TIMEOUT_MS - 1
+receive(net.ACTION.RENEW, {})
+assert(spec.wastePump.expiresAt == expiresAt, "another player cannot renew the pump")
 receive(net.ACTION.RENEW, player)
 step(100)
 assert(spec.isPouring, "an owner heartbeat renews the pump")
+close(battery.chargeAh, beforeCharge - 0.25 / 60, "the server debits charge during an authorized transfer")
 receive(net.ACTION.STOP, player)
 assert(not spec.isPouring, "release stops the server pump")
 receive(net.ACTION.START, player)
 local before = cart.units[1].liters
+beforeCharge = battery.chargeAh
 step(cfg.PUMP_REQUEST_TIMEOUT_MS)
 assert(not spec.isPouring and cart.units[1].liters == before, "a lost release cannot pump after the lease expires")
+close(battery.chargeAh, beforeCharge, "the lease expiry stops battery discharge")
 cart.units[1].liters = 0.1
 receive(net.ACTION.START, player)
 step(100)
 assert(not spec.isPouring and cart.units[1].liters == 0, "the pump stops when the source empties")
+
+receive(net.ACTION.START, player, "ads_waste_pump_empty")
+cart.units[1].liters, cart.units[1].fillType = 3, oil
+aimed = second
+-- At 360x the first 100 ms earned 0.024 Ah before the 250 ms cord tick.
+-- Starting at 0.15 L above reserve must still allow the entire 0.25 L step.
+do
+    local oldFlush, previousClock = ADS_MainsCord.flushCharge, ADS_RoomProbe
+    local time, last = 0, 0
+    ADS_RoomProbe = {gameTimeMs = function() return time end}
+    ADS_MainsCord.flushCharge = function(vehicle, now)
+        ADS_PumpBattery.rechargeServer(vehicle, (now - last) / 3600000, last, now)
+        last = now
+    end
+    ADS_PumpBattery.setChargeAh(cart, 2.4025)
+    ADS_PumpBattery.setChargeSupply(cart, true)
+    receive(net.ACTION.START, player)
+    time = 36000
+    step(100)
+    assert(spec.isPouring and not battery.restartBlocked)
+    close(cart.units[1].liters, 2.75, "credit pending charge before limiting delivery")
+    close(battery.chargeAh, 2.4025 + 0.024 - 0.25 / 60, "account once for charge and pump draw")
+    receive(net.ACTION.STOP, player)
+    ADS_PumpBattery.setChargeSupply(cart, false)
+    ADS_MainsCord.flushCharge, ADS_RoomProbe = oldFlush, previousClock
+    cart.units[1].liters = 3
+end
+ADS_PumpBattery.setChargeAh(cart, 2.4 + 0.125 / 60)
+receive(net.ACTION.START, player)
+step(100)
+close(cart.units[1].liters, 3 - 0.125, "the final step stops at the remaining battery budget")
+close(battery.chargeAh, 2.4, "the pump stops at the battery reserve")
+assert(not spec.isPouring and battery.restartBlocked, "the reserve cutoff stops the active pump")
+receive(net.ACTION.START, player, "ads_drainCart_batteryEmpty")
+pump.requestPumpStart(gun, cart)
+assert(not spec.isPouring and spec.actionNoticeText == "ads_drainCart_batteryEmpty")
+powered = true
+ADS_PumpBattery.setChargeSupply(cart, true)
+ADS_PumpBattery.setChargeAh(cart, 2.5)
+receive(net.ACTION.START, player, "ads_drainCart_batteryRecovering")
+pump.requestPumpStart(gun, cart)
+assert(not spec.isPouring and spec.actionNoticeText == "ads_drainCart_batteryRecovering")
+-- The first listen-host press after a time skip must reach the server
+-- before the next scheduled cord update.
+local priorFlush = ADS_MainsCord.flushCharge
+ADS_MainsCord.flushCharge = function(vehicle)
+    ADS_PumpBattery.rechargeServer(vehicle, 0.1, 0, 360000)
+end
+pump.requestPumpStart(gun, cart)
+ADS_MainsCord.flushCharge = priorFlush
+close(battery.chargeAh, 2.74, "pending charge was settled exactly once on the first press")
+assert(spec.isPouring and spec.actionNoticeText == nil, "recharging past the restart threshold restores pumping")
+pump.requestPumpStop(gun)
+powered = false
+ADS_PumpBattery.setChargeSupply(cart, false)
+
+ADS_PumpBattery.setChargeAh(cart, 2.4)
+needsPower = false
+pump.requestPumpStart(gun, cart)
+assert(spec.isPouring, "turning off equipment power requirements bypasses the discharged battery")
+beforeLiters = cart.units[1].liters
+step(100)
+close(cart.units[1].liters, beforeLiters - 0.25, "pumping runs at its normal rate while requirements are disabled")
+close(battery.chargeAh, 2.4, "the power setting bypasses battery consumption")
+pump.requestPumpStop(gun)
+needsPower = true
+pump.requestPumpStart(gun, cart)
+assert(not spec.isPouring and spec.actionNoticeText == "ads_drainCart_batteryEmpty",
+    "re-enabling power requirements restores the existing battery cutoff")
 
 -- A drain pan held in a firm grip pours through the same transfer at its own rate,
 -- and stops once it is no longer held (put down: no longer parked).
@@ -231,6 +374,7 @@ pump.updatePumpServer(panTool, 100)
 local poured = cfg.PAN_POUR_LITERS_PER_SECOND * 0.1
 assert(math.abs(pan.units[1].liters - (10 - poured)) < 1e-6 and math.abs(pallet.units[2].liters - poured) < 1e-6
     and pallet.units[2].fillType == oil, "used oil from the pan goes into the empty drum at the pan rate")
+close(battery.chargeAh, 2.4, "manual pouring works with the cart discharged and cannot draw its charge")
 local display = pump.getLocalPourDisplay()
 assert(display ~= nil and display.sourceKind == "drainPan" and display.sourceCapacity == 18
     and math.abs(display.sourceLiters - (10 - poured)) < 1e-6, "the refill panel names the pan as the source")
@@ -391,6 +535,7 @@ pump.updatePumpServer(coolantHose, cfg.PUMP_STEP_MS)
 assert(skid.units[7].fillType == fluids and skid.units[7].liters > stepLiters
     and math.abs(skid.units[7].liters + cart.units[1].liters - (12 + stepLiters)) < 1e-6,
     "adding coolant classifies the whole cassette as mixed waste")
+close(battery.chargeAh, 2.4, "station suction can withdraw from a discharged cart without using its pump")
 skid.speed = 10
 pump.updatePumpServer(coolantHose, cfg.PUMP_STEP_MS)
 assert(not coolantSpec.isPouring, "moving the station stops the hose")
@@ -451,6 +596,7 @@ do
     pallet.units[2] = {capacity = 200, liters = 0, fillType = FillType.UNKNOWN}
     cart.units[1] = {capacity = 65, liters = 20, fillType = oil}
     player.held, powered = gun, true
+    ADS_PumpBattery.setChargeAh(cart, 12)
     function raycastAll(x, y, z, dx, dy, dz, reach, callback, context)
         context[callback](context, pallet.rootNode, aimed.x, aimed.y, 0, 1, 0, 1, 0, 0, aimed)
     end
@@ -459,7 +605,7 @@ do
     assert(target == pallet and index == 1, "a factory drum can be aimed at")
     pump.requestPumpStart(gun, cart)
     assert(not spec.isPouring and spec.actionNoticeText == "ads_waste_drum_fresh_fluid", "the hint names the fresh fluid")
-    assert(not pump.startPumpServer(gun, player, pallet, 1), "the server refuses it as well")
+    receive(net.ACTION.START, player, "ads_waste_drum_fresh_fluid", 1)
     aimed = second
     pump.requestPumpStart(gun, cart)
     assert(spec.isPouring and spec.actionNoticeText == nil)
@@ -469,6 +615,64 @@ do
         and math.abs(pallet.units[2].liters + cart.units[1].liters - 20) < 1e-6, "the drain cart empties into a factory drum")
     assert(pump.collectStreamServer(pallet, "motorOil", 5, 2) == 5, "the vehicle's drain hose too")
     assert(pump.collectStreamServer(pallet, "motorOil", 5, 1) == 0 and pallet.units[1].liters == 30)
+end
+
+-- The OD-65 can use its own pump to feed the WO-8 filler. The filler limits
+-- the accepted amount and reserves the source until the transfer stops.
+do
+    dofile("scripts/items/ADS_WasteOilRefill.lua")
+    FarmManager = {SPECTATOR_FARM_ID = 0}
+    ADS_WallMount = {canSeeControl = function() return true end}
+    player.farmId = 1
+    local generator = {isServer = true, rootNode = {x = 0.9, y = 0}, getOwnerFarmId = function() return 1 end,
+        raiseDirtyFlags = function(_, flag) assert(flag == 1) end}
+    local capacity = ADS_WasteOilRefill.getCapacity()
+    local state = {hatchOpen = true, fillingNode = {x = 0.9, y = 1.6}, liters = capacity - 0.125, flag = 1}
+    ADS_WasteOilGenerator = {
+        instances = {[generator] = state},
+        getState = function(placeable) return placeable == generator and state or nil end,
+        addOilServer = function(placeable, liters)
+            assert(placeable == generator)
+            state.liters = state.liters + liters
+            return liters
+        end,
+        setPumpServer = function() error("using the filler must not start the WO-8 suction pump") end
+    }
+    player.held = oilHose
+    oilSpec.isPouring, oilSpec.wasteTaking, oilSpec.pourCapacity = true, true, 40
+    oilSpec.wastePumpRequest = {pallet = generator, index = 1, taking = false}
+    assert(pump.getLocalPourDisplay() == nil, "old suction data cannot read a WO-8 filler as a drain cart")
+    oilSpec.isPouring, oilSpec.wasteTaking, oilSpec.wastePumpRequest = false, nil, nil
+    player.held = gun
+    local function expectFillerBlock(expected)
+        local started, reason = pump.startPumpServer(gun, player, generator, 1)
+        assert(not started and reason == expected, tostring(reason))
+    end
+    state.hatchOpen = false
+    expectFillerBlock("ads_waste_pump_unavailable")
+    state.hatchOpen, state.busy = true, true
+    expectFillerBlock("ads_waste_pump_busy")
+    state.busy, player.farmId = false, 2
+    expectFillerBlock("ads_waste_pump_accessDenied")
+    player.farmId, player.rootNode.x = 1, 25
+    expectFillerBlock("ads_waste_pump_outOfReach")
+    player.rootNode.x = 0
+    local originalGetText = g_i18n.getText
+    function g_i18n:getText(key)
+        if key == "ads_canister_hud_level" then return "%s %s/%s %s" end
+        return originalGetText(self, key)
+    end
+    cart.units[1] = {capacity = 65, liters = 5, fillType = oil}
+    powered = false
+    ADS_PumpBattery.setChargeAh(cart, 12)
+    pump.requestPumpStart(gun, cart)
+    assert(spec.isPouring and spec.wastePump.generator and ADS_UsedFluids.isSourceReserved(cart, 1))
+    step(100)
+    close(state.liters, capacity, "the OD-65 fills the last 0.125 L of the WO-8's tank")
+    close(cart.units[1].liters, 5 - 0.125, "the cart retains the excess")
+    close(battery.chargeAh, 12 - 0.125 / 60, "the WO-8 filler uses the cart battery for accepted oil only")
+    assert(not spec.isPouring and not ADS_UsedFluids.isSourceReserved(cart, 1))
+    pump.requestPumpStop(gun)
 end
 
 print("ADS_WastePumpTest: PASS")

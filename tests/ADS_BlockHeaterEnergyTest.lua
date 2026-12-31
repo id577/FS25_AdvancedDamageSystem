@@ -176,6 +176,7 @@ end
 -- A saved vehicle lead registers only when it actually reconnects. A
 -- diagnostic supply cannot keep billing the stale socket until retraction.
 do
+    dofile("scripts/core/ADS_FarmGeneration.lua")
     dofile("scripts/core/ADS_Electricity.lua")
     dofile("scripts/items/ADS_PowerOutlet.lua")
     local outlet, grid = ADS_PowerOutlet, ADS_Electricity
@@ -240,6 +241,22 @@ do
     local warming = grid.getReadings()[4]
     near(warming.nightKWh, 0.2625, "hold uses colder early air before 07:00")
     near(warming.dayKWh, 0.1875, "hold uses warmer later air after 07:00")
+    outlet.onDelete(socket)
+
+    -- Simultaneous 7 kW base load leaves 1 kW for the heater. Only the
+    -- warm-up exceeds that margin, even though its nightly average fits.
+    ADS_RoomProbe = {gameTimeMs = function() return environment.currentMonotonicDay * 86400000 + environment.dayTime end}
+    ambient = 0
+    restoreAt(20, 0)
+    local unit = {order = 1, liters = 100}
+    local station = {isServer = true, adsWasteOilGenerator = unit, getOwnerFarmId = function() return 4 end}
+    grid.connect(station)
+    grid.setGeneratorRunning(station, unit, true)
+    grid.setLoad(station, 7)
+    advanceMinutes(120)
+    local generated = grid.getReadings()[4]
+    near(generated.kWh, 1/3, "warm-up power in excess of the remaining generator output")
+    near(generated.kWh + generated.generatedKWh, 14 + 1 + 0.4, "hold and warm-up both reach the meter")
     outlet.onDelete(socket)
 
     -- Exactly the same overnight warm-up on the last day of the month.

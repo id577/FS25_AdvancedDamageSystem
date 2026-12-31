@@ -951,7 +951,32 @@ local function cycleActiveHours(elapsed, duration, returnDuration, on)
     return cycles * returnDuration + math.min(tail, returnDuration)
 end
 
+-- A generator can offset only the portions when this thermostat was on.
+-- Expand skipped cycles for grid consumers on generating farms only.
+local function meterProfile(slices, sources, start, stage, active, duration, returnDuration, cycles, hit)
+    local period = duration + returnDuration
+    local count = stage == hit and cycles or 0
+    if count > 0 then
+        if not stage.on then
+            start, active, count = start + duration, returnDuration, cycles - 1
+        else
+            active = duration
+        end
+    end
+    for i = 0, count do
+        local first = slices.origin + (start + i * period) * slices.msPerHour
+        local last = math.min(slices.finish, first + active * slices.msPerHour)
+        if last > first then
+            for _, source in ipairs(sources) do
+                ADS_Electricity.addEnergy(source.owner, source.power * active, first, last)
+            end
+        end
+    end
+end
+
 local function meterStage(slices, firstSlice, start, stage, active, duration, returnDuration, cycles, hit)
+    local sources = slices.profiles and slices.profiles[stage]
+    if sources then meterProfile(slices, sources, start, stage, active, duration, returnDuration, cycles, hit) end
     local span = duration + cycles * (duration + returnDuration)
     for i = firstSlice, #slices do
         local slice = slices[i]
@@ -1214,12 +1239,25 @@ local function updateHeat(probe, dt, at)
     local settled = probe.status == "closed" or probe.status == "open"
     local meter = heat.live and ADS_Electricity
     local slices = meter and settled and #heat.sources > 0 and getMeterSlices(meter, previous, now, heat.speed)
+    if meter and meter.needsProfile and settled and heat.speed > 0 then
+        for _, source in ipairs(heat.sources) do
+            if source.stage and meter.needsProfile(source.owner) then
+                slices = slices or {{startMs = previous, endMs = now, startHour = 0, endHour = seconds / 3600, activeHours = {}}}
+                slices.origin, slices.finish, slices.msPerHour = previous, now, 3600000 / heat.speed
+                slices.profiles = slices.profiles or {}
+                local list = slices.profiles[source.stage] or {}
+                list[#list + 1] = source
+                slices.profiles[source.stage] = list
+            end
+        end
+    end
     integrateHeat(heat, seconds, settled, slices)
     -- Forecasts call the solver on a private copy and never pass through here.
     if meter then
         for _, source in ipairs(heat.sources) do
             local stage = source.stage
-            if source.owner and stage and stage.activeHours > 0 then
+            if source.owner and stage and stage.activeHours > 0
+                and not (slices and slices.profiles and meter.needsProfile(source.owner)) then
                 if slices then
                     for _, slice in ipairs(slices) do
                         local hours = slice.activeHours[stage]

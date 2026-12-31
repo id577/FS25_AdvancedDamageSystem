@@ -149,7 +149,10 @@ function M.getIsSimulationInactive(vehicle)
     if spec.isPtoActive then return false end
     if spec.isImplementOperating then return false end
     if spec.harvestState ~= nil and (spec.harvestState.isUnloading or spec.harvestState.isUnloadingActive) then return false end
-    if spec.externalPowerConnection ~= nil or spec.externalLoadA ~= nil then return false end
+    if spec.externalPowerConnection ~= nil then return false end
+    -- A parked yard listing suppresses accessory current until sale.
+    if spec.externalLoadA ~= nil and (not AdvancedDamageSystem.getUEYItem
+        or AdvancedDamageSystem.getUEYItem(vehicle) == nil) then return false end
     if vehicle.isUnderService ~= nil and vehicle:isUnderService() then return false end
     if runtime ~= nil and runtime.pendingEvents ~= nil and next(runtime.pendingEvents) ~= nil then return false end
     if runtime ~= nil and runtime.pendingEventImpacts ~= nil and next(runtime.pendingEventImpacts) ~= nil then return false end

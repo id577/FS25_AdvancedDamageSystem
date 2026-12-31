@@ -802,6 +802,67 @@ markerZ = -.2225
 openWheel, selected = v, false
 drawListener:draw()
 assert(not selected and not M.useFocus(player))
+do
+    -- Move the camera across the cargo side. A moving control remains visible
+    -- without ever taking the primary action, including on the return stroke.
+    openWheel, px, pz, markerZ = nil, -1.6, 0, 0
+    local oldWorld = getWorldTranslation
+    function getWorldTranslation(node)
+        if node == "workshopCargoTrayPoint" then return -1.1, 1.4, .4 end
+        if node == "workshopCranePoint" then return 0, 1.4, -1.3 end
+        if node == "workshopCraneWinchPoint" then return 0, 1.4, -1.4 end
+        return oldWorld(node)
+    end
+    local seen = {}
+    function hud.drawStationMarker(x, y, focused, icon, title, grouped, point)
+        seen[point.index] = {active = focused, title = title, progress = point.motion,
+            guided = point.guided, reason = point.blockText, icon = icon}
+    end
+    local function look(z)
+        markerZ, seen = z, {}
+        drawListener:draw()
+    end
+    look(0)
+    assert(seen[3].active and not seen[6] and M.useFocus(player))
+    v.time.workshopCargoShutter = .25
+    look(0)
+    assert(seen[3].progress == .25 and seen[3].title == "ads_daily_shutter_opening" and not seen[6])
+    assert(not seen[3].active and not M.getFocusTitle(player) and not M.useFocus(player))
+    v:finish("workshopCargoShutter")
+    look(.4)
+    assert(seen[6].title == "ads_daily_cargo_extend" and M.useFocus(player))
+    local extendIcon = seen[6].icon
+    v:finish("workshopCargoTray")
+    look(0)
+    assert(seen[3].title == "ads_daily_shutter_close" and seen[3].reason == "ads_daily_cargo_stow_first")
+    assert(seen[6].guided and seen[6].icon ~= extendIcon and label == seen[3].reason)
+    assert(M.useFocus(player) and not v:getIsAnimationPlaying("workshopCargoShutter"))
+    look(.4)
+    assert(not seen[6].guided and M.useFocus(player))
+    v.time.workshopCargoTray = .25
+    look(.4)
+    assert(seen[6].progress == .75 and seen[6].title == "ads_daily_cargo_retracting" and not M.useFocus(player))
+    v:finish("workshopCargoTray")
+    look(0)
+    assert(not seen[3].reason and not seen[6].guided and M.useFocus(player))
+    v:finish("workshopCargoShutter")
+    px, pz = 0, -1.8
+    look(-1.4)
+    assert(seen[8].title == "ads_sd_hook_lower" and M.useFocus(player))
+    v:finish("workshopCraneWinch")
+    look(-1.3)
+    assert(seen[4].reason == "ads_sd_hook_raise_first" and seen[8].guided)
+    assert(M.useFocus(player) and not v:getIsAnimationPlaying("workshopCrane"))
+    look(-1.4)
+    assert(seen[8].title == "ads_sd_hook_raise" and M.useFocus(player))
+    v.time.workshopCraneWinch = .6
+    look(-1.4)
+    assert(seen[8].title == "ads_sd_hook_raising" and seen[8].progress == .4 and not seen[8].guided)
+    v:finish("workshopCraneWinch")
+    look(-1.3)
+    assert(not seen[4].reason and seen[4].title == "ads_skid_crane_fold")
+    getWorldTranslation = oldWorld
+end
 drawListener:deleteMap()
 
 g_dedicatedServer = {}

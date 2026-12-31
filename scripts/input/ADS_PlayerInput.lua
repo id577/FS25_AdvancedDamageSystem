@@ -135,6 +135,7 @@ end
 
 function M.getActiveWallPlacement()
     if ADS_HeaterDelivery ~= nil and ADS_HeaterDelivery.isActive() then return ADS_HeaterDelivery end
+    if ADS_WasteOilDelivery ~= nil and ADS_WasteOilDelivery.isActive() then return ADS_WasteOilDelivery end
     if ADS_InstallationBox ~= nil and ADS_InstallationBox.isActive() then return ADS_InstallationBox end
 end
 
@@ -147,7 +148,8 @@ local function adsActivePlacement()
 end
 
 local function adsActiveWallInstallation()
-    return ADS_WallMount ~= nil and ADS_WallMount.getActiveInstallation ~= nil
+    return ADS_WasteOilDelivery ~= nil and ADS_WasteOilDelivery.isBusy()
+        or ADS_WallMount ~= nil and ADS_WallMount.getActiveInstallation ~= nil
         and ADS_WallMount.getActiveInstallation()
 end
 
@@ -341,7 +343,7 @@ local function adsCancelActiveInspection(reasonText)
     ADS_Hud.clearFieldInspectionActivity()
 
     if reasonText ~= nil and reasonText ~= "" then
-        ADS_Hud.showNotification(reasonText, 1500)
+        ADS_Hud.showToolNotice(reasonText, 1500, "stopped")
     else
         ADS_Hud.hideNotification()
     end
@@ -1467,6 +1469,7 @@ local function adsOnPlayerEnterVehicle(player)
     adsInputFrameSequence = adsKeySequence
     adsPumpPoint, adsPumpKey, adsCanisterHeldTool = nil, nil, nil
     if ADS_HeaterDelivery ~= nil then ADS_HeaterDelivery.cancel() end
+    if ADS_WasteOilDelivery ~= nil then ADS_WasteOilDelivery.cancel() end
     if ADS_InstallationBox ~= nil then ADS_InstallationBox.cancel() end
     if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(nil) end
     adsChargerPressTarget, adsChargerTarget = nil, nil

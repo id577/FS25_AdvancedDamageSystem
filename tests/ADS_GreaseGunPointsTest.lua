@@ -154,7 +154,7 @@ for _, item in ipairs(labels) do
 end
 assert(action ~= nil and fullLine ~= nil, "the full caption names the point")
 assert(fullLine.y < action.y and fullLine.size < action.size, "smaller line below the action")
-assert(fullLine.color[1] == 1 and fullLine.color[2] == 0.5 and fullLine.color[3] == 0, "full text is orange")
+assert(fullLine.color[1] == 1 and fullLine.color[2] == 0.46 and fullLine.color[3] == 0.38, "a full grease point uses the coral blocked caption")
 full.hitchLubrication = nil
 
 -- Starting the action through the HUD never greases: the gun's own held action does.

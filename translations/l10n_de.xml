@@ -48,13 +48,17 @@
         <text name="ads_units_tooltip" text="Einheiten für Volumen, Druck, Gewicht, Entfernung und Verbrauch in ADS. Geschwindigkeit und Temperatur folgen den Spieleinstellungen."/>
         <text name="ads_hudFuelUnit_label" text="Verbrauchsanzeige"/>
         <text name="ads_hudFuelUnit_tooltip" text="Aktuellen und mittleren Verbrauch pro Stunde oder Reichweite pro Kraftstoffmenge anzeigen."/>
+        <text name="ads_hudBrandedDashboards_label" text="Markenspezifische Instrumententafeln"/>
+        <text name="ads_hudBrandedDashboards_tooltip" text="Bei der Auswahl nach Baujahr verwenden Fahrzeuge ab Baujahr 2011 den Stil ihrer Marke, sofern ein solcher verfügbar ist. Die markenspezifischen Stile sind jederzeit manuell wählbar."/>
         <text name="ads_hudDashboard" text="Instrumententafel"/>
-        <text name="ads_hudDashboard_tooltip" text="Nach Baujahr auswählen oder dieselbe Instrumententafel für alle Fahrzeuge verwenden. Die Auswahl ändert Instrumente und Warnsignale."/>
+        <text name="ads_hudDashboard_tooltip" text="Nach Baujahr auswählen oder dieselbe Instrumententafel für alle Fahrzeuge verwenden. Die Auswahl ändert Instrumente und Warnsignale. Die Auswahl nach Baujahr berücksichtigt auch die Einstellung für markenspezifische Instrumententafeln."/>
         <text name="ads_hudSpeedMeter_label" text="Tacho"/>
         <text name="ads_hudSpeedMeter_vanilla" text="Standard"/>
-        <text name="ads_hudSpeedMeter_tooltip" text="Verwende den Standardtacho des Spiels, wähle den ADS-Stil nach Modelljahr oder nutze einen ADS-Stil für alle kompatiblen Fahrzeuge. ADS-Tachos sind für Fahrzeuge mit Verbrennungsmotor verfügbar und lassen sich unabhängig vom Armaturenbrett einstellen."/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Verwende den Standardtacho des Spiels, wähle den ADS-Stil nach Modelljahr oder nutze einen ADS-Stil für alle kompatiblen Fahrzeuge. ADS-Tachos sind für Fahrzeuge mit Verbrennungsmotor verfügbar und lassen sich unabhängig vom Armaturenbrett einstellen. Die Auswahl nach Baujahr berücksichtigt auch die Einstellung für markenspezifische Instrumententafeln."/>
         <text name="ads_hudShowOdometer_label" text="Kilometerzähler anzeigen"/>
         <text name="ads_hudShowOdometer_tooltip" text="Zeigt die Strecke über den Betriebsstunden je nach ADS-Einstellung in Kilometern oder Meilen an. Beim Ausblenden erscheint wieder die Geschwindigkeitseinheit. Der Zähler läuft weiter."/>
+        <text name="ads_hudSoftFocusCone_label" text="Weicher Fokuskegel"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Wartungsmarkierungen abseits des Fadenkreuzes schrumpfen zu farbigen Punkten. In der Nähe des Fadenkreuzes erscheinen Symbole. Ist die Option aus, erscheinen alle sichtbaren Markierungen als Symbole."/>
         <text name="ads_hudSpeedStyle_ivory" text="Messing"/>
         <text name="ads_hudSpeedStyle_sector" text="Chrom"/>
         <text name="ads_hudSpeedStyle_lamps" text="Farbskala"/>
@@ -81,6 +85,16 @@
         <text name="ads_dash_matrix" text="Punktmatrix"/>
         <text name="ads_dash_framed" text="Digitalbogen"/>
         <text name="ads_dash_modern" text="Modern"/>
+        <text name="ads_dash_johnDeere" text="John Deere"/>
+        <text name="ads_dash_fendt" text="Fendt"/>
+        <text name="ads_dash_claas" text="CLAAS"/>
+        <text name="ads_dash_caseIH" text="Case IH"/>
+        <text name="ads_dash_newHolland" text="New Holland"/>
+        <text name="ads_dash_masseyFerguson" text="Massey Ferguson"/>
+        <text name="ads_dash_valtra" text="Valtra"/>
+        <text name="ads_dash_deutzFahr" text="Deutz-Fahr"/>
+        <text name="ads_dash_kubota" text="Kubota"/>
+        <text name="ads_dash_jcb" text="JCB"/>
         <text name="ads_def_dashboard" text="ADS-Armaturenbrett"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
@@ -331,6 +345,7 @@
         <text name="ads_glow_plug_preheat_hint" text="ADS: Vorglühen"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Ansaugluft vorwärmen"/>
         <text name="ads_preheat_not_equipped" text="Dieses Fahrzeug hat keine Vorglühanlage."/>
+        <text name="ads_preheat_insufficient_power" text="Zu wenig Leistung zum Vorwärmen. Batterie laden oder eine stärkere Stromquelle anschließen."/>
         <text name="ads_hud_preheating" text="VORGLÜHEN"/>
         <text name="ads_hud_preheat_ready" text="BEREIT"/>
         <text name="ads_hud_preheat_not_needed" text="NICHT NÖTIG"/>
@@ -619,7 +634,7 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Regelt die Transparenz der Hintergründe und Einfassungen von Armaturenbrett, Tacho und Lichtanzeigen."/>
         <text name="ads_hudShowLightSymbols_label" text="Lichtkontrollleuchten"/>
         <text name="ads_hudShowLightSymbols_off" text="Aus"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Wähle die Lichtkontrollleuchten nach Modelljahr, nutze einen Stil für alle kompatiblen Fahrzeuge oder schalte die Anzeigen aus. Diese Einstellung ist unabhängig von Armaturenbrett und Tacho."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Wähle die Lichtkontrollleuchten nach Modelljahr, nutze einen Stil für alle kompatiblen Fahrzeuge oder schalte die Anzeigen aus. Diese Einstellung ist unabhängig von Armaturenbrett und Tacho. Die Auswahl nach Baujahr berücksichtigt auch die Einstellung für markenspezifische Instrumententafeln."/>
         <text name="ads_hudLightStyle_ivory" text="Bernsteinleuchte"/>
         <text name="ads_hudLightStyle_sector" text="Chromleuchten"/>
         <text name="ads_hudLightStyle_lamps" text="Blinkerpfeile"/>
@@ -702,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Nachttarif (pro kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Preis in Spielwährung pro kWh von 21:00 bis 07:00. Bei einem Einheitstarif gilt der Tagestarif rund um die Uhr."/>
         <text name="ads_equipmentPower_label" text="Geräte brauchen eine Steckdose"/>
-        <text name="ads_equipmentPower_tooltip" text="BS 140, Kompressor, Flüssigkeitsspender, Ablasswagen und tragbare Heizlüfter benötigen eine Steckdose. Das MC-60 kann auch mit seinem eigenen Akku betrieben werden. Ist die Einstellung aus, funktionieren alle Geräte ohne Anschluss."/>
+        <text name="ads_equipmentPower_tooltip" text="BS 140, Kompressor, tragbare Heizlüfter und die Pumpen von FD-200 und OD-65 in der Standardausführung benötigen eine Steckdose. Das MC-60 und die Akkuversionen von FD-200 und OD-65 können mit ihrem eigenen Akku arbeiten. Ist die Einstellung aus, funktionieren alle Geräte ohne Anschluss."/>
         <text name="ads_mobileChargerBattery_label" text="Kapazität des mobilen Ladegeräts"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Je größer die eingebaute Batterie des MC-60, desto länger arbeitet es ohne Steckdose. Ist „Geräte brauchen eine Steckdose“ aus, wird keine Ladung verbraucht."/>
         <text name="ads_thermalSensitivity_tooltip" text="Wie viel Wärme Motor und Getriebe unter Last erzeugen. Je höher, desto leichter überhitzen sie."/>
@@ -740,10 +755,10 @@
         <text name="ads_spec_last_maintenance_until_format" text="%s bis %s"/>
         <text name="ads_field_inspection_in_progress" text="Vorschichtprüfung läuft..."/>
         <text name="ads_canister_pour" text="Einfüllen"/>
-        <text name="ads_canister_pour_title_motor_oil" text="Motoröl wird nachgefüllt..."/>
-        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Getriebe- / Hydrauliköl wird nachgefüllt..."/>
-        <text name="ads_canister_pour_title_hydraulic_oil" text="Hydrauliköl wird aufgefüllt..."/>
-        <text name="ads_canister_pour_title_coolant" text="Kühlmittel wird nachgefüllt..."/>
+        <text name="ads_canister_pour_title_motor_oil" text="Motoröl nachfüllen"/>
+        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Getriebe-/Hydrauliköl nachfüllen"/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Hydrauliköl nachfüllen"/>
+        <text name="ads_canister_pour_title_coolant" text="Kühlmittel nachfüllen"/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
         <text name="ads_ws_option_yes" text="Ja"/>
@@ -1082,7 +1097,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="Bei den aktuellen Einstellungen tritt außerhalb von Startversuchen kein passiver Anlasserverschleiß auf."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="Langes Durchdrehen und wiederholte Versuche ohne ausreichende Pausen beschleunigen den Verschleiß und den Stressaufbau. Ein niedriger Batterieladestand und Motorfehler können den Start verlängern und den Anlasser zusätzlich belasten."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="Der Start erfordert längeres Durchdrehen, und der Anlasser nimmt mehr Strom auf. Die Batterie entlädt sich schneller, weitere Versuche werden schwieriger."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="Greift der Anlasser nicht, sind schnelle Klicks, ein kurzes gequältes Anlaufen, freies Durchdrehen oder Schleifen zu hören. Ein Totalausfall verhindert den Start. Ein Anlasserfehler stoppt keinen bereits laufenden Motor."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="Einem beschädigten Anlasser kann selbst bei voller Batterie das Drehmoment zum Starten eines kalten Dieselmotors fehlen. Greift der Anlasser nicht, sind schnelle Klicks, ein kurzes gequältes Anlaufen, freies Durchdrehen oder Schleifen zu hören. Ein Totalausfall verhindert den Start. Ein Anlasserfehler stoppt keinen bereits laufenden Motor."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="Vor weiteren Versuchen Batterieladung und Ursache des schwierigen Starts prüfen. Pausen einlegen, statt dauerhaft durchzudrehen. Ein defekter Anlasser muss repariert oder ersetzt werden; das Laden der Batterie behebt seine Schäden nicht."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Steuert den Motorbetrieb und passt ihn an die aktuellen Bedingungen und die Last an."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="Bei den aktuellen Einstellungen etwa [b]%s Motorbetriebsstunden[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
@@ -2337,6 +2352,7 @@
         <text name="ads_welcome_guide_workshop_text" text="Wähle in der Händlerwerkstatt „Reparieren“. Dort kannst du eine Wartung beauftragen. Wähle bei einem Defekt „Inspektion“ und dann Reparatur oder Austausch des Teils."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
+        <text name="ads_notification_confirm" text="Verstanden"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Kühler und Lufteinlässe verschmutzt"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Kühler oder Lufteinlässe scheinen verstopft zu sein. Ein zugesetzter Kühler staut Wärme, verstopfte Einlässe können Leistung kosten und den Verbrauch erhöhen. Schauen Sie das Fahrzeug an und halten Sie R zur Inspektion. Reinigen Sie mit Ausblaspistole an Kompressor, Borddruckluft oder Servicestation oder nutzen Sie einen vorhandenen Umkehrlüfter."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Schmierung bald erforderlich"/>
@@ -2422,7 +2438,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Lichtmaschine unter hoher Last"/>
         <text name="ads_tutorial_alternator_load_message" text="Eine tiefentladene Batterie lässt die Lichtmaschine offenbar nahe ihrer Grenze arbeiten, besonders bei niedrigen Drehzahlen. Das beschleunigt ihren Verschleiß.&#10;&#10;Erhöhen Sie die Motordrehzahl etwas, um die Last zu senken. Besser noch: Laden Sie die Batterie mit einem Starterwagen wieder auf."/>
         <text name="ads_tutorial_hard_start_title" text="Schwieriger Start"/>
-        <text name="ads_tutorial_hard_start_message" text="Der Motor des %s springt schwer an. Mögliche Ursachen sind eine schwache Batterie, Verschleiß oder ein Defekt. Halten Sie zum Starten die Starttaste gedrückt. Langes Anlassen erhöht den Anlasserverschleiß. Springt der Diesel kurz an und geht wieder aus, lassen Sie die Starttaste los und drücken Sie sie erneut."/>
+        <text name="ads_tutorial_hard_start_message" text="Der Motor des %s springt schwer an. Mögliche Ursachen sind eine schwache Batterie, Verschleiß oder ein Defekt. Halten Sie zum Starten die Starttaste gedrückt. Langes Anlassen erhöht den Anlasserverschleiß. Sobald der Motor anspringt, kann leichtes Gasgeben in Neutralstellung helfen, ihn zu stabilisieren. Springt der Diesel kurz an und geht wieder aus, lassen Sie die Starttaste los und drücken Sie sie erneut."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritischer Ausfall"/>
         <text name="ads_tutorial_critical_failure_message" text="Das ist wirklich Pech. Ihr %s ist vollständig ausgefallen und kann sich nicht mehr aus eigener Kraft bewegen. Ist das Fahrzeug wartungsfreundlich genug, kann eine mobile Werkstatt den Fehler vorübergehend beheben, sodass Sie zur vollständigen Reparatur in eine Werkstatt fahren können. Über „Bergung“ im Radialmenü können Sie das Fahrzeug gegen Gebühr zum Händler oder zu einer Hofwerkstatt bringen lassen."/>
         <text name="ads_tutorial_heavy_lift_title" text="Anbaugerät zu schwer"/>
@@ -2526,7 +2542,7 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Tragbare Auffangwanne"/>
         <text name="ads_drain_pan_function" text="Tragbare Auffangwanne für den Öl- und Kühlmittelwechsel."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Fahrbare Flüssigkeitsauffangwanne"/>
-        <text name="ads_oil_drain_cart_function" text="Fahrbare Auffangwanne mit Pumpe zum Sammeln verbrauchter Betriebsflüssigkeiten und zum Umpumpen in Fässer."/>
+        <text name="ads_oil_drain_cart_function" text="Fahrbare Auffangwanne mit Pumpe zum Sammeln verbrauchter Betriebsflüssigkeiten und zum Umpumpen in Fässer. Mit einer Ladung des optionalen Akkus lassen sich rund neun volle 65-Liter-Wannen leeren. Das Aufladen dauert rund 4 Spielstunden. Das Kabel versorgt die Standardpumpe mit Strom. Bei eingebautem Akku dient es nur zum Laden."/>
         <text name="ads_oil_drain_cart_insert" text="Auffangwanne einschieben" />
         <text name="ads_oil_drain_cart_retract" text="Wanne herausziehen und Griff anheben" />
         <text name="ads_oil_drain_cart_moving" text="Wanne bewegt sich" />
@@ -2541,6 +2557,8 @@
         <text name="ads_canister_fill_generator" text="Generator betanken"/>
         <text name="ads_generator_start" text="Generator starten"/>
         <text name="ads_generator_stop" text="Generator abstellen"/>
+        <text name="ads_generator_starting" text="Generator startet…"/>
+        <text name="ads_generator_stopping" text="Generator stoppt…"/>
         <text name="ads_generator_empty" text="Der Generator hat keinen Kraftstoff mehr"/>
         <text name="ads_generator_overload" text="Generator wegen Überlast abgeschaltet"/>
         <text name="ads_generator_load" text="Elektrische Last"/>
@@ -2556,14 +2574,17 @@
         <text name="ads_air_gun_not_in_toolbox" text="Keine Ausblaspistole in der Werkzeugkiste dieses Fahrzeugs"/>
         <text name="ads_air_gun_not_connected" text="Schließe die Ausblaspistole an den Druckluftanschluss eines Fahrzeugs an"/>
         <text name="ads_air_gun_engine_off" text="Starte den Motor von %s: sein Kompressor liefert die Luft"/>
-        <text name="ads_air_gun_hose_off" text="Der Luftschlauch hat sich gelöst: zu weit von %s entfernt"/>
+        <text name="ads_air_gun_hose_off" text="Schlauch gelöst. Näher an %s herangehen und erneut anschließen."/>
         <text name="ads_air_compressor_function" text="Elektrischer Luftkompressor mit Ausblaspistole zum Reinigen von Kühlern, Lufteinlässen und ausgebauten Luftfiltern."/>
         <text name="ads_jumper_cables_name" text="Starthilfekabel"/>
         <text name="ads_jumper_cables_store_name" text="ADS JC-350 Starthilfekabel"/>
         <text name="ads_jumper_cables_function" text="Starthilfekabel zum Starten eines Motors mit der Batterie eines anderen Fahrzeugs."/>
         <text name="ads_canister_hand_name" text="Kanister (in der Hand)"/>
         <text name="ads_oil_dispenser_name" text="ADS FD-200 Flüssigkeitsspender"/>
-        <text name="ads_oil_dispenser_function" text="Fahrbarer Flüssigkeitsspender mit Pumpe und Zapfpistole zum Befüllen von Maschinen mit Öl und Kühlmittel aus dem Fass."/>
+        <text name="ads_oil_dispenser_function" text="Fahrbarer Flüssigkeitsspender mit Pumpe und Zapfpistole zum Befüllen von Maschinen mit Öl und Kühlmittel aus dem Fass. Voll geladen fördert der optionale Akku bei Nenndurchfluss 2–3 Fässer Motoröl. Eine vollständige Ladung dauert etwa 15 Spielstunden."/>
+        <text name="ads_oil_dispenser_config_battery" text="Integrierter Akku"/>
+        <text name="ads_oil_dispenser_config_withoutBattery" text="Ohne Akku"/>
+        <text name="ads_oil_dispenser_config_withBattery" text="Mit Akku"/>
         <text name="ads_drum_trolley_name" text="ADS DT-200 Fasskarren"/>
         <text name="ads_drum_trolley_function" text="Fasskarren zum Transport von Flüssigkeitsfässern."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Mobiles Starthilfegerät"/>
@@ -2661,6 +2682,15 @@
         <text name="ads_daily_cargo_extend" text="Ladeplattform ausziehen"/>
         <text name="ads_daily_cargo_retract" text="Ladeplattform einschieben"/>
         <text name="ads_daily_cargo_stow_first" text="Zuerst die Ladeplattform einschieben"/>
+        <text name="ads_daily_shutter_opening" text="Rollladen wird geöffnet…"/>
+        <text name="ads_daily_shutter_closing" text="Rollladen wird geschlossen…"/>
+        <text name="ads_daily_cargo_extending" text="Ladeplattform wird ausgefahren…"/>
+        <text name="ads_daily_cargo_retracting" text="Ladeplattform wird eingefahren…"/>
+        <text name="ads_sd_crane_deploying" text="Kran wird ausgeklappt…"/>
+        <text name="ads_sd_crane_folding" text="Kran wird eingeklappt…"/>
+        <text name="ads_sd_hook_lowering" text="Haken wird abgesenkt…"/>
+        <text name="ads_sd_hook_raising" text="Haken wird angehoben…"/>
+        <text name="ads_sd_hook_raise_first" text="Zuerst den Haken anheben"/>
         <text name="ads_sd_paint_lower" text="Unterer Aufbau"/>
         <text name="ads_sd_paint_upper" text="Oberer Aufbau und Rollläden"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Werkstattaufbau für Pick-ups"/>
@@ -2734,7 +2764,7 @@
         <text name="ads_impact_wrench_name" text="Akku-Schlagschrauber"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Akku-Schlagschrauber"/>
         <text name="ads_charger_cables_range_warning" text="Die Kabel sind zu kurz! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Zu weit vom Ladegerät entfernt (maximal %s %s)"/>
+        <text name="ads_charger_cables_too_far" text="Ladegerät näher heranbringen. Kabelreichweite: %s %s."/>
         <text name="ads_skid_gun_motor_oil" text="Motorölpistole"/>
         <text name="ads_skid_gun_utto" text="UTTO-Pistole"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Hydraulikölpistole"/>
@@ -2777,6 +2807,10 @@
         <text name="ads_waste_pump_target" text="Fass %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="Die Auffangwanne ist leer"/>
         <text name="ads_waste_pump_full" text="Dieses Fass ist voll"/>
+        <text name="ads_waste_pump_accessDenied" text="Du hast keinen Zugriff auf dieses Gerät."/>
+        <text name="ads_waste_pump_outOfReach" text="Geh näher an das Gerät heran."/>
+        <text name="ads_waste_pump_busy" text="Dieses Gerät ist bereits in Gebrauch."/>
+        <text name="ads_waste_pump_unavailable" text="Die Flüssigkeit kann derzeit nicht umgepumpt werden."/>
         <text name="ads_waste_drum_fresh_fluid" text="In diesem Fass ist frische Flüssigkeit"/>
         <text name="ads_skid_waste_oil_hose" text="Schlauch des unteren Tanks"/>
         <text name="ads_skid_waste_coolant_hose" text="Schlauch des oberen Tanks"/>
@@ -2964,6 +2998,7 @@
         <text name="ads_roomHeater_turnOn" text="Heizlüfter einschalten"/>
         <text name="ads_roomHeater_turnOff" text="Heizlüfter ausschalten"/>
         <text name="ads_roomHeater_changeMode" text="Heizstufe wechseln"/>
+        <text name="ads_roomHeater_target" text="Ziel"/>
         <text name="ads_roomHeater_changeTarget" text="Solltemperatur ändern"/>
         <text name="ads_roomHeater_fan" text="Nur Lüfter"/>
         <text name="ads_roomHeater_half" text="Halbe Leistung"/>
@@ -2983,6 +3018,34 @@
         <text name="ads_thermometer_mount" text="Thermometer an der Wand befestigen"/>
         <text name="ads_thermometer_aim" text="Auf eine nahe Wand zielen"/>
         <text name="ads_thermometer_cancel" text="Montage abbrechen"/>
+        <text name="ads_wo8_name" text="ADS WO-8 Altöl-Stromerzeuger"/>
+        <text name="ads_wo8_function" text="Liefert bis zu 8 kW für den Hof. Manuell starten und abstellen. Verbraucht auch im Leerlauf Altöl. Fehlende Leistung liefert das Netz."/>
+        <text name="ads_wo8_delivery_name" text="ADS WO-8 Stromerzeuger auf Palette"/>
+        <text name="ads_wo8_delivery_function" text="Mit dem Gabelstapler transportieren. Palette absetzen, Gabeln herausziehen und mit dem Schlagschrauber montieren."/>
+        <text name="ads_wo8_delivery_install" text="Stromerzeuger montieren"/>
+        <text name="ads_wo8_delivery_confirm" text="Standort bestätigen"/>
+        <text name="ads_wo8_delivery_cancel" text="Montage abbrechen"/>
+        <text name="ads_wo8_delivery_pack" text="Stromerzeuger verpacken"/>
+        <text name="ads_wo8_delivery_blocked" text="Grundstücksrechte, ebenen Boden und Freiraum prüfen."/>
+        <text name="ads_wo8_open" text="Tankklappe öffnen"/>
+        <text name="ads_wo8_close" text="Tankklappe schließen"/>
+        <text name="ads_wo8_wand" text="WO-8 Saugschlauch"/>
+        <text name="ads_wo8_take" text="Saugschlauch nehmen"/>
+        <text name="ads_wo8_return" text="Saugschlauch zurücklegen"/>
+        <text name="ads_wo8_refill_action" text="WO-8 betanken"/>
+        <text name="ads_wo8_refill_oil_only" text="Nur Altöl ohne Kühlmittel einfüllen."/>
+        <text name="ads_wo8_refill_busy" text="Der WO-8 wird bereits betankt."/>
+        <text name="ads_wo8_stop_first" text="Stellen Sie zuerst den Motor ab."/>
+        <text name="ads_wo8_return_first" text="Hängen Sie den Saugschlauch wieder ein."/>
+        <text name="ads_wo8_close_first" text="Schließen Sie das Tankfach."/>
+        <text name="ads_wo8_pack_active" text="Der WO-8 wird verpackt."/>
+        <text name="ads_wo8_unstrap" text="Lösen Sie die Spanngurte."/>
+        <text name="ads_wo8_lower" text="Setzen Sie die Palette ab und ziehen Sie die Gabeln heraus."/>
+        <text name="ads_wo8_sell_oil" text="Beim Verkauf des WO-8 geht das Altöl im Tank verloren (%s)."/>
+        <text name="ads_wo8_idle" text="Leerlauf"/>
+        <text name="ads_inv_wo8_reading" text="Monat · Verbrauch %s kWh · Erzeugt %s kWh · Erspart %s · %s"/>
+        <text name="ads_tutorial_wo8_title" text="ADS WO-8 Altöl-Stromerzeuger"/>
+        <text name="ads_tutorial_wo8_message" text="Zur Montage von der Palette brauchst du Stapler und Schlagschrauber. Öffne die rote Klappe und fülle Altöl über den Stutzen oder den Saugschlauch ein. Starte den Motor von Hand. Auch im Leerlauf verbraucht er Öl. Der Zähler erfasst nur den Netzbezug."/>
         <text name="ads_em100_name" text="ADS EM-100 Stromzähler"/>
         <text name="ads_em100_function" text="Befestige den Zähler an der Wand, um den Netzstromverbrauch des gesamten Hofs abzulesen. MENU wechselt die Seite. RESET kehrt zur Hauptseite zurück, ohne die Zählerstände zu löschen."/>
         <text name="ads_em100_mount" text="Stromzähler an der Wand befestigen"/>
@@ -3010,6 +3073,14 @@
         <text name="ads_chargerMains_required" text="Schließe das Gerät an eine stromführende Steckdose an oder starte den angeschlossenen Generator."/>
         <text name="ads_airCompressor_noPower" text="Der Kompressor hat keinen Strom. Schließe das Gerät an eine stromführende Steckdose an oder starte den angeschlossenen Generator."/>
         <text name="ads_pump_noPower" text="Die Pumpe hat keinen Strom. Schließe das Gerät an eine stromführende Steckdose an oder starte den angeschlossenen Generator."/>
+        <text name="ads_pump_batteryEmpty" text="Der Akku des FD-200 ist entladen. Schließe das Gerät zum Laden an eine stromführende Steckdose an."/>
+        <text name="ads_pump_batteryRecovering" text="Der Akku des FD-200 lädt. Warte, bis die Ladung zum Starten der Pumpe reicht."/>
+        <text name="ads_drainCart_batteryEmpty" text="Der Akku des OD-65 ist leer. Schließe den Wagen zum Aufladen an eine stromführende Steckdose an."/>
+        <text name="ads_drainCart_batteryRecovering" text="Der Akku des OD-65 wird geladen. Warte, bis der Ladestand 2 % erreicht, um die Pumpe zu starten."/>
+        <text name="ads_fdBattery_label" text="Akku"/>
+        <text name="ads_fdBattery_charging" text="%d %% · lädt"/>
+        <text name="ads_fdBattery_wait" text="%d %% · lädt, Pumpe gesperrt"/>
+        <text name="ads_fdBattery_low" text="%d %% · Laden erforderlich"/>
         <text name="ads_jumper_cables_action" text="Starthilfekabel anschließen/abklemmen"/>
         <text name="ads_jumper_cables_connected" text="Starthilfekabel mit %s verbunden"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Dieses Fahrzeug ist nicht für den Anschluss von Starthilfekabeln geeignet"/>
@@ -3021,14 +3092,18 @@
         <text name="ads_jumper_cables_both_already_connected" text="Starthilfekabel bereits mit %s und %s verbunden"/>
         <text name="ads_jumper_cables_disconnected" text="Starthilfekabel von %s getrennt"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Die Kabel haben sich gelöst, weil die Kabellänge nicht ausreicht."/>
-        <text name="ads_jumper_cables_is_too_far" text="%s ist zu weit von %s entfernt"/>
+        <text name="ads_jumper_cables_is_too_far" text="%s näher an %s heranfahren, um die Starthilfekabel anzuschließen."/>
         <text name="ads_canister_take_in_hand" text="Kanister in die Hand nehmen"/>
         <text name="ads_canister_put_down" text="Kanister abstellen"/>
         <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
         <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_level_maximum" text="Maximum"/>
         <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Fettpresse: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Fettpresse leer"/>
+        <text name="ads_supply_load_cartridge" text="Kartusche einsetzen"/>
+        <text name="ads_supply_pan_empty" text="Auffangwanne leer"/>
+        <text name="ads_supply_pan_full" text="%s · Wanne voll"/>
         <text name="ads_activity_source_canister" text="Kanister %s %s"/>
         <text name="ads_activity_source_dispenser" text="Fass %s %s"/>
         <text name="ads_activity_source_drain_cart" text="Auffangwanne %s %s"/>
@@ -3677,6 +3752,8 @@
         <text name="ads_farm_jack_function" text="Hydraulikheber mit Vertikalkolben zum Anheben von Landmaschinen."/>
         <text name="ads_tractor_jack_lower" text="Wagenheber absenken und lösen" />
         <text name="ads_tractor_jack_pump" text="Wagenheber pumpen" />
+        <text name="ads_tractor_jack_wait" text="Warten, bis der Hebel zurückkehrt" />
+        <text name="ads_tractor_jack_max_height" text="Maximale Höhe erreicht" />
         <text name="ads_tractor_jack_anchor" text="Wagenheber fixieren" />
         <text name="ads_tractor_jack_fit_adapter" text="Wagenheberaufsatz einsetzen (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Wagenheberaufsatz abnehmen" />
@@ -4010,11 +4087,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Gelockerte Schraubverbindungen am Gerät"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Die Schraubverbindungen an Ihrem Gerät %s haben sich durch Feldarbeit und Transportvibrationen gelockert. Unter 50 %% lockern sie sich schneller und erhöhen den Verschleiß an Rahmen, Werkzeugen und Lagern erheblich.&#10;&#10;Halten Sie am Punkt neben dem Gerät die linke Maustaste mit Ratsche (bis 8 s) oder Schlagschrauber (bis 4 s) gedrückt oder nutzen Sie eine Werkstatt."/>
         <text name="ads_tutorial_cold_start_title" text="Kaltstart"/>
-        <text name="ads_tutorial_cold_start_message" text="Der Motor ist ausgekühlt. Je kälter er ist, desto länger dreht der Anlasser: Er verschleißt schneller und entlädt die Batterie. Kalter Kraftstoff verschleißt bei Frost Kraftstoffpumpe und Einspritzdüsen. Nach einem abgebrochenen Startversuch bleibt im Dieselmotor etwas Wärme, die den nächsten Versuch erleichtert und in der Pause allmählich verloren geht.&#10;&#10;Eine eingebaute Vorwärmung erleichtert den Start, falls vorhanden. Halten Sie R gedrückt und warten Sie, bis BEREIT angezeigt wird.&#10;&#10;Kaltstartprobleme vollständig beseitigen:&#10;• eine Motorblockheizung: in der Werkstatt einbauen lassen und beim Parken an eine Steckdose anschließen;&#10;• eine beheizte Garage."/>
+        <text name="ads_tutorial_cold_start_message" text="Der Motor ist ausgekühlt. Je kälter er ist, desto länger dreht der Anlasser: Er verschleißt schneller und entlädt die Batterie. Kalter Kraftstoff verschleißt bei Frost Kraftstoffpumpe und Einspritzdüsen. Nach einem abgebrochenen Startversuch bleibt im Dieselmotor etwas Wärme, die den nächsten Versuch erleichtert und in der Pause allmählich verloren geht.&#10;&#10;Eine eingebaute Vorwärmung erleichtert den Start, falls vorhanden. Halten Sie R gedrückt und warten Sie, bis BEREIT angezeigt wird. Reicht die Leistung zum Vorwärmen nicht aus, erscheint statt BEREIT eine Warnung.&#10;&#10;Kaltstartprobleme vollständig beseitigen:&#10;• eine Motorblockheizung: in der Werkstatt einbauen lassen und beim Parken an eine Steckdose anschließen;&#10;• eine beheizte Garage."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Geräte montieren und abmontieren"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Nimm den Schlagschrauber und klicke auf die Markierung am Karton. Wähle eine Stelle an der Wand oder für eine Steckdosensäule einen ebenen Platz am Boden. Klicke erneut, um die Montage zu starten.&#10;&#10;Zum Abmontieren ziehe alle Kabel ab und wähle am Gerät „%s“.&#10;&#10;Bleib in beiden Fällen mit dem Schlagschrauber in der Hand in der Nähe, bis der Balken voll ist."/>
         <text name="ads_tutorial_equipment_power_title" text="Geräte brauchen Strom"/>
-        <text name="ads_tutorial_equipment_power_message" text="Der Kompressor, die Pumpen von Flüssigkeitsspender und Ablasswagen sowie tragbare Heizgeräte brauchen eine Steckdose. Nehmen Sie den Stecker am Gehäuse und schließen Sie ihn an. Das Kabel ist %s lang.&#10;&#10;Das Ladegerät BS 140 benötigt eine Steckdose. Das Ladegerät MC-60 läuft auch mit eigenem Akku, der sich aber entlädt. Laden Sie ihn an einer Steckdose auf.&#10;&#10;Wandsteckdosen und Stromsäulen gibt es im Shop. Auf dem Feld hilft der Dieselgenerator mit zwei Steckdosen und 7 kW Leistung. Bei Überlast schaltet er ab, schließen Sie starke Heizgeräte daher an eine normale Steckdose an."/>
+        <text name="ads_tutorial_equipment_power_message" text="Kompressor, FD-200 und OD-65 in der Standardausführung, tragbare Heizgeräte und BS 140 benötigen eine stromführende Steckdose. Nimm den Stecker vom Gehäuse. Das Kabel ist %s lang. Der MC-60 läuft mit eigenem Akku. Der DG7500 versorgt unterwegs zwei Steckdosen mit insgesamt 7 kW."/>
+        <text name="ads_tutorial_dispenser_battery_title" text="Akku des FD-200"/>
+        <text name="ads_tutorial_dispenser_battery_message" text="Voll geladen fördert der Akku bei Nenndurchfluss 2–3 Fässer Motoröl. Bei geringerem Durchfluss braucht die Pumpe mehr Ladung pro Liter. An einer stromführenden Steckdose dauert das Vollladen etwa 15 Spielstunden. Nach dem Entladen startet die Pumpe ab 2 % wieder. Den Ladestand siehst du im Infofenster."/>
+        <text name="ads_tutorial_drain_cart_battery_title" text="Akku des OD-65"/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Eine Akkuladung reicht für rund neun volle 65-Liter-Wannen. Das Kabel dient nur zum Laden des Akkus. Schließe den Wagen an eine stromführende Steckdose an. Das Aufladen dauert rund 4 Spielstunden. Nach dem Entladen kann die Pumpe ab 2 % wieder starten. Den Ladestand findest du im Infofenster."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Fässer und Kanister"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Flüssigkeiten in Fässern lohnen sich für einen großen Fuhrpark. Setzen Sie die Handpumpe LP-200 auf ein Fass und füllen Sie daraus Kanister. Ein angebrochener Kanister nimmt nur dieselbe Flüssigkeit derselben Qualität auf.&#10;&#10;Ein volles Fass transportieren Sie mit dem Wagen DT-200. Ein fast leeres bis %s lässt sich von Hand tragen.&#10;&#10;Behalten Sie leere Behälter: Kanister und Fässer nehmen jede frische Betriebsflüssigkeit oder Altflüssigkeiten auf."/>
         <text name="ads_tutorial_tool_storage_title" text="Werkzeug aufbewahren"/>
@@ -4975,6 +5056,7 @@
         <text name="ads_debug_start_progress" text="Catch progress"/>
         <text name="ads_debug_start_after_start" text="VERBRENNUNG NACH DEM START"/>
         <text name="ads_debug_start_after_stable" text="VERBRENNUNG STABIL"/>
+        <text name="ads_debug_start_after_timeout" text="ZEITLIMIT NACH DEM START"/>
         <text name="ads_debug_start_wall_warming" text="Erwärmung der Brennraumwand"/>
         <text name="ads_debug_start_misses" text="Zündaussetzer"/>
         <text name="ads_debug_start_fire_chance" text="Letzte Zündwahrscheinlichkeit"/>
@@ -4992,6 +5074,7 @@
         <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
         <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
         <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_injection_power" text="Einspritzung unterversorgt"/>
         <text name="ads_debug_start_no_fuel" text="Kein Kraftstoff"/>
         <text name="ads_debug_start_air_lock" text="Luft im Kraftstoffsystem"/>
         <text name="ads_debug_start_low_fuel_pressure" text="Kraftstoffdruck zu niedrig"/>

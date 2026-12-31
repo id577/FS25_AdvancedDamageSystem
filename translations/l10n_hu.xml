@@ -48,13 +48,17 @@
         <text name="ads_units_tooltip" text="Az ADS térfogat-, nyomás-, tömeg-, távolság- és fogyasztási egységei. A sebesség és a hőmérséklet a játék beállításait követi."/>
         <text name="ads_hudFuelUnit_label" text="Üzemanyag-fogyasztás"/>
         <text name="ads_hudFuelUnit_tooltip" text="Pillanatnyi és átlagos óránkénti fogyasztás vagy adott üzemanyag-mennyiséggel megtett távolság."/>
+        <text name="ads_hudBrandedDashboards_label" text="Márkaspecifikus műszerfalak"/>
+        <text name="ads_hudBrandedDashboards_tooltip" text="A gyártási év szerinti választásnál a 2011-es vagy újabb járművek a saját márkájuk stílusát használják, ha van ilyen. A márkaspecifikus stílusok bármikor kiválaszthatók kézzel is."/>
         <text name="ads_hudDashboard" text="Műszerfal"/>
-        <text name="ads_hudDashboard_tooltip" text="Válassz gyártási év szerint, vagy használd ugyanazt a műszerfalat minden járműben. A választás a műszereket és a figyelmeztető jelzéseket is módosítja."/>
+        <text name="ads_hudDashboard_tooltip" text="Válassz gyártási év szerint, vagy használd ugyanazt a műszerfalat minden járműben. A választás a műszereket és a figyelmeztető jelzéseket is módosítja. A gyártási év szerinti választás a márkaspecifikus műszerfalak beállítását is figyelembe veszi."/>
         <text name="ads_hudSpeedMeter_label" text="Sebességmérő"/>
         <text name="ads_hudSpeedMeter_vanilla" text="Alapértelmezett"/>
-        <text name="ads_hudSpeedMeter_tooltip" text="Használd a játék alapértelmezett sebességmérőjét, válassz ADS-stílust modellév szerint, vagy alkalmazz egy ADS-stílust minden kompatibilis járműre. Az ADS sebességmérői belső égésű motoros járműveken érhetők el, és a műszerfaltól függetlenül állíthatók be."/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Használd a játék alapértelmezett sebességmérőjét, válassz ADS-stílust modellév szerint, vagy alkalmazz egy ADS-stílust minden kompatibilis járműre. Az ADS sebességmérői belső égésű motoros járműveken érhetők el, és a műszerfaltól függetlenül állíthatók be. A gyártási év szerinti választás a márkaspecifikus műszerfalak beállítását is figyelembe veszi."/>
         <text name="ads_hudShowOdometer_label" text="Kilométer-számláló megjelenítése"/>
         <text name="ads_hudShowOdometer_tooltip" text="A motorüzemóra felett mutatja a megtett utat az ADS beállításai szerint kilométerben vagy mérföldben. Elrejtéskor újra megjelenik a sebesség mértékegysége, a számláló pedig tovább működik."/>
+        <text name="ads_hudSoftFocusCone_label" text="Lágy fókuszkúp"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="A célkereszttől távolabb lévő szervizpontjelölők színes pontokká zsugorodnak. A célkereszt közelében ikonok jelennek meg. Kapcsold ki ezt a beállítást, ha minden látható jelölőnél ikont szeretnél látni."/>
         <text name="ads_hudSpeedStyle_ivory" text="Sárgaréz"/>
         <text name="ads_hudSpeedStyle_sector" text="Króm"/>
         <text name="ads_hudSpeedStyle_lamps" text="Színes skála"/>
@@ -81,6 +85,16 @@
         <text name="ads_dash_matrix" text="Pontmátrix"/>
         <text name="ads_dash_framed" text="Digitális ív"/>
         <text name="ads_dash_modern" text="Modern"/>
+        <text name="ads_dash_johnDeere" text="John Deere"/>
+        <text name="ads_dash_fendt" text="Fendt"/>
+        <text name="ads_dash_claas" text="CLAAS"/>
+        <text name="ads_dash_caseIH" text="Case IH"/>
+        <text name="ads_dash_newHolland" text="New Holland"/>
+        <text name="ads_dash_masseyFerguson" text="Massey Ferguson"/>
+        <text name="ads_dash_valtra" text="Valtra"/>
+        <text name="ads_dash_deutzFahr" text="Deutz-Fahr"/>
+        <text name="ads_dash_kubota" text="Kubota"/>
+        <text name="ads_dash_jcb" text="JCB"/>
         <text name="ads_def_dashboard" text="ADS műszerfal"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
@@ -331,6 +345,7 @@
         <text name="ads_glow_plug_preheat_hint" text="ADS: Izzítás indítása"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Szívólevegő előmelegítése"/>
         <text name="ads_preheat_not_equipped" text="Ez a jármű nem rendelkezik motor-előmelegítő rendszerrel."/>
+        <text name="ads_preheat_insufficient_power" text="Kevés a teljesítmény az előmelegítéshez. Töltse fel az akkumulátort, vagy csatlakoztasson erősebb áramforrást."/>
         <text name="ads_hud_preheating" text="IZZÍTÁS"/>
         <text name="ads_hud_preheat_ready" text="KÉSZ"/>
         <text name="ads_hud_preheat_not_needed" text="NEM SZÜKSÉGES"/>
@@ -619,7 +634,7 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="A műszerfal, a sebességmérő és a világítás visszajelzői mögötti hátterek és keretek átlátszóságát állítja be."/>
         <text name="ads_hudShowLightSymbols_label" text="Világításjelzők"/>
         <text name="ads_hudShowLightSymbols_off" text="Kikapcsolva"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Válassz stílust a világításjelzőkhöz modellév szerint, alkalmazz egy stílust minden kompatibilis járműre, vagy kapcsold ki a jelzőket. Ez a beállítás független a műszerfaltól és a sebességmérőtől."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Válassz stílust a világításjelzőkhöz modellév szerint, alkalmazz egy stílust minden kompatibilis járműre, vagy kapcsold ki a jelzőket. Ez a beállítás független a műszerfaltól és a sebességmérőtől. A gyártási év szerinti választás a márkaspecifikus műszerfalak beállítását is figyelembe veszi."/>
         <text name="ads_hudLightStyle_ivory" text="Borostyán jelzőfény"/>
         <text name="ads_hudLightStyle_sector" text="Krómozott lámpák"/>
         <text name="ads_hudLightStyle_lamps" text="Irányjelző nyilak"/>
@@ -702,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Éjszakai tarifa (kWh-nként)"/>
         <text name="ads_electricityNightPrice_tooltip" text="A játék pénznemében megadott ár kWh-nként 21:00 és 07:00 között. Egységes tarifánál egész nap a nappali ár érvényes."/>
         <text name="ads_equipmentPower_label" text="Az eszközökhöz aljzat kell"/>
-        <text name="ads_equipmentPower_tooltip" text="A BS 140, a kompresszor, a folyadékadagoló, a leeresztőkocsi és a hordozható fűtőtestek működéséhez konnektor kell. Az MC-60 saját tölthető akkumulátoráról is működhet. Kikapcsolt beállításnál egyik eszközt sem kell csatlakoztatni."/>
+        <text name="ads_equipmentPower_tooltip" text="A BS 140, a kompresszor, a hordozható fűtőtestek és az alapfelszereltségű FD-200 és OD-65 szivattyúi konnektort igényelnek. Az MC-60, valamint az FD-200 és az OD-65 beépített akkumulátorral felszerelt változatai saját akkumulátorról is működhetnek. Kikapcsolt beállításnál egyik eszközt sem kell csatlakoztatni."/>
         <text name="ads_mobileChargerBattery_label" text="A mobil töltő kapacitása"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Minél nagyobb az MC-60 beépített akkumulátora, annál tovább működik aljzat nélkül. Ha „Az eszközökhöz aljzat kell” ki van kapcsolva, a töltés nem fogy."/>
         <text name="ads_thermalSensitivity_tooltip" text="Mennyi hőt termel a motor és a váltó terhelés alatt. Minél magasabb, annál könnyebben túlmelegszenek."/>
@@ -740,10 +755,10 @@
         <text name="ads_spec_last_maintenance_until_format" text="%s eddig: %s"/>
         <text name="ads_field_inspection_in_progress" text="Műszak előtti átvizsgálás folyamatban..."/>
         <text name="ads_canister_pour" text="Kiöntés"/>
-        <text name="ads_canister_pour_title_motor_oil" text="Motorolaj utántöltése folyamatban..."/>
-        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Sebességváltó- / hidraulikaolaj utántöltése folyamatban..."/>
-        <text name="ads_canister_pour_title_hydraulic_oil" text="Hidraulikaolaj utántöltése folyamatban..."/>
-        <text name="ads_canister_pour_title_coolant" text="Hűtőfolyadék utántöltése folyamatban..."/>
+        <text name="ads_canister_pour_title_motor_oil" text="Motorolaj utántöltése"/>
+        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Váltó-/hidraulikaolaj utántöltése"/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Hidraulikaolaj utántöltése"/>
+        <text name="ads_canister_pour_title_coolant" text="Hűtőfolyadék utántöltése"/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
         <text name="ads_ws_option_yes" text="Igen"/>
@@ -1082,7 +1097,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="A jelenlegi beállításokkal az önindítónak az indítási kísérleteken kívül nincs passzív kopása."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="A hosszas indítózás és az elegendő szünet nélkül ismételt próbálkozások gyorsítják a kopást és a terhelés felhalmozódását. Az alacsony akkumulátortöltöttség és a motorhibák elnyújthatják az indítást, tovább terhelve az önindítót."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="Az indítás hosszabb forgatást igényel, az önindító több áramot vesz fel. Az akkumulátor gyorsabban merül, így az újabb próbálkozások nehezebbé válnak."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="Ha az önindító nem kapcsolódik, gyors kattogás, rövid erőlködő fordulat, üresen forgás vagy csikorgás hallható. A teljes meghibásodás megakadályozza az indítást. Az önindító hibája nem állítja le a már járó motort."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="A sérült önindító nyomatéka még teljesen feltöltött akkumulátorral is kevés lehet egy hideg dízelmotor beindításához. Ha az önindító nem kapcsolódik, gyors kattogás, rövid erőlködő fordulat, üresen forgás vagy csikorgás hallható. A teljes meghibásodás megakadályozza az indítást. Az önindító hibája nem állítja le a már járó motort."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="Újabb próbálkozás előtt ellenőrizd az akkumulátor töltöttségét és a nehéz indítás okát. Tarts szüneteket folyamatos indítózás helyett. A hibás önindítót javítani vagy cserélni kell; az akkumulátor töltése nem szünteti meg a sérüléseit."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Aktuális körülményekhez és terheléshez igazítva vezérli a motor működését."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="A jelenlegi beállításokkal körülbelül [b]%s motorüzemóra[/b] új eredeti alkatrésznél, alapfeltételek mellett. A tényleges élettartam a jármű megbízhatóságától, az alkatrész kategóriájától és a használati körülményektől függ."/>
@@ -2337,6 +2352,7 @@
         <text name="ads_welcome_guide_workshop_text" text="A kereskedő műhelyében válaszd a „Javítás” gombot a karbantartás megrendeléséhez. Hiba esetén válaszd a „Vizsgálat” lehetőséget, majd javítsd vagy cseréld az alkatrészt."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
+        <text name="ads_notification_confirm" text="Értem"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Hűtő és levegőbeömlő szennyeződése"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Úgy tűnik, eltömődött a hűtő vagy valamelyik légbeömlő. Az eltömődött hűtő bent tartja a hőt, a légbeömlők eltömődése pedig csökkentheti a teljesítményt és növelheti a fogyasztást. A gépre nézve tartsd lenyomva az R-t az ellenőrzéshez. Tisztíts fúvópisztollyal kompresszorról, fedélzeti levegőről vagy szervizállomásról, vagy használd az irányváltós ventilátort, ha van."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Hamarosan kenés szükséges"/>
@@ -2422,7 +2438,7 @@
         <text name="ads_tutorial_alternator_load_title" text="A generátor nagy terhelés alatt"/>
         <text name="ads_tutorial_alternator_load_message" text="A mélyen lemerült akkumulátor miatt a generátor a határai közelében dolgozik, különösen alacsony fordulatszámnál. Ez gyorsítja a kopását.&#10;&#10;Emeld meg egy kicsit a motor fordulatszámát a terhelés csökkentéséhez. Még jobb: töltsd fel az akkumulátort egy indító-segédberendezéssel."/>
         <text name="ads_tutorial_hard_start_title" text="Nehéz indítás"/>
-        <text name="ads_tutorial_hard_start_message" text="A %s motorja nehezen indul. Ennek oka lehet gyenge akkumulátor, kopás vagy meghibásodás. Tartsd nyomva az indítógombot. A hosszú indítózás gyorsítja az önindító kopását. Ha a dízelmotor beindul, majd leáll, engedd fel az indítógombot, és nyomd meg újra."/>
+        <text name="ads_tutorial_hard_start_message" text="A %s motorja nehezen indul. Ennek oka lehet gyenge akkumulátor, kopás vagy meghibásodás. Tartsd nyomva az indítógombot. A hosszú indítózás gyorsítja az önindító kopását. Beindulás után üres fokozatban egy kis gáz segíthet egyenletessé tenni a motor járását. Ha a dízelmotor beindul, majd leáll, engedd fel az indítógombot, és nyomd meg újra."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritikus meghibásodás"/>
         <text name="ads_tutorial_critical_failure_message" text="Hát, ez pech. %s teljesen működésképtelen, és saját erejéből már nem tud mozogni. Ha a jármű elég jól javítható, egy mobil műhely ideiglenesen elhárítja a hibát, hogy eljuthass a műhelybe a teljes javításra. A jármű körmenüjében az „Elszállítás” ponttal a kereskedőhöz vagy a gazdaság műhelyébe szállíttathatod a járművet."/>
         <text name="ads_tutorial_heavy_lift_title" text="Túl nehéz munkagép"/>
@@ -2526,7 +2542,7 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Hordozható leeresztőtálca"/>
         <text name="ads_drain_pan_function" text="Hordozható gyűjtőtálca az olaj és a fagyálló felfogásához folyadékcsere során."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Gurulós folyadékleeresztő tálca"/>
-        <text name="ads_oil_drain_cart_function" text="Gurulós tálca szivattyúval a használt folyadékok összegyűjtéséhez és hordókba szivattyúzásához."/>
+        <text name="ads_oil_drain_cart_function" text="Gurulós tálca szivattyúval a használt folyadékok összegyűjtéséhez és hordókba szivattyúzásához. Az opcionális akkumulátor egy töltéssel körülbelül kilenc teli, 65 literes tálcát ürít ki. A teljes feltöltés körülbelül 4 játékórát vesz igénybe. Az alapváltozatban a kábel a szivattyút látja el árammal, az akkumulátoros változatban csak töltésre szolgál."/>
         <text name="ads_oil_drain_cart_insert" text="Folyadékleeresztő tálca betolása" />
         <text name="ads_oil_drain_cart_retract" text="Tálca kihúzása és a fogantyú felemelése" />
         <text name="ads_oil_drain_cart_moving" text="A tálca mozog" />
@@ -2541,6 +2557,8 @@
         <text name="ads_canister_fill_generator" text="Generátor tankolása"/>
         <text name="ads_generator_start" text="Generátor indítása"/>
         <text name="ads_generator_stop" text="Generátor leállítása"/>
+        <text name="ads_generator_starting" text="Generátor indítása…"/>
+        <text name="ads_generator_stopping" text="Generátor leállítása…"/>
         <text name="ads_generator_empty" text="Elfogyott az üzemanyag a generátorból"/>
         <text name="ads_generator_overload" text="A generátor túlterhelés miatt leállt"/>
         <text name="ads_generator_load" text="Elektromos terhelés"/>
@@ -2556,14 +2574,17 @@
         <text name="ads_air_gun_not_in_toolbox" text="Ennek a járműnek a szerszámládájában nincs lefúvató pisztoly"/>
         <text name="ads_air_gun_not_connected" text="Csatlakoztasd a lefúvató pisztolyt egy jármű légkivezetéséhez"/>
         <text name="ads_air_gun_engine_off" text="Indítsd be a(z) %s motorját: a kompresszora adja a levegőt"/>
-        <text name="ads_air_gun_hose_off" text="A légtömlő levált: túl messze vagy ettől: %s"/>
+        <text name="ads_air_gun_hose_off" text="A tömlő levált. Menj közelebb a géphez (%s), és csatlakoztasd újra."/>
         <text name="ads_air_compressor_function" text="Elektromos kompresszor kifúvópisztollyal a hűtők, légbeömlők és kiszerelt légszűrők tisztításához."/>
         <text name="ads_jumper_cables_name" text="Indítókábel"/>
         <text name="ads_jumper_cables_store_name" text="ADS JC-350 Indítókábel"/>
         <text name="ads_jumper_cables_function" text="Indítókábel a motor másik jármű akkumulátoráról történő indításához."/>
         <text name="ads_canister_hand_name" text="Kanna (kézben)"/>
         <text name="ads_oil_dispenser_name" text="ADS FD-200 Folyadékadagoló"/>
-        <text name="ads_oil_dispenser_function" text="Gurulós folyadékadagoló szivattyúval és adagolópisztollyal a gépek hordóból történő feltöltéséhez olajjal vagy fagyállóval."/>
+        <text name="ads_oil_dispenser_function" text="Gurulós folyadékadagoló szivattyúval és adagolópisztollyal a gépek hordóból történő feltöltéséhez olajjal vagy fagyállóval. A teljesen feltöltött opcionális akkumulátor névleges átfolyásnál 2–3 hordó motorolaj átfejtésére elegendő. A teljes feltöltés kb. 15 játékbeli órát vesz igénybe."/>
+        <text name="ads_oil_dispenser_config_battery" text="Beépített akkumulátor"/>
+        <text name="ads_oil_dispenser_config_withoutBattery" text="Akkumulátor nélkül"/>
+        <text name="ads_oil_dispenser_config_withBattery" text="Akkumulátorral"/>
         <text name="ads_drum_trolley_name" text="ADS DT-200 Hordószállító kocsi"/>
         <text name="ads_drum_trolley_function" text="Kocsi folyadékkal teli hordók mozgatásához."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Indító-segédberendezés"/>
@@ -2661,6 +2682,15 @@
         <text name="ads_daily_cargo_extend" text="Rakodótálca kihúzása"/>
         <text name="ads_daily_cargo_retract" text="Rakodótálca betolása"/>
         <text name="ads_daily_cargo_stow_first" text="Előbb told vissza a rakodótálcát"/>
+        <text name="ads_daily_shutter_opening" text="Redőny nyitása…"/>
+        <text name="ads_daily_shutter_closing" text="Redőny zárása…"/>
+        <text name="ads_daily_cargo_extending" text="Rakodótálca kihúzása…"/>
+        <text name="ads_daily_cargo_retracting" text="Rakodótálca betolása…"/>
+        <text name="ads_sd_crane_deploying" text="Daru kinyitása…"/>
+        <text name="ads_sd_crane_folding" text="Daru összecsukása…"/>
+        <text name="ads_sd_hook_lowering" text="Horog leengedése…"/>
+        <text name="ads_sd_hook_raising" text="Horog felemelése…"/>
+        <text name="ads_sd_hook_raise_first" text="Előbb emeld fel a horgot"/>
         <text name="ads_sd_paint_lower" text="Felépítmény alsó része"/>
         <text name="ads_sd_paint_upper" text="Felső rész és redőnyök"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Műhelyfelépítmény pickuphoz"/>
@@ -2734,7 +2764,7 @@
         <text name="ads_impact_wrench_name" text="Akkumulátoros ütvecsavarozó"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Akkumulátoros ütvecsavarozó"/>
         <text name="ads_charger_cables_range_warning" text="A kábelek túl rövidek! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Túl messze a töltőtől (legfeljebb %s %s)"/>
+        <text name="ads_charger_cables_too_far" text="Vidd közelebb a töltőt. A kábelek hatótávolsága %s %s."/>
         <text name="ads_skid_gun_motor_oil" text="Motorolaj-adagoló pisztoly"/>
         <text name="ads_skid_gun_utto" text="UTTO-olajadagoló pisztoly"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Hidraulikaolaj-adagoló pisztoly"/>
@@ -2777,6 +2807,10 @@
         <text name="ads_waste_pump_target" text="Hordó %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="A leeresztőtálca üres"/>
         <text name="ads_waste_pump_full" text="Ez a hordó tele van"/>
+        <text name="ads_waste_pump_accessDenied" text="Nincs hozzáférésed ehhez a berendezéshez."/>
+        <text name="ads_waste_pump_outOfReach" text="Menj közelebb a berendezéshez."/>
+        <text name="ads_waste_pump_busy" text="A berendezés már használatban van."/>
+        <text name="ads_waste_pump_unavailable" text="A folyadék átfejtése nem elérhető."/>
         <text name="ads_waste_drum_fresh_fluid" text="Ebben a hordóban friss folyadék van"/>
         <text name="ads_skid_waste_oil_hose" text="Alsó tartály tömlője"/>
         <text name="ads_skid_waste_coolant_hose" text="Felső tartály tömlője"/>
@@ -2964,6 +2998,7 @@
         <text name="ads_roomHeater_turnOn" text="Fűtőtest bekapcsolása"/>
         <text name="ads_roomHeater_turnOff" text="Fűtőtest kikapcsolása"/>
         <text name="ads_roomHeater_changeMode" text="Fűtési mód váltása"/>
+        <text name="ads_roomHeater_target" text="Cél"/>
         <text name="ads_roomHeater_changeTarget" text="Célhőmérséklet módosítása"/>
         <text name="ads_roomHeater_fan" text="Csak ventilátor"/>
         <text name="ads_roomHeater_half" text="Fél teljesítmény"/>
@@ -2983,6 +3018,34 @@
         <text name="ads_thermometer_mount" text="Hőmérő falra szerelése"/>
         <text name="ads_thermometer_aim" text="Célozzon egy közeli falra"/>
         <text name="ads_thermometer_cancel" text="Szerelés megszakítása"/>
+        <text name="ads_wo8_name" text="ADS WO-8 Fáradtolajos áramfejlesztő"/>
+        <text name="ads_wo8_function" text="Akár 8 kW teljesítményt ad a gazdaságnak. Kézzel indítható és állítható le. Alapjáraton is fogyaszt olajat. A többit a hálózat biztosítja."/>
+        <text name="ads_wo8_delivery_name" text="ADS WO-8 Áramfejlesztő raklapon"/>
+        <text name="ads_wo8_delivery_function" text="Szállítsd targoncával. Tedd le a raklapot, húzd ki a villákat, és szereld fel a gépet ütvecsavarozóval."/>
+        <text name="ads_wo8_delivery_install" text="Áramfejlesztő telepítése"/>
+        <text name="ads_wo8_delivery_confirm" text="Hely jóváhagyása"/>
+        <text name="ads_wo8_delivery_cancel" text="Telepítés megszakítása"/>
+        <text name="ads_wo8_delivery_pack" text="Áramfejlesztő csomagolása"/>
+        <text name="ads_wo8_delivery_blocked" text="Ellenőrizd a jogosultságot, a talaj lejtését és a szabad helyet."/>
+        <text name="ads_wo8_open" text="Fedél nyitása"/>
+        <text name="ads_wo8_close" text="Fedél zárása"/>
+        <text name="ads_wo8_wand" text="WO-8 szívótömlő"/>
+        <text name="ads_wo8_take" text="Szívótömlő felvétele"/>
+        <text name="ads_wo8_return" text="Szívótömlő visszarakása"/>
+        <text name="ads_wo8_refill_action" text="WO-8 feltöltése"/>
+        <text name="ads_wo8_refill_oil_only" text="Csak hűtőfolyadéktól mentes fáradtolajat használj."/>
+        <text name="ads_wo8_refill_busy" text="A WO-8 feltöltése már folyamatban van."/>
+        <text name="ads_wo8_stop_first" text="Előbb állítsd le a motort."/>
+        <text name="ads_wo8_return_first" text="Tedd vissza a szívótömlőt a tartójába."/>
+        <text name="ads_wo8_close_first" text="Zárd be a töltőnyílás fedelét."/>
+        <text name="ads_wo8_pack_active" text="A WO-8 csomagolása folyamatban van."/>
+        <text name="ads_wo8_unstrap" text="Távolítsd el a rögzítőhevedereket."/>
+        <text name="ads_wo8_lower" text="Tedd le a raklapot, és húzd ki a villákat."/>
+        <text name="ads_wo8_sell_oil" text="A WO-8 eladásakor a tartályban maradt fáradt olaj elvész (%s)."/>
+        <text name="ads_wo8_idle" text="Alapjárat"/>
+        <text name="ads_inv_wo8_reading" text="Havi fogyasztás %s kWh · Termelés %s kWh · Megtakarítás %s · %s"/>
+        <text name="ads_tutorial_wo8_title" text="ADS WO-8 Fáradtolajos áramfejlesztő"/>
+        <text name="ads_tutorial_wo8_message" text="A raklapos WO-8 telepítéséhez targonca és ütvecsavarozó kell. Nyisd ki a piros fedelet, és tölts be fáradtolajat a nyíláson át vagy a szívótömlővel. Indítsd be kézzel. A motor alapjáraton is fogyaszt. A mérő csak a hálózati áramot méri."/>
         <text name="ads_em100_name" text="ADS EM-100 Villanyóra"/>
         <text name="ads_em100_function" text="Szerelje a villanyórát a falra, hogy lássa a teljes gazdaság hálózati áramfogyasztását. A MENU lapoz. A RESET visszatér a főoldalra, és megőrzi a mérési adatokat."/>
         <text name="ads_em100_mount" text="Villanyóra falra szerelése"/>
@@ -3010,6 +3073,14 @@
         <text name="ads_chargerMains_required" text="Csatlakoztasd a készüléket áram alatt lévő aljzathoz, vagy indítsd be a csatlakoztatott generátort."/>
         <text name="ads_airCompressor_noPower" text="A kompresszor nem kap áramot. Csatlakoztasd a készüléket áram alatt lévő aljzathoz, vagy indítsd be a csatlakoztatott generátort."/>
         <text name="ads_pump_noPower" text="A szivattyú nem kap áramot. Csatlakoztasd a készüléket áram alatt lévő aljzathoz, vagy indítsd be a csatlakoztatott generátort."/>
+        <text name="ads_pump_batteryEmpty" text="Az FD-200 akkumulátora lemerült. A feltöltéshez csatlakoztasd az adagolót áram alatt lévő aljzathoz."/>
+        <text name="ads_pump_batteryRecovering" text="Az FD-200 akkumulátora töltődik. Várj, amíg lesz elég töltés a szivattyú indításához."/>
+        <text name="ads_drainCart_batteryEmpty" text="Az OD-65 akkumulátora lemerült. A töltéshez csatlakoztasd a kocsit egy áram alatt lévő konnektorhoz."/>
+        <text name="ads_drainCart_batteryRecovering" text="Az OD-65 akkumulátora töltődik. A szivattyú indításához várd meg, amíg a töltöttség eléri a 2%-ot."/>
+        <text name="ads_fdBattery_label" text="Akkumulátor"/>
+        <text name="ads_fdBattery_charging" text="%d%% · töltés alatt"/>
+        <text name="ads_fdBattery_wait" text="%d%% · töltés alatt, a szivattyú nem használható"/>
+        <text name="ads_fdBattery_low" text="%d%% · töltés szükséges"/>
         <text name="ads_jumper_cables_action" text="Indítókábel csatlakoztatása/leválasztása"/>
         <text name="ads_jumper_cables_connected" text="Indítókábel csatlakoztatva ehhez: %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="A jármű nem alkalmas indítókábel csatlakoztatására"/>
@@ -3021,14 +3092,18 @@
         <text name="ads_jumper_cables_both_already_connected" text="Az indítókábel már csatlakoztatva van ehhez: %s és %s"/>
         <text name="ads_jumper_cables_disconnected" text="Indítókábel leválasztva erről: %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="A kábelek lecsatlakoztak, mert a távolság meghaladta a hosszukat."/>
-        <text name="ads_jumper_cables_is_too_far" text="%s túl messze van ettől: %s"/>
+        <text name="ads_jumper_cables_is_too_far" text="Az indítókábelek csatlakoztatásához hozd közelebb egymáshoz a két gépet (%s és %s)."/>
         <text name="ads_canister_take_in_hand" text="Kanna felvétele"/>
         <text name="ads_canister_put_down" text="Kanna letétele"/>
         <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
         <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_level_maximum" text="Maximum"/>
         <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Zsírzópisztoly: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="A zsírzópisztoly üres"/>
+        <text name="ads_supply_load_cartridge" text="Helyezz be egy patront"/>
+        <text name="ads_supply_pan_empty" text="A gyűjtőtálca üres"/>
+        <text name="ads_supply_pan_full" text="%s · A tálca tele"/>
         <text name="ads_activity_source_canister" text="Kanna %s %s"/>
         <text name="ads_activity_source_dispenser" text="Hordó %s %s"/>
         <text name="ads_activity_source_drain_cart" text="Leeresztőtálca %s %s"/>
@@ -3677,6 +3752,8 @@
         <text name="ads_farm_jack_function" text="Függőleges emelőszárú hidraulikus emelő mezőgazdasági gépek emeléséhez."/>
         <text name="ads_tractor_jack_lower" text="Emelő leengedése és kioldása" />
         <text name="ads_tractor_jack_pump" text="Emelő pumpálása" />
+        <text name="ads_tractor_jack_wait" text="Várd meg, amíg a kar visszatér" />
+        <text name="ads_tractor_jack_max_height" text="Maximális magasság elérve" />
         <text name="ads_tractor_jack_anchor" text="Emelő rögzítése" />
         <text name="ads_tractor_jack_fit_adapter" text="Emelőtoldat felszerelése (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Emelőtoldat eltávolítása" />
@@ -4010,11 +4087,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Munkagép csavarkötések lazulása"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="A(z) %s munkagép csavarkötései meglazultak a talajmunka és a szállítási rezgések miatt. 50 %% alatt gyorsabban lazul és erősen növeli a váz, a munkaelemek és a csapágyak kopását.&#10;&#10;Tartsa nyomva a bal egérgombot racsnival (max. 8 mp) vagy ütvecsavarozóval (max. 4 mp) a gép melletti pontnál, vagy vigye műhelybe."/>
         <text name="ads_tutorial_cold_start_title" text="Hidegindítás"/>
-        <text name="ads_tutorial_cold_start_message" text="A motor kihűlt. Minél hidegebb, annál tovább forgat az önindító: gyorsabban kopik és lemeríti az akkumulátort. Fagyban a hideg üzemanyag koptatja az üzemanyag-szivattyút és a befecskendezőket. A megszakított indítási kísérlet után a dízelmotorban marad némi hő, amely segíti a következő próbálkozást, és a szünet alatt fokozatosan elvész.&#10;&#10;A gyári előmelegítés, ha van, megkönnyíti az indítást. Tartsd nyomva az R-t, és várd meg a KÉSZ feliratot.&#10;&#10;A hidegindítási gondokat teljesen megszünteti:&#10;• a motorblokk-előmelegítő: szereltesd be a műhelyben, és parkoláskor csatlakoztasd konnektorhoz;&#10;• a fűtött garázs."/>
+        <text name="ads_tutorial_cold_start_message" text="A motor kihűlt. Minél hidegebb, annál tovább forgat az önindító: gyorsabban kopik és lemeríti az akkumulátort. Fagyban a hideg üzemanyag koptatja az üzemanyag-szivattyút és a befecskendezőket. A megszakított indítási kísérlet után a dízelmotorban marad némi hő, amely segíti a következő próbálkozást, és a szünet alatt fokozatosan elvész.&#10;&#10;A gyári előmelegítés, ha van, megkönnyíti az indítást. Tartsd nyomva az R-t, és várd meg a KÉSZ feliratot. Ha nincs elég áram az előmelegítéshez, a KÉSZ felirat helyett figyelmeztetés jelenik meg.&#10;&#10;A hidegindítási gondokat teljesen megszünteti:&#10;• a motorblokk-előmelegítő: szereltesd be a műhelyben, és parkoláskor csatlakoztasd konnektorhoz;&#10;• a fűtött garázs."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Berendezések fel- és leszerelése"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Vedd kézbe az ütvecsavarozót, és kattints a dobozon lévő jelölésre. Válassz helyet a falon, csatlakozóoszlophoz pedig sík területet a talajon. Újabb kattintással indíthatod a felszerelést.&#10;&#10;Leszereléshez húzd ki a kábeleket, és válaszd a berendezésen a „%s” lehetőséget.&#10;&#10;Mindkét esetben maradj a közelben az ütvecsavarozóval a kezedben, amíg a sáv meg nem telik."/>
         <text name="ads_tutorial_equipment_power_title" text="A felszerelésnek áram kell"/>
-        <text name="ads_tutorial_equipment_power_message" text="A kompresszornak, az adagoló és a gurulós leeresztőtálca szivattyújának, valamint a hordozható fűtőtesteknek konnektor kell. Vedd le a dugót a burkolatról, és csatlakoztasd. A kábel %s hosszú.&#10;&#10;A BS 140 töltőnek áram alatt lévő aljzatra van szüksége. Az MC-60 töltő a saját akkumulátoráról is működik, de az lemerül. Töltsd fel konnektorról.&#10;&#10;Fali konnektort és oszlopot a boltban vehetsz. A földön használd a dízelgenerátort: két aljzata van, és 7 kW-ot ad le. Túlterheléskor lekapcsol, ezért az erős fűtőtesteket rendes konnektorhoz csatlakoztasd."/>
+        <text name="ads_tutorial_equipment_power_message" text="A kompresszorhoz, az alapfelszereltségű FD-200-hoz és OD-65-höz, a hordozható fűtőkhöz és a BS 140-hez működő konnektor kell. Vedd le a dugót a házról. A kábel hossza %s. Az MC-60 saját tölthető akkumulátorral működik. A terepen a DG7500 két aljzaton összesen 7 kW-ot ad le."/>
+        <text name="ads_tutorial_dispenser_battery_title" text="Az FD-200 akkumulátora"/>
+        <text name="ads_tutorial_dispenser_battery_message" text="Teljes töltéssel névleges átfolyásnál 2–3 hordó motorolajat fejthetsz át. Kisebb átfolyásnál nő a literenkénti energiafogyasztás. A töltéshez csatlakoztasd az adagolót működő konnektorhoz. A teljes feltöltés kb. 15 játékbeli óra. Lemerülés után a szivattyú 2%-nál indítható újra. A töltöttség az információs ablakban látható."/>
+        <text name="ads_tutorial_drain_cart_battery_title" text="Az OD-65 akkumulátora"/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Egy teljes töltés körülbelül kilenc teli, 65 literes tálca kiürítésére elég. A kábel csak az akkumulátor töltésére szolgál. Csatlakoztasd a kocsit egy áram alatt lévő konnektorhoz. A teljes feltöltés körülbelül 4 játékóra. Lemerülés után a szivattyú 2%-os töltöttségnél újraindítható. A töltöttséget a kocsi információs ablakában ellenőrizheted."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Hordók és kannák"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Nagy géppark esetén érdemes hordóban venni a folyadékokat. Tedd a hordóra az LP-200 kézi szivattyút, és töltsd belőle a kannákat. A megkezdett kannába csak ugyanaz a folyadék tölthető, ugyanabból a minőségből.&#10;&#10;A teli hordót a DT-200 kocsival mozgasd. A majdnem üreset, %s-ig, kézben is viheted.&#10;&#10;Ne dobd el az üres edényeket: a kannákba és hordókba bármilyen friss üzemi folyadék vagy fáradt folyadék tölthető."/>
         <text name="ads_tutorial_tool_storage_title" text="Hol tartsd a szerszámokat"/>
@@ -4975,6 +5056,7 @@
         <text name="ads_debug_start_progress" text="Catch progress"/>
         <text name="ads_debug_start_after_start" text="ÉGÉS INDÍTÁS UTÁN"/>
         <text name="ads_debug_start_after_stable" text="STABIL ÉGÉS"/>
+        <text name="ads_debug_start_after_timeout" text="INDÍTÁS UTÁNI IDŐKORLÁT"/>
         <text name="ads_debug_start_wall_warming" text="Égéstér falának melegedése"/>
         <text name="ads_debug_start_misses" text="Égéskimaradások"/>
         <text name="ads_debug_start_fire_chance" text="Utolsó gyulladási esély"/>
@@ -4992,6 +5074,7 @@
         <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
         <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
         <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_injection_power" text="Alacsony befecskendezési tápfeszültség"/>
         <text name="ads_debug_start_no_fuel" text="Nincs üzemanyag"/>
         <text name="ads_debug_start_air_lock" text="Levegős üzemanyagrendszer"/>
         <text name="ads_debug_start_low_fuel_pressure" text="Alacsony üzemanyagnyomás"/>

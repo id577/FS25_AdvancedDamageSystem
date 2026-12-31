@@ -19,6 +19,8 @@
 -- or a firing profile. Actual strokes add stronger jets to that same layer.
 -- After ON, misfires with unburned fuel add a separate pale jet
 -- over the normal running plume, using the same clock as the motor dip.
+-- On handoff to normal idle, the latest visible jet finishes its emission
+-- and fades independently of the running plume.
 -- Held diesel cranks use the replicated mixture from ADS_DieselFuel. The
 -- preview, legacy and terminal paths retain their tank and pump checks.
 -- The diesel starter profile scales white mist independently of firing audio.
@@ -249,11 +251,11 @@ function M.getPuffPose(puff, ageMs)
     local size = puff.startSize + puff.growth * t
     local fadeIn = math.min(math.max(ageMs, 0) / puff.fadeInMs, 1)
     local u = math.clamp((ageMs / puff.lifespanMs - puff.fadeStart) / (1 - puff.fadeStart), 0, 1)
-    -- Only particles from this catch share its fade. Keep their individual
+    -- Only particles from this jet or catch share its fade. Keep their individual
     -- trajectories and never brighten a particle already fading naturally.
-    local roll = puff.coldRoll
-    if roll and roll.fadeAtMs then
-        u = math.max(u, math.min(1, (puff.bornMs + ageMs - roll.fadeAtMs) / roll.fadeMs))
+    local fade = puff.missJet or puff.coldRoll
+    if fade and fade.fadeAtMs then
+        u = math.max(u, math.min(1, (puff.bornMs + ageMs - fade.fadeAtMs) / fade.fadeMs))
     end
     local alpha = puff.opacity * fadeIn * (1 - u * u * (3 - 2 * u))
     return x, y, z, size, alpha
@@ -364,8 +366,8 @@ local function updateExisting(state)
     for i = #state.active, 1, -1 do
         local slot = state.active[i]
         local age = state.clockMs - slot.puff.bornMs
-        local roll = slot.puff.coldRoll
-        if age >= slot.puff.lifespanMs or (roll and roll.fadeEndMs and state.clockMs >= roll.fadeEndMs) then
+        local fade = slot.puff.missJet or slot.puff.coldRoll
+        if age >= slot.puff.lifespanMs or (fade and fade.fadeEndMs and state.clockMs >= fade.fadeEndMs) then
             setVisibility(slot.node, false)
             slot.puff = nil
             state.free[#state.free + 1] = slot
@@ -899,6 +901,18 @@ end
 
 -- The running exhaust keeps its original mix. Only an injected, unburned
 -- charge gets a pale jet timed to the trough of the motor sound.
+local function fadeMissMist(state, pulse, dt)
+    if pulse.handoffMs == nil or not pulse.jetAge or pulse.fuel <= 0 then return end
+    local mist = state.afterStartMist
+    local jet = mist and mist.jet
+    if not jet or not jet.emitted or jet.fadeAtMs then return end
+    local response = ADS_Config.COMPONENTS.HARD_START.AFTER_START
+    if pulse.age - pulse.handoffMs >= response.MISS.ATTACK_MS + response.MISS.RETURN_MS then return end
+    jet.fadeAtMs = state.clockMs + dt - pulse.handoffMs
+    jet.fadeMs = response.HANDOFF_MS
+    jet.fadeEndMs = jet.fadeAtMs + jet.fadeMs
+end
+
 local function getMissEmission(state, spec, dt)
     local pulse = spec.dieselMiss
     local response = ADS_Config.COMPONENTS.HARD_START.AFTER_START.MISS
@@ -910,9 +924,10 @@ local function getMissEmission(state, spec, dt)
     local cfg = warm and shared.WARM_CRANK or shared.COLD_CRANK
     if not cfg.ENABLED then return end
     local mist = state.afterStartMist
-    if pulse.leading then
+    if pulse.leading and pulse.handoffMs == nil then
         mist = mist or {color = {}, overlay = true}
         state.afterStartMist = mist
+        mist.jet = {}
         local white = M.getProfile("white").COLOR
         local tint = warm and (1 - cfg.WHITE_SHARE) * math.clamp((pulse.temp - threshold) / (cfg.HOT_C - threshold), 0, 1) or 0
         for i = 1, 3 do mist.color[i] = white[i] + (shared.COLOR[i] - white[i]) * tint end
@@ -923,7 +938,7 @@ local function getMissEmission(state, spec, dt)
         mist.lifespanMs = math.min(shared.MAX_LIFESPAN * 1000, cfg.LIFESPAN_MS * getSettingScale(shared, "LIFESPAN"))
         mist.extraPuffs = response.MIST_PUFFS * density * getSettingScale(shared, "RATE")
         pulse.jetAge = 0
-    elseif mist and pulse.jetAge then
+    elseif mist and pulse.jetAge and (pulse.handoffMs == nil or mist.jet.fadeAtMs) then
         pulse.jetAge = pulse.jetAge + dt
     else
         return
@@ -1128,9 +1143,16 @@ local function emitFromOutlet(vehicle, state, outlet, dt, canEmit, phase, mist)
             fadeInMs = math.max(cfg.FADE_IN_MS, 1), fadeStart = math.clamp(cfg.FADE_OUT_SHARE, 0, 0.95),
             red = red, green = green, blue = blue
         }
-        if pulse and state.coldCatch then puff.coldRoll = state.coldCatch end
+        if pulse then
+            if source == state.afterStartMist then
+                puff.missJet = mist.jet
+            else
+                puff.coldRoll = state.coldCatch
+            end
+        end
         state.birthsThisFrame = state.birthsThisFrame + 1
         if not M.emitPuff(state, puff) then break end
+        if puff.missJet then puff.missJet.emitted = true end
     end
 end
 
@@ -1287,9 +1309,14 @@ function M.update(vehicle, dt)
         roll.fadeMs = math.max(1, life + (shared.STARTUP_BURST_HOLD_MS - life) * state.longCrankShare)
         roll.fadeEndMs = roll.fadeAtMs + roll.fadeMs
     end
+    local running = vehicle:getIsMotorStarted()
+    if running and spec.dieselMiss then
+        fadeMissMist(state, spec.dieselMiss, dt)
+    elseif not running and state.afterStartMist then
+        state.afterStartMist = nil
+    end
     M.updatePuffLayer(state, dt)
     state.birthsThisFrame = 0
-    local running = vehicle:getIsMotorStarted()
     local starting = MotorState ~= nil and vehicle.getMotorState ~= nil
         and vehicle:getMotorState() == MotorState.STARTING
     local firing = (running or starting) and not untilCatch

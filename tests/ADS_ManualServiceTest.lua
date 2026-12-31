@@ -456,6 +456,58 @@ near(flowLog[1].price + flowLog[2].price, 1.6, "midnight never loses consumed ma
 near(material.getCost(flowSource), 98.4, "canister retains unspent cost after stop")
 date.currentDayInPeriod = 1
 
+-- FillUnit can reject a withdrawal when the fill source is mounted on a
+-- vehicle from another farm. A rejected step stops the held canister.
+local flowSpec = flowVehicle.spec_AdvancedDamageSystem
+local flowLevelBefore = flowSpec.consumables.motorOil.level
+flowSource.addFillUnitFillLevel = function() return 0 end
+assert(ADS_Canisters.startPourServer(player, proxy, flowVehicle))
+ADS_Canisters.updatePourServer(proxy, 100)
+equal(proxy[ADS_Canisters.HAND_TOOL_SPEC_NAME].isPouring, false, "denied withdrawal stops the canister")
+near(flowSource.liters, 9.84, "denied withdrawal keeps the source volume")
+near(flowSpec.consumables.motorOil.level, flowLevelBefore, "denied withdrawal leaves the vehicle unchanged")
+near(material.getCost(flowSource), 98.4, "denied withdrawal leaves material cost unchanged")
+equal(#flowLog, 2, "denied withdrawal creates no service entry")
+near(flowLog[1].liters + flowLog[2].liters, 0.16, "denied withdrawal does not extend an existing service entry")
+
+-- A station's material balance covers all service tanks. Split a partial
+-- withdrawal between the vehicle and the spill at that pre-pour unit cost.
+do
+    local target, source = vehicle(), supply(110, 10)
+    local state = target.spec_AdvancedDamageSystem.consumables.motorOil
+    state.level = 1.15
+    local spilled, warnings = 0, 0
+    local drain = ADS_FieldDrain
+    ADS_FieldDrain = {addOverflowSpillServer = function(_, _, amount) spilled = spilled + amount end}
+    local spec = {pourVehicle = target, pourConsumableKey = "motorOil", pourTier = "PREMIUM",
+        sendOverflowFeedback = function() warnings = warnings + 1 end}
+    source.addFillUnitFillLevel = function(self, _, index, amount, fillType)
+        equal(index, 2, "withdrawal uses the requested station tank")
+        equal(fillType, 1, "withdrawal uses the tank's fluid")
+        near(state.level, 1.15, "source is withdrawn before the vehicle is filled")
+        equal(amount, -4, "source receives the requested withdrawal")
+        self.liters = self.liters - 2
+        return -2
+    end
+
+    local added, drained = ADS_Canisters.pourIntoVehicle(spec, source, 2, 1, target, 4, 11)
+    near(added, 1, "only the portion fitting the vehicle is added")
+    near(drained, 2, "source use reports the whole actual withdrawal")
+    near(spilled, 1, "only withdrawn liquid can spill")
+    near(spec.pourLogEntry.liters, 1, "only accepted liquid reaches history")
+    near(spec.pourLogEntry.price, 10, "accepted liquid uses pre-withdrawal material cost per liter")
+    near(material.getCost(source), 90, "withdrawal consumes cost for accepted and spilled liquid")
+
+    source.addFillUnitFillLevel = function() return 0 end
+    added, drained = ADS_Canisters.pourIntoVehicle(spec, source, 2, 1, target, 4, 9)
+    equal(added, 0, "denied withdrawal at the ceiling adds nothing")
+    equal(drained, 0, "denied withdrawal at the ceiling uses no source liquid")
+    near(spilled, 1, "denied withdrawal at the ceiling creates no spill")
+    near(material.getCost(source), 90, "denied withdrawal at the ceiling consumes no material cost")
+    equal(warnings, 1, "only the actual spill warns the player")
+    ADS_FieldDrain = drain
+end
+
 local transferPallet, transferTrolley = supply(1400, 400), supply(0, 0)
 -- Two drums of 200 l, each with its own fill unit and share of the cost.
 local drumLiters = {200, 200}

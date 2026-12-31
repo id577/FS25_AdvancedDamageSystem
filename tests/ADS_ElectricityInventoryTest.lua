@@ -14,6 +14,7 @@ local Page, Menu = ADS_InventoryPage, ADS_InGameMenuFrame
 Menu.superClass = function() return TabbedMenuFrameElement end
 
 local strings = {
+    ads_inv_wo8_reading = "%s kWh / %s kWh / %s / %s",
     ads_inv_count_items = "Items: %d",
     ads_inv_electricity_reading = "%s кВт · За месяц %s кВт·ч · %s",
     ads_inv_electricity_due = "К оплате ≈ %s",
@@ -135,6 +136,12 @@ assert(not frame.invElectricityStatus.visible, "A trace that rounds to zero does
 reading.kw = 0.04
 frame:update(1000)
 assert(frame.invElectricityStatus.visible, "A live load alone brings the row back")
+reading.kw, reading.kWh, reading.generatedKW, reading.generatedKWh, reading.savedCost = 0, 0, 8, 24, 4.8
+frame:update(1000)
+assert(frame.invElectricityStatus.visible and frame.invElectricityText.text:find("24,00 kWh / 24,00 kWh / 4,80 $", 1, true))
+reading.kWh = 6
+frame:update(1000)
+assert(frame.invElectricityText.text:find("30,00 kWh / 24,00 kWh", 1, true))
 local openReads = reads
 frame.subCategoryState = Menu.SUB_CATEGORY.ACTIVE
 ADS_Config.HUD.HIDE_FLEET_DETAILS = true

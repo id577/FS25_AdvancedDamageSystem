@@ -162,6 +162,11 @@ post.stable, spec.dieselAfterStart = true, nil
 draw()
 assert(drawn["COMBUSTION STABLE"] and drawn["2.25 s"] and not drawn["Live readings  2.25 s"])
 
+post.stable, post.timedOut, post.runningMs, post.elapsedMs = false, true, 10000, 9972
+draw()
+assert(drawn["POST-START TIMEOUT"] and drawn["10.00 s"] and not drawn["COMBUSTION STABLE"])
+assert(not drawn["9.97 s"] and not drawn["Live readings  10.00 s"], "timeout keeps the final running time")
+
 spec.starterDebugLast = {
     result = "STALLED", lastReason = "RUN UP", runUp = true, elapsedMs = 4400,
     rpm = 0, idleRpm = 650, starterRpm = 0, amps = 0, volts = 9.56

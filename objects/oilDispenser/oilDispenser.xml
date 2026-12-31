@@ -33,6 +33,19 @@
         <mapHotspot type="TOOL"/>
     </base>
 
+    <designConfigurations title="$l10n_ads_oil_dispenser_config_battery">
+        <designConfiguration name="$l10n_ads_oil_dispenser_config_withoutBattery" saveId="STANDARD" price="0" isDefault="true">
+            <objectChange node="fdBattery" visibilityActive="false"/>
+        </designConfiguration>
+        <designConfiguration name="$l10n_ads_oil_dispenser_config_withBattery" saveId="BATTERY" price="500">
+            <objectChange node="fdBattery" visibilityActive="true"/>
+            <!-- FillUnit adds the drum contents to this same rigid body. Keep
+                 the stock fore/aft balance as it fills and carry the kit's
+                 weight at tray height, clear of the narrow caster end. -->
+            <component node="oilDispenser" additionalMass="18" additionalMassOffset="0 0.20 0.05"/>
+        </designConfiguration>
+    </designConfigurations>
+
     <baseColorConfigurations title="$l10n_configuration_baseColor">
         <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="0.058 0.070 0.087" saveId="GRAPHITE" isDefault="true"/>
         <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY"/>
@@ -291,5 +304,7 @@
         <i3dMapping id="beltWheelRight" node="0>9|0|3"/>
         <i3dMapping id="beltDrum" node="0>9|0|4"/>
         <i3dMapping id="beltCord" node="0>9|0|5"/>
+        <i3dMapping id="fdBattery" node="0>10"/>
+        <i3dMapping id="fdBatteryKit" node="0>10|0|0"/>
     </i3dMappings>
 </vehicle>

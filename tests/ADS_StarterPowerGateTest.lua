@@ -14,8 +14,23 @@ ADS_EffectSyncEvent = {send = function(vehicle, id, status)
 end}
 
 local requests, confirmations = 0, 0
-local driver = {getIsServer = function() return false end}
+local driver = {getIsServer = function() return false end, userId = 1}
+local passenger = {getIsServer = function() return false end, userId = 2}
+g_currentMission.userManager = {getUserIdByConnection = function(_, c) return c.userId end}
 local server = {getIsServer = function() return true end}
+local stateRequests, stateReplies, relays = 0, 0, 0
+MotorStateEvent = {
+    run = function(event, connection)
+        if event.vehicle:getIsSynchronized() then event.vehicle:setMotorState(event.motorState, true) end
+        -- Native FS relays even a rejected transition, excluding the sender.
+        if not connection:getIsServer() then relays = relays + 1 end
+    end,
+    sendEvent = function(vehicle, state, skip)
+        if skip then return end
+        assert(state == MotorState.STARTING)
+        if vehicle.isServer then stateReplies = stateReplies + 1 else stateRequests = stateRequests + 1 end
+    end
+}
 MotorSetTurnedOnEvent = {
     run = function(event, connection)
         if event.vehicle:getIsSynchronized() then event.vehicle:startMotor(true) end
@@ -50,17 +65,22 @@ local function makeVehicle(isServer, powered)
         getIsAIActive = function(self) return self.automated == true end,
         getIsMotorStarted = function(self) return self.state == MotorState.ON end,
         getMotorState = function(self) return self.state end,
-        getIsSynchronized = function() return true end
+        spec_enterable = {controllerUserId = 1},
+        getIsControlled = function() return true end,
+        getIsSynchronized = function(self) return not self.unsynchronized end
     }
     P.initializeState(vehicle)
-    function vehicle:setMotorState(state)
-        hooks.setMotorState(self, function(v, nextState) v.state = nextState end, state)
+    function vehicle:setMotorState(state, skip)
+        hooks.setMotorState(self, function(v, nextState, silent)
+            if v.state ~= nextState then MotorStateEvent.sendEvent(v, nextState, silent) end
+            v.state = nextState
+        end, state, skip)
     end
     function vehicle:startMotor(noEventSend, passed)
         hooks.startMotor(self, function(v, skip)
             if v.state ~= MotorState.OFF and v.state ~= MotorState.IGNITION then return end
             MotorSetTurnedOnEvent.sendEvent(v, true, skip)
-            v:setMotorState(MotorState.STARTING)
+            v:setMotorState(MotorState.STARTING, true)
             v.nativeStarts = v.nativeStarts + 1
         end, noEventSend, passed)
     end
@@ -210,5 +230,75 @@ replica, replicaSpec = makeVehicle(false, false)
 local runtime, tick = crank(replica, replicaSpec, "PASSED", 100, 200)
 tick(replica, 100)
 assert(replica.nativeStarts == 0 and runtime.status == "IDLE", "replica catch timer does not predict a native start")
+
+g_currentMission.missionDynamicInfo = {isMultiplayer = true}
+do
+    local host, requester, observer = makeVehicle(true, false), makeVehicle(false, true), makeVehicle(false, false)
+    local function direct(target, sender, state)
+        MotorStateEvent.run({vehicle = target, motorState = state or MotorState.STARTING}, sender)
+    end
+    stateRequests, stateReplies = 0, 0
+    direct(host, driver)
+    assert(host.state == MotorState.OFF and relays == 0 and stateReplies == 0, "a vetoed STARTING must not be relayed")
+    requester:setMotorState(MotorState.STARTING)
+    requester:setMotorState(MotorState.STARTING)
+    assert(requester.state == MotorState.OFF and stateRequests == 1, "direct requester waits for the server")
+    host.powered = true
+    direct(host, passenger)
+    host.unsynchronized = true
+    direct(host, driver)
+    host.unsynchronized = false
+    assert(host.state == MotorState.OFF and stateReplies == 0 and relays == 0)
+    direct(host, driver)
+    direct(host, driver)
+    assert(host.state == MotorState.STARTING and stateReplies == 1 and relays == 0)
+    direct(requester, server)
+    direct(observer, server)
+    assert(requester.state == host.state and observer.state == host.state and stateRequests == 1)
+    local late = makeVehicle(false, false)
+    late:setMotorState(MotorState.STARTING, true)
+    assert(late.state == host.state and stateRequests == 1, "initial stream is a snapshot, not another request")
+    direct(requester, server, MotorState.ON)
+    direct(host, driver, MotorState.OFF)
+    assert(requester.state == MotorState.ON and host.state == MotorState.OFF and relays == 1)
+    for _, kind in ipairs({"excluded", "electric"}) do
+        local other, s = makeVehicle(true, false)
+        other.excluded = kind == "excluded"
+        s.adsVehicleCapabilities = {isElectricVehicle = kind == "electric"}
+        direct(other, driver)
+        assert(other.state == MotorState.STARTING)
+    end
+    assert(relays == 3, "non-ADS motor states retain the native relay")
+    local attachment = makeVehicle(true, true)
+    attachment.state = MotorState.IGNITION
+    attachment.getRootVehicle = function() return host end
+    attachment.spec_enterable.controllerUserId = 2
+    direct(attachment, driver)
+    assert(attachment.state == MotorState.IGNITION, "the towing driver cannot take over an occupied cab")
+    attachment.spec_enterable = nil
+    direct(attachment, driver)
+    assert(attachment.state == MotorState.STARTING and stateReplies == 2, "root driver can start a powered attachment")
+    MotorSetTurnedOnEvent.run({vehicle = host, turnedOn = true}, passenger)
+    assert(host.state == MotorState.OFF, "passengers cannot start the engine through the other native event")
+end
+
+for _, worker in ipairs({true, false}) do
+    local host, s = makeVehicle(true, false)
+    local client, cs = makeVehicle(false, false)
+    host.automated, client.automated = worker, worker
+    host.getIsControlled, client.getIsControlled = function() return false end, function() return false end
+    s.startButtonHeld, s.startButtonDown, cs.startButtonHeld, cs.startButtonDown = false, false, false, false
+    g_currentMission.missionInfo.automaticMotorStartEnabled = not worker
+    requests, confirmations = 0, 0
+    client:startMotor(true)
+    host:startMotor(true)
+    assert(confirmations == 0 and requests == 0 and client.nativeStarts == 0 and host.nativeStarts == 0)
+    host.powered = true
+    host:startMotor(true)
+    host:startMotor(true)
+    assert(host.nativeStarts == 1 and confirmations == 1, "server must publish one silent AI or power-demand start")
+    MotorSetTurnedOnEvent.run({vehicle = client, turnedOn = true}, server)
+    assert(client.state == MotorState.STARTING and client.nativeStarts == 1 and requests == 0)
+end
 
 print("ADS_StarterPowerGateTest: passed")

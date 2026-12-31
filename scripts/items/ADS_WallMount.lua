@@ -82,7 +82,11 @@ function M.getInstallationEyeHeight(player)
 end
 
 function M.canSeeControl(item, player, node)
-    return canSeePoint(item.rootNode, player, M.getInstallationEyeHeight(player), getWorldTranslation(node))
+    return M.canSeePosition(item, player, getWorldTranslation(node))
+end
+
+function M.canSeePosition(item, player, x, y, z)
+    return canSeePoint(item.rootNode, player, M.getInstallationEyeHeight(player), x, y, z)
 end
 
 local function onWallRayHit(hit, node, x, y, z, distance, nx, ny, nz)
@@ -325,8 +329,7 @@ end
 
 -- Paint only the masked housing. The rest of the material keeps its values
 -- from the i3d file, exactly as on the packed and portable equipment.
-local function applyPaint(placeable)
-    local slotName = placeable.xmlFile:getValue("placeable.wallMount#paintSlot")
+function M.applyPaint(placeable, slotName)
     if slotName == nil then return end
     local item = ConfigurationUtil.getConfigItemByConfigId(placeable.configFileName, "color", placeable.configurations.color)
     if item == nil then return end
@@ -337,9 +340,11 @@ end
 
 --- Match the source color before loading the replacement. Native vehicles
 --- and placeables use different configuration names and may order colors differently.
-function M.copyPaint(source, storeItem, data)
-    local from, to = "baseColor", "color"
-    if source.adsWallMount then from, to = to, from end
+function M.copyPaint(source, storeItem, data, from, to)
+    if from == nil then
+        from, to = "baseColor", "color"
+        if source.adsWallMount then from, to = to, from end
+    end
     local colors = storeItem.configurations and storeItem.configurations[to]
     local selected = source.configurations and source.configurations[from]
     if colors == nil or selected == nil then return end
@@ -361,7 +366,7 @@ end
 
 function M:onLoad()
     M.initialize(self, M.readSettings(self.xmlFile))
-    applyPaint(self)
+    M.applyPaint(self, self.xmlFile:getValue("placeable.wallMount#paintSlot"))
 end
 
 function M:onFinalizePlacement()

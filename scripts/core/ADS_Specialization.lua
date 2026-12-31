@@ -6,8 +6,10 @@
 -- The odometer shares the vehicle state flag but has its own update cadence.
 -- Held cab input selects glow plugs on a stopped diesel and fan reversal while running.
 -- Active starter audio follows voltage, mechanical resistance and firing cues.
+-- Leaving the cab or saving ends any temporary physical start scenario.
 -- The diesel run-up voice survives the brief handoff to native engine audio.
--- The server calculates missed strokes on the effects interval. Listeners
+-- The server calculates missed strokes on the effects interval only during
+-- start stabilization, before handing idle back to normal effects. Listeners
 -- interpolate the brief RPM and engine sound response on presentation frames.
 -- Leaving the cab releases temporary starter tests and local SOC auditions.
 -- Cold diesel firing cues drive pitch and white exhaust on the same frame.
@@ -1115,6 +1117,9 @@ end
 function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
     log_dbg("saveToXMLFile called for vehicle:", self:getFullName(), "with key:", key)
     local spec = self.spec_AdvancedDamageSystem
+    -- A save can arrive while cranking. Restore the real bank before any
+    -- serializer looks at charge, component wear, faults or in-flight fuel.
+    if spec and spec.startSim then ADS_TestLabTools.resetStartSim(self) end
     -- Settle pending passive simulation without changing its scheduling mode.
     AdvancedDamageSystem.flushInactiveSimulation(self, true)
     if spec ~= nil and not AdvancedDamageSystem.getIsExclusionLockedByDefault(self) then
@@ -1380,6 +1385,7 @@ function AdvancedDamageSystem:onLeaveVehicle(wasEntered)
     -- Enterable already cleared the occupant, including on player deletion.
     -- wasEntered is false on the server when a remote driver leaves.
     resetDriverInput(self, spec)
+    if spec.startSim then ADS_TestLabTools.resetStartSim(self) end
     if spec.starterTest or spec.starterPreview then ADS_VehiclePerformance.setStarterTest(self, nil) end
     spec.coldAutoStartDeferred = nil
     spec.lastBlinkingWarningMessage = ""
@@ -1926,7 +1932,7 @@ function AdvancedDamageSystem:onUpdate(dt, isActiveForInput, isActiveForInputIgn
         if spec.starterPreview then ADS_VehiclePerformance.stopStarterPreview(self) end
         if spec.dieselMiss then ADS_DieselStart.clearMiss(self) end
         if spec.dieselRunSound then ADS_Audio.stopDieselRunSound(self) end
-        spec.dieselAfterStart = nil
+        spec.dieselAfterStart, spec.remoteDieselStart, spec.dieselIdleBlendMs = nil, nil, nil
         spec.starterTail = nil
         if spec.starterVoice ~= nil then
             spec.coldCrankSound, spec.starterVoice = nil, nil
@@ -2001,9 +2007,12 @@ function AdvancedDamageSystem:onUpdate(dt, isActiveForInput, isActiveForInputIgn
         self:updateThermalSystems(updateDt)
     end
 
-    -- Advance before starter callbacks so a new catch cannot reuse the same dt.
-    if self.isServer and spec.dieselAfterStart then ADS_DieselStart.updateAfterStart(self, updateDt) end
+    -- Keep the start model in control for the entire final effects tick.
+    -- A fresh catch must not inherit that tick, nor may an independent
+    -- shutdown leave a pending stroke to run against a stopped engine.
+    local running = self.isServer and spec.dieselAfterStart
     ADS_VehiclePerformance.updateActiveFunctions(self, updateDt)
+    if running and spec.dieselAfterStart == running then ADS_DieselStart.updateAfterStart(self, updateDt) end
 end
 
 function AdvancedDamageSystem:onPostUpdate(dt)

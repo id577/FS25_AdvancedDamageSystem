@@ -33,7 +33,7 @@ ADS_Canisters = {
     getDrumPourHint = function() return "pour drum" end,
     getDrumPourFeedback = function() return nil end,
     showDrumPourBlock = function() return false end,
-    pourIntoVehicle = function(_, _, _, _, _, liters) poured = poured + liters end,
+    pourIntoVehicle = function(_, _, _, _, _, liters) poured = poured + liters return liters, liters end,
     syncPourLog = function() end
 }
 ADS_Consumables = {

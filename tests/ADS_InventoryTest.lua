@@ -557,6 +557,82 @@ do
     mission.accessHandler, PlaceablePropertyState = oldAccess, oldStates
 end
 
+-- WO-8 moves between the vehicle and placeable lists without carrying over the
+-- selected row's vehicle actions. A busy pallet cannot be reset or sold.
+do
+    local mission, inv, page = g_currentMission, ADS_Inventory, ADS_InventoryPage
+    local oldVehicles, oldPlaceables = mission.vehicleSystem.vehicles, mission.placeableSystem.placeables
+    local path = "/mod/objects/wo8/"
+    local pallet = makeVehicle({xml = path .. "wo8_delivery.xml", typeName = "ADS_TEST.adsWasteOilGeneratorDelivery",
+        name = "WO-8 delivery", sellPrice = 100, x = 10, z = 16})
+    local station = {configFileName = path .. "wo8.xml", ownerFarmId = 1, uniqueId = "wo8_station",
+        rootNode = {x = 13, z = 14}, getName = function() return "WO-8" end}
+    pallet.adsWasteOilDelivery = {liters = 18.5}
+    local busy = false
+    pallet.getIsInUse = function() return busy end
+    mission.vehicleSystem.vehicles = {pallet}
+    mission.placeableSystem.placeables = {}
+
+    local function collectTool(object, icon)
+        local items = inv.collectItems(1, player1)
+        local rows = page.buildToolRows(items, {}, "name", true)
+        assert(#rows == 1 and #items.parts == 0 and #items.consumables == 0)
+        local row = rows[1]
+        assert(row.object == object and row.purposeText == "electrics")
+        assert(row.iconFilename == "/mod/images/pictures/store/" .. icon .. ".dds")
+        return row
+    end
+
+    local packed = collectTool(pallet, "wo8_delivery")
+    assert(packed.location == inv.LOCATION.GROUND and packed.distance == 6 and packed.detailText == "Boxed")
+    assert(packed.canSell and packed.canTeleport and #inv.collectItems(2, player1).tools == 0)
+    assert(not inv.canSell(pallet, 2, player1) and not inv.canTeleport(pallet, 2))
+    assert(inv.classifyConfigFilename(path .. "wo8Wand.xml") == nil)
+    local _, offer = inv.sellItemServer(pallet, 1, 101, false, nil, player1)
+    assert(offer ~= nil)
+    busy = true
+    local unavailable = collectTool(pallet, "wo8_delivery")
+    assert(not unavailable.canSell and not unavailable.canTeleport)
+    assert(not inv.sellItemServer(pallet, 1, 101, false, offer.signature, player1) and not pallet.isDeleted)
+    assert(not inv.resetToolToStoreServer(pallet, 1) and pallet.movedTo == nil)
+    busy = false
+
+    local oldDialog, oldText, oldVolume = YesNoDialog, g_i18n.getText, g_i18n.formatVolume
+    local message, confirm
+    YesNoDialog = {show = function(callback, _, text) confirm, message = callback, text end}
+    g_i18n.getText = function(self, key)
+        if key == "ads_ingame_menu_inv_sell_confirm" then return "Sell %s for %s?" end
+        if key == "ads_wo8_sell_oil" then return "%s of used oil will be lost." end
+        return oldText(self, key)
+    end
+    g_i18n.formatVolume = function(_, liters, decimals)
+        assert(decimals == 1)
+        return string.format("%.1f L", liters)
+    end
+    local frame = {}
+    page.onClickSell(frame, {adsInvRow = packed})
+    assert(message == "Sell WO-8 delivery for $70?\n\n18.5 L of used oil will be lost.")
+    confirm(frame, false)
+    pallet.adsWasteOilDelivery.liters = 0
+    page.onClickSell(frame, {adsInvRow = packed})
+    assert(message == "Sell WO-8 delivery for $70?")
+    confirm(frame, false)
+    YesNoDialog, g_i18n.getText, g_i18n.formatVolume = oldDialog, oldText, oldVolume
+
+    pallet.markedForDeletion = true
+    mission.placeableSystem.placeables = {station}
+    local installed = collectTool(station, "wo8")
+    assert(installed.uniqueId ~= packed.uniqueId and installed.location == inv.LOCATION.INSTALLED and installed.distance == 5)
+    assert(not installed.canSell and not installed.canTeleport and #inv.collectItems(2, player1).tools == 0)
+    assert(not inv.sellItemServer(station, 1, 101, false) and not inv.resetToolToStoreServer(station, 1))
+
+    station.markedForDeletion = true
+    local repacked = makeVehicle({xml = path .. "wo8_delivery.xml", name = "Repacked WO-8"})
+    mission.vehicleSystem.vehicles = {pallet, repacked}
+    assert(collectTool(repacked, "wo8_delivery").uniqueId ~= installed.uniqueId)
+    mission.vehicleSystem.vehicles, mission.placeableSystem.placeables = oldVehicles, oldPlaceables
+end
+
 local collected = ADS_Inventory.collectItems(1, player1)
 assert(#collected.tools == 9, "Expected 9 tools/equipment, got " .. #collected.tools)
 assert(#collected.consumables == 8, "Expected 8 consumables (7 world + 1 storage), got " .. #collected.consumables)

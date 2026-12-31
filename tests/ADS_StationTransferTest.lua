@@ -71,6 +71,33 @@ for _, a in ipairs(kinds) do
         if b == "Daily" then world.near(target:getFillUnitFillLevel(1), 42) end
     end
 end
+-- FD-200 -> station takes the unindexed trolley path. Charge follows the
+-- actual credit after the station returns any excess to the source.
+ADS_MainsCord = {isPowerRequired = function() return true end}
+for _, kind in ipairs(kinds) do
+    local cart, target = world.trolley("ADS_MOTOR_OIL_ORIGINAL", 30), station(kind, false)
+    local battery = cart[oil.DISPENSER_SPEC]
+    battery.chargeAh, battery.batteryFlag = 44, cart:getNextDirtyFlag()
+    ADS_OilDispenser.setChargeAh(cart, 8.8 + 20 / 288)
+    local tool = {spec_tethered = {attachedHolder = {parent = cart}}, [oil.GUN_SPEC] = {dirtyFlag = 1},
+        getCarryingPlayer = function() return player end, raiseDirtyFlags = function() end, raiseActive = function() end}
+    local tank = skid.getSlotTank(target, 1)
+    function target:getFillUnitFillLevelPercentage(i) return self:getFillUnitFillLevel(i) / self:getFillUnitCapacity(i) end
+    assert(oil.startGunPourServer(player, tool, target), kind)
+    assert(tool[oil.GUN_SPEC].pourSkidTank == tank)
+    target.maxCredit = 0.25
+    oil.updateGunPourServer(tool, 2000)
+    world.near(battery.chargeAh, 8.8 + 0.75 * 20 / 288)
+    world.near(target:getFillUnitFillLevel(tank), 0.25)
+    target.maxCredit = nil
+    oil.updateGunPourServer(tool, 2000)
+    world.near(target:getFillUnitFillLevel(tank), 1)
+    world.near(cart:getFillUnitFillLevel(1), 29)
+    world.near(battery.chargeAh, 8.8)
+    assert(battery.restartBlocked and not tool[oil.GUN_SPEC].isPouring)
+end
+ADS_MainsCord = nil
+
 local source, target = station("SU", true), station("Daily", false)
 local gun = nozzle(source, 1)
 target:addFillUnitFillLevel(1, 2, 0.1, ids.ADS_MOTOR_OIL_PREMIUM)

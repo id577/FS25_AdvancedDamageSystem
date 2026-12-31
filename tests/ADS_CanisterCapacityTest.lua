@@ -75,7 +75,10 @@ assert(not M.isGrippable(vehicle), "foreign items cannot acquire ADS grip behavi
 -- Pour more than a small canister holds, conserving the actual source volume.
 vehicle.customEnvironment, vehicle.level = "ADS", 30
 vehicle.getOwnerFarmId = function() return 1 end
-vehicle.addFillUnitFillLevel = function(self, _, _, delta) self.level = self.level + delta end
+vehicle.addFillUnitFillLevel = function(self, _, _, delta)
+    self.level = self.level + delta
+    return delta
+end
 ToolType = { UNDEFINED = 0 }
 ADS_Config.HAND_TOOLS = { CANISTER_POUR_LITERS_PER_SECOND = { motorOil = 1 } }
 local target = { spec_AdvancedDamageSystem = {}, liters = 10,

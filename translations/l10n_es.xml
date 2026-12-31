@@ -48,13 +48,17 @@
         <text name="ads_units_tooltip" text="Unidades de volumen, presión, peso, distancia y consumo en ADS. La velocidad y la temperatura siguen los ajustes del juego."/>
         <text name="ads_hudFuelUnit_label" text="Consumo de combustible"/>
         <text name="ads_hudFuelUnit_tooltip" text="Mostrar el consumo instantáneo y medio por hora o la distancia por volumen de combustible."/>
+        <text name="ads_hudBrandedDashboards_label" text="Cuadros por marca"/>
+        <text name="ads_hudBrandedDashboards_tooltip" text="En la selección por año, los vehículos fabricados a partir de 2011 usan el estilo de su marca si está disponible. Los estilos de marca se pueden elegir manualmente en cualquier momento."/>
         <text name="ads_hudDashboard" text="Cuadro de instrumentos"/>
-        <text name="ads_hudDashboard_tooltip" text="Elige según el año de fabricación o usa el mismo cuadro para todos los vehículos. La selección cambia los instrumentos y las señales de aviso."/>
+        <text name="ads_hudDashboard_tooltip" text="Elige según el año de fabricación o usa el mismo cuadro para todos los vehículos. La selección cambia los instrumentos y las señales de aviso. La selección por año también tiene en cuenta el ajuste de cuadros por marca."/>
         <text name="ads_hudSpeedMeter_label" text="Velocímetro"/>
         <text name="ads_hudSpeedMeter_vanilla" text="Estándar"/>
-        <text name="ads_hudSpeedMeter_tooltip" text="Usa el velocímetro estándar del juego, elige un estilo de ADS según el año del modelo o usa un mismo estilo de ADS en todos los vehículos compatibles. Los velocímetros de ADS están disponibles en vehículos con motor de combustión y se pueden configurar independientemente del cuadro de instrumentos."/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Usa el velocímetro estándar del juego, elige un estilo de ADS según el año del modelo o usa un mismo estilo de ADS en todos los vehículos compatibles. Los velocímetros de ADS están disponibles en vehículos con motor de combustión y se pueden configurar independientemente del cuadro de instrumentos. La selección por año también tiene en cuenta el ajuste de cuadros por marca."/>
         <text name="ads_hudShowOdometer_label" text="Mostrar odómetro"/>
         <text name="ads_hudShowOdometer_tooltip" text="Muestra la distancia encima de las horas de motor, en kilómetros o millas según las unidades de ADS. Al ocultar el odómetro vuelve a aparecer la unidad de velocidad y el recuento continúa."/>
+        <text name="ads_hudSoftFocusCone_label" text="Cono de enfoque suave"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Los marcadores de servicio alejados de la retícula se reducen a puntos de color. Los iconos aparecen cerca de la retícula. Desactiva esta opción para ver iconos en todos los marcadores visibles."/>
         <text name="ads_hudSpeedStyle_ivory" text="Latón"/>
         <text name="ads_hudSpeedStyle_sector" text="Cromado"/>
         <text name="ads_hudSpeedStyle_lamps" text="Escala de color"/>
@@ -81,6 +85,16 @@
         <text name="ads_dash_matrix" text="Matriz"/>
         <text name="ads_dash_framed" text="Arco digital"/>
         <text name="ads_dash_modern" text="Moderno"/>
+        <text name="ads_dash_johnDeere" text="John Deere"/>
+        <text name="ads_dash_fendt" text="Fendt"/>
+        <text name="ads_dash_claas" text="CLAAS"/>
+        <text name="ads_dash_caseIH" text="Case IH"/>
+        <text name="ads_dash_newHolland" text="New Holland"/>
+        <text name="ads_dash_masseyFerguson" text="Massey Ferguson"/>
+        <text name="ads_dash_valtra" text="Valtra"/>
+        <text name="ads_dash_deutzFahr" text="Deutz-Fahr"/>
+        <text name="ads_dash_kubota" text="Kubota"/>
+        <text name="ads_dash_jcb" text="JCB"/>
         <text name="ads_def_dashboard" text="Panel de instrumentos de ADS"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
@@ -331,6 +345,7 @@
         <text name="ads_glow_plug_preheat_hint" text="ADS: Activar los calentadores"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Precalentar el aire de admisión"/>
         <text name="ads_preheat_not_equipped" text="Este vehículo no tiene sistema de precalentamiento."/>
+        <text name="ads_preheat_insufficient_power" text="Potencia insuficiente para precalentar. Carga la batería o conecta una fuente más potente."/>
         <text name="ads_hud_preheating" text="PRECALENTAMIENTO"/>
         <text name="ads_hud_preheat_ready" text="LISTO"/>
         <text name="ads_hud_preheat_not_needed" text="NO HACE FALTA"/>
@@ -619,7 +634,7 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Ajusta la transparencia de los fondos y marcos del panel de instrumentos, el velocímetro y los testigos de iluminación."/>
         <text name="ads_hudShowLightSymbols_label" text="Testigos de luces"/>
         <text name="ads_hudShowLightSymbols_off" text="Desactivados"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Elige el estilo de los testigos de luces según el año del modelo, usa un mismo estilo en todos los vehículos compatibles o desactiva los testigos. Este ajuste es independiente del cuadro de instrumentos y del velocímetro."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Elige el estilo de los testigos de luces según el año del modelo, usa un mismo estilo en todos los vehículos compatibles o desactiva los testigos. Este ajuste es independiente del cuadro de instrumentos y del velocímetro. La selección por año también tiene en cuenta el ajuste de cuadros por marca."/>
         <text name="ads_hudLightStyle_ivory" text="Testigo ámbar"/>
         <text name="ads_hudLightStyle_sector" text="Testigos cromados"/>
         <text name="ads_hudLightStyle_lamps" text="Flechas de giro"/>
@@ -702,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Tarifa nocturna (por kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Precio en moneda del juego por kWh de 21:00 a 07:00. Con tarifa única, el precio diurno se aplica a todas horas."/>
         <text name="ads_equipmentPower_label" text="Los equipos necesitan un enchufe"/>
-        <text name="ads_equipmentPower_tooltip" text="El BS 140, el compresor, el dispensador de fluidos, el carro de drenaje y los calefactores portátiles necesitan una toma con corriente. El MC-60 puede funcionar con su propia batería recargable. Desactiva esta opción para usar todos los equipos sin enchufarlos."/>
+        <text name="ads_equipmentPower_tooltip" text="El BS 140, el compresor, los calefactores portátiles y las bombas del FD-200 y del OD-65 de serie necesitan una toma con corriente. El MC-60 y las versiones del FD-200 y del OD-65 con batería pueden funcionar con su propia batería. Desactiva esta opción para usar todos los equipos sin enchufarlos."/>
         <text name="ads_mobileChargerBattery_label" text="Capacidad del cargador móvil"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Cuanto mayor es la batería integrada del MC-60, más tiempo funciona sin enchufe. Si «Los equipos necesitan un enchufe» está desactivado, su carga no se gasta."/>
         <text name="ads_thermalSensitivity_tooltip" text="Cuánto calor generan el motor y la transmisión bajo carga. Cuanto más alta, más fácil es sobrecalentarlos."/>
@@ -740,10 +755,10 @@
         <text name="ads_spec_last_maintenance_until_format" text="%s hasta %s"/>
         <text name="ads_field_inspection_in_progress" text="Realizando la inspección previa al turno..."/>
         <text name="ads_canister_pour" text="Verter"/>
-        <text name="ads_canister_pour_title_motor_oil" text="Repostando aceite del motor..."/>
-        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Repostando aceite de transmisión / hidráulico..."/>
-        <text name="ads_canister_pour_title_hydraulic_oil" text="Rellenando aceite hidráulico..."/>
-        <text name="ads_canister_pour_title_coolant" text="Repostando refrigerante..."/>
+        <text name="ads_canister_pour_title_motor_oil" text="Rellenar aceite de motor"/>
+        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Rellenar aceite de transmisión/hidráulico"/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Rellenar aceite hidráulico"/>
+        <text name="ads_canister_pour_title_coolant" text="Rellenar refrigerante"/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
         <text name="ads_ws_option_yes" text="Sí"/>
@@ -1082,7 +1097,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="Con la configuración actual, el motor de arranque no sufre desgaste pasivo fuera de los intentos de arranque."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="El accionamiento prolongado y los intentos repetidos sin pausas suficientes aceleran el desgaste y la acumulación de estrés. Una batería con poca carga y las averías del motor pueden alargar el arranque y sobrecargar el motor de arranque."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="El arranque requiere más tiempo y el motor de arranque consume más corriente. La batería se descarga antes, dificultando los siguientes intentos."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="Si el motor de arranque no engrana, se pueden oír varios clics seguidos, un breve giro forzado, un giro en vacío o un chirrido. Un fallo total impide arrancar. Una avería del motor de arranque no detiene un motor que ya está funcionando."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="Incluso con la batería llena, un motor de arranque dañado puede no tener suficiente par para arrancar un diésel en frío. Si el motor de arranque no engrana, se pueden oír varios clics seguidos, un breve giro forzado, un giro en vacío o un chirrido. Un fallo total impide arrancar. Una avería del motor de arranque no detiene un motor que ya está funcionando."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="Antes de volver a intentarlo, comprueba la carga de la batería y la causa del arranque difícil. Haz pausas en lugar de accionarlo continuamente. Un motor de arranque averiado necesita reparación o sustitución; cargar la batería no repara sus daños."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Controla el funcionamiento del motor, adaptándolo a las condiciones y la carga actuales."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="Con la configuración actual, unas [b]%s horas de funcionamiento del motor[/b] para una pieza original nueva en condiciones de referencia. La duración real depende de la fiabilidad del vehículo, la categoría y las condiciones de uso."/>
@@ -2337,6 +2352,7 @@
         <text name="ads_welcome_guide_workshop_text" text="En el taller del concesionario, elige «Reparar» para solicitar mantenimiento. Si hay una avería, elige «Inspección» y luego repara o sustituye la pieza."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
+        <text name="ads_notification_confirm" text="Entendido"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiador y tomas de aire obstruidos"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Parece que el radiador o las tomas de aire están tapados. Un radiador obstruido retiene calor. Las tomas de aire tapadas pueden reducir la potencia y aumentar el consumo. Mira la máquina y mantén R para inspeccionar. Limpia con una pistola de aire (compresor, aire a bordo o estación de servicio) o con el ventilador reversible si lo lleva."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubricación necesaria pronto"/>
@@ -2422,7 +2438,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternador bajo carga intensa"/>
         <text name="ads_tutorial_alternator_load_message" text="Una batería profundamente descargada parece estar haciendo trabajar al alternador cerca de su límite, especialmente a bajas revoluciones. Esto acelera su desgaste.&#10;&#10;Sube un poco las revoluciones del motor para reducir la carga. Mejor aún: recarga la batería con un arrancador auxiliar."/>
         <text name="ads_tutorial_hard_start_title" text="Arranque difícil"/>
-        <text name="ads_tutorial_hard_start_message" text="Al motor del %s le cuesta arrancar. Puede deberse a una batería baja, desgaste o una avería. Mantén pulsado el botón de arranque. Los intentos largos desgastan el motor de arranque. Si el diésel arranca y se cala, suelta el botón de arranque y vuelve a pulsarlo."/>
+        <text name="ads_tutorial_hard_start_message" text="Al motor del %s le cuesta arrancar. Puede deberse a una batería baja, desgaste o una avería. Mantén pulsado el botón de arranque. Los intentos largos desgastan el motor de arranque. Una vez que arranque, acelerar suavemente en punto muerto puede ayudar a estabilizar el motor. Si el diésel arranca y se cala, suelta el botón de arranque y vuelve a pulsarlo."/>
         <text name="ads_tutorial_critical_failure_title" text="Fallo crítico"/>
         <text name="ads_tutorial_critical_failure_message" text="Vaya, qué mala suerte. Tu %s está completamente inutilizado y ya no puede moverse por sus propios medios. Si el vehículo tiene suficiente mantenibilidad, un taller móvil puede reparar la avería temporalmente para que puedas llegar a un taller y hacer la reparación completa. En el menú radial del vehículo, elige «Remolque» para llevarlo al concesionario o a un taller de la granja."/>
         <text name="ads_tutorial_heavy_lift_title" text="Implemento demasiado pesado"/>
@@ -2526,7 +2542,7 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Bandeja de drenaje portátil"/>
         <text name="ads_drain_pan_function" text="Bandeja de drenaje portátil para recoger aceite y refrigerante al cambiarlos."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Bandeja móvil para drenaje de líquidos"/>
-        <text name="ads_oil_drain_cart_function" text="Bandeja de drenaje móvil con bomba para recoger fluidos usados y trasvasarlos a barriles."/>
+        <text name="ads_oil_drain_cart_function" text="Bandeja de drenaje móvil con bomba para recoger fluidos usados y trasvasarlos a barriles. La batería opcional permite vaciar unas nueve bandejas llenas de 65 L por carga y se recarga en unas 4 horas de juego. El cable alimenta la bomba de serie. Con la batería instalada, solo sirve para recargarla."/>
         <text name="ads_oil_drain_cart_insert" text="Introducir la bandeja de drenaje" />
         <text name="ads_oil_drain_cart_retract" text="Retirar la bandeja y levantar el asa" />
         <text name="ads_oil_drain_cart_moving" text="Bandeja en movimiento" />
@@ -2541,6 +2557,8 @@
         <text name="ads_canister_fill_generator" text="Repostar el generador"/>
         <text name="ads_generator_start" text="Arrancar el generador"/>
         <text name="ads_generator_stop" text="Apagar el generador"/>
+        <text name="ads_generator_starting" text="Arrancando el generador…"/>
+        <text name="ads_generator_stopping" text="Apagando el generador…"/>
         <text name="ads_generator_empty" text="El generador se ha quedado sin combustible"/>
         <text name="ads_generator_overload" text="Generador apagado por sobrecarga"/>
         <text name="ads_generator_load" text="Carga eléctrica"/>
@@ -2556,14 +2574,17 @@
         <text name="ads_air_gun_not_in_toolbox" text="No hay pistola de soplado en la caja de herramientas de este vehículo"/>
         <text name="ads_air_gun_not_connected" text="Conecta la pistola de soplado a la toma de aire de un vehículo"/>
         <text name="ads_air_gun_engine_off" text="Arranca el motor de %s: su compresor da el aire"/>
-        <text name="ads_air_gun_hose_off" text="La manguera de aire se ha soltado: demasiado lejos de %s"/>
+        <text name="ads_air_gun_hose_off" text="Manguera desconectada. Acércate a %s y vuelve a conectarla."/>
         <text name="ads_air_compressor_function" text="Compresor eléctrico con pistola de soplado para limpiar radiadores, tomas de aire y filtros de aire desmontados."/>
         <text name="ads_jumper_cables_name" text="Cables de Arranque"/>
         <text name="ads_jumper_cables_store_name" text="ADS JC-350 Cables de Arranque"/>
         <text name="ads_jumper_cables_function" text="Cables de arranque para arrancar un motor con la batería de otro vehículo."/>
         <text name="ads_canister_hand_name" text="Bidón (en la mano)"/>
         <text name="ads_oil_dispenser_name" text="ADS FD-200 Dispensador de fluidos"/>
-        <text name="ads_oil_dispenser_function" text="Dispensador móvil con bomba y pistola para llenar los circuitos de aceite y refrigerante desde un barril."/>
+        <text name="ads_oil_dispenser_function" text="Dispensador móvil con bomba y pistola para llenar los circuitos de aceite y refrigerante desde un barril. Con una carga completa, la batería opcional bombea 2–3 barriles de aceite de motor al caudal nominal. La recarga completa tarda unas 15 horas de juego."/>
+        <text name="ads_oil_dispenser_config_battery" text="Batería integrada"/>
+        <text name="ads_oil_dispenser_config_withoutBattery" text="Sin batería"/>
+        <text name="ads_oil_dispenser_config_withBattery" text="Con batería"/>
         <text name="ads_drum_trolley_name" text="ADS DT-200 Carretilla para bidones"/>
         <text name="ads_drum_trolley_function" text="Carro para mover barriles de líquidos."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Arrancador auxiliar"/>
@@ -2661,6 +2682,15 @@
         <text name="ads_daily_cargo_extend" text="Extender la plataforma de carga"/>
         <text name="ads_daily_cargo_retract" text="Retraer la plataforma de carga"/>
         <text name="ads_daily_cargo_stow_first" text="Retrae primero la plataforma de carga"/>
+        <text name="ads_daily_shutter_opening" text="Abriendo la persiana…"/>
+        <text name="ads_daily_shutter_closing" text="Cerrando la persiana…"/>
+        <text name="ads_daily_cargo_extending" text="Extendiendo la plataforma de carga…"/>
+        <text name="ads_daily_cargo_retracting" text="Recogiendo la plataforma de carga…"/>
+        <text name="ads_sd_crane_deploying" text="Desplegando la grúa…"/>
+        <text name="ads_sd_crane_folding" text="Plegando la grúa…"/>
+        <text name="ads_sd_hook_lowering" text="Bajando el gancho…"/>
+        <text name="ads_sd_hook_raising" text="Subiendo el gancho…"/>
+        <text name="ads_sd_hook_raise_first" text="Primero sube el gancho"/>
         <text name="ads_sd_paint_lower" text="Parte inferior de la carrocería"/>
         <text name="ads_sd_paint_upper" text="Parte superior y persianas"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Carrocería de taller para camioneta"/>
@@ -2734,7 +2764,7 @@
         <text name="ads_impact_wrench_name" text="Llave de impacto inalámbrica"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Llave de impacto inalámbrica"/>
         <text name="ads_charger_cables_range_warning" text="¡Los cables son demasiado cortos! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Demasiado lejos del cargador (máximo %s %s)"/>
+        <text name="ads_charger_cables_too_far" text="Acerca el cargador. Alcance de los cables: %s %s."/>
         <text name="ads_skid_gun_motor_oil" text="Pistola de aceite de motor"/>
         <text name="ads_skid_gun_utto" text="Pistola de aceite UTTO"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Pistola de aceite hidráulico"/>
@@ -2777,6 +2807,10 @@
         <text name="ads_waste_pump_target" text="Bidón %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="La bandeja de drenaje está vacía"/>
         <text name="ads_waste_pump_full" text="Este bidón está lleno"/>
+        <text name="ads_waste_pump_accessDenied" text="No tienes acceso a este equipo."/>
+        <text name="ads_waste_pump_outOfReach" text="Acércate al equipo."/>
+        <text name="ads_waste_pump_busy" text="Este equipo ya está en uso."/>
+        <text name="ads_waste_pump_unavailable" text="El trasvase de fluidos no está disponible."/>
         <text name="ads_waste_drum_fresh_fluid" text="Este bidón contiene fluido nuevo"/>
         <text name="ads_skid_waste_oil_hose" text="Manguera del depósito inferior"/>
         <text name="ads_skid_waste_coolant_hose" text="Manguera del depósito superior"/>
@@ -2964,6 +2998,7 @@
         <text name="ads_roomHeater_turnOn" text="Encender calefactor"/>
         <text name="ads_roomHeater_turnOff" text="Apagar calefactor"/>
         <text name="ads_roomHeater_changeMode" text="Cambiar modo de calefacción"/>
+        <text name="ads_roomHeater_target" text="Objetivo"/>
         <text name="ads_roomHeater_changeTarget" text="Cambiar temperatura objetivo"/>
         <text name="ads_roomHeater_fan" text="Solo ventilador"/>
         <text name="ads_roomHeater_half" text="Media potencia"/>
@@ -2983,6 +3018,34 @@
         <text name="ads_thermometer_mount" text="Colgar el termómetro en la pared"/>
         <text name="ads_thermometer_aim" text="Apunta a una pared cercana"/>
         <text name="ads_thermometer_cancel" text="Cancelar la instalación"/>
+        <text name="ads_wo8_name" text="ADS WO-8 Generador de aceite usado"/>
+        <text name="ads_wo8_function" text="Suministra hasta 8 kW a la granja. Arranque y parada manuales. Consume aceite incluso al ralentí. La red cubre el resto."/>
+        <text name="ads_wo8_delivery_name" text="ADS WO-8 Generador en palé"/>
+        <text name="ads_wo8_delivery_function" text="Transporta el palé con una carretilla elevadora. Bájalo, retira las horquillas e instala el generador con una llave de impacto."/>
+        <text name="ads_wo8_delivery_install" text="Instalar generador"/>
+        <text name="ads_wo8_delivery_confirm" text="Confirmar ubicación"/>
+        <text name="ads_wo8_delivery_cancel" text="Cancelar instalación"/>
+        <text name="ads_wo8_delivery_pack" text="Embalar generador"/>
+        <text name="ads_wo8_delivery_blocked" text="Comprueba los permisos, la pendiente y el espacio disponible."/>
+        <text name="ads_wo8_open" text="Abrir tapa de llenado"/>
+        <text name="ads_wo8_close" text="Cerrar tapa de llenado"/>
+        <text name="ads_wo8_wand" text="Manguera de aspiración WO-8"/>
+        <text name="ads_wo8_take" text="Coger manguera"/>
+        <text name="ads_wo8_return" text="Guardar manguera"/>
+        <text name="ads_wo8_refill_action" text="Llenar WO-8"/>
+        <text name="ads_wo8_refill_oil_only" text="Usa solo aceite usado sin refrigerante."/>
+        <text name="ads_wo8_refill_busy" text="Ya se está llenando el WO-8."/>
+        <text name="ads_wo8_stop_first" text="Apaga primero el motor."/>
+        <text name="ads_wo8_return_first" text="Devuelve la manguera de aspiración a su soporte."/>
+        <text name="ads_wo8_close_first" text="Cierra la tapa de llenado."/>
+        <text name="ads_wo8_pack_active" text="Se está embalando el WO-8."/>
+        <text name="ads_wo8_unstrap" text="Retira las correas de sujeción."/>
+        <text name="ads_wo8_lower" text="Deja el palé en el suelo y retira las horquillas."/>
+        <text name="ads_wo8_sell_oil" text="Al vender el WO-8 perderás el aceite usado del depósito (%s)."/>
+        <text name="ads_wo8_idle" text="Ralentí"/>
+        <text name="ads_inv_wo8_reading" text="Mes · Consumo %s kWh · Generación %s kWh · Ahorro %s · %s"/>
+        <text name="ads_tutorial_wo8_title" text="ADS WO-8 Generador de aceite usado"/>
+        <text name="ads_tutorial_wo8_message" text="Para instalar el WO-8 del palé usa una carretilla elevadora y una llave de impacto. Abre la tapa roja y añade aceite usado por la boca o con la manguera de aspiración. Arranca a mano. El motor consume aceite al ralentí. El contador solo mide la energía de la red."/>
         <text name="ads_em100_name" text="ADS EM-100 Contador eléctrico"/>
         <text name="ads_em100_function" text="Monta el contador en la pared para consultar el consumo de electricidad de la red de toda la granja. MENU cambia de página. RESET vuelve a la página principal sin borrar las lecturas."/>
         <text name="ads_em100_mount" text="Montar el contador en la pared"/>
@@ -3010,6 +3073,14 @@
         <text name="ads_chargerMains_required" text="Conecta el equipo a una toma con corriente o arranca el generador conectado."/>
         <text name="ads_airCompressor_noPower" text="El compresor no tiene corriente. Conecta el equipo a una toma con corriente o arranca el generador conectado."/>
         <text name="ads_pump_noPower" text="La bomba no tiene corriente. Conecta el equipo a una toma con corriente o arranca el generador conectado."/>
+        <text name="ads_pump_batteryEmpty" text="La batería del FD-200 está descargada. Conecta el dispensador a una toma con corriente para recargarla."/>
+        <text name="ads_pump_batteryRecovering" text="La batería del FD-200 se está cargando. Espera a que tenga carga suficiente para arrancar la bomba."/>
+        <text name="ads_drainCart_batteryEmpty" text="La batería del OD-65 está descargada. Enchufa el carro a una toma con corriente para recargarla."/>
+        <text name="ads_drainCart_batteryRecovering" text="La batería del OD-65 se está cargando. Espera a que alcance el 2 % para arrancar la bomba."/>
+        <text name="ads_fdBattery_label" text="Batería"/>
+        <text name="ads_fdBattery_charging" text="%d %% · cargando"/>
+        <text name="ads_fdBattery_wait" text="%d %% · cargando, bomba no disponible"/>
+        <text name="ads_fdBattery_low" text="%d %% · necesita carga"/>
         <text name="ads_jumper_cables_action" text="Conectar/desconectar Cables de Arranque"/>
         <text name="ads_jumper_cables_connected" text="Cables de Arranque conectados a %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="El vehículo no es adecuado para conectar Cables de Arranque"/>
@@ -3021,14 +3092,18 @@
         <text name="ads_jumper_cables_both_already_connected" text="Los Cables de Arranque ya están conectados a %s y %s"/>
         <text name="ads_jumper_cables_disconnected" text="Cables de Arranque desconectados de %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Los cables se han desconectado porque la distancia supera su longitud."/>
-        <text name="ads_jumper_cables_is_too_far" text="%s está demasiado lejos de %s"/>
+        <text name="ads_jumper_cables_is_too_far" text="Acerca %s a %s para conectar los cables de arranque."/>
         <text name="ads_canister_take_in_hand" text="Tomar el bidón en la mano"/>
         <text name="ads_canister_put_down" text="Dejar el bidón"/>
         <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
         <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_level_maximum" text="Máximo"/>
         <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Pistola de engrase: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Pistola de engrase vacía"/>
+        <text name="ads_supply_load_cartridge" text="Carga un cartucho"/>
+        <text name="ads_supply_pan_empty" text="Bandeja de drenaje vacía"/>
+        <text name="ads_supply_pan_full" text="%s · Bandeja llena"/>
         <text name="ads_activity_source_canister" text="Bidón de %s %s"/>
         <text name="ads_activity_source_dispenser" text="Barril de %s %s"/>
         <text name="ads_activity_source_drain_cart" text="Bandeja de drenaje %s %s"/>
@@ -3677,6 +3752,8 @@
         <text name="ads_farm_jack_function" text="Gato hidráulico de vástago vertical para elevar maquinaria agrícola."/>
         <text name="ads_tractor_jack_lower" text="Bajar y soltar gato" />
         <text name="ads_tractor_jack_pump" text="Bombear gato" />
+        <text name="ads_tractor_jack_wait" text="Espera a que vuelva la palanca" />
+        <text name="ads_tractor_jack_max_height" text="Altura máxima alcanzada" />
         <text name="ads_tractor_jack_anchor" text="Fijar gato" />
         <text name="ads_tractor_jack_fit_adapter" text="Colocar extensión del gato (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Retirar extensión del gato" />
@@ -4010,11 +4087,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Tornillería del apero floja"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Las uniones atornilladas de tu apero %s se han aflojado por el trabajo en campo y las vibraciones del transporte. Por debajo del 50 %%, el desgaste del bastidor, útiles y rodamientos aumenta bruscamente.&#10;&#10;Mantén pulsado el botón izquierdo del ratón con carraca (hasta 8 s) o llave de impacto (hasta 4 s) en el punto junto al apero, o acude a un taller."/>
         <text name="ads_tutorial_cold_start_title" text="Arranque en frío"/>
-        <text name="ads_tutorial_cold_start_message" text="El motor se ha enfriado. Cuanto más frío está, más tiempo gira el motor de arranque: se desgasta antes y descarga la batería. Con heladas, el combustible frío desgasta la bomba y los inyectores. Tras interrumpir un intento de arranque, el motor diésel conserva algo de calor que facilita el siguiente intento y se disipa poco a poco durante la pausa.&#10;&#10;El precalentamiento de serie, si lo hay, facilita el arranque. Mantén pulsada R y espera a que aparezca LISTO.&#10;&#10;Para eliminar por completo los problemas de arranque en frío:&#10;• un calentador del bloque motor: instálalo en el taller y enchúfalo al aparcar;&#10;• un garaje con calefacción."/>
+        <text name="ads_tutorial_cold_start_message" text="El motor se ha enfriado. Cuanto más frío está, más tiempo gira el motor de arranque: se desgasta antes y descarga la batería. Con heladas, el combustible frío desgasta la bomba y los inyectores. Tras interrumpir un intento de arranque, el motor diésel conserva algo de calor que facilita el siguiente intento y se disipa poco a poco durante la pausa.&#10;&#10;El precalentamiento de serie, si lo hay, facilita el arranque. Mantén pulsada R y espera a que aparezca LISTO. Si falta potencia para el precalentamiento, aparecerá un aviso en lugar de LISTO.&#10;&#10;Para eliminar por completo los problemas de arranque en frío:&#10;• un calentador del bloque motor: instálalo en el taller y enchúfalo al aparcar;&#10;• un garaje con calefacción."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Montaje y desmontaje de equipos"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Equípate con la llave de impacto y pulsa la marca de la caja. Elige un lugar en la pared o, para un poste de enchufes, una zona llana del suelo. Pulsa de nuevo para instalar el equipo.&#10;&#10;Para desmontarlo, desconecta los cables y selecciona «%s» en el equipo.&#10;&#10;En ambos casos, quédate cerca con la llave en la mano hasta que se llene la barra."/>
         <text name="ads_tutorial_equipment_power_title" text="El equipo necesita corriente"/>
-        <text name="ads_tutorial_equipment_power_message" text="El compresor, las bombas del dispensador y del carro de drenaje y los calefactores portátiles necesitan una toma. Coge el enchufe de la carcasa y conéctalo. El cable mide %s.&#10;&#10;El cargador BS 140 necesita una toma con corriente. El cargador MC-60 también funciona con su propia batería, pero se descarga. Recárgala en una toma.&#10;&#10;Las tomas de pared y los postes se venden en la tienda. En el campo usa el generador diésel: tiene dos tomas y 7 kW. Si se sobrecarga, se apaga, así que conecta los calefactores potentes a una toma normal."/>
+        <text name="ads_tutorial_equipment_power_message" text="Conecta el compresor, el FD-200 y el OD-65 estándar, los calefactores portátiles y el BS 140 a una toma con corriente. Toma el enchufe de la carcasa. El cable mide %s. El MC-60 funciona con su batería recargable. En el campo, el DG7500 suministra 7 kW entre dos tomas."/>
+        <text name="ads_tutorial_dispenser_battery_title" text="Batería del FD-200"/>
+        <text name="ads_tutorial_dispenser_battery_message" text="Con una carga completa puedes bombear 2–3 barriles de aceite de motor al caudal nominal. A menor caudal se consume más carga por litro. Conecta el dispensador a una toma con corriente. Una recarga completa tarda unas 15 horas de juego. Tras agotarse la batería, la bomba vuelve a arrancar al 2 %. Consulta la carga en el panel de información."/>
+        <text name="ads_tutorial_drain_cart_battery_title" text="Batería del OD-65"/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Una carga completa permite vaciar unas nueve bandejas llenas de 65 L. El cable solo sirve para cargar la batería. Enchufa el carro a una toma con corriente para recargarlo en unas 4 horas de juego. Tras agotarse la batería, la bomba vuelve a arrancar al 2 % de carga. Consulta el nivel de carga en la ventana de información del carro."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Bidones y garrafas"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Comprar fluidos en bidones resulta práctico con una flota grande. Pon la bomba manual LP-200 en un bidón y llena garrafas con ella. Una garrafa empezada solo admite el mismo fluido de la misma calidad.&#10;&#10;Mueve un bidón lleno con el carro DT-200. Uno casi vacío, de hasta %s, se puede llevar en las manos.&#10;&#10;No tires los envases vacíos: en garrafas y bidones puedes echar cualquier fluido de servicio nuevo o los residuos."/>
         <text name="ads_tutorial_tool_storage_title" text="Dónde guardar las herramientas"/>
@@ -4975,6 +5056,7 @@
         <text name="ads_debug_start_progress" text="Catch progress"/>
         <text name="ads_debug_start_after_start" text="COMBUSTIÓN TRAS EL ARRANQUE"/>
         <text name="ads_debug_start_after_stable" text="COMBUSTIÓN ESTABLE"/>
+        <text name="ads_debug_start_after_timeout" text="LÍMITE TRAS EL ARRANQUE"/>
         <text name="ads_debug_start_wall_warming" text="Calentamiento de las paredes"/>
         <text name="ads_debug_start_misses" text="Fallos de encendido"/>
         <text name="ads_debug_start_fire_chance" text="Última probabilidad de encendido"/>
@@ -4992,6 +5074,7 @@
         <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
         <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
         <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_injection_power" text="Baja tensión de inyección"/>
         <text name="ads_debug_start_no_fuel" text="Sin combustible"/>
         <text name="ads_debug_start_air_lock" text="Bolsa de aire"/>
         <text name="ads_debug_start_low_fuel_pressure" text="Presión de combustible baja"/>

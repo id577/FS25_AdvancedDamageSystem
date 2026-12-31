@@ -79,6 +79,9 @@ local menuSounds = {}
 ADS_Audio = {play2D = function(id) menuSounds[id] = (menuSounds[id] or 0) + 1 end}
 g_i18n = {getText = function(_, key) return key end}
 ADS_Hud = {hideNotification = function() end, showNotification = function() end}
+function ADS_Hud.showToolNotice(text, duration, kind)
+    ADS_Hud.lastToolNotice = {text = text, kind = kind or "warning"}
+end
 g_gui = {getIsGuiVisible = function() return false end}
 g_cameraManager = {getActiveCamera = function() return 3 end}
 CollisionFlag = {STATIC_OBJECT = 1, BUILDING = 2, TERRAIN = 4, TREE = 8, VEHICLE = 16}
@@ -109,13 +112,14 @@ local function findRendered(suffix)
     end
 end
 Overlay = {new = function(path)
-    return {setUVs = function() end,
+    return {setUVs = function(self, uv) self.uv = uv end,
         setDimension = function(self, width, height) self.width, self.height = width, height end,
         setPosition = function(self, x, y) self.x, self.y = x, y end,
-        setRotation = function() end, setColor = function(self, r, g, b, a) self.color = {r, g, b, a} end,
+        setRotation = function(self, angle) self.rotation = angle end,
+        setColor = function(self, r, g, b, a) self.color = {r, g, b, a} end,
         delete = function() end, render = function(self)
             rendered[#rendered + 1] = {path = path, x = self.x, y = self.y, width = self.width, height = self.height,
-                color = self.color}
+                color = self.color, uv = self.uv, rotation = self.rotation}
             if path:find("images/icons/vehicles/tractor_medium.dds", 1, true) then markerDraws = markerDraws + 1 end
             if path:find("images/icons/service/radial/automaticInspection.dds", 1, true) then
                 automaticIconDraws = automaticIconDraws + 1
@@ -187,10 +191,46 @@ key(Input.KEY_r, true)
 ADS_ServicePointHud.draw()
 assert(markerDraws == 1 and ADS_ServicePointHud.getFocus() == vehicle,
     "Alt+R draws and targets the marker with native hands selected")
+local closedBadge = assert(findRendered("tractor_medium.dds"))
+local function vehicleRims()
+    local inner, outer
+    for _, layer in ipairs(rendered) do
+        if layer.path:find("servicePointVehicle.dds", 1, true) then
+            assert(layer.uv[2] == 0 and layer.uv[3] == 256 and layer.uv[4] == 256)
+            if layer.uv[1] == 0 then
+                assert(not inner)
+                inner = layer
+            else
+                assert(layer.uv[1] == 256 and not outer)
+                outer = layer
+            end
+        end
+    end
+    if outer then
+        assert(inner and inner.height == outer.height and inner.x == outer.x and inner.y == outer.y,
+            "both concentric outlines share the same bounds")
+    end
+    return inner, outer
+end
+do
+    local inner, outer = vehicleRims()
+    assert(inner and outer and inner.color[1] == outer.color[1] and outer.color[1] > 0.9,
+        "two cream outlines in the world")
+    assert(math.abs(closedBadge.height - 0.039 * 1.10 * 0.59) < 1e-6,
+        "the vehicle icon is ten percent larger than an ordinary point icon")
+end
 assert(ADS_Config.HUD.SHOW_SERVICE_POINTS == true and hudSaves == 1, "Alt+R stores the marker mode in the HUD preferences")
 key(Input.KEY_r, true) -- OS key repeat must not toggle twice.
 tick()
+rendered = {}
 ADS_ServicePointHud.draw()
+do
+    local hub = assert(findRendered("tractor_medium.dds"), "vehicle stays in the opening wheel")
+    local inner, outer = vehicleRims()
+    assert(hub.height < closedBadge.height and inner and outer, "the double rim contracts into the hub")
+    assert(inner.color[1] > 0.9 and outer.color[2] > 0.7 and outer.color[3] < 0.1,
+        "only the outer rim turns lime in the menu")
+end
 assert(manualIconDraws == 1 and ADS_ServicePointHud.getFocus() == vehicle,
     "the expanded inspection wheel draws the pre-shift inspection icon")
 assert(events.points.active and events.points.visible and events.points.text == "ads_service_points_hide",
@@ -220,8 +260,9 @@ key(Input.KEY_r, true)
 key(Input.KEY_r, false)
 key(Input.KEY_lalt, false)
 tick()
+rendered = {}
 ADS_ServicePointHud.draw()
-assert(markerDraws == 1 and manualIconDraws == 1
+assert(not findRendered("tractor_medium.dds") and not findRendered("servicePointVehicle.dds") and manualIconDraws == 1
     and ADS_ServicePointHud.getFocus() == nil, "second press hides the inspection HUD")
 assert(hiddenTips == 1, "only hiding points triggers the tutorial, once per press")
 ADS_Tutorial = nil
@@ -356,11 +397,14 @@ project = function(x, y, z)
 end
 local texts, bars = {}, {}
 getTextWidth = function(size, text) return #text * size * 0.25 end
-renderText = function(x, y, _, text) texts[text] = {x = x, y = y} end
+local textAlpha
+setTextColor = function(_, _, _, alpha) textAlpha = alpha end
+renderText = function(x, y, _, text) texts[text] = {x = x, y = y, alpha = textAlpha} end
 -- The quiet Back button under the vehicle marker (its edge and the marker background) is not part
 -- of a point's plaque; only the plaque's shapes count as bars.
 local function isBackButtonColor(r, g, b)
-    return (r == 0.20 and g == 0.20 and b == 0.19) or (r == 0.016 and g == 0.015 and b == 0.011)
+    return (r == 0.11 and g == 0.12 and b == 0.105) or (r == 0.012 and g == 0.015 and b == 0.014)
+        or (r == 0 and g == 0 and b == 0)
 end
 drawFilledRect = function(x, y, width, height, r, g, b, alpha)
     if isBackButtonColor(r, g, b) then return end
@@ -372,6 +416,19 @@ assert(menuSounds["ui.radial.hover"] == hovered + 1, "entering a standalone flui
 tick()
 assert(menuSounds["ui.radial.hover"] == hovered + 1, "a stationary standalone point does not repeat hover")
 assert(ADS_ServicePointHud.getFocus() == vehicle, "manual fluid markers expose the primary click action")
+do
+    rendered = {}
+    ADS_ServicePointHud.draw()
+    local icon = assert(findRendered("consumables/motorOil.dds"))
+    local lime = false
+    for _, draw in ipairs(rendered) do
+        if draw.path:find("servicePointMarker.dds", 1, true) and draw.uv[1] == 0
+            and math.abs(draw.x + draw.width / 2 - 0.5) < 0.001 and draw.color[2] > 0.7 then
+            lime = true
+        end
+    end
+    assert(lime and icon.color[1] < 0.05, "manual focus uses lime fill and dark ink without a held tool")
+end
 ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS = 100
 ADS_ServicePointHud.startAction(player)
 local inspectionStarted = g_time
@@ -419,22 +476,47 @@ local function shapeOf(color)
     end
     return box
 end
-local trackBar, fillBar = widestOf({0.095, 0.090, 0.072}), widestOf(barColor)
-assert(trackBar ~= nil and fillBar ~= nil
-    and math.abs(fillBar.width / trackBar.width - ADS_InspectionDialog.getDipstickBarPosition(0.81, "motorOil")) < 1e-9,
-    "manual fluid uses the dialog dipstick color and nonlinear MIN/MAX scale")
-local trackShape = shapeOf({0.095, 0.090, 0.072})
-assert(trackShape.rows > 3, "the level track has rounded ends like the window's")
-local limitMarks, levelMarks = 0, 0
-for _, bar in ipairs(bars) do
-    if math.abs(bar.width - 2 / 1920) < 1e-9 and bar.height < 0.02
-        and bar.height > trackShape.top - trackShape.bottom then
-        assert(bar.y < trackShape.bottom and bar.y + bar.height > trackShape.top, "marks stand past the track")
-        if bar.color[1] > 0.8 then levelMarks = levelMarks + 1 else limitMarks = limitMarks + 1 end
+do
+    local track = assert(shapeOf({0.037, 0.044, 0.037}))
+    local pointer = assert(findRendered("servicePointMetrics.dds"))
+    local current = pointer.x + pointer.width * 0.5
+    assert(track.rows > 3 and pointer.y > track.top and math.abs(shapeOf(barColor).right - current) < 1e-9,
+        "the arrow points at the exact end of the coloured fill on a rounded track")
+    local span = (texts.MAX.x - texts.MIN.x) / (ADS_InspectionDialog.DIPSTICK_MAX_POSITION
+        - ADS_InspectionDialog.getDipstickMinPosition("motorOil"))
+    local expected = texts.MAX.x + span * (ADS_InspectionDialog.getDipstickBarPosition(0.81)
+        - ADS_InspectionDialog.DIPSTICK_MAX_POSITION)
+    assert(math.abs(current - expected) < 1e-9 and math.abs(track.right - track.left - span) < 1 / 1920,
+        "the motor oil limits and pointer use the same nonlinear scale")
+    local bracket
+    for _, bar in ipairs(bars) do
+        if bar.y > texts.MIN.y and bar.y < track.bottom and math.abs(bar.x - texts.MIN.x) < 1e-9
+            and math.abs(bar.x + bar.width - texts.MAX.x) < 1e-9 then bracket = bar end
     end
+    assert(bracket, "a bracket below the track connects the two limits")
 end
-assert(limitMarks == 2 and levelMarks == 1, "MIN, MAX and the level each have a clear mark")
 local fluidProjection = project
+do
+    local _, index = findRendered("consumables/motorOil.dds")
+    local rim = rendered[index - 1]
+    assert(rim.path:find("servicePointFocus.dds", 1, true), "aimed reading keeps its focus arc")
+    local condition = rendered[index - 2].color
+    project = function(x, y, z)
+        if fluidProjection(x, y, z) == 0.5 then return 0.5, 0.74 end
+        return fluidProjection(x, y, z)
+    end
+    ADS_ServicePointHud.update(player, nil, true)
+    rendered = {}
+    ADS_ServicePointHud.draw()
+    local core
+    for _, draw in ipairs(rendered) do
+        if draw.path:find("servicePointMarker.dds", 1, true) and draw.height < 0.01
+            and math.abs(draw.y + draw.height / 2 - 0.74) < 1e-6 then core = draw.color end
+    end
+    assert(core and core[1] == condition[1] and core[2] == condition[2] and core[3] == condition[3],
+        "a peripheral oil reading keeps its exact known condition colour")
+    project = fluidProjection
+end
 -- An unchanged fluid keeps its result and shows why it cannot be checked again.
 tick()
 texts, bars = {}, {}
@@ -483,13 +565,38 @@ ADS_ServicePointHud.draw()
 assert(texts.ads_inspection_status_oil_darkened and #bars > 0, "an unchanged check keeps the prior result")
 assert(menuSounds["ui.radial.result"] == resultSounds, "an unchanged check does not reveal a new result")
 assert(texts.PREMIUM and texts["12.5 ads_ws_hours_unit"], "the cache keeps the badge and hours")
+do
+    local function readOil(level, quality)
+        oilState.level, oilState.quality = level, quality
+        tick()
+        ADS_ServicePointHud.startAction(player)
+        g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS
+        ADS_ServicePointHud.update(player, nil, true)
+        tick()
+        texts, rendered, bars = {}, {}, {}
+        ADS_ServicePointHud.draw()
+        local arrow = assert(findRendered("servicePointMetrics.dds"))
+        return arrow.x + arrow.width * 0.5 - texts.MAX.x
+    end
+    assert(math.abs(readOil(1, 1)) < 1e-9 and texts.ads_inspection_status_serviceable)
+    assert(readOil(1.12, 1) > 0 and texts.ads_ws_detail_dipstick_above_maximum
+        and not texts.ads_inspection_status_serviceable, "overfill replaces the healthy label above MAX")
+    readOil(1.12, 0.6)
+    local overfill, quality
+    for line in pairs(texts) do
+        overfill = overfill or line:find("ads_ws_detail_dipstick_above_maximum", 1, true)
+        quality = quality or line:find("ads_inspection_status_oil_darkened", 1, true)
+    end
+    assert(overfill and quality, "overfill does not suppress a quality warning")
+    readOil(0.81, 0.6)
+end
 -- Starting the engine drops the cached results, like the pre-shift cache.
 vehicle.getIsMotorStarted = function() return true end
 g_time = g_time + 1000
 ADS_ServicePointHud.update(player, nil, true)
 texts, bars = {}, {}
 ADS_ServicePointHud.draw()
-assert(not texts.ads_inspection_status_oil_darkened and widestOf({0.095, 0.090, 0.072}) == nil,
+assert(not texts.ads_inspection_status_oil_darkened and not texts.MIN and not texts.MAX,
     "an engine start clears the manual results")
 vehicle.getIsMotorStarted = nil
 -- With the cache off, looking away cancels a partial check without revealing stale values.
@@ -504,7 +611,7 @@ project = fluidProjection
 ADS_ServicePointHud.update(player, nil, true)
 texts, bars = {}, {}
 ADS_ServicePointHud.draw()
-assert(not texts.ads_inspection_status_oil_darkened and widestOf({0.095, 0.090, 0.072}) == nil,
+assert(not texts.ads_inspection_status_oil_darkened and not texts.MIN and not texts.MAX,
     "looking away cancels a partial check without revealing stale condition or level")
 ADS_ServicePointHud.startAction(player)
 g_time = g_time + 1000
@@ -525,11 +632,11 @@ ADS_Components = {getComponentDefinition = function(id) return {name = "ads_comp
 local breakdowns = {TURBO = {breakdownProgress = 0.5}}
 vehicle.getActiveBreakdowns = function() return breakdowns end
 local findingOffset = assert(ADS_ServicePoints.getFindingOffset(vehicle, "turbocharger"), "a finding gets a spot")
-local findingProjected = false
+local findingProjected, findingX = false, 0.63
 project = function(x, y, z)
     if math.abs(x - findingOffset[1]) < 1e-6 and math.abs(z - findingOffset[3]) < 1e-6 then
         findingProjected = true
-        return 0.5, 0.5
+        return findingX, 0.5
     end
     if x == 0 and z == 0 then return 0.8, 0.8 end
     return 0.7, 0.7
@@ -537,19 +644,103 @@ end
 for _ = 1, 3 do g_time = g_time + 600; ADS_ServicePointHud.update(player, nil, true) end
 texts, rendered = {}, {}
 ADS_ServicePointHud.draw()
-assert(findingProjected and texts["?"] and findRendered("turbocharger.dds") == nil,
-    "an unlooked finding is a question mark without its component")
+do
+    -- Move just the draw camera. The uninspected finding and the main marker
+    -- stay on screen throughout, without affecting input or disclosing a fault.
+    local function findingDot()
+        local disks = {}
+        for _, draw in ipairs(rendered) do
+            if draw.path:find("servicePointMarker.dds", 1, true) and draw.uv[1] == 0
+                and math.abs(draw.x + draw.width / 2 - findingX) < 1e-6 then
+                disks[#disks + 1] = draw
+            end
+        end
+        assert(#disks == 2 and math.abs(disks[1].height - 11 / 1080) < 1e-6)
+        assert(disks[2].height < disks[1].height and disks[2].color[1] > 0.9 and disks[2].color[3] > 0.7,
+            "an unknown point has a neutral core and a dark rim")
+        assert(not findRendered("servicePointFinding.dds") and not findRendered("turbocharger.dds"))
+        assert(findRendered("servicePointVehicle.dds"), "the main vehicle marker keeps its double rim")
+    end
+    findingDot()
+    local originalAspect = g_screenAspectRatio
+    for _, aspect in ipairs({4/3, 16/9, 21/9}) do
+        g_screenAspectRatio = aspect
+        local function drawAt(radius)
+            findingX, rendered = 0.5 + radius / aspect, {}
+            ADS_ServicePointHud.draw()
+            return findRendered("servicePointFinding.dds")
+        end
+        local full = assert(drawAt(0.12))
+        local mid = assert(drawAt(0.15))
+        assert(mid.height < full.height and mid.height > full.height / 2
+            and math.abs(mid.color[4] / full.color[4] - 0.5) < 1e-6,
+            "both symbol opacity and diameter interpolate across the cone")
+        drawAt(0.19)
+        findingDot()
+        ADS_Config.HUD.SOFT_FOCUS_CONE = false
+        assert(drawAt(0.19).height == full.height, "disabling the cone restores full icons immediately")
+        ADS_Config.HUD.SOFT_FOCUS_CONE = true
+    end
+    g_screenAspectRatio, findingX = originalAspect, 0.55
+    local function findingAt(time)
+        g_time = time
+        ADS_ServicePointHud.update(player, nil, true)
+        texts, rendered = {}, {}
+        ADS_ServicePointHud.draw()
+        local mark, index = findRendered("servicePointFinding.dds")
+        assert(findingProjected and mark and not texts["?"] and not findRendered("turbocharger.dds"),
+            "an unknown finding uses its own icon without exposing the component")
+        local corners = rendered[index + 1]
+        assert(corners.path == mark.path and corners.uv[1] > mark.uv[1])
+        return mark, corners
+    end
+    local start = g_time + 3200 - g_time % 3200
+    local idle, rest = findingAt(start)
+    local bright, pulse = findingAt(start + 2480)
+    assert(idle.height == bright.height and idle.color[4] < bright.color[4] and rest.width > pulse.width,
+        "only the corners move when the unknown icon pulses")
+    findingX = 0.5
+    findingAt(start + 3200)
+    local aimed, still = findingAt(start + 3200 + 2480)
+    assert(aimed.width == still.width and aimed.color[1] < 0.1, "focus stops the pulse and uses dark ink")
+end
 local _, _, findingLabel = ADS_ServicePointHud.getFocus()
 assert(findingLabel == "ads_inspection_tip_title_findings", "an unlooked finding does not name its component")
 local resultsBefore = menuSounds["ui.radial.result"]
 ADS_ServicePointHud.startAction(player)
-g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_MS
+do
+    local started = g_time
+    local duration = ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_POINT_MS
+    for _, step in ipairs({0, 1, 30, 60, 90, 119}) do
+        g_time = started + duration * (step + 0.25) / 120
+        ADS_ServicePointHud.update(player, nil, true)
+        rendered = {}
+        ADS_ServicePointHud.draw()
+        assert(findRendered("servicePointFinding.dds") and not findRendered("turbocharger.dds"))
+        local track, index = findRendered("servicePointProgress.dds")
+        assert(track and track.uv[1] == 1024 and track.uv[2] == 896, "shared graphite track")
+        local fill, tip = rendered[index + 1], rendered[index + 2]
+        if step == 0 then
+            assert(not fill or fill.path ~= track.path, "progress starts without an arc or tip")
+        else
+            assert(fill.uv[1] == (step - 1) % 16 * 128 and fill.uv[2] == math.floor((step - 1) / 16) * 128)
+            local angle = step * 2 * math.pi / 120
+            local dx = (tip.x + tip.width / 2 - track.x) / track.width - 0.5
+            local dy = (tip.y + tip.height / 2 - track.y) / track.height - 0.5
+            assert(tip.path == track.path and tip.color[1] > 0.9
+                and math.abs(dx - math.sin(angle) * 41 / 96) < 1e-8
+                and math.abs(dy - math.cos(angle) * 41 / 96) < 1e-8, "tip follows the arc clockwise")
+        end
+    end
+    g_time = started + duration
+end
 ADS_ServicePointHud.update(player, nil, true)
 g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS
 ADS_ServicePointHud.update(player, nil, true)
 texts, rendered, bars = {}, {}, {}
 ADS_ServicePointHud.draw()
-assert(findRendered("turbocharger.dds") ~= nil and texts.ads_inspection_finding_turbocharger and not texts.MIN and not texts.MAX,
+assert(findRendered("turbocharger.dds") and not findRendered("servicePointFinding.dds")
+    and texts.ads_inspection_finding_turbocharger and not texts.MIN and not texts.MAX,
     "a looked-at finding shows its component icon and text, without a dipstick")
 _, _, findingLabel = ADS_ServicePointHud.getFocus()
 assert(findingLabel == "ads_component_turbocharger", "a looked-at finding names its component")
@@ -598,12 +789,17 @@ assert(batteryTitle and batteryStatus and batteryTitle.x == batteryStatus.x,
 assert(not texts.MIN and not texts.MAX, "the battery card has no dipstick scale")
 assert(texts.M and texts.PREMIUM and texts["12.5 ads_ws_hours_unit"],
     "the battery card shows its size grade, quality tier and hours since replacement")
-local divider = false
+local stripe = false
 for _, shape in ipairs(bars) do
-    if shape.width <= 2 / 1920 and shape.x < batteryStatus.x and shape.y < batteryStatus.y
-        and shape.y + shape.height > batteryTitle.y then divider = true end
+    if math.abs(shape.width * g_screenAspectRatio - 0.004) < 1e-8
+        and shape.x < batteryStatus.x - 0.05 / g_screenAspectRatio
+        and shape.y < batteryStatus.y and shape.y + shape.height > batteryTitle.y then stripe = shape end
 end
-assert(divider, "the divider stands to the left of both header rows and spans them")
+assert(stripe, "the condition stripe runs down the outer edge, beyond the icon and both header rows")
+g_time = g_time + ADS_Config.SERVICE_POINTS.MANUAL_INSPECTION_EXPAND_MS
+bars = {}
+ADS_ServicePointHud.draw()
+assert(stripe.alpha < 1 and widestOf(stripe.color).alpha == 1, "the focused result settles at full opacity")
 if prevProfile ~= nil then
     prevProfile.getConsumableGrade = prevGetConsumableGrade
 end
@@ -624,6 +820,8 @@ assert(findRendered("servicePointWheel.dds") == nil and findRendered("workshop_c
     "manual mode shows a back marker instead of the inspection wheel")
 local _, backBlock, backLabel = ADS_ServicePointHud.getFocus()
 assert(backLabel ~= nil and backBlock == nil, "the back marker takes focus and is never locked")
+assert(findRendered("workshop_collapse.dds").color[1] < 0.05 and findRendered("tractor_medium.dds").color[1] < 0.05,
+    "Back and the main marker share the same dark icon on lime focus")
 ADS_ServicePointHud.startAction(player)
 projectedFluids = {}
 g_time = g_time + 1000
@@ -702,6 +900,30 @@ assert(ADS_ServicePointHud.startPreShiftAutoInspect(vehicle, player),
     "R-hold pre-shift auto-inspect starts cleanly")
 for _ = 1, remainingPoints - 1 do tick() end
 assert(reportShown == 0, "the report waits for the last point")
+rendered = {}
+ADS_ServicePointHud.draw()
+assert(findRendered("tractor_medium.dds") and findRendered("servicePointProgress.dds"),
+    "automatic inspection retains the vehicle icon and shows progress")
+do
+    local inner, outer = vehicleRims()
+    assert(inner and not outer, "progress replaces the outer rim only")
+    local oldProject = project
+    project = function(x, _, z)
+        if x == 0 and z == 0 then return 0.5, 0.5 end
+        return 0.8, 0.5
+    end
+    rendered = {}
+    ADS_ServicePointHud.draw()
+    local ring, dot
+    for _, draw in ipairs(rendered) do
+        if math.abs(draw.x + draw.width / 2 - 0.8) < 1e-6 then
+            if draw.path:find("servicePointProgress.dds", 1, true) and draw.height > 0.05 then ring = true end
+            if draw.path:find("servicePointMarker.dds", 1, true) and draw.height < 0.01 then dot = true end
+        end
+    end
+    assert(ring and dot, "active auto-inspection stays full size among peripheral dots")
+    project = oldProject
+end
 tick()
 assert(reportShown == 1, "auto-inspect opens the report after 100 ms per point")
 assert(#submitted == remainingPoints, "every finished pre-shift point submits one observation")
@@ -811,6 +1033,7 @@ playerZ = 14
 tick()
 assert(ADS_PlayerInput.getInspectionProgress(vehicle) == nil,
     "walking beyond the body-relative inspection distance still cancels the process")
+assert(ADS_Hud.lastToolNotice.kind == "stopped" and ADS_Hud.lastToolNotice.text == "ads_field_inspection_cancelled")
 playerZ = 8
 assert(ADS_PlayerInput.startInspection(vehicle), "hidden-marker inspection can restart")
 for _ = 1, 10 do tick() end
@@ -868,6 +1091,14 @@ local holdStarted = g_time
 g_time = holdStarted + ADS_Config.SERVICE_POINTS.DISMANTLE_HOLD_MS - 1
 ADS_ServicePointHud.update(player, nil, true)
 assert(#removed == 0, "nothing comes off before the hold ends")
+do
+    rendered = {}
+    ADS_ServicePointHud.draw()
+    local track, index = findRendered("servicePointProgress.dds")
+    assert(track and track.color[1] < 0.08 and rendered[index + 1].color[2] > 0.7,
+        "work progress uses a dark track and lime fill")
+    assert(findRendered("consumables/airFilter.dds").color[1] > 0.85, "working icon stays light")
+end
 g_time = holdStarted + ADS_Config.SERVICE_POINTS.DISMANTLE_HOLD_MS
 ADS_ServicePointHud.update(player, nil, true)
 assert(removed[1] == "airFilter", "filter point removes only the air filter")
@@ -883,13 +1114,13 @@ assert(missingIcon.color[1] > missingIcon.color[2] and missingIcon.color[2] > mi
 assert(missingIcon.color[4] < 0.5, "absent part fades its icon like an empty slot")
 local missingOutline, redOutline
 for _, item in ipairs(rendered) do
-    if item.path:find("servicePointMarker.dds", 1, true) then
+    if item.path:find("servicePointFocus.dds", 1, true) and item.uv[1] == 256 and item.uv[2] == 0 then
         local r, g, bl = item.color[1], item.color[2], item.color[3]
         if r > 0.25 and math.abs(r - g) < 0.05 and math.abs(g - bl) < 0.05 then missingOutline = item end
         if r > 0.7 and g < 0.1 and bl < 0.1 then redOutline = item end
     end
 end
-assert(missingOutline and not redOutline, "absent part has a grey outline; red is left to bad condition")
+assert(missingOutline and not redOutline, "absent part has a dashed grey outline; red is left to bad condition")
 ADS_ServicePointHud.startAction(player)
 assert(#removed == 1, "absent part cannot be removed twice")
 project = function(x) return x > 0 and 0.5 or 0.8, x > 0 and 0.5 or 0.8 end
@@ -1042,6 +1273,33 @@ do
         hud.draw()
     end
     assert(hud.getFocus() == vehicle, "the near plug is actionable")
+    do
+        local oldDrain, oldVolume, oldText = ADS_FieldDrain, ADS_Units.volume, g_i18n.getText
+        local status, room = "spill", 0
+        ADS_FieldDrain = {isActive = function() return false end, getCatchForecast = function() return status, 14, room end}
+        ADS_Units.volume = function(n) return tostring(n) end
+        g_i18n.getText = function(self, key)
+            if key == "ads_drain_forecast_no_room" then return "%s of %s" end
+            return oldText(self, key)
+        end
+        local function forecast()
+            rendered, texts = {}, {}
+            hud.draw()
+            return assert(findRendered("servicePointStatus.dds"))
+        end
+        local risk = forecast()
+        assert(risk.uv[1] == 0 and risk.color[2] > risk.color[3], "spill gets a warning triangle")
+        status, room = "noRoom", 8
+        g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
+        assert(forecast().uv[1] == 0 and texts["8 of 14"], "partial catch keeps warning and free capacity")
+        room = 6
+        g_time = g_time + 16
+        assert(forecast().color[4] == 1 and texts["6 of 14"], "changing readings do not replay entry")
+        status, room = "cart", 20
+        local ok = forecast()
+        assert(ok.uv[1] == 128 and ok.color[2] > ok.color[1], "complete catch gets a green check")
+        ADS_FieldDrain, ADS_Units.volume, g_i18n.getText = oldDrain, oldVolume, oldText
+    end
     hud.startAction(player)
     assert(startCount == 1)
 
@@ -1137,6 +1395,17 @@ do
     updateWrench()
     assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_zone_drive",
         "leaving the wheel allows the adjacent zone to take focus")
+    do
+        local oldY = engineY
+        engineY, rendered = 0.30, {}
+        ADS_ServicePointHud.draw()
+        assert(not findRendered("components/starterMotor.dds") and findRendered("components/gearbox.dds"),
+            "a peripheral wrench zone collapses while the selected wheel stays open")
+        ADS_Config.HUD.SOFT_FOCUS_CONE, rendered = false, {}
+        ADS_ServicePointHud.draw()
+        assert(findRendered("components/starterMotor.dds"), "classic mode restores the other zone immediately")
+        engineY, ADS_Config.HUD.SOFT_FOCUS_CONE = oldY, true
+    end
 
     -- The mounted boom is a separate scan target inside the tractor's wrench session.
     do
@@ -1189,6 +1458,17 @@ do
         assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_zone_workEquipment")
         ADS_ServicePointHud.startAction(player)
         updateWrench()
+        do
+            rendered = {}
+            ADS_ServicePointHud.draw()
+            local small, large = false, false
+            for _, glyph in ipairs(rendered) do
+                if glyph.path:find("servicePointProgress.dds", 1, true) and glyph.color[2] > 0.7 then
+                    if glyph.height < 0.06 then small = true else large = true end
+                end
+            end
+            assert(small and large, "the current component and its zone each show scan progress")
+        end
         active = {rootNode = 8, spec_AdvancedDamageSystemImplement = {}}
         updateWrench()
         assert(not submitted and observed == active, "a swap cancels the reading and refreshes the zone")
@@ -1380,6 +1660,7 @@ do
         vehicle.getWorkOrder = function() return order end
         workshop.getRunningSelfServiceOrder = vehicle.getWorkOrder
         workshop.isMiniGameActive = function() return active end
+        workshop.getMiniGameConfig = function() return ADS_Config.MAINTENANCE.PLAYER_WORKSHOP.MINIGAME end
         workshop.getMiniGameView = function() if active then return view end end
         workshop.setMiniGameAimedBolt = function(i) view.aimedIndex = i end
         workshop.setMiniGameSeatAimed = function(aim) view.seatAimed = aim end
@@ -1392,13 +1673,22 @@ do
         local function frame()
             hud.updateCase(player)
             updateWrench()
-            rendered, texts = {}, {}
+            rendered, texts, bars = {}, {}, {}
             hud.draw()
         end
         frame()
         frame()
         assert(hud.getCaseChoice(player) == "ads_ws_cancel_work" and findRendered("gearbox.dds")
             and findRendered("workshop_collapse.dds"))
+        do
+            local danger = assert(findRendered("workshop_status_fault.dds"))
+            assert(danger.color[1] < 0.05, "focused cancellation uses dark ink")
+            local coral = false
+            for _, rect in ipairs(bars) do
+                if rect.color[1] == 0.90 and rect.color[2] == 0.23 and rect.color[3] == 0.16 then coral = true end
+            end
+            assert(coral, "the current work can be cancelled with a coral action button")
+        end
         active = true
         assert(hud.getCaseChoice(player) == nil, "the previous case action is disabled as soon as manual work starts")
         hud.selectCaseChoice(player)
@@ -1406,6 +1696,97 @@ do
         assert(view.aimedIndex == 5 and not cancelled and not hud.clickMiniGameAction())
         assert(hud.getFocus() == nil and not findRendered("gearbox.dds") and findRendered("repairHexNut.dds"))
         assert(not texts.ads_parts_button and not findRendered("workshop_collapse.dds"))
+        do
+            local function gaugeBands(low, high, danger)
+                local green = assert(widestOf({0.25, 0.54, 0.125}))
+                local red = assert(widestOf({0.57, 0.13, 0.09}))
+                local width = red.width / (1 - danger)
+                assert(math.abs(green.width - width * (high - low)) < 1e-8)
+                assert(math.abs(red.x - green.x - width * (danger - low)) < 1e-8)
+                assert(green.y > texts["ads_minigame_auto_" .. view.mode].y + 0.02,
+                    "the tolerance band stays clear of the automatic action")
+            end
+            view.gauge, view.bolts[1].status = 0.70, "removed"
+            -- A projected anchor moves by fractions of a pixel. Simulate the HUD's
+            -- floor-snapped rectangle origins and sample down the centre of all three fills.
+            do
+                local rect, oldW, oldH, oldY = drawFilledRect, g_screenWidth, g_screenHeight, zoneY
+                local covered
+                drawFilledRect = function(x, y, w, h, r, g, b, a)
+                    if r == 0.012 and g == 0.015 and b == 0.014 and x < 0.5 and x + w > 0.5 then
+                        local first = math.floor(y / (1 / g_screenHeight))
+                        for line = first, first + math.floor(h * g_screenHeight + 0.5) - 1 do
+                            assert(not covered[line], "overlapping manual work panel rows")
+                            covered[line] = true
+                        end
+                    end
+                end
+                for _, height in ipairs({1440, 1080, 2160}) do
+                    g_screenWidth, g_screenHeight = height * 16 / 9, height
+                    for phase = 0, 9 do
+                        zoneY, covered = oldY + phase * 0.1 / height, {}
+                        frame()
+                        local runs = 0
+                        for line in pairs(covered) do
+                            if not covered[line - 1] then runs = runs + 1 end
+                        end
+                        assert(runs == 3, "gauge and both buttons must have unbroken fills at " .. height .. "p")
+                    end
+                end
+                drawFilledRect, g_screenWidth, g_screenHeight, zoneY = rect, oldW, oldH, oldY
+            end
+            frame()
+            gaugeBands(0.4, 0.7, 0.7)
+            assert(findRendered("repairNodeCheck.dds"), "completed bolts use a check mark")
+            assert(widestOf({0.33, 0.72, 0.20}), "the upper torque limit is still inside tolerance")
+            view.gauge = 0.71
+            frame()
+            assert(widestOf({1, 0.46, 0.38}), "overtorque changes the gauge accent")
+            view.mode, order.procedures[1].type = "repair", "repair"
+            view.adjustIndex, view.repairZoneMin, view.repairZoneMax, view.repairRedThreshold = 5, 0.31, 0.48, 0.82
+            local node = view.bolts[5]
+            node.inspected, node.faulty, node.holdProgress = true, true, 0.35
+            view.gauge = 0.82
+            frame()
+            gaugeBands(0.31, 0.48, 0.82)
+            assert(findRendered("repairNodeExclam.dds") and widestOf({1, 0.46, 0.38}))
+            local hold = widestOf({0.33, 0.72, 0.20})
+            assert(hold and math.abs(hold.width / widestOf({0.08, 0.09, 0.08}).width - 0.35) < 1e-8,
+                "adjustment hold time is independent of the needle")
+            view.mode, order.procedures[1].type, view.phase = "install", "install", "seat"
+            view.adjustIndex, view.gauge, view.seatState, view.seatRingDiam = nil, 0, "active", 0.322
+            view.seatZoneStep = 5
+            frame()
+            local stop = assert(texts.ads_minigame_action_seat_stop)
+            local ring = assert(findRendered("seatMoveRing.dds"))
+            assert(ring.y > stop.y + 0.02 and ring.height == view.seatRingDiam)
+            local zone = assert(findRendered("seatTargetZone.dds"))
+            assert(zone.uv[1] == 256 and zone.uv[2] == 256, "the current seating tolerance selects its atlas tile")
+            view.seatRingDiam, view.seatInZone = 0.14, true
+            frame()
+            assert(texts.ads_minigame_action_seat_stop.y == stop.y, "seating controls stay still while the ring moves")
+            view.seatState, view.seatInZone, view.phase = "ready", false, "bolts"
+            view.nextBoltIndex, view.gauge = 5, 0.57
+            view.feedbackKey, view.feedbackKind, view.feedbackAlpha = "ads_minigame_feedback_perfect", "perfect", 1
+            frame()
+            local firstY = assert(texts.ads_minigame_feedback_perfect).y
+            assert(firstY > zoneY + 0.106 + 0.02, "result clears the top of the bolt ring")
+            local activeCount, dimCount = 0, 0
+            for _, item in ipairs(rendered) do
+                if item.path:find("repairHexNut.dds", 1, true) then
+                    if item.color[4] < 0.5 then dimCount = dimCount + 1
+                    elseif item.color[1] < 0.05 then activeCount = activeCount + 1 end
+                end
+            end
+            assert(activeCount == 1 and dimCount == 6, "only the next cross-pattern bolt is highlighted")
+            g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
+            frame()
+            assert(texts.ads_minigame_feedback_perfect.y > firstY, "the same feedback rises once")
+            view.feedbackKey, view.feedbackKind, view.feedbackAlpha = nil, nil, 0
+            view.nextBoltIndex, view.gauge = nil, 0
+            view.bolts[1].status = "pending"
+            node.inspected, node.faulty, node.holdProgress = nil, nil, nil
+        end
         for _, mode in ipairs({"dismantle", "install", "repair"}) do
             view.mode, order.procedures[1].type = mode, mode
             view.phase = mode == "install" and "seat" or "bolts"
@@ -1444,6 +1825,7 @@ do
         ADS_Workshop.getServiceFarmId, vehicle.getWorkOrder = nil, nil
         workshop.getRunningSelfServiceOrder = function() end
         workshop.isMiniGameActive, workshop.getMiniGameView, workshop.requestAutoDismantle = nil, nil, nil
+        workshop.getMiniGameConfig = nil
         workshop.setMiniGameSeatAimed, workshop.setMiniGameAimedBolt = nil, nil
     end
     ADS_ServicePointHud.clear()
@@ -1457,6 +1839,8 @@ do
     assert(preShiftLabel == "ads_inspection_preshift", "the wrench wheel offers pre-shift inspection")
     assert(preShiftBlock == "ads_field_inspection_engine_must_be_stopped",
         "pre-shift inspection with the wrench requires the engine to be stopped")
+    assert(not ADS_ServicePointHud.startPreShiftAutoInspect(vehicle, player))
+    assert(ADS_Hud.lastToolNotice.kind == "warning" and ADS_Hud.lastToolNotice.text == preShiftBlock)
     vehicle.getIsMotorStarted = nil
 end
 
@@ -1488,37 +1872,54 @@ do
     player.currentHandTool = hose
     playerX, playerY, playerZ, headY = 0, 0.8, 1, 1.6
     aimed = true
-    project = function() return 0.5, 0.5 end
+    local hoseX = 0.65
+    project = function() return hoseX, 0.5 end
     ADS_ServicePointHud.clear()
     for i = 1, 3 do
         g_time = g_time + 200
         ADS_ServicePointHud.update(player, hose, true)
     end
+    local period = ADS_Config.SERVICE_POINTS.OUTLINE_PULSE_PERIOD_MS
+    local function wave(elapsed)
+        g_time = g_time + elapsed
+        rendered = {}
+        ADS_ServicePointHud.draw()
+        return findRendered("servicePointRing.dds")
+    end
+    local start = assert(wave(0))
+    local middle = assert(wave(period / 2))
+    assert(middle.height > start.height and middle.color[4] < start.color[4], "tool wave grows and fades")
+    assert(not wave(period / 4) and wave(period / 4), "quiet interval before the next wave")
+    hoseX = 0.5
+    ADS_ServicePointHud.update(player, hose, true)
     local target, block, label = ADS_ServicePointHud.getFocus()
     assert(target == vehicle and block == nil and label == "ads_drain_hose_return",
         "the held hose shows its return marker")
     rendered = {}
     ADS_ServicePointHud.draw()
-    local outlineColors = {}
-    for _, draw in ipairs(rendered) do
-        if draw.path:find("servicePointMarker.dds", 1, true) then
-            outlineColors[#outlineColors + 1] = draw.color
+    local function hoseFocus()
+        local fill = assert(findRendered("servicePointMarker.dds"))
+        local arc
+        for _, draw in ipairs(rendered) do
+            if draw.path:find("servicePointFocus.dds", 1, true) and draw.uv[1] == 0 and draw.uv[2] == 256 then
+                arc = draw
+            end
         end
+        assert(arc and fill.color[2] > fill.color[1] and fill.color[3] < 0.1, "focused hose has lime fill and focus arc")
+        assert(not findRendered("servicePointRing.dds"), "focused hose emits no wave")
+        return fill.height, arc.color[4], fill.color[2]
     end
+    local initial, initialOpacity, initialGreen = hoseFocus()
+    wave(ADS_Config.SERVICE_POINTS.MENU_OPEN_MS)
+    local height, opacity, green = hoseFocus()
+    assert(initialGreen < green and green > 0.7 and initialOpacity < opacity and opacity == 1,
+        "the hose takes focus immediately and reaches full brightness with its arc")
+    assert(math.abs(height / initial - 1.12) < 0.001, "focus grows by 12% over the menu transition")
     g_time = g_time + ADS_Config.SERVICE_POINTS.OUTLINE_PULSE_PERIOD_MS / 2
     rendered = {}
     ADS_ServicePointHud.draw()
-    local changed = false
-    local index = 0
-    for _, draw in ipairs(rendered) do
-        if draw.path:find("servicePointMarker.dds", 1, true) then
-            index = index + 1
-            local previous = outlineColors[index]
-            if previous ~= nil and (draw.color[1] ~= previous[1] or draw.color[2] ~= previous[2]
-                or draw.color[3] ~= previous[3]) then changed = true end
-        end
-    end
-    assert(changed, "hose mode uses the shared pulsing marker accent")
+    local settled, steady = hoseFocus()
+    assert(settled == height and steady == opacity, "focus stays steady after the entry animation")
     assert(ADS_ServicePointHud.handleDrainHoseClick(hose) and returned == 1,
         "the primary click on that marker returns the matching hose")
     g_time = g_time + 100
@@ -1595,9 +1996,11 @@ do
         "hidden pickup points neither scan nor intercept clicks")
     local oldSkid, oldBox = ADS_FieldServiceSkid, ADS_VehicleToolBox
     local holderCalls = 0
-    ADS_FieldServiceSkid = {getHolderPoints = function()
+    ADS_FieldServiceSkid = {getHolderPoints = function(_, _, positionsOnly)
         holderCalls = holderCalls + 1
-        return {{x = aimedX, y = 0, z = 0, icon = "stationHolder.dds"}}
+        local points = {{x = aimedX, y = 0, z = 0, icon = "stationHolder.dds", reachable = true}}
+        if positionsOnly then return points end
+        return points, hud.selectStationMarker(points)
     end}
     hud.draw()
     assert(hud.getSkidHolderPoints(player) == nil and holderCalls == 0 and #rendered == 0,
@@ -1611,6 +2014,68 @@ do
     assert(findRendered("badge_used_fluids.dds") and findRendered("airFilter.dds")
         and findRendered("battery.dds") and findRendered("greaseCartridge.dds"))
     assert(hud.getPickupFocus(player) == filters and scans == 1)
+
+    do
+        local oldOil, oldInfo, oldTypes, oldText = ADS_OilBarrels, ADS_Canisters.getFluidInfo, g_fillTypeManager, g_i18n.getText
+        local liters, capacity, reads = 95, 140, 0
+        local station = {
+            getFillUnitCapacity = function(_, tank) assert(tank == 12); reads = reads + 1; return capacity end,
+            getFillUnitFillLevel = function(_, tank) assert(tank == 12); return liters end,
+            getFillUnitFillType = function() assert(liters > 0); return 42 end
+        }
+        ADS_OilBarrels = {MIN_DISPENSABLE_LITERS = 0.01}
+        ADS_Canisters.getFluidInfo = function() return {tier = "PREMIUM"} end
+        g_fillTypeManager = {getFillTypeTitleByIndex = function() return "Fluid" end}
+        g_i18n.getText = function(self, key)
+            if key == "ads_activity_amount_liters" then return "%s / %s %s" end
+            if key == "ads_vs_unit_l" then return "L" end
+            return oldText(self, key)
+        end
+        local mount = {tank = 12, take = true, holder = {parent = station}}
+        local function drawStation(focus)
+            rendered, texts, bars = {}, {}, {}
+            hud.drawStationMarker(0.5, 0.5, focus, "stationHolder.dds", "Gun", true, mount)
+        end
+        drawStation(false)
+        assert(reads == 0, "nearby holders do not query their tanks")
+        drawStation(true)
+        assert(texts.Premium and texts["95 / 140 L"] and not findRendered("vehicle_setup_undo.dds"))
+        do
+            local holder = mount.holder
+            g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
+            mount = {tank = 12, take = true, holder = holder}
+            drawStation(true)
+            assert(texts.Gun.alpha == 1, "a rebuilt display record still describes the same holder")
+            liters = 90
+            drawStation(true)
+            assert(texts.Gun.alpha == 1 and texts["90 / 140 L"], "a live reading changes without a new entrance")
+            mount.holder, liters = {parent = station}, 95
+            drawStation(true)
+            assert(texts.Gun.alpha == 0.25, "another holder with the same title gets a new entrance")
+        end
+        local oldSystem = ADS_Config.HUD.UNIT_SYSTEM
+        ADS_Config.HUD.UNIT_SYSTEM = 2
+        drawStation(true)
+        local converted = ADS_Units.number(95, "l", 1, true) .. " / " .. ADS_Units.number(140, "l", 0)
+        assert(texts[converted .. " " .. ADS_Units.label("l")] and not texts["95 / 140 L"])
+        ADS_Config.HUD.UNIT_SYSTEM = oldSystem
+        mount.take, liters = false, 0
+        drawStation(true)
+        assert(texts.ads_skid_gun_tank_empty and texts["0 / 140 L"] and findRendered("vehicle_setup_undo.dds"))
+        mount.take, mount.waste, capacity = true, true, 40
+        drawStation(true)
+        assert(texts.ads_ingame_menu_inv_detail_empty and not texts.ads_skid_gun_tank_empty)
+        liters = 40
+        drawStation(true)
+        assert(texts.ads_skid_waste_tank_full and texts["40 / 40 L"])
+        mount.waste, mount.diesel = nil, true
+        drawStation(true)
+        assert(texts.Fluid and not texts.ads_skid_waste_tank_full and not texts.Premium)
+        mount.tank = nil
+        drawStation(true)
+        assert(texts.Gun and not texts.Fluid and not texts["40 / 40 L"])
+        ADS_OilBarrels, ADS_Canisters.getFluidInfo, g_fillTypeManager, g_i18n.getText = oldOil, oldInfo, oldTypes, oldText
+    end
 
     for index, item in ipairs({filters, batteries, canisters, box}) do
         aimedX = item.x
@@ -1629,6 +2094,48 @@ do
     assert(hud.getPickupFocus(player) == nil, "distant items require a direct look target")
     hud.updatePickupPoints(player, distant)
     assert(hud.getPickupFocus(player) == distant, "an aimed item uses the full firm-grip reach")
+
+    -- Two identical items, no empty frame between them. The old fill may
+    -- linger briefly, but only the new object may own the caption and click.
+    do
+        local originalX = distant.x
+        distant.x = -1
+        local function aimAt(item, ms)
+            aimedX, g_time = item.x, g_time + ms
+            hud.updatePickupPoints(player)
+            assert(hud.getPickupFocus(player) == item, "input follows the new marker immediately")
+            rendered, texts = {}, {}
+            hud.draw()
+            return assert(texts.ads_canister_take_in_hand)
+        end
+        local function green(item)
+            local x = project(item.x)
+            for _, draw in ipairs(rendered) do
+                if draw.path:find("servicePointMarker.dds", 1, true) and draw.uv[1] == 0
+                    and math.abs(draw.x + draw.width / 2 - x) < 0.001 then return draw.color[2] end
+            end
+            error("missing pickup fill")
+        end
+        local cfg = ADS_Config.SERVICE_POINTS
+        aimAt(canisters, cfg.NEARBY_LOOK_INTERVAL_MS)
+        assert(aimAt(canisters, cfg.MENU_OPEN_MS).alpha == 1)
+        local idle, full = green(distant), green(canisters)
+        local start = aimAt(distant, 16)
+        local old, new = green(canisters), green(distant)
+        assert(start.alpha == 0.25 and idle < old and old < new and new < full)
+        local mid = aimAt(distant, 40)
+        assert(mid.alpha > start.alpha and mid.alpha < 1 and mid.y > start.y)
+        assert(green(canisters) < old and green(canisters) > idle and green(distant) > new)
+        aimAt(distant, 40)
+        assert(green(canisters) == idle and green(distant) < full, "old tint ends at 80 ms")
+        assert(aimAt(distant, 20).alpha < 1 and green(distant) == full, "new tint settles at 100 ms")
+        assert(aimAt(distant, 15).alpha == 1, "caption settles at 115 ms")
+        hud.clearPickupPoints()
+        assert(aimAt(distant, 16).alpha == 1, "rebuilding the pickup list preserves continuous focus")
+        assert(aimAt(canisters, 16).alpha == 0.25 and aimAt(distant, 16).alpha == 0.25,
+            "rapidly changing targets restarts the entrance only on actual switches")
+        distant.x = originalX
+    end
 
     aimedX = filters.x
     hud.updatePickupPoints(player)
@@ -1695,7 +2202,10 @@ do
             local fc = {[ADS_Canisters.HAND_TOOL_SPEC_NAME] = {canPour = true}, getCarryingPlayer = gun.getCarryingPlayer}
             ADS_DieselGenerator = {
                 getStarter = function(item) if item == drums then return 121 end end,
-                getControlKey = function() return "ads_generator_start" end,
+                getControlKey = function()
+                    if ADS_DieselGenerator.phase then return nil, ADS_DieselGenerator.phase, ADS_DieselGenerator.progress end
+                    return "ads_generator_start"
+                end,
                 request = function(item, user, label)
                     assert(item == drums and user == player)
                     activated = label
@@ -1720,12 +2230,49 @@ do
             hud.updatePickupPoints(player)
             local starter = hud.getWorldControlFocus(player, true)
             assert(starter and starter.kind == "generator" and starter.node == 121)
+            texts, rendered = {}, {}
+            hud.draw()
+            local fuel = ADS_Units.number(level, "l", 1) .. " / " .. ADS_Units.number(200, "l", 0)
+                .. " " .. ADS_Units.label("l", g_i18n:getText("unit_literShort"))
+            assert(texts.ads_generator_start and texts[fuel] and texts[fuel].y < texts.ads_generator_start.y,
+                "generator fuel and capacity sit below the action in the selected units")
             wall = true
             hud.activateWorldControl(player, starter, starter.label, nil, false)
             assert(activated == nil)
             wall = false
             hud.activateWorldControl(player, starter, starter.label, nil, false)
             assert(activated == "ads_generator_start")
+            activated = nil
+            ADS_DieselGenerator.phase, ADS_DieselGenerator.progress = "ads_generator_starting", 0.5
+            hud.activateWorldControl(player, starter, "ads_generator_start", nil, false)
+            assert(activated == nil, "the starter cannot be pressed again during startup")
+            hud.updatePickupPoints(player)
+            texts, rendered = {}, {}
+            hud.draw()
+            assert(not hud.getWorldControlFocus(player, true) and texts.ads_generator_starting and not texts[fuel])
+            assert(findRendered("generatorSwitch.dds") and findRendered("servicePointProgress.dds"))
+            ADS_DieselGenerator.phase, ADS_DieselGenerator.progress = "ads_generator_stopping", false
+            g_time = g_time + 1875 - g_time % 1500
+            hud.updatePickupPoints(player)
+            texts, rendered = {}, {}
+            hud.draw()
+            assert(not hud.getWorldControlFocus(player, true) and texts.ads_generator_stopping
+                and findRendered("servicePointProgress.dds"), "late join shows a non-interactive transition")
+            do
+                local _, track = findRendered("servicePointProgress.dds")
+                assert(math.abs(rendered[track + 1].rotation + math.pi / 2) < 1e-6)
+                aimedX = byNode[121].x + 0.3
+                g_time = g_time + 500 -- allow the previous caption to fade out
+                hud.updatePickupPoints(player)
+                texts, rendered = {}, {}
+                hud.draw()
+                assert(findRendered("servicePointProgress.dds").rotation == 0 and not texts.ads_generator_stopping,
+                    "the ring stays visible off aim and its shared track is never rotated")
+                aimedX = byNode[121].x
+            end
+            ADS_DieselGenerator.phase = nil
+            hud.updatePickupPoints(player)
+            assert(hud.getWorldControlFocus(player, true).label == "ads_generator_start")
             ADS_DieselGenerator, ADS_Canisters.getHeldContentKey = previousDG, previousContent
             ADS_Canisters.getPourSocket, ADS_Canisters.getDrumPourTextKey = oldSocket, oldText
             hud.clearPickupPoints()
@@ -1749,7 +2296,7 @@ do
                 if action == anchorPoint.action then return anchored and lowerKey or anchorKey end
                 if action == adapterPoint.action and not anchored then return fitKey end
                 if action == pumpPoint.action and anchored then
-                    if pumping then return nil, pumpKey end
+                    if pumping then return nil, pumpKey, "ads_tractor_jack_wait" end
                     return pumpKey
                 end
             end,
@@ -1770,7 +2317,8 @@ do
         hud.draw()
         local adapterGlyph = findRendered("jack/fitAdapter.dds")
         assert(findRendered("jack/anchor.dds") and adapterGlyph and not findRendered("jack/pump.dds"))
-        assert(math.abs(adapterGlyph.height - 0.039 * 0.68) < 1e-6, "jack icons use the small world marker")
+        assert(math.abs(adapterGlyph.height - 0.039 * 0.62) < 1e-6 and adapterGlyph.color[1] < 0.05,
+            "focused jack uses dark ink without enlarging a grouped marker")
         local point = hud.getWorldControlFocus(player, true)
         assert(point ~= nil and point.control == adapterPoint and not hud.takeAtPickupPoint(player))
         aimedX = byNode[112].x + 0.023 / (0.15 * g_screenAspectRatio)
@@ -1804,11 +2352,23 @@ do
         assert(actions[3] == pumpPoint.action)
         hud.activateWorldControl(player, point, pumpKey)
         assert(#actions == 3, "the pump point rechecks stroke readiness on release")
-        rendered = {}
+        rendered, texts = {}, {}
         hud.updatePickupPoints(player)
         hud.draw()
         assert(findRendered("jack/lower.dds") and findRendered("jack/pump.dds") and hud.getWorldControlFocus(player) == nil,
             "the pump icon stays visible between strokes without claiming the click")
+        assert(texts[pumpKey] and texts.ads_tractor_jack_wait and texts.ads_tractor_jack_wait.y < texts[pumpKey].y)
+        assert(findRendered("jack/pump.dds").color[1] < 0.05 and findRendered("servicePointStatus.dds").uv[1] == 64,
+            "an aimed, unavailable handle uses dark ink with a coral prohibition symbol")
+        byNode[111].x = byNode[113].x
+        hud.updatePickupPoints(player)
+        assert(hud.getWorldControlFocus(player, true).label == lowerKey, "an overlapping action outranks the preview")
+        byNode[111].x = -0.8
+        aimedX = byNode[111].x
+        hud.updatePickupPoints(player)
+        rendered, texts = {}, {}
+        hud.draw()
+        assert(not texts.ads_tractor_jack_wait and texts[lowerKey], "the reason clears when aiming elsewhere")
         pumping = false
         aimedX = byNode[111].x
         hud.updatePickupPoints(player)
@@ -1891,7 +2451,7 @@ do
         hud.draw()
         for _, icon in ipairs({"unfoldHandle", "wasteGun", "airGun", "jumperCables", "oilGun"}) do
             local glyph = findRendered("portableEquipment/" .. icon .. ".dds")
-            assert(glyph ~= nil and math.abs(glyph.height - 0.039 * 0.68) < 1e-6, icon)
+            assert(glyph ~= nil and math.abs(glyph.height - 0.039 * 0.62) < 1e-6, icon)
         end
         hud.updatePickupPoints(player, nil, cart)
         rendered = {}
@@ -1952,6 +2512,18 @@ do
         local previousBarrels, previousTransform = ADS_BarrelPallet, localToWorld
         ADS_OilBarrels = {getPointTransfer = function() end, isGun = function() return false end}
         local pallet, socket = {rootNode = 130, x = -0.75}, {node = 131, index = 2}
+        local oldTypes, oldText = g_fillTypeManager, g_i18n.getText
+        g_fillTypeManager = {getFillTypeTitleByIndex = function(_, id) assert(id == 7); return "Oil" end}
+        g_i18n.getText = function(self, key)
+            if key == "ads_activity_amount_liters" then return "%s / %s %s" end
+            if key == "ads_vs_unit_l" then return "L" end
+            return oldText(self, key)
+        end
+        ADS_OilBarrels.isTrolley = function() return false end
+        local function drawPump()
+            rendered, texts, bars = {}, {}, {}
+            hud.draw()
+        end
         local pump = {[ADS_Canisters.HAND_TOOL_SPEC_NAME] = {isDrumPump = true}}
         local mounted, calls = false, 0
         localToWorld = function(node, x, y, z)
@@ -1966,6 +2538,9 @@ do
             isDrumPresent = function() return true end,
             canTakeDrum = function() return false end,
             canReachPump = function(_, index) return index == 2 end,
+            getDrumFillType = function(item, index) assert(item == pallet and index == 2); return 7 end,
+            getDrumLiters = function(_, index) assert(index == 2); return 146 end,
+            getDrumCapacity = function() return 200 end,
             requestPump = function(item, index, p, mounting)
                 assert(item == pallet and index == 2 and p == player and mounting ~= mounted)
                 mounted, calls = mounting, calls + 1
@@ -1976,6 +2551,8 @@ do
         hud.updatePickupPoints(player)
         local point = hud.getWorldControlFocus(player, true)
         assert(point and point.tool == pump and point.returning and point.label == "ads_drum_pump_mount")
+        drawPump()
+        assert(texts.Oil and texts["146 / 200 L"] and texts.ads_drum_pump_mount)
         wall = true
         hud.activateWorldControl(player, point, point.label, pump, true)
         assert(calls == 0, "occluded mounting point rejects release")
@@ -1989,8 +2566,38 @@ do
         point = hud.getWorldControlFocus(player, true)
         assert(point and point.kind == "pumpFill" and point.tool == player.currentHandTool and point.control == socket)
         assert(point.label == "ads_drum_pump_fill" and not point.returning)
+        local level = 3.2
+        point.tool[ADS_Canisters.HAND_TOOL_SPEC_NAME].vehicle = {
+            getFillUnitFillLevel = function() return level end, getFillUnitCapacity = function() return 10 end
+        }
+        drawPump()
+        assert(texts["146 / 200 L"] and not findRendered("servicePointProgress.dds"))
+        socket.operatorId = 12
+        g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
+        drawPump()
+        assert(texts.ads_drum_pump_progress and texts["3.2 / 10 L"] and not texts.Oil and findRendered("servicePointProgress.dds"))
+        level = 5.4
+        drawPump()
+        assert(texts["5.4 / 10 L"] and not texts["3.2 / 10 L"])
+        assert(texts.ads_drum_pump_progress.alpha == 1, "progress and litres never replay the pump caption")
+        refusal = "ads_drum_pump_busy"
+        hud.getWorldControlFocus(player, true)
+        drawPump()
+        assert(texts[refusal] and not findRendered("servicePointProgress.dds"), "another player's pump has no local progress")
+        socket.operatorId = nil
+        level, refusal = 10, "ads_drum_pump_full"
+        assert(hud.getWorldControlFocus(player, true).fillBlock == refusal)
+        drawPump()
+        assert(texts[refusal] and texts["10.0 / 10 L"] and findRendered("servicePointProgress.dds"))
+        local fullTrack, fullIndex = findRendered("servicePointProgress.dds")
+        assert(rendered[fullIndex + 1].path == fullTrack.path
+            and (not rendered[fullIndex + 2] or rendered[fullIndex + 2].path ~= fullTrack.path),
+            "the tip disappears when the ring closes")
         refusal = "ads_drum_pump_mismatch"
         assert(hud.getWorldControlFocus(player, true).fillBlock == refusal, "blocked pump retains primary focus")
+        drawPump()
+        assert(texts.ads_drum_pump_fill and texts[refusal] and not texts.Oil)
+        g_fillTypeManager, g_i18n.getText = oldTypes, oldText
         wall = true
         assert(hud.getWorldControlFocus(player, true) == nil)
         wall, ADS_DrumPump = false, oldPump
@@ -1998,6 +2605,15 @@ do
         hud.updatePickupPoints(player)
         point = hud.getWorldControlFocus(player, true)
         assert(point and not point.returning and point.label == "ads_drum_pump_remove")
+        socket.operatorId = 12
+        hud.activateWorldControl(player, point, point.label, nil, false)
+        hud.updatePickupPoints(player)
+        drawPump()
+        assert(mounted and calls == 1 and not hud.getWorldControlFocus(player, true))
+        assert(texts.ads_drum_pump_remove and texts.ads_drum_pump_busy and not findRendered("servicePointProgress.dds"))
+        socket.operatorId = nil
+        hud.updatePickupPoints(player)
+        point = hud.getWorldControlFocus(player, true)
         hud.activateWorldControl(player, point, point.label, nil, false)
         assert(not mounted and calls == 2)
         ADS_BarrelPallet, ADS_OilBarrels, localToWorld = previousBarrels, nil, previousTransform
@@ -2059,6 +2675,16 @@ do
         local lid = pallet.x - 0.2 -- the trolley point sits at the bung
         local point = focus(lid)
         assert(point and point.kind == "drumTrolley" and point.text == "ads_barrel_load_action: 7, 140")
+        local oldTypes, oldText = g_fillTypeManager, g_i18n.getText
+        g_fillTypeManager = {getFillTypeTitleByIndex = function(_, id) assert(id == 7); return "Oil" end}
+        g_i18n.getText = function(self, key)
+            if key == "ads_activity_amount_liters" then return "%s / %s %s" end
+            return oldText(self, key)
+        end
+        ADS_BarrelPallet.getDrumCapacity = function(item) assert(item == pallet); return 200 end
+        texts = {}
+        hud.draw()
+        assert(texts.ads_barrel_load_action and texts.Oil and texts["140 / 200 " .. ADS_Units.label("l")])
         click(point)
         assert(transfers[1][1] == pallet and transfers[1][2] == trolley and transfers[1][3] == 1 and transfers[1][4] == 1)
         assert(focus(pallet.x + 0.2) == nil, "a filled drum is not carried by hand")
@@ -2066,6 +2692,14 @@ do
         mode = 2
         point = focus(pallet.x - 1)
         assert(point and point.label == "ads_barrel_unload_action")
+        ADS_OilBarrels.DISPENSER_SPEC = "trolleySpec"
+        trolley.trolleySpec = {fillUnitIndex = 3}
+        trolley.getFillUnitCapacity = function(_, index) assert(index == 3); return 180 end
+        texts = {}
+        hud.draw()
+        assert(texts.ads_barrel_unload_action and texts["140 / 180 " .. ADS_Units.label("l")],
+            "unloading shows the source trolley, not the vacant pallet slot")
+        g_fillTypeManager, g_i18n.getText = oldTypes, oldText
         click(point)
         assert(transfers[2][3] == 2 and transfers[2][4] == 2, "the chosen vacant place is sent")
         assert(focus(lid) == nil)
@@ -2146,11 +2780,15 @@ do
 
     -- The wrench adds an offset installation marker. Neither bare hands nor
     -- other tools offer it, and clicking rechecks that carton.
-    for _, heater in ipairs({false, true}) do
-        local kind = heater and "heaterMount" or "boxMount"
-        local label = heater and "ads_heater_delivery_install" or "ads_thermometer_mount"
+    local mountPackages = {
+        {"boxMount", "ads_thermometer_mount", "adsInstallationBox", "ADS_InstallationBox"},
+        {"heaterMount", "ads_heater_delivery_install", "adsHeaterDelivery", "ADS_HeaterDelivery"},
+        {"wo8Mount", "ads_wo8_delivery_install", "adsWasteOilDelivery", "ADS_WasteOilDelivery"}
+    }
+    for _, product in ipairs(mountPackages) do
+        local kind, label, spec, module = unpack(product)
         local carton = {rootNode = 230, x = -1}
-        carton[heater and "adsHeaterDelivery" or "adsInstallationBox"] = {node = 231}
+        carton[spec] = {node = 231}
         items[#items + 1], byNode[230], byNode[231] = carton, carton, carton
         local oldProject, oldHolder = project, ADS_Canisters.getHeldByPlayer
         local available, started = true, nil
@@ -2166,7 +2804,13 @@ do
             end,
             start = function(item) started = item end
         }
-        if heater then ADS_HeaterDelivery = placement else ADS_InstallationBox = placement end
+        local oldMount, oldPlacement = ADS_WallMount, _G[module]
+        if kind == "wo8Mount" then
+            ADS_WallMount = {packages = {}}
+            placement.packages = {[carton] = true}
+            placement.getGroundBlock = function(item) return item.groundBlock end
+        end
+        _G[module] = placement
         ADS_Canisters.getHeldByPlayer = function() end
         local offset = hud.getStationMarkerDiameter() * 1.25
         project = function(x) return 0.5 + (x + 1) * 0.15, 0.5 - offset, 0.5 end
@@ -2192,6 +2836,15 @@ do
         assert(texts[label] and findRendered("radial/installComponent.dds"))
         local target, blockKey, action = hud.getFocus()
         assert(target == carton and blockKey == nil and action == label)
+        if kind == "wo8Mount" then
+            carton.groundBlock = "ads_wo8_lower"
+            hud.updatePickupPoints(player)
+            texts, rendered = {}, {}
+            hud.draw()
+            assert(texts[label] and texts[carton.groundBlock] and not hud.getWorldControlFocus(player, true))
+            carton.groundBlock = nil
+            hud.updatePickupPoints(player)
+        end
         available = false
         hud.startAction(player)
         assert(started == nil)
@@ -2205,7 +2858,7 @@ do
         player.currentHandTool, ADS_PlayerWorkshop = originalTool, originalWorkshop
         items[#items], byNode[230], byNode[231] = nil, nil, nil
         project, ADS_Canisters.getHeldByPlayer = oldProject, oldHolder
-        ADS_InstallationBox, ADS_HeaterDelivery = nil, nil
+        ADS_WallMount, _G[module] = oldMount, oldPlacement
         hud.clearPickupPoints()
     end
 
@@ -2355,7 +3008,14 @@ do
         expectFocus(bank, "ads_outlet_take")
         rendered, texts = {}, {}
         hud.draw()
-        assert(texts["ads_outlet_take  ·  " .. i .. "/5"], "number the focused socket")
+        assert(texts.ads_outlet_take and texts[i .. "/5"] and texts[i .. "/5"].x > texts.ads_outlet_take.x,
+            "the focused socket number has its own badge")
+        assert(texts.ads_outlet_take.alpha == 0.25, "each socket on the same bank gets a separate entrance")
+        local focused = 0
+        for _, glyph in ipairs(rendered) do
+            if glyph.path:find("powerPlug.dds", 1, true) and glyph.color[1] < 0.05 then focused = focused + 1 end
+        end
+        assert(focused == 1 and not findRendered("servicePointRing.dds"), "socket banks stay quiet with one highlighted plug")
         assert(findRendered("powerPlug.dds").height < 0.076 * 0.15 * g_screenAspectRatio)
         assert(hud.takeAtPickupPoint(player) and power.getHeldOutlet(player) == socketPoint)
         expectFocus(bank, "ads_outlet_return")
@@ -2374,6 +3034,7 @@ do
         dofile("scripts/events/ADS_WallHeaterEvent.lua")
         InitEventClass = oldInitEventClass
         local heater = {rootNode = 211, isServer = true,
+            getName = function() return "ADS W03 (3 kW)" end,
             adsWallHeater = {switch = 212, thermostat = 216, enabled = false, power = 3, mode = 3, target = 15},
             getIsSynchronized = outlet.getIsSynchronized}
         ADS_WallHeater = {instances = {[heater] = true}, setEnabled = function(item, enabled)
@@ -2410,6 +3071,7 @@ do
         local aimedY, baseY = 3, 0
         project = function(x, y) return 0.5 + (x - aimedX) * 0.15, 0.5 + (y - aimedY) * 0.15, 0.5 end
         g_i18n.getText = function(_, key)
+            if key == "ads_unit_kilowatt" then return "kW" end
             return key == "ads_roomHeater_status" and "%s  ·  %s (%.3g kW)  ·  %+d °%s" or key
         end
         local function aimHeater(dx, dy)
@@ -2426,6 +3088,15 @@ do
             hud.onHeaterRightClick(true, false)
             hud.onHeaterRightClick(false, true)
         end
+        -- A localized caption may wrap at any word boundary. Check the complete text in reading order.
+        local function hasCaption(text)
+            if texts[text] then return true end
+            for first, last in text:gmatch("()%s+()") do
+                local a, b = texts[text:sub(1, first - 1)], texts[text:sub(last)]
+                if a and b and a.y > b.y then return true end
+            end
+            return false
+        end
         local function drawHeater()
             rendered, texts, bars = {}, {}, {}
             hud.draw()
@@ -2439,7 +3110,7 @@ do
         assert(findRendered("roomHeater.dds") and not findRendered("coolingFanDrive.dds"))
         assert(not findRendered("generatorSwitch.dds"))
         assert(not findRendered("servicePointWheel.dds") and not texts["15°"])
-        assert(texts["ads_roomHeater_off  ·  ads_roomHeater_full (3 kW)  ·  +15 °C"])
+        assert(hasCaption("ads_roomHeater_off  ·  ads_roomHeater_full (3 kW)  ·  +15 °C"))
         wall = true
         clickHeater(point)
         wall = false
@@ -2449,11 +3120,12 @@ do
         drawHeater()
         assert(findRendered("servicePointWheel.dds") and findRendered("workshop_collapse.dds"))
         assert(findRendered("generatorSwitch.dds") and findRendered("workshop_work_time.dds") and texts["15°"])
+        assert(texts["3 kW"] and texts.ads_roomHeater_target)
         assert(#aimHeater(0).page == 4 and not findRendered("removeComponent.dds"),
             "wall heater controls have four sectors with no packing action")
         fahrenheit = true
         drawHeater()
-        assert(texts["59°"] and texts["ads_roomHeater_off  ·  ads_roomHeater_full (3 kW)  ·  +59 °F"])
+        assert(texts["59°"] and hasCaption("ads_roomHeater_off  ·  ads_roomHeater_full (3 kW)  ·  +59 °F"))
         fahrenheit = false
         point = aimHeater(0, r)
         assert(point.label == "ads_roomHeater_turnOn")
@@ -2461,16 +3133,24 @@ do
         assert(not state.enabled)
         clickHeater(point)
         assert(state.enabled and aimHeater(0, r).label == "ads_roomHeater_turnOff")
+        drawHeater()
+        assert(texts["ADS W03"] and texts.ads_ws_hold_player_pause, "enabled is distinct from heating")
+        state.working = true
+        drawHeater()
+        assert(texts.ads_room_heating and not texts.ads_ws_hold_player_pause)
+        state.working = false
         for _, issue in ipairs({"ads_roomHeater_noRoom", "ads_roomHeater_roomLimit"}) do
             state.roomIssue = issue
             drawHeater()
-            assert(texts[issue .. "  ·  ads_roomHeater_full (3 kW)  ·  +15 °C"])
+            assert(hasCaption(issue .. "  ·  ads_roomHeater_full (3 kW)  ·  +15 °C"))
         end
         state.roomIssue = nil
         point = aimHeater(-r)
         assert(point.label == "ads_roomHeater_changeMode")
         local previousMode = point.expected
         state.mode = 2
+        drawHeater()
+        assert(texts["1.5 kW"] and not texts["3 kW"])
         hud.activateWorldControl(player, point, point.label, nil, nil, previousMode)
         assert(state.mode == 2, "release does not cycle a setting changed during the press")
         clickHeater(point)
@@ -2478,6 +3158,7 @@ do
         clickHeater(aimHeater(-r))
         drawHeater()
         assert(state.mode == 1 and findRendered("coolingFanDrive.dds"))
+        assert(not texts["3 kW"] and not texts["0 kW"])
         rightClickHeater()
         assert(state.mode == 3, "reverse wraps from fan to full power")
         point = aimHeater(r)
@@ -2523,7 +3204,10 @@ do
         clickHeater(aimHeater(0))
         assert(aimHeater(0).label == "ads_vs_button_close")
         drawHeater()
-        assert(texts["ads_roomHeater_waitTimer  ·  ads_roomHeater_full (3 kW)  ·  +20 °C"])
+        assert(hasCaption("ads_roomHeater_waitTimer  ·  ads_roomHeater_full (3 kW)  ·  +20 °C"))
+        aimHeater(r)
+        drawHeater()
+        assert(texts["23:00"] and texts.ads_roomHeater_from, "timer wait shows the next start across midnight")
         clickHeater(aimHeater(0))
         assert(aimHeater(0).label == "ads_roomHeater_controls")
         clickHeater(aimHeater(0))
@@ -2544,14 +3228,17 @@ do
         assert(aimHeater(0).label == "ads_roomHeater_controls")
         texts = {}
         hud.draw()
-        assert(texts["ads_roomHeater_noPower  ·  ads_roomHeater_full (3 kW)  ·  +20 °C"])
+        assert(hasCaption("ads_roomHeater_noPower  ·  ads_roomHeater_full (3 kW)  ·  +20 °C"))
         heater.adsWallHeater.roomIssue = "ads_roomHeater_noRoom"
         texts = {}
         hud.draw()
-        assert(texts["ads_roomHeater_noPower  ·  ads_roomHeater_full (3 kW)  ·  +20 °C"])
+        assert(hasCaption("ads_roomHeater_noPower  ·  ads_roomHeater_full (3 kW)  ·  +20 °C"))
         clickHeater(aimHeater(0))
         assert(aimHeater(0, -r).label == "ads_roomHeater_timer" and not hud.getPickupFocus(player))
         assert(#aimHeater(0).page == 4 and aimHeater(-0.59*r, -0.81*r).label == "ads_roomHeater_timer")
+        drawHeater()
+        assert(texts["!"] and hasCaption("23:00 – 09:00  ·  ads_roomHeater_noPower"),
+            "loss of supply takes precedence over timer wait and room issues")
         local held = player.currentHandTool
         player.currentHandTool = {}
         hud.updatePickupPoints(player)
@@ -2678,6 +3365,17 @@ do
     rendered = {}
     hud.draw()
     assert(findRendered("vehicles/tillagePlow.dds"), "main point uses its own plow icon")
+    local idleIcon = findRendered("vehicles/tillagePlow.dds")
+    local _, idleRim = vehicleRims()
+    assert(idleRim and not findRendered("servicePointRing.dds"), "the idle implement has no wave")
+    g_time = g_time + 700
+    rendered = {}
+    hud.draw()
+    local _, laterRim = vehicleRims()
+    assert(not findRendered("servicePointRing.dds") and laterRim.height == idleRim.height
+        and laterRim.color[4] == idleRim.color[4]
+        and findRendered("vehicles/tillagePlow.dds").height == idleIcon.height,
+        "the idle implement and its outline stay still")
 
     local function openWheel()
         aimX, aimY = 0.5, 0.5
@@ -2687,6 +3385,10 @@ do
     local labels = {"ads_inspection_preshift", "ads_ws_evacuation", "ads_parts_button",
         "ads_ingame_menu_header_vehicle", "ads_inspection_call_mobile_service"}
     openWheel()
+    rendered = {}
+    hud.draw()
+    assert(findRendered("vehicles/tillagePlow.dds").height < idleIcon.height
+        and not findRendered("servicePointRing.dds"), "the implement contracts into the hub without a wave")
     for index, expected in ipairs(labels) do
         aimAtChoice(index, #labels)
         step()
@@ -2829,13 +3531,20 @@ do
             end
             oldRender(x, y, size, text)
         end
-        local function checkOverlap(pointInFront, reportClickable)
+        local function checkOverlap(pointInFront, reportClickable, compact)
             reportClips = {}
             step()
             hud.updateCase(player)
             rendered = {}
             hud.draw()
             local _, marker = findRendered(hud.getPointIconPath("implementJointLubrication"))
+            if compact then
+                assert(not marker, "the peripheral grease point no longer draws a full glyph")
+                for i, draw in ipairs(rendered) do
+                    if draw.path:find("servicePointMarker.dds", 1, true) and draw.height < 0.01
+                        and math.abs(draw.x + draw.width / 2 - 0.5 - shift) < 1e-6 then marker = i end
+                end
+            end
             local _, report = findRendered("radial/workshopOverview.dds")
             assert(marker and report and (marker > report) == pointInFront,
                 "both elements draw in camera depth order even on partial overlap")
@@ -2874,7 +3583,10 @@ do
         shift = 0
         checkOverlap(false, true)
         shift = 0.25
+        checkOverlap(false, true, true)
+        ADS_Config.HUD.SOFT_FOCUS_CONE = false
         checkOverlap(false, true)
+        ADS_Config.HUD.SOFT_FOCUS_CONE = true
         setTextClipArea, renderText = oldClip, oldRender
         project = oldProject
     end
@@ -3103,7 +3815,8 @@ do
         {rootNode = 251, adsElectricityMeter = {}},
         {rootNode = 252, adsThermometer = {}},
         {rootNode = 253, adsPowerOutlet = {}, adsWallMount = {}},
-        {rootNode = 254, adsPowerOutlet = {}}
+        {rootNode = 254, adsPowerOutlet = {}},
+        {rootNode = 255, adsWasteOilGenerator = {}}
     }
     local targetNode, blocked, working, miniInputs, requests = nil, false, false, 0, {}
     local repacking
@@ -3120,7 +3833,26 @@ do
             return true
         end
     }
-    for _, item in ipairs(mounted) do ADS_WallMount.instances[item] = {node = item.rootNode} end
+    local wo8 = mounted[#mounted]
+    ADS_WasteOilGenerator = {instances = {[wo8] = wo8.adsWasteOilGenerator}, getControlKey = function() end}
+    ADS_WasteOilDelivery = {
+        PACK = "ads_wo8_delivery_pack",
+        packages = {},
+        isActive = function() return false end,
+        isBusy = function() return false end,
+        getDismantleNode = function(item, who, showBlocked)
+            assert(item == wo8 and who == player)
+            if who:getHeldHandTool() == wrench and (showBlocked or not item.reason) then return item.rootNode, item.reason end
+        end,
+        requestDismantle = function(item, who)
+            assert(item == wo8 and who == player)
+            requests[#requests + 1] = item
+            return true
+        end
+    }
+    for _, item in ipairs(mounted) do
+        if item ~= wo8 then ADS_WallMount.instances[item] = {node = item.rootNode} end
+    end
     ADS_PlayerWorkshop = {
         isImpactWrench = function(tool) return tool == wrench end,
         isLocalWorking = function() return working end,
@@ -3135,7 +3867,7 @@ do
     RaycastUtil.raycastClosest = function() end
     local oldTranslation = getWorldTranslation
     getWorldTranslation = function(node)
-        if node >= 250 and node <= 254 then return node, 1, 0 end
+        if node >= 250 and node <= 255 then return node, 1, 0 end
         return oldTranslation(node)
     end
     project = function(x) return x == targetNode and 0.5 or 0.75, 0.5 end
@@ -3147,7 +3879,8 @@ do
     for index, item in ipairs(mounted) do
         targetNode = item.rootNode
         step()
-        assert(hud.getFocus() == item and events.primary.active and events.primary.text == "ads_wallMount_pack")
+        local label = item == wo8 and ADS_WasteOilDelivery.PACK or "ads_wallMount_pack"
+        assert(hud.getFocus() == item and events.primary.active and events.primary.text == label)
         rendered = {}
         hud.draw()
         assert(findRendered("radial/removeComponent.dds"))
@@ -3155,6 +3888,17 @@ do
         events.primary.callback(0)
         assert(#requests == index and requests[index] == item, "press requests the aimed item's carton exactly once")
     end
+    wo8.reason = "ads_wo8_stop_first"
+    step()
+    texts, rendered = {}, {}
+    hud.draw()
+    assert(select(2, hud.getFocus()) == wo8.reason and texts[wo8.reason] and findRendered("radial/removeComponent.dds"))
+    events.primary.callback(1)
+    events.primary.callback(0)
+    assert(#requests == #mounted, "a disabled WO-8 marker is descriptive only")
+    wo8.reason = nil
+    step()
+    assert(select(2, hud.getFocus()) == nil)
 
     targetNode = mounted[1].rootNode
     events.primary.callback(1)

@@ -746,7 +746,8 @@ function M.updateElectricity(frame)
     local reading = canRead and ADS_Electricity.getFarmReading(farmId) or nil
     -- A wall heater can draw power even with an empty inventory. Ignore
     -- lifetime totals and values that round to zero at two decimal places.
-    local show = reading ~= nil and (reading.kw >= 0.005 or reading.kWh >= 0.005 or reading.cost >= 0.005)
+    local show = reading ~= nil and (reading.kw >= 0.005 or reading.kWh >= 0.005 or reading.cost >= 0.005
+        or (reading.generatedKW or 0) > 0 or (reading.generatedKWh or 0) >= 0.005)
     setVisible(frame.invElectricityStatus, show)
     if not show then
         return
@@ -763,6 +764,12 @@ function M.updateElectricity(frame)
     local displayText = string.format(g_i18n:getText("ads_inv_electricity_reading"),
         g_i18n:formatNumber(reading.kw, reading.kw < 1 and 2 or 1),
         g_i18n:formatNumber(reading.kWh, reading.kWh < 1 and 2 or 1), chargeText)
+    if (reading.generatedKW or 0) > 0 or (reading.generatedKWh or 0) >= 0.005 then
+        displayText = string.format(g_i18n:getText("ads_inv_wo8_reading"),
+            g_i18n:formatNumber(reading.kWh + reading.generatedKWh, 2),
+            g_i18n:formatNumber(reading.generatedKWh, 2),
+            g_i18n:formatMoney(reading.savedCost, 2, true), chargeText)
+    end
     if displayText ~= frame.invElectricityDisplayText then
         frame.invElectricityText:setText(displayText)
         frame.invElectricityDisplayText = displayText
@@ -1581,6 +1588,11 @@ function M.onSaleQuote(requestId, object, quote)
             name,
             formatMoneyValue(quote.payout)
         )
+    end
+
+    local wasteOil = object.adsWasteOilDelivery
+    if wasteOil ~= nil and wasteOil.liters > 0 then
+        message = message .. "\n\n" .. string.format(g_i18n:getText("ads_wo8_sell_oil"), ADS_Units.volume(wasteOil.liters, 1))
     end
 
     if request.changed then

@@ -2,6 +2,7 @@
 -- publishes heating, ready and cutoff transitions for either starting aid.
 -- Joining clients read the same phase from the initial electrical stream.
 -- A refusal goes only to the requesting driver and never changes the phase.
+-- A cycle that loses power uses the same private warning after cutoff.
 ADS_GlowPlugEvent = {}
 local M = ADS_GlowPlugEvent
 local eventMt = Class(M, Event)
@@ -9,6 +10,32 @@ InitEventClass(M, "ADS_GlowPlugEvent")
 
 function M.emptyNew()
     return Event.new(eventMt)
+end
+
+local function showWarning(warning)
+    local duration = warning == "ads_preheat_insufficient_power" and 3500 or 2500
+    g_currentMission:showBlinkingWarning(g_i18n:getText(warning), duration)
+end
+
+local function sendWarning(connection, vehicle, warning)
+    local reply = ADS_GlowPlugRefusalEvent.emptyNew()
+    reply.vehicle, reply.warning = vehicle, warning
+    connection:sendEvent(reply)
+end
+
+-- A different driver may be in the cab by the time the heater switches off.
+function M.warnDriver(vehicle, warning)
+    if ADS_Utils.isLocalVehicleDriver(vehicle) then
+        showWarning(warning)
+        return
+    end
+    if not g_server or not g_currentMission.connectionsToPlayer then return end
+    for connection in pairs(g_currentMission.connectionsToPlayer) do
+        if ADS_Utils.connectionDrivesVehicle(connection, vehicle) then
+            sendWarning(connection, vehicle, warning)
+            return
+        end
+    end
 end
 
 function M:writeStream(streamId, connection)
@@ -42,9 +69,7 @@ function M:run(connection)
     if ADS_Utils.connectionDrivesVehicle(connection, vehicle) then
         local started, warning = ADS_GlowPlugs.start(vehicle)
         if not started and warning ~= nil then
-            local reply = ADS_GlowPlugRefusalEvent.emptyNew()
-            reply.vehicle, reply.warning = vehicle, warning
-            connection:sendEvent(reply)
+            sendWarning(connection, vehicle, warning)
         end
     end
 end
@@ -56,7 +81,9 @@ function M.request(vehicle)
     end
 
     if g_server ~= nil then
-        return ADS_GlowPlugs.start(vehicle)
+        local started, warning = ADS_GlowPlugs.start(vehicle)
+        if not started and warning then M.warnDriver(vehicle, warning) end
+        return started
     end
     if g_client == nil then return false end
 
@@ -105,6 +132,6 @@ function M:run(connection)
     local vehicle = self.vehicle
     if vehicle ~= nil and vehicle:getIsSynchronized() and vehicle:getIsEnteredForInput()
         and not ADS_GlowPlugs.isActive(vehicle) then
-        g_currentMission:showBlinkingWarning(g_i18n:getText(self.warning), 2500)
+        showWarning(self.warning)
     end
 end

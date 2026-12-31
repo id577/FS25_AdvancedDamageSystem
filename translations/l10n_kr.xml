@@ -48,13 +48,17 @@
         <text name="ads_units_tooltip" text="ADS의 부피, 압력, 무게, 거리 및 연료 소비 단위입니다. 속도와 온도는 게임 설정을 따릅니다."/>
         <text name="ads_hudFuelUnit_label" text="연료 소비 표시"/>
         <text name="ads_hudFuelUnit_tooltip" text="순간 및 평균 연료 소비량을 시간당 소비량 또는 연료량당 주행 거리로 표시합니다."/>
+        <text name="ads_hudBrandedDashboards_label" text="브랜드별 계기판"/>
+        <text name="ads_hudBrandedDashboards_tooltip" text="제조 연도 기준으로 선택하면 2011년식부터 해당 브랜드의 스타일이 있는 차량에 그 스타일을 적용합니다. 브랜드별 스타일은 언제든지 수동으로 선택할 수 있습니다."/>
         <text name="ads_hudDashboard" text="계기판"/>
-        <text name="ads_hudDashboard_tooltip" text="제조 연도에 따라 선택하거나 모든 차량에 같은 계기판을 사용합니다. 선택에 따라 계기와 경고 신호가 달라집니다."/>
+        <text name="ads_hudDashboard_tooltip" text="제조 연도에 따라 선택하거나 모든 차량에 같은 계기판을 사용합니다. 선택에 따라 계기와 경고 신호가 달라집니다. 제조 연도 기준으로 선택할 때 브랜드별 계기판 설정도 적용됩니다."/>
         <text name="ads_hudSpeedMeter_label" text="속도계"/>
         <text name="ads_hudSpeedMeter_vanilla" text="기본"/>
-        <text name="ads_hudSpeedMeter_tooltip" text="게임 기본 속도계를 사용하거나, 모델 연식에 따라 ADS 스타일을 선택하거나, 호환되는 모든 차량에 동일한 ADS 스타일을 적용합니다. ADS 속도계는 내연기관 차량에서 사용할 수 있으며 계기판과 별도로 설정할 수 있습니다."/>
+        <text name="ads_hudSpeedMeter_tooltip" text="게임 기본 속도계를 사용하거나, 모델 연식에 따라 ADS 스타일을 선택하거나, 호환되는 모든 차량에 동일한 ADS 스타일을 적용합니다. ADS 속도계는 내연기관 차량에서 사용할 수 있으며 계기판과 별도로 설정할 수 있습니다. 제조 연도 기준으로 선택할 때 브랜드별 계기판 설정도 적용됩니다."/>
         <text name="ads_hudShowOdometer_label" text="누적 주행 거리 표시"/>
         <text name="ads_hudShowOdometer_tooltip" text="ADS 단위 설정에 따라 엔진 가동 시간 위에 주행 거리를 킬로미터 또는 마일로 표시합니다. 주행 거리를 숨기면 속도 단위가 다시 표시되며 주행 거리는 계속 누적됩니다."/>
+        <text name="ads_hudSoftFocusCone_label" text="부드러운 초점 범위"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="조준점에서 멀리 있는 정비 지점 표시는 작은 색 점으로 바뀝니다. 조준점 가까이에서는 아이콘이 표시됩니다. 이 설정을 끄면 보이는 모든 정비 지점에 아이콘이 표시됩니다."/>
         <text name="ads_hudSpeedStyle_ivory" text="황동"/>
         <text name="ads_hudSpeedStyle_sector" text="크롬"/>
         <text name="ads_hudSpeedStyle_lamps" text="컬러 눈금"/>
@@ -81,6 +85,16 @@
         <text name="ads_dash_matrix" text="도트 매트릭스"/>
         <text name="ads_dash_framed" text="디지털 아크"/>
         <text name="ads_dash_modern" text="현대식"/>
+        <text name="ads_dash_johnDeere" text="John Deere"/>
+        <text name="ads_dash_fendt" text="Fendt"/>
+        <text name="ads_dash_claas" text="CLAAS"/>
+        <text name="ads_dash_caseIH" text="Case IH"/>
+        <text name="ads_dash_newHolland" text="New Holland"/>
+        <text name="ads_dash_masseyFerguson" text="Massey Ferguson"/>
+        <text name="ads_dash_valtra" text="Valtra"/>
+        <text name="ads_dash_deutzFahr" text="Deutz-Fahr"/>
+        <text name="ads_dash_kubota" text="Kubota"/>
+        <text name="ads_dash_jcb" text="JCB"/>
         <text name="ads_def_dashboard" text="ADS 계기판"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
@@ -331,6 +345,7 @@
         <text name="ads_glow_plug_preheat_hint" text="ADS: 예열 플러그 작동"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: 흡기 예열"/>
         <text name="ads_preheat_not_equipped" text="이 차량에는 엔진 예열 장치가 없습니다."/>
+        <text name="ads_preheat_insufficient_power" text="예열에 필요한 전력이 부족합니다. 배터리를 충전하거나 더 강력한 전원을 연결하세요."/>
         <text name="ads_hud_preheating" text="예열 중"/>
         <text name="ads_hud_preheat_ready" text="준비 완료"/>
         <text name="ads_hud_preheat_not_needed" text="예열 불필요"/>
@@ -619,7 +634,7 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="계기판, 속도계 및 조명 표시등의 배경과 테두리 투명도를 조절합니다."/>
         <text name="ads_hudShowLightSymbols_label" text="조명 표시등"/>
         <text name="ads_hudShowLightSymbols_off" text="끄기"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="모델 연식에 따라 조명 표시등 스타일을 선택하거나, 호환되는 모든 차량에 동일한 스타일을 적용하거나, 표시등을 끕니다. 이 설정은 계기판 및 속도계와 별개입니다."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="모델 연식에 따라 조명 표시등 스타일을 선택하거나, 호환되는 모든 차량에 동일한 스타일을 적용하거나, 표시등을 끕니다. 이 설정은 계기판 및 속도계와 별개입니다. 제조 연도 기준으로 선택할 때 브랜드별 계기판 설정도 적용됩니다."/>
         <text name="ads_hudLightStyle_ivory" text="황색 표시등"/>
         <text name="ads_hudLightStyle_sector" text="크롬 표시등"/>
         <text name="ads_hudLightStyle_lamps" text="방향지시 화살표"/>
@@ -702,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="야간 요금(kWh당)"/>
         <text name="ads_electricityNightPrice_tooltip" text="21:00부터 07:00까지 게임 화폐로 표시되는 kWh당 단가입니다. 단일 요금제에서는 하루 종일 주간 단가가 적용됩니다."/>
         <text name="ads_equipmentPower_label" text="장비에 콘센트 필요"/>
-        <text name="ads_equipmentPower_tooltip" text="BS 140, 압축기, 유체 분배기, 폐액 카트 및 이동식 온풍기는 콘센트 전원이 필요합니다. MC-60은 자체 충전식 배터리로도 작동합니다. 이 설정을 끄면 모든 장비를 전원 연결 없이 사용할 수 있습니다."/>
+        <text name="ads_equipmentPower_tooltip" text="BS 140, 압축기, 이동식 온풍기와 기본형 FD-200 및 OD-65의 펌프는 콘센트 전원이 필요합니다. MC-60과 배터리 장착형 FD-200 및 OD-65는 자체 배터리로 작동할 수 있습니다. 이 설정을 끄면 모든 장비를 전원 연결 없이 사용할 수 있습니다."/>
         <text name="ads_mobileChargerBattery_label" text="이동식 충전기 용량"/>
         <text name="ads_mobileChargerBattery_tooltip" text="MC-60의 내장 배터리가 클수록 콘센트 없이 더 오래 작동합니다. ‘장비에 콘센트 필요’가 꺼져 있으면 충전량이 줄지 않습니다."/>
         <text name="ads_thermalSensitivity_tooltip" text="부하가 걸릴 때 엔진과 변속기가 내는 열의 양입니다. 높을수록 쉽게 과열됩니다."/>
@@ -740,10 +755,10 @@
         <text name="ads_spec_last_maintenance_until_format" text="%s (남은 시간: %s)"/>
         <text name="ads_field_inspection_in_progress" text="운행 전 점검 수행 중..."/>
         <text name="ads_canister_pour" text="붓기"/>
-        <text name="ads_canister_pour_title_motor_oil" text="엔진 오일 보충 중..."/>
-        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="변속기 / 유압 오일 보충 중..."/>
-        <text name="ads_canister_pour_title_hydraulic_oil" text="유압유 보충 중..."/>
-        <text name="ads_canister_pour_title_coolant" text="냉각수 보충 중..."/>
+        <text name="ads_canister_pour_title_motor_oil" text="엔진 오일 보충"/>
+        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="변속기 오일/유압유 보충"/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="유압유 보충"/>
+        <text name="ads_canister_pour_title_coolant" text="냉각수 보충"/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
         <text name="ads_ws_option_yes" text="예"/>
@@ -1082,7 +1097,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="현재 설정에서는 시동 시도 외에 스타터의 수동적 마모가 발생하지 않습니다."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="오래 크랭킹하거나 충분히 쉬지 않고 반복 시도하면 수명 감소와 스트레스 누적이 빨라집니다. 낮은 배터리 충전량과 엔진 고장은 시동 시간을 늘리고 스타터에 추가 부담을 줄 수 있습니다."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="시동에 더 긴 크랭킹이 필요하고 스타터가 더 많은 전류를 소비합니다. 배터리가 빨리 방전되어 다음 시도가 더 어려워집니다."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="스타터가 맞물리지 않으면 연속으로 딸깍거리는 소리, 잠깐 힘겹게 도는 소리, 헛도는 소리 또는 갈리는 소리가 날 수 있습니다. 완전히 고장 나면 시동이 불가능합니다. 스타터 고장은 이미 가동 중인 엔진을 멈추지는 않습니다."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="배터리가 완전히 충전되어 있어도 손상된 스타터는 차가운 디젤 엔진을 시동할 만큼 충분한 토크를 내지 못할 수 있습니다. 스타터가 맞물리지 않으면 연속으로 딸깍거리는 소리, 잠깐 힘겹게 도는 소리, 헛도는 소리 또는 갈리는 소리가 날 수 있습니다. 완전히 고장 나면 시동이 불가능합니다. 스타터 고장은 이미 가동 중인 엔진을 멈추지는 않습니다."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="재시도하기 전에 배터리 충전량과 시동이 어려운 원인을 확인하세요. 계속 크랭킹하지 말고 중간에 쉬세요. 고장 난 스타터는 수리하거나 교체해야 하며, 배터리 충전으로 스타터 손상이 복구되지는 않습니다."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="현재 조건과 부하에 맞춰 엔진 작동을 제어합니다."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 엔진 가동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
@@ -2337,6 +2352,7 @@
         <text name="ads_welcome_guide_workshop_text" text="판매점 정비소에서 ‘수리’를 선택해 정비를 맡기세요. 고장이 나면 ‘점검’을 선택한 다음 부품을 수리하거나 교체하세요."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
+        <text name="ads_notification_confirm" text="확인"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="라디에이터 및 흡기구 오염"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="라디에이터나 공기 흡입구가 막힌 것 같습니다. 라디에이터가 막히면 열이 잘 빠지지 않고, 공기 흡입구가 막히면 출력이 떨어지고 연료 소비가 늘 수 있습니다. 장비를 보며 R을 길게 눌러 점검하세요. 컴프레서, 차량 내장 압축 공기 또는 정비 스테이션에 연결한 에어건이나 장착된 역회전 팬으로 청소하세요."/>
         <text name="ads_tutorial_needs_lubrication_title" text="곧 윤활 필요"/>
@@ -2422,7 +2438,7 @@
         <text name="ads_tutorial_alternator_load_title" text="발전기 과부하 상태"/>
         <text name="ads_tutorial_alternator_load_message" text="깊이 방전된 배터리로 인해 발전기가 한계 근처에서 작동하는 것으로 보이며, 특히 저속에서 그렇습니다. 이는 발전기 마모를 가속합니다.&#10;&#10;엔진 속도를 조금 올려 부하를 줄이세요. 더 좋은 방법은 휴대용 시동 보조기로 배터리를 충전하는 것입니다."/>
         <text name="ads_tutorial_hard_start_title" text="시동 어려움"/>
-        <text name="ads_tutorial_hard_start_message" text="%s의 엔진 시동이 잘 걸리지 않습니다. 약한 배터리, 마모 또는 고장이 원인일 수 있습니다. 시동 버튼을 누르고 계세요. 오래 시도하면 시동 모터가 빨리 마모됩니다. 디젤 엔진에 시동이 걸렸다가 꺼지면 시동 버튼에서 손을 뗀 후 다시 누르세요."/>
+        <text name="ads_tutorial_hard_start_message" text="%s의 엔진 시동이 잘 걸리지 않습니다. 약한 배터리, 마모 또는 고장이 원인일 수 있습니다. 시동 버튼을 누르고 계세요. 오래 시도하면 시동 모터가 빨리 마모됩니다. 시동이 걸린 뒤 중립에서 가속 페달을 살짝 밟으면 엔진 회전을 안정시키는 데 도움이 됩니다. 디젤 엔진에 시동이 걸렸다가 꺼지면 시동 버튼에서 손을 뗀 후 다시 누르세요."/>
         <text name="ads_tutorial_critical_failure_title" text="치명적 고장"/>
         <text name="ads_tutorial_critical_failure_message" text="정말 운이 없군요. %s 차량이 더 이상 스스로 움직일 수 없습니다. 차량의 정비 용이성이 충분하면 이동식 작업장이 고장을 임시로 수리해 작업장까지 직접 이동해 완전한 수리를 받을 수 있습니다. 장비의 원형 메뉴에서 견인을 선택하면 판매점이나 농장 정비소로 옮길 수 있습니다."/>
         <text name="ads_tutorial_heavy_lift_title" text="너무 무거운 작업기"/>
@@ -2526,7 +2542,7 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 휴대용 폐액 받이"/>
         <text name="ads_drain_pan_function" text="오일과 냉각수를 교환할 때 쓰는 휴대용 폐액 받이입니다."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 이동식 폐액 받이"/>
-        <text name="ads_oil_drain_cart_function" text="폐액을 모아 펌프로 드럼에 옮기는 이동식 폐액 받이입니다."/>
+        <text name="ads_oil_drain_cart_function" text="폐액을 모아 펌프로 드럼에 옮기는 이동식 폐액 받이입니다. 선택 사양 배터리를 완전히 충전하면 65L를 가득 채운 받이를 약 9번 비울 수 있습니다. 완전 충전에는 게임 내 시간으로 약 4시간이 걸립니다. 기본형에서는 전원 코드가 펌프에 전력을 공급합니다. 배터리 장착형에서는 충전에만 사용됩니다."/>
         <text name="ads_oil_drain_cart_insert" text="폐액 받이 밀어 넣기" />
         <text name="ads_oil_drain_cart_retract" text="받이 빼내고 손잡이 올리기" />
         <text name="ads_oil_drain_cart_moving" text="받이 이동 중" />
@@ -2541,6 +2557,8 @@
         <text name="ads_canister_fill_generator" text="발전기 급유"/>
         <text name="ads_generator_start" text="발전기 시동 걸기"/>
         <text name="ads_generator_stop" text="발전기 시동 끄기"/>
+        <text name="ads_generator_starting" text="발전기 시동 중…"/>
+        <text name="ads_generator_stopping" text="발전기 정지 중…"/>
         <text name="ads_generator_empty" text="발전기에 연료가 없습니다"/>
         <text name="ads_generator_overload" text="과부하로 발전기가 정지했습니다"/>
         <text name="ads_generator_load" text="전기 부하"/>
@@ -2556,14 +2574,17 @@
         <text name="ads_air_gun_not_in_toolbox" text="이 차량의 공구함에 에어건이 없습니다"/>
         <text name="ads_air_gun_not_connected" text="에어건을 차량의 공기 배출구에 연결하세요"/>
         <text name="ads_air_gun_engine_off" text="%s의 엔진을 시동하세요: 공기는 차량의 압축기에서 나옵니다"/>
-        <text name="ads_air_gun_hose_off" text="공기 호스가 빠졌습니다: %s에서 너무 멉니다"/>
+        <text name="ads_air_gun_hose_off" text="호스가 분리되었습니다. %s 가까이 이동한 후 다시 연결하세요."/>
         <text name="ads_air_compressor_function" text="에어건이 달린 전동 공기 압축기로 라디에이터, 공기 흡입구, 분리한 에어 필터를 불어 청소합니다."/>
         <text name="ads_jumper_cables_name" text="점프 케이블"/>
         <text name="ads_jumper_cables_store_name" text="ADS JC-350 점프 케이블"/>
         <text name="ads_jumper_cables_function" text="다른 차량의 배터리를 이용해 엔진을 시동하는 점프 케이블입니다."/>
         <text name="ads_canister_hand_name" text="캐니스터 (손에 있음)"/>
         <text name="ads_oil_dispenser_name" text="ADS FD-200 유체 분배기"/>
-        <text name="ads_oil_dispenser_function" text="펌프와 주입건으로 드럼에 든 오일과 냉각수를 장비에 주입하는 이동식 유체 분배기입니다."/>
+        <text name="ads_oil_dispenser_function" text="펌프와 주입건으로 드럼에 든 오일과 냉각수를 장비에 주입하는 이동식 유체 분배기입니다. 선택 사양인 배터리를 완전히 충전하면 정격 유량으로 엔진 오일 2~3드럼을 펌핑할 수 있습니다. 완전 충전에는 게임 내 시간으로 약 15시간이 걸립니다."/>
+        <text name="ads_oil_dispenser_config_battery" text="내장 배터리"/>
+        <text name="ads_oil_dispenser_config_withoutBattery" text="배터리 없음"/>
+        <text name="ads_oil_dispenser_config_withBattery" text="배터리 포함"/>
         <text name="ads_drum_trolley_name" text="ADS DT-200 드럼 운반 카트"/>
         <text name="ads_drum_trolley_function" text="유체가 담긴 드럼을 옮기는 운반 카트입니다."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 휴대용 시동 보조기"/>
@@ -2661,6 +2682,15 @@
         <text name="ads_daily_cargo_extend" text="적재판 꺼내기"/>
         <text name="ads_daily_cargo_retract" text="적재판 밀어 넣기"/>
         <text name="ads_daily_cargo_stow_first" text="먼저 적재판을 안으로 밀어 넣으세요"/>
+        <text name="ads_daily_shutter_opening" text="셔터 여는 중…"/>
+        <text name="ads_daily_shutter_closing" text="셔터 닫는 중…"/>
+        <text name="ads_daily_cargo_extending" text="적재판 꺼내는 중…"/>
+        <text name="ads_daily_cargo_retracting" text="적재판 넣는 중…"/>
+        <text name="ads_sd_crane_deploying" text="크레인 펼치는 중…"/>
+        <text name="ads_sd_crane_folding" text="크레인 접는 중…"/>
+        <text name="ads_sd_hook_lowering" text="후크 내리는 중…"/>
+        <text name="ads_sd_hook_raising" text="후크 올리는 중…"/>
+        <text name="ads_sd_hook_raise_first" text="먼저 후크를 올리세요"/>
         <text name="ads_sd_paint_lower" text="차체 하부"/>
         <text name="ads_sd_paint_upper" text="차체 상부 및 셔터"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 픽업용 정비 모듈"/>
@@ -2734,7 +2764,7 @@
         <text name="ads_impact_wrench_name" text="충전식 임팩트 렌치"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 충전식 임팩트 렌치"/>
         <text name="ads_charger_cables_range_warning" text="케이블이 너무 짧습니다! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="충전기에서 너무 멉니다 (최대 %s %s)"/>
+        <text name="ads_charger_cables_too_far" text="충전기를 더 가까이 옮기세요. 케이블 도달 거리 %s %s"/>
         <text name="ads_skid_gun_motor_oil" text="엔진 오일 주입기"/>
         <text name="ads_skid_gun_utto" text="UTTO 오일 주입기"/>
         <text name="ads_skid_gun_hydraulic_oil" text="유압유 주입기"/>
@@ -2777,6 +2807,10 @@
         <text name="ads_waste_pump_target" text="드럼 %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="폐액 받이가 비어 있습니다"/>
         <text name="ads_waste_pump_full" text="이 드럼이 가득 찼습니다"/>
+        <text name="ads_waste_pump_accessDenied" text="이 장비를 사용할 권한이 없습니다."/>
+        <text name="ads_waste_pump_outOfReach" text="장비에 더 가까이 가세요."/>
+        <text name="ads_waste_pump_busy" text="이 장비는 이미 사용 중입니다."/>
+        <text name="ads_waste_pump_unavailable" text="액체를 옮길 수 없습니다."/>
         <text name="ads_waste_drum_fresh_fluid" text="이 드럼에는 새 액체가 들어 있습니다"/>
         <text name="ads_skid_waste_oil_hose" text="하단 탱크 호스"/>
         <text name="ads_skid_waste_coolant_hose" text="상단 탱크 호스"/>
@@ -2964,6 +2998,7 @@
         <text name="ads_roomHeater_turnOn" text="난방기 켜기"/>
         <text name="ads_roomHeater_turnOff" text="난방기 끄기"/>
         <text name="ads_roomHeater_changeMode" text="난방 모드 변경"/>
+        <text name="ads_roomHeater_target" text="목표"/>
         <text name="ads_roomHeater_changeTarget" text="목표 온도 변경"/>
         <text name="ads_roomHeater_fan" text="송풍만"/>
         <text name="ads_roomHeater_half" text="절반 출력"/>
@@ -2983,6 +3018,34 @@
         <text name="ads_thermometer_mount" text="온도계를 벽에 걸기"/>
         <text name="ads_thermometer_aim" text="가까운 벽을 조준하세요"/>
         <text name="ads_thermometer_cancel" text="설치 취소"/>
+        <text name="ads_wo8_name" text="ADS WO-8 폐유 발전기"/>
+        <text name="ads_wo8_function" text="농장에 최대 8 kW를 공급합니다. 수동으로 시동을 걸고 끄며 공회전 중에도 폐유를 소모합니다. 부족한 전력은 외부 전력망에서 공급됩니다."/>
+        <text name="ads_wo8_delivery_name" text="ADS WO-8 팔레트 포장 발전기"/>
+        <text name="ads_wo8_delivery_function" text="지게차로 팔레트를 옮겨 내려놓고 포크를 뺀 뒤 임팩트 렌치로 발전기를 설치하세요."/>
+        <text name="ads_wo8_delivery_install" text="발전기 설치"/>
+        <text name="ads_wo8_delivery_confirm" text="위치 확인"/>
+        <text name="ads_wo8_delivery_cancel" text="설치 취소"/>
+        <text name="ads_wo8_delivery_pack" text="발전기 포장"/>
+        <text name="ads_wo8_delivery_blocked" text="토지 권한과 지면 경사, 주변 공간을 확인하세요."/>
+        <text name="ads_wo8_open" text="주입구 덮개 열기"/>
+        <text name="ads_wo8_close" text="주입구 덮개 닫기"/>
+        <text name="ads_wo8_wand" text="WO-8 흡입 호스"/>
+        <text name="ads_wo8_take" text="흡입 호스 꺼내기"/>
+        <text name="ads_wo8_return" text="흡입 호스 보관"/>
+        <text name="ads_wo8_refill_action" text="WO-8 급유"/>
+        <text name="ads_wo8_refill_oil_only" text="냉각수가 섞이지 않은 폐유만 사용하세요."/>
+        <text name="ads_wo8_refill_busy" text="WO-8에 이미 급유 중입니다."/>
+        <text name="ads_wo8_stop_first" text="먼저 엔진을 끄세요."/>
+        <text name="ads_wo8_return_first" text="흡입 호스를 거치대에 돌려놓으세요."/>
+        <text name="ads_wo8_close_first" text="주입구 덮개를 닫으세요."/>
+        <text name="ads_wo8_pack_active" text="WO-8을 포장하는 중입니다."/>
+        <text name="ads_wo8_unstrap" text="고정 벨트를 푸세요."/>
+        <text name="ads_wo8_lower" text="팔레트를 바닥에 내려놓고 포크를 빼세요."/>
+        <text name="ads_wo8_sell_oil" text="WO-8을 판매하면 탱크에 남은 폐유(%s)가 사라집니다."/>
+        <text name="ads_wo8_idle" text="공회전"/>
+        <text name="ads_inv_wo8_reading" text="월 사용량 %s kWh · 발전량 %s kWh · 절약액 %s · %s"/>
+        <text name="ads_tutorial_wo8_title" text="ADS WO-8 폐유 발전기"/>
+        <text name="ads_tutorial_wo8_message" text="팔레트에 담긴 WO-8은 지게차와 임팩트 렌치로 설치합니다. 빨간 덮개를 연 뒤 주입구나 흡입 호스로 폐유를 넣으세요. 수동으로 시동을 거세요. 공회전 중에도 폐유가 소모됩니다. 전기 계량기에는 외부 전력망에서 받은 전력만 기록됩니다."/>
         <text name="ads_em100_name" text="ADS EM-100 전력량계"/>
         <text name="ads_em100_function" text="전력량계를 벽에 설치하면 농장 전체의 전력망 사용량을 확인할 수 있습니다. MENU는 화면을 전환합니다. RESET은 사용량을 초기화하지 않고 메인 화면으로 돌아갑니다."/>
         <text name="ads_em100_mount" text="전력량계를 벽에 설치"/>
@@ -3010,6 +3073,14 @@
         <text name="ads_chargerMains_required" text="전원이 공급되는 콘센트에 연결하거나 연결된 발전기를 켜세요."/>
         <text name="ads_airCompressor_noPower" text="압축기에 전원이 없습니다. 전원이 공급되는 콘센트에 연결하거나 연결된 발전기를 켜세요."/>
         <text name="ads_pump_noPower" text="펌프에 전원이 없습니다. 전원이 공급되는 콘센트에 연결하거나 연결된 발전기를 켜세요."/>
+        <text name="ads_pump_batteryEmpty" text="FD-200 배터리가 방전되었습니다. 충전하려면 분배기를 전원이 공급되는 콘센트에 연결하세요."/>
+        <text name="ads_pump_batteryRecovering" text="FD-200 배터리가 충전 중입니다. 펌프를 시작할 수 있을 만큼 충전될 때까지 기다리세요."/>
+        <text name="ads_drainCart_batteryEmpty" text="OD-65 배터리가 방전되었습니다. 전원이 공급되는 콘센트에 카트를 연결해 충전하세요."/>
+        <text name="ads_drainCart_batteryRecovering" text="OD-65 배터리를 충전 중입니다. 충전량이 2%에 도달할 때까지 기다린 후 펌프를 켜세요."/>
+        <text name="ads_fdBattery_label" text="배터리"/>
+        <text name="ads_fdBattery_charging" text="%d%% · 충전 중"/>
+        <text name="ads_fdBattery_wait" text="%d%% · 충전 중, 펌프 사용 불가"/>
+        <text name="ads_fdBattery_low" text="%d%% · 충전 필요"/>
         <text name="ads_jumper_cables_action" text="점프 케이블 연결/분리"/>
         <text name="ads_jumper_cables_connected" text="점프 케이블이 %s에 연결되었습니다"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="점프 케이블을 연결하기에 적합하지 않은 차량입니다"/>
@@ -3021,14 +3092,18 @@
         <text name="ads_jumper_cables_both_already_connected" text="점프 케이블이 이미 %s와(과) %s에 연결되어 있습니다"/>
         <text name="ads_jumper_cables_disconnected" text="점프 케이블이 %s에서 분리되었습니다"/>
         <text name="ads_jumper_cables_auto_disconnected" text="거리가 케이블 길이를 초과하여 케이블이 분리되었습니다."/>
-        <text name="ads_jumper_cables_is_too_far" text="%s와(과) %s 사이가 너무 멉니다"/>
+        <text name="ads_jumper_cables_is_too_far" text="점프 케이블을 연결하려면 %s 및 %s 사이의 거리를 좁히세요."/>
         <text name="ads_canister_take_in_hand" text="캐니스터 들기"/>
         <text name="ads_canister_put_down" text="캐니스터 내려놓기"/>
         <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
         <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_level_maximum" text="최대"/>
         <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="그리스 건: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="그리스 건이 비었습니다"/>
+        <text name="ads_supply_load_cartridge" text="카트리지를 장착하세요"/>
+        <text name="ads_supply_pan_empty" text="배출 용기가 비었습니다"/>
+        <text name="ads_supply_pan_full" text="%s · 용기 가득 참"/>
         <text name="ads_activity_source_canister" text="캐니스터 %s %s"/>
         <text name="ads_activity_source_dispenser" text="드럼 %s %s"/>
         <text name="ads_activity_source_drain_cart" text="폐액 받이 %s %s"/>
@@ -3677,6 +3752,8 @@
         <text name="ads_farm_jack_function" text="농기계를 들어 올리는 수직 램 방식의 유압 잭입니다."/>
         <text name="ads_tractor_jack_lower" text="잭 내리고 고정 해제" />
         <text name="ads_tractor_jack_pump" text="잭 펌프 작동" />
+        <text name="ads_tractor_jack_wait" text="손잡이가 돌아올 때까지 기다리세요" />
+        <text name="ads_tractor_jack_max_height" text="최대 높이에 도달했습니다" />
         <text name="ads_tractor_jack_anchor" text="잭 고정" />
         <text name="ads_tractor_jack_fit_adapter" text="잭 연장 받침대 장착 (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="잭 연장 받침대 제거" />
@@ -4010,11 +4087,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="작업기 볼트 풀림"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="작업기 %s의 볼트 체결부가 경작과 운송 진동으로 풀렸습니다. 체결 강도가 50%% 미만으로 떨어지면 더 빨리 풀리며 프레임·작업부·베어링 마모가 급증합니다.&#10;&#10;작업기 옆 포인트에서 라쳇(최대 8초)이나 임팩트 렌치(최대 4초)로 마우스 왼쪽 버튼을 길게 누르거나 정비소에 맡기세요."/>
         <text name="ads_tutorial_cold_start_title" text="냉간 시동"/>
-        <text name="ads_tutorial_cold_start_message" text="엔진이 식었습니다. 차가울수록 시동 모터가 오래 돌아 더 빨리 마모되고 배터리가 방전됩니다. 영하에서는 차가운 연료가 연료 펌프와 인젝터를 마모시킵니다. 디젤 엔진의 시동 시도를 중단하면 엔진에 남은 열이 다음 시동에 도움이 되며, 쉬는 동안 서서히 사라집니다.&#10;&#10;기본 예열 장치가 있으면 시동이 쉬워집니다. R 키를 누른 채 준비 완료 표시를 기다리세요.&#10;&#10;냉간 시동 문제를 완전히 없애려면:&#10;• 엔진 블록 히터: 정비소에서 장착하고 주차 중에 콘센트에 연결하세요.&#10;• 난방이 되는 차고."/>
+        <text name="ads_tutorial_cold_start_message" text="엔진이 식었습니다. 차가울수록 시동 모터가 오래 돌아 더 빨리 마모되고 배터리가 방전됩니다. 영하에서는 차가운 연료가 연료 펌프와 인젝터를 마모시킵니다. 디젤 엔진의 시동 시도를 중단하면 엔진에 남은 열이 다음 시동에 도움이 되며, 쉬는 동안 서서히 사라집니다.&#10;&#10;기본 예열 장치가 있으면 시동이 쉬워집니다. R 키를 누른 채 준비 완료 표시를 기다리세요. 예열에 필요한 전력이 부족하면 준비 완료 표시 대신 경고가 나타납니다.&#10;&#10;냉간 시동 문제를 완전히 없애려면:&#10;• 엔진 블록 히터: 정비소에서 장착하고 주차 중에 콘센트에 연결하세요.&#10;• 난방이 되는 차고."/>
         <text name="ads_tutorial_equipment_mounting_title" text="장비 설치 및 분리"/>
         <text name="ads_tutorial_equipment_mounting_message" text="임팩트 렌치를 들고 상자에 표시된 아이콘을 클릭하세요. 벽에서 설치할 위치를 선택하세요. 콘센트 기둥은 평평한 바닥에 설치하세요. 다시 클릭하면 설치가 시작됩니다.&#10;&#10;장비를 분리하려면 케이블을 모두 뽑고 장비에서 ‘%s’을 선택하세요.&#10;&#10;두 작업 모두 진행 표시줄이 다 찰 때까지 임팩트 렌치를 든 채 근처에 머무르세요."/>
         <text name="ads_tutorial_equipment_power_title" text="장비에 전원이 필요합니다"/>
-        <text name="ads_tutorial_equipment_power_message" text="공기 압축기, 유체 분배기와 이동식 폐액 받이의 펌프, 이동식 히터에는 콘센트가 필요합니다. 본체의 플러그를 잡아 연결하세요. 전선 길이는 %s입니다.&#10;&#10;BS 140 충전기는 전원이 공급되는 콘센트가 필요합니다. MC-60 충전기는 자체 배터리로도 작동하지만 방전됩니다. 콘센트에서 충전하세요.&#10;&#10;벽면 콘센트와 전원 기둥은 상점에서 판매합니다. 현장에서는 디젤 발전기를 사용하세요. 콘센트 2개와 7 kW 출력을 제공합니다. 과부하 시 꺼지므로 고출력 히터는 일반 콘센트에 연결하세요."/>
+        <text name="ads_tutorial_equipment_power_message" text="압축기, 기본형 FD-200 및 OD-65, 이동식 난방기, BS 140을 전원이 공급되는 콘센트에 연결하세요. 본체에서 플러그를 꺼내세요. 코드 길이는 %s입니다. MC-60은 자체 충전식 배터리로 작동합니다. 작업 현장에서 DG7500은 두 콘센트에 총 7kW를 공급합니다."/>
+        <text name="ads_tutorial_dispenser_battery_title" text="FD-200 배터리"/>
+        <text name="ads_tutorial_dispenser_battery_message" text="완전 충전 시 정격 유량으로 엔진 오일 2~3드럼을 펌핑할 수 있습니다. 유량이 낮을수록 1리터당 배터리 소모가 커집니다. 전원이 공급되는 콘센트에 연결하세요. 완전 충전에는 게임 내 시간으로 약 15시간이 걸립니다. 방전 후에는 충전량이 2%에 도달하면 펌프를 다시 사용할 수 있습니다. 충전량은 장비 정보 창에서 확인하세요."/>
+        <text name="ads_tutorial_drain_cart_battery_title" text="OD-65 배터리"/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="완전 충전 시 65L를 가득 채운 받이를 약 9번 비울 수 있습니다. 전원 코드는 배터리 충전에만 사용됩니다. 전원이 공급되는 콘센트에 카트를 연결하세요. 완전 충전에는 게임 내 시간으로 약 4시간이 걸립니다. 방전 후에는 충전량이 2%에 도달하면 펌프를 다시 켤 수 있습니다. 충전량은 카트의 정보 창에서 확인하세요."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="드럼과 캐니스터"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="장비가 많다면 유체를 드럼으로 사는 것이 편리합니다. 드럼에 LP-200 수동 펌프를 달고 캐니스터를 채우세요. 일부 남아 있는 캐니스터에는 같은 품질의 같은 유체만 추가할 수 있습니다.&#10;&#10;가득 찬 드럼은 DT-200 드럼 운반 카트로 옮기세요. 거의 빈 드럼은 %s까지 손으로 들 수 있습니다.&#10;&#10;빈 용기를 버리지 마세요. 캐니스터와 드럼에는 어떤 새 정비 유체나 폐액도 담을 수 있습니다."/>
         <text name="ads_tutorial_tool_storage_title" text="공구 보관"/>
@@ -4975,6 +5056,7 @@
         <text name="ads_debug_start_progress" text="Catch progress"/>
         <text name="ads_debug_start_after_start" text="시동 후 연소"/>
         <text name="ads_debug_start_after_stable" text="연소 안정"/>
+        <text name="ads_debug_start_after_timeout" text="시동 후 시간 초과"/>
         <text name="ads_debug_start_wall_warming" text="연소실 벽 온도 상승"/>
         <text name="ads_debug_start_misses" text="실화 횟수"/>
         <text name="ads_debug_start_fire_chance" text="최근 착화 확률"/>
@@ -4992,6 +5074,7 @@
         <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
         <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
         <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_injection_power" text="분사 장치 공급 전압 낮음"/>
         <text name="ads_debug_start_no_fuel" text="연료 없음"/>
         <text name="ads_debug_start_air_lock" text="에어록"/>
         <text name="ads_debug_start_low_fuel_pressure" text="연료 압력 낮음"/>

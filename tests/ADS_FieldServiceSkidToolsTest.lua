@@ -255,14 +255,125 @@ do
 end
 
 assert(not motor.activatable:getIsActivatable(), "stations do not use the native R action")
+-- Exercise the HUD projection for both the station query and the real input
+-- router below. The test camera faces +Z at the rack and +X at the crane.
+dofile("gui/hud/ADS_ServicePointHud.lua")
+g_cameraManager = {getActiveCamera = function() return "stationCamera" end}
+g_screenAspectRatio = 16/9
+function getNearClip() return 0.1 end
+do
+    local transform = worldToLocal
+    function worldToLocal(node, x, y, z)
+        if node ~= "stationCamera" then return transform(node, x, y, z) end
+        local ox, oy, oz, dx, _, dz = player.targeter:getLastLookRay()
+        return (x-ox)*dz - (z-oz)*dx, y-oy, -(x-ox)*dx - (z-oz)*dz
+    end
+    function project(x, y, z)
+        local side, up, depth = worldToLocal("stationCamera", x, y, z)
+        return 0.5 - side / (depth * g_screenAspectRatio), 0.5 - up / depth, 0.5
+    end
+end
 local _, takePoint = Skid.getHolderPoints(player, station)
 assert(takePoint.holder == motor and takePoint.title == "Take " .. motorGun.typeDesc)
+assert(takePoint.tank == 1 and not takePoint.waste and not takePoint.diesel)
+do
+    local hud = ADS_ServicePointHud
+    local radius = hud.getStationMarkerDiameter() * 0.5
+    local function focus()
+        local _, point = Skid.getHolderPoints(player, station)
+        return point
+    end
+    for _, aspect in ipairs({5/4, 16/9, 21/9}) do
+        g_screenAspectRatio = aspect
+        for _, depth in ipairs({0.4, 1, 1.8}) do
+            local edge = radius * depth
+            position.motor = {edge * 0.99, 1, depth}
+            assert(focus().holder == motor, "inside the horizontal rim")
+            position.motor = {0, 1 + edge * 0.99, depth}
+            assert(focus().holder == motor, "inside the vertical rim")
+            position.motor = {edge * 1.02, 1, depth}
+            assert(not focus(), "the enlarged focus art cannot widen the target")
+            position.motor = {edge * 0.75, 1 + edge * 0.75, depth}
+            assert(not focus(), "corners of the enclosing square miss the circle")
+        end
+    end
+    g_screenAspectRatio = 16/9
+    local oldNode = utto.holderNode
+    utto.holderNode = "utto"
+    position.motor, position.utto = {-0.03, 1, 1}, {0.03, 1, 1}
+    assert(not focus(), "empty space between neighbouring holders is not actionable")
+    position.motor, position.utto = {-0.008, 1, 0.5}, {0.012, 1, 1.5}
+    local winner = focus()
+    assert(winner.holder == utto and winner.tank == 2, "closest on screen wins even if farther from the world ray")
+    local query, draw, projectPoint = hud.getSkidHolderPoints, hud.drawStationMarker, project
+    local projections, draws, focused, last = 0, 0, 0, nil
+    project = function(...)
+        projections = projections + 1
+        return projectPoint(...)
+    end
+    local projectedAtSelection
+    hud.getSkidHolderPoints = function(p)
+        local points, best = Skid.getHolderPoints(p, station)
+        projectedAtSelection = projections
+        return points, best
+    end
+    hud.drawStationMarker = function(x, y, selected, _, _, _, point)
+        draws, last = draws + 1, point
+        if selected then
+            assert(point.holder == winner.holder and x == winner.screenX and y == winner.screenY)
+            focused = focused + 1
+        else
+            assert(point.tank == nil, "only the selected holder resolves a tank")
+        end
+    end
+    hud.drawSkidHolderPoints(player)
+    assert(focused == 1 and last.holder == utto and draws > 1, "draw the chosen marker above its neighbours")
+    assert(projections == projectedAtSelection and projections > draws, "reuse projections and skip off-screen holders")
+    hud.getSkidHolderPoints, hud.drawStationMarker, project = query, draw, projectPoint
+    position.utto = {0, 1, 2.3}
+    assert(focus().holder == motor, "a centred distant holder cannot steal a reachable one")
+    position.motor = {0, 1, -1}
+    assert(not focus(), "behind the camera")
+    position.motor = {0, 1, 0.05}
+    assert(not focus(), "inside the near clip")
+    position.motor, utto.holderNode, position.utto = {0, 1, 1}, oldNode, nil
+    local camera, projection = g_cameraManager, project
+    g_cameraManager = nil
+    assert(not focus(), "no invisible input target without a camera")
+    g_cameraManager = camera
+    project = function() return 0.5, 0.5, 1.2 end
+    assert(not focus(), "clipped markers have no hit area")
+    project = function() error("unexpected projection") end
+    local points, selected = Skid.getHolderPoints(player, station, true)
+    assert(#points > 0 and not selected, "station discovery asks only for world positions")
+    g_isDedicatedServer = true
+    assert(not focus(), "a dedicated host does not run marker selection")
+    g_isDedicatedServer, project = nil, projection
+end
+do
+    local spec = station[specKey]
+    local saved = motor.holderType
+    for kind, expected in pairs({ADSSKIDGUN_UTTO = 2, ADSSKIDGUN_HYDRAULIC = 3,
+        ADSSKIDGUN_COOLANT = 4, ADSSKIDGUN_DIESEL = 5, ADSSKIDWASTE_OIL = 6, ADSSKIDWASTE_COOLANT = 7}) do
+        motor.holderType = kind
+        local _, selected = Skid.getHolderPoints(player, station)
+        assert(selected.tank == expected and (selected.waste == true) == (expected > 5)
+            and (selected.diesel == true) == (expected == 5), kind)
+    end
+    motor.holderType = saved
+    local tanks = spec.tanks
+    spec.tanks = {[1] = 12}
+    local _, mapped = Skid.getHolderPoints(player, station)
+    assert(mapped.tank == 12 and mapped.tank == select(3, Skid.getToolSupply(motorGun)))
+    spec.tanks = tanks
+end
 Skid.activateHolderPoint(player, takePoint)
 assert(held == motorGun and motor:getHandTool() == nil)
 assert(Skid.transferHolderTool(station, player, 1, true) == false, "a stale take request cannot return a tool")
 assert(Skid.transferHolderTool(station, player, 2, false) == false, "the other holder rejects the gun")
 local _, returnPoint = Skid.getHolderPoints(player, station)
 assert(returnPoint.holder == motor and returnPoint.title == "Return " .. motorGun.typeDesc)
+assert(returnPoint.tank == 1 and returnPoint.take == false)
 Skid.activateHolderPoint(player, returnPoint)
 assert(held == nil and motor:getHandTool() == motorGun)
 speed = 1
@@ -444,6 +555,7 @@ HandTool = {
     registerActionEvents = noop
 }
 ADS_ServicePointHud = {
+    selectStationMarker = ADS_ServicePointHud.selectStationMarker,
     getSkidHolderPoints = function(p) return Skid.getHolderPoints(p, station) end,
     getCaseChoice = noop,
     getFocus = noop
@@ -455,10 +567,20 @@ local hands = {spec_hands = {}, getCarryingPlayer = function() return player end
 HandTool.addActionEvent(hands, "click", hands, unrelatedAction, true, false)
 hands.click(1)
 assert(held == nil, "a press only arms the holder action")
-position.motor[1] = 1
+position.motor[1] = 0.03
 hands.click(0)
-assert(held == nil and unrelatedClicks == 0, "release off the marker cancels without picking up an object")
+assert(held == nil and unrelatedClicks == 0, "release just outside the icon cancels even within the former 12 cm radius")
 position.motor[1] = 0
+do
+    local node = utto.holderNode
+    utto.holderNode, position.utto = "utto", {0.01, 1, 1}
+    g_time = g_time + 1
+    hands.click(1)
+    position.motor[1] = -0.015
+    hands.click(0)
+    assert(held == nil and unrelatedClicks == 0, "switching between overlapping icons cancels the original press")
+    position.motor[1], utto.holderNode, position.utto = 0, node, nil
+end
 g_time = g_time + 1
 hands.click(1)
 hands.click(0)
@@ -584,6 +706,8 @@ do
     Skid.onUpdate(station, half)
     assert(next(travel) == nil, "the loop stays idle until the hoist appears")
     assert(station[specKey].craneProgress == 0.5 and not Skid.isWorkshopCraneReady(station))
+    _, point = Skid.getHolderPoints(player, station)
+    assert(point.motion == 0.5 and point.title == "ads_sd_crane_deploying")
     assert(rotations.skidCraneMast == math.pi * 0.5 and rotations.skidCraneBoom < 0
         and not lampVisibility.skidCraneHoist, "mast clears the tray before the boom opens")
     Skid.onWriteStream(station, 1, nil)
@@ -614,6 +738,8 @@ do
     checkChainFeed()
     Skid.onUpdate(station, half * 0.125)
     assert(Skid.isWorkshopCraneReady(station) and craneUpdates == 2, "server unlocks the crane at the deployment endpoint")
+    _, point = Skid.getHolderPoints(player, station)
+    assert(point.motion == nil and point.title == "ads_skid_crane_fold")
     assert(math.abs(rotations.skidCraneMast + rotations.skidCraneBoom + rotations.skidCraneHoist) < 1e-6
         and math.abs(translations.skidCraneTip[1] + 1.38) < 1e-6 and scales.skidCraneChains == nil
         and math.abs(translations.skidCraneHook[2] + 0.784) < 1e-6
@@ -629,6 +755,10 @@ do
     assert(not Skid.isWorkshopActive(station), "server checks live movement before offering workshop service")
     Skid.onUpdate(station, half * 0.125)
     checkChainFeed()
+    carrierSpeed = 0
+    _, point = Skid.getHolderPoints(player, station)
+    assert(point.motion == 0.0625 and point.title == "ads_sd_crane_folding", "folding counts forward from the deployed position")
+    carrierSpeed = 1
     Skid.onUpdate(station, half * 0.875)
     assert(station[specKey].craneProgress == 0.5 and craneUpdates == 3, "the server folds a moving crane immediately")
     syncCrane()
@@ -651,6 +781,7 @@ end
 dofile("scripts/items/ADS_HandTools.lua")
 local visible = {}
 function setVisibility(node, state) visible[node] = state end
+cableTool.isClient = true
 cableTool["spec_ADS_TEST.adsHandTools"] = {
     toolKind = "jumperCables", isMobileChargerCables = true, leftPairNode = 1, rightPairNode = 2
 }
@@ -751,7 +882,8 @@ do
     Oil.updateGunPourClient(dieselGun, 10)
     assert(not spec.pourRequested and not spec.isPouring and not spec.triggerLocked, "aim loss releases latch")
     target = tractor
-    local oldServer, oldEvent = g_server, ADS_OilDispenserEvent
+    local oldServer, oldEvent, oldNetwork = g_server, ADS_OilDispenserEvent, NetworkUtil
+    NetworkUtil = {getObjectId = function(tool) assert(tool == dieselGun) return 1 end}
     local sent = 0
     g_server, ADS_OilDispenserEvent = nil, {sendPourRequest = function(_, _, start)
         sent = sent + 1
@@ -761,7 +893,7 @@ do
     Tool.onLockAction(dieselGun, nil, 1)
     Oil.updateGunPourClient(dieselGun, ADS_Config.HAND_TOOLS.OIL_GUN_REQUEST_TIMEOUT_MS)
     assert(sent == 2 and not spec.pourRequested and not spec.triggerLocked, "unconfirmed latch cannot stick")
-    g_server, ADS_OilDispenserEvent = oldServer, oldEvent
+    g_server, ADS_OilDispenserEvent, NetworkUtil = oldServer, oldEvent, oldNetwork
     fuel, levels[5] = 44, 7
     dieselGun.getIsHeld, dieselGun.getIsActiveForInput = nil, nil
     ADS_Canisters.findPourTarget, ADS_ServicePointHud = oldTarget, oldHud
@@ -1153,6 +1285,7 @@ ADS_Canisters.pourIntoVehicle = function(_, supply, index, fillType, target, amo
     assert(materialLiters == levels[1] + levels[2] + levels[3] + levels[4])
     used = used + amount
     supply:addFillUnitFillLevel(1, index, -amount, fillType)
+    return amount, amount
 end
 assert(not Oil.startGunPourServer(player, motorGun, station), "oil cannot be poured back into its source")
 assert(Oil.startGunPourServer(player, motorGun, tractor))

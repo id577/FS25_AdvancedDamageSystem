@@ -31,6 +31,7 @@ function getCollisionFilterMask() return 255 end
 function setCollisionFilterMask(node, mask) node.solid = mask ~= 0 end
 
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/items/ADS_PumpBattery.lua")
 dofile("scripts/items/ADS_Canisters.lua")
 dofile("scripts/items/ADS_OilDispenser.lua")
 dofile("scripts/items/ADS_BarrelPallet.lua")

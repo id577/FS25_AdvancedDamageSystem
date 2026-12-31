@@ -48,13 +48,17 @@
         <text name="ads_units_tooltip" text="ADS hacim, basınç, ağırlık, mesafe ve tüketim birimleri. Hız ve sıcaklık oyun ayarlarına bağlıdır."/>
         <text name="ads_hudFuelUnit_label" text="Yakıt tüketimi"/>
         <text name="ads_hudFuelUnit_tooltip" text="Anlık ve ortalama saatlik tüketimi veya yakıt hacmi başına gidilen mesafeyi göster."/>
+        <text name="ads_hudBrandedDashboards_label" text="Markaya özel gösterge panelleri"/>
+        <text name="ads_hudBrandedDashboards_tooltip" text="Üretim yılına göre seçim yapıldığında 2011 ve sonrası araçlarda, varsa kendi markalarının stili kullanılır. Markaya özel stiller her zaman elle seçilebilir."/>
         <text name="ads_hudDashboard" text="Gösterge paneli"/>
-        <text name="ads_hudDashboard_tooltip" text="Üretim yılına göre seç veya tüm araçlarda aynı paneli kullan. Seçim, göstergeleri ve uyarı sinyallerini değiştirir."/>
+        <text name="ads_hudDashboard_tooltip" text="Üretim yılına göre seç veya tüm araçlarda aynı paneli kullan. Seçim, göstergeleri ve uyarı sinyallerini değiştirir. Üretim yılına göre seçimde markaya özel gösterge panelleri ayarı da dikkate alınır."/>
         <text name="ads_hudSpeedMeter_label" text="Hız göstergesi"/>
         <text name="ads_hudSpeedMeter_vanilla" text="Standart"/>
-        <text name="ads_hudSpeedMeter_tooltip" text="Oyunun standart hız göstergesini kullanın, model yılına göre bir ADS stili seçin veya tüm uyumlu araçlarda tek bir ADS stili kullanın. ADS hız göstergeleri içten yanmalı motorlu araçlarda kullanılabilir ve gösterge panelinden bağımsız olarak ayarlanır."/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Oyunun standart hız göstergesini kullanın, model yılına göre bir ADS stili seçin veya tüm uyumlu araçlarda tek bir ADS stili kullanın. ADS hız göstergeleri içten yanmalı motorlu araçlarda kullanılabilir ve gösterge panelinden bağımsız olarak ayarlanır. Üretim yılına göre seçimde markaya özel gösterge panelleri ayarı da dikkate alınır."/>
         <text name="ads_hudShowOdometer_label" text="Mesafe sayacını göster"/>
         <text name="ads_hudShowOdometer_tooltip" text="Motor saatinin üstünde toplam mesafeyi ADS ayarına göre kilometre veya mil cinsinden gösterir. Sayaç gizlendiğinde hız birimi yeniden görünür ve mesafe ölçümü devam eder."/>
+        <text name="ads_hudSoftFocusCone_label" text="Yumuşak odak konisi"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Nişangâhtan uzaktaki servis noktası işaretleri renkli noktalara dönüşür. Nişangâhın yakınında simgeler görünür. Tüm görünür işaretleri simge olarak göstermek için bu ayarı kapatın."/>
         <text name="ads_hudSpeedStyle_ivory" text="Pirinç"/>
         <text name="ads_hudSpeedStyle_sector" text="Krom"/>
         <text name="ads_hudSpeedStyle_lamps" text="Renkli ölçek"/>
@@ -81,6 +85,16 @@
         <text name="ads_dash_matrix" text="Nokta matris"/>
         <text name="ads_dash_framed" text="Dijital yay"/>
         <text name="ads_dash_modern" text="Modern"/>
+        <text name="ads_dash_johnDeere" text="John Deere"/>
+        <text name="ads_dash_fendt" text="Fendt"/>
+        <text name="ads_dash_claas" text="CLAAS"/>
+        <text name="ads_dash_caseIH" text="Case IH"/>
+        <text name="ads_dash_newHolland" text="New Holland"/>
+        <text name="ads_dash_masseyFerguson" text="Massey Ferguson"/>
+        <text name="ads_dash_valtra" text="Valtra"/>
+        <text name="ads_dash_deutzFahr" text="Deutz-Fahr"/>
+        <text name="ads_dash_kubota" text="Kubota"/>
+        <text name="ads_dash_jcb" text="JCB"/>
         <text name="ads_def_dashboard" text="ADS gösterge paneli"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
@@ -331,6 +345,7 @@
         <text name="ads_glow_plug_preheat_hint" text="ADS: Kızdırma bujilerini çalıştır"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Emme havasını önceden ısıt"/>
         <text name="ads_preheat_not_equipped" text="Bu araçta motor ön ısıtma sistemi yok."/>
+        <text name="ads_preheat_insufficient_power" text="Ön ısıtma için yeterli güç yok. Aküyü şarj edin veya daha güçlü bir güç kaynağı bağlayın."/>
         <text name="ads_hud_preheating" text="ÖN ISITMA"/>
         <text name="ads_hud_preheat_ready" text="HAZIR"/>
         <text name="ads_hud_preheat_not_needed" text="GEREKLİ DEĞİL"/>
@@ -619,7 +634,7 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Gösterge panelinin, hız göstergesinin ve aydınlatma simgelerinin arka plan ve çerçeve şeffaflığını ayarlar."/>
         <text name="ads_hudShowLightSymbols_label" text="Işık göstergeleri"/>
         <text name="ads_hudShowLightSymbols_off" text="Kapalı"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Işık göstergesi stilini model yılına göre seçin, tüm uyumlu araçlarda tek bir stil kullanın veya göstergeleri kapatın. Bu ayar gösterge panelinden ve hız göstergesinden bağımsızdır."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Işık göstergesi stilini model yılına göre seçin, tüm uyumlu araçlarda tek bir stil kullanın veya göstergeleri kapatın. Bu ayar gösterge panelinden ve hız göstergesinden bağımsızdır. Üretim yılına göre seçimde markaya özel gösterge panelleri ayarı da dikkate alınır."/>
         <text name="ads_hudLightStyle_ivory" text="Kehribar lamba"/>
         <text name="ads_hudLightStyle_sector" text="Krom lambalar"/>
         <text name="ads_hudLightStyle_lamps" text="Sinyal okları"/>
@@ -702,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Gece tarifesi (kWh başına)"/>
         <text name="ads_electricityNightPrice_tooltip" text="21:00 ile 07:00 arasında oyun para birimiyle kWh başına fiyat. Tek tarifede gündüz fiyatı günün her saati geçerlidir."/>
         <text name="ads_equipmentPower_label" text="Ekipman priz gerektirir"/>
-        <text name="ads_equipmentPower_tooltip" text="BS 140, kompresör, sıvı dağıtıcısı, boşaltma arabası ve taşınabilir ısıtıcılar elektrik olan bir priz gerektirir. MC-60 kendi şarj edilebilir aküsüyle de çalışabilir. Tüm ekipmanı prize takmadan kullanmak için bu ayarı kapatın."/>
+        <text name="ads_equipmentPower_tooltip" text="BS 140, kompresör, taşınabilir ısıtıcılar ve standart FD-200 ile OD-65’in pompaları elektrik olan bir priz gerektirir. MC-60 ile akülü FD-200 ve OD-65 modelleri kendi aküleriyle çalışabilir. Tüm ekipmanı prize takmadan kullanmak için bu ayarı kapatın."/>
         <text name="ads_mobileChargerBattery_label" text="Mobil şarj cihazının kapasitesi"/>
         <text name="ads_mobileChargerBattery_tooltip" text="MC-60'ın dahili aküsü ne kadar büyükse prizsiz o kadar uzun çalışır. “Ekipman priz gerektirir” kapalıysa şarjı harcanmaz."/>
         <text name="ads_thermalSensitivity_tooltip" text="Motor ve şanzımanın yük altında ne kadar ısı ürettiği. Ne kadar yüksekse o kadar kolay aşırı ısınırlar."/>
@@ -740,10 +755,10 @@
         <text name="ads_spec_last_maintenance_until_format" text="%s'ye kadar %s"/>
         <text name="ads_field_inspection_in_progress" text="Vardiya öncesi muayene yapılıyor..."/>
         <text name="ads_canister_pour" text="Dök"/>
-        <text name="ads_canister_pour_title_motor_oil" text="Motor yağı ekleniyor..."/>
-        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Şanzıman / hidrolik yağı ekleniyor..."/>
-        <text name="ads_canister_pour_title_hydraulic_oil" text="Hidrolik yağı tamamlanıyor..."/>
-        <text name="ads_canister_pour_title_coolant" text="Soğutma sıvısı ekleniyor..."/>
+        <text name="ads_canister_pour_title_motor_oil" text="Motor yağı ekleme"/>
+        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Şanzıman/hidrolik yağı ekleme"/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Hidrolik yağı ekleme"/>
+        <text name="ads_canister_pour_title_coolant" text="Soğutma sıvısı ekleme"/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
         <text name="ads_ws_option_yes" text="Evet"/>
@@ -1082,7 +1097,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="Mevcut ayarlarla marş motorunda çalıştırma denemeleri dışında pasif aşınma yoktur."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="Uzun süre marşa basmak ve yeterli ara vermeden tekrarlanan denemeler aşınmayı ve stres birikimini hızlandırır. Düşük akü şarjı ve motor arızaları çalıştırmayı uzatarak marş motoruna ek yük bindirebilir."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="Çalıştırma daha uzun marş gerektirir ve marş motoru daha fazla akım çeker. Akü daha hızlı boşalır ve sonraki denemeler zorlaşır."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="Marş motoru kavraşmazsa art arda tıklamalar, kısa bir zorlanma sesi, boşa dönme veya sürtünme sesi duyulabilir. Tam arıza çalıştırmayı engeller. Marş motoru arızası zaten çalışan motoru durdurmaz."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="Akü tam dolu olsa bile hasarlı marş motoru soğuk bir dizel motoru çalıştıracak kadar tork üretemeyebilir. Marş motoru kavraşmazsa art arda tıklamalar, kısa bir zorlanma sesi, boşa dönme veya sürtünme sesi duyulabilir. Tam arıza çalıştırmayı engeller. Marş motoru arızası zaten çalışan motoru durdurmaz."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="Yeniden denemeden önce akü şarjını ve zor çalışmanın nedenini kontrol edin. Sürekli marşa basmak yerine ara verin. Arızalı marş motoru onarılmalı veya değiştirilmelidir; aküyü şarj etmek onun hasarını gidermez."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Motorun çalışmasını mevcut koşullara ve yüke göre kontrol eder."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s motor çalışma saatidir[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
@@ -2337,6 +2352,7 @@
         <text name="ads_welcome_guide_workshop_text" text="Bakım talep etmek için bayi atölyesinde “Onar” seçeneğini kullanın. Arıza varsa “Denetim”i seçin, ardından parçayı onarın veya değiştirin."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
+        <text name="ads_notification_confirm" text="Anladım"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radyatör ve Hava Girişinde Kirlenme"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Radyatör veya hava girişleri tıkanmış gibi görünüyor. Tıkalı radyatör ısıyı zor atar. Tıkalı hava girişleri gücü düşürüp yakıt tüketimini artırabilir. İncelemek için makineye bakıp R’yi basılı tutun. Kompresöre, araç üstü hava sistemine veya servis istasyonuna bağlı hava tabancasıyla ya da varsa tersine dönebilen fanla temizleyin."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Yakında Yağlama Gerekli"/>
@@ -2422,7 +2438,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternatör Ağır Yük Altında"/>
         <text name="ads_tutorial_alternator_load_message" text="Derin deşarj olmuş bir akü, alternatörü sınırında çalıştırmaya yol açıyor gibi; özellikle düşük devirlerde. Bu onun aşınmasını hızlandırır.&#10;&#10;Yükü azaltmak için motor devrini biraz artırın. Daha da iyisi: aküyü bir marş yardımıyla yeniden şarj edin."/>
         <text name="ads_tutorial_hard_start_title" text="Zor Başlangıç"/>
-        <text name="ads_tutorial_hard_start_message" text="%s motoru zor çalışıyor. Nedeni zayıf akü, aşınma veya arıza olabilir. Marş düğmesini basılı tutun. Uzun süre marş basmak marş motorunu yıpratır. Dizel motor çalışıp durursa marş düğmesini bırakıp tekrar basın."/>
+        <text name="ads_tutorial_hard_start_message" text="%s motoru zor çalışıyor. Nedeni zayıf akü, aşınma veya arıza olabilir. Marş düğmesini basılı tutun. Uzun süre marş basmak marş motorunu yıpratır. Motor çalışınca vites boştayken hafifçe gaz vermek, motorun düzgün çalışmasına yardımcı olabilir. Dizel motor çalışıp durursa marş düğmesini bırakıp tekrar basın."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritik Arıza"/>
         <text name="ads_tutorial_critical_failure_message" text="Eh, bu tam bir talihsizlik. %s’niz artık kendi gücüyle hareket edemiyor. Araç yeterince onarılabilir durumdaysa, bir mobil servis arızayı geçici olarak giderebilir; böylece tam onarım için servise gidebilirsiniz. Aracı bayiye veya çiftlik atölyesine götürmek için aracın dairesel menüsünden Kurtarma seçeneğini kullanabilirsiniz."/>
         <text name="ads_tutorial_heavy_lift_title" text="Ek Çok Ağır"/>
@@ -2526,7 +2542,7 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Taşınabilir tahliye teknesi"/>
         <text name="ads_drain_pan_function" text="Değişim sırasında boşaltılan yağı ve antifrizi toplamak için taşınabilir tahliye kabı."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Tekerlekli sıvı tahliye teknesi"/>
-        <text name="ads_oil_drain_cart_function" text="Kullanılmış sıvıları toplamak ve varillere aktarmak için pompalı, tekerlekli tahliye teknesi."/>
+        <text name="ads_oil_drain_cart_function" text="Kullanılmış sıvıları toplamak ve varillere aktarmak için pompalı, tekerlekli tahliye teknesi. İsteğe bağlı akü, bir şarjla yaklaşık dokuz dolu 65 L tekneyi boşaltabilir. Tam şarj yaklaşık 4 oyun saati sürer. Standart modelde kablo pompaya güç sağlar. Akülü modelde ise yalnızca aküyü şarj eder."/>
         <text name="ads_oil_drain_cart_insert" text="Tahliye teknesini ileri it" />
         <text name="ads_oil_drain_cart_retract" text="Tekneyi geri çek ve kolu kaldır" />
         <text name="ads_oil_drain_cart_moving" text="Tekne hareket ediyor" />
@@ -2541,6 +2557,8 @@
         <text name="ads_canister_fill_generator" text="Jeneratöre yakıt doldur"/>
         <text name="ads_generator_start" text="Jeneratörü çalıştır"/>
         <text name="ads_generator_stop" text="Jeneratörü durdur"/>
+        <text name="ads_generator_starting" text="Jeneratör çalıştırılıyor…"/>
+        <text name="ads_generator_stopping" text="Jeneratör durduruluyor…"/>
         <text name="ads_generator_empty" text="Jeneratörde yakıt yok"/>
         <text name="ads_generator_overload" text="Jeneratör aşırı yük nedeniyle durdu"/>
         <text name="ads_generator_load" text="Elektrik yükü"/>
@@ -2556,14 +2574,17 @@
         <text name="ads_air_gun_not_in_toolbox" text="Bu aracın alet kutusunda hava tabancası yok"/>
         <text name="ads_air_gun_not_connected" text="Hava tabancasını bir aracın hava çıkışına bağlayın"/>
         <text name="ads_air_gun_engine_off" text="%s motorunu çalıştırın: havayı kompresörü verir"/>
-        <text name="ads_air_gun_hose_off" text="Hava hortumu çıktı: %s aracından çok uzaktasınız"/>
+        <text name="ads_air_gun_hose_off" text="Hortum ayrıldı. Araca (%s) yaklaşın ve hortumu yeniden bağlayın."/>
         <text name="ads_air_compressor_function" text="Radyatörleri, hava girişlerini ve sökülmüş hava filtrelerini temizlemek için üfleme tabancalı elektrikli kompresör."/>
         <text name="ads_jumper_cables_name" text="Akü Kablosu"/>
         <text name="ads_jumper_cables_store_name" text="ADS JC-350 Akü Kablosu"/>
         <text name="ads_jumper_cables_function" text="Motoru başka bir aracın aküsüyle çalıştırmak için akü takviye kabloları."/>
         <text name="ads_canister_hand_name" text="Bidon (elde)"/>
         <text name="ads_oil_dispenser_name" text="ADS FD-200 Sıvı Dağıtıcı"/>
-        <text name="ads_oil_dispenser_function" text="Makinelere varilden yağ ve antifriz doldurmak için pompalı ve tabancalı mobil sıvı dağıtıcı."/>
+        <text name="ads_oil_dispenser_function" text="Makinelere varilden yağ ve antifriz doldurmak için pompalı ve tabancalı mobil sıvı dağıtıcı. İsteğe bağlı akü, tam şarjla nominal debide 2–3 varil motor yağı pompalar. Tam şarj yaklaşık 15 oyun saati sürer."/>
+        <text name="ads_oil_dispenser_config_battery" text="Dahili akü"/>
+        <text name="ads_oil_dispenser_config_withoutBattery" text="Aküsüz"/>
+        <text name="ads_oil_dispenser_config_withBattery" text="Akülü"/>
         <text name="ads_drum_trolley_name" text="ADS DT-200 Varil Arabası"/>
         <text name="ads_drum_trolley_function" text="Sıvı dolu varilleri taşımak için varil arabası."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Marş Yardımı"/>
@@ -2661,6 +2682,15 @@
         <text name="ads_daily_cargo_extend" text="Yük platformunu dışarı çek"/>
         <text name="ads_daily_cargo_retract" text="Yük platformunu içeri it"/>
         <text name="ads_daily_cargo_stow_first" text="Önce yük platformunu içeri itin"/>
+        <text name="ads_daily_shutter_opening" text="Panjur açılıyor…"/>
+        <text name="ads_daily_shutter_closing" text="Panjur kapanıyor…"/>
+        <text name="ads_daily_cargo_extending" text="Yük platformu dışarı çıkıyor…"/>
+        <text name="ads_daily_cargo_retracting" text="Yük platformu içeri giriyor…"/>
+        <text name="ads_sd_crane_deploying" text="Vinç açılıyor…"/>
+        <text name="ads_sd_crane_folding" text="Vinç katlanıyor…"/>
+        <text name="ads_sd_hook_lowering" text="Kanca indiriliyor…"/>
+        <text name="ads_sd_hook_raising" text="Kanca kaldırılıyor…"/>
+        <text name="ads_sd_hook_raise_first" text="Önce kancayı kaldırın"/>
         <text name="ads_sd_paint_lower" text="Alt gövde"/>
         <text name="ads_sd_paint_upper" text="Üst gövde ve kepenkler"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Pikap Atölye Kasası"/>
@@ -2734,7 +2764,7 @@
         <text name="ads_impact_wrench_name" text="Akülü darbeli somun sıkma"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Akülü darbeli somun sıkma"/>
         <text name="ads_charger_cables_range_warning" text="Kabolar çok kısa! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Şarj cihazından çok uzakta (en fazla %s %s)"/>
+        <text name="ads_charger_cables_too_far" text="Şarj cihazını yaklaştırın. Kablo erişim mesafesi %s %s."/>
         <text name="ads_skid_gun_motor_oil" text="Motor yağı tabancası"/>
         <text name="ads_skid_gun_utto" text="UTTO yağı tabancası"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Hidrolik yağ tabancası"/>
@@ -2777,6 +2807,10 @@
         <text name="ads_waste_pump_target" text="Varil %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="Tahliye teknesi boş"/>
         <text name="ads_waste_pump_full" text="Bu varil dolu"/>
+        <text name="ads_waste_pump_accessDenied" text="Bu ekipmana erişiminiz yok."/>
+        <text name="ads_waste_pump_outOfReach" text="Ekipmana yaklaşın."/>
+        <text name="ads_waste_pump_busy" text="Bu ekipman zaten kullanılıyor."/>
+        <text name="ads_waste_pump_unavailable" text="Sıvı aktarımı yapılamıyor."/>
         <text name="ads_waste_drum_fresh_fluid" text="Bu varilde temiz sıvı var"/>
         <text name="ads_skid_waste_oil_hose" text="Alt depo hortumu"/>
         <text name="ads_skid_waste_coolant_hose" text="Üst depo hortumu"/>
@@ -2964,6 +2998,7 @@
         <text name="ads_roomHeater_turnOn" text="Isıtıcıyı aç"/>
         <text name="ads_roomHeater_turnOff" text="Isıtıcıyı kapat"/>
         <text name="ads_roomHeater_changeMode" text="Isıtma modunu değiştir"/>
+        <text name="ads_roomHeater_target" text="Hedef"/>
         <text name="ads_roomHeater_changeTarget" text="Hedef sıcaklığı değiştir"/>
         <text name="ads_roomHeater_fan" text="Yalnızca fan"/>
         <text name="ads_roomHeater_half" text="Yarım güç"/>
@@ -2983,6 +3018,34 @@
         <text name="ads_thermometer_mount" text="Termometreyi duvara as"/>
         <text name="ads_thermometer_aim" text="Yakındaki bir duvara nişan al"/>
         <text name="ads_thermometer_cancel" text="Montajı iptal et"/>
+        <text name="ads_wo8_name" text="ADS WO-8 Atık Yağ Jeneratörü"/>
+        <text name="ads_wo8_function" text="Çiftliğe 8 kW’a kadar güç sağlar. Elle çalıştırılır ve durdurulur. Rölantide de yağ tüketir. Kalan gücü şebeke sağlar."/>
+        <text name="ads_wo8_delivery_name" text="ADS WO-8 Paletli Jeneratör"/>
+        <text name="ads_wo8_delivery_function" text="Paleti forkliftle taşı, yere indir ve çatalları çek. Jeneratörü darbeli somun sıkma aletiyle kur."/>
+        <text name="ads_wo8_delivery_install" text="Jeneratörü kur"/>
+        <text name="ads_wo8_delivery_confirm" text="Konumu onayla"/>
+        <text name="ads_wo8_delivery_cancel" text="Kurulumu iptal et"/>
+        <text name="ads_wo8_delivery_pack" text="Jeneratörü paketle"/>
+        <text name="ads_wo8_delivery_blocked" text="Arazi izinlerini, eğimi ve boş alanı kontrol et."/>
+        <text name="ads_wo8_open" text="Dolum kapağını aç"/>
+        <text name="ads_wo8_close" text="Dolum kapağını kapat"/>
+        <text name="ads_wo8_wand" text="WO-8 emiş hortumu"/>
+        <text name="ads_wo8_take" text="Emiş hortumunu al"/>
+        <text name="ads_wo8_return" text="Emiş hortumunu yerine koy"/>
+        <text name="ads_wo8_refill_action" text="WO-8’i doldur"/>
+        <text name="ads_wo8_refill_oil_only" text="Yalnızca soğutma sıvısı içermeyen atık yağ kullan."/>
+        <text name="ads_wo8_refill_busy" text="WO-8 zaten dolduruluyor."/>
+        <text name="ads_wo8_stop_first" text="Önce motoru durdurun."/>
+        <text name="ads_wo8_return_first" text="Emiş hortumunu yuvasına geri takın."/>
+        <text name="ads_wo8_close_first" text="Dolum kapağını kapatın."/>
+        <text name="ads_wo8_pack_active" text="WO-8 paketleniyor."/>
+        <text name="ads_wo8_unstrap" text="Sabitleme kayışlarını çıkarın."/>
+        <text name="ads_wo8_lower" text="Paleti yere indirin ve çatalları çekin."/>
+        <text name="ads_wo8_sell_oil" text="WO-8 satıldığında depodaki atık yağ kaybolur (%s)."/>
+        <text name="ads_wo8_idle" text="Rölanti"/>
+        <text name="ads_inv_wo8_reading" text="Ay · Tüketim %s kWh · Üretim %s kWh · Tasarruf %s · %s"/>
+        <text name="ads_tutorial_wo8_title" text="ADS WO-8 Atık Yağ Jeneratörü"/>
+        <text name="ads_tutorial_wo8_message" text="Paletli WO-8’i kurmak için forklift ve darbeli somun sıkma aleti kullan. Kırmızı kapağı açıp dolum ağzı veya emiş hortumuyla atık yağ doldur. Motoru elle çalıştır. Rölantide de yağ tüketir. Sayaç yalnızca şebekeden çekilen elektriği ölçer."/>
         <text name="ads_em100_name" text="ADS EM-100 Elektrik Sayacı"/>
         <text name="ads_em100_function" text="Çiftliğin şebekeden çektiği elektriği takip etmek için sayacı duvara monte et. MENU sayfalar arasında geçiş yapar. RESET, sayaç değerlerini sıfırlamadan ana sayfaya döner."/>
         <text name="ads_em100_mount" text="Sayacı duvara monte et"/>
@@ -3010,6 +3073,14 @@
         <text name="ads_chargerMains_required" text="Cihazı elektrik olan bir prize tak veya bağlı jeneratörü çalıştır."/>
         <text name="ads_airCompressor_noPower" text="Kompresörde elektrik yok. Cihazı elektrik olan bir prize tak veya bağlı jeneratörü çalıştır."/>
         <text name="ads_pump_noPower" text="Pompada elektrik yok. Cihazı elektrik olan bir prize tak veya bağlı jeneratörü çalıştır."/>
+        <text name="ads_pump_batteryEmpty" text="FD-200’ün aküsü boşaldı. Şarj etmek için dağıtıcıyı elektrik olan bir prize takın."/>
+        <text name="ads_pump_batteryRecovering" text="FD-200’ün aküsü şarj oluyor. Pompayı çalıştırmaya yetecek kadar şarj olmasını bekleyin."/>
+        <text name="ads_drainCart_batteryEmpty" text="OD-65 aküsü boş. Şarj etmek için arabayı elektrik olan bir prize takın."/>
+        <text name="ads_drainCart_batteryRecovering" text="OD-65 aküsü şarj oluyor. Pompayı çalıştırmak için şarj seviyesinin %2’ye ulaşmasını bekleyin."/>
+        <text name="ads_fdBattery_label" text="Akü"/>
+        <text name="ads_fdBattery_charging" text="%%%d · şarj oluyor"/>
+        <text name="ads_fdBattery_wait" text="%%%d · şarj oluyor, pompa kullanılamıyor"/>
+        <text name="ads_fdBattery_low" text="%%%d · şarj gerekli"/>
         <text name="ads_jumper_cables_action" text="Bağlantı kablolarını takın/çıkarın"/>
         <text name="ads_jumper_cables_connected" text="%s’ye bağlanan akü kablosu"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Araç, akü kablosu bağlamak için uygun değildir"/>
@@ -3021,14 +3092,18 @@
         <text name="ads_jumper_cables_both_already_connected" text="Akü kabloları %s ve %s'ye zaten bağlı"/>
         <text name="ads_jumper_cables_disconnected" text="%s'den akü bağlantı kabloları çıkarıldı"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Mesafe kablo uzunluğunu aştığı için kablolar ayrıldı."/>
-        <text name="ads_jumper_cables_is_too_far" text="%s, %s’den çok uzakta"/>
+        <text name="ads_jumper_cables_is_too_far" text="Takviye kablolarını bağlamak için %s ile %s arasındaki mesafeyi azaltın."/>
         <text name="ads_canister_take_in_hand" text="Bidonu ele al"/>
         <text name="ads_canister_put_down" text="Bidonu bırak"/>
         <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
         <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_level_maximum" text="Maksimum"/>
         <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Gres tabancası: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Gres tabancası boş"/>
+        <text name="ads_supply_load_cartridge" text="Kartuş takın"/>
+        <text name="ads_supply_pan_empty" text="Tahliye kabı boş"/>
+        <text name="ads_supply_pan_full" text="%s · Kap dolu"/>
         <text name="ads_activity_source_canister" text="%s %s bidon"/>
         <text name="ads_activity_source_dispenser" text="%s %s varil"/>
         <text name="ads_activity_source_drain_cart" text="Tahliye teknesi %s %s"/>
@@ -3677,6 +3752,8 @@
         <text name="ads_farm_jack_function" text="Tarım makinelerini kaldırmak için dikey piston kollu hidrolik kriko."/>
         <text name="ads_tractor_jack_lower" text="Krikoyu indir ve serbest bırak" />
         <text name="ads_tractor_jack_pump" text="Krikoyu pompala" />
+        <text name="ads_tractor_jack_wait" text="Kolun geri dönmesini bekle" />
+        <text name="ads_tractor_jack_max_height" text="Maksimum yüksekliğe ulaşıldı" />
         <text name="ads_tractor_jack_anchor" text="Krikoyu sabitle" />
         <text name="ads_tractor_jack_fit_adapter" text="Kriko uzatmasını tak (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Kriko uzatmasını çıkar" />
@@ -4010,11 +4087,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Ekipman cıvataları gevşiyor"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="%s ekipmanındaki cıvata bağlantıları tarla çalışması ve yol titreşimiyle gevşedi. %%50 altına indiğinde şasi, iş organları ve rulman aşınması hızla artar.&#10;&#10;Ekipmanın yanındaki noktada cırcır (8 sn'ye kadar) veya darbeli somun sıkıcı (4 sn'ye kadar) ile sol fare tuşuna basılı tutun ya da atölyede sıkın."/>
         <text name="ads_tutorial_cold_start_title" text="Soğuk çalıştırma"/>
-        <text name="ads_tutorial_cold_start_message" text="Motor soğudu. Ne kadar soğuksa marş motoru o kadar uzun döner: daha hızlı aşınır ve aküyü boşaltır. Donda soğuk yakıt, yakıt pompasını ve enjektörleri aşındırır. Yarım kalan bir marş denemesinden sonra dizel motorda kalan az miktarda ısı bir sonraki denemeyi kolaylaştırır ve beklerken yavaş yavaş dağılır.&#10;&#10;Varsa yerleşik ön ısıtma çalıştırmayı kolaylaştırır. R tuşunu basılı tutun ve HAZIR yazısını bekleyin.&#10;&#10;Soğuk çalıştırma sorunlarını tamamen gidermek için:&#10;• motor bloğu ısıtıcısı: atölyede taktırın ve park ederken prize bağlayın;&#10;• ısıtmalı garaj."/>
+        <text name="ads_tutorial_cold_start_message" text="Motor soğudu. Ne kadar soğuksa marş motoru o kadar uzun döner: daha hızlı aşınır ve aküyü boşaltır. Donda soğuk yakıt, yakıt pompasını ve enjektörleri aşındırır. Yarım kalan bir marş denemesinden sonra dizel motorda kalan az miktarda ısı bir sonraki denemeyi kolaylaştırır ve beklerken yavaş yavaş dağılır.&#10;&#10;Varsa yerleşik ön ısıtma çalıştırmayı kolaylaştırır. R tuşunu basılı tutun ve HAZIR yazısını bekleyin. Ön ısıtma için yeterli güç yoksa HAZIR yerine bir uyarı görünür.&#10;&#10;Soğuk çalıştırma sorunlarını tamamen gidermek için:&#10;• motor bloğu ısıtıcısı: atölyede taktırın ve park ederken prize bağlayın;&#10;• ısıtmalı garaj."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Ekipman kurulumu ve sökümü"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Darbeli somun sıkma anahtarını eline al ve kutudaki işarete tıkla. Duvarda bir yer, priz direği içinse zeminde düz bir alan seç. Kurulumu başlatmak için tekrar tıkla.&#10;&#10;Ekipmanı sökmek için kabloları çıkar ve ekipmanın üzerindeki “%s” seçeneğini seç.&#10;&#10;Her iki işlemde de çubuk dolana kadar anahtarı elinde tut ve ekipmanın yakınında kal."/>
         <text name="ads_tutorial_equipment_power_title" text="Ekipman elektrik ister"/>
-        <text name="ads_tutorial_equipment_power_message" text="Kompresör, sıvı dağıtıcısının ve boşaltma arabasının pompaları ile taşınabilir ısıtıcılar priz ister. Fişi gövdeden alıp takın. Kablo %s uzunluğundadır.&#10;&#10;BS 140 şarj cihazı elektrik olan bir priz gerektirir. MC-60 şarj cihazı kendi aküsüyle de çalışır, ancak akü boşalır. Prizden şarj edin.&#10;&#10;Duvar prizleri ve direkler mağazada satılır. Tarlada dizel jeneratörü kullanın: iki prizi ve 7 kW gücü vardır. Aşırı yükte kapanır, bu yüzden güçlü ısıtıcıları normal prize bağlayın."/>
+        <text name="ads_tutorial_equipment_power_message" text="Kompresörü, standart FD-200 ve OD-65’i, taşınabilir ısıtıcıları ve BS 140’ı elektrik olan bir prize takın. Fişi gövdeden alın. Kablo uzunluğu %s. MC-60 kendi şarj edilebilir aküsüyle çalışır. Tarlada DG7500 iki prize toplam 7 kW sağlar."/>
+        <text name="ads_tutorial_dispenser_battery_title" text="FD-200 Aküsü"/>
+        <text name="ads_tutorial_dispenser_battery_message" text="Tam şarjla nominal debide 2–3 varil motor yağı pompalayabilirsiniz. Düşük debide litre başına daha fazla şarj harcanır. Şarj için dağıtıcıyı elektrik olan bir prize takın. Tam şarj yaklaşık 15 oyun saati sürer. Akü boşaldıktan sonra pompa %2 şarjda tekrar çalışır. Şarjı bilgi panelinden kontrol edin."/>
+        <text name="ads_tutorial_drain_cart_battery_title" text="OD-65 Aküsü"/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Tam şarjla yaklaşık dokuz dolu 65 L tekne boşaltılabilir. Kablo yalnızca aküyü şarj eder. Arabayı elektrik olan bir prize takın. Tam şarj yaklaşık 4 oyun saati sürer. Akü boşaldıktan sonra pompa %2 şarjla yeniden çalışabilir. Şarj seviyesini arabanın bilgi kutusundan görebilirsiniz."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Variller ve bidonlar"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Büyük bir filo için sıvıları varille almak kullanışlıdır. Varile LP-200 el pompasını takın ve bidonları ondan doldurun. Yarım bidona yalnızca aynı kalitede aynı sıvı eklenebilir.&#10;&#10;Dolu varili DT-200 arabasıyla taşıyın. Neredeyse boş olanı, %s’a kadar, elinizde taşıyabilirsiniz.&#10;&#10;Boş kapları atmayın: bidonlara ve varillere her türlü yeni servis sıvısı veya atık sıvı konabilir."/>
         <text name="ads_tutorial_tool_storage_title" text="Aletler nerede saklanır"/>
@@ -4975,6 +5056,7 @@
         <text name="ads_debug_start_progress" text="Catch progress"/>
         <text name="ads_debug_start_after_start" text="ÇALIŞTIRMA SONRASI YANMA"/>
         <text name="ads_debug_start_after_stable" text="KARARLI YANMA"/>
+        <text name="ads_debug_start_after_timeout" text="ÇALIŞTIRMA SONRASI SÜRE SINIRI"/>
         <text name="ads_debug_start_wall_warming" text="Yanma odası duvarının ısınması"/>
         <text name="ads_debug_start_misses" text="Ateşleme atlamaları"/>
         <text name="ads_debug_start_fire_chance" text="Son tutuşma olasılığı"/>
@@ -4992,6 +5074,7 @@
         <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
         <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
         <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_injection_power" text="Düşük enjeksiyon besleme gerilimi"/>
         <text name="ads_debug_start_no_fuel" text="Yakıt yok"/>
         <text name="ads_debug_start_air_lock" text="Hava kilidi"/>
         <text name="ads_debug_start_low_fuel_pressure" text="Düşük yakıt basıncı"/>

@@ -1,3 +1,5 @@
+-- Every server event carries both current endpoints. Keep their network IDs
+-- until the client can distinguish an unloaded object from an empty clamp.
 ADS_JumperCablesEvent = {}
 local ADS_JumperCablesEvent_mt = Class(ADS_JumperCablesEvent, Event)
 
@@ -57,8 +59,8 @@ function ADS_JumperCablesEvent:readStream(streamId, connection)
     self.tool = NetworkUtil.readNodeObject(streamId)
     self.state = streamReadString(streamId)
     self.targetVehicle = NetworkUtil.readNodeObject(streamId)
-    self.connectedVehicleA = NetworkUtil.readNodeObject(streamId)
-    self.connectedVehicleB = NetworkUtil.readNodeObject(streamId)
+    self.connectedVehicleAId = NetworkUtil.readNodeObjectId(streamId)
+    self.connectedVehicleBId = NetworkUtil.readNodeObjectId(streamId)
     self:run(connection)
 end
 
@@ -86,7 +88,8 @@ function ADS_JumperCablesEvent:run(connection)
         return
     end
 
-    tool:applyJumperCablesState(self.state, self.targetVehicle, self.connectedVehicleA, self.connectedVehicleB)
+    tool:applyJumperCablesState(self.state, self.targetVehicle, self.connectedVehicleA, self.connectedVehicleB,
+        self.connectedVehicleAId, self.connectedVehicleBId)
 end
 
 

@@ -230,6 +230,7 @@ near(first.plug.z, 0.044)
 -- Both cord types follow their own equipment and the same rolling generator.
 g_currentModName, g_currentModDirectory = "ADS", "mod/"
 dofile("scripts/items/ADS_PowerOutlet.lua")
+dofile("scripts/items/ADS_PumpBattery.lua")
 dofile("scripts/items/ADS_MainsCord.lua")
 ADS_PowerOutlet.outlets[b] = true
 local appliance = {isClient = true, rootNode = node(4), raiseActive = function() end}

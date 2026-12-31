@@ -189,24 +189,14 @@ assert(lateSpec.pendingVehicle == lateOiler and lateProxy.adsCarryVisual == nil)
 lateOiler.isSynchronized = true
 adsCanisterHandTool.onUpdate(lateProxy, 16)
 assert(lateSpec.vehicle == lateOiler and lateProxy.adsCarryVisual == 200 and lateSpec.pendingVehicle == nil)
-local hint
-g_currentMission.addExtraPrintText = function(_, text) hint = text end
+g_currentMission.addExtraPrintText = function() error("duplicate native level line") end
 lateProxy.getCarryingPlayer = function() return player end
 lateProxy.getIsHeld = function() return true end
 lateOiler.getFillUnitCapacity = function() return 300 end
 adsCanisterHandTool.onDraw(lateProxy)
-assert(hint:find("0 / 300", 1, true))
-local getText = g_i18n.getText
-function g_i18n:getText(key)
-    return key == "ads_unit_fl_oz" and "fl oz" or getText(self, key)
-end
-ADS_Config.HUD.UNIT_SYSTEM = 2
-adsCanisterHandTool.onDraw(lateProxy)
-assert(hint:find("0.00 / 10.1 fl oz", 1, true))
-ADS_Config.HUD.UNIT_SYSTEM = 3
-adsCanisterHandTool.onDraw(lateProxy)
-assert(hint:find("0.00 / 10.6 fl oz", 1, true))
-ADS_Config.HUD.UNIT_SYSTEM = 1
+local kind, level, capacity = adsCanisterHandTool.getHeldSupply(lateProxy)
+assert(kind == "oiler" and level == 0 and capacity == 300, "late grip supplies native ml to the HUD")
+g_currentMission.addExtraPrintText = nil
 
 local box = makeBox(10, 5000)
 targeted = box

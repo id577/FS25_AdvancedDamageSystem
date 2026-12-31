@@ -5,6 +5,9 @@
 -- of adsServiceFluids, which binds native fill units and tethered holders.
 -- Configurable stations can set the hose outlet and stowed mesh, a litre
 -- display, and an access plane at the shutter for each protected supply.
+-- Holder and switch reach stays in world space. The HUD selects among reachable
+-- markers on screen. The selected holder uses the tethered tool's tank mapping.
+-- Crane switch progress follows the live boom pose toward the current target, including reversals.
 -- adsFieldServiceSkid owns built-in equipment. The WB-600 shares the
 -- configured tank layout with external stations and the Daily's holder input.
 -- Its drawer and cubby share one locker that accepts the Daily's item sizes.
@@ -1135,24 +1138,36 @@ function M.canUseToolSupply(tool, player)
     return holder ~= nil and M.canUseSupply(holder.parent, player) and isHolderBayOpen(holder)
 end
 
+-- The optional second result identifies the existing return marker for the HUD.
 function M.canCloseServiceBay(station, bay)
     local spec = fluidSpec(station)
     if spec == nil then return true end
     local outlet = station.adsPowerOutlet
     if isDaily(station) and bay == CHARGER_BAY and outlet ~= nil
         and (outlet.holder ~= nil or outlet.vehicle ~= nil or outlet.appliance ~= nil
-        or outlet.pendingObjectId ~= nil or outlet.savedVehicleId ~= nil) then return false end
+        or outlet.pendingObjectId ~= nil or outlet.savedVehicleId ~= nil) then return false, station end
     for index, holder in pairs(spec.toolHolders) do
         if getToolBay(station, index) == bay then
             local tool = holder:getSpawnedHandTool()
             local handSpec = tool ~= nil and tool[HAND_TOOL_SPEC] or nil
             if tool ~= nil and (holder:getHandTool() ~= tool
                 or (handSpec ~= nil and handSpec.connectedVehicleA ~= nil)) then
-                return false
+                return false, holder
             end
         end
     end
     return true
+end
+
+-- Holder slots include the air gun and cables before the two waste hoses.
+-- Only configured stations map slots directly to arbitrary fill units.
+local function getTank(station, slot)
+    local spec = fluidSpec(station)
+    if spec.tanks ~= nil then return spec.tanks[slot] end
+    local mount = toolMounts[slot]
+    if not mount then return nil end
+    if mount.diesel then return spec.fuelFillUnitIndex end
+    return mount.tank and mount.tank + getTankOffset(station) or nil
 end
 
 function M.getToolSupply(tool)
@@ -1165,12 +1180,8 @@ function M.getToolSupply(tool)
     local spec = fluidSpec(station)
     if spec.toolOutlets == nil then return nil end -- the native holder can finish during vehicle load
     local mount = toolMounts[index]
-    local tank = mount.tank ~= nil and mount.tank + getTankOffset(station) or nil
-    if mount.diesel then tank = spec.fuelFillUnitIndex end
-    if spec.tanks ~= nil then
-        if spec.toolHolders[index] ~= holder then return nil end
-        tank = spec.tanks[index]
-    end
+    if spec.tanks ~= nil and spec.toolHolders[index] ~= holder then return nil end
+    local tank = getTank(station, index)
     local hoseLeadLength = spec.hoseLeadLengths ~= nil and spec.hoseLeadLengths[index] or nil
     return station, spec.toolOutlets[index], tank, mount.diesel, spec.stowedHoses[index], mount.waste, hoseLeadLength
 end
@@ -1179,13 +1190,6 @@ end
 function M.getWasteToolSupply(tool)
     local station, outlet, index, _, _, waste = M.getToolSupply(tool)
     if waste then return station, outlet, index end
-end
-
-local function getTank(station, slot)
-    local spec = fluidSpec(station)
-    if spec.tanks ~= nil then return spec.tanks[slot] end
-    if slot == 5 then return spec.fuelFillUnitIndex end
-    return slot + getTankOffset(station)
 end
 
 function M.getMaterialLiters(station)
@@ -1293,7 +1297,6 @@ local function getHolderPoint(holder, player)
     local tool, take, distance, x, y, z, connected = getHolderAction(holder, player, true)
     if tool == nil then return nil end
     local activatable = holder.activatable
-    local offset = getAimOffset(player, x, y, z)
     local title = string.format(take and activatable.takeText or activatable.storeText, tool.typeDesc)
     if connected ~= nil then
         local name = connected.getFullName ~= nil and connected:getFullName() or ""
@@ -1302,8 +1305,7 @@ local function getHolderPoint(holder, player)
     return {
         holder = holder, take = take, connected = connected,
         distance = distance, x = x, y = y, z = z,
-        aimOffset = offset, aimed = offset <= ADS_Config.FIELD_SERVICE_SKID.HOLDER_AIM_RADIUS
-            and distance <= ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH,
+        reachable = distance <= ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH,
         title = title,
     }
 end
@@ -1487,18 +1489,16 @@ function M.setCraneServer(station, player, deploy)
     return true
 end
 
-local function getSwitchPoint(station, player, reach, distance, x, y, z)
+local function getSwitchPoint(station, reach, distance, x, y, z)
     if distance == nil then return nil end
-    local limits = ADS_Config.FIELD_SERVICE_SKID
-    local offset = getAimOffset(player, x, y, z)
     return {
         station = station, distance = distance, x = x, y = y, z = z,
-        aimOffset = offset, aimed = offset <= limits.HOLDER_AIM_RADIUS and distance <= reach,
+        reachable = distance <= reach,
     }
 end
 
 local function getLightSwitchPoint(station, player)
-    local point = getSwitchPoint(station, player, ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH,
+    local point = getSwitchPoint(station, ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH,
         getSwitchPosition(station, player, "lightSwitch", true))
     if point ~= nil then
         point.lightOn = station[SPEC].workLightsOn
@@ -1509,14 +1509,21 @@ local function getLightSwitchPoint(station, player)
 end
 
 local function getCraneSwitchPoint(station, player)
-    local point = getSwitchPoint(station, player, ADS_Config.FIELD_SERVICE_SKID.CRANE_REACH,
+    local point = getSwitchPoint(station, ADS_Config.FIELD_SERVICE_SKID.CRANE_REACH,
         getCraneSwitchPosition(station, player, true))
     if point ~= nil then
-        point.craneDeployed = station[SPEC].craneDeployed
-        point.icon = station[SPEC].craneType == DAILY_HEAVY
+        local spec = station[SPEC]
+        point.craneDeployed = spec.craneDeployed
+        point.icon = spec.craneType == DAILY_HEAVY
             and "images/icons/workshop/workshop_symbol_heavy_crane.dds"
             or "images/icons/workshop/workshop_symbol_light_crane.dds"
-        point.title = g_i18n:getText(point.craneDeployed and "ads_skid_crane_fold" or "ads_skid_crane_deploy")
+        local progress = spec.craneDeployed and spec.craneProgress or 1 - spec.craneProgress
+        if progress < 1 then
+            point.motion = progress
+            point.title = g_i18n:getText(spec.craneDeployed and "ads_sd_crane_deploying" or "ads_sd_crane_folding")
+        else
+            point.title = g_i18n:getText(spec.craneDeployed and "ads_skid_crane_fold" or "ads_skid_crane_deploy")
+        end
     end
     return point
 end
@@ -1749,27 +1756,32 @@ function M.updateHolderEquip()
     end
 end
 
-function M.getHolderPoints(player, station)
+function M.getHolderPoints(player, station, positionsOnly)
     if not M.canUseSupply(station, player) or player:getAreHandsHoldingObject() then return nil end
-    local points, best = {}, nil
+    local points = {}
     for _, holder in pairs(fluidSpec(station).toolHolders) do
         local point = getHolderPoint(holder, player)
         if point ~= nil then
             point.icon = toolMounts[mountsByType[holder.holderType]].icon
-            if point.aimed and (best == nil or point.aimOffset < best.aimOffset) then best = point end
             points[#points + 1] = point
         end
     end
-    if station[SPEC] == nil then return points, best end
-    local light = getLightSwitchPoint(station, player)
-    if light ~= nil then
-        if light.aimed and (best == nil or light.aimOffset < best.aimOffset) then best = light end
-        points[#points + 1] = light
+    if station[SPEC] ~= nil then
+        local light = getLightSwitchPoint(station, player)
+        if light ~= nil then points[#points + 1] = light end
+        local crane = getCraneSwitchPoint(station, player)
+        if crane ~= nil then points[#points + 1] = crane end
     end
-    local crane = getCraneSwitchPoint(station, player)
-    if crane ~= nil then
-        if crane.aimed and (best == nil or crane.aimOffset < best.aimOffset) then best = crane end
-        points[#points + 1] = crane
+    -- The periodic station search projects candidates itself, including occlusion.
+    if positionsOnly or #points == 0 or ADS_ServicePointHud == nil
+        or ADS_Utils.isHeadlessServer() or player ~= g_localPlayer then return points end
+    local best = ADS_ServicePointHud.selectStationMarker(points)
+    if best and best.holder then
+        local slot = mountsByType[best.holder.holderType]
+        local mount = toolMounts[slot]
+        if mount.tank or mount.diesel then
+            best.tank, best.waste, best.diesel = getTank(station, slot), mount.waste, mount.diesel
+        end
     end
     return points, best
 end
@@ -1909,9 +1921,7 @@ local function getWasteTank(station, tank)
     if not M.isFluidStation(station) then return nil end
     local index = mountsByType[WASTE_MOUNTS[tank] or ""]
     if index == nil then return nil end
-    local spec = fluidSpec(station)
-    if spec.tanks ~= nil then return spec.tanks[index] end
-    return toolMounts[index].tank + getTankOffset(station)
+    return getTank(station, index)
 end
 
 --- Contents and quotes of both waste tanks for a dealer's menu, nil outside a

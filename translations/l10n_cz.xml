@@ -48,13 +48,17 @@
         <text name="ads_units_tooltip" text="Jednotky objemu, tlaku, hmotnosti, vzdálenosti a spotřeby v ADS. Rychlost a teplota se řídí nastavením hry."/>
         <text name="ads_hudFuelUnit_label" text="Spotřeba paliva"/>
         <text name="ads_hudFuelUnit_tooltip" text="Zobrazit okamžitou a průměrnou spotřebu za hodinu nebo vzdálenost na daný objem paliva."/>
+        <text name="ads_hudBrandedDashboards_label" text="Přístrojové desky podle značky"/>
+        <text name="ads_hudBrandedDashboards_tooltip" text="Při výběru podle roku výroby se u vozidel od roku 2011 použije styl jejich značky, pokud je k dispozici. Styly podle značky lze kdykoli zvolit ručně."/>
         <text name="ads_hudDashboard" text="Přístrojová deska"/>
-        <text name="ads_hudDashboard_tooltip" text="Vyberte podle roku výroby nebo používejte stejnou přístrojovou desku pro všechna vozidla. Volba mění přístroje a výstražné signály."/>
+        <text name="ads_hudDashboard_tooltip" text="Vyberte podle roku výroby nebo používejte stejnou přístrojovou desku pro všechna vozidla. Volba mění přístroje a výstražné signály. Výběr podle roku výroby zohledňuje také nastavení značkových přístrojových desek."/>
         <text name="ads_hudSpeedMeter_label" text="Rychloměr"/>
         <text name="ads_hudSpeedMeter_vanilla" text="Výchozí"/>
-        <text name="ads_hudSpeedMeter_tooltip" text="Použijte standardní rychloměr hry, zvolte styl ADS podle modelového roku nebo použijte jeden styl ADS pro všechna kompatibilní vozidla. Rychloměry ADS jsou dostupné u vozidel se spalovacím motorem a lze je nastavit nezávisle na přístrojové desce."/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Použijte standardní rychloměr hry, zvolte styl ADS podle modelového roku nebo použijte jeden styl ADS pro všechna kompatibilní vozidla. Rychloměry ADS jsou dostupné u vozidel se spalovacím motorem a lze je nastavit nezávisle na přístrojové desce. Výběr podle roku výroby zohledňuje také nastavení značkových přístrojových desek."/>
         <text name="ads_hudShowOdometer_label" text="Zobrazit ujetou vzdálenost"/>
         <text name="ads_hudShowOdometer_tooltip" text="Zobrazuje ujetou vzdálenost nad motohodinami v kilometrech nebo mílích podle nastavení ADS. Po skrytí počítadla se znovu zobrazí jednotka rychlosti a měření pokračuje."/>
+        <text name="ads_hudSoftFocusCone_label" text="Měkký kužel zaměření"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Značky servisních bodů dále od zaměřovače se změní na barevné tečky. V blízkosti zaměřovače se zobrazují ikony. Po vypnutí této volby se všechny viditelné značky zobrazují jako ikony."/>
         <text name="ads_hudSpeedStyle_ivory" text="Mosaz"/>
         <text name="ads_hudSpeedStyle_sector" text="Chrom"/>
         <text name="ads_hudSpeedStyle_lamps" text="Barevná stupnice"/>
@@ -81,6 +85,16 @@
         <text name="ads_dash_matrix" text="Bodová matice"/>
         <text name="ads_dash_framed" text="Digitální oblouk"/>
         <text name="ads_dash_modern" text="Moderní"/>
+        <text name="ads_dash_johnDeere" text="John Deere"/>
+        <text name="ads_dash_fendt" text="Fendt"/>
+        <text name="ads_dash_claas" text="CLAAS"/>
+        <text name="ads_dash_caseIH" text="Case IH"/>
+        <text name="ads_dash_newHolland" text="New Holland"/>
+        <text name="ads_dash_masseyFerguson" text="Massey Ferguson"/>
+        <text name="ads_dash_valtra" text="Valtra"/>
+        <text name="ads_dash_deutzFahr" text="Deutz-Fahr"/>
+        <text name="ads_dash_kubota" text="Kubota"/>
+        <text name="ads_dash_jcb" text="JCB"/>
         <text name="ads_def_dashboard" text="Přístrojová deska ADS"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
@@ -331,6 +345,7 @@
         <text name="ads_glow_plug_preheat_hint" text="ADS: Zapnout žhavení"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Předehřát nasávaný vzduch"/>
         <text name="ads_preheat_not_equipped" text="Toto vozidlo nemá systém předehřevu motoru."/>
+        <text name="ads_preheat_insufficient_power" text="Nedostatečný výkon pro předehřev. Nabijte akumulátor nebo připojte výkonnější zdroj."/>
         <text name="ads_hud_preheating" text="ŽHAVENÍ"/>
         <text name="ads_hud_preheat_ready" text="PŘIPRAVENO"/>
         <text name="ads_hud_preheat_not_needed" text="NENÍ TŘEBA"/>
@@ -619,7 +634,7 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Upravuje průhlednost pozadí a rámečků panelu přístrojů, rychloměru a kontrolek osvětlení."/>
         <text name="ads_hudShowLightSymbols_label" text="Kontrolky světel"/>
         <text name="ads_hudShowLightSymbols_off" text="Vypnuto"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Zvolte styl kontrolek světel podle modelového roku, použijte jeden styl pro všechna kompatibilní vozidla nebo kontrolky vypněte. Toto nastavení je nezávislé na přístrojové desce a rychloměru."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Zvolte styl kontrolek světel podle modelového roku, použijte jeden styl pro všechna kompatibilní vozidla nebo kontrolky vypněte. Toto nastavení je nezávislé na přístrojové desce a rychloměru. Výběr podle roku výroby zohledňuje také nastavení značkových přístrojových desek."/>
         <text name="ads_hudLightStyle_ivory" text="Jantarová kontrolka"/>
         <text name="ads_hudLightStyle_sector" text="Chromované kontrolky"/>
         <text name="ads_hudLightStyle_lamps" text="Směrové šipky"/>
@@ -702,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Noční tarif (za kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Cena za kWh v herní měně od 21:00 do 07:00. Při jednotném tarifu platí denní cena po celý den."/>
         <text name="ads_equipmentPower_label" text="Vybavení potřebuje zásuvku"/>
-        <text name="ads_equipmentPower_tooltip" text="BS 140, kompresor, výdejník kapalin, vypouštěcí vozík a přenosná topidla potřebují zásuvku. MC-60 může pracovat i z vlastního dobíjecího akumulátoru. Po vypnutí této volby funguje veškeré vybavení bez připojení."/>
+        <text name="ads_equipmentPower_tooltip" text="BS 140, kompresor, přenosná topidla a čerpadla standardních verzí FD-200 a OD-65 potřebují zásuvku pod napětím. MC-60 a verze FD-200 a OD-65 s vestavěným akumulátorem mohou pracovat na vlastní akumulátor. Po vypnutí této volby funguje veškeré vybavení bez připojení."/>
         <text name="ads_mobileChargerBattery_label" text="Kapacita pojízdné nabíječky"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Čím větší je vestavěná baterie MC-60, tím déle funguje bez zásuvky. Je-li „Vybavení potřebuje zásuvku“ vypnuto, energie se nespotřebovává."/>
         <text name="ads_thermalSensitivity_tooltip" text="Kolik tepla vytvářejí motor a převodovka při zatížení. Čím vyšší, tím snáze se přehřejí."/>
@@ -740,10 +755,10 @@
         <text name="ads_spec_last_maintenance_until_format" text="%s do %s"/>
         <text name="ads_field_inspection_in_progress" text="Provádí se předsměnová prohlídka..."/>
         <text name="ads_canister_pour" text="Vylít"/>
-        <text name="ads_canister_pour_title_motor_oil" text="Dolévá se motorový olej..."/>
-        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Dolévá se převodový / hydraulický olej..."/>
-        <text name="ads_canister_pour_title_hydraulic_oil" text="Doplňování hydraulického oleje..."/>
-        <text name="ads_canister_pour_title_coolant" text="Dolévá se chladicí kapalina..."/>
+        <text name="ads_canister_pour_title_motor_oil" text="Doplnění motorového oleje"/>
+        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Doplnění převodového/hydraulického oleje"/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Doplnění hydraulického oleje"/>
+        <text name="ads_canister_pour_title_coolant" text="Doplnění chladicí kapaliny"/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
         <text name="ads_ws_option_yes" text="Ano"/>
@@ -1082,7 +1097,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="Při aktuálním nastavení nemá startér mimo pokusy o start žádné pasivní opotřebení."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="Dlouhé protáčení a opakované pokusy bez dostatečných přestávek urychlují opotřebení a hromadění namáhání. Nízké nabití baterie a závady motoru mohou start prodloužit a startér dále zatěžovat."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="Startování vyžaduje delší protáčení a startér odebírá více proudu. Baterie se rychleji vybíjí a další pokusy jsou obtížnější."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="Pokud startér nezabere, může být slyšet rychlé cvakání, krátké namáhavé otočení, protáčení naprázdno nebo skřípění. Úplné selhání znemožní nastartování. Porucha startéru nezastaví již běžící motor."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="I s plně nabitou baterií může mít poškozený startér příliš malý točivý moment na spuštění studeného dieselu. Pokud startér nezabere, může být slyšet rychlé cvakání, krátké namáhavé otočení, protáčení naprázdno nebo skřípění. Úplné selhání znemožní nastartování. Porucha startéru nezastaví již běžící motor."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="Před dalším pokusem zkontrolujte nabití baterie a příčinu obtížného startování. Dělejte přestávky místo nepřetržitého protáčení. Vadný startér vyžaduje opravu nebo výměnu; nabití baterie jeho poškození neodstraní."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Řídí chod motoru a přizpůsobuje jej aktuálním podmínkám a zatížení."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="Při aktuálním nastavení přibližně [b]%s hodin provozu motoru[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
@@ -2337,6 +2352,7 @@
         <text name="ads_welcome_guide_workshop_text" text="V dílně u prodejce zvolte „Opravit“ a objednejte údržbu. Při závadě zvolte „Prohlídka“ a poté díl opravte nebo vyměňte."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
+        <text name="ads_notification_confirm" text="Rozumím"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Znečištění chladiče a sání"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Vypadá to na zanesený chladič nebo ucpané sání. Zanesený chladič hůř odvádí teplo, ucpané sání může snížit výkon a zvýšit spotřebu. Podívejte se na stroj a podržte R pro prohlídku. Vyčistěte je ofukovací pistolí z kompresoru, palubního zdroje vzduchu či servisní stanice nebo použijte reverzní ventilátor, pokud ho stroj má."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Brzy bude nutné promazání"/>
@@ -2422,7 +2438,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternátor pod velkým zatížením"/>
         <text name="ads_tutorial_alternator_load_message" text="Hluboce vybitá baterie zřejmě nutí alternátor pracovat na hranici možností, zejména v nízkých otáčkách. To urychluje jeho opotřebení.&#10;&#10;Mírně zvyšte otáčky motoru, aby se zatížení snížilo. Ještě lepší je baterii dobít startovací nabíječkou."/>
         <text name="ads_tutorial_hard_start_title" text="Těžký start"/>
-        <text name="ads_tutorial_hard_start_message" text="Motor stroje %s se špatně spouští. Příčinou může být slabá baterie, opotřebení nebo porucha. Podržte tlačítko startu. Dlouhé startování urychluje opotřebení startéru. Pokud diesel naskočí a zhasne, uvolněte tlačítko startu a znovu ho stiskněte."/>
+        <text name="ads_tutorial_hard_start_message" text="Motor stroje %s se špatně spouští. Příčinou může být slabá baterie, opotřebení nebo porucha. Podržte tlačítko startu. Dlouhé startování urychluje opotřebení startéru. Po nastartování může mírné přidání plynu na neutrál pomoci ustálit chod motoru. Pokud diesel naskočí a zhasne, uvolněte tlačítko startu a znovu ho stiskněte."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritické selhání"/>
         <text name="ads_tutorial_critical_failure_message" text="Tak to je smůla. Vaše %s je zcela vyřazeno z provozu a už se nepohne vlastní silou. Pokud je vozidlo dostatečně udržovatelné, mobilní dílna může závadu dočasně opravit, abyste dojeli do dílny na kompletní opravu. V radiálním menu vozidla můžete zvolit „Odtah“ a nechat vozidlo odvézt k prodejci nebo do dílny farmy."/>
         <text name="ads_tutorial_heavy_lift_title" text="Příliš těžké nářadí"/>
@@ -2526,7 +2542,7 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Přenosná vypouštěcí vana"/>
         <text name="ads_drain_pan_function" text="Přenosná vana na zachycení oleje a nemrznoucí kapaliny při výměně."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Pojízdná vana na vypouštění kapalin"/>
-        <text name="ads_oil_drain_cart_function" text="Pojízdná vana s čerpadlem ke sběru použitých kapalin a jejich přečerpávání do sudů."/>
+        <text name="ads_oil_drain_cart_function" text="Pojízdná vana s čerpadlem ke sběru použitých kapalin a jejich přečerpávání do sudů. Volitelný akumulátor na jedno nabití vystačí na vyprázdnění asi devíti plných 65litrových van. Plné nabití trvá asi 4 herní hodiny. U standardní verze kabel napájí čerpadlo, u verze s akumulátorem slouží jen k nabíjení."/>
         <text name="ads_oil_drain_cart_insert" text="Zasunout vypouštěcí vanu" />
         <text name="ads_oil_drain_cart_retract" text="Vysunout vanu a zvednout rukojeť" />
         <text name="ads_oil_drain_cart_moving" text="Vana se pohybuje" />
@@ -2541,6 +2557,8 @@
         <text name="ads_canister_fill_generator" text="Doplnit naftu do generátoru"/>
         <text name="ads_generator_start" text="Spustit generátor"/>
         <text name="ads_generator_stop" text="Vypnout generátor"/>
+        <text name="ads_generator_starting" text="Spouštění generátoru…"/>
+        <text name="ads_generator_stopping" text="Vypínání generátoru…"/>
         <text name="ads_generator_empty" text="V generátoru není palivo"/>
         <text name="ads_generator_overload" text="Generátor se vypnul kvůli přetížení"/>
         <text name="ads_generator_load" text="Zatížení"/>
@@ -2556,14 +2574,17 @@
         <text name="ads_air_gun_not_in_toolbox" text="V bedně na nářadí tohoto stroje není ofukovací pistole"/>
         <text name="ads_air_gun_not_connected" text="Připojte ofukovací pistoli k vývodu vzduchu stroje"/>
         <text name="ads_air_gun_engine_off" text="Nastartujte motor stroje %s: vzduch dodává jeho kompresor"/>
-        <text name="ads_air_gun_hose_off" text="Vzduchová hadice se odpojila: příliš daleko od %s"/>
+        <text name="ads_air_gun_hose_off" text="Hadice se odpojila. Přistupte blíž k %s a znovu ji připojte."/>
         <text name="ads_air_compressor_function" text="Elektrický kompresor s ofukovací pistolí k čištění chladičů, přívodů vzduchu a vyjmutých vzduchových filtrů."/>
         <text name="ads_jumper_cables_name" text="Startovací kabely"/>
         <text name="ads_jumper_cables_store_name" text="ADS JC-350 Startovací kabely"/>
         <text name="ads_jumper_cables_function" text="Startovací kabely k nastartování motoru z akumulátoru jiného vozidla."/>
         <text name="ads_canister_hand_name" text="Kanystr (v ruce)"/>
         <text name="ads_oil_dispenser_name" text="ADS FD-200 Výdejník kapalin"/>
-        <text name="ads_oil_dispenser_function" text="Pojízdný výdejník s čerpadlem a pistolí k plnění strojů oleji a nemrznoucí kapalinou ze sudu."/>
+        <text name="ads_oil_dispenser_function" text="Pojízdný výdejník s čerpadlem a pistolí k plnění strojů oleji a nemrznoucí kapalinou ze sudu. Plně nabitý volitelný akumulátor přečerpá při jmenovitém průtoku 2–3 sudy motorového oleje. Plné nabití trvá asi 15 herních hodin."/>
+        <text name="ads_oil_dispenser_config_battery" text="Vestavěný akumulátor"/>
+        <text name="ads_oil_dispenser_config_withoutBattery" text="Bez akumulátoru"/>
+        <text name="ads_oil_dispenser_config_withBattery" text="S akumulátorem"/>
         <text name="ads_drum_trolley_name" text="ADS DT-200 Vozík na sudy"/>
         <text name="ads_drum_trolley_function" text="Vozík k přepravě sudů s kapalinami."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Startovací nabíječka"/>
@@ -2661,6 +2682,15 @@
         <text name="ads_daily_cargo_extend" text="Vysunout nákladní plošinu"/>
         <text name="ads_daily_cargo_retract" text="Zasunout nákladní plošinu"/>
         <text name="ads_daily_cargo_stow_first" text="Nejprve zasuňte nákladní plošinu"/>
+        <text name="ads_daily_shutter_opening" text="Otevírání rolety…"/>
+        <text name="ads_daily_shutter_closing" text="Zavírání rolety…"/>
+        <text name="ads_daily_cargo_extending" text="Vysouvání nákladní plošiny…"/>
+        <text name="ads_daily_cargo_retracting" text="Zasouvání nákladní plošiny…"/>
+        <text name="ads_sd_crane_deploying" text="Rozkládání jeřábu…"/>
+        <text name="ads_sd_crane_folding" text="Skládání jeřábu…"/>
+        <text name="ads_sd_hook_lowering" text="Spouštění háku…"/>
+        <text name="ads_sd_hook_raising" text="Zvedání háku…"/>
+        <text name="ads_sd_hook_raise_first" text="Nejprve zvedněte hák"/>
         <text name="ads_sd_paint_lower" text="Spodní část nástavby"/>
         <text name="ads_sd_paint_upper" text="Horní část nástavby a rolety"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Dílenská nástavba pro pickup"/>
@@ -2734,7 +2764,7 @@
         <text name="ads_impact_wrench_name" text="Aku rázový utahovák"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Aku rázový utahovák"/>
         <text name="ads_charger_cables_range_warning" text="Kabely jsou příliš krátké! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Příliš daleko od nabíječky (maximálně %s %s)"/>
+        <text name="ads_charger_cables_too_far" text="Přesuňte nabíječku blíž. Dosah kabelů: %s %s."/>
         <text name="ads_skid_gun_motor_oil" text="Pistole na motorový olej"/>
         <text name="ads_skid_gun_utto" text="Pistole na olej UTTO"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Pistole na hydraulický olej"/>
@@ -2777,6 +2807,10 @@
         <text name="ads_waste_pump_target" text="Sud %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="Vypouštěcí vana je prázdná"/>
         <text name="ads_waste_pump_full" text="Tento sud je plný"/>
+        <text name="ads_waste_pump_accessDenied" text="K tomuto zařízení nemáte přístup."/>
+        <text name="ads_waste_pump_outOfReach" text="Přibližte se k zařízení."/>
+        <text name="ads_waste_pump_busy" text="Toto zařízení se již používá."/>
+        <text name="ads_waste_pump_unavailable" text="Přečerpávání kapaliny není dostupné."/>
         <text name="ads_waste_drum_fresh_fluid" text="V tomto sudu je čerstvá kapalina"/>
         <text name="ads_skid_waste_oil_hose" text="Hadice spodní nádrže"/>
         <text name="ads_skid_waste_coolant_hose" text="Hadice horní nádrže"/>
@@ -2964,6 +2998,7 @@
         <text name="ads_roomHeater_turnOn" text="Zapnout ohřívač"/>
         <text name="ads_roomHeater_turnOff" text="Vypnout ohřívač"/>
         <text name="ads_roomHeater_changeMode" text="Změnit režim vytápění"/>
+        <text name="ads_roomHeater_target" text="Cíl"/>
         <text name="ads_roomHeater_changeTarget" text="Změnit cílovou teplotu"/>
         <text name="ads_roomHeater_fan" text="Pouze ventilátor"/>
         <text name="ads_roomHeater_half" text="Poloviční výkon"/>
@@ -2983,6 +3018,34 @@
         <text name="ads_thermometer_mount" text="Pověsit teploměr na stěnu"/>
         <text name="ads_thermometer_aim" text="Namiřte na blízkou stěnu"/>
         <text name="ads_thermometer_cancel" text="Zrušit instalaci"/>
+        <text name="ads_wo8_name" text="ADS WO-8 Generátor na použitý olej"/>
+        <text name="ads_wo8_function" text="Dodává farmě až 8 kW. Ruční start a vypnutí. Spotřebovává olej i při volnoběhu. Zbytek dodá síť."/>
+        <text name="ads_wo8_delivery_name" text="ADS WO-8 Generátor na paletě"/>
+        <text name="ads_wo8_delivery_function" text="Převez paletu vysokozdvižným vozíkem. Polož ji, vytáhni vidlice a namontuj generátor rázovým utahovákem."/>
+        <text name="ads_wo8_delivery_install" text="Namontovat generátor"/>
+        <text name="ads_wo8_delivery_confirm" text="Potvrdit umístění"/>
+        <text name="ads_wo8_delivery_cancel" text="Zrušit montáž"/>
+        <text name="ads_wo8_delivery_pack" text="Zabalit generátor"/>
+        <text name="ads_wo8_delivery_blocked" text="Zkontroluj práva k pozemku, sklon a volný prostor."/>
+        <text name="ads_wo8_open" text="Otevřít kryt plnění"/>
+        <text name="ads_wo8_close" text="Zavřít kryt plnění"/>
+        <text name="ads_wo8_wand" text="Sací hadice WO-8"/>
+        <text name="ads_wo8_take" text="Vzít sací hadici"/>
+        <text name="ads_wo8_return" text="Vrátit sací hadici"/>
+        <text name="ads_wo8_refill_action" text="Doplnit WO-8"/>
+        <text name="ads_wo8_refill_oil_only" text="Použij jen použitý olej bez chladicí kapaliny."/>
+        <text name="ads_wo8_refill_busy" text="WO-8 se již plní."/>
+        <text name="ads_wo8_stop_first" text="Nejprve vypněte motor."/>
+        <text name="ads_wo8_return_first" text="Vraťte sací hadici do držáku."/>
+        <text name="ads_wo8_close_first" text="Zavřete kryt plnicího otvoru."/>
+        <text name="ads_wo8_pack_active" text="Probíhá balení WO-8."/>
+        <text name="ads_wo8_unstrap" text="Odstraňte upínací popruhy."/>
+        <text name="ads_wo8_lower" text="Položte paletu na zem a vysuňte vidlice."/>
+        <text name="ads_wo8_sell_oil" text="Prodejem WO-8 přijdete o použitý olej v nádrži (%s)."/>
+        <text name="ads_wo8_idle" text="Volnoběh"/>
+        <text name="ads_inv_wo8_reading" text="Měsíc · Spotřeba %s kWh · Výroba %s kWh · Úspora %s · %s"/>
+        <text name="ads_tutorial_wo8_title" text="ADS WO-8 Generátor na použitý olej"/>
+        <text name="ads_tutorial_wo8_message" text="K montáži WO-8 z palety použij vysokozdvižný vozík a rázový utahovák. Otevři červený kryt a doplň použitý olej hrdlem nebo sací hadicí. Motor spusť ručně. Olej spotřebovává i při volnoběhu. Elektroměr počítá jen odběr ze sítě."/>
         <text name="ads_em100_name" text="ADS EM-100 Elektroměr"/>
         <text name="ads_em100_function" text="Připevněte elektroměr na stěnu a sledujte spotřebu elektřiny ze sítě za celou farmu. MENU přepíná stránky. RESET vrací zobrazení na hlavní stránku, aniž by vynuloval údaje."/>
         <text name="ads_em100_mount" text="Připevnit elektroměr na stěnu"/>
@@ -3010,6 +3073,14 @@
         <text name="ads_chargerMains_required" text="Zapojte zařízení do zásuvky pod napětím nebo spusťte připojený generátor."/>
         <text name="ads_airCompressor_noPower" text="Kompresor nemá proud. Zapojte zařízení do zásuvky pod napětím nebo spusťte připojený generátor."/>
         <text name="ads_pump_noPower" text="Čerpadlo nemá proud. Zapojte zařízení do zásuvky pod napětím nebo spusťte připojený generátor."/>
+        <text name="ads_pump_batteryEmpty" text="Akumulátor FD-200 je vybitý. Připojte výdejník k zásuvce pod napětím a dobijte jej."/>
+        <text name="ads_pump_batteryRecovering" text="Akumulátor FD-200 se nabíjí. Počkejte, až bude nabitý dostatečně pro spuštění čerpadla."/>
+        <text name="ads_drainCart_batteryEmpty" text="Akumulátor OD-65 je vybitý. Připojte vozík k zásuvce pod napětím, aby se nabil."/>
+        <text name="ads_drainCart_batteryRecovering" text="Akumulátor OD-65 se nabíjí. Se spuštěním čerpadla počkejte, až nabití dosáhne 2 %."/>
+        <text name="ads_fdBattery_label" text="Akumulátor"/>
+        <text name="ads_fdBattery_charging" text="%d %% · nabíjí se"/>
+        <text name="ads_fdBattery_wait" text="%d %% · nabíjí se, čerpadlo je zablokované"/>
+        <text name="ads_fdBattery_low" text="%d %% · je nutné nabití"/>
         <text name="ads_jumper_cables_action" text="Připojit/odpojit startovací kabely"/>
         <text name="ads_jumper_cables_connected" text="Startovací kabely připojeny k %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Vozidlo není vhodné pro připojení startovacích kabelů"/>
@@ -3021,14 +3092,18 @@
         <text name="ads_jumper_cables_both_already_connected" text="Startovací kabely jsou již připojeny k %s a %s"/>
         <text name="ads_jumper_cables_disconnected" text="Startovací kabely odpojeny od %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Kabely se odpojily, protože vzdálenost přesáhla jejich délku."/>
-        <text name="ads_jumper_cables_is_too_far" text="%s je příliš daleko od %s"/>
+        <text name="ads_jumper_cables_is_too_far" text="Přibližte %s k %s a připojte startovací kabely."/>
         <text name="ads_canister_take_in_hand" text="Vzít kanystr do ruky"/>
         <text name="ads_canister_put_down" text="Položit kanystr"/>
         <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
         <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_level_maximum" text="Maximum"/>
         <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Mazací pistole: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Mazací pistole je prázdná"/>
+        <text name="ads_supply_load_cartridge" text="Vložte kartuši"/>
+        <text name="ads_supply_pan_empty" text="Sběrná vana je prázdná"/>
+        <text name="ads_supply_pan_full" text="%s · Vana je plná"/>
         <text name="ads_activity_source_canister" text="Kanystr %s %s"/>
         <text name="ads_activity_source_dispenser" text="Sud %s %s"/>
         <text name="ads_activity_source_drain_cart" text="Vypouštěcí vana %s %s"/>
@@ -3677,6 +3752,8 @@
         <text name="ads_farm_jack_function" text="Hydraulický zvedák se svislou pístnicí ke zvedání zemědělských strojů."/>
         <text name="ads_tractor_jack_lower" text="Spustit a uvolnit zvedák" />
         <text name="ads_tractor_jack_pump" text="Zapumpovat zvedákem" />
+        <text name="ads_tractor_jack_wait" text="Počkejte, až se páka vrátí" />
+        <text name="ads_tractor_jack_max_height" text="Dosažena maximální výška" />
         <text name="ads_tractor_jack_anchor" text="Zajistit zvedák" />
         <text name="ads_tractor_jack_fit_adapter" text="Nasadit nástavec zvedáku (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Sejmout nástavec zvedáku" />
@@ -4010,11 +4087,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Uvolněné spoje nářadí"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Šroubové spoje na nářadí %s se uvolnily prací v půdě a dopravními vibracemi. Pod 50 %% se spoje uvolňují rychleji a prudce roste opotřebení rámu, pracovních orgánů i ložisek.&#10;&#10;Podržte levé tlačítko myši s ráčnou (až 8 s) nebo rázovým utahovákem (až 4 s) u bodu spojů vedle nářadí, nebo navštivte dílnu."/>
         <text name="ads_tutorial_cold_start_title" text="Studený start"/>
-        <text name="ads_tutorial_cold_start_message" text="Motor vychladl. Čím je chladnější, tím déle točí startér: rychleji se opotřebovává a vybíjí baterii. V mrazu studené palivo opotřebovává palivové čerpadlo a vstřikovače. Po přerušeném startu zůstane v naftovém motoru trochu tepla, které usnadňuje další pokus a během pauzy se postupně vytrácí.&#10;&#10;Vestavěný předehřev, pokud ho stroj má, start usnadní. Podržte R a počkejte na nápis PŘIPRAVENO.&#10;&#10;Potíže se studeným startem zcela odstraní:&#10;• ohřívač bloku motoru: nechte ho namontovat v dílně a při stání ho zapojte do zásuvky;&#10;• vytápěná garáž."/>
+        <text name="ads_tutorial_cold_start_message" text="Motor vychladl. Čím je chladnější, tím déle točí startér: rychleji se opotřebovává a vybíjí baterii. V mrazu studené palivo opotřebovává palivové čerpadlo a vstřikovače. Po přerušeném startu zůstane v naftovém motoru trochu tepla, které usnadňuje další pokus a během pauzy se postupně vytrácí.&#10;&#10;Vestavěný předehřev, pokud ho stroj má, start usnadní. Podržte R a počkejte na nápis PŘIPRAVENO. Při nedostatku energie se místo nápisu PŘIPRAVENO zobrazí varování.&#10;&#10;Potíže se studeným startem zcela odstraní:&#10;• ohřívač bloku motoru: nechte ho namontovat v dílně a při stání ho zapojte do zásuvky;&#10;• vytápěná garáž."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Montáž a demontáž zařízení"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Vezmi rázový utahovák a klikni na značku na krabici. Vyber místo na stěně nebo pro zásuvkový sloupek rovné místo na zemi. Dalším kliknutím zahájíš montáž.&#10;&#10;Pro demontáž odpoj kabely a na zařízení vyber „%s“.&#10;&#10;V obou případech zůstaň poblíž s utahovákem v ruce, dokud se ukazatel nenaplní."/>
         <text name="ads_tutorial_equipment_power_title" text="Vybavení potřebuje napájení"/>
-        <text name="ads_tutorial_equipment_power_message" text="Kompresor, čerpadla výdejního a vypouštěcího vozíku a přenosná topidla potřebují zásuvku. Vezměte zástrčku z krytu a zapojte ji. Kabel měří %s.&#10;&#10;Nabíječka BS 140 potřebuje zásuvku pod napětím. Nabíječka MC-60 funguje i na vlastní baterii, ta se ale vybíjí. Dobíjejte ji ze zásuvky.&#10;&#10;Nástěnné zásuvky a sloupky koupíte v obchodě. Na poli použijte dieselový generátor: má dvě zásuvky a výkon 7 kW. Při přetížení se vypne, proto výkonná topidla zapojujte do běžné zásuvky."/>
+        <text name="ads_tutorial_equipment_power_message" text="Připojte kompresor, standardní verze FD-200 a OD-65, přenosná topidla a BS 140 k zásuvce pod napětím. Vezměte zástrčku ze zařízení. Délka kabelu je %s. MC-60 funguje na vlastní dobíjecí akumulátor. V terénu dodává DG7500 do dvou zásuvek celkem 7 kW."/>
+        <text name="ads_tutorial_dispenser_battery_title" text="Akumulátor FD-200"/>
+        <text name="ads_tutorial_dispenser_battery_message" text="Na plné nabití přečerpáte při jmenovitém průtoku 2–3 sudy motorového oleje. Při nižším průtoku se spotřebuje více energie na litr. Připojte výdejník k zásuvce pod napětím. Plné nabití trvá asi 15 herních hodin. Po vybití se čerpadlo znovu spustí při 2 % nabití. Stav nabití najdete v informačním okně."/>
+        <text name="ads_tutorial_drain_cart_battery_title" text="Akumulátor OD-65"/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Plné nabití stačí na vyprázdnění asi devíti plných 65litrových van. Kabel slouží pouze k nabíjení akumulátoru. Připojte vozík k zásuvce pod napětím. Plné nabití trvá asi 4 herní hodiny. Po vybití se čerpadlo může znovu spustit při 2 % nabití. Stav nabití najdete v informačním okně vozíku."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Sudy a kanystry"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Nakupovat kapaliny v sudech se vyplatí pro velký vozový park. Nasaďte na sud ruční čerpadlo LP-200 a plňte z něj kanystry. Do načatého kanystru lze dolít jen stejnou kapalinu stejné kvality.&#10;&#10;Plný sud převážejte na vozíku DT-200. Téměř prázdný, do %s, lze vzít do rukou.&#10;&#10;Prázdné nádoby nevyhazujte: do kanystrů a sudů lze nalít jakoukoli čerstvou provozní kapalinu nebo použité kapaliny."/>
         <text name="ads_tutorial_tool_storage_title" text="Kam s nářadím"/>
@@ -4975,6 +5056,7 @@
         <text name="ads_debug_start_progress" text="Catch progress"/>
         <text name="ads_debug_start_after_start" text="SPALOVÁNÍ PO STARTU"/>
         <text name="ads_debug_start_after_stable" text="STABILNÍ SPALOVÁNÍ"/>
+        <text name="ads_debug_start_after_timeout" text="ČASOVÝ LIMIT PO STARTU"/>
         <text name="ads_debug_start_wall_warming" text="Ohřev stěn komory"/>
         <text name="ads_debug_start_misses" text="Vynechání zážehu"/>
         <text name="ads_debug_start_fire_chance" text="Poslední pravděpodobnost vznícení"/>
@@ -4992,6 +5074,7 @@
         <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
         <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
         <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_injection_power" text="Nízké napětí vstřikování"/>
         <text name="ads_debug_start_no_fuel" text="Bez paliva"/>
         <text name="ads_debug_start_air_lock" text="Zavzdušnění"/>
         <text name="ads_debug_start_low_fuel_pressure" text="Nízký tlak paliva"/>

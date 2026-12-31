@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="wo8" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="6" filename="../../images/textures/wo8/wo8_decals.dds"/>
+    <File fileId="1" filename="../../images/textures/wo8/wo8_diffuse.dds"/>
+    <File fileId="9" filename="../../images/textures/wo8/wo8_lcd.dds"/>
+    <File fileId="2" filename="../../images/textures/wo8/wo8_normal.dds"/>
+    <File fileId="5" filename="../../images/textures/wo8/wo8_paintMask.dds"/>
+    <File fileId="3" filename="../../images/textures/wo8/wo8_specular.dds"/>
+    <File fileId="4" filename="../adsPaintMaskShader.xml"/>
+    <File fileId="8" filename="wo8LcdShader.xml"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_wo8" materialId="1" customShaderId="4">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
+      <Custommap name="mPaintMask" fileId="5"/>
+      <CustomParameter name="colorScale" value="0.075 0.091 0.119"/>
+    </Material>
+    <Material name="ads_wo8Collision" materialId="5">
+    </Material>
+    <Material name="ads_wo8Lamp" materialId="6" emissiveColor="0.0705882 0.639216 0.188235 1" specularColor="0.45098 1 0">
+      <Texture fileId="1"/>
+    </Material>
+    <Material name="ads_wo8Lcd" materialId="4" specularColor="0.14902 1 0" alphaBlending="true" customShaderId="8">
+      <Texture fileId="9"/>
+    </Material>
+    <Material name="ads_wo8Markings" materialId="3" specularColor="0.219608 1 0" alphaBlending="true" customShaderId="8" customShaderVariation="markings">
+      <Texture fileId="6"/>
+    </Material>
+    <Material name="ads_wo8Unpainted" materialId="2">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="wo8.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="wo8" nodeId="22">
+      <TransformGroup name="visual" nodeId="23">
+        <Shape name="paintedBody" shapeId="1" clipDistance="155" nodeId="24" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        <Shape name="starterSwitch" translation="-0.776 1.077 0.577" rotation="0 0 32" shapeId="2" clipDistance="35" nodeId="25" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <Shape name="fuelHatch" translation="-0.942 0.59 0.552" shapeId="3" clipDistance="155" nodeId="26" castsShadows="true" receiveShadows="true" materialIds="2,3"/>
+        <Shape name="exhaustFlap" translation="0.789 1.906 -0.357" shapeId="4" clipDistance="80" nodeId="27" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <Shape name="radiatorFan" translation="0.952 1.015 0" shapeId="5" clipDistance="48" nodeId="28" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <Shape name="display" translation="-0.776 1.32 0.569" shapeId="6" clipDistance="15" nodeId="29" castsShadows="false" receiveShadows="false" materialIds="4"/>
+        <Shape name="stowedWand" translation="-0.853 0.537 0.475" shapeId="7" clipDistance="16" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <TransformGroup name="fillPort" translation="-0.705 0.495 0.46" nodeId="31"/>
+        <TransformGroup name="hoseOutlet" translation="-0.819 0.79 0.453" nodeId="32"/>
+        <TransformGroup name="exhaustOutlet" translation="0.789 1.933 -0.404" rotation="-90 0 0" nodeId="33"/>
+        <Shape name="statusLamp" translation="-0.64 1.222 0.572" shapeId="8" visibility="false" clipDistance="35" nodeId="34" castsShadows="false" receiveShadows="false" materialIds="6"/>
+        <Shape name="fillCap" translation="-0.705 0.495 0.46" shapeId="9" clipDistance="16" nodeId="35" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <Shape name="cabinet" shapeId="10" clipDistance="155" nodeId="36" castsShadows="true" receiveShadows="true" materialIds="2,3"/>
+      </TransformGroup>
+      <Shape name="foundation" shapeId="11" clipDistance="155" nodeId="37" castsShadows="true" receiveShadows="true" materialIds="2"/>
+      <Shape name="bodyCollision" shapeId="12" static="true" collisionFilterGroup="0x1034" collisionFilterMask="0xfffffbff" density="0.0001" nodeId="38" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="5"/>
+      <Shape name="slabCollision" shapeId="13" static="true" collisionFilterGroup="0x1034" collisionFilterMask="0xfffffbff" density="0.0001" nodeId="39" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="5"/>
+      <TransformGroup name="mountPoint" translation="0 1.65 0.23" nodeId="40"/>
+      <Shape name="selection" shapeId="14" static="true" collisionFilterGroup="0x1002" collisionFilterMask="0x1" density="0.0001" nodeId="41" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="5"/>
+      <TransformGroup name="areaStart" translation="-1.13 0 -0.64" nodeId="42">
+        <TransformGroup name="areaEnd" translation="2.26 1.96 1.28" nodeId="45"/>
+      </TransformGroup>
+      <TransformGroup name="areaWidth" translation="1.13 0 -0.64" nodeId="43"/>
+      <TransformGroup name="areaHeight" translation="-1.13 0 0.64" nodeId="44"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

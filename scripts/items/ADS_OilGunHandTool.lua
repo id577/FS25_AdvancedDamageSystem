@@ -36,10 +36,12 @@ local M = ADS_OilGunHandTool
 -- The dispenser's held hose is gated by HAND_TOOLS.OIL_GUN_HOSE.ENABLED.
 -- The drain cart uses the same tool and effects. Its pump moves waste into
 -- individual drums (ADS_OilDrainCart).
+-- The WO-8 wand shares the waste tool effects and follows its station outlet.
 -- Unequipped tethered guns return automatically to their holder on the server
 -- after HAND_TOOLS.OIL_GUN_RETURN_UNHELD_MS and cannot be dropped.
 
 local SPEC_NAME = "spec_" .. g_currentModName .. ".adsOilGunHandTool"
+local WO8_WAND_TYPE = g_currentModName .. ".adsWasteOilGeneratorWand"
 
 -- One looped pour sound per fluid family, shared with the canisters.
 local POUR_SOUND_IDS = {
@@ -153,7 +155,7 @@ end
 local function updateHose(handTool, trolley, startNode, stowedHose, stowedHoseUpper)
     local spec = getSpec(handTool)
     local isCart = trolley ~= nil
-    if not isCart and ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.ENABLED ~= true then
+    if not isCart and not spec.isGeneratorWand and ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.ENABLED ~= true then
         deleteHose(handTool)
         return
     end
@@ -163,7 +165,11 @@ local function updateHose(handTool, trolley, startNode, stowedHose, stowedHoseUp
 
     local isSkid, skidDiesel = false, false
     local hoseLeadLength
-    if not isCart then
+    if spec.isGeneratorWand and ADS_WasteOilRefill ~= nil then
+        local state
+        trolley, state = ADS_WasteOilRefill.getWandSupply(handTool)
+        startNode = state ~= nil and state.hoseNode or nil
+    elseif not isCart then
         trolley = ADS_OilBarrels.getGunTrolley(handTool)
         local dispenser = trolley ~= nil and trolley[ADS_OilBarrels.DISPENSER_SPEC] or nil
         startNode = dispenser ~= nil and dispenser.hoseNode or nil
@@ -175,7 +181,7 @@ local function updateHose(handTool, trolley, startNode, stowedHose, stowedHoseUp
     end
     local isHeld = handTool:getIsHeld()
     -- Dispenser gun hanging in its boot: no stowed mesh, so the hose stays.
-    local isDocked = not isHeld and not isCart and not isSkid and trolley ~= nil
+    local isDocked = not isHeld and not isCart and not isSkid and not spec.isGeneratorWand and trolley ~= nil
         and ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.SHOW_DOCKED == true
         and handTool:getCarryingPlayer() == nil
     if not isHeld and not isDocked then
@@ -389,7 +395,9 @@ local function updatePourAnimation(handTool, dt)
     local elapsed = math.max(dt or 0, 0)
     local taking = spec.isPouring and spec.wasteTaking == true
     local pouring = spec.isPouring and not taking
-    local socket = ADS_DrumBung ~= nil and ADS_DrumBung.updateTool(handTool, spec, animation.progress) or nil
+    if spec.isPouring then animation.suctionSocket = taking end
+    local socketProgress = animation.suctionSocket and animation.suctionProgress or animation.progress
+    local socket = ADS_DrumBung ~= nil and ADS_DrumBung.updateTool(handTool, spec, socketProgress) or nil
     local raiseDuration = socket ~= nil and ADS_Config.HAND_TOOLS.DRUM_BUNG.GUN_APPROACH_MS or animation.raiseDuration
     local pour = stepPose(animation.progress, pouring, elapsed / (pouring and raiseDuration or animation.returnDuration))
     local suction = stepPose(animation.suctionProgress, taking, elapsed / (taking and animation.raiseDuration or animation.returnDuration))
@@ -421,7 +429,7 @@ local function updatePourAnimation(handTool, dt)
     setTranslation(animation.node, animation.x, animation.y + holdDy + lift, animation.z + holdDz + reach + pulse)
     if socket ~= nil and spec.pourStream ~= nil then
         ADS_DrumBung.blendPose(handTool, socket, animation.node, spec.pourStream.spout,
-            ADS_DrumBung.getPose(socket, "GUN"), pour)
+            ADS_DrumBung.getPose(socket, "GUN"), animation.suctionSocket and suction or pour)
     end
     if not spec.isPouring then
         -- A remote gun must finish returning even after its sound loop stops.
@@ -514,6 +522,7 @@ function M:onLoad(xmlFile, baseDirectory)
     self[SPEC_NAME] = spec
     local hasPresentation = self.isClient and not ADS_Utils.isHeadlessServer()
     spec.isWastePickup = self.i3dMappings ~= nil and self.i3dMappings.wasteWand ~= nil
+    spec.isGeneratorWand = self.typeName == WO8_WAND_TYPE
     if spec.isWastePickup and hasPresentation then
         spec.wasteVisual = I3DUtil.indexToObject(self.components, "wasteWand", self.i3dMappings)
         setHoseVisibility(spec.wasteVisual, self:getIsHeld())
@@ -880,9 +889,16 @@ function M:onDraw()
 
     local fillTypeIndex, liters, capacity, source
     if spec.isWastePickup then
-        local station, _, tank = ADS_FieldServiceSkid.getWasteToolSupply(self)
+        local station, amount, maxAmount
+        if spec.isGeneratorWand and ADS_WasteOilRefill ~= nil then
+            station = ADS_WasteOilRefill.getWandSupply(self)
+            if station ~= nil then amount, maxAmount = ADS_WasteOilRefill.getLiters(station), ADS_WasteOilRefill.getCapacity() end
+        else
+            local tank, _
+            station, _, tank = ADS_FieldServiceSkid.getWasteToolSupply(self)
+            if station ~= nil then _, amount, maxAmount = ADS_OilDrainCart.getWasteFluid(station, tank) end
+        end
         if station ~= nil then
-            local _, amount, maxAmount = ADS_OilDrainCart.getWasteFluid(station, tank)
             g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"),
                 self.typeDesc, ADS_Units.number(amount, "l", 1), ADS_Units.number(maxAmount, "l", 0),
                 ADS_Units.label("l", g_i18n:getText("unit_literShort"))))
@@ -945,6 +961,9 @@ function M:setHolder(superFunc, holder, noEventSend)
             if stowedHose ~= nil then
                 setHoseVisibility(stowedHose, dockedTool == self)
             end
+        end
+        if spec ~= nil and spec.isGeneratorWand and ADS_WasteOilRefill ~= nil then
+            ADS_WasteOilRefill.updatePresentation(dock.parent)
         end
     end
     return result

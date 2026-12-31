@@ -5,6 +5,8 @@
 -- the whole item before applying any field. Snapshots are kept per loaded
 -- vehicle. The live Vehicle panel samples only its selected system. Test
 -- overrides belong to that machine and are never written to the savegame.
+-- The single-player start bench mounts temporary operating state until
+-- reset, leaving the cab or saving. It never schedules a successful start.
 ADS_TestLabTools = ADS_TestLabTools or {}
 
 local M = ADS_TestLabTools
@@ -770,6 +772,134 @@ local function restoreFields(target, stored, fields)
     for _, field in ipairs(fields) do target[field] = stored[field] end
 end
 
+-- ==========================================================
+--                  PHYSICAL DIESEL START BENCH
+-- ==========================================================
+
+do
+-- Keep original references, including missing fields. Only the test vehicle
+-- pays for working copies, once on entry. The normal wear, charge, fuel and
+-- thermal solvers then run on them, including between successive attempts.
+local working = {
+    "components", "consumables", "activeBreakdowns", "runtimeStateTimers",
+    "factorRuntime", "operationWarnings", "fuelState", "loadComponentsA", "electricalConsumers",
+    "testLabFrozenTemperatures", "testLabThermalOverrides"
+}
+local readings = {
+    "rawEngineTemperature", "engineTemperature", "rawTransmissionTemperature", "transmissionTemperature",
+    "rawHydraulicOilTemperature", "hydraulicOilTemperature", "thermostatState", "oilCoolerFlow",
+    "hydraulicOilCoolerFlow", "radiatorClogging", "airIntakeClogging",
+    "batterySoc", "batteryTempC", "batteryChargeAh", "electricalLabOverrides",
+    "rawBatteryTerminalVoltageV", "batteryTerminalVoltageV", "batteryOpenCircuitVoltageV",
+    "rawSystemVoltageV", "systemVoltageV", "crankSourceOcvV", "crankSourceRintOhm",
+    "iLoads", "iAltRaw", "iAltAvail", "busUnservedA", "busServedRatio", "extraCurrentPeak",
+    "componentSimulationTime", "componentSystemResources", "conditionLevel", "factorFrame",
+    "starterAttemptNextAllowedTimeMs", "starterDebugLast", "glowPlugCycle", "dieselPrime",
+    "coldCrankProgress", "crankSmokeProgress", "pendingCrankMs"
+}
+
+function M.resetStartSim(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local sim = spec and spec.startSim
+    if not sim then return false end
+    local performance = ADS_VehiclePerformance
+    ADS_Electrical.flushElectricalInterval(vehicle)
+    ADS_GlowPlugs.reset(vehicle)
+    performance.cancelStarterCranking(vehicle, "ENGINE_HARD_START_MODIFIER", true)
+    performance.resetStarterAttempt(vehicle)
+    if vehicle:getMotorState() ~= MotorState.STARTING then spec.isCranking = false end
+    spec.dieselIdleBlendMs = nil
+    if spec.dieselAfterStart then ADS_DieselStart.endAfterStart(vehicle) end
+    if spec.dieselMiss then ADS_DieselStart.clearMiss(vehicle) end
+    restoreFields(spec, sim.original, working)
+    restoreFields(spec, sim.readings, readings)
+    spec.startSim = nil
+    ADS_Thermal.resetParkedClock(vehicle)
+    performance.invalidateResolvedEffects(vehicle)
+    performance.reconcileEffectLifecycle(vehicle)
+    ADS_Electrical.syncEquipmentPower(vehicle)
+    ADS_Components.raiseDirty(vehicle)
+    if vehicle.spec_motorized and vehicle.spec_motorized.motorTemperature then
+        ADS_Thermal.syncVanillaMotorTemperature(vehicle)
+    end
+    return true
+end
+
+function M.beginStartSim(vehicle, scenario)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local performance = ADS_VehiclePerformance
+    local mission = g_currentMission
+    if not spec or not vehicle.isServer or not mission or not mission.missionDynamicInfo
+        or mission.missionDynamicInfo.isMultiplayer ~= false or ADS_Utils.isHeadlessServer() then
+        return false, "Use the start bench in single player."
+    end
+    if not g_localPlayer or not g_localPlayer.getCurrentVehicle or g_localPlayer:getCurrentVehicle() ~= vehicle then
+        return false, "Enter the test vehicle first."
+    end
+    if vehicle:getIsADSExcluded() or not ADS_VehicleProfile.getDieselInjectionType(vehicle) then
+        return false, "Select a diesel with ADS enabled."
+    end
+    local rt = performance.getEffectRuntime(vehicle, "ENGINE_HARD_START_MODIFIER")
+    if vehicle:getIsMotorStarted() or vehicle:getMotorState() == MotorState.STARTING
+        or (rt and (rt.status == "CRANKING" or rt.status == "PASSED"))
+        or spec.isCranking or spec.startButtonHeld or spec.physicalStarterReleased or spec.glowPlugActive
+        or vehicle:isUnderService() or performance.isAutomatedDriver(vehicle) then
+        return false, "Stop the engine, finish preheating and release the starter before changing conditions."
+    end
+    if spec.externalPowerConnection or spec.roomProbe or spec.engineBlockHeater then
+        return false, "Disconnect external power, block heater or room probe first."
+    end
+    if not ADS_Consumables.isConsumableInstalled(vehicle, "battery") then return false, "No battery installed." end
+    if spec.batteryTerminalsDisconnected then return false, "Reconnect the battery terminals first." end
+    -- Reject the whole request before replacing the previous scenario.
+    for id in pairs(scenario.faults) do
+        local def = performance.ConditionRegistry[id]
+        if not def or not performance.isEntryApplicable(vehicle, def)
+            or (def.componentId and not ADS_Components.isComponentInstalled(vehicle, def.componentId)) then
+            return false, "Not fitted or unavailable on this vehicle: " .. id
+        end
+    end
+
+    M.resetStartSim(vehicle)
+    if spec.starterTest or spec.starterPreview then performance.setStarterTest(vehicle, nil) end
+    flush(vehicle)
+    ADS_Thermal.flushParked(vehicle)
+    ADS_Electrical.flushElectricalInterval(vehicle)
+    local sim = {scenario = scenario, original = copyFields(spec, working), readings = copyFields(spec, readings)}
+    spec.startSim = sim
+    for _, key in ipairs(working) do spec[key] = ADS_Utils.deepCopy(spec[key]) end
+    -- A new setup represents a parked machine. Only a new command clears
+    -- residual charge heat, priming and exhaust history, never a key release.
+    spec.coldCrankProgress, spec.dieselPrime, spec.glowPlugCycle = nil, nil, nil
+    spec.crankSmokeProgress, spec.pendingCrankMs, spec.starterDebugLast = nil, nil, nil
+    spec.starterAttemptNextAllowedTimeMs = 0
+    performance.resetStarterAttempt(vehicle)
+    if spec.testLabFrozenTemperatures then spec.testLabFrozenTemperatures.rawEngineTemperature = nil end
+    spec.electricalLabOverrides = nil
+    if scenario.ambient then
+        spec.testLabThermalOverrides = spec.testLabThermalOverrides or {}
+        spec.testLabThermalOverrides.ambient = scenario.ambient
+    end
+    if scenario.engine then spec.rawEngineTemperature, spec.engineTemperature = scenario.engine, scenario.engine end
+    if scenario.battery then spec.batteryTempC = scenario.battery end
+    if scenario.soc then spec.batterySoc = scenario.soc / 100 end
+    ADS_Thermal.resetParkedClock(vehicle)
+    -- These are pre-existing faults of the test copy. Do not record a
+    -- maintenance incident, sound a failure or roll a random breakdown.
+    for id, severity in pairs(scenario.faults) do
+        spec.activeBreakdowns[id] = severity > 0 and {
+            componentId = performance.ConditionRegistry[id].componentId,
+            breakdownProgress = severity / 100, isVisible = true, isSelectedForRepair = false
+        } or nil
+    end
+    performance.invalidateResolvedEffects(vehicle)
+    ADS_Electrical.refreshStartLabSupply(vehicle)
+    performance.syncRuntimeStates(vehicle, 0)
+    performance.reconcileEffectLifecycle(vehicle)
+    return true
+end
+end
+
 local function sameGreaseShares(shares, expected)
     if shares == nil or expected == nil then return shares == expected end
     for _, tier in ipairs(ADS_Consumables.GREASE_TYPES) do
@@ -1141,6 +1271,7 @@ end
 function M.apply(vehicle, action, id, rawValue, extra)
     local spec = getSpec(vehicle)
     if spec == nil or not vehicle.isServer then return false, "Server vehicle required" end
+    if spec.startSim then return false, "Use ads_startSim reset before editing this vehicle." end
     if type(action) ~= "string" or type(id) ~= "string" or #id > 80
         or (extra ~= nil and (type(extra) ~= "string" or #extra > 512))
         or (action ~= "consumables" and extra ~= nil and extra ~= ""

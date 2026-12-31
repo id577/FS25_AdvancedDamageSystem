@@ -99,7 +99,8 @@ end
 FarmManager = {FARM_ID_SEND_NUM_BITS = 4, SPECTATOR_FARM_ID = 0}
 local poll, requestingClient = ADS_ElectricitySyncEvent, capture(F.connection())
 local toServer = capture(F.server)
-local reading = {kw = 10, kWh = 20, cost = 2, lifetimeKWh = 100, dayKWh = 15, nightKWh = 5}
+local reading = {kw = 10, kWh = 20, cost = 2, lifetimeKWh = 100, dayKWh = 15, nightKWh = 5,
+    generatedKW = 1, generatedKWh = 7, savedCost = 0.75}
 g_currentMission.getFarmId = function() return 1 end
 g_currentMission.playerSystem = {getPlayerByConnection = function(_, connection)
     if connection == requestingClient then return {farmId = 1} end
@@ -125,18 +126,36 @@ end
 pollOnce()
 assert(#requestingClient.sent == 1)
 deliver(poll, requestingClient.sent[1], toServer)
-assert(poll.getFarmReading(1).kWh == 20)
+local received = poll.getFarmReading(1)
+for field, value in pairs(reading) do assert(received[field] == value, field .. " round trip") end
 for _ = 1, 5 do pollOnce() end
 assert(#requestingClient.sent == 1, "an acknowledged, unchanged reading sends no replies")
-reading.kWh = 21
+-- An OD-65 plugged into the grid adds just its charger load, even if the
+-- same display already has local generation and unchanged cumulative kWh.
+reading.kw = reading.kw + 0.036
 pollOnce()
 assert(#requestingClient.sent == 2, "a changed reading sends one addressed reply")
 deliver(poll, requestingClient.sent[2], toServer)
-assert(poll.getFarmReading(1).kWh == 21)
+received = poll.getFarmReading(1)
+assert(math.abs(received.kw - 10.036) < 1e-6 and received.kWh == 20 and received.generatedKW == 1)
 pollOnce()
 assert(#requestingClient.sent == 2, "acknowledging the new revision suppresses further replies")
+reading.kWh = 21
+pollOnce()
+assert(#requestingClient.sent == 3, "a cumulative reading change is visible at constant power")
+deliver(poll, requestingClient.sent[3], toServer)
+assert(poll.getFarmReading(1).kWh == 21)
+pollOnce()
+assert(#requestingClient.sent == 3, "a steady reading is not resent")
 local requestBits = FarmManager.FARM_ID_SEND_NUM_BITS + 64
 assert(toServer.bits == #toServer.sent * requestBits, "a request carries only the farm and two counters")
-assert(requestingClient.bits == 2 * (requestBits + 1 + 6 * 32), "a reply adds one present flag and six readings")
+assert(requestingClient.bits == #requestingClient.sent * (requestBits + 2 + 9 * 32),
+    "a generating farm sends presence and generation flags plus nine readings")
+reading.generatedKW, reading.generatedKWh, reading.savedCost = 0, 0, 0
+pollOnce()
+assert(#requestingClient.sent == 4 and requestingClient.sent[4].bits == requestBits + 2 + 6 * 32,
+    "a farm without generation omits the three additional readings")
+deliver(poll, requestingClient.sent[4], toServer)
+assert(poll.getFarmReading(1).generatedKWh == 0, "a compact reading clears the previous generation")
 F.report("Electricity requests from one polling client", toServer.bits, #toServer.sent)
 F.report("Electricity addressed reading replies", requestingClient.bits, #requestingClient.sent)

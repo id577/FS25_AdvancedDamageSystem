@@ -152,10 +152,12 @@ ADS_Config = {
         AIM_RADIUS = 0.047, -- fraction of screen height, corrected for aspect ratio
         OUTLINE_PULSE_PERIOD_MS = 1600,
         MENU_OPEN_MS = 115,
+        MARKER_FOCUS_IN_MS = 100,
+        MARKER_FOCUS_OUT_MS = 80,
         REPAIR_CART_NOTICE_MS = 4000,
         REPAIR_CART_PULSE_MS = 1000,
         MANUAL_INSPECTION_MS = 1000,
-        MANUAL_INSPECTION_EXPAND_MS = 220,
+        MANUAL_INSPECTION_EXPAND_MS = 115,
         -- Removing the air filter or battery through its point fills the ring this long first.
         DISMANTLE_HOLD_MS = 1000,
         VEHICLE_AIM_RADIUS = 0.13, -- acquire or retain the vehicle around its projected service points
@@ -1488,6 +1490,9 @@ ADS_Config = {
             FAILURE_DURATION_MIN = 0.15,
             FAILURE_DURATION_MAX = 0.50,
             CURRENT_A = 60,
+            -- Both starting aids need this share of the cycle's electrical
+            -- heating potential for READY. Component faults act separately.
+            MIN_READY_SUPPLY = 0.50,
             FULL_HEAT_V = 12.0,
             NO_HEAT_V = 8.5,
             HOLD_SECONDS = 5,
@@ -1501,6 +1506,11 @@ ADS_Config = {
             },
             -- Same +5 to -30 C grid as RUNTIME_STATES.COLD_ENGINE.SECONDS.
             CYCLE_SECONDS = {3, 3, 4, 5, 6, 7, 8, 9},
+            -- Fraction of the cold RPM requirement left after one full
+            -- heating cycle. Interpolate the fraction directly, not seconds.
+            COLD_RPM_REMAINDER = {0, 0, 0, 0, 0.13333333, 0.18181818, 0.175, 0.15277778},
+            MECHANICAL_RPM_REMAINDER_SCALE = 2 / 3,
+            -- Timed compatibility starts only.
             HEATED_CRANK_SECONDS = {0, 0, 0, 0, 2, 4, 7, 11}
         },
         -- Intake grid heater. READY heat retention and cooling use real seconds.
@@ -1548,9 +1558,14 @@ ADS_Config = {
             -- Shaft torque is normalized to a healthy matched engine/starter.
             -- Oil grades model relative cold drag, not a particular SAE rating.
             DRIVE = {
-                INERTIA_MS = 145, COLD_DRAG = 0.135, DRAG_INTERVAL_C = 15,
+                -- At -20 C a matched starter with fresh original oil should
+                -- settle near 165-170 rpm before any cylinder contributes.
+                INERTIA_MS = 145, COLD_DRAG = 0.090, DRAG_INTERVAL_C = 17,
                 OIL_DRAG = {LIZARD = 1.24, ORIGINAL = 1, PREMIUM = 0.78},
-                AGED_OIL_DRAG = 0.20, WORN_TORQUE_LOSS = 0.17,
+                AGED_OIL_DRAG = 0.20,
+                -- Maximum losses at the shaft. Use the larger of wear and
+                -- fault progression squared. Full failure prevents engagement.
+                WORN_TORQUE_LOSS = 0.17, FAULT_TORQUE_LOSS = 0.40,
                 -- Variation in compression load near the limit of available torque.
                 LOAD_MIN = 0.90, LOAD_MAX = 1.20,
                 SYNC_INTERVAL_MS = 300,
@@ -1566,8 +1581,23 @@ ADS_Config = {
                 LATE_BURN_LOSS = 0.64, FULL_WORK_MARGIN_C = 18,
                 -- At full cold, isolated burns remain possible while the
                 -- sustained compression temperature catches up with shaft speed.
-                STABILITY_TURNS = 3, MARGINAL_FIRE_CHANCE = 0.24,
-                CONTROL_SCALE = 3, MIN_CONTROL = 0.12
+                STABILITY_TURNS = 3, MARGINAL_FIRE_CHANCE = 0.24
+            },
+            -- Diesel injection commands, sampled per compression. Fault
+            -- progress is squared. Timing error is in crankshaft degrees.
+            INJECTION_CONTROL = {
+                -- Cranking only, at the device on the normalized 12 V bus.
+                -- A reset ECU needs uninterrupted power. A valve only has
+                -- different magnetic drop-out and pull-in thresholds.
+                ECU_CUT_V = 8.8, ECU_RESTART_V = 9.05, ECU_REBOOT_MS = 250,
+                ECU_FULL_V = 9.75, ECU_MAX_VOLTAGE_SKIP = 0.90,
+                VALVE_CLOSE_V = 8.5, VALVE_OPEN_V = 9.0,
+                ECU_SKIP_CHANCE = 0.30, DOSE_SCATTER = 0.55,
+                TIMING_ERROR_DEG = 12, TIMING_LOSS_C_PER_DEG = 1.6,
+                TIMING_BURN_LOSS = 0.34,
+                -- Contact resistance is normalized to the reference starter.
+                HARNESS_OHM = 0.0016, CONTACT_LOSS_CHANCE = 0.12,
+                MIN_CUT_STROKES = 2, MAX_CUT_STROKES = 6
             },
             -- Once the starter overruns, these matched-engine torque terms
             -- are expressed as angular acceleration in rpm/s.
@@ -1578,9 +1608,21 @@ ADS_Config = {
             -- Local chamber surface warming per full four-cylinder-equivalent
             -- burn. Small metered doses are more sensitive to cold surfaces.
             AFTER_START = {
+                -- Limit only the transient simulation after native ON. Cranking has no deadline.
+                MAX_MS = 10000,
+                -- Crossfade only the last miss and the returning idle wave, with no more strokes.
+                HANDOFF_MS = 1000,
                 WALL_HEAT_C = 0.16, WALL_LOSS_PER_S = 0.035,
                 COLD_MISS_SHARE = 0.32, COLD_BURN_LOSS = 0.24,
                 STABLE_FIRE_CHANCE = 0.98, STABLE_BURN = 0.98, STABLE_TURNS = 8,
+                -- Server-side idle governor. Reserve and pedal authority are
+                -- fractions of a full injection. Zero loss scale disables stalling.
+                GOVERNOR = {
+                    ENABLED = true, LOSS_SCALE = 1, PEDAL_GAIN = 1.15,
+                    MECHANICAL_RESERVE = 0.155, ELECTRONIC_RESERVE = 0.205,
+                    WARM_RESERVE = 0.21, FULL_CORRECTION_DROP = 0.18,
+                    STALL_IDLE_SHARE = 0.42
+                },
                 -- Missing work slows the free-running shaft most near idle.
                 -- The short attack and rebound belong to the gauges and motor sound.
                 MISS = {
@@ -1706,6 +1748,8 @@ ADS_Config = {
         STARTER_WEAR_HARD_START_SECONDS_MAX = 3.0,
         STARTER_WEAR_CURRENT_DRAW_MIN = 0.05,
         STARTER_WEAR_CURRENT_DRAW_MAX = 0.20,
+        -- Legacy countdown for other engines. On simulated diesels these
+        -- values only identify a difficult start for the effect system.
         STARTER_FAILURE_HARD_START_SECONDS_MIN = 4.0,
         STARTER_FAILURE_HARD_START_SECONDS_MAX = 15.0,
         STARTER_FAILURE_CURRENT_DRAW_MIN = 0.15,
@@ -2835,8 +2879,8 @@ ADS_Config = {
             SHARED_OIL_OVERFILL = 0.3
         },
         COLD_ENGINE = {
-            -- Reference seconds for preheat ratios and legacy starts, +5 through -30 C.
-            -- The diesel cylinder model calculates temperature independently.
+            -- Shared temperature grid, +5 through -30 C. Only timed
+            -- compatibility starts use SECONDS and the duration multiplier.
             DIESEL_THRESHOLD_C = 5,
             STEP_C = 5,
             SECONDS = {0, 1, 4, 9, 15, 22, 40, 72},
@@ -6221,7 +6265,6 @@ ADS_Config = {
         CHARGER_MAX_CONNECTION_DISTANCE = 12.0,
         FILL_REACH = 2.4,
         FILL_AIM_RADIUS = 0.15,
-        HOLDER_AIM_RADIUS = 0.12,
         HOLDER_EQUIP_TIMEOUT_MS = 2000,
         POUR_INTERVAL_MS = 100,
         DIESEL_FILL_REACH = 2.6,
@@ -7033,9 +7076,51 @@ ADS_Config = {
         -- BS 140 has no reserve battery. The starter rating is only available while cranking.
         BS140_CHARGE_CURRENT_A = 20,
         BS140_CRANK_CURRENT_A = 120,
-        -- The mobile charger's battery runs down; the air compressor and the pumps of
-        -- the oil dispenser and drain cart work only on mains. Off: none needs power, the charger's stored charge is kept.
+        -- Off bypasses mains requirements and freezes the MC-60 and optional FD-200 and OD-65 batteries.
         EQUIPMENT_NEEDS_POWER = true,
+        -- Compact OD-65 AGM kit. At 15 A and 15 L/min the usable 9.6 Ah
+        -- pumps 576 L. The accelerated transfer animation does not alter range.
+        DRAIN_CART_BATTERY = {
+            CAPACITY_AH = 12,
+            VOLTAGE_V = 12,
+            RESERVE_SOC = 0.20,
+            RESTART_PERCENT = 2,
+            FULL_RELEASE_PERCENT = 99,
+            LOW_PERCENT = 25,
+            MEDIUM_PERCENT = 60,
+            CHARGE_HOURS = 4,
+            CHARGE_EFFICIENCY = 0.80,
+            NOMINAL_LPM = 15,
+            INPUT_W = 180
+        },
+        -- FD-200 DC, based on the Viscotroll 120/1 (6 l/min, 12 V, 30 A maximum).
+        -- Usable window includes the under-load cutoff. The charger figures are
+        -- cycle averages including absorption and losses from the socket to storage.
+        DISPENSER_BATTERY = {
+            CAPACITY_AH = 44,
+            VOLTAGE_V = 12,
+            RESERVE_SOC = 0.20,
+            RESTART_PERCENT = 2, -- usable capacity needed only after reaching reserve
+            FULL_RELEASE_PERCENT = 99, -- steady FULL lamp during brief top-ups
+            LOW_PERCENT = 25, -- LED thresholds within the usable window
+            MEDIUM_PERCENT = 60,
+            CHARGE_HOURS = 15,
+            CHARGE_EFFICIENCY = 0.80,
+            NOMINAL_LPM = 4.8, -- 125% preset reaches 6 l/min
+            MAX_CURRENT_A = 30,
+            MOTOR_EFFICIENCY = 0.75,
+            -- Gameplay approximation: throttling reduces motor input less than
+            -- delivery. This is not a measured bypass-valve current curve.
+            FIXED_INPUT_W = 60, -- estimated running losses even at restricted flow
+            -- Estimated nominal shaft demand including gear train and viscous drag.
+            SHAFT_W = {
+                gearOil = 198,
+                motorOil = 180,
+                transmissionHydraulicOil = 162,
+                hydraulicOil = 144,
+                coolant = 117
+            }
+        },
         -- Built-in 12 V battery (Ah, about 30 kg of AGM cells at 100 Ah).
         -- In an outlet the output runs off the mains and
         -- this current recharges the battery in mission time (empty to full in
@@ -7158,6 +7243,15 @@ ADS_Config = {
 --                    GRID ELECTRICITY
 -- ==========================================================
 
+    WASTE_OIL_GENERATOR = {
+        CAPACITY_L = 400, LOW_L = 20, MAX_KW = 8, PUMP_KW = 0.55,
+        IDLE_LPH = 0.4, KNEE_KW = 2, KNEE_LPH = 1.8, FULL_LPH = 3.6,
+        REFILL_REACH = 2.2, REFILL_AIM_RADIUS = 0.16,
+        HATCH_MS = 450, VISUAL_DISTANCE_M = 45,
+        DELIVERY = { REACH_M = 3.0, PLACEMENT_REACH_M = 4.0, PACKAGE_RADIUS_M = 2.7,
+            MAX_FLOOR_DELTA_M = 0.10, PREVIEW_INTERVAL_MS = 100 }
+    },
+
     ELECTRICITY = {
         DISPLAY_UPDATE_MS = 1000,
         METER = { DISPLAY_DISTANCE_M = 8, LATCH_MS = 160, DOOR_MS = 450, BUTTON_MS = 170 },
@@ -7262,6 +7356,9 @@ ADS_Config = {
             MOWER_COMPONENTS = false,
             COLD_START = false,
             EQUIPMENT_POWER = false,
+            WASTE_OIL_GENERATOR = false,
+            DISPENSER_BATTERY = false,
+            DRAIN_CART_BATTERY = false,
             EQUIPMENT_MOUNTING = false,
             DRUMS_AND_CANISTERS = false,
             TOOL_STORAGE = false,
@@ -7369,6 +7466,7 @@ local DEFAULT_HUD_OPACITY_BOOST = ADS_Config.getHudOpacityBoost(0.90)
 
 ADS_Config.HUD = {
     DASHBOARD = 1, -- Automatic by model year. Manual choices are local to the player.
+    BRANDED_DASHBOARDS = true,
     CUSTOM_SPEED_METER = true,
     SPEED_METER_STYLE = 1,
     SHOW_ODOMETER = true,
@@ -7408,6 +7506,9 @@ ADS_Config.HUD = {
     -- Shared extra background passes for the instruments, speedometer and
     -- lights. Whole steps repeat the layers, and the fraction adds a partial pass.
     BACKGROUND_OPACITY_BOOST = DEFAULT_HUD_OPACITY_BOOST,
+    NOTIFICATION_FADE_IN_MS = 180,
+    NOTIFICATION_FADE_OUT_MS = 140,
+    NOTIFICATION_RETURN_MS = 180,
     THROTTLE_LOW_PERCENT = 20,
     THROTTLE_HIGHLIGHT_MS = 2000,
     THROTTLE_WARNING_DURATION_MS = 4000,
@@ -7423,6 +7524,7 @@ ADS_Config.HUD = {
     READINGS_REPLACE_UNLIT_LAMPS = false,
     -- Service-point markers on vehicles (Shift+R): enabled initially; keep this player's last choice across sessions.
     SHOW_SERVICE_POINTS = true,
+    SOFT_FOCUS_CONE = true, -- Reduce vehicle service-point markers to dots away from the reticle.
     -- The vehicle setup window explained once that it is a correction, not a game mechanic.
     VEHICLE_SETUP_WARNING_SEEN = false,
     -- Fleet Management without the machine card and the work plan: the table takes their place.
@@ -7445,22 +7547,36 @@ ADS_Config.HUD_DASHBOARDS = {
     {id = "color", year = ADS_Config.HUD.COLOR_LCD_FIRST_YEAR},
     {id = "matrix", year = ADS_Config.HUD.MATRIX_FIRST_YEAR},
     {id = "framed", year = ADS_Config.HUD.MATRIX_LAST_YEAR + 1},
-    {id = "modern", year = ADS_Config.HUD.DIGITAL_LAST_YEAR + 1}
+    {id = "modern", year = ADS_Config.HUD.DIGITAL_LAST_YEAR + 1},
+    {id = "johnDeere", year = ADS_Config.HUD.DIGITAL_LAST_YEAR + 1, brand = "JOHNDEERE"},
+    {id = "fendt", year = ADS_Config.HUD.DIGITAL_LAST_YEAR + 1, brand = "FENDT"},
+    {id = "claas", year = ADS_Config.HUD.DIGITAL_LAST_YEAR + 1, brand = "CLAAS"},
+    {id = "caseIH", year = ADS_Config.HUD.DIGITAL_LAST_YEAR + 1, brand = "CASEIH"},
+    {id = "newHolland", year = ADS_Config.HUD.DIGITAL_LAST_YEAR + 1, brand = "NEWHOLLAND"},
+    {id = "masseyFerguson", year = ADS_Config.HUD.DIGITAL_LAST_YEAR + 1, brand = "MASSEYFERGUSON"},
+    {id = "valtra", year = ADS_Config.HUD.DIGITAL_LAST_YEAR + 1, brand = "VALTRA"},
+    {id = "deutzFahr", year = ADS_Config.HUD.DIGITAL_LAST_YEAR + 1, brand = "DEUTZFAHR"},
+    {id = "kubota", year = ADS_Config.HUD.DIGITAL_LAST_YEAR + 1, brand = "KUBOTA"},
+    {id = "jcb", year = ADS_Config.HUD.DIGITAL_LAST_YEAR + 1, brand = "JCB"}
 }
 
 -- Model profiles store stable names. "hud" leaves selection to each local
 -- player, while "auto" explicitly follows this model's production year.
 ADS_Config.MODEL_DASHBOARDS = {"hud"}
 ADS_Config.DASHBOARD_INDEX = {}
+local hudBrands = {}
 for index, panel in ipairs(ADS_Config.HUD_DASHBOARDS) do
     ADS_Config.MODEL_DASHBOARDS[index + 1] = panel.id
     ADS_Config.DASHBOARD_INDEX[panel.id] = index
     panel.label = "ads_dash_" .. panel.id
-    if index == 1 then
+    if panel.brand ~= nil then
+        hudBrands[panel.brand] = true
+    end
+    if index == 1 or panel.brand ~= nil then
         panel.suffix = ""
     elseif index == 2 then
         panel.suffix = " <=" .. panel.year
-    elseif index == #ADS_Config.HUD_DASHBOARDS then
+    elseif panel.id == "modern" then
         panel.suffix = " " .. panel.year .. "+"
     else
         local last = ADS_Config.HUD_DASHBOARDS[index + 1].year - 1
@@ -7488,7 +7604,7 @@ function ADS_Config.getHudStyleLabel(path, id)
     if id == "vanilla" then return "ads_hudSpeedMeter_vanilla", "" end
     if id == "off" then return "ads_hudShowLightSymbols_off", "" end
     local panel = ADS_Config.HUD_DASHBOARDS[ADS_Config.DASHBOARD_INDEX[id]]
-    if id == "auto" or path == "dashboard" then return panel.label, panel.suffix end
+    if id == "auto" or panel.brand ~= nil or path == "dashboard" then return panel.label, panel.suffix end
     if path == "speedMeter" then return "ads_hudSpeedStyle_" .. id, panel.suffix end
     local suffix = id == "lamps" and " 71–84" or panel.suffix
     return "ads_hudLightStyle_" .. (id == "bars" and "rocker" or id), suffix
@@ -7553,6 +7669,8 @@ end
 -- Console previews take precedence only while controlling this vehicle.
 -- Leave the model profile, production year and saved HUD choices intact.
 function ADS_Config.setModelHudStyles(spec, dashboard, speedMeter, lightSymbols)
+    -- Profile refresh and Vehicle Setup previews may change the configured brand.
+    spec.hudBrandName = nil
     spec.dashboardIndex = ADS_Config.DASHBOARD_INDEX[dashboard]
     spec.speedMeterIndex = speedMeter == "vanilla" and 0 or ADS_Config.DASHBOARD_INDEX[speedMeter]
     spec.lightSymbolIndex = lightSymbols == "off" and 0 or ADS_Config.DASHBOARD_INDEX[lightSymbols]
@@ -7576,20 +7694,85 @@ function ADS_Config.getLightSymbolIndex(spec)
     return ADS_Config.HUD.SHOW_LIGHT_SYMBOLS and ADS_Config.HUD_LIGHT_STYLES[ADS_Config.HUD.LIGHT_SYMBOL_STYLE] or 0
 end
 
-function ADS_Config.getDashboardYear(spec)
-    return ADS_Config.HUD_DASHBOARDS[ADS_Config.getDashboardIndex(spec)].year or spec.year
+-- The brand variants cover the three eras beginning with the matrix dashboard.
+-- Vehicle:getBrand scans configurations, so resolve it once per HUD profile.
+local function getAutomaticHudBrand(vehicle)
+    local spec = vehicle and vehicle.spec_AdvancedDamageSystem
+    if not ADS_Config.HUD.BRANDED_DASHBOARDS or not spec or not spec.isYearKnown
+        or not spec.year or spec.year < ADS_Config.HUD.MATRIX_FIRST_YEAR then
+        return false
+    end
+    if spec.hudBrandName == nil then
+        local brand = vehicle.brand
+        if vehicle.getBrand and g_brandManager then
+            -- A mod may omit the selected configuration from its store item.
+            local ok, index = pcall(vehicle.getBrand, vehicle)
+            if ok then brand = g_brandManager:getBrandByIndex(index) or brand end
+        end
+        local name = brand and brand.name
+        spec.hudBrandName = hudBrands[name] and name or false
+    end
+    return spec.hudBrandName
 end
 
--- Pick the dial and lights independently of the selected dashboard,
--- including model-specific dashboard overrides.
-function ADS_Config.resolveHudStyle(vehicle, index)
-    if index ~= 1 then return index end
+-- Each part applies automatic and explicit styles independently.
+function ADS_Config.getHudBrand(vehicle, part)
     local spec = vehicle and vehicle.spec_AdvancedDamageSystem
-    local panels = ADS_Config.HUD_DASHBOARDS
-    if not spec or not spec.isYearKnown or not spec.year or AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
-        return #panels
+    if not spec then return false end
+    local index
+    if part == "speedMeter" then
+        index = ADS_Config.getSpeedMeterIndex(spec)
+    elseif part == "lights" then
+        index = ADS_Config.getLightSymbolIndex(spec)
+    else
+        index = ADS_Config.getDashboardIndex(spec)
     end
-    for i = #panels, 3, -1 do
+    if index == ADS_Config.DASHBOARD_INDEX.auto then return getAutomaticHudBrand(vehicle) end
+    local panel = ADS_Config.HUD_DASHBOARDS[index]
+    return panel ~= nil and panel.brand or false
+end
+
+function ADS_Config.getIsJohnDeereHud(vehicle, part)
+    return ADS_Config.getHudBrand(vehicle, part) == "JOHNDEERE"
+end
+
+function ADS_Config.getIsFendtHud(vehicle, part)
+    return ADS_Config.getHudBrand(vehicle, part) == "FENDT"
+end
+
+function ADS_Config.getIsClaasHud(vehicle, part)
+    return ADS_Config.getHudBrand(vehicle, part) == "CLAAS"
+end
+
+function ADS_Config.getIsBrandedHud(vehicle, part)
+    return ADS_Config.getHudBrand(vehicle, part) ~= false
+end
+
+function ADS_Config.getDashboardYear(spec, vehicle)
+    local index = ADS_Config.getDashboardIndex(spec)
+    if index == ADS_Config.DASHBOARD_INDEX.auto and ADS_Config.getIsBrandedHud(vehicle, "dashboard") then
+        index = ADS_Config.DASHBOARD_INDEX.modern
+    end
+    return ADS_Config.HUD_DASHBOARDS[index].year or spec.year
+end
+
+-- Resolve the layout era for the selected part. The brand artwork uses the
+-- modern geometry for manual choices and automatic matches alike.
+function ADS_Config.resolveHudStyle(vehicle, index)
+    local panels = ADS_Config.HUD_DASHBOARDS
+    local styles = ADS_Config.DASHBOARD_INDEX
+    if index ~= styles.auto then
+        local panel = panels[index]
+        return panel ~= nil and panel.brand ~= nil and styles.modern or index
+    end
+    local spec = vehicle and vehicle.spec_AdvancedDamageSystem
+    if not spec or not spec.isYearKnown or not spec.year or AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
+        return styles.modern
+    end
+    if getAutomaticHudBrand(vehicle) then
+        return styles.modern
+    end
+    for i = styles.modern, 3, -1 do
         if spec.year >= panels[i].year then return i end
     end
     return 2
@@ -7600,7 +7783,7 @@ end
 local function dashboardInRange(vehicle, first, last)
     local spec = vehicle and vehicle.spec_AdvancedDamageSystem
     if spec == nil then return false end
-    local year = ADS_Config.getDashboardYear(spec)
+    local year = ADS_Config.getDashboardYear(spec, vehicle)
     if year == nil or year < first or year > last then return false end
     return ADS_Config.getDashboardIndex(spec) ~= 1 or (spec.isYearKnown == true and not AdvancedDamageSystem.getIsElectricVehicle(vehicle))
 end
@@ -7863,6 +8046,9 @@ end
 --- ADS_SettingsSyncEvent.applyConfigValues, and the savegame load below.
 --- Dependent caches and open screens update after settings are applied.
 function ADS_Config.notifyConfigValuesChanged()
+    if ADS_MobileCharger and ADS_MobileCharger.onConfigChanged then ADS_MobileCharger.onConfigChanged() end
+    if ADS_OilDispenser and ADS_OilDispenser.onConfigChanged then ADS_OilDispenser.onConfigChanged() end
+    if ADS_OilDrainCart and ADS_OilDrainCart.onConfigChanged then ADS_OilDrainCart.onConfigChanged() end
     if ADS_RoomProbe and ADS_RoomProbe.onConfigChanged then ADS_RoomProbe.onConfigChanged() end
     if ADS_ExhaustPuffs ~= nil and ADS_ExhaustPuffs.onConfigChanged ~= nil then
         ADS_ExhaustPuffs.onConfigChanged()
@@ -8003,6 +8189,7 @@ end
 
 local HUD_PERSISTENCE_FIELDS = {
     { xmlKey = "dashboard", valueType = "float", key = "DASHBOARD", validValues = ADS_Config.HUD_DASHBOARDS },
+    { xmlKey = "brandedDashboards", valueType = "bool", key = "BRANDED_DASHBOARDS" },
     { xmlKey = "customSpeedMeter", valueType = "bool", key = "CUSTOM_SPEED_METER" },
     { xmlKey = "showOdometer", valueType = "bool", key = "SHOW_ODOMETER" },
     { xmlKey = "speedMeterStyle", valueType = "float", key = "SPEED_METER_STYLE", validValues = ADS_Config.HUD_DASHBOARDS },
@@ -8014,6 +8201,7 @@ local HUD_PERSISTENCE_FIELDS = {
     { xmlKey = "lightSymbolStyle", valueType = "float", key = "LIGHT_SYMBOL_STYLE", validValues = ADS_Config.HUD_LIGHT_STYLES },
     { xmlKey = "readingsReplaceUnlitLamps", valueType = "bool", key = "READINGS_REPLACE_UNLIT_LAMPS" },
     { xmlKey = "showServicePoints", valueType = "bool", key = "SHOW_SERVICE_POINTS" },
+    { xmlKey = "softFocusCone", valueType = "bool", key = "SOFT_FOCUS_CONE" },
     { xmlKey = "vehicleSetupWarningSeen", valueType = "bool", key = "VEHICLE_SETUP_WARNING_SEEN" },
     { xmlKey = "hideFleetDetails", valueType = "bool", key = "HIDE_FLEET_DETAILS" },
     { xmlKey = "hideInventoryDetails", valueType = "bool", key = "HIDE_INVENTORY_DETAILS" }

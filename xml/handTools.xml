@@ -80,6 +80,10 @@
             <specialization name="tethered"/>
             <specialization name="adsOilGunHandTool"/>
         </type>
+        <type name="adsWasteOilGeneratorWand" parent="base" xmlFile="objects/wo8/wo8Wand.xml">
+            <specialization name="tethered"/>
+            <specialization name="adsOilGunHandTool"/>
+        </type>
         <type name="adsChargerJumperCables" parent="base" xmlFile="objects/mobileCharger/chargerJumperCables.xml">
             <specialization name="tethered"/>
             <specialization name="adsHandTools"/>

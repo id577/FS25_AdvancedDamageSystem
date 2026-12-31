@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="oilDrainCartBattery" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="3" filename="$data/shared/default_normal.dds"/>
+    <File fileId="4" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="2" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ADS | amber LED" materialId="16" diffuseColor="0.839216 0.4 0.0313726 1" emissiveColor="1 0.54902 0.0705882 1" specularColor="0.670588 1 0">
+    </Material>
+    <Material name="ADS | battery ABS" materialId="2" diffuseColor="0.027451 0.0313726 0.0392157 1" specularColor="0.341176 1 0">
+    </Material>
+    <Material name="ADS | blue LED" materialId="18" diffuseColor="0.0470588 0.419608 0.760784 1" emissiveColor="0.129412 0.631373 1 1" specularColor="0.670588 1 0">
+    </Material>
+    <Material name="ADS | cast charger alloy" materialId="8" diffuseColor="0.101961 0.12549 0.152941 1" specularColor="0.560784 1 0.380392">
+    </Material>
+    <Material name="ADS | charger label blue" materialId="10" diffuseColor="0.0352941 0.105882 0.164706 1" specularColor="0.470588 1 0">
+    </Material>
+    <Material name="ADS | display lens" materialId="9" diffuseColor="0.0156863 0.0235294 0.027451 1" specularColor="0.760784 1 0">
+    </Material>
+    <Material name="ADS | gasket and cable" materialId="4" diffuseColor="0.00784314 0.0117647 0.0156863 1" specularColor="0.34902 1 0">
+    </Material>
+    <Material name="ADS | green LED" materialId="17" diffuseColor="0.0588235 0.658824 0.219608 1" emissiveColor="0.160784 1 0.360784 1" specularColor="0.670588 1 0">
+    </Material>
+    <Material name="ADS | markings" materialId="7" diffuseColor="0.780392 0.819608 0.839216 1" specularColor="0.431373 1 0">
+    </Material>
+    <Material name="ADS | moulded battery lid" materialId="3" diffuseColor="0.0588235 0.0823529 0.0862745 1" specularColor="0.509804 1 0">
+    </Material>
+    <Material name="ADS | powder coated steel" materialId="1" customShaderId="1">
+      <Custommap name="detailSpecular" fileId="2"/>
+      <Custommap name="detailNormal" fileId="3"/>
+      <Custommap name="detailDiffuse" fileId="4"/>
+      <CustomParameter name="colorScale" value="0.0725 0.0886 0.1128"/>
+      <CustomParameter name="smoothnessScale" value="0.6"/>
+      <CustomParameter name="metalnessScale" value="0.321569"/>
+    </Material>
+    <Material name="ADS | red LED" materialId="15" diffuseColor="0.819608 0.0235294 0.0117647 1" emissiveColor="1 0.0705882 0.0352941 1" specularColor="0.670588 1 0">
+    </Material>
+    <Material name="ADS | standby lens blue" materialId="14" diffuseColor="0.0196078 0.0509804 0.0980392 1" specularColor="0.631373 1 0">
+    </Material>
+    <Material name="ADS | standby lens green" materialId="13" diffuseColor="0.0196078 0.0784314 0.0431373 1" specularColor="0.631373 1 0">
+    </Material>
+    <Material name="ADS | standby lens warm" materialId="12" diffuseColor="0.105882 0.0352941 0.0156863 1" specularColor="0.631373 1 0">
+    </Material>
+    <Material name="ADS | terminal boot red" materialId="6" diffuseColor="0.309804 0.0352941 0.0235294 1" specularColor="0.521569 1 0">
+    </Material>
+    <Material name="ADS | yellow safety stripe" materialId="11" diffuseColor="0.6 0.329412 0.0588235 1" specularColor="0.509804 1 0">
+    </Material>
+    <Material name="ADS | zinc plated steel" materialId="5" diffuseColor="0.34902 0.388235 0.431373 1" specularColor="0.65098 1 0.760784">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="oilDrainCartBattery.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="odBatteryModel" nodeId="27">
+      <Shape name="odBatteryKit" shapeId="1" clipDistance="100" nodeId="28" castsShadows="true" receiveShadows="true" materialIds="1,2,3,4,5,6,7,8,9,10,11,12,13,14"/>
+      <Shape name="odBatterySegment1" shapeId="2" visibility="false" clipDistance="35" nodeId="29" castsShadows="false" receiveShadows="false" materialIds="15"/>
+      <Shape name="odBatterySegment2" shapeId="3" visibility="false" clipDistance="35" nodeId="30" castsShadows="false" receiveShadows="false" materialIds="16"/>
+      <Shape name="odBatterySegment3" shapeId="4" visibility="false" clipDistance="35" nodeId="31" castsShadows="false" receiveShadows="false" materialIds="17"/>
+      <Shape name="odBatterySegment4" shapeId="5" visibility="false" clipDistance="35" nodeId="32" castsShadows="false" receiveShadows="false" materialIds="17"/>
+      <Shape name="odBatteryCharging" shapeId="6" visibility="false" clipDistance="35" nodeId="33" castsShadows="false" receiveShadows="false" materialIds="18"/>
+      <Shape name="odBatteryFull" shapeId="7" visibility="false" clipDistance="35" nodeId="34" castsShadows="false" receiveShadows="false" materialIds="17"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

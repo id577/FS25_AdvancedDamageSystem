@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<placeable type="adsWasteOilGenerator" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/placeable.xsd">
+    <storeData>
+        <name>$l10n_ads_wo8_name</name>
+        <functions>
+            <function>$l10n_ads_wo8_function</function>
+        </functions>
+        <image>images/pictures/store/wo8.dds</image>
+        <price>16500</price>
+        <dailyUpkeep>0</dailyUpkeep>
+        <canBeSold>true</canBeSold>
+        <showInStore>true</showInStore>
+        <lifetime>1000</lifetime>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <species>PLACEABLE</species>
+        <category>generators</category>
+        <brush>
+            <type>placeable</type>
+            <category>production</category>
+            <tab>generators</tab>
+        </brush>
+    </storeData>
+
+    <base>
+        <filename>objects/wo8/wo8.i3d</filename>
+    </base>
+
+    <colorConfigurations title="$l10n_configuration_baseColor">
+        <colorConfiguration name="$l10n_ads_tool_color_graphite" color="0.075 0.091 0.119" saveId="GRAPHITE" isDefault="true"/>
+        <colorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY"/>
+        <colorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE"/>
+        <colorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE"/>
+        <colorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD"/>
+        <colorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND"/>
+        <colorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK"/>
+        <colorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER"/>
+        <colorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL"/>
+        <colorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS"/>
+        <colorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER"/>
+        <colorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM"/>
+        <colorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE"/>
+        <colorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
+    </colorConfigurations>
+
+    <placement useRandomYRotation="false" useManualYRotation="true" alignToWorldY="true">
+        <testAreas>
+            <testArea startNode="0>6" endNode="0>6|0"/>
+        </testAreas>
+        <sounds>
+            <place template="smallImp" pitchScale="1.0"/>
+        </sounds>
+    </placement>
+
+    <clearAreas>
+        <clearArea startNode="0>6" widthNode="0>7" heightNode="0>8"/>
+    </clearAreas>
+    <leveling requireLeveling="true" maxSmoothDistance="0.5">
+        <levelAreas>
+            <levelArea startNode="0>6" widthNode="0>7" heightNode="0>8"/>
+        </levelAreas>
+    </leveling>
+
+    <handToolHolders>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSWO8_WASTE_OIL" node="0>0|6"/>
+            <spawnedHandToolFilename>objects/wo8/wo8Wand.xml</spawnedHandToolFilename>
+        </handToolHolder>
+    </handToolHolders>
+
+    <wasteOilGenerator visualNode="0>0" paintNode="0>0|0" switchNode="0>0|1" hatchNode="0>0|2" flapNode="0>0|3"
+        fanNode="0>0|4" display="0>0|5" wandNode="0>0|6" fillingNode="0>0|7" hoseNode="0>0|8"
+        exhaustNode="0>0|9" lampNode="0>0|10" fillCapNode="0>0|11" mountNode="0>4"/>
+</placeable>

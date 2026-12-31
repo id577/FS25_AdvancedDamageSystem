@@ -2,6 +2,8 @@
 --  ADS_MobileCharger: power, display and leads of the MC 60 and BS 140.
 --  The portable BS 140 has a 0-30 A meter and no stored energy. The target
 --  selects 12/24 V automatically, with no switch or replicated mode.
+--  Its chargerLeads mesh includes the parked clamps. ADS_HandTools hides
+--  the spawned hand tool's clamp meshes while it is in the holder.
 --  The station lead renderer
 --  also swaps the SU-400 parked clamps while the cables are out or connected.
 --
@@ -46,9 +48,13 @@
 --    fills during a generator fuel interval.
 --    ADS_Electricity meters the Ah delivered through both paths with conversion losses.
 --    flushOutput settles the connected battery before the supply or its owner changes.
+--    Saving and power-setting changes also settle the final interval from a
+--    generator or Daily through the mains cord.
 --  * Display and ropes: clients resolve a parked connection from the tool's
---    initial stream on join and follow jumper events thereafter. The charge
---    of the built-in battery is saved and sent.
+--    initial stream on join and follow jumper events thereafter. The server
+--    sends output current from the electrical solve, including vehicle loads.
+--    Only the MC 60 saves and replicates stored charge. Empty and full are
+--    exact boundaries even though intermediate readings use half-Ah steps.
 -- ==========================================================
 
 ADS_MobileCharger = {}
@@ -59,6 +65,7 @@ local HAND_TOOL_SPEC = "spec_" .. g_currentModName .. ".adsHandTools"
 local SAVE_KEY = "." .. g_currentModName .. ".adsMobileCharger"
 local CHARGE_STEP_AH = 0.5 -- streamed resolution of the built-in battery
 local CHARGE_BITS = 9
+local CURRENT_BITS = 12 -- tenths of an amp, including the MC 60's 350 A boost
 local connectedTools, toolTargets = {}, {}
 local DIGITS = 3
 local LEDS = { "ledPwr", "ledChg", "ledFull", "ledBoost" }
@@ -112,16 +119,50 @@ local function getChargeAh(spec)
     return math.min(spec.chargeAh, ADS_Config.ELECTRICAL.MOBILE_CHARGER_BATTERY_AH)
 end
 
-local function setChargeAh(vehicle, chargeAh)
-    local spec = vehicle[SPEC]
-    if chargeAh < 1e-4 then chargeAh = 0 end
-    spec.chargeAh = chargeAh
-    -- Rounded up: clients see zero only when the battery is really empty.
+local function syncChargeStep(vehicle, spec)
+    local chargeAh = spec.chargeAh
+    -- Reserve zero for empty and the capacity step for a truly full battery.
+    local capacity = ADS_Config.ELECTRICAL.MOBILE_CHARGER_BATTERY_AH
     local step = math.min(math.ceil(chargeAh / CHARGE_STEP_AH), 2 ^ CHARGE_BITS - 1)
+    if chargeAh < capacity then
+        step = math.min(step, math.ceil(capacity / CHARGE_STEP_AH) - 1)
+    end
     if step ~= spec.sentCharge then
         spec.sentCharge = step
         vehicle:raiseDirtyFlags(spec.dirtyFlag)
     end
+end
+
+local function setChargeAh(vehicle, chargeAh)
+    local spec = vehicle[SPEC]
+    spec.chargeAh = chargeAh < 1e-4 and 0 or chargeAh
+    if vehicle.isServer then syncChargeStep(vehicle, spec) end
+end
+
+function ADS_MobileCharger.onConfigChanged()
+    if not ADS_MainsCord or not ADS_MainsCord.appliances then return end
+    -- Re-evaluate the full boundary even on sleeping chargers. Keep stored Ah.
+    for vehicle in pairs(ADS_MainsCord.appliances) do
+        local spec = vehicle[SPEC]
+        if vehicle.isServer and spec and spec.chargeAh ~= nil then
+            syncChargeStep(vehicle, spec)
+        end
+    end
+end
+
+function ADS_MobileCharger.setOutputCurrentServer(source, amps)
+    local spec = source and source[SPEC]
+    if not spec or not source.isServer or source.isDeleted or source.isDeleting then return end
+    local step = math.clamp(math.floor(amps * 10 + 0.5), 0, 2 ^ CURRENT_BITS - 1)
+    if step ~= spec.currentStep then
+        spec.currentStep = step
+        source:raiseDirtyFlags(spec.dirtyFlag)
+    end
+end
+
+function ADS_MobileCharger.getMeterCurrentA(source)
+    local spec = source and source[SPEC]
+    return spec and spec.currentStep and spec.currentStep / 10 or nil
 end
 
 --- Shown charge (0-1): always full while equipment needs no power.
@@ -160,6 +201,8 @@ function ADS_MobileCharger:onLoad(savegame)
     spec.outlets = { pos = findInVehicle(self, "cableOutletPos"), neg = findInVehicle(self, "cableOutletNeg") }
     spec.shown = {}
     spec.refreshTimer = 0
+    spec.dirtyFlag = self:getNextDirtyFlag()
+    spec.currentStep = 0
     if ADS_MobileCharger.isPortable(self) then
         spec.needle = findInVehicle(self, "ammeterNeedle")
         spec.isAwake = false
@@ -192,7 +235,6 @@ function ADS_MobileCharger:onLoad(savegame)
     for _, name in ipairs(LEDS) do
         spec.leds[name] = findInVehicle(self, name)
     end
-    spec.dirtyFlag = self:getNextDirtyFlag()
     setChargeAh(self, ADS_Config.ELECTRICAL.MOBILE_CHARGER_BATTERY_AH)
 
     -- Everything that can light up starts dark.
@@ -602,24 +644,7 @@ function ADS_MobileCharger.getMainsLoadKW(vehicle, hours, previous, chargeSince,
     end
     if amps == 0 and ADS_MobileCharger.isPortable(vehicle) then return 0 end
     local kwPerAmp = getMainsKWPerAmp(vehicle, target)
-    local load = amps * kwPerAmp
-    if previous and hours and hours > 0 and current > 0 then
-        -- The cord can be ahead of or behind the last fuel reading. Reuse
-        -- the accepted charge's end time if the cord already settled it.
-        local duration
-        if remaining > 0 and chargeSince then
-            duration = (chargeSince - previous) / 3600000 + remaining / current
-        elseif remaining == 0 and fullAtMs and fullAtMs > previous then
-            duration = (fullAtMs - previous) / 3600000
-        end
-        if duration and (duration < hours or remaining == 0) then
-            local drop = current * kwPerAmp
-            if duration <= 0 then return load, load - drop end
-            if duration >= hours then return load, load + drop end
-            return load, remaining > 0 and load or load + drop, duration, drop
-        end
-    end
-    return load
+    return ADS_MainsCord.getBatteryLoadKW(amps, kwPerAmp, current, remaining, hours, previous, chargeSince, fullAtMs)
 end
 
 --- Charge the source can still deliver (Ah). Unlimited on mains, while equipment
@@ -682,32 +707,43 @@ function ADS_MobileCharger:saveToXMLFile(xmlFile, key)
     xmlFile:setValue(key .. "#chargeAh", self[SPEC].chargeAh)
 end
 
-local function readCharge(spec, streamId)
-    spec.sentCharge = streamReadUIntN(streamId, CHARGE_BITS)
-    spec.chargeAh = spec.sentCharge * CHARGE_STEP_AH
+local function writeMeter(vehicle, streamId)
+    local spec = vehicle[SPEC]
+    if not ADS_MobileCharger.isPortable(vehicle) then
+        streamWriteUIntN(streamId, spec.sentCharge, CHARGE_BITS)
+    end
+    if streamWriteBool(streamId, spec.currentStep ~= 0) then
+        streamWriteUIntN(streamId, spec.currentStep, CURRENT_BITS)
+    end
+end
+
+local function readMeter(vehicle, streamId)
+    local spec = vehicle[SPEC]
+    if not ADS_MobileCharger.isPortable(vehicle) then
+        spec.sentCharge = streamReadUIntN(streamId, CHARGE_BITS)
+        spec.chargeAh = spec.sentCharge * CHARGE_STEP_AH
+    end
+    spec.currentStep = streamReadBool(streamId) and streamReadUIntN(streamId, CURRENT_BITS) or 0
 end
 
 function ADS_MobileCharger:onWriteStream(streamId, connection)
-    if ADS_MobileCharger.isPortable(self) then return end
-    if not connection:getIsServer() then streamWriteUIntN(streamId, self[SPEC].sentCharge, CHARGE_BITS) end
+    if not connection:getIsServer() then writeMeter(self, streamId) end
 end
 
 function ADS_MobileCharger:onReadStream(streamId, connection)
-    if ADS_MobileCharger.isPortable(self) then return end
-    if connection:getIsServer() then readCharge(self[SPEC], streamId) end
+    if connection:getIsServer() then readMeter(self, streamId) end
 end
 
 function ADS_MobileCharger:onWriteUpdateStream(streamId, connection, dirtyMask)
-    if ADS_MobileCharger.isPortable(self) or connection:getIsServer() then return end
+    if connection:getIsServer() then return end
     local spec = self[SPEC]
     if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.dirtyFlag)) then
-        streamWriteUIntN(streamId, spec.sentCharge, CHARGE_BITS)
+        writeMeter(self, streamId)
     end
 end
 
 function ADS_MobileCharger:onReadUpdateStream(streamId, timestamp, connection)
-    if ADS_MobileCharger.isPortable(self) then return end
-    if connection:getIsServer() and streamReadBool(streamId) then readCharge(self[SPEC], streamId) end
+    if connection:getIsServer() and streamReadBool(streamId) then readMeter(self, streamId) end
 end
 
 -- ----------------------------------------------------------
@@ -754,11 +790,11 @@ local function updateDisplay(vehicle, dt, connected)
     if isEmpty then connected = nil end
 
     local readout = connected ~= nil and ADS_Electrical ~= nil and ADS_Electrical.getMobileChargerReadout ~= nil
-        and ADS_Electrical.getMobileChargerReadout(connected) or nil
+        and ADS_Electrical.getMobileChargerReadout(connected, vehicle) or nil
 
     if readout == nil then
         local isFull = charge >= 1
-        local lit = isEmpty and 0 or math.max(math.floor(charge * 5 + 0.0001), isOnMains and 0 or 1)
+        local lit = isEmpty and 0 or math.max(math.floor(charge * 5), isOnMains and 0 or 1)
         local runner
         if isOnMains and not isFull then
             runner = lit + math.floor(spec.timer / cfg.BAR_STEP_MS) % (5 - lit + 1)
@@ -774,13 +810,8 @@ local function updateDisplay(vehicle, dt, connected)
     local socLit = math.floor(soc * 5 + 0.0001)
     if readout.isCranking then
         setLeds(spec, { ledPwr = power, ledBoost = true })
-        -- the starter current flickers a little
-        spec.refreshTimer = spec.refreshTimer - dt
-        if spec.refreshTimer <= 0 then
-            spec.refreshTimer = cfg.REFRESH_MS / 2
-            spec.crankShown = (readout.currentA or 0) * (0.94 + 0.06 * math.random())
-        end
-        setDisplay(spec, formatNumber(spec.crankShown))
+        -- The server's starter load already varies during a crank.
+        setDisplay(spec, formatNumber(readout.currentA))
         setUnit(spec, "A")
         setBar(spec, blinkOn and 5 or 0, nil)
         return
@@ -854,11 +885,16 @@ function ADS_MobileCharger.onHolderChanged(holder)
         return
     end
     if vehicle ~= nil and not vehicle.isDeleted and vehicle[SPEC] ~= nil and vehicle.raiseActive ~= nil then
-        local _, parked = getCablesOut(holder)
-        if vehicle.isClient and parked and not ADS_Utils.isHeadlessServer() then
-            ADS_MobileCharger.removeCables(vehicle)
-            vehicle[SPEC].clipPoint = nil
-            show(vehicle[SPEC], vehicle[SPEC].storedLeads, true)
+        if vehicle.isClient and not ADS_Utils.isHeadlessServer() then
+            local spec = vehicle[SPEC]
+            local _, parked = getCablesOut(holder)
+            if parked then
+                ADS_MobileCharger.removeCables(vehicle)
+                spec.clipPoint = nil
+            end
+            if parked or ADS_MobileCharger.isPortable(vehicle) then
+                show(spec, spec.storedLeads, parked)
+            end
         end
         vehicle:raiseActive()
     end

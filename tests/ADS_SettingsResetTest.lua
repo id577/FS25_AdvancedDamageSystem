@@ -112,6 +112,7 @@ ADS_Config.HUD.CUSTOM_SPEED_METER = false
 ADS_Config.HUD.SHOW_ODOMETER = false
 ADS_Config.HUD.UNIT_SYSTEM = 3
 ADS_Config.HUD.SHOW_LIGHT_SYMBOLS = false
+ADS_Config.HUD.SOFT_FOCUS_CONE = false
 ADS_Config.HUD.SPEED_METER_STYLE = 9
 ADS_Config.HUD.LIGHT_SYMBOL_STYLE = 7
 ADS_Config.HUD.READINGS_REPLACE_UNLIT_LAMPS = true
@@ -244,17 +245,28 @@ getXMLFloat = getXMLBool
 ADS_Config.saveHudSettings = saveHudSettings
 assertEqual(#ADS_SettingsPage.steps.hudUnitSystem, 3, "settings offer three measurement systems")
 local previousBroadcasts = broadcasts
-assertEqual(#ADS_SettingsPage.steps.hudDashboard, 13, "automatic and twelve dashboards")
-assertEqual(#ADS_SettingsPage.steps.hudSpeedMeter, 14, "stock, automatic and twelve dials")
-assertEqual(#ADS_SettingsPage.steps.hudLightSymbols, 13, "off, automatic and eleven distinct light plates")
+assertEqual(#ADS_SettingsPage.steps.hudDashboard, 23, "automatic, twelve era styles and ten branded dashboards")
+assertEqual(#ADS_SettingsPage.steps.hudSpeedMeter, 24, "stock, automatic, twelve era styles and ten branded dials")
+assertEqual(#ADS_SettingsPage.steps.hudLightSymbols, 23, "off, automatic, eleven era styles and ten branded light plates")
 assertEqual(ADS_SettingsPage.steps.hudLightSymbols[2], ADS_SettingsPage.steps.hudDashboard[1], "automatic light label")
 assertEqual(ADS_SettingsPage.steps.hudSpeedMeter[2], ADS_SettingsPage.steps.hudDashboard[1], "automatic dial label")
+for _, option in ipairs({"hudDashboard", "hudSpeedMeter", "hudLightSymbols"}) do
+    local labels = ADS_SettingsPage.steps[option]
+    assertEqual(labels[#labels - 5], "ads_dash_newHolland", "New Holland label in " .. option)
+    assertEqual(labels[#labels - 4], "ads_dash_masseyFerguson", "Massey Ferguson label in " .. option)
+    assertEqual(labels[#labels - 3], "ads_dash_valtra", "Valtra label in " .. option)
+    assertEqual(labels[#labels - 2], "ads_dash_deutzFahr", "Deutz-Fahr label in " .. option)
+    assertEqual(labels[#labels - 1], "ads_dash_kubota", "Kubota label in " .. option)
+    assertEqual(labels[#labels], "ads_dash_jcb", "JCB label in " .. option)
+end
 ADS_SettingsPage:onHudDashboardChanged(8)
 assertEqual(hudDocument["adsHudSettings.dashboard"], 8, "dashboard saved locally")
 ADS_SettingsPage:onHudSpeedMeterChanged(1)
 assertEqual(hudDocument["adsHudSettings.customSpeedMeter"], false, "vanilla speedometer saved locally")
 ADS_SettingsPage:onHudShowOdometerChanged(1)
 assertEqual(hudDocument["adsHudSettings.showOdometer"], false, "mileage hidden locally")
+ADS_SettingsPage:onHudSoftFocusConeChanged(1)
+assertEqual(hudDocument["adsHudSettings.softFocusCone"], false, "soft focus cone saved locally")
 local opacitySteps = ADS_SettingsPage.steps.hudBackgroundOpacity.values
 local opacityLabels = ADS_SettingsPage.steps.hudBackgroundOpacity.texts
 assertEqual(#opacityLabels, 9, "HUD transparency has nine steps")
@@ -276,6 +288,7 @@ ADS_Config.HUD.UNIT_SYSTEM, ADS_Config.HUD.FUEL_MODE, ADS_Config.HUD.DASHBOARD =
 ADS_Config.HUD.SHOW_ODOMETER = true
 ADS_Config.loadHudSettings()
 assertEqual(ADS_Config.HUD.SHOW_ODOMETER, false, "hidden mileage survives restart")
+assertEqual(ADS_Config.HUD.SOFT_FOCUS_CONE, false, "disabled soft focus cone survives restart")
 assertEqual(ADS_Config.HUD.UNIT_SYSTEM, 3, "system survives restart")
 assertEqual(ADS_Config.HUD.FUEL_MODE, 2, "distance mode survives restart")
 assertEqual(ADS_Config.HUD.DASHBOARD, 8, "dashboard survives restart")
@@ -297,7 +310,39 @@ hudDocument = {["adsHudSettings.customSpeedMeter"] = false, ["adsHudSettings.sho
 ADS_Config.loadHudSettings()
 assertEqual(ADS_Config.HUD.CUSTOM_SPEED_METER, false, "legacy vanilla preference retained")
 assertEqual(ADS_Config.HUD.SHOW_LIGHT_SYMBOLS, false, "legacy disabled strip retained")
-hudDocument = {["adsHudSettings.speedMeterStyle"] = 14, ["adsHudSettings.lightSymbolStyle"] = 1.5}
+assertEqual(ADS_Config.HUD.BRANDED_DASHBOARDS, true, "old profiles enable automatic branded styles")
+assertEqual(ADS_Config.HUD.SOFT_FOCUS_CONE, true, "old profiles enable the soft focus cone")
+local styles = ADS_Config.DASHBOARD_INDEX
+ADS_Config.HUD.BRANDED_DASHBOARDS = false
+ADS_SettingsPage:onHudDashboardChanged(styles.johnDeere)
+ADS_SettingsPage:onHudSpeedMeterChanged(styles.fendt + 1)
+ADS_SettingsPage:onHudShowLightSymbolsChanged(styles.johnDeere)
+ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.BRANDED_DASHBOARDS, false, "automatic branded style preference survives restart")
+assertEqual(ADS_Config.HUD.DASHBOARD, styles.johnDeere, "manual branded dashboard survives restart")
+assertEqual(ADS_Config.HUD.SPEED_METER_STYLE, styles.fendt, "manual branded dial survives restart")
+assertEqual(ADS_Config.HUD_LIGHT_STYLES[ADS_Config.HUD.LIGHT_SYMBOL_STYLE], styles.johnDeere,
+    "manual branded light style survives restart")
+for _, id in ipairs({"caseIH", "newHolland", "masseyFerguson", "valtra", "deutzFahr", "kubota", "jcb"}) do
+    local index = styles[id]
+    ADS_SettingsPage:onHudDashboardChanged(index)
+    ADS_SettingsPage:onHudSpeedMeterChanged(index + 1)
+    ADS_SettingsPage:onHudShowLightSymbolsChanged(index)
+    ADS_Config.HUD.DASHBOARD, ADS_Config.HUD.SPEED_METER_STYLE, ADS_Config.HUD.LIGHT_SYMBOL_STYLE = 1, 1, 1
+    ADS_Config.loadHudSettings()
+    assertEqual(ADS_Config.HUD.DASHBOARD, index, "manual " .. id .. " dashboard survives restart")
+    assertEqual(ADS_Config.HUD.SPEED_METER_STYLE, index, "manual " .. id .. " dial survives restart")
+    assertEqual(ADS_Config.HUD_LIGHT_STYLES[ADS_Config.HUD.LIGHT_SYMBOL_STYLE], index,
+        "manual " .. id .. " light style survives restart")
+end
+hudDocument = {["adsHudSettings.dashboard"] = 16, ["adsHudSettings.speedMeterStyle"] = 16,
+    ["adsHudSettings.lightSymbolStyle"] = 15}
+ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.DASHBOARD, styles.claas, "old CLAAS dashboard index is preserved")
+assertEqual(ADS_Config.HUD.SPEED_METER_STYLE, styles.claas, "old CLAAS dial index is preserved")
+assertEqual(ADS_Config.HUD_LIGHT_STYLES[ADS_Config.HUD.LIGHT_SYMBOL_STYLE], styles.claas,
+    "old CLAAS light style index is preserved")
+hudDocument = {["adsHudSettings.speedMeterStyle"] = #ADS_Config.HUD_DASHBOARDS + 1, ["adsHudSettings.lightSymbolStyle"] = 1.5}
 ADS_Config.loadHudSettings()
 assertEqual(ADS_Config.HUD.SPEED_METER_STYLE, 1, "invalid dial uses model year")
 assertEqual(ADS_Config.HUD.LIGHT_SYMBOL_STYLE, 1, "invalid light style uses model year")
@@ -312,7 +357,7 @@ assertEqual(ADS_Config.HUD.BACKGROUND_OPACITY_BOOST, 0, "the old gauge panel opa
 hudDocument = {["adsHudSettings.speedMeterOpacityBoost"] = opacitySteps[8]}
 ADS_Config.loadHudSettings()
 assertEqual(ADS_Config.HUD.BACKGROUND_OPACITY_BOOST, opacitySteps[8], "migrate legacy speedometer-only opacity")
-hudDocument = {["adsHudSettings.dashboard"] = 14, ["adsHudSettings.unitSystem"] = 1.5, ["adsHudSettings.fuelMode"] = 4}
+hudDocument = {["adsHudSettings.dashboard"] = #ADS_Config.HUD_DASHBOARDS + 1, ["adsHudSettings.unitSystem"] = 1.5, ["adsHudSettings.fuelMode"] = 4}
 ADS_Config.loadHudSettings()
 assertEqual(ADS_Config.HUD.DASHBOARD, 1, "invalid dashboard falls back to automatic")
 assertEqual(ADS_Config.HUD.CUSTOM_SPEED_METER, true, "old profile uses the default speedometer preference")

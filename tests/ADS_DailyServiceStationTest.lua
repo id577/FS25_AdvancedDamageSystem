@@ -195,6 +195,7 @@ truck.adsPowerOutlet = {holder = player}
 assert(not Station.canCloseServiceBay(truck, 2) and Station.canCloseServiceBay(truck, 5))
 truck.adsPowerOutlet = {vehicle = {}}
 assert(not Station.canCloseServiceBay(truck, 2))
+assert(select(2, Station.canCloseServiceBay(truck, 2)) == truck, "the connected outlet is the return target")
 truck.adsPowerOutlet = {}
 assert(Station.canCloseServiceBay(truck, 2))
 
@@ -207,6 +208,7 @@ do
     assert(visibility.dailyParked7 == false and chargerLeads.cables.ropes == ropes,
         "returning a connected tool to the holder keeps only its deployed leads")
     assert(not Station.canCloseServiceBay(truck, 2), "parked chassis leads keep their shutter open")
+    assert(select(2, Station.canCloseServiceBay(truck, 2)) == chargerHolder)
     chargerSpec.connectedVehicleA = nil
     ADS_MobileCharger.updateStationCables(truck)
     assert(visibility.dailyParked7 == true and not chargerLeads.cables and deleted[ropes.pos] and deleted[ropes.neg])
@@ -317,15 +319,29 @@ local drive, stops = {}, 0
 truck.adsAudio.samples.fieldServiceCraneDrive = drive
 g_soundManager.stopSample = function(_, sample) assert(sample == drive) stops = stops + 1 end
 assert(Station.setCraneServer(truck, player, true))
+local function checkCraneMarker(title, motion)
+    local points = Station.getHolderPoints(player, truck)
+    for _, point in ipairs(points) do
+        if point.craneDeployed ~= nil then
+            assert(point.title == title and point.motion == motion, "Daily marker follows the live crane position")
+            return
+        end
+    end
+    error("missing Daily crane marker")
+end
 local quarter = craneDuration / 4
 for i = 1, 3 do Station.onUpdate(truck, quarter) end
+checkCraneMarker("ads_sd_crane_deploying", 0.75)
 assert(played[9] == drive and #played == 9 and stops == 0)
 Station.onUpdate(truck, quarter)
 assert(stops == 1)
 assert(Station.isWorkshopCraneReady(truck))
 assert(Station.setCraneServer(truck, player, false))
 assert(not Station.isWorkshopCraneReady(truck), "manual folding withdraws the crane immediately")
-for i = 1, 4 do Station.onUpdate(truck, quarter) end
+Station.onUpdate(truck, quarter)
+checkCraneMarker("ads_sd_crane_folding", 0.25)
+for i = 1, 3 do Station.onUpdate(truck, quarter) end
+checkCraneMarker("ads_skid_crane_deploy", nil)
 assert(played[11] == drive and #played == 11 and stops == 2)
 
 -- A reconfigured Daily must get its capability from the actual shop

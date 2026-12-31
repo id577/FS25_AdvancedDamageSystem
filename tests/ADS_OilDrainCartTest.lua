@@ -1,6 +1,8 @@
 -- Run: python tests/run_tests.py ADS_OilDrainCartTest.lua
 g_currentModName = "ADS"
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/items/ADS_PumpBattery.lua")
 dofile("scripts/items/ADS_OilDrainCart.lua")
 local M = ADS_OilDrainCart
 local specName = "spec_ADS.adsOilDrainCart"

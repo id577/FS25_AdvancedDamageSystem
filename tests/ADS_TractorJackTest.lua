@@ -171,7 +171,8 @@ for i = 1, cfg.PUMP_STROKES do
     jack.requestServer(server, player, pump)
     jack.requestServer(server, player, action.PUMP)
     assert(server[specKey].stroke == i, "a moving handle cannot start a second stroke")
-    local available, marker = jack.getActionKey(server, pump)
+    local available, marker, reason = jack.getActionKey(server, pump)
+    assert(reason == "ads_tractor_jack_wait", "even the final stroke must finish before reporting maximum height")
     assert(available == nil and marker == "ads_tractor_jack_pump", "the pump remains visible but inactive during motion")
     jack.onUpdate(server, cfg.PUMP_MS / 4)
     transfer(i ~= 1, 1)
@@ -184,6 +185,7 @@ for i = 1, cfg.PUMP_STROKES do
 end
 assert(jack.getActionKey(server, action.PUMP) == nil and server.pose.jackLift == 1)
 assert(select(2, jack.getActionKey(server, pump)) == "ads_tractor_jack_pump", "the marker remains visible at full height")
+assert(select(3, jack.getActionKey(server, pump)) == "ads_tractor_jack_max_height")
 local data = {}
 local saved = {setValue = function(_, key, val) data[key] = val end,
     getValue = function(_, key, default) if data[key] == nil then return default end return data[key] end}

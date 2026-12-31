@@ -1763,6 +1763,25 @@ local function meterEngineBlockHeater(vehicle, config, current, passive, seconds
 
     local meter = ADS_Electricity
     local endMs = startMs + seconds * 1000
+    if meter.needsProfile and meter.needsProfile(vehicle) then
+        if heatingSeconds > 0 then
+            meter.addRamp(vehicle, startMs, startMs + heatingSeconds * 1000, config.HEATING_KW, config.HEATING_KW)
+        end
+        if holdStart < seconds then
+            local holdMs = startMs + holdStart * 1000
+            local air = airStart + (airEnd - airStart) * (holdStart / seconds)
+            local firstKW = getEngineBlockHeaterHoldKW(config, air)
+            local lastKW = getEngineBlockHeaterHoldKW(config, airEnd)
+            local fullAir = config.TARGET_C - config.HEATING_KW * 1000 / config.HOLD_W_PER_DEGREE
+            if (air - fullAir) * (airEnd - fullAir) < 0 then
+                local split = holdMs + (endMs - holdMs) * (fullAir - air) / (airEnd - air)
+                meter.addRamp(vehicle, holdMs, split, firstKW, config.HEATING_KW)
+                holdMs, firstKW = split, config.HEATING_KW
+            end
+            meter.addRamp(vehicle, holdMs, endMs, firstKW, lastKW)
+        end
+        return
+    end
     local start = startMs
     while start < endMs do
         local boundary = meter.nextBoundary and meter.nextBoundary(start) or endMs

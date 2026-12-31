@@ -171,11 +171,10 @@ local reload = upvalue(hint, "updateGreaseReloadPoint")
 upvalue(reload, "findNearbyCartridges", function() return {} end)
 local full = false
 upvalue(reload, "findCartridgeTarget", function() return {} end)
-upvalue(reload, "isGunFullOf", function() return full end)
 upvalue(reload, "getCartridgeTier", function() return "original" end)
 upvalue(reload, "getTierName", function() return "Heavy grease" end)
 upvalue(reload, "getBoxCartridgeCount", function() return 3 end)
-adsHandTools.getGunGrease = function() return 120, 400, "original" end
+adsHandTools.getGunGrease = function() return full and 400 or 120, 400, "original" end
 local translations = {
     ads_hint_grease_reload = "Load cartridge: %s",
     ads_hint_grease_reload_box = "(box: %d)",
@@ -193,7 +192,7 @@ local _, _, fullNotice, fullBlocked = adsHandTools.getGreaseReloadPoint(tool)
 assert(fullBlocked and fullNotice == "ads_grease_gun_full")
 
 
--- Warning text renders orange, and the next ordinary hint returns to white.
+-- Warning text renders orange, and the next ordinary hint returns to paper.
 local currentColor, renderedColor
 RenderText = {ALIGN_LEFT = 0, VERTICAL_ALIGN_MIDDLE = 1, VERTICAL_ALIGN_BOTTOM = 2}
 function setTextColor(...) currentColor = {...} end
@@ -204,14 +203,14 @@ function getTextWidth(size, text) return size * #text * 0.4 end
 function renderText() renderedColor = currentColor end
 function hud:scalePixelToScreenHeight(value) return value / 1080 end
 function hud:scalePixelToScreenWidth(value) return value / 1920 end
-function hud:drawPanelBackground() end
+function hud:drawActivityFrame() end
 hud.notificationPanel = nil
 ADS_Hud.setHandActionHint("Wrong size", nil, ADS_Hud.COLOR_HINT_WARNING)
 hud:drawHandActionHint()
 assert(renderedColor[1] == 1 and renderedColor[2] == 0.5 and renderedColor[3] == 0)
 ADS_Hud.setHandActionHint("Ordinary explanation")
 hud:drawHandActionHint()
-assert(renderedColor[1] == 1 and renderedColor[2] == 1 and renderedColor[3] == 1)
+assert(renderedColor[1] == 0.94 and renderedColor[2] == 0.89 and renderedColor[3] == 0.72)
 ADS_Hud.clearHandActionHint()
 assert(hud.handActionHintColor == nil)
 print("ADS_HandActionContextTest: passed")

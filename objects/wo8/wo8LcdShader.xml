@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- WO-8 panel ink. A constant U in each segment encodes its row, digit and bit. -->
+<CustomShader version="5">
+    <Parameters>
+        <Parameter name="loadDigits" target="loadDigits" type="float4" group="base" defaultValue="0 0 63 63" minValue="0 0 0 0" maxValue="127 127 127 127"/>
+        <Parameter name="genDigits" target="genDigits" type="float4" group="base" defaultValue="0 0 63 63" minValue="0 0 0 0" maxValue="127 127 127 127"/>
+        <Parameter name="gridDigits" target="gridDigits" type="float4" group="base" defaultValue="0 0 63 63" minValue="0 0 0 0" maxValue="127 127 127 127"/>
+        <Parameter name="oilDigits" target="oilDigits" type="float4" group="base" defaultValue="0 0 0 63" minValue="0 0 0 0" maxValue="127 127 127 127"/>
+        <Parameter name="rateDigits" target="rateDigits" type="float4" group="base" defaultValue="0 0 63 63" minValue="0 0 0 0" maxValue="127 127 127 127"/>
+        <Parameter name="sumDigits" target="sumDigits" type="float4" group="base" defaultValue="0 0 63 63" minValue="0 0 0 0" maxValue="127 127 127 127"/>
+        <Parameter name="lcdState" target="lcdState" type="float4" group="base" defaultValue="0 23 0 0" minValue="0 0 0 0" maxValue="1 63 2 2"/>
+    </Parameters>
+    <UvUsages>
+        <UvUsage textureName="baseMap" uvType="uv0" uvScale="1.0"/>
+    </UvUsages>
+    <Variations>
+        <Variation name="markings" groups="base"><![CDATA[
+    #define WO8_STATIC_MARKINGS
+]]></Variation>
+    </Variations>
+    <LodLevel startDistance="0" alphaForceMode="use">
+        <CodeInjections>
+            <CodeInjection position="OBJECT_PARAMETERS"><![CDATA[
+    float4 loadDigits;
+    float4 genDigits;
+    float4 gridDigits;
+    float4 oilDigits;
+    float4 rateDigits;
+    float4 sumDigits;
+    float4 lcdState;
+]]></CodeInjection>
+            <CodeInjection position="LIB_FUNCTION"><![CDATA[
+#include "$data/shaders/sharedFunctions.gsl"
+]]></CodeInjection>
+            <CodeInjection position="LIB_FUNCTION_VS"><![CDATA[
+#include "$data/shaders/sharedFunctions_vs.gsl"
+
+bool getWo8Bit(float mask, float bit) {
+    float shifted = floor(floor(mask + 0.5) / exp2(bit));
+    return shifted - 2.0 * floor(shifted * 0.5) > 0.5;
+}
+
+float3 getWo8LcdPosition(VS_INPUT In, ObjectParameters& object) {
+    float u = convertDefaultTexCoords(In, object, In.texCoords0.xy).x;
+    float3 position = In.position.xyz;
+    if (position.y < -0.092) {
+        float status = floor(object.lcdState.w + 0.5);
+        return floor(u * 4.0) == status ? position : float3(0.0, 0.0, position.z);
+    }
+    bool showTotal = object.lcdState.x > 0.5;
+    bool visible = position.y > -0.06 || showTotal;
+    if (u < 0.75) {
+        float code = floor(u * 256.0);
+        float row = floor(code / 32.0);
+        float cell = code - row * 32.0;
+        bool decimal = getWo8Bit(object.lcdState.y, row);
+        visible = row < 5.0 || showTotal;
+        if (cell < 28.0) {
+            float4 digits;
+            if (row < 1.0) {
+                digits = object.loadDigits;
+            } else if (row < 2.0) {
+                digits = object.genDigits;
+            } else if (row < 3.0) {
+                digits = object.gridDigits;
+            } else if (row < 4.0) {
+                digits = object.oilDigits;
+            } else if (row < 5.0) {
+                digits = object.rateDigits;
+            } else {
+                digits = object.sumDigits;
+            }
+            float digit = floor(cell / 7.0);
+            float mask = digit < 1.0 ? digits.x : (digit < 2.0 ? digits.y : (digit < 3.0 ? digits.z : digits.w));
+            visible = visible && getWo8Bit(mask, cell - digit * 7.0);
+            if (!decimal && digit < 3.0) {
+                position.x += 0.0075;
+            }
+        } else {
+            visible = visible && decimal;
+        }
+    }
+    return visible ? position : float3(0.0, 0.0, position.z);
+}
+]]></CodeInjection>
+            <CodeInjection position="LIB_FUNCTION_FS"><![CDATA[
+#include "$data/shaders/sharedFunctions_fs.gsl"
+]]></CodeInjection>
+            <CodeInjection position="GET_POSITION_VS"><![CDATA[
+#if defined(WO8_STATIC_MARKINGS)
+    return In.position.xyz;
+#else
+    return getWo8LcdPosition(In, object);
+#endif
+]]></CodeInjection>
+            <CodeInjection position="GET_PREV_POSITION_VS"><![CDATA[
+#if defined(WO8_STATIC_MARKINGS)
+    return In.position.xyz;
+#else
+    return getWo8LcdPosition(In, object);
+#endif
+]]></CodeInjection>
+            <CodeInjection position="POST_DIFFUSE_COLOR_FS"><![CDATA[
+#if defined(ALBEDO_MAP) && !defined(WO8_STATIC_MARKINGS)
+    float2 uv = ALBEDO_MAP_TEXCOORDS;
+    bool fuelInk = uv.x < 0.75 ? uv.y < 0.27 && floor(uv.x * 8.0) == 3.0 : uv.y > 0.580 && uv.y < 0.672;
+    if (fuelInk && object.lcdState.z > 0.5) {
+        diffuseColor.rgb = object.lcdState.z > 1.5 ? float3(1.0, 0.24, 0.16) : float3(1.0, 0.63, 0.15);
+    }
+#endif
+]]></CodeInjection>
+            <CodeInjection position="ALPHA_FS"><![CDATA[
+#if defined(ALPHA_BLENDED)
+    // Keep lighting from exposing the rectangular transparent part of the quad.
+    reflectingLightingScale = alpha;
+    clip(alpha - 0.012);
+#endif
+]]></CodeInjection>
+        </CodeInjections>
+    </LodLevel>
+</CustomShader>

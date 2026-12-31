@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
-<placeable type="placeableVehicle" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/placeable.xsd">
-    <!-- Construction entry spawns the existing push cart, like the base-game pressure washer. -->
+<placeable type="adsOilDispenserPlacement" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/placeable.xsd">
+    <!-- Construction spawns the same configured cart sold in the vehicle shop. -->
     <storeData>
         <name>$l10n_ads_oil_dispenser_name</name>
         <functions>
@@ -23,6 +23,11 @@
     <base>
         <filename>objects/oilDispenser/oilDispenser_placeable.i3d</filename>
     </base>
+
+    <adsOilDispenserBatteryConfigurations title="$l10n_ads_oil_dispenser_config_battery">
+        <adsOilDispenserBatteryConfiguration name="$l10n_ads_oil_dispenser_config_withoutBattery" saveId="STANDARD" price="0" isDefault="true"/>
+        <adsOilDispenserBatteryConfiguration name="$l10n_ads_oil_dispenser_config_withBattery" saveId="BATTERY" price="500"/>
+    </adsOilDispenserBatteryConfigurations>
 
     <placement useRandomYRotation="false" useManualYRotation="true">
         <testAreas>

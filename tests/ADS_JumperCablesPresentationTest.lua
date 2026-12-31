@@ -2,6 +2,7 @@
 -- observers as well as the owner, without changing electrical/network state.
 g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
 dofile("scripts/items/ADS_Cables.lua")
 dofile("scripts/items/ADS_HandTools.lua")
 dofile("scripts/items/ADS_CanisterHandTool.lua")

@@ -48,13 +48,17 @@
         <text name="ads_units_tooltip" text="Jednostki objętości, ciśnienia, masy, odległości i zużycia paliwa w ADS. Prędkość i temperatura zależą od ustawień gry."/>
         <text name="ads_hudFuelUnit_label" text="Zużycie paliwa"/>
         <text name="ads_hudFuelUnit_tooltip" text="Pokazuj chwilowe i średnie zużycie na godzinę lub dystans na daną objętość paliwa."/>
+        <text name="ads_hudBrandedDashboards_label" text="Tablice przyrządów według marki"/>
+        <text name="ads_hudBrandedDashboards_tooltip" text="Przy wyborze według rocznika pojazdy od rocznika 2011 używają stylu swojej marki, jeśli jest dostępny. Style marek można zawsze wybrać ręcznie."/>
         <text name="ads_hudDashboard" text="Tablica przyrządów"/>
-        <text name="ads_hudDashboard_tooltip" text="Wybierz według roku produkcji lub używaj jednej tablicy dla wszystkich pojazdów. Wybór zmienia przyrządy i sygnały ostrzegawcze."/>
+        <text name="ads_hudDashboard_tooltip" text="Wybierz według roku produkcji lub używaj jednej tablicy dla wszystkich pojazdów. Wybór zmienia przyrządy i sygnały ostrzegawcze. Wybór według rocznika uwzględnia również ustawienie tablic przyrządów według marki."/>
         <text name="ads_hudSpeedMeter_label" text="Prędkościomierz"/>
         <text name="ads_hudSpeedMeter_vanilla" text="Standardowy"/>
-        <text name="ads_hudSpeedMeter_tooltip" text="Użyj standardowego prędkościomierza z gry, wybierz styl ADS według roku modelowego lub zastosuj jeden styl ADS we wszystkich zgodnych pojazdach. Prędkościomierze ADS są dostępne w pojazdach z silnikiem spalinowym i można je ustawić niezależnie od deski rozdzielczej."/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Użyj standardowego prędkościomierza z gry, wybierz styl ADS według roku modelowego lub zastosuj jeden styl ADS we wszystkich zgodnych pojazdach. Prędkościomierze ADS są dostępne w pojazdach z silnikiem spalinowym i można je ustawić niezależnie od deski rozdzielczej. Wybór według rocznika uwzględnia również ustawienie tablic przyrządów według marki."/>
         <text name="ads_hudShowOdometer_label" text="Pokaż licznik przebiegu"/>
         <text name="ads_hudShowOdometer_tooltip" text="Pokazuje przebieg nad motogodzinami, w kilometrach lub milach zgodnie z ustawieniami ADS. Po ukryciu licznika wraca jednostka prędkości, a przebieg jest nadal rejestrowany."/>
+        <text name="ads_hudSoftFocusCone_label" text="Łagodny stożek skupienia"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Znaczniki serwisowe oddalone od celownika zmieniają się w kolorowe kropki. W pobliżu celownika pojawiają się ikony. Wyłącz tę opcję, aby wyświetlać ikony wszystkich widocznych znaczników."/>
         <text name="ads_hudSpeedStyle_ivory" text="Mosiądz"/>
         <text name="ads_hudSpeedStyle_sector" text="Chrom"/>
         <text name="ads_hudSpeedStyle_lamps" text="Kolorowa skala"/>
@@ -81,6 +85,16 @@
         <text name="ads_dash_matrix" text="Matryca"/>
         <text name="ads_dash_framed" text="Łuk cyfrowy"/>
         <text name="ads_dash_modern" text="Nowoczesna"/>
+        <text name="ads_dash_johnDeere" text="John Deere"/>
+        <text name="ads_dash_fendt" text="Fendt"/>
+        <text name="ads_dash_claas" text="CLAAS"/>
+        <text name="ads_dash_caseIH" text="Case IH"/>
+        <text name="ads_dash_newHolland" text="New Holland"/>
+        <text name="ads_dash_masseyFerguson" text="Massey Ferguson"/>
+        <text name="ads_dash_valtra" text="Valtra"/>
+        <text name="ads_dash_deutzFahr" text="Deutz-Fahr"/>
+        <text name="ads_dash_kubota" text="Kubota"/>
+        <text name="ads_dash_jcb" text="JCB"/>
         <text name="ads_def_dashboard" text="Deska rozdzielcza ADS"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
@@ -331,6 +345,7 @@
         <text name="ads_glow_plug_preheat_hint" text="ADS: Włącz świece żarowe"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Podgrzej powietrze dolotowe"/>
         <text name="ads_preheat_not_equipped" text="Ten pojazd nie ma układu podgrzewania wstępnego."/>
+        <text name="ads_preheat_insufficient_power" text="Za mała moc do podgrzewania. Naładuj akumulator lub podłącz mocniejsze źródło zasilania."/>
         <text name="ads_hud_preheating" text="PODGRZEWANIE"/>
         <text name="ads_hud_preheat_ready" text="GOTOWE"/>
         <text name="ads_hud_preheat_not_needed" text="NIEPOTRZEBNE"/>
@@ -619,7 +634,7 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Ustawia przezroczystość tła i obramowania panelu wskaźników, prędkościomierza oraz kontrolek oświetlenia."/>
         <text name="ads_hudShowLightSymbols_label" text="Kontrolki świateł"/>
         <text name="ads_hudShowLightSymbols_off" text="Wyłączone"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Wybierz styl kontrolek świateł według roku modelowego, użyj jednego stylu we wszystkich zgodnych pojazdach lub wyłącz kontrolki. To ustawienie jest niezależne od deski rozdzielczej i prędkościomierza."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Wybierz styl kontrolek świateł według roku modelowego, użyj jednego stylu we wszystkich zgodnych pojazdach lub wyłącz kontrolki. To ustawienie jest niezależne od deski rozdzielczej i prędkościomierza. Wybór według rocznika uwzględnia również ustawienie tablic przyrządów według marki."/>
         <text name="ads_hudLightStyle_ivory" text="Bursztynowa lampka"/>
         <text name="ads_hudLightStyle_sector" text="Chromowane lampki"/>
         <text name="ads_hudLightStyle_lamps" text="Strzałki kierunkowskazów"/>
@@ -702,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Taryfa nocna (za kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Cena za kWh w walucie gry od 21:00 do 07:00. Przy jednej taryfie cena dzienna obowiązuje przez całą dobę."/>
         <text name="ads_equipmentPower_label" text="Sprzęt wymaga gniazdka"/>
-        <text name="ads_equipmentPower_tooltip" text="BS 140, sprężarka, dystrybutor płynów, wózek do spuszczania płynów i przenośne nagrzewnice wymagają gniazda pod napięciem. MC-60 może działać z własnego akumulatora. Wyłącz to ustawienie, aby korzystać z całego wyposażenia bez podłączania."/>
+        <text name="ads_equipmentPower_tooltip" text="BS 140, sprężarka, przenośne nagrzewnice i pompy standardowych FD-200 i OD-65 wymagają gniazda pod napięciem. MC-60 oraz wersje FD-200 i OD-65 wyposażone w akumulator mogą działać bez podłączania do gniazdka. Wyłącz to ustawienie, aby korzystać z całego wyposażenia bez podłączania."/>
         <text name="ads_mobileChargerBattery_label" text="Pojemność prostownika mobilnego"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Im większy wbudowany akumulator MC-60, tym dłużej działa on bez gniazdka. Jeśli „Sprzęt wymaga gniazdka” jest wyłączone, energia się nie zużywa."/>
         <text name="ads_thermalSensitivity_tooltip" text="Ile ciepła wytwarzają silnik i skrzynia biegów pod obciążeniem. Im wyższa, tym łatwiej je przegrzać."/>
@@ -740,10 +755,10 @@
         <text name="ads_spec_last_maintenance_until_format" text="%s Do momentu %s"/>
         <text name="ads_field_inspection_in_progress" text="Wykonywanie inspekcji przed pracą..."/>
         <text name="ads_canister_pour" text="Wlej"/>
-        <text name="ads_canister_pour_title_motor_oil" text="Uzupełnianie oleju silnikowego..."/>
-        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Uzupełnianie oleju skrzyni / hydraulicznego..."/>
-        <text name="ads_canister_pour_title_hydraulic_oil" text="Uzupełnianie oleju hydraulicznego..."/>
-        <text name="ads_canister_pour_title_coolant" text="Uzupełnianie płynu chłodzącego..."/>
+        <text name="ads_canister_pour_title_motor_oil" text="Dolewanie oleju silnikowego"/>
+        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Dolewanie oleju przekładniowego/hydraulicznego"/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Dolewanie oleju hydraulicznego"/>
+        <text name="ads_canister_pour_title_coolant" text="Dolewanie płynu chłodniczego"/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
         <text name="ads_ws_option_yes" text="Tak"/>
@@ -1082,7 +1097,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="Przy obecnych ustawieniach rozrusznik nie zużywa się pasywnie poza próbami rozruchu."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="Długie kręcenie i kolejne próby bez wystarczających przerw przyspieszają zużycie i narastanie naprężeń. Niski poziom naładowania akumulatora i usterki silnika mogą wydłużać rozruch i dodatkowo obciążać rozrusznik."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="Rozruch wymaga dłuższego kręcenia, a rozrusznik pobiera więcej prądu. Akumulator rozładowuje się szybciej, utrudniając kolejne próby."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="Gdy rozrusznik nie zadziała, można usłyszeć serię kliknięć, krótki obrót z oporem, pracę na luzie lub zgrzyt. Całkowita awaria uniemożliwia rozruch. Usterka rozrusznika nie zatrzymuje już pracującego silnika."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="Nawet przy pełnym naładowaniu akumulatora uszkodzony rozrusznik może mieć za mały moment obrotowy, by uruchomić zimny silnik Diesla. Gdy rozrusznik nie zadziała, można usłyszeć serię kliknięć, krótki obrót z oporem, pracę na luzie lub zgrzyt. Całkowita awaria uniemożliwia rozruch. Usterka rozrusznika nie zatrzymuje już pracującego silnika."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="Przed kolejną próbą sprawdź naładowanie akumulatora i przyczynę trudnego rozruchu. Rób przerwy zamiast kręcić bez przerwy. Uszkodzony rozrusznik wymaga naprawy lub wymiany; ładowanie akumulatora nie usuwa jego uszkodzeń."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Steruje pracą silnika, dostosowując ją do bieżących warunków i obciążenia."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="Przy obecnych ustawieniach około [b]%s motogodzin pracy silnika[/b] dla nowej oryginalnej części w warunkach bazowych. Rzeczywisty czas zależy od niezawodności pojazdu, klasy części i warunków pracy."/>
@@ -2337,6 +2352,7 @@
         <text name="ads_welcome_guide_workshop_text" text="W warsztacie dealera wybierz „Napraw”, aby zlecić serwis. W razie usterki wybierz „Przegląd”, a potem napraw lub wymień część."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
+        <text name="ads_notification_confirm" text="Rozumiem"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Zanieczyszczona chłodnica i dolot powietrza"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Wygląda na to, że chłodnica lub wloty powietrza się zapchały. Zapchana chłodnica gorzej oddaje ciepło, a zapchane wloty mogą obniżyć moc i podnieść spalanie. Spójrz na maszynę i przytrzymaj R, by ją sprawdzić. Użyj pistoletu do przedmuchiwania ze sprężarki, układu pokładowego lub stacji serwisowej albo wentylatora rewersyjnego, jeśli jest."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Wkrótce wymagane smarowanie"/>
@@ -2422,7 +2438,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternator pod dużym obciążeniem"/>
         <text name="ads_tutorial_alternator_load_message" text="Głęboko rozładowany akumulator sprawia, że alternator pracuje blisko granicy możliwości, zwłaszcza na niskich obrotach. Przyspiesza to jego zużycie.&#10;&#10;Podnieś nieco obroty silnika, aby zmniejszyć obciążenie. Jeszcze lepiej: doładuj akumulator prostownikiem rozruchowym."/>
         <text name="ads_tutorial_hard_start_title" text="Trudny rozruch"/>
-        <text name="ads_tutorial_hard_start_message" text="Silnik %s trudno uruchomić. Przyczyną może być słaby akumulator, zużycie lub awaria. Przytrzymaj przycisk rozruchu. Długie próby przyspieszają zużycie rozrusznika. Jeśli silnik Diesla zaskoczy i zgaśnie, zwolnij przycisk rozruchu i naciśnij go ponownie."/>
+        <text name="ads_tutorial_hard_start_message" text="Silnik %s trudno uruchomić. Przyczyną może być słaby akumulator, zużycie lub awaria. Przytrzymaj przycisk rozruchu. Długie próby przyspieszają zużycie rozrusznika. Po uruchomieniu lekkie dodanie gazu na luzie może pomóc ustabilizować pracę silnika. Jeśli silnik Diesla zaskoczy i zgaśnie, zwolnij przycisk rozruchu i naciśnij go ponownie."/>
         <text name="ads_tutorial_critical_failure_title" text="Krytyczna awaria"/>
         <text name="ads_tutorial_critical_failure_message" text="No cóż, to pech. Twój %s nie może już poruszać się o własnych siłach. Jeśli pojazd ma wystarczającą łatwość serwisowania, warsztat mobilny może tymczasowo usunąć usterkę, żebyś dojechał do warsztatu na pełną naprawę. Wybierz „Holowanie” w menu kołowym pojazdu, aby przewieźć go do dilera lub warsztatu gospodarstwa."/>
         <text name="ads_tutorial_heavy_lift_title" text="Zbyt ciężki osprzęt"/>
@@ -2526,7 +2542,7 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Przenośna wanna do zlewania płynów"/>
         <text name="ads_drain_pan_function" text="Przenośna miska do zbierania oleju i płynu chłodniczego przy wymianie."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Mobilna wanna do zlewania płynów"/>
-        <text name="ads_oil_drain_cart_function" text="Mobilna wanna z pompą do zbierania zużytych płynów i przepompowywania ich do beczek."/>
+        <text name="ads_oil_drain_cart_function" text="Mobilna wanna z pompą do zbierania zużytych płynów i przepompowywania ich do beczek. Opcjonalny akumulator na jednym ładowaniu wystarcza do opróżnienia około dziewięciu pełnych wanien po 65 l. Pełne ładowanie trwa około 4 godzin w grze. W wersji standardowej przewód zasila pompę, a w wersji z akumulatorem służy wyłącznie do ładowania."/>
         <text name="ads_oil_drain_cart_insert" text="Wsuń wannę do zlewania płynów" />
         <text name="ads_oil_drain_cart_retract" text="Wysuń wannę i podnieś uchwyt" />
         <text name="ads_oil_drain_cart_moving" text="Wanna w ruchu" />
@@ -2541,6 +2557,8 @@
         <text name="ads_canister_fill_generator" text="Zatankuj agregat"/>
         <text name="ads_generator_start" text="Uruchom agregat"/>
         <text name="ads_generator_stop" text="Wyłącz agregat"/>
+        <text name="ads_generator_starting" text="Uruchamianie generatora…"/>
+        <text name="ads_generator_stopping" text="Wyłączanie generatora…"/>
         <text name="ads_generator_empty" text="W agregacie nie ma paliwa"/>
         <text name="ads_generator_overload" text="Agregat wyłączył się z powodu przeciążenia"/>
         <text name="ads_generator_load" text="Obciążenie"/>
@@ -2556,14 +2574,17 @@
         <text name="ads_air_gun_not_in_toolbox" text="W skrzynce narzędziowej tego pojazdu nie ma pistoletu do przedmuchiwania"/>
         <text name="ads_air_gun_not_connected" text="Podłącz pistolet do wylotu powietrza pojazdu"/>
         <text name="ads_air_gun_engine_off" text="Uruchom silnik %s: powietrze daje jego sprężarka"/>
-        <text name="ads_air_gun_hose_off" text="Wąż powietrza się odłączył: za daleko od %s"/>
+        <text name="ads_air_gun_hose_off" text="Wąż się odłączył. Podejdź bliżej do %s i podłącz go ponownie."/>
         <text name="ads_air_compressor_function" text="Kompresor elektryczny z pistoletem do przedmuchiwania chłodnic, wlotów powietrza i wyjętych filtrów powietrza."/>
         <text name="ads_jumper_cables_name" text="Przewody rozruchowe"/>
         <text name="ads_jumper_cables_store_name" text="ADS JC-350 Przewody rozruchowe"/>
         <text name="ads_jumper_cables_function" text="Przewody rozruchowe do uruchamiania silnika z akumulatora innego pojazdu."/>
         <text name="ads_canister_hand_name" text="Kanister (w ręce)"/>
         <text name="ads_oil_dispenser_name" text="ADS FD-200 Dystrybutor płynów"/>
-        <text name="ads_oil_dispenser_function" text="Mobilny dystrybutor z pompą i pistoletem do napełniania maszyn olejami i płynem chłodniczym z beczki."/>
+        <text name="ads_oil_dispenser_function" text="Mobilny dystrybutor z pompą i pistoletem do napełniania maszyn olejami i płynem chłodniczym z beczki. W pełni naładowany opcjonalny akumulator pozwala przepompować 2–3 beczki oleju silnikowego przy nominalnym przepływie. Pełne ładowanie trwa około 15 godzin w grze."/>
+        <text name="ads_oil_dispenser_config_battery" text="Wbudowany akumulator"/>
+        <text name="ads_oil_dispenser_config_withoutBattery" text="Bez akumulatora"/>
+        <text name="ads_oil_dispenser_config_withBattery" text="Z akumulatorem"/>
         <text name="ads_drum_trolley_name" text="ADS DT-200 Wózek do beczek"/>
         <text name="ads_drum_trolley_function" text="Wózek do transportu beczek z płynami."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Prostownik rozruchowy"/>
@@ -2661,6 +2682,15 @@
         <text name="ads_daily_cargo_extend" text="Wysuń platformę ładunkową"/>
         <text name="ads_daily_cargo_retract" text="Wsuń platformę ładunkową"/>
         <text name="ads_daily_cargo_stow_first" text="Najpierw wsuń platformę ładunkową"/>
+        <text name="ads_daily_shutter_opening" text="Otwieranie rolety…"/>
+        <text name="ads_daily_shutter_closing" text="Zamykanie rolety…"/>
+        <text name="ads_daily_cargo_extending" text="Wysuwanie platformy ładunkowej…"/>
+        <text name="ads_daily_cargo_retracting" text="Wsuwanie platformy ładunkowej…"/>
+        <text name="ads_sd_crane_deploying" text="Rozkładanie żurawia…"/>
+        <text name="ads_sd_crane_folding" text="Składanie żurawia…"/>
+        <text name="ads_sd_hook_lowering" text="Opuszczanie haka…"/>
+        <text name="ads_sd_hook_raising" text="Podnoszenie haka…"/>
+        <text name="ads_sd_hook_raise_first" text="Najpierw podnieś hak"/>
         <text name="ads_sd_paint_lower" text="Dolna część zabudowy"/>
         <text name="ads_sd_paint_upper" text="Górna część zabudowy i rolety"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Zabudowa warsztatowa do pickupa"/>
@@ -2734,7 +2764,7 @@
         <text name="ads_impact_wrench_name" text="Akumulatorowy klucz udarowy"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Akumulatorowy klucz udarowy"/>
         <text name="ads_charger_cables_range_warning" text="Przewody są za krótkie! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Za daleko od ładowarki (maksymalnie %s %s)"/>
+        <text name="ads_charger_cables_too_far" text="Przysuń ładowarkę. Zasięg przewodów: %s %s."/>
         <text name="ads_skid_gun_motor_oil" text="Pistolet do oleju silnikowego"/>
         <text name="ads_skid_gun_utto" text="Pistolet do oleju UTTO"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Pistolet do oleju hydraulicznego"/>
@@ -2777,6 +2807,10 @@
         <text name="ads_waste_pump_target" text="Beczka %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="Wanna spustowa jest pusta"/>
         <text name="ads_waste_pump_full" text="Ta beczka jest pełna"/>
+        <text name="ads_waste_pump_accessDenied" text="Nie masz dostępu do tego sprzętu."/>
+        <text name="ads_waste_pump_outOfReach" text="Podejdź bliżej sprzętu."/>
+        <text name="ads_waste_pump_busy" text="Ten sprzęt jest już w użyciu."/>
+        <text name="ads_waste_pump_unavailable" text="Przepompowywanie płynu jest niedostępne."/>
         <text name="ads_waste_drum_fresh_fluid" text="W tej beczce jest świeży płyn"/>
         <text name="ads_skid_waste_oil_hose" text="Wąż dolnego zbiornika"/>
         <text name="ads_skid_waste_coolant_hose" text="Wąż górnego zbiornika"/>
@@ -2964,6 +2998,7 @@
         <text name="ads_roomHeater_turnOn" text="Włącz nagrzewnicę"/>
         <text name="ads_roomHeater_turnOff" text="Wyłącz nagrzewnicę"/>
         <text name="ads_roomHeater_changeMode" text="Zmień tryb grzania"/>
+        <text name="ads_roomHeater_target" text="Cel"/>
         <text name="ads_roomHeater_changeTarget" text="Zmień temperaturę docelową"/>
         <text name="ads_roomHeater_fan" text="Tylko wentylator"/>
         <text name="ads_roomHeater_half" text="Połowa mocy"/>
@@ -2983,6 +3018,34 @@
         <text name="ads_thermometer_mount" text="Zawieś termometr na ścianie"/>
         <text name="ads_thermometer_aim" text="Wyceluj w pobliską ścianę"/>
         <text name="ads_thermometer_cancel" text="Anuluj montaż"/>
+        <text name="ads_wo8_name" text="ADS WO-8 Agregat na zużyty olej"/>
+        <text name="ads_wo8_function" text="Dostarcza do 8 kW. Ręczny rozruch i wyłączanie. Spala olej również na biegu jałowym. Resztę mocy zapewnia sieć."/>
+        <text name="ads_wo8_delivery_name" text="ADS WO-8 Agregat na palecie"/>
+        <text name="ads_wo8_delivery_function" text="Przewieź paletę wózkiem widłowym. Opuść ją, wysuń widły i zamontuj agregat kluczem udarowym."/>
+        <text name="ads_wo8_delivery_install" text="Zamontuj agregat"/>
+        <text name="ads_wo8_delivery_confirm" text="Potwierdź położenie"/>
+        <text name="ads_wo8_delivery_cancel" text="Anuluj montaż"/>
+        <text name="ads_wo8_delivery_pack" text="Zapakuj agregat"/>
+        <text name="ads_wo8_delivery_blocked" text="Sprawdź dostęp do działki, nachylenie i wolne miejsce."/>
+        <text name="ads_wo8_open" text="Otwórz klapę wlewu"/>
+        <text name="ads_wo8_close" text="Zamknij klapę wlewu"/>
+        <text name="ads_wo8_wand" text="Wąż ssący WO-8"/>
+        <text name="ads_wo8_take" text="Weź wąż ssący"/>
+        <text name="ads_wo8_return" text="Odłóż wąż ssący"/>
+        <text name="ads_wo8_refill_action" text="Zatankuj WO-8"/>
+        <text name="ads_wo8_refill_oil_only" text="Używaj tylko zużytego oleju bez płynu chłodniczego."/>
+        <text name="ads_wo8_refill_busy" text="Tankowanie WO-8 już trwa."/>
+        <text name="ads_wo8_stop_first" text="Najpierw wyłącz silnik."/>
+        <text name="ads_wo8_return_first" text="Odłóż wąż ssący na uchwyt."/>
+        <text name="ads_wo8_close_first" text="Zamknij klapę wlewu."/>
+        <text name="ads_wo8_pack_active" text="Trwa pakowanie WO-8."/>
+        <text name="ads_wo8_unstrap" text="Zdejmij pasy mocujące."/>
+        <text name="ads_wo8_lower" text="Postaw paletę na ziemi i wysuń widły."/>
+        <text name="ads_wo8_sell_oil" text="Sprzedaż WO-8 spowoduje utratę zużytego oleju w zbiorniku (%s)."/>
+        <text name="ads_wo8_idle" text="Bieg jałowy"/>
+        <text name="ads_inv_wo8_reading" text="Miesiąc · Zużycie %s kWh · Produkcja %s kWh · Oszczędność %s · %s"/>
+        <text name="ads_tutorial_wo8_title" text="ADS WO-8 Agregat na zużyty olej"/>
+        <text name="ads_tutorial_wo8_message" text="Do montażu WO-8 z palety użyj wózka widłowego i klucza udarowego. Otwórz czerwoną klapę i napełnij zbiornik zużytym olejem przez wlew lub wężem ssącym. Uruchom silnik ręcznie. Na biegu jałowym też spala olej. Licznik mierzy tylko pobór z sieci."/>
         <text name="ads_em100_name" text="ADS EM-100 Licznik energii elektrycznej"/>
         <text name="ads_em100_function" text="Zamontuj licznik na ścianie, aby sprawdzić zużycie prądu z sieci w całym gospodarstwie. MENU przełącza strony. RESET wraca do strony głównej bez kasowania odczytów."/>
         <text name="ads_em100_mount" text="Zamontuj licznik na ścianie"/>
@@ -3010,6 +3073,14 @@
         <text name="ads_chargerMains_required" text="Podłącz urządzenie do gniazda pod napięciem lub uruchom podłączony agregat."/>
         <text name="ads_airCompressor_noPower" text="Sprężarka nie ma zasilania. Podłącz urządzenie do gniazda pod napięciem lub uruchom podłączony agregat."/>
         <text name="ads_pump_noPower" text="Pompa nie ma zasilania. Podłącz urządzenie do gniazda pod napięciem lub uruchom podłączony agregat."/>
+        <text name="ads_pump_batteryEmpty" text="Akumulator FD-200 jest rozładowany. Podłącz dystrybutor do gniazda pod napięciem, aby go naładować."/>
+        <text name="ads_pump_batteryRecovering" text="Akumulator FD-200 jest ładowany. Poczekaj, aż będzie miał dość energii do uruchomienia pompy."/>
+        <text name="ads_drainCart_batteryEmpty" text="Akumulator OD-65 jest rozładowany. Podłącz wózek do gniazda pod napięciem, aby go naładować."/>
+        <text name="ads_drainCart_batteryRecovering" text="Trwa ładowanie akumulatora OD-65. Przed uruchomieniem pompy zaczekaj, aż poziom naładowania osiągnie 2%."/>
+        <text name="ads_fdBattery_label" text="Akumulator"/>
+        <text name="ads_fdBattery_charging" text="%d%% · ładowanie"/>
+        <text name="ads_fdBattery_wait" text="%d%% · ładowanie, pompa niedostępna"/>
+        <text name="ads_fdBattery_low" text="%d%% · wymaga ładowania"/>
         <text name="ads_jumper_cables_action" text="Podłącz/odłącz kable rozruchowe"/>
         <text name="ads_jumper_cables_connected" text="Kable rozruchowe podłączone do %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Brak możliwości użycia kabli rozruchowych w tym pojeździe"/>
@@ -3021,14 +3092,18 @@
         <text name="ads_jumper_cables_both_already_connected" text="Przewody rozruchowe są już podłączone do %s i %s"/>
         <text name="ads_jumper_cables_disconnected" text="Kable rozruchowe odłączone od %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Przewody odłączyły się, ponieważ odległość przekroczyła ich długość."/>
-        <text name="ads_jumper_cables_is_too_far" text="Odległość między %s a %s jest zbyt duża"/>
+        <text name="ads_jumper_cables_is_too_far" text="Zbliż %s do %s, aby podłączyć przewody rozruchowe."/>
         <text name="ads_canister_take_in_hand" text="Weź kanister do ręki"/>
         <text name="ads_canister_put_down" text="Odłóż kanister"/>
         <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
         <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_level_maximum" text="Maksimum"/>
         <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Smarownica: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Smarownica pusta"/>
+        <text name="ads_supply_load_cartridge" text="Włóż wkład"/>
+        <text name="ads_supply_pan_empty" text="Pusta miska zlewowa"/>
+        <text name="ads_supply_pan_full" text="%s · Pełna miska"/>
         <text name="ads_activity_source_canister" text="Kanister %s %s"/>
         <text name="ads_activity_source_dispenser" text="Beczka %s %s"/>
         <text name="ads_activity_source_drain_cart" text="Wanna spustowa %s %s"/>
@@ -3677,6 +3752,8 @@
         <text name="ads_farm_jack_function" text="Podnośnik hydrauliczny z pionowym tłoczyskiem do podnoszenia maszyn rolniczych."/>
         <text name="ads_tractor_jack_lower" text="Opuść i odblokuj podnośnik" />
         <text name="ads_tractor_jack_pump" text="Pompuj podnośnik" />
+        <text name="ads_tractor_jack_wait" text="Poczekaj na powrót dźwigni" />
+        <text name="ads_tractor_jack_max_height" text="Osiągnięto maksymalną wysokość" />
         <text name="ads_tractor_jack_anchor" text="Zablokuj podnośnik" />
         <text name="ads_tractor_jack_fit_adapter" text="Załóż przedłużkę podnośnika (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Zdejmij przedłużkę podnośnika" />
@@ -4010,11 +4087,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Poluzowane śruby maszyny"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Połączenia śrubowe w maszynie %s poluzowały się podczas pracy i transportu. Poniżej 50%% zużycie ramy, elementów roboczych i łożysk gwałtownie rośnie.&#10;&#10;Przytrzymaj lewy przycisk myszy przy punkcie z grzechotką (do 8 s) lub kluczem udarowym (do 4 s), albo zleć usługę w warsztacie."/>
         <text name="ads_tutorial_cold_start_title" text="Zimny rozruch"/>
-        <text name="ads_tutorial_cold_start_message" text="Silnik ostygł. Im jest zimniejszy, tym dłużej kręci rozrusznik: szybciej się zużywa i rozładowuje akumulator. Na mrozie zimne paliwo zużywa pompę paliwa i wtryskiwacze. Po przerwaniu próby rozruchu w silniku Diesla pozostaje trochę ciepła, które ułatwia kolejną próbę i stopniowo rozprasza się podczas przerwy.&#10;&#10;Fabryczne podgrzewanie, jeśli jest, ułatwia rozruch. Przytrzymaj R i poczekaj na napis GOTOWE.&#10;&#10;Problemy z zimnym rozruchem całkowicie usuną:&#10;• podgrzewacz bloku silnika: zamontuj go w warsztacie i podłączaj do gniazdka na postoju;&#10;• ogrzewany garaż."/>
+        <text name="ads_tutorial_cold_start_message" text="Silnik ostygł. Im jest zimniejszy, tym dłużej kręci rozrusznik: szybciej się zużywa i rozładowuje akumulator. Na mrozie zimne paliwo zużywa pompę paliwa i wtryskiwacze. Po przerwaniu próby rozruchu w silniku Diesla pozostaje trochę ciepła, które ułatwia kolejną próbę i stopniowo rozprasza się podczas przerwy.&#10;&#10;Fabryczne podgrzewanie, jeśli jest, ułatwia rozruch. Przytrzymaj R i poczekaj na napis GOTOWE. Jeśli do podgrzania zabraknie prądu, zamiast napisu GOTOWE pojawi się ostrzeżenie.&#10;&#10;Problemy z zimnym rozruchem całkowicie usuną:&#10;• podgrzewacz bloku silnika: zamontuj go w warsztacie i podłączaj do gniazdka na postoju;&#10;• ogrzewany garaż."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Montaż i demontaż urządzeń"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Weź klucz udarowy i kliknij znacznik na pudełku. Wybierz miejsce na ścianie lub, w przypadku słupka z gniazdami, na równym podłożu. Kliknij ponownie, aby rozpocząć montaż.&#10;&#10;Aby zdemontować urządzenie, odłącz przewody i wybierz na nim „%s”.&#10;&#10;W obu przypadkach pozostań w pobliżu z kluczem w ręku, aż pasek się wypełni."/>
         <text name="ads_tutorial_equipment_power_title" text="Sprzęt potrzebuje zasilania"/>
-        <text name="ads_tutorial_equipment_power_message" text="Sprężarka, pompy dystrybutora i wózka do spuszczania płynów oraz przenośne nagrzewnice potrzebują gniazdka. Weź wtyczkę z obudowy i podłącz ją. Przewód ma %s.&#10;&#10;Prostownik BS 140 wymaga gniazda pod napięciem. Ładowarka MC-60 działa też na własnym akumulatorze, ale ten się rozładowuje. Doładowuj go z gniazdka.&#10;&#10;Gniazdka ścienne i słupki kupisz w sklepie. W polu użyj agregatu diesla: ma dwa gniazda i moc 7 kW. Przy przeciążeniu się wyłączy, więc mocne nagrzewnice podłączaj do zwykłego gniazdka."/>
+        <text name="ads_tutorial_equipment_power_message" text="Podłącz sprężarkę, standardowe FD-200 i OD-65, przenośne nagrzewnice i BS 140 do gniazda pod napięciem. Zdejmij wtyczkę z obudowy. Przewód ma długość %s. MC-60 działa na własnym akumulatorze. W terenie DG7500 dostarcza łącznie 7 kW przez dwa gniazda."/>
+        <text name="ads_tutorial_dispenser_battery_title" text="Akumulator FD-200"/>
+        <text name="ads_tutorial_dispenser_battery_message" text="Pełne naładowanie wystarcza na 2–3 beczki oleju silnikowego przy nominalnym przepływie. Niższy przepływ zwiększa zużycie energii na litr. Podłącz dystrybutor do gniazda pod napięciem. Pełne ładowanie trwa około 15 godzin w grze. Po rozładowaniu pompę można uruchomić przy 2% naładowania. Stan akumulatora znajdziesz w oknie informacji."/>
+        <text name="ads_tutorial_drain_cart_battery_title" text="Akumulator OD-65"/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Pełne naładowanie wystarcza do opróżnienia około dziewięciu pełnych wanien po 65 l. Przewód służy wyłącznie do ładowania akumulatora. Podłącz wózek do gniazda pod napięciem. Pełne ładowanie trwa około 4 godzin w grze. Po rozładowaniu pompa może ruszyć ponownie przy 2% naładowania. Sprawdź poziom naładowania w oknie informacji o wózku."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Beczki i kanistry"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Kupowanie płynów w beczkach jest wygodne przy dużej flocie. Załóż na beczkę ręczną pompę LP-200 i napełniaj z niej kanistry. Do napoczętego kanistra dolejesz tylko ten sam płyn tej samej jakości.&#10;&#10;Pełną beczkę przewoź wózkiem DT-200. Prawie pustą, do %s, możesz wziąć w ręce.&#10;&#10;Nie wyrzucaj pustych pojemników: do kanistrów i beczek wlejesz dowolny świeży płyn serwisowy albo zużyte płyny."/>
         <text name="ads_tutorial_tool_storage_title" text="Gdzie trzymać narzędzia"/>
@@ -4975,6 +5056,7 @@
         <text name="ads_debug_start_progress" text="Catch progress"/>
         <text name="ads_debug_start_after_start" text="SPALANIE PO ROZRUCHU"/>
         <text name="ads_debug_start_after_stable" text="STABILNE SPALANIE"/>
+        <text name="ads_debug_start_after_timeout" text="LIMIT CZASU PO ROZRUCHU"/>
         <text name="ads_debug_start_wall_warming" text="Nagrzanie ścian komory"/>
         <text name="ads_debug_start_misses" text="Wypadnięcia zapłonu"/>
         <text name="ads_debug_start_fire_chance" text="Ostatnia szansa zapłonu"/>
@@ -4992,6 +5074,7 @@
         <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
         <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
         <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_injection_power" text="Niskie napięcie zasilania wtrysku"/>
         <text name="ads_debug_start_no_fuel" text="Brak paliwa"/>
         <text name="ads_debug_start_air_lock" text="Zapowietrzenie"/>
         <text name="ads_debug_start_low_fuel_pressure" text="Niskie ciśnienie paliwa"/>

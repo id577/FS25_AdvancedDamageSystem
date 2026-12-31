@@ -87,6 +87,7 @@ ADS_MobileCharger = {
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/items/ADS_PowerOutlet.lua")
+dofile("scripts/items/ADS_PumpBattery.lua")
 dofile("scripts/items/ADS_MainsCord.lua")
 local Outlet, Cord = ADS_PowerOutlet, ADS_MainsCord
 

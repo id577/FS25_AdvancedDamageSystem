@@ -95,4 +95,20 @@ assert(not M.request(vehicle) and startCalls == 2, "listen host must be in the d
 vehicle.entered = true
 assert(M.request(vehicle) and startCalls == 3 and broadcasts == 4, "listen host uses the same server start")
 
+vehicle.isClient = true
+vehicle.spec_enterable.isEntered, vehicle.spec_enterable.isControlled = true, true
+g_localPlayer = {userId = 1}
+g_i18n = {getText = function(_, key) return key end}
+local warnings = 0
+function g_currentMission:showBlinkingWarning(key)
+    assert(key == "ads_preheat_insufficient_power")
+    warnings = warnings + 1
+end
+vehicle.spec_AdvancedDamageSystem.glowPlugActive = false
+M.warnDriver(vehicle, "ads_preheat_insufficient_power")
+assert(warnings == 1, "listen host sees the warning locally")
+g_dedicatedServer = {}
+M.warnDriver(vehicle, "ads_preheat_insufficient_power")
+assert(warnings == 1, "a dedicated server must never open the HUD")
+
 print("ADS_GlowPlugEventTest: requests, driver validation and authoritative transitions passed")

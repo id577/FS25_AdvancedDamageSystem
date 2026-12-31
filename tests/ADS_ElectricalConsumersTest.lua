@@ -70,6 +70,7 @@ do
     local pump, lamp = "ModA.pump", "ModB.lamp"
     v.isServer = false
     equal(v:adsSetElectricalConsumer(pump, 10), false, "client cannot set demand")
+    equal(v:adsGetElectricalBusVoltage(), nil, "remote client cannot sample the server bus")
     v.isServer = true
     equal(v:adsSetElectricalConsumer(" ", 10), false, "blank id rejected")
     equal(v:adsSetElectricalConsumer(pump, 10), true, "add pump")
@@ -120,15 +121,26 @@ do
     limited.getMotor = function() return motor end
     local limitState = limited.spec_AdvancedDamageSystem
     limitState.consumables.battery.installed = false
-    local nominal = E.getNominalVoltage
-    E.getNominalVoltage = function() return 24 end
+    local profile = limitState.vehicleProfile
+    profile.catalogResolved, profile.catalogSources = true, {}
+    profile.catalogValues = {["electrical.nominalVoltage"] = 24}
+    local busV, nominal = v:adsGetElectricalBusVoltage()
+    near(nominal, 12, "default nominal rating without a load")
+    near(busV, state.systemVoltageV, "voltage probe needs no registered load")
+    equal(state.externalElectricalLoads, nil, "probe does not create demand")
     E.setElectricalConsumer(limited, pump, 800)
     E.updateBatteryChargingModel(limited, 250)
     volts, amps = E.getElectricalConsumerSupply(limited, pump)
     near(volts, limitState.systemVoltageV * 2, "24 V bus uses physical volts")
     equal(amps > 0 and amps < 800, true, "alternator alone serves only part of demand")
     near(amps, 800 * limitState.busServedRatio, "proportional share of limited supply")
-    E.getNominalVoltage = nominal
+    busV, nominal = E.getElectricalBusVoltage(limited)
+    near(nominal, 24, "nominal voltage follows the vehicle catalog")
+    near(busV, volts, "consumer and voltage probe use the same physical bus")
+    limited.isDeleted = true
+    equal(E.getElectricalBusVoltage(limited), nil, "deleted power source")
+    equal(E.getElectricalConsumerSupply(limited, pump), nil, "no stale current on deleted source")
+    equal(E.setElectricalConsumer(limited, pump, 1), false, "deleted vehicle rejects new loads")
     math.random = random
 end
 
@@ -759,11 +771,12 @@ equal(connectedSubLabel, "ads_battery_terminals_status_connected",
     "connected terminals report green connection status")
 assert(connectedSubColor ~= nil and connectedSubColor[2] > connectedSubColor[1],
     "connected status subtitle uses green color")
-local blockedSubLabel, blockedSubColor = ADS_ServicePointHud.getInspectionOptionSubLabel(
+local blockedSubLabel, blockedSubColor, blockedKind = ADS_ServicePointHud.getInspectionOptionSubLabel(
     vehicle, wheelOption(vehicle), {blockKey = "ads_battery_terminals_remove_external_power"})
 equal(blockedSubLabel, "ads_battery_terminals_remove_external_power",
     "block warning takes priority over terminal state subtitle")
-equal(blockedSubColor, nil, "block warning keeps default orange warning color")
+equal(blockedSubColor, nil, "block reason overrides the terminal state colour")
+equal(blockedKind, "blocked", "terminal refusal uses the blocked caption")
 local otherSubLabel, otherSubColor = ADS_ServicePointHud.getInspectionOptionSubLabel(
     vehicle, {action = "vehicleInfo"}, {})
 equal(otherSubLabel, nil, "other wheel options have no status subtitle")

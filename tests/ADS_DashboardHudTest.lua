@@ -39,9 +39,14 @@ local function overlay(name)
             if previewOverlays then previewOverlays[self.name] = previewOverlays[self.name] - 1 end
         end, width = 0, height = 0, visible = true, r = 1, g = 1, b = 1, a = 1, color = {1, 1, 1, 1},
         setRotation = function(self, angle, x, y)
-            if self.name:match("framedRpmArc%.dds$") then
+            local branded = self.name:match("johnDeereSpeedMeter%.dds$") or self.name:match("fendtSpeedMeter%.dds$")
+                or self.name:match("claasSpeedMeter%.dds$") or self.name:match("caseIHSpeedMeter%.dds$")
+                or self.name:match("newHollandSpeedMeter%.dds$") or self.name:match("masseyFergusonSpeedMeter%.dds$")
+                or self.name:match("valtraSpeedMeter%.dds$") or self.name:match("deutzFahrSpeedMeter%.dds$")
+                or self.name:match("kubotaSpeedMeter%.dds$") or self.name:match("jcbSpeedMeter%.dds$")
+            if self.name:match("framedRpmArc%.dds$") or (branded and #self.uvs == 8) then
                 assert(x == self.width and y < 0, "TFT fill pivots below its right edge")
-            elseif self.name:match("modernSpeedMeter%.dds$") then
+            elseif self.name:match("modernSpeedMeter%.dds$") or branded then
                 assert(x == self.width * 0.5)
                 assert(math.abs(y + self.height * 1.5) < 1e-8, "light masks pivot below the cropped sprite")
             else
@@ -112,6 +117,38 @@ end, getDemandReading = function(v)
     return sampleDemand
 end, resolvePump = function() pumpResolutions = pumpResolutions + 1; return {maxFlow = 120, relief = 210} end}
 dofile("scripts/ADS_Config.lua")
+do
+    local oldManager, calls = g_brandManager, 0
+    local deere, other = {name = "JOHNDEERE"}, {name = "LIZARD"}
+    g_brandManager = {getBrandByIndex = function(_, id) return ({deere, other})[id] end}
+    local profile = {isYearKnown = true, year = 2010}
+    local machine = {spec_AdvancedDamageSystem = profile, brand = other, configuredBrand = 1}
+    function machine:getBrand()
+        calls = calls + 1
+        return self.configuredBrand
+    end
+    local selected = ADS_Config.getIsJohnDeereHud
+    ADS_Config.setModelHudStyles(profile, "auto", "auto", "auto")
+    assert(not selected(machine, "dashboard"))
+    profile.year, profile.isYearKnown = 2021, false
+    assert(not selected(machine, "speedMeter") and calls == 0)
+    profile.isYearKnown = true
+    for i = 1, 10 do
+        assert(selected(machine, "dashboard") and selected(machine, "speedMeter") and selected(machine, "lights"))
+    end
+    assert(calls == 1, "all parts share the configured brand lookup")
+    ADS_Config.setModelHudStyles(profile, "modern", "auto", "off")
+    assert(not selected(machine, "dashboard") and selected(machine, "speedMeter") and not selected(machine, "lights"))
+    ADS_Config.setModelHudStyles(profile, "auto", "vanilla", "auto")
+    assert(selected(machine, "dashboard") and not selected(machine, "speedMeter") and selected(machine, "lights"))
+    machine.configuredBrand, machine.brand, profile.year = 2, deere, 2026
+    ADS_Config.setModelHudStyles(profile, "auto", "auto", "auto")
+    assert(not selected(machine, "dashboard"), "a configuration may change the manufacturer's brand")
+    machine.getBrand = nil
+    ADS_Config.setModelHudStyles(profile, "auto", "auto", "auto")
+    assert(selected(machine, "dashboard"), "the native brand is available even without a configuration resolver")
+    g_brandManager = oldManager
+end
 Lights = {TURNLIGHT_LEFT = 1, TURNLIGHT_RIGHT = 2, TURNLIGHT_HAZARD = 3,
     LIGHT_TYPE_DEFAULT = 0, LIGHT_TYPE_WORK_FRONT = 1, LIGHT_TYPE_WORK_BACK = 2, LIGHT_TYPE_HIGHBEAM = 3}
 bit32 = {band = function(mask, bit) return math.floor(mask / bit) % 2 * bit end}
@@ -756,9 +793,11 @@ do
         local dark = self.adsVintageDial and self.adsVintageDial.lcd and self.adsVintageDial.lostPower
         local paired = ADS_Config.HUD.SHOW_ODOMETER and vehicle.spec_drivable and vehicle.spec_drivable.odometerMilage
         local printedSpeed = self.adsVintageDial and self.adsVintageDial.font and self.vehicle.getLastSpeed
-        assert(math.abs(self.speedTextSize - ((dark or printedSpeed) and 0 or digital and 40 or custom and 16 or 52) / 1080) < 1e-8)
+        local fixedSpeed = digital and (self.adsVintageDial.claas or self.adsVintageDial.caseIH or self.adsVintageDial.newHolland or self.adsVintageDial.masseyFerguson or self.adsVintageDial.valtra or self.adsVintageDial.deutzFahr or self.adsVintageDial.kubota or self.adsVintageDial.jcb)
+        local deere, fendt = digital and self.adsVintageDial.johnDeere, digital and self.adsVintageDial.fendt
+        assert(math.abs(self.speedTextSize - ((dark or printedSpeed) and 0 or fixedSpeed and (self.adsVintageDial.jcb and 44 or self.adsVintageDial.kubota and 48 or self.adsVintageDial.deutzFahr and 46 or self.adsVintageDial.newHolland and 52 or self.adsVintageDial.valtra and 51 or self.adsVintageDial.masseyFerguson and 54 or 60) or fendt and 61 or deere and 46 or digital and 40 or custom and 16 or 52) / 1080) < 1e-8)
         if custom then
-            assert(math.abs(self.speedTextOffsetY * 1080 + (digital and 14 or 20.5)) < 1e-8)
+            assert(math.abs(self.speedTextOffsetY * 1080 + (digital and self.adsVintageDial.jcb and 13.5 or digital and self.adsVintageDial.kubota and 4 or digital and self.adsVintageDial.deutzFahr and 16 or fixedSpeed and 17 or fendt and 18 or deere and 17 or digital and 14 or 20.5)) < 1e-8)
         end
         assert(self.speedUnitTextSize == ((custom or paired) and 0 or 15/1080))
         assert(self.speedUnitTextOffsetY == -27/1080, "native ODO gap is untouched")
@@ -857,7 +896,7 @@ do
             local first = #draws + 1
             preview:setSetupPreview(source, 2012, true, panel.id, panel.id, panel.id)
             preview:drawSetupPreview(0.5, 0.4, 292 / 1080)
-            if panel.id ~= "auto" then
+            if panel.id ~= "auto" and not panel.brand then
                 local drive = preview.speedMeterSkins[panel.id].dial.gearLabels.printedLines[2]
                 assert(drive.text == "D" and wasRendered(drive[1]) and drive[1].name:match("gearLabels%.dds$"))
             end
@@ -894,6 +933,158 @@ do
         assert(stock.gearBg.r == HUD.COLOR.ACTIVE[1] and stock.gearBg.g == HUD.COLOR.ACTIVE[2])
         assert(source.spec_AdvancedDamageSystem.year == 1950 and source.spec_AdvancedDamageSystem.hudPreview.era == 2)
         assert(source.spec_lights.lightsTypesMask == nil and source.spec_AdvancedDamageSystem.systemVoltageV == 0)
+        -- Reuse one preview while switching model years, parts and brands.
+        -- The overlay leak check below must cover the extra textures too.
+        source.brand = {name = "JOHNDEERE"}
+        source.spec_AdvancedDamageSystem.adsVehicleCapabilities = {hydraulicsEnabled = true}
+        local function checkDeerePreview(year, dashboard, dial, lights, expectedPanels, expectedDial)
+            local start, firstText = #draws + 1, #texts + 1
+            preview:setSetupPreview(source, year, true, dashboard, dial, lights)
+            preview:drawSetupPreview(0.5, 0.4, 292 / 1080)
+            local panels, hasDial, shield = 0, false, false
+            for i = start, #draws do
+                local name = draws[i].name
+                if draws[i] == preview.johnDeereShield then shield = true end
+                if name:match("johnDeereDashboard%.dds$") then panels = panels + 1 end
+                if name:match("johnDeereSpeedMeter%.dds$") then hasDial = true end
+            end
+            assert(shield == (expectedPanels > 0 and lights == "auto"), "shield belongs to the light strip")
+            assert(panels == expectedPanels and hasDial == expectedDial,
+                string.format("%s %d: %d John Deere panels, dial %s", source.brand.name, year, panels, tostring(hasDial)))
+            if expectedDial then
+                local face = preview.speedMeterSkins.johnDeere.dial
+                local function checkRow(item, offset)
+                    local center = item.y + item.height * 0.5
+                    assert(math.abs((center - face.y) * 232 / face.height - offset) < 1e-5, item.name)
+                end
+                if shield then checkRow(preview.johnDeereShield, 0) end
+                checkRow(face.printedLines.engineRpm[1], 33)
+                checkRow(face.printedLines.hours[1], -60)
+                checkRow(face.printedLines.cruise[1], -86)
+                if ADS_Config.HUD.SHOW_ODOMETER then
+                    checkRow(face.odometer.icon, -34)
+                    checkRow(face.printedLines.distance[1], -34)
+                else
+                    assert(not face.distance, "reserve the ODO/Trip row for Enhanced Vehicle")
+                end
+            end
+            if preview.brandedDashboard then
+                local values = {}
+                for i = firstText, #texts do values[texts[i].text] = true end
+                assert(values["140 bar"] and values["60 L/min"], "pressure and delivery must use their own units")
+            end
+        end
+        checkDeerePreview(2010, "auto", "auto", "auto", 0, false)
+        checkDeerePreview(2011, "auto", "auto", "auto", 2, true)
+        checkDeerePreview(2016, "auto", "auto", "auto", 2, true)
+        ADS_Config.HUD.SHOW_ODOMETER = true
+        checkDeerePreview(2021, "auto", "auto", "auto", 2, true)
+        ADS_Config.HUD.SHOW_ODOMETER = false
+        checkDeerePreview(2022, "modern", "auto", "off", 0, true)
+        ADS_Config.HUD.SHOW_ODOMETER = odometer
+        checkDeerePreview(2022, "auto", "modern", "off", 1, false)
+        checkDeerePreview(2022, "modern", "modern", "auto", 1, false)
+        for _, brand in ipairs({"fendt", "claas", "caseIH", "newHolland", "masseyFerguson", "valtra", "deutzFahr", "kubota", "jcb"}) do
+            source.brand = {name = string.upper(brand)}
+            local function checkProfile(year, dashboard, dial, lights, instruments, speed, strip)
+                local first = #draws + 1
+                preview:setSetupPreview(source, year, true, dashboard, dial, lights)
+                preview:drawSetupPreview(0.5, 0.4, 292 / 1080)
+                local gauges, face, logo = false, false, false
+                for i = first, #draws do
+                    local item = draws[i]
+                    if item.name:match(brand .. "Gauges%.dds$") and item.brandFrame ~= (brand == "fendt" and 219 or 11) then gauges = true end
+                    if item.name:match(brand .. "SpeedMeter%.dds$") then face = true end
+                    if item == preview[brand .. "Logo"] then logo = true end
+                end
+                assert(gauges == instruments and face == speed and logo == strip,
+                    string.format(brand .. " %d: instruments %s, speed %s, lights %s", year, tostring(gauges), tostring(face), tostring(logo)))
+            end
+            checkProfile(2010, "auto", "auto", "auto", false, false, false)
+            for _, year in ipairs({2011, 2015, 2016, 2020, 2021, 2026}) do
+                checkProfile(year, "auto", "auto", "auto", true, true, true)
+            end
+            if brand == "caseIH" or brand == "newHolland" or brand == "masseyFerguson" or brand == "valtra" or brand == "deutzFahr" or brand == "kubota" or brand == "jcb" then
+                for _, enabled in ipairs({true, false}) do
+                    ADS_Config.HUD.SHOW_ODOMETER = enabled
+                    local first = #draws + 1
+                    checkProfile(2011, "claas", "auto", "fendt", false, true, false)
+                    local dial = preview.speedMeterSkins[brand].dial
+                    local road, hours, cruise = false, false, false
+                    for i = first, #draws do
+                        road = road or draws[i] == dial.roadSymbol
+                        hours = hours or draws[i] == dial.hoursSymbol
+                        cruise = cruise or draws[i] == dial.cruiseSymbol
+                    end
+                    assert(road == enabled and hours and cruise, brand .. " keeps the external odometer row free")
+                end
+                ADS_Config.HUD.SHOW_ODOMETER = odometer
+            end
+            ADS_Config.HUD.BRANDED_DASHBOARDS = false
+            checkProfile(2011, "auto", "auto", "auto", false, false, false)
+            checkProfile(2019, "auto", "auto", "auto", false, false, false)
+            checkProfile(2021, "auto", "auto", "auto", false, false, false)
+            source.brand = {name = "LIZARD"}
+            checkProfile(1980, brand, "johnDeere", "off", true, false, false)
+            checkProfile(2014, "matrix", brand, "off", false, true, false)
+            checkProfile(2014, "matrix", "modern", brand, false, false, true)
+            ADS_Config.HUD.BRANDED_DASHBOARDS = true
+        end
+        checkDeerePreview(2022, "auto", "auto", "auto", 0, false)
+
+        -- Reuse the same dial and scale. The right housing follows equipment,
+        -- independently of the light arc and the vehicle's production year.
+        local function checkRightColumn(brand, height)
+            local previousRect = drawFilledRect
+            local top, bottom, originalColor
+            local py = height / 232
+            drawFilledRect = function(x, y, w, h, r, g, b, a)
+                if x > preview.speedBg.x + 210 * preview.pixelWidth and w > 50 * preview.pixelWidth and h < py then
+                    if y > 0.4 then
+                        top = y + h
+                        if originalColor then
+                            assert(r == originalColor[1] and g == originalColor[2] and b == originalColor[3] and a == originalColor[4])
+                        else
+                            originalColor = {r, g, b, a}
+                        end
+                    else
+                        bottom = (y + h * 0.5 - 0.4) / py
+                    end
+                end
+            end
+            for _, panel in ipairs({"modern", "color", "framed", "color", "amber"}) do
+                top, bottom = nil, nil
+                preview:setSetupPreview(source, 2022, true, panel, brand, "off")
+                preview:drawSetupPreview(0.5, 0.4, height)
+                local dial = preview.speedMeterSkins[brand].dial
+                assert(bottom and math.abs(bottom + 78) < 1e-6, "the lower rule stays above the AI status")
+                if panel == "color" then
+                    local plate = preview.analogLamps.colorHousing
+                    assert(wasRendered(plate) and not top, "the separator must not cross a two-row plate")
+                    local test = {adsVintageDial = dial, vehicle = {}, gearTextSize = 12 * py,
+                        gearBg = {width = 26 * preview.pixelWidth}, gearTexts = {}, gearGroupTextOffsetY = 102 * py,
+                        gearTextOffsetY = {9 * py, 37 * py, 65 * py}}
+                    function test.vehicle:getGearInfoToDisplay() return "1", "III", true, false, nil, "2" end
+                    function test:nativeGears()
+                        self.vehicle:getGearInfoToDisplay()
+                        self.gearTexts = {"1", "2", "3"}
+                    end
+                    SpeedMeterDisplay.drawGearText(test, dial.x + 129 * preview.pixelWidth, dial.y - 69 * py)
+                    local lines = dial.gearLabels.printedLines
+                    local range, upper = lines[4][1], lines[3][1]
+                    assert(range.y + range.height <= plate.y - 2 * py, "range clears the lower lamps")
+                    assert(upper.y + upper.height <= range.y - 2 * py, "third gear clears the range")
+                else
+                    assert(top and top <= preview.adsRightHeaderBottom - 2 * py + 1e-8, "upper rule clears the frame")
+                    assert(dial.rangeY == 65 and dial.gearStep == 27, "the dial recovers its normal spacing")
+                end
+            end
+            drawFilledRect = previousRect
+        end
+        checkRightColumn("johnDeere", 232 / 1080)
+        checkRightColumn("fendt", 292 / 1080)
+        source.brand = nil
+        source.spec_AdvancedDamageSystem.adsVehicleCapabilities = nil
         electric = true
         source.spec_lights = nil
         preview:setSetupPreview(source, 1980, true, "auto", "matrix", "modern")
@@ -1016,6 +1207,67 @@ do
     assert(wasRendered(backing.strip) and wasRendered(backing.cap) and wasRendered(dial.gear))
     assert(wasRendered(dial.glass) and wasRendered(dial.float) and math.abs(dial.liquid.height*1080-59)<1e-6)
     assert(wasRendered(dial.rule) and dial.rule.x > cx + 86/1920, "rule clears the dial")
+    local function checkSpeedCells(dial, name)
+        local oldSpeed = vehicle.getLastSpeed
+        local mph
+        vehicle.getLastSpeed = function() return mph / 0.621371 end
+        local groups = (dial.sevenSegment or dial.kubota or dial.jcb) and {{0, 9, 10, 21, 22, 99, 100, 122, 111, 222, 19, 1, 0}}
+            or {{2, 1, 4}, {22, 21, 20, 24, 28, 29, 12, 42}, {122, 121, 111, 144, 222}}
+        for _, values in ipairs(groups) do
+            local centers, widths, right = {}, {}, nil
+            for _, value in ipairs(values) do
+                mph = value
+                frame()
+                local line = dial.printedLines.speed
+                assert(line.text == ((dial.sevenSegment or dial.kubota or dial.jcb) and string.format("%3d", value) or tostring(value)))
+                assert(line.count == #line.text)
+                right = right or line.right
+                assert(math.abs(line.right - right) < 1e-8, name .. " moving speed unit anchor")
+                for i = 1, line.count do
+                    local sprite, digit = line[i], line.text:sub(i, i)
+                    if dial.sevenSegment or dial.kubota or dial.jcb then
+                        assert(wasRendered(sprite) and sprite.uvs == dial.speedFont.glyphs[digit:byte()].uvs)
+                    end
+                    local center = sprite.x + sprite.width / 2
+                    centers[i] = centers[i] or center
+                    widths[digit] = widths[digit] or sprite.width
+                    assert(math.abs(center - centers[i]) < 1e-8 and math.abs(sprite.width - widths[digit]) < 1e-8,
+                        name .. " unstable speed cell " .. i .. " at " .. value)
+                end
+            end
+        end
+        vehicle.getLastSpeed = oldSpeed
+    end
+    local function checkRpmCells(dial, name)
+        local savedRpm, widths = rpm, {}
+        local groups = (dial.sevenSegment or dial.kubota or dial.jcb) and {{0, 850, 999, 1000, 1111, 1511, 1522, 1999, 2000, 2400, 850, 0}}
+            or {{0, 1}, {811, 888, 999}, {1000, 1111, 1511, 1522, 1544, 1999, 2000, 2400}}
+        for _, values in ipairs(groups) do
+            local centers = {}
+            for _, value in ipairs(values) do
+                rpm = value
+                frame()
+                local line = dial.printedLines.engineRpm
+                assert(line.text == ((dial.sevenSegment or dial.kubota or dial.jcb) and string.format("%4d", value) or tostring(value)))
+                assert(line.count == #line.text)
+                for i = 1, line.count do
+                    local sprite, digit = line[i], line.text:sub(i, i)
+                    if dial.sevenSegment or dial.kubota or dial.jcb then
+                        assert(wasRendered(sprite) and sprite.uvs == dial.rpmFont.glyphs[digit:byte()].uvs)
+                    end
+                    local center = sprite.x + sprite.width / 2
+                    centers[i] = centers[i] or center
+                    widths[digit] = widths[digit] or sprite.width
+                    assert(wasRendered(sprite) and math.abs(center - centers[i]) < 1e-8
+                        and math.abs(sprite.width - widths[digit]) < 1e-8,
+                        name .. " unstable RPM cell " .. i .. " at " .. value)
+                end
+                assert(math.abs(centers[1] + centers[line.count] - 2 * line.x) < 1e-8)
+                assert(line[line.count].x + line[line.count].width <= line.x + line.slotWidth / 2 + 1e-8)
+            end
+        end
+        rpm = savedRpm
+    end
     local function checkPrintedDial(dial, atlas, speedAtlas)
         do
             local queries, automatic, failGear = 0, false, false
@@ -1068,8 +1320,14 @@ do
             assert(first.name:find(expected, 1, true) and last.name:find(expected, 1, true))
             assert(last.x + last.width - first.x <= getTextWidth(size / 1080, line.text) + 1e-8)
             assert(first.height <= getTextHeight(size / 1080, line.text) + 1e-8)
-            assert(math.abs(first.x + last.x + last.width - 2 * line.x) < 1e-8)
+            if line == dial.printedLines.speed then
+                -- Narrow glyphs are centred in their own cells.
+                assert(math.abs(first.x + first.width / 2 + last.x + last.width / 2 - 2 * line.x) < 1e-8)
+            else
+                assert(math.abs(first.x + last.x + last.width - 2 * line.x) < 1e-8)
+            end
         end
+        checkSpeedCells(dial, atlas)
         for _, speed in ipairs({0, 29, 71, 180, 715, 7}) do -- includes 44 and 444 mph
             kmh = speed
             frame()
@@ -2175,6 +2433,103 @@ do
         spec.year, spec.isYearKnown = 1960, false
         digitalFrame(32400)
         assert(wasRendered(digital.tip), "unknown year follows the modern dashboard")
+        for _, name in ipairs({"johnDeere", "fendt", "claas", "caseIH", "newHolland", "masseyFerguson", "valtra", "deutzFahr", "kubota", "jcb"}) do
+            local prior = spec.speedMeterIndex
+            spec.speedMeterIndex = ADS_Config.DASHBOARD_INDEX[name]
+            local mph = 22
+            vehicle.getLastSpeed = function() return mph / 0.621371 end
+            digitalFrame(32400)
+            local face = hud.speedMeterSkins[name].dial
+            local speed = face.printedLines.speed
+            assert(speed.text == ((face.sevenSegment or face.kubota or face.jcb) and " 22" or "22"))
+            local width = speed[1].width
+            checkSpeedCells(face, name)
+            checkRpmCells(face, name)
+            mph = 2
+            digitalFrame(32400)
+            assert(math.abs(speed[1].width - width) < 1e-8)
+            mph = 122
+            local beforeUnits = #texts
+            digitalFrame(32400)
+            assert(speed[3].x + speed[3].width - speed[1].x <= (face.deutzFahr and 90 or face.newHolland and 68 or (face.sevenSegment or face.kubota) and 72 or 84) * face.width / 232 + 1e-8)
+            if face.deutzFahr or face.kubota or face.jcb then
+                local rpmDigit = face.printedLines.engineRpm[1]
+                assert(wasRendered(face.tip) and wasRendered(rpmDigit))
+                if face.kubota then
+                    assert(rpmDigit.r < 0.3 and speed[3].r == face.ticks.r, "match the LCD backlight")
+                elseif face.jcb then
+                    assert(rpmDigit.r > rpmDigit.g and rpmDigit.g > rpmDigit.b)
+                else
+                    assert(rpmDigit.g > rpmDigit.r)
+                end
+                local unit
+                for i = beforeUnits + 1, #texts do
+                    local item = texts[i]
+                    if item.text == "mph" and item.size > 0 and math.abs(item.y - face.y) < face.height * 0.06 then
+                        unit = item
+                    end
+                end
+                assert(unit, name .. " speed unit missing")
+                local inset = unit.alignment == RenderText.ALIGN_CENTER and getTextWidth(unit.size, unit.text) / 2 or 0
+                assert(speed.right < unit.x - inset, name .. " speed overlaps the unit at 122 mph")
+                if face.kubota then
+                    local lights = vehicle.spec_lights.lightsTypesMask
+                    vehicle.spec_lights.lightsTypesMask = 0
+                    digitalFrame(32400)
+                    assert(not face.backlit and speed[3].r == face.ticks.r and speed[3].r == 1)
+                    vehicle.spec_lights.lightsTypesMask = lights
+                    digitalFrame(32400)
+                    assert(face.backlit and speed[3].r == face.ticks.r and speed[3].r < 1)
+                end
+            end
+            if face.valtra or face.jcb then
+                -- The joins fall between whole cells. Full throttle must leave
+                -- the final amber and red cells visible under the pointer.
+                local savedTarget = face.target
+                local count, limit = face.jcb and 48 or 80, face.jcb and 40 or 67
+                local pitch = 240 / count
+                for cells = 0, count do
+                    draws, face.time, face.target = {}, nil, cells / count
+                    ADS_SpeedMeter.drawDigitalArc(face)
+                    local total = 0
+                    for _, part in ipairs(face.arc) do
+                        if wasRendered(part.overlay) then
+                            assert(math.abs(part.current % pitch) < 1e-6 or math.abs(part.current % pitch - pitch) < 1e-6)
+                            total = total + part.current
+                        end
+                    end
+                    assert(math.abs(total - pitch * math.min(cells, limit)) < 1e-6 and wasRendered(face.tip))
+                end
+                face.target, face.time = savedTarget, nil
+            end
+            if face.sevenSegment or face.deutzFahr or face.kubota or face.jcb then
+                local selected, manualGear = "D", false
+                local test = {adsVintageDial = face, vehicle = {}, gearTextSize = 12/1080, gearBg = meter.gearBg,
+                    gearTexts = {}, gearTextOffsetY = {9/1080, 37/1080, 65/1080}, gearGroupTextOffsetY = 102/1080}
+                function test.vehicle:getGearInfoToDisplay()
+                    return selected, manualGear and "III" or "", true, not manualGear, "2H", "4H"
+                end
+                function test:nativeGears()
+                    local current, _, _, auto, prev, following = self.vehicle:getGearInfoToDisplay()
+                    if not current then return end
+                    self.gearTexts = auto and {"R", "N", "D"} or {prev, current, following}
+                end
+                for _, value in ipairs({"D", "N", "R", "3H", false}) do
+                    selected, manualGear = value or nil, value == "3H"
+                    draws = {}
+                    SpeedMeterDisplay.drawGearText(test, cx, cy)
+                    assert(wasRendered(face.gear) == (selected ~= nil), "stale gear selection")
+                    if selected then
+                        local row = selected == "D" and 3 or selected == "R" and 1 or 2
+                        local label = face.gearLabels.printedLines[row]
+                        assert(label.text == selected and wasRendered(label[1]))
+                        assert(math.abs(label[1].y + label[1].height / 2 - face.gear.y - face.gear.height / 2) < 1e-8)
+                        if manualGear then assert(face.gearLabels.printedLines[4].text == "III") end
+                    end
+                end
+            end
+            spec.speedMeterIndex = prior
+        end
         vehicle.getLastSpeed = savedSpeed
         spec.isYearKnown, spec.dashboardIndex = true, ADS_Config.DASHBOARD_INDEX.modern
         frame()
@@ -3496,6 +3851,40 @@ do
                     assert(getRenderedLightOrder() == fitted and not lightIsOn(4) and not lightIsOn(5) and not lightIsOn(6),
                         "fitted truck lights stay visible while off on " .. year)
                 end
+                local brand, known, lightStyle = vehicle.brand, spec.isYearKnown, spec.lightSymbolIndex
+                for name, key in pairs({JOHNDEERE = "johnDeereShield", FENDT = "fendtLogo", CLAAS = "claasLogo", CASEIH = "caseIHLogo",
+                    NEWHOLLAND = "newHollandLogo", MASSEYFERGUSON = "masseyFergusonLogo", VALTRA = "valtraLogo",
+                    DEUTZFAHR = "deutzFahrLogo", KUBOTA = "kubotaLogo", JCB = "jcbLogo"}) do
+                    vehicle.brand, spec.isYearKnown, spec.lightSymbolIndex = {name = name}, true, styles.auto
+                    spec.hudBrandName = nil
+                    for _, lamps in ipairs({
+                        {false, false, false, ""}, {true, false, false, " work_front"},
+                        {false, true, false, " work_front"}, {false, false, true, " beacon"},
+                        {true, true, true, " work_front beacon"}
+                    }) do
+                        spec.adsVehicleCapabilities = {resolvedVehicleType = "truck"}
+                        vehicle.spec_lights = {lightStates = {{0, lamps[1] and 1 or 0, lamps[2] and 2 or 0}},
+                            beaconLights = lamps[3] and {{}} or nil}
+                        for _, mask in ipairs({0, 2, 4, 6}) do
+                            vehicle.spec_lights.lightsTypesMask = mask
+                            render()
+                            assert(getRenderedLightOrder() == base .. lamps[4] .. " blink_right")
+                            local logo = hud[key]
+                            assert(wasRendered(logo))
+                            if name == "NEWHOLLAND" then
+                                local leaf = hud.newHollandLeaf
+                                assert(wasRendered(leaf) and leaf.y > logo.y + logo.height)
+                                assert(math.abs(logo.x + logo.width / 2 - leaf.x - leaf.width / 2) < 1e-6)
+                                assert(logo.y < cy and leaf.y + leaf.height > cy)
+                            else
+                                assert(math.abs(logo.y + logo.height / 2 - cy) < 1e-6)
+                            end
+                            if lamps[1] or lamps[2] then assert(lightIsOn(4) == (mask ~= 0)) end
+                        end
+                    end
+                end
+                vehicle.brand, spec.isYearKnown, spec.lightSymbolIndex = brand, known, lightStyle
+                spec.hudBrandName = nil
                 spec.adsVehicleCapabilities, vehicle.spec_lights = capabilities, lights
             end
             -- The strip selects its own masks and dividers on a
@@ -3505,7 +3894,7 @@ do
             hud:storeScaledValues()
             local oldStyle = config.LIGHT_SYMBOL_STYLE
             for choice, index in ipairs(ADS_Config.HUD_LIGHT_STYLES) do
-                if index >= styles.matrix then
+                if index >= styles.matrix and index <= styles.modern then
                     config.LIGHT_SYMBOL_STYLE = choice
                     render()
                     local cells = index == styles.matrix and hud.matrixCluster.segments
@@ -3562,9 +3951,10 @@ do
                 render()
                 assert(wasRendered(speedBg))
 
-                -- Wrap from 2021 to the oldest panel, even with stock/off model overrides.
+                -- Visit all brands after Modern, then wrap to the oldest panel.
                 custom = true
-                for i = 2, #ADS_Config.HUD_DASHBOARDS do
+                for step = 1, #ADS_Config.HUD_DASHBOARDS - 1 do
+                    local i = 2 + (styles.modern - 2 + step) % (#ADS_Config.HUD_DASHBOARDS - 1)
                     advance()
                     render()
                     assert(ADS_Config.getDashboardIndex(spec) == i and ADS_Config.getLightSymbolIndex(spec) == i)
@@ -3704,6 +4094,29 @@ do
                 assert(count == 2 and fallbacks == 0)
                 hud:drawDashboard()
             end
+            local oldBrand, previousYear, previousKnown = vehicle.brand, spec.year, spec.isYearKnown
+            vehicle.brand, spec.year, spec.isYearKnown = {name = "JOHNDEERE"}, 2021, true
+            ADS_Config.setModelHudStyles(spec, "auto", "auto", "auto")
+            render()
+            local deere = hud.speedMeterSkins.johnDeere.dial
+            assert(meter.adsDefDial == deere and deere.signature == nil)
+            assert(wasRendered(deere.fuelScale) and wasRendered(deere.fuelSymbol) and fallbacks == 0)
+            assert(math.abs(deere.defWidth * 1920 - 26) < 1e-6)
+            hud:drawDashboard()
+            -- DEF shifts the tank slots horizontally but must leave the lamp reservation intact.
+            local oldManual, oldCaps = manual, spec.adsVehicleCapabilities
+            manual, spec.adsVehicleCapabilities = false, {resolvedVehicleType = "tractor"}
+            ADS_Config.setModelHudStyles(spec, "color", "johnDeere", "off")
+            render()
+            hud:drawDashboard()
+            assert(deere.rangeY == 54 and meter.adsDefDial == deere)
+            assert(math.abs(meter.adsRightHeaderBottom - hud.analogLamps.colorHousing.y) < 1e-7)
+            manual, spec.adsVehicleCapabilities = oldManual, oldCaps
+            vehicle.brand, spec.year, spec.isYearKnown = oldBrand, previousYear, previousKnown
+            ADS_Config.setModelHudStyles(spec, "modern", "hud", "hud")
+            render()
+            assert(meter.adsDefDial ~= deere and not meter.adsBrandedCenterY)
+            hud:drawDashboard()
             local leftArrow, rightArrow = api.getTriangleOffsets()
             assert(api.getHudHitBox(meter) == -1 and math.abs(leftArrow.x - 416) < 1e-6
                 and math.abs(rightArrow.x - 434) < 1e-6)
@@ -5626,6 +6039,30 @@ do
         and not wasRendered(gauges[1].lcdBar) and #texts > 0)
     do
         local cluster = hud.matrixCluster
+        local function checkStatusLamp(group, matrix)
+            local layout, colors = ADS_Hud.DASHBOARD_STATUS, ADS_VehiclePerformance.COLORS
+            local lamp = group.statusLamp
+            assert(lamp.uvs[4] == (matrix and 184 or 216))
+            for _, tint in ipairs({layout.inactiveColor, colors.WARNING, colors.CRITICAL,
+                    layout.blinkOffColor, colors.CRITICAL, colors.COOL, layout.inactiveColor}) do
+                draws = {}
+                hud:drawDashboardStatus(meter, "warning", tint)
+                local lit = tint ~= layout.inactiveColor and tint ~= layout.blinkOffColor
+                assert(wasRendered(lamp) == lit and wasRendered(hud.dashboardStatusHalo) == lit)
+                if lit then
+                    assert(lamp.x == group.status.x and lamp.y == group.status.y and lamp.height == group.status.height)
+                    assert(lamp.width == hud:scalePixelToScreenWidth(12))
+                    for channel = 1, 4 do
+                        assert(lamp.color[channel] == tint[channel] and lamp.color[channel] == group.border.color[channel])
+                    end
+                end
+            end
+            draws = {}
+            hud:drawDashboardStatus(meter, nil)
+            assert(wasRendered(group.status) and not wasRendered(lamp))
+            draw()
+        end
+        checkStatusLamp(cluster, true)
         checkDigitalPanel(640, 512)
         do
             local symbols, colors = hud.matrixSymbols, ADS_VehiclePerformance.COLORS
@@ -6164,6 +6601,7 @@ do
         draw()
         assert(not hud.matrixDisplay and #texts == 7 and not texts[1].matrix and not wasRendered(cluster.status))
         local digital = hud.digitalCluster
+        checkStatusLamp(digital, false)
         local rotated = ADS_Config.HUD.ROTATE_DASHBOARD_ARCS
         local strip = digital.segments[2].segment
         assert(strip.name:find(rotated and "speedMeterExtensionSegmented.dds" or "digitalCluster.dds", 1, true))
@@ -7076,6 +7514,117 @@ do
         rows(6, "harvester without work hydraulics")
         assert(texts[1].text:match("^47") and captions[6].text == "ha/h")
     end
+    -- Reuse one HUD across all brands and changing sensor lists. Each
+    -- relayout must return borrowed icons before binding the next set.
+    motorState, working = 3, true
+    local function checkBrandLayout(count)
+        for _, style in ipairs({styles.fendt, styles.claas, styles.caseIH, styles.newHolland, styles.masseyFerguson, styles.valtra, styles.deutzFahr, styles.kubota, styles.jcb, styles.johnDeere}) do
+            spec.dashboardIndex, g_updateLoopIndex = style, g_updateLoopIndex + 1
+            draws, texts, dotDraws = {}, {}, {}
+            hud:drawDashboard()
+            local fendt = style == styles.fendt
+            assert(hud.brandedDashboard and hud.fendtDashboard == fendt)
+            assert(#hud.activeRoadGauges.order == count, "branded equipment count " .. count)
+            local gauge = hud.indicators.coolant
+            assert((gauge.icon.name:match("fendtGauges%.dds$") ~= nil) == fendt)
+            local claas = style == styles.claas
+            assert((gauge.icon.name:match("claasGauges%.dds$") ~= nil) == claas)
+            local caseIH = style == styles.caseIH
+            assert((gauge.icon.name:match("caseIHGauges%.dds$") ~= nil) == caseIH)
+            local nh = style == styles.newHolland
+            assert((gauge.icon.name:match("newHollandGauges%.dds$") ~= nil) == nh)
+            local mf = style == styles.masseyFerguson
+            assert((gauge.icon.name:match("masseyFergusonGauges%.dds$") ~= nil) == mf)
+            local valtra = style == styles.valtra
+            assert((gauge.icon.name:match("valtraGauges%.dds$") ~= nil) == valtra)
+            local df = style == styles.deutzFahr
+            assert((gauge.icon.name:match("deutzFahrGauges%.dds$") ~= nil) == df)
+            local kubota = style == styles.kubota
+            assert((gauge.icon.name:match("kubotaGauges%.dds$") ~= nil) == kubota)
+            local jcb = style == styles.jcb
+            assert((gauge.icon.name:match("jcbGauges%.dds$") ~= nil) == jcb)
+            local flat = nh or mf or valtra or kubota or jcb
+            if claas or caseIH or flat or df then
+                local symbols = hud[hud.gaugeStyle.symbolsKey]
+                assert(gauge.brandStack == (count <= 3) and wasRendered(symbols.coolantTrack))
+                assert(gauge.arcWidth == hud:scalePixelToScreenWidth((flat or df) and count <= 3 and 38 or 36))
+                assert(gauge.arcHeight == hud:scalePixelToScreenHeight(df and 5.5 or flat and 4 or caseIH and 6 or 3))
+                assert(symbols.coolantTrack.brandFrame == 12)
+                if (caseIH or flat or df) and count == 8 then
+                    -- Drive the bar directly so the ignition sweep cannot mask the test value.
+                    local reading = {indicator = gauge, name = "coolant", text = "84 °C", color = ADS_Hud.DASHBOARD_ARC.digitalWhite}
+                    for _, fill in ipairs({ADS_Hud.BRANDED.green, ADS_VehiclePerformance.COLORS.WARNING}) do
+                        draws = {}
+                        ADS_Hud.BRANDED.drawProfileReading(hud, reading, 0, 0, 1, 0.5, fill)
+                        local mask = symbols.fillMask
+                        local normal = fill == ADS_Hud.BRANDED.green
+                        local expectedRow = df and (normal and 176 or 216) or flat and (normal and 164 or 192) or (normal and 168 or 200)
+                        assert(wasRendered(mask) and mask.uvs[2] == expectedRow and mask.uvs[3] == (df and 120 or valtra and 96 or jcb and 80 or 72))
+                        if nh or kubota then
+                            local marker = symbols.marker
+                            assert(wasRendered(marker) and math.abs(marker.x + marker.width / 2 - mask.x - mask.width) < 1e-8)
+                        end
+                        assert(math.abs(mask.width - gauge.arcWidth * (jcb and 5/9 or 0.5)) < 1e-8)
+                    end
+                    if nh or kubota then
+                        draws = {}
+                        ADS_Hud.BRANDED.drawProfileReading(hud, reading, 0, 0, 1, nil, ADS_Hud.BRANDED.green)
+                        assert(not wasRendered(symbols.marker) and not wasRendered(symbols.fillMask))
+                        for _, ratio in ipairs({0, 1}) do
+                            draws = {}
+                            ADS_Hud.BRANDED.drawProfileReading(hud, reading, 0, 0, 1, ratio, ADS_Hud.BRANDED.green)
+                            local marker = symbols.marker
+                            assert(wasRendered(symbols.fillMask) == (ratio > 0) and wasRendered(marker))
+                            assert(math.abs(marker.x + marker.width / 2 - gauge.arcX - gauge.arcWidth * ratio) < 1e-8)
+                        end
+                    end
+                end
+            elseif fendt then
+                assert(gauge.brandStack == (count <= 3) and wasRendered(hud.fendtSymbols.coolantTrack))
+                assert(gauge.arcWidth == hud:scalePixelToScreenWidth(count <= 3 and 36 or count == 4 and 26 or 24))
+            end
+            if count == 8 and hud.gaugeStyle then
+                local delivery = hud.hydraulicIndicators.hydraulicFlow
+                local sweep = hud.dashboardStartupProgress
+                hud.dashboardStartupProgress = nil
+                local flow = {indicator = delivery, name = "hydraulicFlow", text = "38 L/min",
+                    color = ADS_Hud.DASHBOARD_ARC.digitalWhite, maxValue = 120}
+                for _, demand in ipairs({0, 38, 90, 150, 0}) do
+                    draws, texts = {}, {}
+                    flow.demand = demand
+                    flow.value = demand == 150 and 0 or 38
+                    flow.progress = flow.value / flow.maxValue
+                    flow.text = tostring(flow.value) .. " L/min"
+                    local colors = ADS_Hud.DASHBOARD_ARC.flowColors
+                    flow.fillColor = demand > 120 and colors.overMax or demand > 38 and colors.short or colors.covered
+                    ADS_Hud.BRANDED.drawReading(hud, flow, 0, 0, 1)
+                    assert(wasRendered(delivery.icon), "flow icon disappears under hydraulic load")
+                    assert(#texts == 1 and texts[1].text == flow.text, "demand duplicated as a second numeric reading")
+                    if nh or kubota then
+                        assert(wasRendered(hud[hud.gaugeStyle.symbolsKey].marker) == (demand == 0),
+                            "A gauge must show only one white cursor")
+                    end
+                    if demand > 38 then assert(delivery.icon.r == flow.fillColor[1] and delivery.icon.g == flow.fillColor[2]) end
+                end
+                hud.dashboardStartupProgress = sweep
+            end
+        end
+    end
+    checkBrandLayout(6)
+    spec.harvestState = nil
+    for _, hydraulic in ipairs({false, true}) do
+        for _, withEngine in ipairs({false, true}) do
+            for _, mech in ipairs({true, false}) do
+                fitted, manual = withEngine, mech
+                spec.adsVehicleCapabilities = {resolvedVehicleType = "tractor", hydraulicsEnabled = hydraulic}
+                spec.hydraulicReadings = hydraulic and {flow = 60, demand = 75, pressure = 140} or nil
+                checkBrandLayout(3 + (withEngine and 1 or 0) + (mech and 0 or 1) + (hydraulic and 3 or 0))
+            end
+        end
+    end
+    spec.hydraulicReadings = nil
+    spec.adsVehicleCapabilities = {resolvedVehicleType = "car"}
+    checkBrandLayout(2)
     profile.getHasElectronicEngineControl, spec.adsVehicleCapabilities, spec.dashboardIndex = ecu, caps, index
     manual, spec.hydraulicReadings, spec.harvestState = gearbox, readings, harvest
     vehicle.getIsTurnedOn, motorState, g_updateLoopIndex = turnedOn, state, update
@@ -7826,11 +8375,23 @@ assert(hud.preheatIcon == nil and releases == 1, "map cleanup releases the prehe
 -- the text or the dimensions used to measure it change.
 do
     g_time, utf8ToUpper = 1000, string.upper
-    local bottom, top
-    hud.drawPanelBackground = function(_, _, _, y, _, height)
-        bottom, top = y, y + height
+    local bottom, top, cardAlpha
+    local iconPath, button, textLookup = nil, {}, g_i18n.getText
+    g_i18n.getText = function(_, key)
+        assert(key == "ads_notification_confirm")
+        return "Got it"
     end
-    hud.drawNotificationDivider = function() end
+    hud.getActivityIcon = function(_, path)
+        iconPath = path
+        return overlay(path)
+    end
+    hud.drawPanelBackground = function(_, _, x, y, w, height, color, _, inset)
+        if height > hud:scalePixelToScreenHeight(40) then
+            if not inset then bottom, top, cardAlpha = y, y + height, color[4] end
+        elseif inset then
+            button.x, button.y, button.color = x + w / 2, y + height / 2, color
+        end
+    end
     hud.getNotificationCloseGlyph = function() end
     local panel = hud.notificationPanel
     local message = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
@@ -7844,10 +8405,31 @@ do
         return table.concat(lines, "|")
     end
     assert(hud:setNotification(message, 0, "This is a title"))
+    do
+        local fallback, old = 0, g_currentMission.showBlinkingWarning
+        g_currentMission.showBlinkingWarning = function() fallback = fallback + 1 end
+        ADS_Hud.showToolNotice("Blocked", 2200)
+        assert(panel.isPersistent and panel.text == message and fallback == 1, "tool feedback cannot discard a tutorial")
+        local dedicated = g_isDedicatedServer
+        g_isDedicatedServer = true
+        ADS_Hud.showToolNotice("Stopped", 2200, "stopped")
+        g_isDedicatedServer = dedicated
+        assert(panel.text == message and fallback == 1, "a dedicated host must not dispatch tool feedback")
+        g_currentMission.showBlinkingWarning = old
+    end
+    g_time = g_time + 200
     local first = drawNotice()
-    assert(widthChecks == 18 and first:find("title THIS IS A TITLE", 1, true) and first:find("body one", 1, true))
-    local center = panel.y + panel.padding + panel.lineHeight * 0.5
-    assert(math.abs((bottom + top) * 0.5 - center) < 1e-6, "short hints keep their usual position")
+    assert(widthChecks > 0 and first:find("title This is a title", 1, true) and first:find("body one", 1, true))
+    assert(iconPath == "images/icons/mod/hudInfo.dds" and texts[#texts].text == "Got it")
+    local binding = g_inputBinding
+    g_inputBinding = {getShowMouseCursor = function() return true end}
+    panel.mouseX, panel.mouseY = button.x, button.y
+    drawNotice()
+    assert(button.color[1] == 0.64 and button.color[2] == 0.77, "hover highlights the confirmation button")
+    panel.mouseX, panel.mouseY = nil, nil
+    g_inputBinding = binding
+    local center = panel.y + 0.018
+    assert(math.abs((bottom + top) * 0.5 - center) < 1 / g_screenHeight, "short hints keep their usual position")
     for i = 2, 60 do
         assert(drawNotice() == first and widthChecks == 0, "unchanged notification reuses its line breaks")
     end
@@ -7860,28 +8442,246 @@ do
     drawNotice()
     assert(widthChecks > 0, "HUD scaling invalidates the layout")
     assert(hud:setNotification("other message", 0))
-    assert(drawNotice() == "body other message", "a replacement without a title has no stale lines")
-    assert(hud:closePersistentNotification() and drawNotice() == "")
+    assert(drawNotice() == "", "the entrance starts at zero opacity")
+    g_time = g_time + ADS_Config.HUD.NOTIFICATION_FADE_IN_MS
+    assert(drawNotice() == "body other message|title Got it", "a replacement without a title has no stale lines")
+    assert(hud:closePersistentNotification() and not hud:hasClosableNotification())
+    local deadline = panel.endTime
+    g_time = g_time + ADS_Config.HUD.NOTIFICATION_FADE_OUT_MS / 2
+    assert(drawNotice() ~= "" and texts[1].color[4] == 0.5 and widthChecks == 0)
+    hud:clearNotification()
+    assert(not hud:closePersistentNotification() and panel.endTime == deadline, "closing twice never restarts the exit")
+    g_time = deadline
+    assert(drawNotice() == "" and not panel.isVisible)
     assert(hud:setNotification(message, 10, "New title"))
-    assert(drawNotice():find("title NEW TITLE", 1, true))
+    g_time = g_time + 5
+    assert(drawNotice():find("title New title", 1, true))
     g_time = panel.endTime
     assert(drawNotice() == "" and not panel.isVisible and widthChecks == 0, "expiry still precedes layout")
 
     -- A long translation must lift the whole panel, including the close prompt.
     local glyph = overlay("close")
+    glyph.setKeyboardGlyphColor = function(self, ink, bg) self.keyAlpha, self.bgAlpha = ink[4], bg[4] end
+    glyph.setButtonGlyphColor = function(self, color) self.buttonColor = color end
     glyph.getGlyphWidth = function() return hud:scalePixelToScreenWidth(panel.closeGlyphSize) end
     glyph.draw = function() end
     hud.getNotificationCloseGlyph = function() return glyph end
     g_hudAnchorBottom = 0.04
     assert(hud:setNotification(string.rep(message .. " ", 6), 0, "Self-service maintenance"))
+    g_time = g_time + ADS_Config.HUD.NOTIFICATION_FADE_IN_MS / 2
     drawNotice()
-    assert(bottom == g_hudAnchorBottom and top < 1, "long hints stop at the HUD margin")
-    assert(glyph.y >= bottom and texts[#texts].text == "OK" and texts[#texts].y > bottom)
+    assert(cardAlpha == 0.5 and glyph.keyAlpha == 0.5 and glyph.bgAlpha == 0.5 and glyph.buttonColor[4] == 0.5)
+    assert(texts[1].color[4] == 0.5 and texts[#texts].color[4] == 0.5, "title and footer fade with the panel")
+    g_time = g_time + ADS_Config.HUD.NOTIFICATION_FADE_IN_MS / 2
+    drawNotice()
+    assert(cardAlpha == 1 and glyph.keyAlpha == 1 and glyph.buttonColor[4] == 1)
+    assert(math.abs(bottom - g_hudAnchorBottom) < 1 / g_screenHeight and top < 1, "long hints stop at the HUD margin")
+    assert(glyph.y >= bottom and texts[#texts].text == "Got it" and texts[#texts].y > bottom)
     assert(texts[1].y < top and texts[#texts - 1].y > glyph.y, "title and body move with the panel")
+    -- Vehicle entry can happen before or after a tutorial appears. Let the native
+    -- label fade and move without rewrapping the tutorial or detaching its footer.
+    do
+        local native = g_currentMission.hud
+        local name = {text = "CASE IH IH 955", visible = false, alpha = 1, screenTextSize = 0.036,
+            x = 0.5, y = 0.025, textAlignment = RenderText.ALIGN_CENTER}
+        function name:getVisible() return self.visible end
+        function name:getAlpha() return self.alpha end
+        function name:getPosition() return self.x, self.y end
+        function name:getDimension() return 0.18, 0.030 end
+        native.vehicleNameDisplay, native.currentVehicleName, native.vehicleNameTextTime = name, name.text, 3000
+        scale, panel.width, hud.text.normalSize = 1, 410, 0.010
+        g_time = g_time + 200
+        drawNotice()
+        assert(math.abs(panel.layout.width - hud:scalePixelToScreenWidth(490)) < 1e-6,
+            "long tutorial gets more width before growing taller")
+        local base, footer, key, heading = bottom, button.y, glyph.y, texts[1].y
+        local px = 1 / g_screenHeight
+        assert(math.abs(base - g_hudAnchorBottom) < px, "a hidden label reserves no space despite its timer")
+        name.visible, name.alpha = true, 0
+        drawNotice()
+        assert(bottom == base, "a transparent label is not an obstruction")
+        name.alpha, name.x = 0.5, 0.12
+        drawNotice()
+        assert(bottom == base, "a label to the side leaves centre notifications alone")
+        name.x = 0.5
+        name.y = 0.85
+        drawNotice()
+        assert(bottom == base, "a vehicle label relocated above the card does not push it up")
+        name.y = 0.025
+        native.contextActionDisplay = {getVisible = function() return true end}
+        drawNotice()
+        assert(bottom == base, "a suppressed vehicle name reserves no space")
+        native.contextActionDisplay = nil
+        drawNotice()
+        local raised = bottom
+        assert(raised >= name.y + name.screenTextSize + 9 * px and top < 1 and widthChecks == 0,
+            "clear the visible vehicle name without reflow")
+        assert(math.abs(button.y - footer - (raised - base)) < 2 * px
+            and math.abs(glyph.y - key - (raised - base)) < 2 * px
+            and math.abs(texts[1].y - heading - (raised - base)) < 2 * px, "the entire card moves together")
+        name.visible = false
+        g_time = g_time + 80
+        drawNotice()
+        assert(bottom > base and bottom < raised, "settle smoothly as the vehicle name disappears")
+        g_time = g_time + 100
+        drawNotice()
+        assert(bottom == base and widthChecks == 0, "return to the original anchor after the fade")
+        native.vehicleNameDisplay = nil
+        drawNotice()
+        assert(bottom > base, "an active native name timer is a fallback when the display is unavailable")
+        native.vehicleNameTextTime = 0
+        g_time = g_time + 200
+        drawNotice()
+        assert(bottom == base, "an expired timer cannot keep a notification raised")
+        native.currentVehicleName, native.vehicleNameTextTime = nil, nil
+        native.vehicleNameDisplay, name.visible = name, true
+        drawNotice()
+        assert(bottom == raised, "switching vehicles can raise the same hint again")
+        for _, factor in ipairs({0.85, 1.25, 1.5}) do
+            scale = factor
+            name.screenTextSize = hud:scalePixelToScreenHeight(36)
+            assert(hud:setNotification(string.rep(message .. " ", 6), 0, "Urgent Lubrication Required"))
+            g_time = g_time + 200
+            drawNotice()
+            local minY = name.y + name.screenTextSize + hud:scalePixelToScreenHeight(10)
+            assert(bottom >= minY - px and top < 1 and button.y > bottom,
+                "entry label and confirmation fit together at UI scale " .. factor)
+        end
+        scale = 1
+        assert(hud:setNotification("Short", 1000))
+        g_time = g_time + 200
+        drawNotice()
+        assert(math.abs((bottom + top) * 0.5 - center) < px, "a short new message already clears the name")
+        native.vehicleNameDisplay = nil
+    end
     g_hudAnchorBottom = nil
-    assert(hud:setNotification("Done", 1000))
+    panel.width, scale = 410, 1
+    ADS_Hud.showToolNotice("Blocked", 1000)
+    assert(not panel.isPersistent and panel.kind == "warning" and panel.text == "Blocked")
+    g_time = g_time + 200
+    ADS_Hud.showToolNotice("Blocked", 1000)
+    assert(panel.endTime == g_time + 800, "the held tool cannot restart the same visible warning")
     drawNotice()
-    assert(math.abs(bottom - panel.y) < 1e-6, "a long hint does not move later notifications")
+    assert(iconPath:find("workshop_status_attention.dds", 1, true) and #texts == 1)
+    assert(math.abs(panel.layout.width - hud:scalePixelToScreenWidth(410)) < 1e-6, "short notices stay compact")
+    assert(math.abs((bottom + top) * 0.5 - center) < 1 / g_screenHeight, "a long hint does not move later notifications")
+    g_time = panel.endTime - ADS_Config.HUD.NOTIFICATION_FADE_OUT_MS / 2
+    drawNotice()
+    assert(cardAlpha == 0.5 and texts[1].color[4] == 0.5, "automatic fade fits inside the original duration")
+    ADS_Hud.showToolNotice("Stopped", 3000, "stopped")
+    g_time = g_time + ADS_Config.HUD.NOTIFICATION_FADE_IN_MS / 2
+    drawNotice()
+    assert(iconPath:find("workshop_status_fault.dds", 1, true))
+    hud:clearNotification()
+    drawNotice()
+    assert(cardAlpha == 0.5, "closing during the entrance must not flash to full opacity")
+    g_time = g_time + ADS_Config.HUD.NOTIFICATION_FADE_OUT_MS / 4
+    drawNotice()
+    assert(cardAlpha > 0 and cardAlpha < 0.5, "partial entrance reverses smoothly")
+    do
+        local oldInput, oldGui, oldPad = Input, g_gui, hud.getNotificationGamepadState
+        local mouse, pad = false, false
+        Input = {MOUSE_BUTTON_LEFT = 1, isMouseButtonPressed = function() return mouse end}
+        g_gui = nil
+        hud.getNotificationGamepadState = function() return pad end
+        for i = 1, 2 do
+            assert(hud:setNotification("Message", 0, "Tutorial"))
+            g_time = g_time + ADS_Config.HUD.NOTIFICATION_FADE_IN_MS
+            mouse, pad = i == 1, i == 2
+            hud:updateNotificationMouseInput()
+            assert(not hud:hasClosableNotification() and panel.endTime == g_time + ADS_Config.HUD.NOTIFICATION_FADE_OUT_MS,
+                "mouse and gamepad dismiss immediately while the card fades out")
+            mouse, pad = false, false
+            hud:updateNotificationMouseInput()
+            g_time = panel.endTime
+            assert(drawNotice() == "" and not panel.isVisible)
+        end
+        Input, g_gui, hud.getNotificationGamepadState = oldInput, oldGui, oldPad
+    end
+    assert(hud:setNotification("  Уровень\nмасла  ", 0, "  Проверка\tмасла "))
+    assert(panel.text == "Уровень масла" and panel.title == "Проверка масла")
+    -- Run the actual draw order. A previous frame's panel must never reserve
+    -- space on its own, and the footer follows the same motion as the text.
+    do
+        local native = g_currentMission.hud
+        local held, occupied = false, 0
+        g_i18n.getText = function(_, key) return key == "ads_notification_confirm" and "Got it" or key end
+        local function noop() end
+        hud.vehicle, native.isVisible = nil, true
+        ADS_DebugPanel.getIsCursorActive, ADS_DebugPanel.draw = function() return true end, noop
+        hud.drawCanisterPour = noop
+        g_gui = {getIsGuiVisible = function() return false end}
+        g_localPlayer = {getHeldHandTool = function() return held and {} or nil end, getIsInVehicle = function() return false end}
+        adsCanisterHandTool = {getHeldSupply = function(tool) if tool then return "canister", 6.4, 10, 1 end end}
+        g_fillTypeManager = {getFillTypeByIndex = function() return {title = "Oil"} end}
+        native.infoDisplay = {getDisplayHeight = function() return occupied end}
+        g_hudAnchorBottom, g_hudAnchorRight = 0.02, 0.98
+        local function frame(ms)
+            g_time, texts = g_time + ms, {}
+            hud:draw()
+            return bottom
+        end
+        local px = 1 / g_screenHeight
+        scale = 1
+        assert(hud:setNotification(string.rep(message .. " ", 4), 0, "Inspection"))
+        local base = frame(200)
+        local footer, key, cached = button.y, glyph.y, panel.layout
+        hud.fieldInspectionActivityTitle, hud.fieldInspectionActivityProgress = "Inspect", 0
+        local raised = frame(16)
+        assert(math.abs(raised - (0.02 + (90 + 57 + 12) * px)) < 2 * px, "clear inspection on its first frame")
+        assert(math.abs(button.y - footer - raised + base) < 2 * px and math.abs(glyph.y - key - raised + base) < 2 * px)
+        hud.fieldInspectionActivityProgress = 0.65
+        assert(frame(16) == raised and panel.layout == cached, "progress does not restart motion or rewrap a hint")
+        hud.fieldInspectionActivityProgress = nil
+        local mid = frame(90)
+        assert(mid > base and mid < raised and frame(90) == base, "return to the anchor in 180 ms")
+        hud.handActivity = {title = "Repair", progress = 0.45}
+        assert(frame(16) == raised, "hand work reserves the same area")
+        hud.handActivity = nil
+        assert(frame(60) < raised)
+        hud.fieldInspectionActivityProgress = 0.8
+        assert(frame(16) == raised, "a new job interrupts the return without covering its progress")
+        hud.fieldInspectionActivityProgress = nil
+        held = true
+        frame(16)
+        assert(frame(200) == base, "a supply to the side leaves the hint at its anchor")
+
+        -- Reproduce a 5:4 screen at a large interface scale.
+        g_screenWidth, g_screenHeight, scale = 1280, 1024, 1.5
+        hud.scalePixelToScreenWidth = function(_, v) return v * scale * g_screenHeight / (1080 * g_screenWidth) end
+        getTextWidth = function(size, text) return size * #text * 0.5 * g_screenHeight / g_screenWidth end
+        local gap = hud:scalePixelToScreenHeight(12)
+        frame(16)
+        assert(bottom >= hud.heldSupply.top + gap - 1 / g_screenHeight, "a wide hint must clear the held canister")
+        occupied = 0.12
+        hud.handActivity = {title = "Repair", progress = 0.5}
+        frame(16)
+        assert(hud.heldSupply.bottom >= hud.workBounds.top + gap - 1 / g_screenHeight)
+        assert(bottom >= hud.heldSupply.top + gap - 1 / g_screenHeight and top <= 1, "all three panels fit")
+        held, hud.handActivity = false, nil
+        frame(16)
+        frame(200)
+        assert(not hud.heldSupply and not hud.workBounds.top)
+        hud.drawCanisterPour = function(self)
+            self:drawActivityPanel("Oil", 0.5, "oil", false, nil,
+                {source = {label = "Canister", fraction = 0.64, valueText = "6.4 L", color = {1, 1, 1, 1}}})
+        end
+        assert(hud:setNotification(string.rep(message .. " ", 12), 0, "Long translation"))
+        frame(200)
+        assert(top < 1 and bottom >= hud.workBounds.top + gap - 1 / g_screenHeight, "fit long translations above the source row")
+        local wide = panel.layout
+        assert(wide.width > hud:scalePixelToScreenWidth(490), "use extra width only when vertical room runs out")
+        frame(16)
+        assert(wide == panel.layout, "a tall translated hint must not reflow each frame")
+        local high = bottom
+        hud.drawCanisterPour = noop
+        hud.handActivity = {title = "Repair", progress = 0.55}
+        frame(60)
+        assert(bottom < high and bottom > hud.workBounds.top + gap, "ease down towards a shorter job")
+        frame(120)
+        assert(math.abs(bottom - hud.workBounds.top - gap) < 1 / g_screenHeight)
+    end
+    g_i18n.getText = textLookup
 end
 
 print("ADS dashboard layout, inline readings, units, visibility and shared warnings passed")

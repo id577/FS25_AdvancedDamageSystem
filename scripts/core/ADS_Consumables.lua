@@ -1,3 +1,5 @@
+-- Settle live battery loads before extracting charge. Removing the battery
+-- also releases its external leads at both ends.
 -- The carrier owns separate grease for its rear linkage and external PTO shafts.
 -- Service protects a fresh handover immediately, even during a batched pour.
 -- Ordinary wear can still sync during the welcome runtime allowance.
@@ -2894,6 +2896,9 @@ function M.setConsumableInstalled(vehicle, consumableKey, installed)
     if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
         AdvancedDamageSystem.flushInactiveSimulation(vehicle)
     end
+    if consumableKey == "battery" and not installed and vehicle.isServer then
+        ADS_Electrical.disconnectVehiclePower(vehicle)
+    end
     state.installed = installed == true
     updateDerivedOilState(vehicle)
     return true
@@ -3058,8 +3063,13 @@ function M.extractPartState(vehicle, consumableKey)
         return nil
     end
 
-    if consumableKey == "battery" and vehicle.isServer and ADS_Electrical.flushVehicleStorage ~= nil then
-        ADS_Electrical.flushVehicleStorage(vehicle)
+    if consumableKey == "battery" and vehicle.isServer then
+        local schedule = vehicle.spec_AdvancedDamageSystem.adsUpdateSchedule
+        if schedule and schedule.slow then
+            ADS_Electrical.flushVehicleStorage(vehicle)
+        elseif ADS_Electrical.flushElectricalInterval ~= nil then
+            ADS_Electrical.flushElectricalInterval(vehicle)
+        end
     end
     if consumableKey == "airFilter" then M.normalizeAirFilterState(state) end
     local spec = vehicle.spec_AdvancedDamageSystem
@@ -9077,8 +9087,8 @@ function M.startFieldVisualInspectionProcess(self)
     end
 
     if self.getIsMotorStarted ~= nil and self:getIsMotorStarted() then
-        if self.isClient and g_currentMission ~= nil then
-            g_currentMission:showBlinkingWarning(g_i18n:getText("ads_field_inspection_engine_must_be_stopped"), 2200)
+        if self.isClient and not ADS_Utils.isHeadlessServer() and ADS_Hud ~= nil then
+            ADS_Hud.showToolNotice(g_i18n:getText("ads_field_inspection_engine_must_be_stopped"), 2200)
         end
         return false
     end

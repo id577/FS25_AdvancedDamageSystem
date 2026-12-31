@@ -8545,7 +8545,7 @@ local function notifyFollowUpCancelled(charge)
     ADS_Hud.showNotification(string.format(
         g_i18n:getText("ads_ws_followup_cancelled_notification"),
         g_i18n:formatMoney(math.floor(charge), 0, true, false)
-    ), 6000)
+    ), 6000, nil, nil, "stopped")
 end
 
 -- Materializes the follow-up work of the work order once its inspection has

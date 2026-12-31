@@ -2,6 +2,7 @@
 -- Empty-hands left click at the vehicle disconnects through the server event.
 g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
 dofile("scripts/items/ADS_HandTools.lua")
 dofile("scripts/items/ADS_MobileCharger.lua")
 local M, C, key = adsHandTools, ADS_MobileCharger, "spec_ADS_TEST.adsHandTools"
@@ -90,8 +91,10 @@ g_i18n = {getText = function(_, key)
     return key == "ads_hint_jumper_disconnect" and "Disconnect %s" or key
 end}
 M.installToolBoxColorHooks()
-local activatable = {handToolHolder = holder}
+local activatable = {handToolHolder = holder, activateText = "Take clamps"}
 assert(not HandToolHolderActivatable.getIsActivatable(activatable))
+holder.isPlayerInRange = true
+assert(HandToolHolderActivatable.getIsActivatable(activatable))
 HandToolHolderActivatable.run(activatable)
 assert(takes == 0, "the native holder cannot pick up connected clamps")
 assert(clears == 1, "using the holder at the charger stores the connected clamps")
@@ -201,4 +204,57 @@ assert(clears == 1, "unowned ordinary requests remain rejected")
 ADS_JumperCablesEvent.new(tool, "jumperDisconnect", target):run(connection)
 assert(clears == 2 and spec.connectedVehicleA == nil, "valid remote disconnect releases parked leads")
 assert(target.spec_AdvancedDamageSystem.externalPowerConnection == nil)
+
+-- A remote player can have permission for the tractor but not its charger.
+-- Do not borrow the listen host's rights or trust an old interaction hint.
+local visitor = setmetatable({farmId = 2}, {__index = player})
+player.farmId, source.farmId, target.farmId = 1, 1, 2
+local shared, broadcasts = false, 0
+mission.accessHandler.canPlayerAccess = function(_, object, who)
+    return object.farmId == who.farmId or (object == source and shared)
+end
+mission.connectionsToPlayer[connection] = visitor
+g_server.broadcastEvent = function(_, event)
+    assert(event.state == "jumperDisconnected")
+    broadcasts = broadcasts + 1
+end
+local function request(state, expected)
+    ADS_JumperCablesEvent.new(tool, state, expected):run(connection)
+end
+for _, charger in ipairs({"adsPushableMobileCharger", "adsPortableCharger"}) do
+    source.typeName = "ADS_TEST." .. charger
+    connect()
+    local before, sent = clears, broadcasts
+    local link = target.spec_AdvancedDamageSystem.externalPowerConnection
+    request("jumperStore", target)
+    assert(clears == before and broadcasts == sent, "foreign R request must leave the charger connected")
+    request("jumperDisconnect", target)
+    assert(C.getDisconnectTarget(visitor) == nil, "vehicle access alone cannot take another farm's clamps")
+    g_localPlayer, tool.isServer = visitor, false
+    local requests = 0
+    ADS_JumperCablesEvent.sendRequest = function() requests = requests + 1 end
+    shared = true
+    assert(HandToolHolderActivatable.getIsActivatable(activatable))
+    shared = false
+    HandToolHolderActivatable.run(activatable)
+    assert(requests == 0 and not HandToolHolderActivatable.getIsActivatable(activatable))
+    g_localPlayer, tool.isServer = player, true
+    assert(HandToolHolderActivatable.getIsActivatable(activatable), "charger owner can reclaim leads from a foreign tractor")
+    shared = true
+    request("jumperStore", source)
+    held = true
+    request("jumperStore", target)
+    held = false
+    local handler = mission.accessHandler
+    mission.accessHandler = nil
+    request("jumperStore", target)
+    mission.accessHandler = handler
+    assert(clears == before and broadcasts == sent and spec.connectedVehicleA == target
+        and target.spec_AdvancedDamageSystem.externalPowerConnection == link)
+    request("jumperStore", target)
+    request("jumperStore", target)
+    assert(clears == before + 1 and broadcasts == sent + 1 and spec.connectedVehicleA == nil,
+        "a permitted contractor can return the leads exactly once")
+    shared = false
+end
 print("ADS_MobileChargerInteractionTest: PASS")

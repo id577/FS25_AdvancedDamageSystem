@@ -48,13 +48,17 @@
         <text name="ads_units_tooltip" text="ADS:n tilavuuden, paineen, massan, etäisyyden ja kulutuksen yksiköt. Nopeus ja lämpötila noudattavat pelin asetuksia."/>
         <text name="ads_hudFuelUnit_label" text="Polttoaineen kulutus"/>
         <text name="ads_hudFuelUnit_tooltip" text="Näytä hetkellinen ja keskimääräinen tuntikulutus tai ajomatka polttoainemäärää kohti."/>
+        <text name="ads_hudBrandedDashboards_label" text="Merkkikohtaiset mittaristot"/>
+        <text name="ads_hudBrandedDashboards_tooltip" text="Vuosimallin mukainen valinta käyttää vuosimallista 2011 alkaen ajoneuvon omaa merkkityyliä, jos sellainen on saatavilla. Merkkikohtaiset tyylit voi aina valita myös käsin."/>
         <text name="ads_hudDashboard" text="Mittaristo"/>
-        <text name="ads_hudDashboard_tooltip" text="Valitse valmistusvuoden mukaan tai käytä samaa mittaristoa kaikissa ajoneuvoissa. Valinta muuttaa mittareita ja varoitussignaaleja."/>
+        <text name="ads_hudDashboard_tooltip" text="Valitse valmistusvuoden mukaan tai käytä samaa mittaristoa kaikissa ajoneuvoissa. Valinta muuttaa mittareita ja varoitussignaaleja. Vuosimallin mukainen valinta ottaa huomioon myös merkkikohtaisen mittariston asetuksen."/>
         <text name="ads_hudSpeedMeter_label" text="Nopeusmittari"/>
         <text name="ads_hudSpeedMeter_vanilla" text="Oletus"/>
-        <text name="ads_hudSpeedMeter_tooltip" text="Käytä pelin alkuperäistä nopeusmittaria, valitse ADS-tyyli mallivuoden mukaan tai käytä samaa ADS-tyyliä kaikissa yhteensopivissa ajoneuvoissa. ADS-nopeusmittarit ovat käytettävissä polttomoottoriajoneuvoissa, ja ne voi valita kojelaudasta riippumatta."/>
+        <text name="ads_hudSpeedMeter_tooltip" text="Käytä pelin alkuperäistä nopeusmittaria, valitse ADS-tyyli mallivuoden mukaan tai käytä samaa ADS-tyyliä kaikissa yhteensopivissa ajoneuvoissa. ADS-nopeusmittarit ovat käytettävissä polttomoottoriajoneuvoissa, ja ne voi valita kojelaudasta riippumatta. Vuosimallin mukainen valinta ottaa huomioon myös merkkikohtaisen mittariston asetuksen."/>
         <text name="ads_hudShowOdometer_label" text="Näytä matkamittari"/>
         <text name="ads_hudShowOdometer_tooltip" text="Näyttää matkan käyttötuntien yläpuolella kilometreinä tai maileina ADS:n asetusten mukaan. Kun piilotat matkamittarin, nopeuden yksikkö palaa näkyviin ja matkan mittaus jatkuu."/>
+        <text name="ads_hudSoftFocusCone_label" text="Pehmeä tarkennuskartio"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Kauempana tähtäimestä olevat huoltopisteiden merkit pienenevät värillisiksi pisteiksi. Tähtäimen lähellä näkyvät kuvakkeet. Poista asetus käytöstä, jos haluat nähdä kaikkien näkyvien merkkien kuvakkeet."/>
         <text name="ads_hudSpeedStyle_ivory" text="Messinki"/>
         <text name="ads_hudSpeedStyle_sector" text="Kromi"/>
         <text name="ads_hudSpeedStyle_lamps" text="Väriasteikko"/>
@@ -81,6 +85,16 @@
         <text name="ads_dash_matrix" text="Pistematriisi"/>
         <text name="ads_dash_framed" text="Digikaari"/>
         <text name="ads_dash_modern" text="Moderni"/>
+        <text name="ads_dash_johnDeere" text="John Deere"/>
+        <text name="ads_dash_fendt" text="Fendt"/>
+        <text name="ads_dash_claas" text="CLAAS"/>
+        <text name="ads_dash_caseIH" text="Case IH"/>
+        <text name="ads_dash_newHolland" text="New Holland"/>
+        <text name="ads_dash_masseyFerguson" text="Massey Ferguson"/>
+        <text name="ads_dash_valtra" text="Valtra"/>
+        <text name="ads_dash_deutzFahr" text="Deutz-Fahr"/>
+        <text name="ads_dash_kubota" text="Kubota"/>
+        <text name="ads_dash_jcb" text="JCB"/>
         <text name="ads_def_dashboard" text="ADS-mittaristo"/>
         <text name="ads_unit_kg_ha" text="kg/ha"/>
         <text name="ads_unit_km_100kg" text="km/100 kg"/>
@@ -331,6 +345,7 @@
         <text name="ads_glow_plug_preheat_hint" text="ADS: Kytke hehkutus"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Esilämmitä imuilma"/>
         <text name="ads_preheat_not_equipped" text="Tässä ajoneuvossa ei ole moottorin esilämmitysjärjestelmää."/>
+        <text name="ads_preheat_insufficient_power" text="Teho ei riitä esilämmitykseen. Lataa akku tai kytke tehokkaampi virtalähde."/>
         <text name="ads_hud_preheating" text="HEHKUTUS"/>
         <text name="ads_hud_preheat_ready" text="VALMIS"/>
         <text name="ads_hud_preheat_not_needed" text="EI TARPEEN"/>
@@ -619,7 +634,7 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Säätää mittaripaneelin, nopeusmittarin ja valojen merkkivalojen taustojen ja kehysten läpinäkyvyyttä."/>
         <text name="ads_hudShowLightSymbols_label" text="Valojen merkkivalot"/>
         <text name="ads_hudShowLightSymbols_off" text="Pois"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Valitse merkkivalojen tyyli mallivuoden mukaan, käytä samaa tyyliä kaikissa yhteensopivissa ajoneuvoissa tai kytke merkkivalot pois. Asetus on riippumaton kojelaudasta ja nopeusmittarista."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Valitse merkkivalojen tyyli mallivuoden mukaan, käytä samaa tyyliä kaikissa yhteensopivissa ajoneuvoissa tai kytke merkkivalot pois. Asetus on riippumaton kojelaudasta ja nopeusmittarista. Vuosimallin mukainen valinta ottaa huomioon myös merkkikohtaisen mittariston asetuksen."/>
         <text name="ads_hudLightStyle_ivory" text="Oranssi merkkivalo"/>
         <text name="ads_hudLightStyle_sector" text="Kromivalot"/>
         <text name="ads_hudLightStyle_lamps" text="Vilkkunuolet"/>
@@ -702,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Yötariffi (per kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Hinta pelin valuutassa kilowattitunnilta klo 21:00–07:00. Yhden tariffin tilassa päivähinta on voimassa vuorokauden ympäri."/>
         <text name="ads_equipmentPower_label" text="Laitteet tarvitsevat pistorasian"/>
-        <text name="ads_equipmentPower_tooltip" text="BS 140, kompressori, nesteannostelija, tyhjennysvaunu ja siirrettävät lämmittimet tarvitsevat pistorasian. MC-60 voi toimia omalla ladattavalla akullaan. Kun asetus on pois päältä, kaikkia laitteita voi käyttää ilman verkkovirtaa."/>
+        <text name="ads_equipmentPower_tooltip" text="BS 140, kompressori, siirrettävät lämmittimet sekä FD-200:n ja OD-65:n vakiomallien pumput tarvitsevat pistorasian. MC-60 sekä FD-200:n ja OD-65:n akulliset mallit voivat toimia omalla akullaan. Kun asetus on pois päältä, kaikkia laitteita voi käyttää ilman verkkovirtaa."/>
         <text name="ads_mobileChargerBattery_label" text="Siirrettävän laturin kapasiteetti"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Mitä suurempi MC-60:n sisäinen akku on, sitä pidempään se toimii ilman pistorasiaa. Jos ”Laitteet tarvitsevat pistorasian” on pois päältä, varaus ei kulu."/>
         <text name="ads_thermalSensitivity_tooltip" text="Kuinka paljon lämpöä moottori ja vaihteisto tuottavat kuormitettuina. Mitä korkeampi, sitä helpommin ne ylikuumenevat."/>
@@ -740,10 +755,10 @@
         <text name="ads_spec_last_maintenance_until_format" text="%s asti %s"/>
         <text name="ads_field_inspection_in_progress" text="Suoritetaan vuoron aloitustarkastusta..."/>
         <text name="ads_canister_pour" text="Valuta"/>
-        <text name="ads_canister_pour_title_motor_oil" text="Täydennetään moottoriöljyä..."/>
-        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Täydennetään vaihteisto- / hydrauliöljyä..."/>
-        <text name="ads_canister_pour_title_hydraulic_oil" text="Hydrauliöljyä täydennetään..."/>
-        <text name="ads_canister_pour_title_coolant" text="Täydennetään jäähdytysnestettä..."/>
+        <text name="ads_canister_pour_title_motor_oil" text="Moottoriöljyn lisäys"/>
+        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Vaihteisto-/hydrauliöljyn lisäys"/>
+        <text name="ads_canister_pour_title_hydraulic_oil" text="Hydrauliöljyn lisäys"/>
+        <text name="ads_canister_pour_title_coolant" text="Jäähdytysnesteen lisäys"/>
 
         <!-- ===== DEBUG PANEL (gui/hud/ADS_DebugPanel.lua) ===== -->
         <text name="ads_ws_option_yes" text="Kyllä"/>
@@ -1082,7 +1097,7 @@
         <text name="ads_ws_tip_component_starterMotor_no_passive" text="Nykyisillä asetuksilla käynnistimessä ei esiinny passiivista kulumista käynnistysyritysten ulkopuolella."/>
         <text name="ads_ws_tip_component_starterMotor_factors" text="Pitkä pyöritys ja toistuvat yritykset ilman riittäviä taukoja nopeuttavat kulumista ja rasituksen kertymistä. Akun vähäinen varaus ja moottoriviat voivat pitkittää käynnistystä ja kuormittaa käynnistintä lisää."/>
         <text name="ads_ws_tip_component_starterMotor_wear" text="Käynnistys vaatii pidempää pyöritystä ja käynnistin ottaa enemmän virtaa. Akku tyhjenee nopeammin, mikä vaikeuttaa uusia yrityksiä."/>
-        <text name="ads_ws_tip_component_starterMotor_failure" text="Jos käynnistin ei kytkeydy, voi kuulua nopeaa naksutusta, lyhyt vaivalloinen pyörähdys, tyhjää pyörimistä tai rahinaa. Täydellinen vika estää käynnistyksen. Käynnistinvika ei sammuta jo käynnissä olevaa moottoria."/>
+        <text name="ads_ws_tip_component_starterMotor_failure" text="Vaurioituneen käynnistimen vääntömomentti ei välttämättä riitä kylmän dieselmoottorin käynnistämiseen edes täydellä akulla. Jos käynnistin ei kytkeydy, voi kuulua nopeaa naksutusta, lyhyt vaivalloinen pyörähdys, tyhjää pyörimistä tai rahinaa. Täydellinen vika estää käynnistyksen. Käynnistinvika ei sammuta jo käynnissä olevaa moottoria."/>
         <text name="ads_ws_tip_component_starterMotor_service" text="Tarkista akun varaus ja vaikean käynnistyksen syy ennen uutta yritystä. Pidä taukoja jatkuvan pyörittämisen sijaan. Viallinen käynnistin on korjattava tai vaihdettava; akun lataus ei korjaa sen vaurioita."/>
         <text name="ads_ws_tip_component_engineControlUnit_purpose" text="Ohjaa moottorin toimintaa ja mukauttaa sen nykyisiin olosuhteisiin ja kuormitukseen."/>
         <text name="ads_ws_tip_component_engineControlUnit_life" text="Nykyisillä asetuksilla noin [b]%s moottorin käyttötuntia[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
@@ -2337,6 +2352,7 @@
         <text name="ads_welcome_guide_workshop_text" text="Valitse jälleenmyyjän korjaamolla ”Korjaa” tilataksesi huollon. Vian sattuessa valitse ”Tarkastus” ja korjaa tai vaihda osa sen jälkeen."/>
 
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
+        <text name="ads_notification_confirm" text="Selvä"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Jäähdyttimen ja ilmanottosuodattimen saastuminen"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Jäähdytin tai ilmanottoaukot näyttävät tukkeutuneen. Tukkoinen jäähdytin luovuttaa lämpöä huonommin, ja tukkoiset ilmanottoaukot voivat laskea tehoa ja lisätä kulutusta. Katso konetta ja pidä R pohjassa. Puhdista puhalluspistoolilla käyttäen kompressoria, koneen paineilmaa tai kenttähuoltoasemaa. Voit myös käyttää suunnanvaihtotuuletinta, jos sellainen on."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Voitelu pian tarpeen"/>
@@ -2422,7 +2438,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Laturi suuressa kuormassa"/>
         <text name="ads_tutorial_alternator_load_message" text="Syvästi purkautunut akku näyttää pakottavan laturin työskentelemään lähellä rajaansa, erityisesti matalilla kierroksilla. Tämä nopeuttaa laturin kulumista.&#10;&#10;Nosta moottorin kierroksia hieman kuorman vähentämiseksi. Vielä parempi: lataa akku käynnistysavustimella."/>
         <text name="ads_tutorial_hard_start_title" text="Vaikea käynnistys"/>
-        <text name="ads_tutorial_hard_start_message" text="Koneen %s moottori käynnistyy huonosti. Syynä voi olla heikko akku, kuluminen tai vika. Pidä käynnistyspainike pohjassa. Pitkä käynnistys kuluttaa käynnistintä. Jos dieselmoottori käynnistyy mutta sammuu, vapauta käynnistyspainike ja paina sitä uudelleen."/>
+        <text name="ads_tutorial_hard_start_message" text="Koneen %s moottori käynnistyy huonosti. Syynä voi olla heikko akku, kuluminen tai vika. Pidä käynnistyspainike pohjassa. Pitkä käynnistys kuluttaa käynnistintä. Kun moottori käynnistyy, kevyt kaasun painaminen vaihteen ollessa vapaalla voi auttaa tasaamaan käyntiä. Jos dieselmoottori käynnistyy mutta sammuu, vapauta käynnistyspainike ja paina sitä uudelleen."/>
         <text name="ads_tutorial_critical_failure_title" text="Kriittinen vika"/>
         <text name="ads_tutorial_critical_failure_message" text="No, huonoa onnea. %s on täysin toimintakyvytön eikä enää pysty liikkumaan omalla voimallaan. Jos ajoneuvo on riittävän huollettavissa, liikkuva korjaamo voi korjata vian väliaikaisesti, jotta pääset korjaamolle täyskorjaukseen. Valitse ajoneuvon säteisvalikosta Hinaus, jos haluat kuljettaa sen jälleenmyyjälle tai tilan korjaamolle."/>
         <text name="ads_tutorial_heavy_lift_title" text="Kiinnike liian raskas"/>
@@ -2526,7 +2542,7 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Kannettava valutusallas"/>
         <text name="ads_drain_pan_function" text="Kannettava valutusallas öljyn ja jäähdytysnesteen vaihtoon."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Siirrettävä nesteiden valutusallas"/>
-        <text name="ads_oil_drain_cart_function" text="Pyörillä varustettu valutusallas, jossa on pumppu käytettyjen nesteiden keräämiseen ja siirtämiseen tynnyreihin."/>
+        <text name="ads_oil_drain_cart_function" text="Pyörillä varustettu valutusallas, jossa on pumppu käytettyjen nesteiden keräämiseen ja siirtämiseen tynnyreihin. Lisävarusteena saatavalla akulla voi tyhjentää yhdellä latauksella noin yhdeksän täyttä 65 litran altaallista. Täyteen lataaminen kestää noin 4 pelituntia. Perusmallissa pumppu saa virtansa johdon kautta. Akkumallissa johtoa käytetään vain akun lataamiseen."/>
         <text name="ads_oil_drain_cart_insert" text="Työnnä valutusallas alle" />
         <text name="ads_oil_drain_cart_retract" text="Vedä vaunu ulos ja nosta kahva" />
         <text name="ads_oil_drain_cart_moving" text="Vaunu liikkuu" />
@@ -2541,6 +2557,8 @@
         <text name="ads_canister_fill_generator" text="Tankkaa generaattori"/>
         <text name="ads_generator_start" text="Käynnistä generaattori"/>
         <text name="ads_generator_stop" text="Sammuta generaattori"/>
+        <text name="ads_generator_starting" text="Generaattori käynnistyy…"/>
+        <text name="ads_generator_stopping" text="Generaattori sammuu…"/>
         <text name="ads_generator_empty" text="Generaattorista on polttoaine loppu"/>
         <text name="ads_generator_overload" text="Generaattori sammui ylikuormituksen vuoksi"/>
         <text name="ads_generator_load" text="Sähkökuorma"/>
@@ -2556,14 +2574,17 @@
         <text name="ads_air_gun_not_in_toolbox" text="Tämän ajoneuvon työkalulaatikossa ei ole puhalluspistoolia"/>
         <text name="ads_air_gun_not_connected" text="Liitä puhalluspistooli ajoneuvon paineilmaliitäntään"/>
         <text name="ads_air_gun_engine_off" text="Käynnistä ajoneuvon %s moottori: ilma tulee sen kompressorista"/>
-        <text name="ads_air_gun_hose_off" text="Ilmaletku irtosi: liian kaukana kohteesta %s"/>
+        <text name="ads_air_gun_hose_off" text="Letku irtosi. Siirry lähemmäs konetta %s ja kytke letku uudelleen."/>
         <text name="ads_air_compressor_function" text="Sähkökäyttöinen ilmakompressori ja puhalluspistooli jäähdyttimien, ilmanottoaukkojen ja irrotettujen ilmansuodattimien puhdistamiseen."/>
         <text name="ads_jumper_cables_name" text="Käynnistyskaapelit"/>
         <text name="ads_jumper_cables_store_name" text="ADS JC-350 Käynnistyskaapelit"/>
         <text name="ads_jumper_cables_function" text="Käynnistyskaapelit moottorin käynnistämiseen toisen ajoneuvon akulla."/>
         <text name="ads_canister_hand_name" text="Kanisteri (kädessä)"/>
         <text name="ads_oil_dispenser_name" text="ADS FD-200 Nesteiden jakelulaite"/>
-        <text name="ads_oil_dispenser_function" text="Siirrettävä nesteiden jakelulaite, jossa on pumppu ja jakelupistooli öljyn ja jäähdytysnesteen siirtämiseen tynnyristä koneeseen."/>
+        <text name="ads_oil_dispenser_function" text="Siirrettävä nesteiden jakelulaite, jossa on pumppu ja jakelupistooli öljyn ja jäähdytysnesteen siirtämiseen tynnyristä koneeseen. Täyteen ladattu lisävarusteakku riittää 2–3 moottoriöljytynnyrin pumppaamiseen nimellisvirtauksella. Täyteen lataaminen kestää noin 15 pelituntia."/>
+        <text name="ads_oil_dispenser_config_battery" text="Sisäinen akku"/>
+        <text name="ads_oil_dispenser_config_withoutBattery" text="Ilman akkua"/>
+        <text name="ads_oil_dispenser_config_withBattery" text="Akulla"/>
         <text name="ads_drum_trolley_name" text="ADS DT-200 Tynnyrikärry"/>
         <text name="ads_drum_trolley_function" text="Tynnyrikärry nesteitä sisältävien tynnyrien siirtämiseen."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Käynnistysavustin"/>
@@ -2661,6 +2682,15 @@
         <text name="ads_daily_cargo_extend" text="Vedä kuormataso ulos"/>
         <text name="ads_daily_cargo_retract" text="Työnnä kuormataso sisään"/>
         <text name="ads_daily_cargo_stow_first" text="Työnnä ensin kuormataso sisään"/>
+        <text name="ads_daily_shutter_opening" text="Rullaovi avautuu…"/>
+        <text name="ads_daily_shutter_closing" text="Rullaovi sulkeutuu…"/>
+        <text name="ads_daily_cargo_extending" text="Kuormataso siirtyy ulos…"/>
+        <text name="ads_daily_cargo_retracting" text="Kuormataso siirtyy sisään…"/>
+        <text name="ads_sd_crane_deploying" text="Nosturi avautuu…"/>
+        <text name="ads_sd_crane_folding" text="Nosturi taittuu kasaan…"/>
+        <text name="ads_sd_hook_lowering" text="Koukku laskee…"/>
+        <text name="ads_sd_hook_raising" text="Koukku nousee…"/>
+        <text name="ads_sd_hook_raise_first" text="Nosta ensin koukku"/>
         <text name="ads_sd_paint_lower" text="Korin alaosa"/>
         <text name="ads_sd_paint_upper" text="Korin yläosa ja rullaovet"/>
         <text name="ads_sd_workshop_name" text="ADS WB-600 Huoltokori avolava-autoon"/>
@@ -2734,7 +2764,7 @@
         <text name="ads_impact_wrench_name" text="Akkukäyttöinen iskuruuvinväännin"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Akkukäyttöinen iskuruuvinväännin"/>
         <text name="ads_charger_cables_range_warning" text="Johtovet ovat liian lyhyet! (%d m)"/>
-        <text name="ads_charger_cables_too_far" text="Liian kaukana laturista (enintään %s %s)"/>
+        <text name="ads_charger_cables_too_far" text="Siirrä laturi lähemmäs. Kaapelien ulottuvuus on %s %s."/>
         <text name="ads_skid_gun_motor_oil" text="Moottoriöljypistooli"/>
         <text name="ads_skid_gun_utto" text="UTTO-öljypistooli"/>
         <text name="ads_skid_gun_hydraulic_oil" text="Hydrauliöljypistooli"/>
@@ -2777,6 +2807,10 @@
         <text name="ads_waste_pump_target" text="Tynnyri %d · %s / %s %s"/>
         <text name="ads_waste_pump_empty" text="Valutusallas on tyhjä"/>
         <text name="ads_waste_pump_full" text="Tämä tynnyri on täynnä"/>
+        <text name="ads_waste_pump_accessDenied" text="Sinulla ei ole käyttöoikeutta tähän laitteeseen."/>
+        <text name="ads_waste_pump_outOfReach" text="Siirry lähemmäs laitetta."/>
+        <text name="ads_waste_pump_busy" text="Laite on jo käytössä."/>
+        <text name="ads_waste_pump_unavailable" text="Nesteen siirto ei ole käytettävissä."/>
         <text name="ads_waste_drum_fresh_fluid" text="Tässä tynnyrissä on tuoretta nestettä"/>
         <text name="ads_skid_waste_oil_hose" text="Alemman säiliön letku"/>
         <text name="ads_skid_waste_coolant_hose" text="Ylemmän säiliön letku"/>
@@ -2964,6 +2998,7 @@
         <text name="ads_roomHeater_turnOn" text="Käynnistä lämmitin"/>
         <text name="ads_roomHeater_turnOff" text="Sammuta lämmitin"/>
         <text name="ads_roomHeater_changeMode" text="Vaihda lämmitystilaa"/>
+        <text name="ads_roomHeater_target" text="Tavoite"/>
         <text name="ads_roomHeater_changeTarget" text="Muuta tavoitelämpötilaa"/>
         <text name="ads_roomHeater_fan" text="Vain puhallin"/>
         <text name="ads_roomHeater_half" text="Puoliteho"/>
@@ -2983,6 +3018,34 @@
         <text name="ads_thermometer_mount" text="Ripusta lämpömittari seinälle"/>
         <text name="ads_thermometer_aim" text="Tähtää läheiseen seinään"/>
         <text name="ads_thermometer_cancel" text="Peruuta asennus"/>
+        <text name="ads_wo8_name" text="ADS WO-8 Jäteöljygeneraattori"/>
+        <text name="ads_wo8_function" text="Tuottaa tilalle enintään 8 kW. Käynnistys ja sammutus käsin. Kuluttaa öljyä myös tyhjäkäynnillä. Loput otetaan verkosta."/>
+        <text name="ads_wo8_delivery_name" text="ADS WO-8 Generaattori kuormalavalla"/>
+        <text name="ads_wo8_delivery_function" text="Siirrä lava trukilla, laske se alas, vedä haarukat pois ja asenna generaattori mutterinvääntimellä."/>
+        <text name="ads_wo8_delivery_install" text="Asenna generaattori"/>
+        <text name="ads_wo8_delivery_confirm" text="Vahvista sijainti"/>
+        <text name="ads_wo8_delivery_cancel" text="Peru asennus"/>
+        <text name="ads_wo8_delivery_pack" text="Pakkaa generaattori"/>
+        <text name="ads_wo8_delivery_blocked" text="Tarkista käyttöoikeudet, maan tasaisuus ja vapaa tila."/>
+        <text name="ads_wo8_open" text="Avaa täyttöluukku"/>
+        <text name="ads_wo8_close" text="Sulje täyttöluukku"/>
+        <text name="ads_wo8_wand" text="WO-8 Imuletku"/>
+        <text name="ads_wo8_take" text="Ota imuletku"/>
+        <text name="ads_wo8_return" text="Palauta imuletku"/>
+        <text name="ads_wo8_refill_action" text="Täytä WO-8"/>
+        <text name="ads_wo8_refill_oil_only" text="Käytä vain jäteöljyä, jossa ei ole jäähdytysnestettä."/>
+        <text name="ads_wo8_refill_busy" text="WO-8:n täyttö on jo käynnissä."/>
+        <text name="ads_wo8_stop_first" text="Sammuta ensin moottori."/>
+        <text name="ads_wo8_return_first" text="Palauta imuletku pidikkeeseen."/>
+        <text name="ads_wo8_close_first" text="Sulje täyttöluukku."/>
+        <text name="ads_wo8_pack_active" text="WO-8:n pakkaus on käynnissä."/>
+        <text name="ads_wo8_unstrap" text="Irrota kuormaliinat."/>
+        <text name="ads_wo8_lower" text="Laske lava maahan ja vedä haarukat pois."/>
+        <text name="ads_wo8_sell_oil" text="Kun myyt WO-8:n, menetät säiliössä olevan jäteöljyn (%s)."/>
+        <text name="ads_wo8_idle" text="Tyhjäkäynti"/>
+        <text name="ads_inv_wo8_reading" text="Kk · Kulutus %s kWh · Tuotanto %s kWh · Säästö %s · %s"/>
+        <text name="ads_tutorial_wo8_title" text="ADS WO-8 Jäteöljygeneraattori"/>
+        <text name="ads_tutorial_wo8_message" text="Asenna WO-8 lavalta trukilla ja mutterinvääntimellä. Avaa punainen luukku ja lisää jäteöljyä täyttöaukosta tai imuletkulla. Käynnistä käsin. Moottori kuluttaa öljyä myös tyhjäkäynnillä. Mittari laskee vain verkkosähkön."/>
         <text name="ads_em100_name" text="ADS EM-100 Sähkömittari"/>
         <text name="ads_em100_function" text="Asenna mittari seinälle, niin voit seurata koko tilan verkkosähkön kulutusta. MENU vaihtaa sivua. RESET palaa pääsivulle nollaamatta lukemia."/>
         <text name="ads_em100_mount" text="Asenna sähkömittari seinälle"/>
@@ -3010,6 +3073,14 @@
         <text name="ads_chargerMains_required" text="Kytke laite jännitteiseen pistorasiaan tai käynnistä siihen kytketty generaattori."/>
         <text name="ads_airCompressor_noPower" text="Kompressorissa ei ole virtaa. Kytke laite jännitteiseen pistorasiaan tai käynnistä siihen kytketty generaattori."/>
         <text name="ads_pump_noPower" text="Pumpussa ei ole virtaa. Kytke laite jännitteiseen pistorasiaan tai käynnistä siihen kytketty generaattori."/>
+        <text name="ads_pump_batteryEmpty" text="FD-200:n akku on tyhjä. Kytke jakelulaite jännitteiseen pistorasiaan akun lataamista varten."/>
+        <text name="ads_pump_batteryRecovering" text="FD-200:n akku latautuu. Odota, kunnes varaus riittää pumpun käynnistämiseen."/>
+        <text name="ads_drainCart_batteryEmpty" text="OD-65:n akku on tyhjä. Kytke vaunu jännitteiseen pistorasiaan akun lataamista varten."/>
+        <text name="ads_drainCart_batteryRecovering" text="OD-65:n akku latautuu. Odota, että varaustaso nousee 2 %:iin, ennen kuin käynnistät pumpun."/>
+        <text name="ads_fdBattery_label" text="Akku"/>
+        <text name="ads_fdBattery_charging" text="%d %% · latautuu"/>
+        <text name="ads_fdBattery_wait" text="%d %% · latautuu, pumppu ei käytettävissä"/>
+        <text name="ads_fdBattery_low" text="%d %% · lataa akku"/>
         <text name="ads_jumper_cables_action" text="Yhdistä/irrota käynnistyskaapelit"/>
         <text name="ads_jumper_cables_connected" text="Käynnistyskaapelit yhdistetty kohteeseen %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Ajoneuvo ei sovellu käynnistyskaapeleiden kytkemiseen"/>
@@ -3021,14 +3092,18 @@
         <text name="ads_jumper_cables_both_already_connected" text="Käynnistyskaapelit on jo yhdistetty kohteisiin %s ja %s"/>
         <text name="ads_jumper_cables_disconnected" text="Käynnistyskaapelit irrotettu kohteesta %s"/>
         <text name="ads_jumper_cables_auto_disconnected" text="Kaapelit irtosivat, koska niiden pituus ei riittänyt."/>
-        <text name="ads_jumper_cables_is_too_far" text="%s on liian kaukana kohteesta %s"/>
+        <text name="ads_jumper_cables_is_too_far" text="Siirrä koneet %s ja %s lähemmäs toisiaan, jotta voit kytkeä käynnistyskaapelit."/>
         <text name="ads_canister_take_in_hand" text="Ota kanisteri käteen"/>
         <text name="ads_canister_put_down" text="Laske kanisteri"/>
         <text name="ads_canister_hud_level" text="%s: %s / %s %s"/>
         <text name="ads_activity_amount_grams" text="%s / %s %s"/>
+        <text name="ads_activity_level_maximum" text="Enimmäistaso"/>
         <text name="ads_activity_amount_liters" text="%s / %s %s"/>
         <text name="ads_activity_source_grease_gun" text="Rasvapuristin: %s"/>
         <text name="ads_activity_source_grease_gun_empty" text="Rasvapuristin on tyhjä"/>
+        <text name="ads_supply_load_cartridge" text="Aseta patruuna"/>
+        <text name="ads_supply_pan_empty" text="Keräysastia on tyhjä"/>
+        <text name="ads_supply_pan_full" text="%s · Astia täynnä"/>
         <text name="ads_activity_source_canister" text="Kanisteri %s %s"/>
         <text name="ads_activity_source_dispenser" text="Tynnyri %s %s"/>
         <text name="ads_activity_source_drain_cart" text="Valutusallas %s %s"/>
@@ -3677,6 +3752,8 @@
         <text name="ads_farm_jack_function" text="Hydraulinen pystymäntätunkki maatalouskoneiden nostamiseen."/>
         <text name="ads_tractor_jack_lower" text="Laske ja vapauta nostin" />
         <text name="ads_tractor_jack_pump" text="Pumppaa nostinta" />
+        <text name="ads_tractor_jack_wait" text="Odota, että kahva palautuu" />
+        <text name="ads_tractor_jack_max_height" text="Enimmäiskorkeus saavutettu" />
         <text name="ads_tractor_jack_anchor" text="Lukitse nostin" />
         <text name="ads_tractor_jack_fit_adapter" text="Asenna tunkin jatke (+%s)" />
         <text name="ads_tractor_jack_remove_adapter" text="Irrota tunkin jatke" />
@@ -4010,11 +4087,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Työkoneen pultit löystyvät"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Työkoneen %s pulttiliitokset ovat löystyneet pellolla ja kuljetustärinässä. Alle 50 %%:n ne löystyvät nopeammin ja lisäävät kulumista jyrkästi.&#10;&#10;Pidä hiiren vasen painike pohjassa räikällä (enint. 8 s) tai iskevällä mutterinvääntimellä (enint. 4 s) työkoneen vieressä tai käytä korjaamolla."/>
         <text name="ads_tutorial_cold_start_title" text="Kylmäkäynnistys"/>
-        <text name="ads_tutorial_cold_start_message" text="Moottori on jäähtynyt. Mitä kylmempi se on, sitä pidempään käynnistin pyörii: se kuluu nopeammin ja tyhjentää akkua. Pakkasella kylmä polttoaine kuluttaa polttoainepumppua ja suuttimia. Keskeytyneen käynnistysyrityksen jälkeen dieselmoottoriin jää hieman lämpöä, joka helpottaa seuraavaa yritystä ja haihtuu vähitellen tauon aikana.&#10;&#10;Tehdasasenteinen esilämmitys, jos sellainen on, helpottaa käynnistystä. Pidä R pohjassa ja odota, että näkyviin tulee VALMIS.&#10;&#10;Kylmäkäynnistyksen ongelmat poistaa kokonaan:&#10;• lohkolämmitin: asennuta se korjaamolla ja kytke pistorasiaan pysäköidessäsi;&#10;• lämmitetty talli."/>
+        <text name="ads_tutorial_cold_start_message" text="Moottori on jäähtynyt. Mitä kylmempi se on, sitä pidempään käynnistin pyörii: se kuluu nopeammin ja tyhjentää akkua. Pakkasella kylmä polttoaine kuluttaa polttoainepumppua ja suuttimia. Keskeytyneen käynnistysyrityksen jälkeen dieselmoottoriin jää hieman lämpöä, joka helpottaa seuraavaa yritystä ja haihtuu vähitellen tauon aikana.&#10;&#10;Tehdasasenteinen esilämmitys, jos sellainen on, helpottaa käynnistystä. Pidä R pohjassa ja odota, että näkyviin tulee VALMIS. Jos teho ei riitä esilämmitykseen, VALMIS-tekstin sijaan näkyy varoitus.&#10;&#10;Kylmäkäynnistyksen ongelmat poistaa kokonaan:&#10;• lohkolämmitin: asennuta se korjaamolla ja kytke pistorasiaan pysäköidessäsi;&#10;• lämmitetty talli."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Laitteiden asennus ja irrotus"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Ota mutterinväännin käteen ja napsauta laatikon merkkiä. Valitse paikka seinältä tai pistorasiatolpalle tasainen kohta maasta. Aloita asennus napsauttamalla uudelleen.&#10;&#10;Irrota laite kytkemällä ensin kaikki kaapelit irti ja valitsemalla laitteesta ”%s”.&#10;&#10;Pysy kummassakin tapauksessa lähellä mutterinväännin kädessä, kunnes palkki täyttyy."/>
         <text name="ads_tutorial_equipment_power_title" text="Laitteet tarvitsevat virtaa"/>
-        <text name="ads_tutorial_equipment_power_message" text="Kompressori, nesteiden jakelulaitteen ja siirrettävän valutusaltaan pumput sekä siirrettävät lämmittimet tarvitsevat pistorasian. Ota pistoke kotelosta ja kytke se. Johdon pituus on %s.&#10;&#10;BS 140 -laturi tarvitsee jännitteisen pistorasian. MC-60-laturi toimii myös omalla akullaan, mutta se tyhjenee. Lataa se pistorasiasta.&#10;&#10;Seinäpistorasioita ja pylväitä myydään kaupassa. Käytä pellolla dieselgeneraattoria: siinä on kaksi pistorasiaa ja tehoa 7 kW. Ylikuormitettuna se sammuu, joten kytke tehokkaat lämmittimet tavalliseen pistorasiaan."/>
+        <text name="ads_tutorial_equipment_power_message" text="Kytke kompressori, FD-200:n ja OD-65:n vakiomallit, siirrettävät lämmittimet ja BS 140 jännitteiseen pistorasiaan. Ota pistoke laitteen kotelosta. Johdon pituus on %s. MC-60 toimii omalla ladattavalla akullaan. Pellolla DG7500 syöttää kahteen pistorasiaan yhteensä 7 kW."/>
+        <text name="ads_tutorial_dispenser_battery_title" text="FD-200:n akku"/>
+        <text name="ads_tutorial_dispenser_battery_message" text="Täydellä akulla pumppaat 2–3 tynnyriä moottoriöljyä nimellisvirtauksella. Pienempi virtaus kuluttaa enemmän varausta litraa kohti. Kytke jakelulaite jännitteiseen pistorasiaan. Täyteen lataaminen kestää noin 15 pelituntia. Tyhjentynyt akku käynnistää pumpun uudelleen 2 %:n varauksella. Katso varaus tietoikkunasta."/>
+        <text name="ads_tutorial_drain_cart_battery_title" text="OD-65:n akku"/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Täydellä latauksella voi tyhjentää noin yhdeksän täyttä 65 litran altaallista. Johtoa käytetään vain akun lataamiseen. Kytke vaunu jännitteiseen pistorasiaan. Täyteen lataaminen kestää noin 4 pelituntia. Akun tyhjennyttyä pumpun voi käynnistää uudelleen 2 %:n varauksella. Tarkista varaustaso vaunun tietoikkunasta."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Tynnyrit ja kanisterit"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Nesteet kannattaa ostaa tynnyreissä, jos kalustoa on paljon. Asenna tynnyriin LP-200-käsipumppu ja täytä siitä kanistereita. Vajaaseen kanisteriin voi lisätä vain samaa nestettä samaa laatua.&#10;&#10;Siirrä täysi tynnyri DT-200-kärryllä. Lähes tyhjän, enintään %s, voi kantaa käsissä.&#10;&#10;Älä heitä tyhjiä astioita pois: kanistereihin ja tynnyreihin voi kaataa mitä tahansa uutta huoltonestettä tai jätenesteitä."/>
         <text name="ads_tutorial_tool_storage_title" text="Työkalujen säilytys"/>
@@ -4975,6 +5056,7 @@
         <text name="ads_debug_start_progress" text="Catch progress"/>
         <text name="ads_debug_start_after_start" text="PALAMINEN KÄYNNISTYKSEN JÄLKEEN"/>
         <text name="ads_debug_start_after_stable" text="VAKAA PALAMINEN"/>
+        <text name="ads_debug_start_after_timeout" text="AIKARAJA KÄYNNISTYKSEN JÄLKEEN"/>
         <text name="ads_debug_start_wall_warming" text="Palotilan seinämien lämpeneminen"/>
         <text name="ads_debug_start_misses" text="Sytytyskatkokset"/>
         <text name="ads_debug_start_fire_chance" text="Viimeisin syttymistodennäköisyys"/>
@@ -4992,6 +5074,7 @@
         <text name="ads_debug_start_temperature_target" text="Air + glow / target"/>
         <text name="ads_debug_start_ignition_margin" text="Ignition margin"/>
         <text name="ads_debug_start_cylinder_resource" text="Cylinder resource (now)"/>
+        <text name="ads_debug_start_injection_power" text="Ruiskutuksen alijännite"/>
         <text name="ads_debug_start_no_fuel" text="Ei polttoainetta"/>
         <text name="ads_debug_start_air_lock" text="Ilmalukko"/>
         <text name="ads_debug_start_low_fuel_pressure" text="Alhainen polttoainepaine"/>

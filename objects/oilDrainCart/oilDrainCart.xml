@@ -28,6 +28,17 @@
         <mapHotspot type="TOOL" />
     </base>
 
+    <designConfigurations title="$l10n_ads_oil_dispenser_config_battery">
+        <designConfiguration name="$l10n_ads_oil_dispenser_config_withoutBattery" saveId="STANDARD" price="0" isDefault="true">
+            <objectChange node="odBattery" visibilityActive="false"/>
+        </designConfiguration>
+        <designConfiguration name="$l10n_ads_oil_dispenser_config_withBattery" saveId="BATTERY" price="225">
+            <objectChange node="odBattery" visibilityActive="true"/>
+            <!-- Keep the stock wheel loading and low roll centre with an empty tray. -->
+            <component node="oilDrainCart" additionalMass="6" additionalMassOffset="0 0.14 -0.12"/>
+        </designConfiguration>
+    </designConfigurations>
+
     <baseColorConfigurations title="$l10n_configuration_baseColor">
         <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="0.0725 0.0886 0.1128" saveId="GRAPHITE" isDefault="true"/>
         <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY"/>
@@ -211,6 +222,10 @@
     </tensionBeltObject>
 
     <i3dMappings>
+        <i3dMapping id="oilDrainCart" node="0&gt;" />
+        <i3dMapping id="odBattery" node="0&gt;16" />
+        <i3dMapping id="odBatteryKit" node="0&gt;16|0|0" />
+        <i3dMapping id="odBatteryProbe" node="0&gt;16|1" />
         <i3dMapping id="cartVisual" node="0&gt;1" />
         <i3dMapping id="cameraRaycastNode1" node="0&gt;0|0" />
         <i3dMapping id="cameraRaycastNode2" node="0&gt;6|4" />

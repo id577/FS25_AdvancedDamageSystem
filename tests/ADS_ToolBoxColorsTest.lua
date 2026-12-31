@@ -164,11 +164,16 @@ for _, data in ipairs({
 }) do
     local vehicle = {configFileName = data[1], configurations = {baseColor = 2}, components = {},
         i3dMappings = {[data[2]] = 5}}
+    if data[2] == "body" then vehicle.i3dMappings.fdBatteryKit = 7 end
     local gun = {components = {}, i3dMappings = {[data[4]] = 6}}
     local gunHolder = {parent = vehicle}
     vehicle.spec_handToolHolders = {handToolHolders = {gunHolder}}
     VehicleConfigurationDataMaterial.onLoadFinished(vehicle, cartConfig)
     HandToolHolder.onSpawnedHandToolLoaded(gunHolder, gun)
+    if vehicle.i3dMappings.fdBatteryKit then
+        equal(paint[7][4], 0, "only the powder-coated frame of the FD-200 kit")
+        equal(paint[7][1], paint[5][1], "the battery tray matches the frame")
+    end
     equal(paint[5][4], data[3], "cart paint slot")
     equal(paint[6][4], data[5], "gun paint slot")
     equal(paint[6][1], paint[5][1], "late gun inherits the cart color")

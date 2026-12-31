@@ -2512,7 +2512,7 @@ function M.onSessionState(vehicle, active, reason, progress, orderId)
     end
     local text = M.getStopReasonText(reason, vehicle)
     if text ~= nil and ADS_Hud ~= nil then
-        ADS_Hud.showNotification(string.format(g_i18n:getText("ads_self_repair_stopped"), text), 3000)
+        ADS_Hud.showNotification(string.format(g_i18n:getText("ads_self_repair_stopped"), text), 3000, nil, nil, "stopped")
     end
 end
 

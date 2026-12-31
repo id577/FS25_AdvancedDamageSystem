@@ -57,7 +57,12 @@ function GunEvent:readStream(streamId, connection)
         local cart = NetworkUtil.readNodeObject(streamId)
         local returning = streamReadBool(streamId)
         if cart ~= nil and cart.getIsSynchronized ~= nil and cart:getIsSynchronized() then
-            ADS_OilDrainCart.requestGunServer(cart, g_currentMission.connectionsToPlayer[connection], returning, connection)
+            local player = g_currentMission.connectionsToPlayer[connection]
+            if ADS_WasteOilRefill ~= nil and ADS_WasteOilRefill.isFiller(cart, 1) then
+                ADS_WasteOilRefill.requestWandServer(cart, player, returning, connection)
+            else
+                ADS_OilDrainCart.requestGunServer(cart, player, returning, connection)
+            end
         end
     end
 end
@@ -78,7 +83,29 @@ ADS_OilDrainCartPumpEvent = ADS_OilDrainCartPumpEvent or {}
 local PumpEvent = ADS_OilDrainCartPumpEvent
 local pumpEventMt = Class(PumpEvent, Event)
 InitEventClass(PumpEvent, "ADS_OilDrainCartPumpEvent")
-PumpEvent.ACTION = {START = 1, RENEW = 2, STOP = 3}
+-- A reply belongs to one trigger press, independent of the replicated pour animation.
+PumpEvent.ACTION = {REPLY = 0, START = 1, RENEW = 2, STOP = 3}
+local REQUEST_BITS = 24
+PumpEvent.REQUEST_MODULUS = 2^REQUEST_BITS
+local STARTED, FINISHED = 0, 1
+local reasonKeys = {
+    [2] = "ads_waste_pump_unavailable",
+    [3] = "ads_waste_pump_accessDenied",
+    [4] = "ads_waste_pump_outOfReach",
+    [5] = "ads_waste_pump_busy",
+    [6] = "ads_pump_noPower",
+    [7] = "ads_drainCart_batteryEmpty",
+    [8] = "ads_drainCart_batteryRecovering",
+    [9] = "ads_waste_pump_empty",
+    [10] = "ads_skid_waste_source_empty",
+    [11] = "ads_waste_pump_full",
+    [12] = "ads_skid_waste_tank_full",
+    [13] = "ads_waste_drum_fresh_fluid",
+    [14] = "ads_wo8_refill_oil_only",
+    [15] = "ads_wo8_refill_busy"
+}
+local reasonCodes = {}
+for code, key in pairs(reasonKeys) do reasonCodes[key] = code end
 
 function PumpEvent.emptyNew()
     return Event.new(pumpEventMt)
@@ -87,7 +114,10 @@ end
 function PumpEvent:writeStream(streamId, connection)
     NetworkUtil.writeNodeObject(streamId, self.gun)
     streamWriteUIntN(streamId, self.action, 2)
-    if self.action == PumpEvent.ACTION.START then
+    streamWriteUIntN(streamId, self.requestId, REQUEST_BITS)
+    if self.action == PumpEvent.ACTION.REPLY then
+        streamWriteUIntN(streamId, self.result, 4)
+    elseif self.action == PumpEvent.ACTION.START then
         NetworkUtil.writeNodeObject(streamId, self.pallet)
         streamWriteUIntN(streamId, self.index or 1, 3)
     end
@@ -96,28 +126,41 @@ end
 function PumpEvent:readStream(streamId, connection)
     local gun = NetworkUtil.readNodeObject(streamId)
     local action = streamReadUIntN(streamId, 2)
-    local pallet, index
-    if action == PumpEvent.ACTION.START then
+    local requestId = streamReadUIntN(streamId, REQUEST_BITS)
+    local pallet, index, result
+    if action == PumpEvent.ACTION.REPLY then
+        result = streamReadUIntN(streamId, 4)
+    elseif action == PumpEvent.ACTION.START then
         pallet = NetworkUtil.readNodeObject(streamId)
         index = streamReadUIntN(streamId, 3)
     end
-    if connection:getIsServer() or gun == nil or gun.getIsSynchronized == nil or not gun:getIsSynchronized() then return end
+    if gun == nil or gun.getIsSynchronized == nil or not gun:getIsSynchronized() then return end
+    if connection:getIsServer() then
+        if result ~= nil then
+            ADS_OilDrainCart.receivePumpReply(gun, requestId, result == STARTED, reasonKeys[result])
+        end
+        return
+    end
+    if result ~= nil then return end
     local mission = g_currentMission
     local player = mission ~= nil and mission.connectionsToPlayer ~= nil and mission.connectionsToPlayer[connection] or nil
-    if player == nil then return end
-    if action == PumpEvent.ACTION.START then
-        ADS_OilDrainCart.startPumpServer(gun, player, pallet, index)
-    elseif action == PumpEvent.ACTION.RENEW then
-        ADS_OilDrainCart.renewPumpServer(gun, player)
-    elseif action == PumpEvent.ACTION.STOP then
-        ADS_OilDrainCart.stopPumpServer(gun, player)
+    if player ~= nil then
+        ADS_OilDrainCart.handlePumpRequest(gun, player, connection, action, requestId, pallet, index)
     end
 end
 
-function PumpEvent.sendRequest(gun, action, pallet, index)
+function PumpEvent.sendRequest(gun, action, pallet, index, requestId)
     local event = PumpEvent.emptyNew()
     event.gun, event.action, event.pallet, event.index = gun, action, pallet, index
+    event.requestId = requestId
     g_client:getServerConnection():sendEvent(event)
+end
+
+function PumpEvent.sendReply(connection, gun, requestId, started, reason)
+    local event = PumpEvent.emptyNew()
+    event.gun, event.action, event.requestId = gun, PumpEvent.ACTION.REPLY, requestId
+    event.result = started and STARTED or (reason ~= nil and (reasonCodes[reason] or 2) or FINISHED)
+    connection:sendEvent(event)
 end
 
 -- The native event broadcasts client changes before applying them. A drain
@@ -129,7 +172,11 @@ if HandToolSetHolderEvent ~= nil then
             local gun = event.handTool
             local isStationHose = gun ~= nil and ADS_FieldServiceSkid ~= nil
                 and ADS_FieldServiceSkid.getWasteToolSupply ~= nil and ADS_FieldServiceSkid.getWasteToolSupply(gun) ~= nil
-            if gun ~= nil and not connection:getIsServer() and (isStationHose
+            local tether = gun ~= nil and gun.spec_tethered or nil
+            local dock = tether ~= nil and tether.attachedHolder or nil
+            local isGeneratorHose = dock ~= nil and ADS_WasteOilRefill ~= nil
+                and dock.holderType == ADS_WasteOilRefill.HOLDER_TYPE
+            if gun ~= nil and not connection:getIsServer() and (isStationHose or isGeneratorHose
                 or (ADS_PushCart ~= nil and ADS_PushCart.getGunCarrier(gun) ~= nil)) then
                 local player = g_currentMission.connectionsToPlayer[connection]
                 if player == nil or gun:getCarryingPlayer() ~= player

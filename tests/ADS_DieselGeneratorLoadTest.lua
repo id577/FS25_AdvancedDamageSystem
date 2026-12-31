@@ -17,6 +17,7 @@ dofile("scripts/items/ADS_HandTools.lua")
 dofile("scripts/items/ADS_OilDispenser.lua")
 dofile("scripts/items/ADS_PushCart.lua")
 dofile("scripts/items/ADS_PowerOutlet.lua")
+dofile("scripts/items/ADS_PumpBattery.lua")
 dofile("scripts/items/ADS_MainsCord.lua")
 dofile("scripts/items/ADS_DieselGenerator.lua")
 

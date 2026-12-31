@@ -851,6 +851,107 @@ do
     spec.dieselMiss = nil
     P.release(subject)
 end
+-- Let a real, visible jet finish its short emission across the handoff.
+-- Its particles fade with the same clock at different frame rates.
+do
+    local response = ADS_Config.COMPONENTS.HARD_START.AFTER_START
+    local duration = response.HANDOFF_MS
+    local white = P.getProfile("white").COLOR[1]
+    local oldDieselStart, oldAudio = ADS_DieselStart, ADS_Audio
+    dofile("scripts/core/ADS_DieselStart.lua")
+    ADS_Audio = {updateDieselMiss=function() end, restoreDieselMiss=function() end}
+    local function makeSubject()
+        local subject = startingVehicle()
+        subject.motorState, subject.running = MotorState.ON, true
+        drive(subject, 200, 20)
+        return subject, subject.spec_AdvancedDamageSystem, subject.spec_AdvancedDamageSystem.exhaustSmoke
+    end
+    local function sample(step)
+        local subject, spec, layer = makeSubject()
+        ADS_DieselStart.receiveMiss(subject, response.MISS.MAX_DROP, -10, 1)
+        ADS_DieselStart.updateMiss(subject, response.MISS.ATTACK_MS)
+        frame(subject, 20)
+        local first = layer.active[#layer.active].puff
+        local normal = layer.active[1].puff
+        check(first.red == white and first.missJet and not normal.missJet, "only missed-charge puffs join the fade")
+        local begin = layer.clockMs
+        ADS_DieselStart.beginHandoff(subject, duration)
+        local elapsed = 0
+        local function advanceTo(time)
+            while elapsed < time do
+                local dt = math.min(step, time - elapsed)
+                ADS_DieselStart.updateMiss(subject, dt)
+                elapsed = elapsed + dt
+                frame(subject, dt)
+            end
+        end
+        local function countMist()
+            local count = 0
+            for _, slot in ipairs(layer.active) do
+                if slot.puff.missJet then
+                    count = count + 1
+                    check(slot.puff.bornMs <= begin + response.MISS.MIST_MS, "no new jet during handoff")
+                end
+            end
+            return count
+        end
+        advanceTo(duration * 0.25)
+        local emitted = countMist()
+        check(emitted > 1, "an in-progress real jet finishes its emission")
+        check(normal.missJet == nil and normal.red == layer.color[1], "the regular plume keeps its mix")
+        local _, _, _, _, early = P.getPuffPose(first, duration * 0.25)
+        advanceTo(duration * 0.75)
+        check(countMist() == emitted, "the tail adds no late puffs")
+        local _, _, _, _, late = P.getPuffPose(first, duration * 0.75)
+        check(early > late and late > 0, "the visible mist fades smoothly")
+        advanceTo(duration)
+        check(not spec.dieselMiss and countMist() == 0 and #layer.active > 0,
+            "only normal exhaust remains after handoff")
+        P.release(subject)
+        return early, late, emitted
+    end
+    local early, late, emitted = sample(10)
+    local slowerEarly, slowerLate, slowerEmitted = sample(50)
+    near(slowerEarly, early, 1e-9, "first-quarter fade is independent of frame rate")
+    near(slowerLate, late, 1e-9, "last-quarter fade is independent of frame rate")
+    check(slowerEmitted == emitted, "the real jet supplies the same number of puffs at both frame rates")
+
+    for _, reason in ipairs({"dry", "expired", "unseen", "stopped", "culled"}) do
+        local subject, spec, layer = makeSubject()
+        local pulse = {age=response.MISS.ATTACK_MS, leading=true, fuel=1, temp=-10}
+        spec.dieselMiss = pulse
+        if reason == "dry" then pulse.fuel = 0 end
+        if reason ~= "unseen" then frame(subject, 20) end
+        pulse.leading = false
+        if reason == "expired" then
+            pulse.age = response.MISS.ATTACK_MS + response.MISS.RETURN_MS
+        elseif reason == "stopped" then
+            subject.motorState, subject.running = MotorState.OFF, false
+        elseif reason == "culled" then
+            local oldCamera, oldNode = g_cameraManager, nodes[40]
+            subject.rootNode = 20
+            nodes[40] = {position={1000, 0, 0}}
+            g_cameraManager = {getActiveCamera=function() return 40 end}
+            check(P.skipDistantPresentation(subject, 20) and not layer.afterStartMist,
+                "distance culling drops the previous jet reference")
+            nodes[40].position[1] = 0
+            check(not P.skipDistantPresentation(subject, ADS_Config.SPECIALIZATION.PUFF_CULL_INTERVAL + 1),
+                "returning to the vehicle resumes regular exhaust")
+            g_cameraManager, nodes[40] = oldCamera, oldNode
+        end
+        local start = layer.clockMs
+        pulse.age, pulse.handoffMs = pulse.age + 20, 20
+        frame(subject, 20)
+        for _, slot in ipairs(layer.active) do
+            local puff = slot.puff
+            check(not puff.missJet or (not puff.missJet.fadeAtMs and puff.bornMs <= start),
+                reason .. " cannot start a fading exhaust jet")
+        end
+        if reason == "stopped" then check(layer.afterStartMist == nil, "stop drops the previous jet reference") end
+        P.release(subject)
+    end
+    ADS_DieselStart, ADS_Audio = oldDieselStart, oldAudio
+end
 -- Drive the actual firing scheduler before presentation, as onUpdate and
 -- onPostUpdate do. A dark load-sensitive mix must not tint cranking mist.
 do

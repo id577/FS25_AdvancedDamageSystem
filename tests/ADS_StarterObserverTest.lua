@@ -164,6 +164,86 @@ local function key(v, down)
     P.onStartButtonAction(v, InputAction.TOGGLE_MOTOR_STATE, down and 1 or 0)
 end
 
+-- Joiners suppress the idle wave without inheriting the physical solver.
+-- Breakdown updates cannot clear or re-arm an ongoing phase.
+do
+    local cab, hostState = machine(nil, true, false)
+    local listener, spec = machine(nil, false, false)
+    local initial, delta = {}, {}
+    hostState.dieselAfterStart = {runningMs = 7000}
+    P.writeStream(cab, initial)
+    P.writeStream(cab, delta, true)
+    P.readStream(listener, initial)
+    assert(spec.remoteDieselStart and not spec.dieselAfterStart and not spec.dieselMiss)
+    P.readStream(listener, delta, true)
+    assert(spec.remoteDieselStart)
+    P.readStream(listener, delta)
+    assert(not spec.remoteDieselStart, "a new initial snapshot can clear an old phase")
+    P.readStream(listener, initial)
+    local begin = E.new(listener, "DIESEL_PHASE", "BEGIN")
+    local finish = E.new(listener, "DIESEL_PHASE", "END", 1000)
+    finish:run(driver)
+    assert(spec.remoteDieselStart, "clients cannot finish a physical start")
+    local id = "IDLE_HUNTING_EFFECT"
+    local handler = P.EffectRegistry[id].handler
+    spec.effectRuntime[id] = {timer=0, rpmBackup=0}
+    listener.motor, listener.starts = {minRpm=800}, 1
+    listener.getMotor = function(self) return self.motor end
+    listener.getLastSpeed = function() return 0 end
+    local resolve = P.resolveEffect
+    P.resolveEffect = function(v, name)
+        if name == id then return {value=0.1, metadata={period=1800}} end
+        return resolve(v, name)
+    end
+    handler.apply(listener, nil, handler)
+    tick(listener)
+    assert(listener.motor.minRpm == 800)
+    finish:run(server)
+    assert(not spec.remoteDieselStart)
+    begin:run(driver)
+    assert(not spec.remoteDieselStart)
+    tick(listener)
+    local wave = 80 * math.sin(2 * math.pi * 100 / 1800)
+    assert(math.abs(listener.motor.minRpm - 800 - wave * 0.028) < 1e-6)
+    assert(spec.dieselIdleBlendMs == 100 and not spec.dieselMiss)
+    tick(listener, 400)
+    assert(math.abs(listener.motor.minRpm - 800 - 40 * math.sin(2 * math.pi * 500 / 1800)) < 1e-6)
+    local joined = {}
+    hostState.dieselAfterStart, hostState.dieselIdleBlendMs = nil, 500
+    P.writeStream(cab, joined)
+    local peer, peerSpec = machine(nil, false, false)
+    P.readStream(peer, joined)
+    assert(peerSpec.dieselIdleBlendMs == 500 and not peerSpec.remoteDieselStart and not peerSpec.dieselMiss)
+    peerSpec.effectRuntime[id] = {timer=0, rpmBackup=0}
+    peer.motor, peer.starts = {minRpm=800}, 1
+    peer.getMotor, peer.getLastSpeed = listener.getMotor, listener.getLastSpeed
+    handler.apply(peer, nil, handler)
+    for i = 1, 5 do
+        tick(listener)
+        tick(peer)
+        assert(listener.motor.minRpm == peer.motor.minRpm)
+    end
+    assert(not spec.dieselIdleBlendMs and not peerSpec.dieselIdleBlendMs)
+    assert(math.abs(listener.motor.minRpm - 800 - 80 * math.sin(2 * math.pi * 1000 / 1800)) < 1e-6)
+    begin:run(server)
+    tick(listener)
+    assert(listener.motor.minRpm == 800 and spec.remoteDieselStart)
+    local previousModes = MotorState
+    MotorState = {OFF=1, IGNITION=2, STARTING=3, ON=4}
+    listener.mode = MotorState.ON
+    listener.getMotorState = function(self) return self.mode end
+    hooks.setMotorState(listener, function(self, mode) self.mode = mode end, MotorState.OFF, true)
+    assert(not spec.remoteDieselStart)
+    MotorState = previousModes
+    P.resolveEffect = resolve
+
+    spec.effectRuntime.ENGINE_HESITATION_CHANCE = {status="IDLE", timer=0, cruiseState=0}
+    listener.getCruiseControlState = function() return 0 end
+    E.new(listener, "ENGINE_HESITATION_CHANCE", "CHOKING", 0, 340, 0.41):run(server)
+    local interrupted = spec.effectRuntime.ENGINE_HESITATION_CHANCE
+    assert(interrupted.duration == 340 and interrupted.amplitude == 0.41)
+end
+
 -- The open-ended physical mode has no seeded firing clock. Only the server
 -- can deliver impulses, including those still in flight across PASSED.
 do
@@ -187,7 +267,7 @@ do
     assert(#listener.puffs == 1 and sound.firingStrength == 8 / 15 and sound.lift > 0)
     assert(spec.observedStarter.mistCode == 11 and spec.observedStarter.shaftRpm == 240)
     E.new(listener, hard, "PASSED", 500, 9340, 0):run(server)
-    assert(listener.catches == 1 and listener.catchRolls == 0 and spec.starterTail == sound)
+    assert(listener.catches == 0 and listener.catchRolls == 0 and spec.starterTail == sound)
     for i = 1, 3 do P.updateStarterSound(listener, 20) end
     assert(#listener.puffs == 2 and sound.firingStrength == 1)
     for i = 1, 30 do P.updateStarterSound(listener, 20) end
@@ -223,7 +303,7 @@ do
     P.updateStarterSound(listener, 20)
     assert(#listener.puffs == 0)
     E.new(listener, hard, "PASSED", 500, 9340, 0):run(server)
-    assert(listener.catches == 1 and not listener.loop and spec.pendingCrankMs == 9340 and listener.coasts == 0)
+    assert(listener.catches == 0 and not listener.loop and spec.pendingCrankMs == 9340 and listener.coasts == 0)
     rt.status, state.pendingCrankMs = "PASSED", 9340
     P.writeStream(cab, initial)
     listener, spec = machine(nil, false, false)
@@ -376,6 +456,29 @@ do
     assert(primary.pitchScale == 1.1 and primary.playing and intro.volumeScale == 0.7)
     assert(v.runUpRolls == 1 and not roll.playing and #v.puffs == 1 and not s.samples.starterCoast.playing)
 
+    -- Same machine, second engagement. A faster catch can precede the
+    -- first audible frame of the already playing GLS copy.
+    local function changeMode(self, mode) self.mode = mode end
+    hooks.setMotorState(v, changeMode, MotorState.ON, true)
+    hooks.setMotorState(v, changeMode, MotorState.OFF, true)
+    primary.playing = false
+    E.new(v, hard, "CRANKING"):run(server)
+    E.new(v, "COLD_CRANK_SOUND", "", 1, 203, 0):run(server)
+    local second = s.dieselRunSound.voice
+    assert(second ~= voice and second.playing and second.volumeScale == 0)
+    P.updateStarterSound(v, 550)
+    E.new(v, "STARTER_PITCH", hard, -410, 11, 0):run(server)
+    E.new(v, hard, "PASSED", 500, 9340, 0):run(server)
+    assert(v.catches == 0 and not s.samples.starterCrankingEnd.playing, "GLS still muted on retry must not replay the old starter")
+    P.updateStarterSound(v, 200)
+    assert(second.playing and second.volumeScale > 0 and s.dieselRunSound.confirmed)
+    hooks.setMotorState(v, function(self, mode)
+        assert(primary.volumeScale == 0 and intro.volumeScale == 0)
+        self.mode, primary.playing = mode, true
+    end, MotorState.STARTING, true)
+    P.updateStarterSound(v, 1050)
+    assert(v.catches == 0 and not s.dieselRunSound and primary.volumeScale == 0.8 and intro.volumeScale == 0.7)
+
     v, s, primary, voice = prepare(0, ADS_Config.COMPONENTS.HARD_START.SOUND.PROFILES.ELECTRONIC)
     assert(not voice.playing)
     E.new(v, "STARTER_PITCH", hard, 260, 11 + 32 * 240, 0):run(server)
@@ -395,7 +498,7 @@ do
     assert(not s.dieselRunSound and v.catches == 0 and primary.volumeScale == 0.8)
     v, s, primary, voice = prepare(4000)
     E.new(v, hard, "IDLE"):run(server)
-    assert(not s.dieselRunSound and not voice.playing and copies == 3 and deleted == copies and v.coasts == 0)
+    assert(not s.dieselRunSound and not voice.playing and copies == 4 and deleted == copies and v.coasts == 0)
 
     -- Road engines without GLS use a gentler pitch sweep, then settle at stock pitch.
     v, s, primary, voice = prepare(0, ADS_Config.COMPONENTS.HARD_START.SOUND.PROFILES.CAR)
@@ -410,7 +513,7 @@ do
     assert(math.abs(voice.pitchScale - primary.pitchScale) < 0.001)
     assert(v.runUpRolls == 0 and #v.puffs == 0 and v.coasts == 0)
     ADS_Audio.stopDieselRunSound(v)
-    assert(copies == 4 and deleted == copies)
+    assert(copies == 5 and deleted == copies)
 
     -- A server miss acts on the native motor and the gauge together.
     -- No new starter cue, re-triggered samples, or writes to idle limits.
@@ -448,12 +551,62 @@ do
         ADS_DieselStart.updateMiss(cab, cfgMiss.RETURN_MS)
         assert(not state.dieselMiss and engine.pitchScale == 1.1 and engine.volumeScale == 0.8)
         assert(layer.pitchScale == 0.9 and layer.volumeScale == 0.48 and hooks.getMotorRpmReal(cab, nativeRpm) == 800)
+        -- Hold no synthetic engine sample. A saturated volume dip and
+        -- the tachometer both recover from their actual previous values.
+        local start = E.new(cab, "DIESEL_PHASE", "BEGIN")
+        local finish = E.new(cab, "DIESEL_PHASE", "END", 1000)
+        local deep = E.new(cab, "DIESEL_MISS", "", cfgMiss.MAX_DROP, -12, 0.7)
+        for _, step in ipairs({10, 47, 100}) do
+            start:run(server)
+            deep:run(server)
+            ADS_DieselStart.updateMiss(cab, cfgMiss.ATTACK_MS)
+            local pitch, gain = engine.pitchScale, engine.volumeScale
+            local rpm = hooks.getMotorRpmReal(cab, nativeRpm)
+            finish:run(server)
+            assert(state.dieselMiss.handoffMs == 0 and not state.remoteDieselStart)
+            assert(engine.pitchScale == pitch and engine.volumeScale == gain)
+            local t = 0
+            while t < 500 do
+                local dt = math.min(step, 500 - t)
+                ADS_DieselStart.updateMiss(cab, dt)
+                t = t + dt
+                assert(not state.dieselMiss.leading and state.dieselMiss.fuel == 0.7)
+            end
+            assert(math.abs(hooks.getMotorRpmReal(cab, nativeRpm) - (rpm + 800) / 2) < 1e-6)
+            assert(math.abs(engine.pitchScale - (pitch + 1.1) / 2) < 1e-6)
+            assert(math.abs(engine.volumeScale - (gain + 0.8) / 2) < 1e-6)
+            miss:run(server)
+            assert(state.dieselMiss.handoffMs == 500, "late packet cannot restart the attack")
+            ADS_DieselStart.updateMiss(cab, 499)
+            assert(state.dieselMiss and math.abs(engine.pitchScale - 1.1) < 1e-5)
+            ADS_DieselStart.updateMiss(cab, 1)
+            assert(not state.dieselMiss and engine.pitchScale == 1.1 and engine.volumeScale == 0.8)
+        end
+        start:run(server)
+        finish:run(server)
+        assert(not state.dieselMiss, "quiet starts do not create a final hit")
+        start:run(server)
         miss:run(server)
         ADS_DieselStart.updateMiss(cab, 30)
+        finish:run(server)
+        ADS_DieselStart.updateMiss(cab, 20)
+        assert(state.dieselMiss.leading, "complete a real attack already in flight")
+        ADS_DieselStart.updateMiss(cab, 20)
+        assert(not state.dieselMiss.leading)
         hooks.setMotorState(cab, function(self, mode) self.mode = mode end, MotorState.OFF, true)
         assert(not state.dieselMiss and engine.pitchScale == 1.1 and engine.volumeScale == 0.8)
         miss:run(server)
         assert(not state.dieselMiss, "late packets cannot restart a stopped engine")
+        local warning = AdvancedDamageSystem.getWarningMessagesEnabled
+        AdvancedDamageSystem.getWarningMessagesEnabled = function() return false end
+        state.startButtonHeld, state.starterStalled = true, nil
+        cab.stopMotor = function() error("OFF is already replicated by Motorized") end
+        local stall = E.new(cab, "ENGINE_STALLS_CHANCE", "AFTER_START")
+        stall:run(driver)
+        assert(not state.starterStalled)
+        stall:run(server)
+        assert(state.starterStalled)
+        AdvancedDamageSystem.getWarningMessagesEnabled = warning
     end
 
     -- A short IH-style run loses speed before the coast and roll have finished.
@@ -598,6 +751,25 @@ do
     assert(s.samples.starterCrankingEnd.pitch > 0)
     for i = 1, 20 do P.updateStarterSound(v, 10) end
     assert(not s.starterTail and s.samples.starterCrankingEnd.pitch == 0)
+end
+
+-- A newly accepted physical crank can reach the driver before the fault
+-- snapshot. The loop must follow server RPM and stop without a local timer.
+do
+    local cab, state = machine(nil, false, true)
+    state.startButtonHeld = true
+    E.new(cab, hard, "CRANKING"):run(server)
+    E.new(cab, "STARTER_FAULT_SOUND", "", 1, 202, 0):run(server)
+    E.new(cab, "STARTER_PITCH", hard, 125, 1, -0.08):run(server)
+    assert(state.observedStarter.shaftRpm == 125 and state.starterVoice.physical and cab.loop)
+    E.new(cab, hard, "IDLE"):run(server)
+    assert(not state.observedStarter and not state.starterVoice and not cab.loop)
+
+    local v, s, rt = machine(hard, true, false)
+    s.startButtonHeld, rt.status = true, "CRANKING"
+    s.effectRuntime[failed] = {status = "IDLE"}
+    E.new(v, failed, "CRANKING"):run(driver)
+    assert(s.effectRuntime[failed].status == "IDLE" and rt.status == "CRANKING")
 end
 
 -- Slow rotation can outlast the nominal firing schedule. Mid-crank joins

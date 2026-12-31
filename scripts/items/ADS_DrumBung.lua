@@ -47,7 +47,7 @@ end
 local function getServerTarget(spec)
     local waste = spec.wastePump
     if waste ~= nil then
-        if spec.wasteTaking then return nil end
+        if spec.wasteTaking and not waste.generator then return nil end
         return waste.pallet, waste.index
     end
     return spec.pourDrumIndex ~= nil and spec.pourVehicle or nil, spec.pourDrumIndex
@@ -196,7 +196,7 @@ local SOUND_GUARD_MS = 400
 
 local function playSound(socket, isOpening)
     if ADS_Audio == nil then return end
-    local kind = socket.hasCap and "world.canister.cap" or "world.drum.bung"
+    local kind = (socket.hasCap or socket.fixedCap ~= nil) and "world.canister.cap" or "world.drum.bung"
     ADS_Audio.playAt(kind .. (isOpening and "Open" or "Close"), socket.node, SOUND_GUARD_MS)
 end
 
@@ -209,6 +209,7 @@ function M.hold(pallet, socket, stream)
         state = {pallet = pallet, progress = 0}
         open[socket] = state
         playSound(socket, true)
+        if socket.fixedCap ~= nil and entityExists(socket.fixedCap) then setVisibility(socket.fixedCap, false) end
     end
     state.heldUntil = g_time + getConfig().HOLD_MS
     if socket.hasCap and state.cap == nil then state.cap = adsCanisterHandTool.takeItemCap(pallet, stream) end
@@ -217,10 +218,12 @@ end
 local function close(socket, state)
     if state.node ~= nil and entityExists(state.node) then delete(state.node) end
     if state.cap ~= nil then adsCanisterHandTool.putItemCap(state.cap) end
+    if socket.fixedCap ~= nil and entityExists(socket.fixedCap) then setVisibility(socket.fixedCap, true) end
     open[socket] = nil
 end
 
 local function show(socket, state)
+    if socket.fixedCap ~= nil then return end
     if template == nil then
         local root, request = g_i3DManager:loadSharedI3DFile(FILENAME, false, false)
         if root == nil or root == 0 then return end

@@ -60,6 +60,7 @@
 --    Each pallet row shows the combined litres of each waste stream and
 --    flags whole-pallet removal. Prices are still rounded per drum.
 --    Items awaiting deferred deletion are already unavailable for trade.
+--    A fill unit supplying a WO-8 is reserved until the refill ends.
 -- ==========================================================
 
 ADS_UsedFluids = ADS_UsedFluids or {}
@@ -69,6 +70,7 @@ local MOD_NAME = g_currentModName
 local MOD_DIRECTORY = g_currentModDirectory
 local PALLET_SPEC = "spec_" .. g_currentModName .. ".adsBarrelPallet"
 local EPSILON = 0.01
+local reservedSources = setmetatable({}, {__mode = "k"})
 
 M.STREAMS = {
     oil = { fillTypeName = "ADS_USED_OIL", palletFilename = "objects/oilBarrel/usedOil.xml" },
@@ -114,6 +116,29 @@ M.pendingSpawns = M.pendingSpawns or {}
 
 local function isValidVehicle(vehicle)
     return vehicle ~= nil and not vehicle.isDeleted and not vehicle.isDeleting and not vehicle.markedForDeletion
+end
+
+function M.isSourceReserved(vehicle, index, tool)
+    local reservations = reservedSources[vehicle]
+    if reservations == nil then return false end
+    if index == nil then return next(reservations) ~= nil end
+    return reservations[index] ~= nil and reservations[index] ~= tool
+end
+
+function M.reserveSource(vehicle, index, tool)
+    if not isValidVehicle(vehicle) or index == nil or tool == nil or M.isSourceReserved(vehicle, index, tool) then
+        return false
+    end
+    local reservations = reservedSources[vehicle] or {}
+    reservations[index], reservedSources[vehicle] = tool, reservations
+    return true
+end
+
+function M.releaseSource(vehicle, index, tool)
+    local reservations = reservedSources[vehicle]
+    if reservations == nil or reservations[index] ~= tool then return end
+    reservations[index] = nil
+    if next(reservations) == nil then reservedSources[vehicle] = nil end
 end
 
 local function getSetting(name, default)
@@ -1259,10 +1284,15 @@ local function settleQuote(quote, farmId)
     -- Reject the whole cart before draining anything or moving money.
     if quote.triWall ~= nil and not isValidVehicle(quote.triWall) then return false end
     for _, pallet in ipairs(quote.pallets) do
-        if not isValidVehicle(pallet) then return false end
+        if not isValidVehicle(pallet) or M.isSourceReserved(pallet) then return false end
     end
     for _, part in ipairs(quote.parts) do
-        if not isValidVehicle(part) then return false end
+        if not isValidVehicle(part) or M.isSourceReserved(part) then return false end
+    end
+    for _, line in ipairs(quote.lines) do
+        for _, drum in ipairs(line.drums or {}) do
+            if line.wastePallet ~= nil and M.isSourceReserved(line.wastePallet, drum.index) then return false end
+        end
     end
     local drained = {}
     -- Empty first so a fill unit that refuses removal cannot still pay out.

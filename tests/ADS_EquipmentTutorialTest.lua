@@ -90,7 +90,8 @@ local function tick(expected, message)
 end
 
 -- Every new message starts unshown and is stored in the player's profile.
-for _, id in ipairs({"COLD_START", "EQUIPMENT_POWER", "EQUIPMENT_MOUNTING",
+for _, id in ipairs({"COLD_START", "EQUIPMENT_POWER", "DISPENSER_BATTERY", "DRAIN_CART_BATTERY",
+    "EQUIPMENT_MOUNTING",
     "DRUMS_AND_CANISTERS", "TOOL_STORAGE", "MOBILE_WORKSHOP", "SEEDER_COMPONENTS", "HEADER_COMPONENTS", "MOWER_COMPONENTS"}) do
     equal(ADS_Config.TUTORIAL.MESSAGE_DEFAULTS[id], false, "default of " .. id)
 end
@@ -118,6 +119,57 @@ equal(shown[1].message, "ads_tutorial_equipment_power_message", "power text")
 equal(ADS_Config.TUTORIAL.MESSAGES.EQUIPMENT_POWER, true, "power tip is learned")
 ADS_Tutorial.messageDowntime = 0
 tick(1, "power tip does not repeat")
+
+-- Battery capacity advice follows the gun input even if equipment power was already learned.
+fresh("DISPENSER_BATTERY")
+ADS_OilBarrels.DISPENSER_SPEC = "dispenser"
+local standard = object(2, {dispenser = {}})
+local battery = object(1, {dispenser = {chargeAh = 0}})
+ADS_MainsCord.appliances[battery] = true
+tick(0, "battery dispenser proximity alone")
+ADS_Tutorial:onDispenserBatteryInteraction(standard)
+equal(#shown, 0, "standard dispenser interaction")
+powerRequired = false
+ADS_Tutorial:onDispenserBatteryInteraction(battery)
+equal(#shown, 0, "battery dispenser with power disabled")
+powerRequired = true
+g_currentMission.hud.isVisible = false
+ADS_Tutorial:onDispenserBatteryInteraction(battery)
+equal(ADS_Config.TUTORIAL.MESSAGES.DISPENSER_BATTERY, false, "hidden HUD does not learn the tip")
+g_currentMission.hud.isVisible = true
+ADS_Tutorial:onDispenserBatteryInteraction(battery)
+equal(#shown, 1, "battery dispenser interaction")
+equal(shown[1].message, "ads_tutorial_dispenser_battery_message", "battery dispenser text")
+equal(ADS_Config.TUTORIAL.MESSAGES.DISPENSER_BATTERY, true, "battery dispenser tip is learned")
+ADS_Tutorial.messageDowntime = 0
+ADS_Tutorial:onDispenserBatteryInteraction(battery)
+equal(#shown, 1, "battery dispenser tip does not repeat")
+
+-- The OD-65 learns its own tip from pump input.
+fresh("DRAIN_CART_BATTERY")
+ADS_PumpBattery = {getSpec = function(cart) return cart.battery end}
+local standardCart = object(2)
+local batteryCart = object(1, {battery = {chargeAh = 0}})
+ADS_MainsCord.appliances[batteryCart] = true
+tick(0, "battery drain cart proximity alone")
+ADS_Tutorial:onDrainCartBatteryInteraction(standardCart)
+equal(#shown, 0, "standard drain cart interaction")
+powerRequired = false
+ADS_Tutorial:onDrainCartBatteryInteraction(batteryCart)
+equal(#shown, 0, "battery drain cart with power disabled")
+powerRequired = true
+g_currentMission.hud.isVisible = false
+ADS_Tutorial:onDrainCartBatteryInteraction(batteryCart)
+equal(ADS_Config.TUTORIAL.MESSAGES.DRAIN_CART_BATTERY, false, "hidden HUD does not learn the drain cart tip")
+g_currentMission.hud.isVisible = true
+ADS_Tutorial:onDrainCartBatteryInteraction(batteryCart)
+equal(#shown, 1, "battery drain cart interaction")
+equal(shown[1].message, "ads_tutorial_drain_cart_battery_message", "battery drain cart text")
+equal(shown[1].title, "ads_tutorial_drain_cart_battery_title", "battery drain cart title")
+equal(ADS_Config.TUTORIAL.MESSAGES.DRAIN_CART_BATTERY, true, "battery drain cart tip is learned")
+ADS_Tutorial.messageDowntime = 0
+ADS_Tutorial:onDrainCartBatteryInteraction(batteryCart)
+equal(#shown, 1, "battery drain cart tip does not repeat")
 
 -- The drum registry also holds canisters and parts pallets.
 fresh("DRUMS_AND_CANISTERS")

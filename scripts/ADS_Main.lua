@@ -18,6 +18,7 @@ source(modDirectory .. "scripts/ADS_Utils.lua")
 source(modDirectory .. "scripts/ADS_Units.lua")
 source(modDirectory .. "scripts/core/ADS_Audio.lua")
 source(modDirectory .. "scripts/ADS_RoomProbe.lua")
+source(modDirectory .. "scripts/core/ADS_FarmGeneration.lua")
 source(modDirectory .. "scripts/core/ADS_Electricity.lua")
 source(modDirectory .. "scripts/core/ADS_RoomHeating.lua")
 
@@ -33,6 +34,8 @@ source(modDirectory .. "scripts/items/ADS_DrumPlacement.lua")
 source(modDirectory .. "scripts/items/ADS_DrumBung.lua")
 source(modDirectory .. "scripts/items/ADS_VehicleToolBox.lua")
 source(modDirectory .. "scripts/items/ADS_UsedFluids.lua")
+source(modDirectory .. "scripts/items/ADS_PumpBattery.lua")
+source(modDirectory .. "scripts/items/ADS_WasteOilRefill.lua")
 source(modDirectory .. "scripts/core/ADS_ServicePointOverrides.lua")
 source(modDirectory .. "scripts/core/ADS_ServicePoints.lua")
 source(modDirectory .. "scripts/core/ADS_Puddles.lua")
@@ -41,6 +44,7 @@ source(modDirectory .. "scripts/core/ADS_FieldFilters.lua")
 source(modDirectory .. "scripts/items/ADS_ObjectStorage.lua")
 source(modDirectory .. "scripts/items/ADS_Cables.lua")
 source(modDirectory .. "scripts/items/ADS_PowerOutletView.lua")
+source(modDirectory .. "scripts/items/ADS_WasteOilView.lua")
 source(modDirectory .. "scripts/items/ADS_DrainHose.lua")
 source(modDirectory .. "scripts/core/ADS_Inventory.lua")
 
@@ -146,6 +150,8 @@ source(modDirectory .. "scripts/events/ADS_JumperCablesEvent.lua")
 source(modDirectory .. "scripts/events/ADS_PowerOutletEvent.lua")
 source(modDirectory .. "scripts/events/ADS_WallHeaterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_HeaterDeliveryEvent.lua")
+source(modDirectory .. "scripts/events/ADS_WasteOilGeneratorEvent.lua")
+source(modDirectory .. "scripts/events/ADS_WasteOilDeliveryEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ThermometerResetEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ElectricityMeterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_InstallationBoxEvent.lua")
@@ -244,6 +250,7 @@ local function getIsSupportedVehicleType(vehicleType, vehicle)
         and vehicleType ~= "craneTrailer"
         and vehicleType ~= "highPressureWasher"
         and vehicleType ~= modName .. ".adsWallHeaterDelivery"
+        and vehicleType ~= modName .. ".adsWasteOilGeneratorDelivery"
         and vehicleType ~= "pdlc_highlandsFishingPack.cargoBoat"
         and vehicleType ~= "pdlc_highlandsFishingPack.boat"
 end
@@ -483,6 +490,7 @@ end
 function M:onStartMission()
     if g_server ~= nil then
         if ADS_Electricity then ADS_Electricity.startMission() end
+        if ADS_WasteOilGenerator then ADS_WasteOilGenerator.startMission() end
         ADS_Electrical.updateStorageWeather()
         ADS_Inventory.settleEquipmentServer()
     end
@@ -555,6 +563,8 @@ function M:mouseEvent(posX, posY, isDown, isUp, button)
         if button == Input.MOUSE_BUTTON_RIGHT and (isDown or isUp) then
             ADS_ServicePointHud.onHeaterRightClick(isDown, isUp)
         end
+        local panel = hud.notificationPanel
+        if panel and panel.isPersistent then panel.mouseX, panel.mouseY = posX, posY end
         ADS_DebugPanel.onMouseEvent(hud, posX, posY, isDown, isUp, button)
     end
 end
@@ -1311,6 +1321,8 @@ function M:update(dt)
     ADS_DrumPump.update(dt)
     ADS_DrumPlacement.update()
     if ADS_HeaterDelivery ~= nil then ADS_HeaterDelivery.update() end
+    if ADS_WasteOilDelivery ~= nil then ADS_WasteOilDelivery.update() end
+    if ADS_WasteOilGenerator ~= nil then ADS_WasteOilGenerator.update(dt) end
     if ADS_WallMount ~= nil then ADS_WallMount.update(dt) end
     if ADS_InstallationBox ~= nil then ADS_InstallationBox.updatePlacement() end
     if ADS_ElectricityMeter ~= nil then ADS_ElectricityMeter.update(dt) end
@@ -1554,6 +1566,8 @@ function M:deleteMap()
     ADS_DrumPump.reset()
     ADS_DrumPlacement.reset()
     if ADS_HeaterDelivery ~= nil then ADS_HeaterDelivery.reset() end
+    if ADS_WasteOilDelivery ~= nil then ADS_WasteOilDelivery.reset() end
+    if ADS_WasteOilGenerator ~= nil then ADS_WasteOilGenerator.clear() end
     if ADS_InstallationBox ~= nil then ADS_InstallationBox.cancel() end
     ADS_DrumBung.reset()
     ADS_VehicleToolBox.reset()

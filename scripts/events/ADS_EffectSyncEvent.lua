@@ -1,7 +1,8 @@
 -- Effect packets keep their wire layout; runtime fields share one application
 -- path, while per-effect handlers perform only the related vehicle actions.
--- The driver predicts starter input. The server relays both crank types to
--- observers, who never submit a release or a start.
+-- Physical diesel attempts use the server's admission checks. A stale
+-- prediction cannot start a second crank while the server owns the shaft.
+-- Observers never submit a release or a start.
 -- Reject an unpowered prediction before publishing a starter loop or wear.
 -- The driver also receives the authoritative pitch. Pitch corrections never
 -- write runtime status, countdowns or the simulated electrical supply.
@@ -9,7 +10,10 @@
 -- snapshot carries continuous state only, so spent pulses are never replayed.
 -- Negative STARTER_PITCH rpm means the starter has disengaged. The absolute
 -- speed and subsequent pulses describe combustion until PASSED or IDLE.
+-- DIESEL_PHASE suspends the legacy idle wave. END carries the return
+-- interval, so listeners can fade locally without per-frame events.
 -- DIESEL_MISS conveys one short RPM dip and its unburned dose after ON.
+-- AFTER_START only warns the driver. Native OFF already stops the motor.
 -- Like starter strokes, it is not replayed for newly connected listeners.
 -- PASSED carries the combined cranking time for the dark puff. Only retries
 -- that skip the countdown need a separate STARTER_SOOT message.
@@ -79,6 +83,10 @@ end
 
 
 EFFECT_HANDLERS.ENGINE_STALLS_CHANCE = function(event, vehicle)
+    if event.status == "AFTER_START" then
+        ADS_VehiclePerformance.notifyAfterStartStall(vehicle)
+        return
+    end
     if vehicle.stopMotor ~= nil then
         vehicle:stopMotor()
     end
@@ -91,8 +99,11 @@ end
 local function receiveStarterRequest(event, vehicle, spec, runtime)
     -- Releases arrive through StartButtonEvent. Ignore a late crank after release.
     if not spec.startButtonHeld or spec.starterStalled or spec.physicalStarterReleased then return end
+    local hard = spec.effectRuntime and spec.effectRuntime.ENGINE_HARD_START_MODIFIER
+    local failed = spec.effectRuntime and spec.effectRuntime.ENGINE_FAILURE
+    if (hard and hard.status ~= "IDLE") or (failed and failed.status == "CRANKING") then return end
     if event.effectId == "ENGINE_HARD_START_MODIFIER" and event.status == "ATTEMPT" then
-        -- Only the server knows whether preheating removed the delay.
+        -- The server knows current heat, fuel supply and terminal faults.
         if vehicle:getCanMotorRun() then vehicle:startMotor(false) end
         return
     end
@@ -137,6 +148,16 @@ EFFECT_HANDLERS.STARTER_PITCH = function(event, vehicle)
     ADS_VehiclePerformance.receiveStarterSound(vehicle, event.status, "PITCH", false, event.extraFloat,
         nil, event.timer ~= 0 and event.timer or nil, mist > 0 and mist or nil)
     if event.extraInt >= 32 then ADS_VehiclePerformance.receiveStarterPulses(vehicle, math.floor(event.extraInt / 32)) end
+end
+
+EFFECT_HANDLERS.DIESEL_PHASE = function(event, vehicle, spec)
+    if vehicle.isServer then return end
+    if event.status == "BEGIN" then
+        spec.remoteDieselStart, spec.dieselIdleBlendMs = true, nil
+    elseif event.status == "END" and spec.remoteDieselStart then
+        spec.remoteDieselStart = nil
+        ADS_DieselStart.beginHandoff(vehicle, event.timer)
+    end
 end
 
 EFFECT_HANDLERS.DIESEL_MISS = function(event, vehicle)
@@ -213,6 +234,9 @@ EFFECT_HANDLERS.ENGINE_HESITATION_CHANCE = function(event, vehicle, spec, runtim
         return
     end
 
+    -- Only a filtered start-phase winner needs its own interruption profile.
+    runtime.duration = event.extraInt > 0 and event.extraInt or nil
+    runtime.amplitude = runtime.duration and event.extraFloat or nil
     local cruiseState = vehicle:getCruiseControlState()
     if cruiseState ~= 0 then
         runtime.cruiseState = cruiseState

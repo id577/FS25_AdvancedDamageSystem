@@ -27,7 +27,8 @@ local M = ADS_VehicleCatalog
 --   year = number; reliability = number; maintainability = number
 --   engine = {turbocharger = bool, electronicControl = bool, dieselParticulateFilter = bool,
 --       fuelType = "diesel" | "petrol" | "methane" | "electric" | "unknown",
---       injectionType = "mechanical" | "electronic" | "commonRail", cylinders = 1..16}
+--       injectionType = "mechanical" | "electronic" | "commonRail", cylinders = 1..16,
+--       hasFuelShutoffSolenoid = bool (mechanical diesel, powered open during cranking)}
 --   engine.fuelType overrides native fuel consumers for smoke and cold starting.
 --   Without a declaration, native DIESEL is used as a provisional diesel hint;
 --   some petrol vehicles also use DIESEL in the game. "unknown" disables smoke.

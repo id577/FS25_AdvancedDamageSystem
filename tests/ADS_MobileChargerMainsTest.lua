@@ -36,8 +36,10 @@ g_time = 0
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_Electrical.lua")
+dofile("scripts/core/ADS_FarmGeneration.lua")
 dofile("scripts/core/ADS_Electricity.lua")
 dofile("scripts/items/ADS_PowerOutlet.lua")
+dofile("scripts/items/ADS_PumpBattery.lua")
 dofile("scripts/items/ADS_MainsCord.lua")
 dofile("scripts/items/ADS_MobileCharger.lua")
 ADS_Config.DEBUG = true
@@ -334,6 +336,103 @@ Cord.onReadStream(copy, initial, server)
 Charger.onReadStream(copy, initial, server)
 assert(initial.index == #initial and Cord.getOutlet(copy) == nil and Cord.getIsOut(copy))
 near(copy[SPEC].chargeAh, 40.5, 1e-9, "charge is rounded up")
+
+-- The internal battery's last fraction must not light FULL one step early.
+do
+    local unit, peer = newCharger(0), newCharger(0, true)
+    local function transfer(join)
+        local stream = {}
+        if join then
+            Charger.onWriteStream(unit, stream, remote)
+            Charger.onReadStream(peer, stream, server)
+        else
+            Charger.onWriteUpdateStream(unit, stream, remote, 4)
+            Charger.onReadUpdateStream(peer, stream, 0, server)
+        end
+        assert(stream.index == #stream)
+        return Charger.getAvailableAh(peer)
+    end
+    local dirty = unit.dirty
+    Charger.consumeServer(unit, 0.1)
+    assert(transfer(true) < 100 and unit.dirty > dirty, "99.9 Ah is not FULL on join or after a small discharge")
+    dirty = unit.dirty
+    Charger.rechargeServer(unit, 1)
+    assert(transfer(false) == 100 and unit.dirty > dirty)
+    Charger.consumeServer(unit, 0.01)
+    assert(transfer(false) < 100)
+    Charger.consumeServer(unit, 99.98)
+    assert(transfer(false) > 0, "positive charge is not empty")
+    Charger.consumeServer(unit, 1)
+    assert(transfer(false) == 0)
+    Charger.rechargeServer(unit, 49.9 / C.MOBILE_CHARGER_MAINS_CURRENT_A)
+    near(transfer(false), 50, 1e-9, "normal half-Ah resolution")
+    dirty = unit.dirty
+    C.MOBILE_CHARGER_BATTERY_AH = 50
+    ADS_Config.notifyConfigValuesChanged()
+    assert(unit.dirty > dirty and transfer(false) < 50)
+    near(unit[SPEC].chargeAh, 49.9, 1e-9, "capacity change preserves stored charge")
+    C.MOBILE_CHARGER_BATTERY_AH = 50.25
+    ADS_Config.notifyConfigValuesChanged()
+    Charger.rechargeServer(unit, 0.3 / C.MOBILE_CHARGER_MAINS_CURRENT_A)
+    assert(transfer(true) < 50.25)
+    Charger.rechargeServer(unit, 1)
+    assert(transfer(false) == 50.25)
+    C.MOBILE_CHARGER_BATTERY_AH = 100
+    ADS_Config.notifyConfigValuesChanged()
+    Cord.onDelete(unit)
+    Cord.onDelete(peer)
+end
+
+-- A remote display cannot infer a vehicle's accessory loads from SOC alone.
+-- Use the real server solve and a client without an externalPowerConnection.
+for _, typeName in ipairs({"ADS_TEST.adsPortableCharger", "ADS_TEST.adsPushableMobileCharger"}) do
+    C.EQUIPMENT_NEEDS_POWER = false
+    local unit = newCharger(0, false, false, typeName)
+    local peer = newCharger(0, true, false, typeName)
+    local target, replica = tractor(0.95, false, unit), tractor(0.95, false, peer)
+    replica.isServer, replica.spec_AdvancedDamageSystem.externalPowerConnection = false, nil
+    local loads = {extraLoadA = 18}
+    target.spec_AdvancedDamageSystem.electricalLabOverrides = loads
+    local function verify(join)
+        local stream = {}
+        if join then
+            Charger.onWriteStream(unit, stream, remote)
+            Charger.onReadStream(peer, stream, server)
+        else
+            Charger.onWriteUpdateStream(unit, stream, remote, 4)
+            Charger.onReadUpdateStream(peer, stream, 0, server)
+        end
+        assert(stream.index == #stream)
+        local value = ADS_Electrical.getMobileChargerReadout(replica, peer).currentA
+        near(value, ADS_Electrical.getMobileChargerReadout(target, unit).currentA, 1e-9, "same reading on both peers")
+        return value
+    end
+    local battery = solve(target, 250, 1)
+    local reading = verify(true)
+    near(reading, battery.debugData.battery.externalCommonNetA, 0.051, "current includes accessory load")
+    assert(reading >= 18)
+    local dirty = unit.dirty
+    solve(target, 250, 1)
+    assert(unit.dirty == dirty, "unchanged readings do not raise another flag")
+    loads.extraLoadA = 0
+    solve(target, 250, 1)
+    assert(unit.dirty > dirty and verify(false) < 4)
+    battery.isCranking, replica.spec_AdvancedDamageSystem.isCranking = true, true
+    solve(target, 250, 1)
+    local limit = Charger.isPortable(unit) and C.BS140_CRANK_CURRENT_A or C.MOBILE_CHARGER_CRANK_CURRENT_A
+    local boost = verify(false)
+    near(boost, battery.debugData.battery.externalCommonNetA, 0.051, "actual starter load, including partial boost")
+    assert(boost > 100 and boost <= limit and Charger.getMeterCurrentA(peer) == boost)
+    battery.isCranking, replica.spec_AdvancedDamageSystem.isCranking = false, false
+    assert(ADS_Electrical.clearMobileChargerConnection(target, unit))
+    assert(verify(false) == 0, "disconnect clears the previous output")
+    local quiet = {}
+    Charger.onWriteUpdateStream(unit, quiet, remote, 0)
+    assert(#quiet == 1 and not quiet[1], "no meter payload on clean updates")
+    Cord.onDelete(unit)
+    Cord.onDelete(peer)
+    C.EQUIPMENT_NEEDS_POWER = true
+end
 byId[11], byId[12], byId[13] = outletCopy, player, charger
 Cord.update(250)
 assert(Cord.getOutlet(copy) == outletCopy and outletCopy.adsPowerOutlet.appliance == copy)
@@ -589,6 +688,29 @@ do
     lead.connectedVehicleA = nil
     assert(Cord.request(charger, "unplug", outlet))
 
+    -- The battery fills before an 8 kW load takes over the whole generator.
+    -- Spreading its charge across the entire sleep would bill part to the grid.
+    local generator = {liters = 100, order = 1}
+    local unit = {isServer = true, adsWasteOilGenerator = generator, getOwnerFarmId = function() return OUTLET_FARM end}
+    assert(ADS_Electricity.connect(unit))
+    ADS_Electricity.setGeneratorRunning(unit, generator, true)
+    before = reading()
+    loose.soc = 0.99
+    plugIn()
+    assert(ADS_Electrical.establishMobileChargerConnection(part, charger))
+    lead.connectedVehicleA = part
+    gameTimeMs = gameTimeMs + 4 * HOUR_MS
+    ADS_Electricity.addEnergy(unit, 16, gameTimeMs - 2 * HOUR_MS, gameTimeMs)
+    after = reading()
+    assert(loose.soc == 1)
+    near(after.kWh, before.kWh, 1e-9, "no overlap between charging and the later full load")
+    near(after.generatedKWh - before.generatedKWh, 16 + kwPerAmp, 1e-9, "all charge is generated")
+    assert(ADS_Electrical.clearMobileChargerConnection(part, charger))
+    lead.connectedVehicleA = nil
+    assert(Cord.request(charger, "unplug", outlet))
+    ADS_Electricity.setGeneratorRunning(unit, generator, false)
+    ADS_Electricity.disconnect(unit)
+
     ADS_ConsumablePack = nil
     local initialSoc = 0.999
     local target = tractor(initialSoc)
@@ -788,13 +910,12 @@ do
     local hand = {["spec_ADS_TEST.adsHandTools"] = {isMobileChargerCables = true}}
     local leads = hand["spec_ADS_TEST.adsHandTools"]
     bs.spec_handToolHolders = {handToolHolders = {{getSpawnedHandTool = function() return hand end}}}
-    assert(Charger.isPortable(bs) and bs[SPEC].chargeAh == nil and bs[SPEC].dirtyFlag == nil)
+    assert(Charger.isPortable(bs) and bs[SPEC].chargeAh == nil and bs[SPEC].dirtyFlag ~= nil)
     Charger.onPostLoad(bs, {})
     Charger.saveToXMLFile(bs, {}, key)
-    Charger.onWriteStream(bs, nil, remote)
-    Charger.onReadStream(bs, nil, server)
-    Charger.onWriteUpdateStream(bs, nil, remote, 4)
-    Charger.onReadUpdateStream(bs, nil, 0, server)
+    local idle = {}
+    Charger.onWriteStream(bs, idle, remote)
+    assert(#idle == 1 and not idle[1], "idle BS 140 sends only the zero current flag, no battery")
     assert(Charger.getAvailableAh(bs) == 0 and not ADS_Electrical.hasExternalStartPower(target))
     Cord.setEnds(bs, nil, grid)
     assert(Charger.getAvailableAh(bs) == math.huge and ADS_Electrical.hasExternalStartPower(target))
