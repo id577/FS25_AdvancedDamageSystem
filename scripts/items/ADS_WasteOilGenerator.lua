@@ -4,6 +4,7 @@
 -- A manually switched motor and an independently powered suction pump.
 -- ADS_Electricity owns interval boundaries and grid billing. The persistent
 -- tank here is also the tank dispatched by ADS_FarmGeneration on the host.
+-- The HUD can preview the switch, hatch and wand from the opposite side.
 
 ADS_WasteOilGenerator = ADS_WasteOilGenerator or {}
 local M = ADS_WasteOilGenerator
@@ -185,11 +186,14 @@ function M.addOilServer(item, liters)
     return accepted
 end
 
-function M.getControlKey(item, player, action)
+local function getControlKey(item, player, action, preview)
     local state = M.instances[item]
     if not state or not player or state.busy or item.isDeleted or item.isDeleting or item.markedForDeletion
         or not item:getIsSynchronized() or player:getAreHandsHoldingObject() then return end
     if action == "wand" then
+        if preview then
+            return nil, ADS_WasteOilRefill.getWandPreviewNode(item, player)
+        end
         local tool, returning = ADS_WasteOilRefill.getWandAction(item, player)
         if tool then
             return returning and "ads_wo8_return" or "ads_wo8_take", state.wandNode, returning,
@@ -214,7 +218,17 @@ function M.getControlKey(item, player, action)
     end
     if not ADS_PowerOutlet.isInReach(item, player, node, ADS_Config.WASTE_OIL_GENERATOR.REFILL_REACH) then return end
     local _, _, side = worldToLocal(item.rootNode, getWorldTranslation(player.rootNode))
-    if side > 0 then return key, node, expected == true, icons .. icon end
+    if preview and side <= 0 then return nil, node end
+    if not preview and side > 0 then return key, node, expected == true, icons .. icon end
+end
+
+function M.getControlKey(item, player, action)
+    return getControlKey(item, player, action, false)
+end
+
+function M.getControlPreviewNode(item, player, action)
+    local _, node = getControlKey(item, player, action, true)
+    return node
 end
 
 function M.requestServer(item, player, action, expected)

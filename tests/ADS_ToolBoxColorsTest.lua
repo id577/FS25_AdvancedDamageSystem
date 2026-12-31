@@ -165,6 +165,9 @@ for _, data in ipairs({
     local vehicle = {configFileName = data[1], configurations = {baseColor = 2}, components = {},
         i3dMappings = {[data[2]] = 5}}
     if data[2] == "body" then vehicle.i3dMappings.fdBatteryKit = 7 end
+    if data[2] == "cartVisual" then
+        vehicle.i3dMappings.odBatteryKit, vehicle.i3dMappings.odTankKit = 8, 9
+    end
     local gun = {components = {}, i3dMappings = {[data[4]] = 6}}
     local gunHolder = {parent = vehicle}
     vehicle.spec_handToolHolders = {handToolHolders = {gunHolder}}
@@ -173,6 +176,12 @@ for _, data in ipairs({
     if vehicle.i3dMappings.fdBatteryKit then
         equal(paint[7][4], 0, "only the powder-coated frame of the FD-200 kit")
         equal(paint[7][1], paint[5][1], "the battery tray matches the frame")
+    end
+    if vehicle.i3dMappings.odTankKit then
+        for _, part in ipairs({8, 9}) do
+            equal(paint[part][4], 0, "OD-65 option paint leaves the hardware and badges alone")
+            equal(paint[part][1], paint[5][1], "the battery and tank match the OD-65 frame")
+        end
     end
     equal(paint[5][4], data[3], "cart paint slot")
     equal(paint[6][4], data[5], "gun paint slot")

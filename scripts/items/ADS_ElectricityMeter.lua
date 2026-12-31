@@ -180,7 +180,7 @@ end
 --                      PLAYER CONTROLS
 -- ==========================================================
 
-function M.getControlKey(item, player, action)
+function M.getControlKey(item, player, action, includePreview)
     if not M.instances[item] or not player or item.isDeleted or item.isDeleting or item.markedForDeletion
         or not item.rootNode or item.rootNode == 0 or not item:getIsSynchronized() then return end
     local state = item.adsElectricityMeter
@@ -204,6 +204,7 @@ function M.getControlKey(item, player, action)
         or (ADS_MainsCord ~= nil and ADS_MainsCord.getHeld(player) ~= nil) then return end
     local _, _, side = worldToLocal(item.rootNode, getWorldTranslation(player.rootNode))
     if side > 0 then return key, node, expected, icon end
+    if includePreview then return nil, node end
 end
 
 function M.requestServer(item, player, action, expected)

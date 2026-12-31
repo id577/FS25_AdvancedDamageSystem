@@ -284,6 +284,13 @@ for model in ("mobileCharger/mobileCharger.i3d", "mobileCharger/bs140.i3d", "air
         assert path.startswith("$data") or (appliance.parent / path).is_file(), path
     nodes = {node.get("name"): node for node in i3d.find("Scene").iter()}
     assert {"mainsCordStored", "mainsPlugPoint", "mainsCableOutlet"} <= nodes.keys(), model
+    if appliance.stem in ("mobileCharger", "airCompressor"):
+        trigger = nodes["playerTrigger"]
+        x, _, z = map(float, trigger.get("translation").split())
+        sx, _, sz = map(float, trigger.get("scale").split())
+        # Native holder triggers must reach both handles and the opposite face.
+        hx, hz = (0.90, 1.20) if appliance.stem == "mobileCharger" else (0.42, 0.60)
+        assert min(hx*sx - abs(x), hz*sz - abs(z)) >= 1.19, model
     if appliance.stem == "bs140":
         assert {"ammeterNeedle", "cablesNode", "collisionPlugHolder", "playerTrigger"} <= nodes.keys()
         assert [node.get("name") for node in nodes["mainsCordStored"]] == ["mainsCord", "powerPlug"]

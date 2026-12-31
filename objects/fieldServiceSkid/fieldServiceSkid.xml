@@ -165,10 +165,10 @@
                         <!-- Detected by vanilla fuel station load triggers. -->
                         <exactFillRootNode node="skidDieselFillRoot"/>
                     </fillUnit>
-                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="40" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="120" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="skidWasteOilPort"/>
                     </fillUnit>
-                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="40" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="60" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="skidWasteCoolantPort"/>
                     </fillUnit>
                 </fillUnits>

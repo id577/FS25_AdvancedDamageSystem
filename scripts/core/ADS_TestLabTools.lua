@@ -795,7 +795,7 @@ local readings = {
     "iLoads", "iAltRaw", "iAltAvail", "busUnservedA", "busServedRatio", "extraCurrentPeak",
     "componentSimulationTime", "componentSystemResources", "conditionLevel", "factorFrame",
     "starterAttemptNextAllowedTimeMs", "starterDebugLast", "glowPlugCycle", "dieselPrime",
-    "coldCrankProgress", "crankSmokeProgress", "pendingCrankMs"
+    "coldCrankProgress", "dieselRunningHeat", "crankSmokeProgress", "pendingCrankMs"
 }
 
 function M.resetStartSim(vehicle)
@@ -870,7 +870,8 @@ function M.beginStartSim(vehicle, scenario)
     for _, key in ipairs(working) do spec[key] = ADS_Utils.deepCopy(spec[key]) end
     -- A new setup represents a parked machine. Only a new command clears
     -- residual charge heat, priming and exhaust history, never a key release.
-    spec.coldCrankProgress, spec.dieselPrime, spec.glowPlugCycle = nil, nil, nil
+    spec.coldCrankProgress, spec.dieselRunningHeat = nil, nil
+    spec.dieselPrime, spec.glowPlugCycle = nil, nil
     spec.crankSmokeProgress, spec.pendingCrankMs, spec.starterDebugLast = nil, nil, nil
     spec.starterAttemptNextAllowedTimeMs = 0
     performance.resetStarterAttempt(vehicle)

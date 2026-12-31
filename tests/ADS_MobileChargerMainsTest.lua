@@ -218,7 +218,22 @@ assert(not Outlet.canRequest(outlet, player, "take"), "one lead per player")
 outlet.adsPowerOutlet.holder = guest
 assert(not Cord.request(charger, "plug", outlet), "an outlet with a heater lead is busy")
 outlet.adsPowerOutlet.holder = nil
+outlet.adsPowerOutlet.mobile, outlet.adsPowerOutlet.exterior = outlet, true
+function outlet:getLastSpeed() return 0 end
+player.rootNode.z = -1
+assert(Cord.canPreviewRequest(charger, player, "plug", outlet) and not Cord.request(charger, "plug", outlet))
+outlet.access = guest
+assert(not Cord.canPreviewRequest(charger, player, "plug", outlet))
+outlet.access = nil
+player.rootNode.z = 1
+assert(not Cord.canPreviewRequest(charger, player, "plug", outlet))
+outlet.adsPowerOutlet.mobile, outlet.adsPowerOutlet.exterior = nil, nil
 assert(Cord.request(charger, "plug", outlet) and held() == nil and Cord.getOutlet(charger) == outlet)
+outlet.adsPowerOutlet.mobile, outlet.adsPowerOutlet.exterior = outlet, true
+player.rootNode.z = -1
+assert(Cord.canPreviewRequest(charger, player, "unplug", outlet) and not Cord.request(charger, "unplug", outlet))
+outlet.adsPowerOutlet.mobile, outlet.adsPowerOutlet.exterior = nil, nil
+player.rootNode.z = 0
 assert(outlet.adsPowerOutlet.appliance == charger and not Outlet.canRequest(outlet, player, "take"), "the socket is occupied")
 assert(not Outlet.isFree(outlet) and Cord.getIsOut(charger))
 local kwPerAmp = C.MOBILE_CHARGER_SOURCE_VOLTAGE_V / (1000 * C.MOBILE_CHARGER_MAINS_EFFICIENCY)

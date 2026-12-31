@@ -96,6 +96,7 @@ ADS_Config = {
         DISPLAY_DISTANCE = 3.5, -- m to select a vehicle or stay near its bounds
         MANUAL_KEEP_DISTANCE = 8.0, -- m from the selected vehicle's bounds with an inspection mode open
         USE_DISTANCE = 2.5, -- m from individual service points
+        CONE_PREVIEW_MARGIN = 1.0, -- m beyond each point's usable reach, for HUD icons only
         INSPECTION_USE_DISTANCE = 1.5, -- horizontal meters from vehicle bounds
         IMPLEMENT_GREASE = {
             -- Small visual clearance from the named pin or shaft, in metres.
@@ -1671,10 +1672,18 @@ ADS_Config = {
                 RUN_UP_PUFF_LIFT = 0.14,
                 -- Blend the last driven strokes into the native engine.
                 RUN_UP = {
-                    -- The tractor starter reaches +15.9% at release. The
-                    -- coast recording completes the rise to +21% and winds down.
+                    -- The driven loop lifts slightly as compression unloads.
+                    -- Fade it under the short pinion return and rotor coast.
                     OFF_ROAD = {
-                        UNLOAD_LIFT = 0.159, RELEASE_MS = 60,
+                        UNLOAD_LIFT = 0.045, RELEASE_MS = 65,
+                        -- Native and fallback catches share the peak and fade.
+                        -- Only a late GLS needs the separately attenuated bridge.
+                        CATCH_LOAD = 0.40,
+                        BRIDGE_GAIN = 0.85, BRIDGE_PITCH_FLOOR = 0.52, BRIDGE_SHARE = 0.84,
+                        BRIDGE_LEAD_START = 0.50, BRIDGE_LEAD_SHARE = 0.45,
+                        BRIDGE_ATTACK_MS = 90, BRIDGE_HOLD_MS = 400, BRIDGE_BLEND_MS = 1800,
+                        BRIDGE_WAIT_FADE_MS = 800, BRIDGE_WAIT_GAIN = 0.75,
+                        CATCH_STOP_GAIN = 0.94, CATCH_STOP_FADE_MS = 115,
                         PITCH_FLOOR = 0.25, SMOOTH_MS = 95, SETTLE_MS = 190,
                         GAIN_FLOOR = 1.02, IDLE_GAIN = 1.36, LEAD_GAIN = 1, FADE_IN_MS = 180,
                         GAIN_HOLD_MS = 180, GAIN_DECAY_MS = 570,
@@ -2886,8 +2895,8 @@ ADS_Config = {
             SECONDS = {0, 1, 4, 9, 15, 22, 40, 72},
             MECHANICAL_DIESEL_MULTIPLIER = 1.5,
             DURATION_VARIATION = 0.20,
-            -- Local heat and the soot burst retain the same share of interrupted
-            -- diesel cranking, with pause decay measured in real mission time.
+            -- Retain cylinder heat on shutdown and interrupted cranks. Only
+            -- interrupted cranks also retain soot. Both decay in mission time.
             RETRY_RETAINED_SHARE = 0.80,
             RETRY_HALF_LIFE_SECONDS = 60,
             -- Firing timing also drives cold exhaust. ENABLED controls only
@@ -6368,6 +6377,7 @@ ADS_Config = {
             BLOW_OUT_DUST_SIDE = 1.0,
             BLOW_OUT_DUST_BACK = 0.35,
             COIL_START_LEAD = 0.14, -- flexible tail from the cart outlet (m)
+            CASE_GUIDE = {halfWidth = 0.44, depth = 0.44, top = 1.25}, -- AC-100 guard and handle, cart space (m)
             COIL_END_LEAD = 0.11, -- flexible tail from the pistol (m)
             COIL_COLOR = {0.012, 0.018, 0.024}, -- black TPE on the AC-100 cart
             HOSE_DIAMETER_SCALE = 0.48, -- 9.6 mm hose from the 20 mm mesh
@@ -6598,6 +6608,7 @@ ADS_Config = {
             BAR_STEP_MS = 450,
             REFRESH_MS = 500,
             CABLE_START_LEAD_LENGTH = 0.06,
+            CASE_GUIDE = {halfWidth = 0.40, depth = 0.44, top = 1.02}, -- MC-60 wheels and cover, cart space (m)
             CABLE_END_LEAD_LENGTH = 0.05,
             -- the power lamp blinks from this charge of the built-in battery
             LOW_CHARGE = 0.2,
@@ -7524,7 +7535,7 @@ ADS_Config.HUD = {
     READINGS_REPLACE_UNLIT_LAMPS = false,
     -- Service-point markers on vehicles (Shift+R): enabled initially; keep this player's last choice across sessions.
     SHOW_SERVICE_POINTS = true,
-    SOFT_FOCUS_CONE = true, -- Reduce vehicle service-point markers to dots away from the reticle.
+    SOFT_FOCUS_CONE = true, -- Fold idle world interaction markers outside the focus cone into dots.
     -- The vehicle setup window explained once that it is a correction, not a game mechanic.
     VEHICLE_SETUP_WARNING_SEEN = false,
     -- Fleet Management without the machine card and the work plan: the table takes their place.

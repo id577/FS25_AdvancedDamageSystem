@@ -90,7 +90,12 @@ function getChildAt(node, index) assert(index == 0) return node end
 M.mountOnDaily(daily, daily.rootNode)
 M.onFinalizePlacement(daily)
 assert(not M.request(daily, "take"))
+player.rootNode.x = 2.5
+assert(not M.canPreviewRequest(daily, player, "take"), "the shut bay hides its socket")
 daily.open = true
+assert(M.canPreviewRequest(daily, player, "take") and not M.request(daily, "take"))
+player.rootNode.x = 1
+assert(not M.canPreviewRequest(daily, player, "take"), "the right bay side enables the actual action")
 assert(M.request(daily, "take") and daily.awake)
 assert(not M.request(daily, "connect", daily))
 player.rootNode.x = 8
@@ -116,10 +121,22 @@ M.mountOnDaily(bed, bed.rootNode, "", true)
 M.onFinalizePlacement(bed)
 assert(M.isSocketExposed(bed.adsPowerOutlet) and M.getIsPowered(bed))
 player.rootNode.z = -1
+assert(M.canPreviewRequest(bed, player, "take"))
 assert(not M.request(bed, "take"), "cannot take the plug through the body")
+assert(not M.canPreviewRequest(bed, guest, "take"), "the preview respects socket access")
+player.tool = {}
+assert(not M.canPreviewRequest(bed, player, "take"), "the preview respects occupied hands")
+player.tool = nil
+bed.carrierSpeed = 5
+assert(not M.canPreviewRequest(bed, player, "take"), "a moving supply remains unavailable")
+bed.carrierSpeed = nil
 player.rootNode.z = 1
+assert(not M.canPreviewRequest(bed, player, "take"))
 assert(M.canConnectAppliance(bed, player) and M.canFeedAppliance(bed, vehicle, player.rootNode, 2))
 assert(M.request(bed, "take") and M.getHeldOutlet(player) == bed)
+player.rootNode.z = -1
+assert(M.canPreviewRequest(bed, player, "return") and not M.request(bed, "return"))
+player.rootNode.z = 1
 player.rootNode.x = 8
 assert(M.request(bed, "connect", vehicle))
 local saved

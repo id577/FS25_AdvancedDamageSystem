@@ -1,4 +1,4 @@
-"""OD-65 battery clearance and transport geometry in cart-local metres."""
+"""OD-65 tank and battery clearance and transport geometry in cart-local metres."""
 
 from hashlib import sha256
 from pathlib import Path
@@ -15,10 +15,13 @@ CONFIG = ROOT / "objects/oilDrainCart/oilDrainCart.xml"
 # Refresh these measurements if a sidecar changes.
 SHAPES_DIGESTS = {
     "oilDrainCart.i3d.shapes": "2d85a8c8491ad1e63be879b1635988616d617a3cd962bde3796571dbcb8af64d",
+    "oilDrainCartTank.i3d.shapes": "b8587ac820b3e306af592e239727d62df72cd7a08fdca1a1fce579ea0ef05b32",
     "oilDrainCartBattery.i3d.shapes": "d216bb06b3a3ae7cf757ec486a0c03cee42278e545a698addbe860a4a70ef328",
     "oilDrainCartBeltHulls.i3d.shapes": "ee53109bbd5a690938d1232fb26243742d8da2d5a6c97f95e6802e475dc10e36",
     "oilDrainCartHandleBeltHulls.i3d.shapes": "59bd5f570b0d25d880602f1e270d8491e8cf0b2f6f03549267c5f17c93e50560",
 }
+# Outward-rounded bounds of the 3,354 exported tank vertices, including mounting tabs.
+TANK = ((-0.304001, 0.038250, -0.608001), (0.304001, 0.087961, 0.468001))
 BATTERY_RIGHT = ((-0.269289, 0.136538, -0.900464), (-0.243000, 0.255452, -0.694500))
 BATTERY_INBOARD = ((-0.243000, 0.105800, -0.900464), (0.054075, 0.334061, -0.694500))
 PUMP_BELT = ((-0.333999, 0.075001, -0.966000), (0.333999, 0.370999, -0.600001))
@@ -116,12 +119,25 @@ assert pump_collision.get("collision") != "false"
 pump_collision_rear = translation((pump_collision,))[2] + PUMP_COLLISION_REAR
 assert pump_collision_rear < min(outboard[0][2], inboard[0][2]), "Battery extends aft of the pump collider"
 
+mappings = {node.get("id"): node.get("node") for node in vehicle.findall("i3dMappings/i3dMapping")}
+
+tank = child(cart, "odTank")
+assert tank.get("visibility") == "false" and mappings["odTank"] == f"0>{list(cart).index(tank)}"
+ref = child(tank, "odTankAsset")
+asset = load_asset(model_path.with_name(reference_path(model, "odTankAsset")))
+assembly = asset.find("Scene")[0]
+shell = child(assembly, "odTankKit")
+assert mappings["odTankKit"] == f"{mappings['odTank']}|{list(tank).index(ref)}|{list(assembly).index(shell)}"
+paint = shell.get("materialIds").split(",")[0]
+assert asset.find(f"Materials/Material[@materialId='{paint}']/CustomParameter[@name='colorScale']") is not None
+tray = probe_box(child(body_clearance, "trayProbe"), body_clearance)
+assert contains(tray, shifted(TANK, translation((tank, ref, assembly, shell)))), "Tank escapes slide clearance"
+
 # GE confirmed all registered hulls are CPU meshes with UV0, without physics.
 # Verify the mapping through the referenced I3Ds and keep the pump hull on the fixed body.
 belt_nodes = vehicle.findall("tensionBeltObject/meshNodes/meshNode")
 assert tuple(node.get("node") for node in belt_nodes) == BODY_HULLS + HANDLE_HULLS
 fold = child(cart, "foldHandle")
-mappings = {node.get("id"): node.get("node") for node in vehicle.findall("i3dMappings/i3dMapping")}
 for parent, ref_name, names, shape_ids in (
     (cart, "oilDrainCartBeltHulls", BODY_HULLS, (1, 2, 3, 4, 5)),
     (fold, "oilDrainCartHandleBeltHulls", HANDLE_HULLS, (1, 2, 3, 4, 5, 6, 19)),
@@ -144,4 +160,4 @@ for parent, ref_name, names, shape_ids in (
             "The battery no longer fits under the standard pump tension-belt hull"
         )
 
-print("OD-65 battery fits the automatic slide probes and stock transport belt hull")
+print("OD-65 tank and battery fit the slide probes, battery fits the stock transport belt hull")

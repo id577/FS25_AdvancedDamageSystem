@@ -53,6 +53,7 @@ Overlay = {new = function(path)
         setDimension = function(self, width, height) self.width, self.height = width, height end,
         setPosition = function(self, x, y) self.x, self.y = x, y end,
         render = function(self)
+            if path == "images/textures/ui/servicePointMarker.dds" and self.height <= 11 / 1080 then drawn.dot = true end
             if path:find("em100", 1, true) or path:find("fallback", 1, true) then
                 assert(drawn[path] == nil, "each control draws one icon")
                 drawn[path] = {x = self.x + self.width / 2, y = self.y + self.height / 2}
@@ -125,6 +126,12 @@ local function checkSpacing()
     return menu, reset, door
 end
 
+update()
+assert(not drawn[directory .. "em100Open.dds"] and drawn.dot,
+    "a lone off-axis meter control stays visible as a dot")
+aimY = 0.25
+update()
+g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
 update()
 local door = assert(drawn[directory .. "em100Open.dds"])
 assert(not drawn[directory .. "em100Menu.dds"] and not drawn[directory .. "em100Reset.dds"])

@@ -57,8 +57,8 @@
         <text name="ads_hudSpeedMeter_tooltip" text="Usa el velocímetro estándar del juego, elige un estilo de ADS según el año del modelo o usa un mismo estilo de ADS en todos los vehículos compatibles. Los velocímetros de ADS están disponibles en vehículos con motor de combustión y se pueden configurar independientemente del cuadro de instrumentos. La selección por año también tiene en cuenta el ajuste de cuadros por marca."/>
         <text name="ads_hudShowOdometer_label" text="Mostrar odómetro"/>
         <text name="ads_hudShowOdometer_tooltip" text="Muestra la distancia encima de las horas de motor, en kilómetros o millas según las unidades de ADS. Al ocultar el odómetro vuelve a aparecer la unidad de velocidad y el recuento continúa."/>
-        <text name="ads_hudSoftFocusCone_label" text="Cono de enfoque suave"/>
-        <text name="ads_hudSoftFocusCone_tooltip" text="Los marcadores de servicio alejados de la retícula se reducen a puntos de color. Los iconos aparecen cerca de la retícula. Desactiva esta opción para ver iconos en todos los marcadores visibles."/>
+        <text name="ads_hudSoftFocusCone_label" text="Cono de inspección"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Los iconos de vehículos, equipos y objetos se despliegan cerca de la mira. Los marcadores lejanos o fuera del cono se ven como puntos. Durante la inspección, los puntos críticos ya detectados fuera del cono se marcan con «!». Desactiva esta opción para ver siempre los iconos disponibles. Desde el lado incorrecto solo se ven puntos."/>
         <text name="ads_hudSpeedStyle_ivory" text="Latón"/>
         <text name="ads_hudSpeedStyle_sector" text="Cromado"/>
         <text name="ads_hudSpeedStyle_lamps" text="Escala de color"/>
@@ -717,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Tarifa nocturna (por kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Precio en moneda del juego por kWh de 21:00 a 07:00. Con tarifa única, el precio diurno se aplica a todas horas."/>
         <text name="ads_equipmentPower_label" text="Los equipos necesitan un enchufe"/>
-        <text name="ads_equipmentPower_tooltip" text="El BS 140, el compresor, los calefactores portátiles y las bombas del FD-200 y del OD-65 de serie necesitan una toma con corriente. El MC-60 y las versiones del FD-200 y del OD-65 con batería pueden funcionar con su propia batería. Desactiva esta opción para usar todos los equipos sin enchufarlos."/>
+        <text name="ads_equipmentPower_tooltip" text="El BS 140, el compresor, los calefactores portátiles y las bombas del FD-200 y del OD-65 sin batería necesitan una toma con corriente. El MC-60 y las versiones del FD-200 y del OD-65 con batería pueden funcionar con su propia batería. Desactiva esta opción para usar todos los equipos sin enchufarlos."/>
         <text name="ads_mobileChargerBattery_label" text="Capacidad del cargador móvil"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Cuanto mayor es la batería integrada del MC-60, más tiempo funciona sin enchufe. Si «Los equipos necesitan un enchufe» está desactivado, su carga no se gasta."/>
         <text name="ads_thermalSensitivity_tooltip" text="Cuánto calor generan el motor y la transmisión bajo carga. Cuanto más alta, más fácil es sobrecalentarlos."/>
@@ -1887,6 +1887,7 @@
         <text name="ads_inspection_zone_harvest" text="Unidad de cosecha"/>
         <text name="ads_inspection_zone_progress" text="Inspeccionado: %d de %d"/>
         <text name="ads_service_points_dismantle_parts" text="Desmontar filtro de aire y batería"/>
+        <text name="ads_inspection_problem_points" text="Puntos con problemas"/>
         <text name="ads_inspection_summary_ok" text="Sin problemas visibles"/>
         <text name="ads_inspection_summary_warn" text="Requiere atención"/>
         <text name="ads_inspection_summary_critical" text="Intervención urgente"/>
@@ -2495,6 +2496,7 @@
         <text name="ads_unit_ml_short" text="ml"/>
         <text name="ads_filltype_chain_oil" text="Aceite para cadenas"/>
         <text name="ads_chain_oil_bottle_name" text="Botella de aceite para cadenas, 500 ml"/>
+        <text name="ads_storage_chain_oil_bottle" text="Botella de aceite para cadenas"/>
         <text name="ads_chain_oil_box5_name" text="Aceite para cadenas, caja de 5 × 500 ml"/>
         <text name="ads_chain_oil_box10_name" text="Aceite para cadenas, caja de 10 × 500 ml"/>
         <text name="ads_chain_oil_box_bottles" text="Botellas"/>
@@ -2523,6 +2525,8 @@
         <text name="ads_ws_tip_block_chain_oil" text="La cadena aún tiene suficiente aceite. Vuelve a lubricarla cuando baje la cantidad de aceite."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Cartucho de grasa 400 g"/>
+        <text name="ads_storage_grease_cartridge" text="Cartucho de grasa"/>
+        <text name="ads_storage_no_grease" text="Sin grasa"/>
         <text name="ads_grease_cartridge_function" text="Cartuchos para la engrasadora. La grasa universal sirve para el uso diario, la de alta presión para las articulaciones sometidas a grandes cargas y la de rodamientos para los componentes que giran a alta velocidad."/>
         <text name="ads_grease_type_title" text="Tipo de grasa"/>
         <text name="ads_grease_type_lizard" text="Grasa universal"/>
@@ -2542,7 +2546,9 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Bandeja de drenaje portátil"/>
         <text name="ads_drain_pan_function" text="Bandeja de drenaje portátil para recoger aceite y refrigerante al cambiarlos."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Bandeja móvil para drenaje de líquidos"/>
-        <text name="ads_oil_drain_cart_function" text="Bandeja de drenaje móvil con bomba para recoger fluidos usados y trasvasarlos a barriles. La batería opcional permite vaciar unas nueve bandejas llenas de 65 L por carga y se recarga en unas 4 horas de juego. El cable alimenta la bomba de serie. Con la batería instalada, solo sirve para recargarla."/>
+        <text name="ads_oil_drain_cart_tank_standard" text="Estándar (65 L)"/>
+        <text name="ads_oil_drain_cart_tank_extra" text="Depósito auxiliar (90 L)"/>
+        <text name="ads_oil_drain_cart_function" text="Bandeja de drenaje móvil con bomba para recoger fluidos usados y trasvasarlos a barriles. Un depósito opcional de 25 L bajo el carro aumenta la capacidad de 65 a 90 L. Una carga completa permite bombear unos nueve llenados de 65 L o seis y medio de 90 L. La batería opcional se recarga en unas 4 horas de juego. Sin batería, el cable alimenta la bomba. Con la batería instalada, solo sirve para recargarla."/>
         <text name="ads_oil_drain_cart_insert" text="Introducir la bandeja de drenaje" />
         <text name="ads_oil_drain_cart_retract" text="Retirar la bandeja y levantar el asa" />
         <text name="ads_oil_drain_cart_moving" text="Bandeja en movimiento" />
@@ -4087,15 +4093,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Tornillería del apero floja"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Las uniones atornilladas de tu apero %s se han aflojado por el trabajo en campo y las vibraciones del transporte. Por debajo del 50 %%, el desgaste del bastidor, útiles y rodamientos aumenta bruscamente.&#10;&#10;Mantén pulsado el botón izquierdo del ratón con carraca (hasta 8 s) o llave de impacto (hasta 4 s) en el punto junto al apero, o acude a un taller."/>
         <text name="ads_tutorial_cold_start_title" text="Arranque en frío"/>
-        <text name="ads_tutorial_cold_start_message" text="El motor se ha enfriado. Cuanto más frío está, más tiempo gira el motor de arranque: se desgasta antes y descarga la batería. Con heladas, el combustible frío desgasta la bomba y los inyectores. Tras interrumpir un intento de arranque, el motor diésel conserva algo de calor que facilita el siguiente intento y se disipa poco a poco durante la pausa.&#10;&#10;El precalentamiento de serie, si lo hay, facilita el arranque. Mantén pulsada R y espera a que aparezca LISTO. Si falta potencia para el precalentamiento, aparecerá un aviso en lugar de LISTO.&#10;&#10;Para eliminar por completo los problemas de arranque en frío:&#10;• un calentador del bloque motor: instálalo en el taller y enchúfalo al aparcar;&#10;• un garaje con calefacción."/>
+        <text name="ads_tutorial_cold_start_message" text="El motor se ha enfriado. Cuanto más frío está, más tiempo gira el motor de arranque: se desgasta antes y descarga la batería. Con heladas, el combustible frío desgasta la bomba y los inyectores. Si interrumpes el arranque o apagas el motor diésel poco después de arrancar, el calor residual facilita el siguiente arranque y se disipa poco a poco.&#10;&#10;El precalentamiento de serie, si lo hay, facilita el arranque. Mantén pulsada R y espera a que aparezca LISTO. Si falta potencia para el precalentamiento, aparecerá un aviso en lugar de LISTO.&#10;&#10;Para eliminar por completo los problemas de arranque en frío:&#10;• un calentador del bloque motor: instálalo en el taller y enchúfalo al aparcar;&#10;• un garaje con calefacción."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Montaje y desmontaje de equipos"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Equípate con la llave de impacto y pulsa la marca de la caja. Elige un lugar en la pared o, para un poste de enchufes, una zona llana del suelo. Pulsa de nuevo para instalar el equipo.&#10;&#10;Para desmontarlo, desconecta los cables y selecciona «%s» en el equipo.&#10;&#10;En ambos casos, quédate cerca con la llave en la mano hasta que se llene la barra."/>
         <text name="ads_tutorial_equipment_power_title" text="El equipo necesita corriente"/>
-        <text name="ads_tutorial_equipment_power_message" text="Conecta el compresor, el FD-200 y el OD-65 estándar, los calefactores portátiles y el BS 140 a una toma con corriente. Toma el enchufe de la carcasa. El cable mide %s. El MC-60 funciona con su batería recargable. En el campo, el DG7500 suministra 7 kW entre dos tomas."/>
+        <text name="ads_tutorial_equipment_power_message" text="Conecta el compresor, el FD-200 y el OD-65 sin batería, los calefactores portátiles y el BS 140 a una toma con corriente. Toma el enchufe de la carcasa. El cable mide %s. El MC-60 funciona con su batería recargable. En el campo, el DG7500 suministra 7 kW entre dos tomas."/>
         <text name="ads_tutorial_dispenser_battery_title" text="Batería del FD-200"/>
         <text name="ads_tutorial_dispenser_battery_message" text="Con una carga completa puedes bombear 2–3 barriles de aceite de motor al caudal nominal. A menor caudal se consume más carga por litro. Conecta el dispensador a una toma con corriente. Una recarga completa tarda unas 15 horas de juego. Tras agotarse la batería, la bomba vuelve a arrancar al 2 %. Consulta la carga en el panel de información."/>
         <text name="ads_tutorial_drain_cart_battery_title" text="Batería del OD-65"/>
-        <text name="ads_tutorial_drain_cart_battery_message" text="Una carga completa permite vaciar unas nueve bandejas llenas de 65 L. El cable solo sirve para cargar la batería. Enchufa el carro a una toma con corriente para recargarlo en unas 4 horas de juego. Tras agotarse la batería, la bomba vuelve a arrancar al 2 % de carga. Consulta el nivel de carga en la ventana de información del carro."/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Una carga completa permite bombear unos nueve llenados de 65 L o seis y medio de 90 L. El cable solo sirve para cargar la batería. Enchufa el carro a una toma con corriente para recargarlo en unas 4 horas de juego. Tras agotarse la batería, la bomba vuelve a arrancar al 2 % de carga. Consulta el nivel de carga en la ventana de información del carro."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Bidones y garrafas"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Comprar fluidos en bidones resulta práctico con una flota grande. Pon la bomba manual LP-200 en un bidón y llena garrafas con ella. Una garrafa empezada solo admite el mismo fluido de la misma calidad.&#10;&#10;Mueve un bidón lleno con el carro DT-200. Uno casi vacío, de hasta %s, se puede llevar en las manos.&#10;&#10;No tires los envases vacíos: en garrafas y bidones puedes echar cualquier fluido de servicio nuevo o los residuos."/>
         <text name="ads_tutorial_tool_storage_title" text="Dónde guardar las herramientas"/>

@@ -57,8 +57,8 @@
         <text name="ads_hudSpeedMeter_tooltip" text="Usa il tachimetro standard del gioco, scegli uno stile ADS in base all’anno del modello o usa uno stile ADS per tutti i veicoli compatibili. I tachimetri ADS sono disponibili sui veicoli con motore a combustione e si impostano indipendentemente dal quadro strumenti. La selezione per anno tiene conto anche dell’impostazione dei quadri strumenti per marca."/>
         <text name="ads_hudShowOdometer_label" text="Mostra contachilometri"/>
         <text name="ads_hudShowOdometer_tooltip" text="Mostra la distanza sopra le ore motore, in chilometri o miglia secondo le unità di ADS. Nascondendo il contachilometri ricompare l’unità di velocità e il conteggio continua."/>
-        <text name="ads_hudSoftFocusCone_label" text="Cono di messa a fuoco graduale"/>
-        <text name="ads_hudSoftFocusCone_tooltip" text="Gli indicatori di servizio lontani dal mirino diventano punti colorati. Le icone appaiono vicino al mirino. Disattiva questa opzione per mostrare le icone su tutti gli indicatori visibili."/>
+        <text name="ads_hudSoftFocusCone_label" text="Cono di ispezione"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Le icone di veicoli, attrezzature e oggetti si espandono vicino al mirino. Gli indicatori lontani o fuori dal cono restano puntini. Durante l’ispezione, i punti critici già individuati fuori dal cono sono contrassegnati con «!». Disattiva l’opzione per vedere sempre le icone disponibili. Dal lato sbagliato resta visibile solo un puntino."/>
         <text name="ads_hudSpeedStyle_ivory" text="Ottone"/>
         <text name="ads_hudSpeedStyle_sector" text="Cromato"/>
         <text name="ads_hudSpeedStyle_lamps" text="Scala a colori"/>
@@ -717,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Tariffa notturna (per kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Prezzo in valuta di gioco per kWh dalle 21:00 alle 07:00. Con la tariffa unica si applica sempre il prezzo diurno."/>
         <text name="ads_equipmentPower_label" text="Le attrezzature richiedono una presa"/>
-        <text name="ads_equipmentPower_tooltip" text="Il BS 140, il compressore, i termoventilatori portatili e le pompe dell’FD-200 e dell’OD-65 di serie richiedono una presa alimentata. Il MC-60 e le versioni con batteria dell’FD-200 e dell’OD-65 possono funzionare con la propria batteria. Disattiva questa impostazione per usare tutte le attrezzature senza collegarle."/>
+        <text name="ads_equipmentPower_tooltip" text="Il BS 140, il compressore, i termoventilatori portatili e le pompe di FD-200 e OD-65 senza batteria richiedono una presa alimentata. Il MC-60 e le versioni con batteria dell’FD-200 e dell’OD-65 possono funzionare con la propria batteria. Disattiva questa impostazione per usare tutte le attrezzature senza collegarle."/>
         <text name="ads_mobileChargerBattery_label" text="Capacità del caricabatterie mobile"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Più grande è la batteria integrata dell'MC-60, più a lungo funziona senza presa. Se «Le attrezzature richiedono una presa» è disattivato, la carica non si consuma."/>
         <text name="ads_thermalSensitivity_tooltip" text="Quanto calore producono motore e trasmissione sotto carico. Più è alta, più facilmente si surriscaldano."/>
@@ -1887,6 +1887,7 @@
         <text name="ads_inspection_zone_harvest" text="Gruppo di raccolta"/>
         <text name="ads_inspection_zone_progress" text="Ispezionati: %d su %d"/>
         <text name="ads_service_points_dismantle_parts" text="Smonta filtro aria e batteria"/>
+        <text name="ads_inspection_problem_points" text="Punti con problemi"/>
         <text name="ads_inspection_summary_ok" text="Nessun problema visibile"/>
         <text name="ads_inspection_summary_warn" text="Richiede attenzione"/>
         <text name="ads_inspection_summary_critical" text="Intervento urgente"/>
@@ -2495,6 +2496,7 @@
         <text name="ads_unit_ml_short" text="ml"/>
         <text name="ads_filltype_chain_oil" text="Olio per catene"/>
         <text name="ads_chain_oil_bottle_name" text="Flacone di olio per catene, 500 ml"/>
+        <text name="ads_storage_chain_oil_bottle" text="Flacone di olio per catene"/>
         <text name="ads_chain_oil_box5_name" text="Olio per catene, confezione da 5 × 500 ml"/>
         <text name="ads_chain_oil_box10_name" text="Olio per catene, confezione da 10 × 500 ml"/>
         <text name="ads_chain_oil_box_bottles" text="Flaconi"/>
@@ -2523,6 +2525,8 @@
         <text name="ads_ws_tip_block_chain_oil" text="La catena ha ancora abbastanza olio. Lubrificala di nuovo quando la quantità di olio diminuisce."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Cartuccia di grasso 400 g"/>
+        <text name="ads_storage_grease_cartridge" text="Cartuccia di grasso"/>
+        <text name="ads_storage_no_grease" text="Senza grasso"/>
         <text name="ads_grease_cartridge_function" text="Cartucce per grassatrice. Il grasso universale è adatto all’uso quotidiano, quello ad alta pressione agli snodi sottoposti a carichi elevati e quello per cuscinetti agli organi che ruotano ad alta velocità."/>
         <text name="ads_grease_type_title" text="Tipo di grasso"/>
         <text name="ads_grease_type_lizard" text="Grasso universale"/>
@@ -2542,7 +2546,9 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Vasca di scarico portatile"/>
         <text name="ads_drain_pan_function" text="Vaschetta portatile per raccogliere olio e liquido di raffreddamento durante il cambio."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Vasca mobile per lo scarico dei fluidi"/>
-        <text name="ads_oil_drain_cart_function" text="Vasca di raccolta mobile con pompa per raccogliere i fluidi esausti e trasferirli nei fusti. Con la batteria opzionale puoi svuotare circa nove vasche piene da 65 L per carica. La ricarica richiede circa 4 ore di gioco. Il cavo alimenta la pompa di serie. Con la batteria installata, serve solo a ricaricarla."/>
+        <text name="ads_oil_drain_cart_tank_standard" text="Standard (65 L)"/>
+        <text name="ads_oil_drain_cart_tank_extra" text="Serbatoio ausiliario (90 L)"/>
+        <text name="ads_oil_drain_cart_function" text="Vasca di raccolta mobile con pompa per raccogliere i fluidi esausti e trasferirli nei fusti. Un serbatoio opzionale da 25 L sotto il carrello porta la capacità da 65 a 90 L. Una carica completa permette di pompare circa nove carichi da 65 L o sei carichi e mezzo da 90 L. La batteria opzionale si ricarica in circa 4 ore di gioco. Senza batteria, il cavo alimenta la pompa. Con la batteria installata, serve solo a ricaricarla."/>
         <text name="ads_oil_drain_cart_insert" text="Spingi la vasca di scarico" />
         <text name="ads_oil_drain_cart_retract" text="Estrai la vasca e solleva la maniglia" />
         <text name="ads_oil_drain_cart_moving" text="Vasca in movimento" />
@@ -4087,15 +4093,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Bulloni dell'attrezzo allentati"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="I bulloni del tuo attrezzo %s si sono allentati con il lavoro e le vibrazioni su strada. Sotto il 50 %%, l'usura di telaio, organi e cuscinetti aumenta rapidamente.&#10;&#10;Tieni premuto il tasto sinistro con cricchetto (fino a 8 s) o avvitatore (fino a 4 s) sul punto accanto all'attrezzo oppure rivolgiti all'officina."/>
         <text name="ads_tutorial_cold_start_title" text="Avviamento a freddo"/>
-        <text name="ads_tutorial_cold_start_message" text="Il motore si è raffreddato. Più è freddo, più a lungo gira il motorino di avviamento: si usura prima e scarica la batteria. Con il gelo il carburante freddo usura la pompa e gli iniettori. Dopo un tentativo di avviamento interrotto, nel motore diesel resta un po’ di calore che facilita il tentativo successivo e si disperde gradualmente durante la pausa.&#10;&#10;Il preriscaldo di serie, se presente, facilita l’avviamento. Tieni premuto R e attendi che compaia PRONTO. Se la potenza non basta per il preriscaldo, al posto di PRONTO compare un avviso.&#10;&#10;Per eliminare del tutto i problemi di avviamento a freddo:&#10;• un riscaldatore del blocco motore: fallo montare in officina e collegalo a una presa quando parcheggi;&#10;• un garage riscaldato."/>
+        <text name="ads_tutorial_cold_start_message" text="Il motore si è raffreddato. Più è freddo, più a lungo gira il motorino di avviamento: si usura prima e scarica la batteria. Con il gelo il carburante freddo usura la pompa e gli iniettori. Se interrompi l’avviamento o spegni il motore diesel subito dopo l’accensione, il calore residuo facilita il riavvio e si disperde gradualmente.&#10;&#10;Il preriscaldo di serie, se presente, facilita l’avviamento. Tieni premuto R e attendi che compaia PRONTO. Se la potenza non basta per il preriscaldo, al posto di PRONTO compare un avviso.&#10;&#10;Per eliminare del tutto i problemi di avviamento a freddo:&#10;• un riscaldatore del blocco motore: fallo montare in officina e collegalo a una presa quando parcheggi;&#10;• un garage riscaldato."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Montaggio e smontaggio delle attrezzature"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Prendi l’avvitatore a impulsi e fai clic sull’indicatore sulla scatola. Scegli un punto sulla parete o, per una colonnina elettrica, un tratto di terreno pianeggiante. Fai di nuovo clic per avviare il montaggio.&#10;&#10;Per smontare l’apparecchio, scollega i cavi e seleziona «%s» sull’apparecchio.&#10;&#10;In entrambi i casi, resta vicino con l’avvitatore in mano finché la barra non si riempie."/>
         <text name="ads_tutorial_equipment_power_title" text="L’attrezzatura richiede corrente"/>
-        <text name="ads_tutorial_equipment_power_message" text="Collega il compressore, l’FD-200 e l’OD-65 di serie, i riscaldatori portatili e il BS 140 a una presa alimentata. Prendi la spina dall’alloggiamento. Il cavo è lungo %s. L’MC-60 funziona con la propria batteria ricaricabile. Sul campo il DG7500 eroga 7 kW complessivi su due prese."/>
+        <text name="ads_tutorial_equipment_power_message" text="Collega il compressore, FD-200 e OD-65 senza batteria, i riscaldatori portatili e il BS 140 a una presa alimentata. Prendi la spina dall’alloggiamento. Il cavo è lungo %s. L’MC-60 funziona con la propria batteria ricaricabile. Sul campo il DG7500 eroga 7 kW complessivi su due prese."/>
         <text name="ads_tutorial_dispenser_battery_title" text="Batteria dell’FD-200"/>
         <text name="ads_tutorial_dispenser_battery_message" text="A piena carica puoi pompare 2–3 fusti di olio motore alla portata nominale. A portata ridotta il consumo per litro aumenta. Collega il distributore a una presa alimentata per ricaricarlo in circa 15 ore di gioco. Dopo la scarica, la pompa può ripartire al 2%. Controlla la carica nel riquadro informazioni."/>
         <text name="ads_tutorial_drain_cart_battery_title" text="Batteria dell’OD-65"/>
-        <text name="ads_tutorial_drain_cart_battery_message" text="Una carica completa permette di svuotare circa nove vasche piene da 65 L. Il cavo serve solo a ricaricare la batteria. Collega il carrello a una presa alimentata per ricaricarlo in circa 4 ore di gioco. Dopo che la batteria si è scaricata, la pompa può ripartire al 2% di carica. Controlla la carica nel riquadro informazioni del carrello."/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Una carica completa permette di pompare circa nove carichi da 65 L o sei carichi e mezzo da 90 L. Il cavo serve solo a ricaricare la batteria. Collega il carrello a una presa alimentata per ricaricarlo in circa 4 ore di gioco. Dopo che la batteria si è scaricata, la pompa può ripartire al 2% di carica. Controlla la carica nel riquadro informazioni del carrello."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Fusti e taniche"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Comprare i fluidi in fusti è comodo per un parco macchine grande. Monta la pompa manuale LP-200 su un fusto e riempi da lì le taniche. In una tanica iniziata puoi aggiungere solo lo stesso fluido della stessa qualità.&#10;&#10;Sposta un fusto pieno con il carrello DT-200. Uno quasi vuoto, fino a %s, si può portare a mano.&#10;&#10;Non buttare i contenitori vuoti: in taniche e fusti puoi versare qualsiasi fluido di servizio nuovo o i fluidi esausti."/>
         <text name="ads_tutorial_tool_storage_title" text="Dove tenere gli attrezzi"/>

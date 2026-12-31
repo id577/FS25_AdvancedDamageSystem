@@ -18,14 +18,20 @@
 -- Physical diesels blend the last cranking strokes into the primary motor
 -- loop. A fading roll carries the last audible puffs across disengagement
 -- without driving combustion or exhaust. On field machines the starter
--- speeds up and coasts while the motor climbs to idle. Road engines
+-- disengages with a short click and coasts as the motor climbs to idle. Road engines
 -- retain their brief flare. Both cross into the stock engine after its intro.
+-- A difficult start can prime one silent GLS for the seated driver. The
+-- crank takes ownership without restarting playback. Field engines use
+-- their own motor under the last strokes unless its intro is still playing.
+-- During a long muted starter intro the bridge eases off after the peak.
+-- A late motor loop still gets the full overlap from its first usable frame.
+-- A cutoff before ON gets one shutdown cue if the game supplies none.
 -- After a weak field-engine catch fails, the isolated motor falters,
 -- picks up briefly and coasts to silence below idle. Other shutdowns
 -- retain the source through the declared ending even if the loop reports idle.
 -- After ON, missed power strokes briefly pull down the playing motor layers.
 -- The last attenuation fades with the tachometer, without restarting a loop.
--- Without a usable motor loop, the normal starter catch remains available.
+-- Without a usable motor loop, the game retains its normal start audio.
 -- SoundManager queues the steady loop behind its optional one-shot run-up.
 -- The transition follows playback speed even when pitch changes mid-start.
 -- Load one starter bank per vehicle under the same three logical handles.
@@ -225,6 +231,7 @@ function M.releaseVehicleSamples(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec and spec.dieselMiss then ADS_DieselStart.clearMiss(vehicle) end
     if spec and spec.dieselRunSound then M.stopDieselRunSound(vehicle) end
+    if spec and spec.dieselStandby then M.discardDieselStandby(vehicle) end
     if spec ~= nil and spec.samples ~= nil and g_soundManager ~= nil then
         local loops = vehicle.adsAudio and vehicle.adsAudio.loops
         if loops then
@@ -601,6 +608,18 @@ local function traceStall(vehicle, state, mode, tailMs)
     end
 end
 
+-- Only nearby physical field starts need these two handles. Keep them
+-- with the vehicle's other samples for retries and deletion.
+local function playDieselCue(vehicle, spec, name, options)
+    if not spec.samples then return false end
+    local id = "vehicle." .. name
+    if not spec.samples[name] then
+        local bank = loadSamples(vehicle, "dieselStart", AudioGroup.VEHICLE, id)
+        spec.samples[name] = bank and bank[name]
+    end
+    return M.play(vehicle, id, options)
+end
+
 -- FS has no running motor to stop during an ADS-only run-up. A GLS may
 -- own its shutdown recording, while other vehicles use a separate cue.
 local function stopRunUpVoice(vehicle, state, cfg)
@@ -644,17 +663,46 @@ function M.stopDieselRunSound(vehicle, stall)
     local spec = vehicle.spec_AdvancedDamageSystem
     local state = spec.dieselRunSound
     if not state then return end
+    if stall and state.stopping then return end
+    local cfg = ADS_Config.COMPONENTS.HARD_START.SOUND.RUN_UP
+    local interrupted = stall and state.confirmed and state.releaseMs and not state.road
+    if state.bridgeMs then
+        local fade = interrupted and cfg.OFF_ROAD.CATCH_STOP_FADE_MS or cfg.ROLL_STOP_MS
+        M.stop(vehicle, "vehicle.dieselIdleBridge", {fadeOutMs = fade})
+        state.bridgeMs = nil
+    end
     if state.roll then
-        M.stop(vehicle, "vehicle.dieselRunUpRoll", {fadeOutMs = ADS_Config.COMPONENTS.HARD_START.SOUND.RUN_UP.ROLL_STOP_MS})
+        M.stop(vehicle, "vehicle.dieselRunUpRoll", {fadeOutMs = cfg.ROLL_STOP_MS})
         state.roll = nil
     end
     if state.coast then
-        M.stop(vehicle, "vehicle.starterCoast", {fadeOutMs = ADS_Config.COMPONENTS.HARD_START.SOUND.RUN_UP.OFF_ROAD.RELEASE_MS})
+        M.stop(vehicle, "vehicle.starterCoast", {fadeOutMs = cfg.OFF_ROAD.RELEASE_MS})
         state.coast = nil
     end
-    if stall and state.audible and not state.native then
-        if state.stopping then return end
-        local cfg = ADS_Config.COMPONENTS.HARD_START.SOUND.RUN_UP
+    if interrupted then
+        -- STARTING can end while the stock GLS still plays its silent
+        -- starter. Never replay a stop already supplied by the game.
+        local motor = vehicle.spec_motorized
+        local stop = motor and motor.samples and motor.samples.motorStop
+        local nativeStop = stop and g_soundManager:getIsSamplePlaying(stop)
+        local nativeTail = state.blendMs and state.original.isGlsFile
+            and g_soundManager:getIsSamplePlaying(state.original)
+            and (not getSampleLoopSynthesisStopDuration or (getSampleLoopSynthesisStopDuration(state.original.soundSample) or 0) > 0)
+        if state.native then
+            mixNative(state, 1)
+            state.native = nil
+        end
+        if not nativeStop and not nativeTail and playDieselCue(vehicle, spec, "dieselCatchStop", {
+            loops = 1, pitch = spec.starterPitchOffset or 0, volumeScale = cfg.OFF_ROAD.CATCH_STOP_GAIN
+        }) then
+            state.stopTail = spec.samples.dieselCatchStop
+            state.stopping, state.stopMs = 0, cfg.OFF_ROAD.CATCH_STOP_FADE_MS
+            state.stopPitch = state.voice.pitchScale or state.pitch
+            g_soundManager:stopSample(state.voice, 0, state.stopMs)
+            traceStall(vehicle, state, "interrupted start", state.stopTail.duration or 0)
+            return
+        end
+    elseif stall and state.audible and not state.native then
         if state.releaseMs and state.weak and not state.confirmed and not state.road then
             -- Only a terminal failure may replace the live shaft sound.
             state.stallPitch, state.stallGain = state.voice.pitchScale, state.voice.volumeScale
@@ -679,18 +727,32 @@ function M.stopDieselRunSound(vehicle, stall)
     end
 end
 
-function M.prepareDieselRunSound(vehicle, crank)
-    if not vehicle.isClient or ADS_Utils.isHeadlessServer() then return end
+function M.discardDieselStandby(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local standby = spec.dieselStandby
+    if not standby then return end
+    spec.dieselStandby = nil
+    if g_soundManager then
+        local voice = standby.voice
+        if g_soundManager:getIsSamplePlaying(voice) then g_soundManager:stopSample(voice, 0, 0) end
+        g_soundManager:deleteSample(voice)
+    end
+end
+
+-- Standby is separate from the live crank and any audible shutdown tail.
+-- The mission clock covers time spent in the cab without a per-frame timer.
+local function createDieselVoice(vehicle, crank)
     local spec, motor, manager = vehicle.spec_AdvancedDamageSystem, vehicle.spec_motorized, g_soundManager
-    if spec.dieselRunSound then M.stopDieselRunSound(vehicle) end
     local original = motor and motor.motorSamples and motor.motorSamples[1]
     if not original or not original.soundSample or original.is2D or original.isEmptySample
         or not original.filename or not original.linkNode or original.sourceRandomizations
         or not manager or not manager.cloneSample or not manager.getSampleLoopSynthesisStartDuration
         or not manager.setSampleLoopSynthesisParameters or not manager.deleteSample
         or not ADS_Config.COMPONENTS.HARD_START.SOUND.ENABLED
-        or not isOperationInRange(vehicle, original.outerRadius or 0) then return end
+        or (crank and not isOperationInRange(vehicle, original.outerRadius or 0)) then return end
 
+    local intro = introDuration(original)
+    if not crank and intro <= 0 then return end
     local voice = manager:cloneSample(original, original.linkNode, vehicle)
     if not voice then return end
     -- cloneSample may share nested tables. Stock motor modifiers read zero
@@ -700,16 +762,50 @@ function M.prepareDieselRunSound(vehicle, crank)
     voice.modifiers = {loopSynthesisRpm = {}, loopSynthesisLoad = {}}
     voice.loops, voice.fadeIn, voice.volumeScale = 0, 0, 0
     local idle = motor.motor and motor.motor.minRpm
-    local intro = introDuration(original)
-    spec.dieselRunSound = {
+    local state = {
         voice = voice, original = original, crank = crank, intro = intro, remaining = intro,
         idle = idle and idle > 0 and idle or ADS_Config.COMPONENTS.HARD_START.RUN_UP.IDLE_FALLBACK_RPM,
         scale = original.volumeScale or 1, pitch = original.pitchScale or 1, fade = 0,
         road = spec.starterSoundProfile and spec.starterSoundProfile.BANK ~= nil
     }
-    -- A GLS can include its own starter. Let it pass silently during
-    -- cranking, rather than starting it again when the pinion disengages.
+    -- Advance the embedded starter silently from entry or crank onset.
+    -- Sources without an intro need no playback until the first firing.
     if intro > 0 then manager:playSample(voice) end
+    return state
+end
+
+function M.primeDieselRunSound(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if not ADS_Utils.isLocalVehicleDriver(vehicle) or spec.dieselStandby
+        or (spec.dieselRunSound and not spec.dieselRunSound.stopping) then return end
+    local state = createDieselVoice(vehicle)
+    if state then
+        state.startedAt = g_currentMission.time
+        spec.dieselStandby = state
+    end
+end
+
+function M.prepareDieselRunSound(vehicle, crank)
+    if not vehicle.isClient or ADS_Utils.isHeadlessServer() then return end
+    local spec, motor = vehicle.spec_AdvancedDamageSystem, vehicle.spec_motorized
+    if spec.dieselRunSound then M.stopDieselRunSound(vehicle) end
+    local state = spec.dieselStandby
+    if state then
+        local original = motor and motor.motorSamples and motor.motorSamples[1]
+        if state.original == original and ADS_Utils.isLocalVehicleDriver(vehicle)
+            and ADS_Config.COMPONENTS.HARD_START.SOUND.ENABLED
+            and g_soundManager and g_soundManager:getIsSamplePlaying(state.voice) then
+            spec.dieselStandby = nil
+            state.crank = crank
+            state.remaining = math.max(0, state.intro - math.max(0, g_currentMission.time - state.startedAt))
+            state.scale, state.pitch = original.volumeScale or 1, original.pitchScale or 1
+            state.road = spec.starterSoundProfile and spec.starterSoundProfile.BANK ~= nil
+            spec.dieselRunSound = state
+            return
+        end
+        M.discardDieselStandby(vehicle)
+    end
+    spec.dieselRunSound = createDieselVoice(vehicle, crank)
 end
 
 local function holdNative(state, sample)
@@ -723,7 +819,12 @@ end
 function M.beginDieselHandoff(vehicle)
     local state, motor = vehicle.spec_AdvancedDamageSystem.dieselRunSound, vehicle.spec_motorized
     if not state or state.native then return end
-    if not state.audible or state.stopping or not motor or not motor.motorSamples or motor.motorSamples[1] ~= state.original then
+    -- A quick physical catch can reach STARTING before the copy clears
+    -- its embedded starter. The stock GLS must still start silently.
+    local pending = not state.audible and state.confirmed and not state.road and state.intro > 0
+        and g_soundManager:getIsSamplePlaying(state.voice)
+    if (not state.audible and not pending) or state.stopping or not motor
+        or not motor.motorSamples or motor.motorSamples[1] ~= state.original then
         M.stopDieselRunSound(vehicle)
         return
     end
@@ -739,6 +840,11 @@ function M.beginDieselHandoff(vehicle)
         end
     end
     mixNative(state, 0)
+    if ADS_VehiclePerformance and ADS_VehiclePerformance.isStarterTraced(vehicle) then
+        ADS_VehiclePerformance.traceStarter(vehicle, false,
+            "AUDIO HANDOFF | intro left %.0f ms | native %.0f ms | bridge %s",
+            state.remaining, state.waitMs, tostring(state.bridgeMs ~= nil))
+    end
 end
 
 -- Start once at disengagement, leaving room for the previous live attack.
@@ -757,6 +863,12 @@ local function playRunUpRoll(vehicle, spec, state, cfg, dt)
         delayMs = math.max(0, cfg.ROLL_GAP_MS / (1 + pitch) - age)
     })
     state.rollGain = gain
+end
+
+local function startIdleBridge(vehicle, spec, state)
+    if playDieselCue(vehicle, spec, "dieselIdleBridge", {loops = 0, volumeScale = 0}) then
+        state.bridgeMs = 0
+    end
 end
 
 -- Crossfade the driven loop into its unloaded tail only on actual release.
@@ -798,7 +910,7 @@ local function roadAccents(state, cfg, dt)
     return attack * cfg.ROAD_SHARE, flare * cfg.ROAD_SHARE
 end
 
-local function stallRamp(ms, first, last)
+local function smoothRamp(ms, first, last)
     local t = math.clamp((ms - first) / (last - first), 0, 1)
     return t * t * (3 - 2 * t)
 end
@@ -829,17 +941,17 @@ local function updateFailedCatch(vehicle, state, profile, dt)
     local gain = a[3] + (b[3] - a[3]) * t
     local area = state.stallArea + (ms - a[1]) * (a[2] + pitch) * 0.5
     local phase = area * 0.001 * profile.STALL_BEAT_HZ * 2 * math.pi
-    local uneven = 0.026 * stallRamp(ms, 90, 600) + 0.031 * stallRamp(ms, 690, 1290)
+    local uneven = 0.026 * smoothRamp(ms, 90, 600) + 0.031 * smoothRamp(ms, 690, 1290)
     pitch = pitch * (1 + uneven * (0.67 * math.sin(phase) + 0.33 * math.sin(2 * phase + 0.6)))
-    gain = gain * (1 + 0.155 * stallRamp(ms, 230, 890) * math.sin(phase + 0.3)
-        + 0.21 * stallRamp(ms, 800, 1230) * math.sin(2 * phase - 1.6))
+    gain = gain * (1 + 0.155 * smoothRamp(ms, 230, 890) * math.sin(phase + 0.3)
+        + 0.21 * smoothRamp(ms, 800, 1230) * math.sin(2 * phase - 1.6))
 
     -- Match the last live frame, including a partially faded-in engine.
-    local blend = stallRamp(ms, 0, curve[2][1])
+    local blend = smoothRamp(ms, 0, curve[2][1])
     voice.pitchScale = state.stallPitch + (state.pitch * pitch - state.stallPitch) * blend
     voice.volumeScale = state.stallGain + (state.scale * gain - state.stallGain) * blend
     if voice.isGlsFile then
-        g_soundManager:setSampleLoopSynthesisParameters(voice, 0, (1 - state.ratio) * (1 - stallRamp(ms, 0, 935)))
+        g_soundManager:setSampleLoopSynthesisParameters(voice, 0, (1 - state.ratio) * (1 - smoothRamp(ms, 0, 935)))
     end
     if vehicle.raiseActive then vehicle:raiseActive() end
 end
@@ -877,14 +989,16 @@ function M.updateDieselRunSound(vehicle, dt)
             return M.stopDieselRunSound(vehicle)
         end
     end
+    local settling = state.confirmed
+    local released = spec.physicalStarterReleased or settling or state.native
+    if state.native then state.nativeMs = state.nativeMs + dt end
+    local readyMs = math.max(0, dt - state.remaining)
     if state.remaining > 0 then
         state.remaining = math.max(0, state.remaining - dt)
-        if state.remaining > 0 then return end
+        if state.remaining > 0 and state.road then return end
     end
     local crank = state.crank
     local rpm = crank.drive and crank.drive.rpm or crank.shaftRpm or 0
-    local settling = state.confirmed
-    local released = spec.physicalStarterReleased or settling or state.native
     local lead = 0
     if not released then
         -- A starter alone cannot exceed rated speed. Fade the engine back
@@ -893,7 +1007,22 @@ function M.updateDieselRunSound(vehicle, dt)
         local catch = ADS_Config.COMPONENTS.HARD_START.COMBUSTION.CATCH_RPM
         lead = math.clamp((rpm - rated) / math.max(1, catch - rated), 0, 1) * profile.LEAD_GAIN
     end
-    if not state.audible then
+    if not state.road and not released then
+        -- Only firing torque can lift the shaft this far above starter speed.
+        -- Keep a tentative catch reversible if the next compression wins.
+        local target = smoothRamp(lead, profile.BRIDGE_LEAD_START, 1) * profile.BRIDGE_LEAD_SHARE
+        if target > 0 and state.remaining > 0 and not state.bridgeMs then startIdleBridge(vehicle, spec, state) end
+        if state.bridgeMs then
+            local prior = state.leadShare or 0
+            state.leadShare = prior + (target - prior) * (1 - math.exp(-dt / profile.BRIDGE_ATTACK_MS))
+            if target == 0 and state.leadShare < 0.001 then
+                M.stop(vehicle, "vehicle.dieselIdleBridge", {fadeOutMs = cfg.ROLL_STOP_MS})
+                state.bridgeMs, state.leadShare = nil, nil
+            end
+        end
+        if state.remaining > 0 and not state.bridgeMs then return end
+    end
+    if not state.audible and state.remaining == 0 then
         if not released and lead == 0 then return end
         if state.intro == 0 then g_soundManager:playSample(voice) end
         state.audible = true
@@ -901,13 +1030,10 @@ function M.updateDieselRunSound(vehicle, dt)
     if not g_soundManager:getIsSamplePlaying(voice) then return M.stopDieselRunSound(vehicle) end
     local mix = 0
     if state.native then
-        state.nativeMs = state.nativeMs + dt
         if state.nativeMs >= state.waitMs then
             if g_soundManager:getIsSamplePlaying(state.original) then
-                state.blendMs = (state.blendMs or 0) + dt
+                state.blendMs = (state.blendMs or 0) + math.min(dt, state.nativeMs - state.waitMs)
                 mix = math.min(1, state.blendMs / cfg.CROSSFADE_MS)
-                if mix >= 1 then return M.stopDieselRunSound(vehicle) end
-                mixNative(state, math.sqrt(mix))
             elseif state.nativeMs > state.waitMs + cfg.HANDOFF_GRACE_MS then
                 return M.stopDieselRunSound(vehicle)
             end
@@ -919,9 +1045,18 @@ function M.updateDieselRunSound(vehicle, dt)
     state.ratio = previous + (ratio - previous) * response
     local attack, flare = 0, 0
     if released then
-        if not state.releaseMs then playRunUpRoll(vehicle, spec, state, cfg, dt) end
+        if not state.releaseMs then
+            playRunUpRoll(vehicle, spec, state, cfg, dt)
+            if not state.road then
+                if not state.audible and not state.bridgeMs then startIdleBridge(vehicle, spec, state) end
+                state.nativeCatch = state.audible and not state.bridgeMs
+                state.bridgeLead = state.audible
+            end
+        end
         state.releaseMs = (state.releaseMs or 0) + dt
-        state.fade = math.min(1, state.fade + dt / profile.FADE_IN_MS)
+        local fadeMs = state.bridgeMs and dt or readyMs
+        local attackMs = state.nativeCatch and profile.BRIDGE_ATTACK_MS or profile.FADE_IN_MS
+        state.fade = math.min(1, state.fade + fadeMs / attackMs)
         if state.road then attack, flare = roadAccents(state, cfg, dt) end
     else
         state.fade = state.fade + (lead - state.fade) * response
@@ -946,14 +1081,68 @@ function M.updateDieselRunSound(vehicle, dt)
         end
         local floor = catch / state.idle
         if pitchRatio < floor then pitchRatio = floor + (pitchRatio - floor) * cfg.LOW_RPM_PITCH_SHARE end
-        if settling then
+        if state.nativeCatch then
+            -- Give the machine's own loop the same crest and decay as the
+            -- fallback. Add load to the note without inventing shaft speed.
+            local elapsed = state.releaseMs
+            local blend = smoothRamp(elapsed - profile.BRIDGE_HOLD_MS, 0, profile.BRIDGE_BLEND_MS)
+            attack = profile.CATCH_LOAD * smoothRamp(elapsed, 0, profile.BRIDGE_ATTACK_MS) * (1 - blend)
+            if settling then gain = gain + (1 - gain) * blend end
+            mix = math.min(mix, blend)
+        elseif settling then
             -- Fade any extra gain back to the stock idle level before handoff.
             state.settleMs = (state.settleMs or 0) + dt
             local blend = math.clamp((state.settleMs - profile.GAIN_HOLD_MS) / profile.GAIN_DECAY_MS, 0, 1)
             gain = gain + (1 - gain) * blend * blend * (3 - 2 * blend)
         end
     end
-    voice.volumeScale = state.scale * gain * state.fade * math.sqrt(1 - mix)
+    -- Split power between the catch and the two copies of the motor.
+    -- The stock handoff must neither shorten the accent nor double its gain.
+    local motorGain = 1
+    local level = gain * state.fade
+    if state.bridgeMs then
+        local share = state.leadShare or 0
+        local bridgeGain = profile.BRIDGE_GAIN
+        if released then
+            state.bridgeMs = state.bridgeMs + readyMs
+            local elapsed = state.releaseMs
+            -- A preheated engine can catch well before the GLS clears
+            -- its starter. Start the entire fade only when BOTH layers
+            -- are ready. CROSSFADE_MS is for two copies of the same motor.
+            -- Elapsed minus ready time stops growing at the first audible
+            -- motor frame. Keep that attenuation through the blend to avoid
+            -- a second peak. Only the bridge gets this extra attenuation.
+            local waitMs = elapsed - state.bridgeMs - profile.BRIDGE_HOLD_MS
+            if waitMs > 0 then
+                local eased = smoothRamp(waitMs, 0, profile.BRIDGE_WAIT_FADE_MS)
+                bridgeGain = bridgeGain * (1 - (1 - profile.BRIDGE_WAIT_GAIN) * eased)
+            end
+            local overlapMs = math.min(elapsed - profile.BRIDGE_HOLD_MS, state.bridgeMs)
+            local blend = smoothRamp(overlapMs, 0, profile.BRIDGE_BLEND_MS)
+            if state.bridgeLead then
+                local attackShare = smoothRamp(elapsed, 0, profile.BRIDGE_ATTACK_MS)
+                share = share + (profile.BRIDGE_SHARE - share) * attackShare
+                share = share * (1 - cfg.WEAK_RUN_DUCK * (state.weak or 0))
+            else
+                share = 1
+            end
+            share = share * (1 - blend)
+            if blend >= 1 then
+                M.stop(vehicle, "vehicle.dieselIdleBridge", {fadeOutMs = cfg.ROLL_STOP_MS})
+                state.bridgeMs = nil
+            end
+        end
+        if state.bridgeMs then
+            local offset = (pitchRatio - 1) * (1 - profile.BRIDGE_PITCH_FLOOR)
+            M.setPitch(vehicle, "vehicle.dieselIdleBridge", offset + (spec.starterPitchOffset or 0),
+                bridgeGain * level * math.sqrt(share))
+            motorGain = math.sqrt(1 - share)
+        end
+    end
+    if mix >= 1 and not state.bridgeMs then return M.stopDieselRunSound(vehicle) end
+    if mix > 0 then mixNative(state, math.sqrt(mix) * motorGain) end
+    if not state.audible then return end
+    voice.volumeScale = state.scale * level * motorGain * math.sqrt(1 - mix)
     local pitch = profile.PITCH_FLOOR + (1 - profile.PITCH_FLOOR) * pitchRatio
     if state.weak then
         pitch = pitch + math.max(0, cfg.WEAK_PITCH_FLOOR - pitch) * state.weak
@@ -1112,6 +1301,8 @@ M.register({id = "vehicle.starterDepleted", xmlKey = "starterDepleted", scope = 
 M.register({id = "vehicle.coldStartPuff", variants = {"coldStartPuff1", "coldStartPuff2"}, scope = "vehicle"})
 M.register({id = "vehicle.coldStartCatch", xmlKey = "coldStartCatch", scope = "vehicle"})
 M.register({id = "vehicle.dieselRunUpRoll", xmlKey = "dieselRunUpRoll", scope = "vehicle"})
+M.register({id = "vehicle.dieselIdleBridge", xmlKey = "dieselIdleBridge", scope = "dieselStart"})
+M.register({id = "vehicle.dieselCatchStop", xmlKey = "dieselCatchStop", scope = "dieselStart"})
 M.register({id = "vehicle.starterCoast", xmlKey = "starterCoast", scope = "vehicle"})
 M.register({id = "vehicle.radiatorFan", xmlKey = "radiatorFan", scope = "vehicle", useVehicleVolumeFactor = false})
 M.register({id = "vehicle.radiatorFanPreparation", xmlKey = "radiatorFanPreparation", scope = "vehicle", useVehicleVolumeFactor = false})

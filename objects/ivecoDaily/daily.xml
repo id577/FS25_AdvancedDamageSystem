@@ -442,10 +442,10 @@
                         <exactFillRootNode node="skidDieselFillRoot"/>
                         <dashboard displayType="TEXT" valueType="fillLevel" node="dailyMeterDiesel" textSize="0.020" textAlignment="CENTER" textMask="000" textColor="0.76 0.95 1 1" font="GENERIC_BOLD" emissiveScale="0.6"/>
                     </fillUnit>
-                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="80" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="250" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="skidWasteOilPort"/>
                     </fillUnit>
-                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="80" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="120" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="skidWasteCoolantPort"/>
                     </fillUnit>
                     <!-- Keep the seven service reservoirs at indices 2 through 8 for existing saves. -->

@@ -9,6 +9,8 @@
 --  move within cable reach. A supply can lose power while the plug stays in.
 --  The appliance stays in place while the plug is held. The server validates
 --  requests and stows the cord when either end goes out of reach or is removed.
+--  The HUD can preview plug and unplug points on the far side of a mobile socket.
+--  Low side outlets on the MC-60 and AC-100 route the cord around the wheels.
 --  Appliances ask getIsPowered or getPoweredOutlet; the MC-60 and optional
 --  FD-200 and OD-65 packs share the charging clock and the generator's load cutoff.
 --  A depleted generator can cover only part of the final recharge interval.
@@ -46,6 +48,8 @@ local MOD_DIRECTORY = g_currentModDirectory
 local PLUG_FILE = "objects/powerOutlets/powerPlug.i3d"
 local CORD_COLOR = { 0.03, 0.03, 0.03 }
 local CORD_LEAD_M = 0.03
+local CHARGER_CART = g_currentModName .. ".adsPushableMobileCharger"
+local COMPRESSOR_CART = g_currentModName .. ".adsPushableAirCompressor"
 
 -- Loaded appliances; the ones with the plug out of its cup; the plug's carrier;
 -- saved outlet IDs that wait for the mission start.
@@ -215,9 +219,14 @@ end
 
 local function createCord(vehicle, spec)
     if not hasNode(spec.cordOutlet) then return end
+    local tools = ADS_Config.HAND_TOOLS
+    local guide = vehicle.typeName == CHARGER_CART and tools.MOBILE_CHARGER.CASE_GUIDE
+        or vehicle.typeName == COMPRESSOR_CART and tools.AIR_GUN.CASE_GUIDE
     spec.cord = ADS_Cables.createCable({
         kind = ADS_Cables.KIND.ROPE,
         adaptive = true,
+        guide = guide, guideRoot = guide and (vehicle.rootNode or vehicle.components[1].node),
+        sideOutlet = true,
         length = config().CABLE_LENGTH_M,
         color = CORD_COLOR,
         startLeadLength = CORD_LEAD_M,
@@ -405,19 +414,19 @@ function M.onOutletRemoved(vehicle, outlet)
     if vehicle.isServer then setEndsServer(vehicle, nil, nil) else M.setEnds(vehicle, nil, nil) end
 end
 
---- Actions: take / store at the appliance, plug at a free outlet, unplug at
---- either end (without outlet: at the appliance). Unplugging stows the cord.
-function M.canRequest(vehicle, player, action, outlet)
+local function canRequest(vehicle, player, action, outlet, preview)
     local spec = vehicle ~= nil and vehicle[SPEC] or nil
     if spec == nil or player == nil or ADS_PowerOutlet == nil or vehicle.isDeleted or vehicle.isDeleting
         or not hasNode(spec.plugPoint) or not hasNode(spec.cordOutlet) or spec.pendingId ~= nil
         or not vehicle:getIsSynchronized() then return false end
     if action == "plug" then
+        local canConnect = preview and ADS_PowerOutlet.canPreviewApplianceConnection or ADS_PowerOutlet.canConnectAppliance
         return M.isPowerRequired() and spec.holder == player and ADS_PowerOutlet.canHoldLead(player)
-            and ADS_PowerOutlet.canConnectAppliance(outlet, player)
+            and canConnect(outlet, player)
             and ADS_PowerOutlet.canFeedAppliance(outlet, vehicle, spec.cordOutlet, config().CABLE_LENGTH_M)
     elseif action == "unplug" and outlet ~= nil then
-        return spec.outlet == outlet and ADS_PowerOutlet.canUseSocket(outlet, player)
+        local canUse = preview and ADS_PowerOutlet.canPreviewSocket or ADS_PowerOutlet.canUseSocket
+        return spec.outlet == outlet and canUse(outlet, player)
     end
     if not ADS_PowerOutlet.isInReach(vehicle, player, spec.plugPoint) then return false end
     if action == "take" then
@@ -429,6 +438,18 @@ function M.canRequest(vehicle, player, action, outlet)
         return spec.holder == player
     end
     return action == "unplug" and spec.outlet ~= nil
+end
+
+--- Actions: take / store at the appliance, plug at a free outlet, unplug at
+--- either end (without outlet: at the appliance). Unplugging stows the cord.
+function M.canRequest(vehicle, player, action, outlet)
+    return canRequest(vehicle, player, action, outlet, false)
+end
+
+function M.canPreviewRequest(vehicle, player, action, outlet)
+    local state = outlet and outlet.adsPowerOutlet
+    return state ~= nil and (state.exterior or state.mobile ~= nil) and (action == "plug" or action == "unplug")
+        and canRequest(vehicle, player, action, outlet, true)
 end
 
 -- Only confirmed actions on the host and live changes on clients are heard.

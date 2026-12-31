@@ -2717,16 +2717,24 @@ function M.drawPreview(hud, meter, cx, cy)
     drawPreviewColumns(hud, meter, dial, cx, cy, dx, dy, electric)
 end
 
+-- Compatibility hooks need the same availability check, including the time
+-- before a joining client receives its first distance reading.
+function M.getDisplayedOdometerMeters(meter)
+    local vehicle = meter.vehicle
+    if meter.adsPreviewHud then
+        return ADS_Config.HUD.SHOW_ODOMETER and PREVIEW_DISTANCE or nil
+    elseif ADS_Config.HUD.SHOW_ODOMETER and vehicle and vehicle.spec_drivable and meter.speedBg
+        and ADS_Main and ADS_Main.hud and not ADS_Utils.isHeadlessServer() and ADS_Hud.getIsSpeedMeterExtended(vehicle) then
+        local dial = meter.adsVintageDial
+        return ADS_VehicleState.getOdometerMeters(vehicle, dial and not dial.lcd)
+    end
+    return nil
+end
+
 local function drawSpeedMeter(meter, superFunc, cx, cy, ...)
     local dial = meter.adsVintageDial
     local vehicle = meter.vehicle
-    local meters
-    if meter.adsPreviewHud then
-        meters = ADS_Config.HUD.SHOW_ODOMETER and PREVIEW_DISTANCE or nil
-    elseif ADS_Config.HUD.SHOW_ODOMETER and vehicle and vehicle.spec_drivable and meter.speedBg
-        and ADS_Main and ADS_Main.hud and not ADS_Utils.isHeadlessServer() and ADS_Hud.getIsSpeedMeterExtended(vehicle) then
-        meters = ADS_VehicleState.getOdometerMeters(vehicle, dial and not dial.lcd)
-    end
+    local meters = M.getDisplayedOdometerMeters(meter)
     if not dial then
         if not meters then return superFunc(meter, cx, cy, ...) end
         local hud = meter.adsPreviewHud or ADS_Main.hud

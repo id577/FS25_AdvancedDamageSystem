@@ -233,7 +233,7 @@ dofile("scripts/items/ADS_PowerOutlet.lua")
 dofile("scripts/items/ADS_PumpBattery.lua")
 dofile("scripts/items/ADS_MainsCord.lua")
 ADS_PowerOutlet.outlets[b] = true
-local appliance = {isClient = true, rootNode = node(4), raiseActive = function() end}
+local appliance = {isClient = true, typeName = "ADS.adsPushableMobileCharger", rootNode = node(4), raiseActive = function() end}
 appliance["spec_ADS.adsMainsCord"] = {cordOutlet = node(0.1, appliance.rootNode)}
 ADS_MainsCord.setEnds(appliance, nil, b)
 local heaterVehicle = {rootNode = node(7), size = {widthOffset = 0.9}}
@@ -241,6 +241,7 @@ first.holder, first.vehicle = nil, heaterVehicle
 M.refresh(a)
 M.update(16)
 local heaterCord, mainsCord = created[4], created[5]
+assert(mainsCord.sideOutlet and mainsCord.guide and mainsCord.guideRoot == appliance.rootNode)
 local initialHeaterEnd = heaterCord.getEnd()
 near(heaterCord.getStart(), 0)
 near(mainsCord.getStart(), 4.1)

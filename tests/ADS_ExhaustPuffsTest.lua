@@ -2200,12 +2200,42 @@ do
             spec.pendingCrankMs = options.ms
         end
         if options.runUp then
-            spec.physicalStarterReleased, spec.starterReleaseMs = true, g_time - 3000
+            spec.physicalStarterReleased, spec.starterReleaseMs = true, g_time
+            P.receiveStarterSoot(subject, options.ms, true)
+            local started = g_time
+            local before = births
+            drive(subject, 100, 10)
+            local smoke = spec.exhaustSmoke
+            check(subject.motorState == MotorState.OFF and smoke.startupBurstAtMs == started,
+                "physical catch starts before the game enters STARTING")
+            if options.dpf then
+                check(not smoke.visualSoot and births == before, "no early soot through a DPF")
+            else
+                check(smoke.visualSoot and smoke.visualSoot > 0 and births > before, "emit dark puffs during run-up")
+            end
+            P.receiveStarterSoot(subject, options.ms, true)
+            check(smoke.startupBurstAtMs == started, "duplicate release cannot refresh the puff")
+            if options.cancel then
+                spec.physicalStarterReleased, spec.starterReleaseMs = nil, nil
+                local count = births
+                drive(subject, 100, 10)
+                check(not smoke.startupBurstAtMs and not smoke.visualSoot and births == count, "a stall cancels further soot")
+                P.release(subject)
+                return
+            end
+            if options.slow then drive(subject, 1300, 10) end
         end
         setMotorState(subject, MotorState.STARTING)
         if options.runUp then
-            check(spec.starterReleaseMs < g_time and spec.exhaustSmoke.startupBurstAtMs == g_time,
-                "free-running diesel cannot consume the soot burst before successful start")
+            if options.slow then
+                drive(subject, 100, 10)
+                check(not spec.exhaustSmoke.startupBurstAtMs and not spec.exhaustSmoke.visualSoot,
+                    "an expired physical puff must not replay at STARTING")
+                P.release(subject)
+                return
+            end
+            check(spec.exhaustSmoke.startupBurstAtMs == spec.starterReleaseMs,
+                "the original catch clock survives transition to STARTING")
         end
         if options.retry == "late" then
             local at = spec.exhaustSmoke.startupBurstAtMs
@@ -2214,7 +2244,9 @@ do
             check(at == spec.exhaustSmoke.startupBurstAtMs, "late retry cue cannot reschedule the burst")
         end
         check(not spec.pendingCrankMs, "no duration left for another start")
-        drive(subject, spec.exhaustSmoke.startupBurstAtMs - g_time + 150, 10)
+        -- A DPF has no early births. Give its normal idle stream a full
+        -- sampling window after native STARTING, just as on direct starts.
+        drive(subject, math.max(150, spec.exhaustSmoke.startupBurstAtMs - g_time + 150), 10)
         local layer = spec.exhaustSmoke
         local puff = layer.active[#layer.active].puff
         check(layer.clockMs - puff.bornMs < g_time - layer.startupBurstAtMs, "sample an actual catch puff")
@@ -2229,6 +2261,9 @@ do
     end
     local mechanical, black, thick, small, quickJet = catch({mechanical=true})
     check(catch({mechanical=true, runUp=true, ms=20000}) > mechanical, "run-up retains cranking soot")
+    catch({mechanical=true, runUp=true, ms=20000, slow=true})
+    catch({mechanical=true, runUp=true, ms=20000, cancel=true})
+    catch({dpf=true, runUp=true, ms=20000})
     local peak = cfg.OPACITY * (1 + cfg.THROTTLE_OPACITY_GAIN)
     near(thick, peak * (1 + cfg.STARTUP_SOOT.OPACITY_GAIN * mechanical), 1e-9, "unchanged quick catch")
     local shortSoot, _, shortPeak = catch({mechanical=true, ms=3000, supply=0, failure=1})

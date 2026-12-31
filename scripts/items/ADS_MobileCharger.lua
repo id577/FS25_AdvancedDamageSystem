@@ -21,8 +21,9 @@
 --      built-in battery low: PWR blinks; empty: 0 % and no output
 --    Asleep (all dark, no updates) when nobody uses it.
 --  * Leads: while the clamps are out of the pocket, two cables run from the
---    cable glands (cableOutletPos / cableOutletNeg) to the clamps in the
---    player's hand (ADS_Cables adaptive curves); the short stored leads in the pocket
+--    front of the MC-60 over the cover when taken from the sides or back.
+--    Adaptive curves link the cable glands (cableOutletPos / cableOutletNeg)
+--    to the clamps in the player's hand. The short stored leads in the pocket
 --    (chargerLeads) are hidden meanwhile. While connected the cables end
 --    just below the centre of the vehicle's underbody. Every client probes
 --    the chassis once per connection, independently of the player's aim.
@@ -519,6 +520,7 @@ end
 
 local function createCables(vehicle, spec, tool)
     local cfg = config()
+    local guide = vehicle[SPEC] == spec and not ADS_MobileCharger.isPortable(vehicle) and cfg.CASE_GUIDE or nil
     spec.cables = { tool = tool, ropes = {} }
     for key, data in pairs({ pos = { "aRedRight", 1, cfg.COLOR_POS }, neg = { "aBlackRight", -1, cfg.COLOR_NEG } }) do
         local outlet = spec.outlets[key]
@@ -527,6 +529,7 @@ local function createCables(vehicle, spec, tool)
             spec.cables.ropes[key] = ADS_Cables.createCable({
                 kind = ADS_Cables.KIND.ROPE,
                 adaptive = true,
+                guide = guide, guideRoot = guide and getRootNode(vehicle),
                 startLeadLength = cfg.CABLE_START_LEAD_LENGTH,
                 endLeadLength = cfg.CABLE_END_LEAD_LENGTH,
                 getEndDirection = getEndDirection,

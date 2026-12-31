@@ -36,7 +36,7 @@ local station = {
     getFillUnits = function() return units end,
     getFillUnitFillLevel = function(_, i) return units[i].level end,
     getFillUnitFillType = function(_, i) return units[i].type end,
-    getFillUnitCapacity = function() return 80 end,
+    getFillUnitCapacity = function(_, i) return i == 7 and 250 or 120 end,
     getOwnerFarmId = function() return 1 end,
     getLastSpeed = function(self) return self.speed or 0 end,
     getIsSynchronized = function() return true end,
@@ -83,7 +83,7 @@ assert(S.getWasteRows(station, player) == nil, "without the waste section")
 refused("own workshops take no waste")
 siteType = "mobile"; refused("mobile workshops take no waste"); siteType = "dealer"
 local rows = S.getWasteRows(station, player)
-assert(rows[1].level == 80 and rows[2].level == 40 and rows[1].capacity == 80 and rows[2].quote ~= nil)
+assert(rows[1].level == 80 and rows[2].level == 40 and rows[1].capacity == 250 and rows[2].capacity == 120 and rows[2].quote ~= nil)
 inArea = false; refused("outside the area"); inArea = true
 station.speed = 5; refused("moving station"); station.speed = 0
 player.farmId = 2; refused("another farm"); player.farmId = 1
@@ -112,12 +112,12 @@ end
 D.INSTANCE = dialog
 dialog:updateWaste()
 assert(dialog.wasteContents1.text == "ads_filltype_used_oil:%s" and dialog.wasteContents2.text == "ads_station_waste_coolant:%s")
-assert(dialog.wasteLevel1.text:find("80.0 / 80", 1, true) and dialog.wasteLevel2.text:find("40.0 / 80", 1, true))
+assert(dialog.wasteLevel1.text:find("80.0 / 250", 1, true) and dialog.wasteLevel2.text:find("40.0 / 120", 1, true))
 assert(dialog.wasteSettlement1.text == "+8" and dialog.wasteSettlement2.text == "-12")
 assert(not dialog.wasteButton1.disabled and not dialog.wasteButton2.disabled)
 ADS_Config.HUD.UNIT_SYSTEM = 2
 dialog:updateWaste()
-assert(dialog.wasteLevel1.text == "21.1 / 21.1 ads_unit_gal:%s")
+assert(dialog.wasteLevel1.text == "21.1 / 66.0 ads_unit_gal:%s")
 assert(math.abs(tonumber(dialog.wasteRate1.text:match("^([%+%.%d]+)")) - 0.1 * 3.785411784) < 0.00001)
 assert(dialog.wasteSettlement1.text == "+8" and dialog.wasteSettlement2.text == "-12")
 ADS_Config.HUD.UNIT_SYSTEM = 1

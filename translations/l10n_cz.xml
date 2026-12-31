@@ -57,8 +57,8 @@
         <text name="ads_hudSpeedMeter_tooltip" text="Použijte standardní rychloměr hry, zvolte styl ADS podle modelového roku nebo použijte jeden styl ADS pro všechna kompatibilní vozidla. Rychloměry ADS jsou dostupné u vozidel se spalovacím motorem a lze je nastavit nezávisle na přístrojové desce. Výběr podle roku výroby zohledňuje také nastavení značkových přístrojových desek."/>
         <text name="ads_hudShowOdometer_label" text="Zobrazit ujetou vzdálenost"/>
         <text name="ads_hudShowOdometer_tooltip" text="Zobrazuje ujetou vzdálenost nad motohodinami v kilometrech nebo mílích podle nastavení ADS. Po skrytí počítadla se znovu zobrazí jednotka rychlosti a měření pokračuje."/>
-        <text name="ads_hudSoftFocusCone_label" text="Měkký kužel zaměření"/>
-        <text name="ads_hudSoftFocusCone_tooltip" text="Značky servisních bodů dále od zaměřovače se změní na barevné tečky. V blízkosti zaměřovače se zobrazují ikony. Po vypnutí této volby se všechny viditelné značky zobrazují jako ikony."/>
+        <text name="ads_hudSoftFocusCone_label" text="Kužel kontroly"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Ikony vozidel, vybavení a předmětů se rozbalí poblíž zaměřovače. Vzdálené značky a značky mimo kužel zůstanou jako tečky. Při prohlídce se již objevená kritická místa mimo kužel označí symbolem „!“. Po vypnutí uvidíte všechny dostupné ikony. Z nesprávné strany uvidíte vždy jen tečky."/>
         <text name="ads_hudSpeedStyle_ivory" text="Mosaz"/>
         <text name="ads_hudSpeedStyle_sector" text="Chrom"/>
         <text name="ads_hudSpeedStyle_lamps" text="Barevná stupnice"/>
@@ -717,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Noční tarif (za kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Cena za kWh v herní měně od 21:00 do 07:00. Při jednotném tarifu platí denní cena po celý den."/>
         <text name="ads_equipmentPower_label" text="Vybavení potřebuje zásuvku"/>
-        <text name="ads_equipmentPower_tooltip" text="BS 140, kompresor, přenosná topidla a čerpadla standardních verzí FD-200 a OD-65 potřebují zásuvku pod napětím. MC-60 a verze FD-200 a OD-65 s vestavěným akumulátorem mohou pracovat na vlastní akumulátor. Po vypnutí této volby funguje veškeré vybavení bez připojení."/>
+        <text name="ads_equipmentPower_tooltip" text="BS 140, kompresor, přenosná topidla a čerpadla FD-200 a OD-65 bez akumulátoru potřebují zásuvku pod napětím. MC-60 a verze FD-200 a OD-65 s vestavěným akumulátorem mohou pracovat na vlastní akumulátor. Po vypnutí této volby funguje veškeré vybavení bez připojení."/>
         <text name="ads_mobileChargerBattery_label" text="Kapacita pojízdné nabíječky"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Čím větší je vestavěná baterie MC-60, tím déle funguje bez zásuvky. Je-li „Vybavení potřebuje zásuvku“ vypnuto, energie se nespotřebovává."/>
         <text name="ads_thermalSensitivity_tooltip" text="Kolik tepla vytvářejí motor a převodovka při zatížení. Čím vyšší, tím snáze se přehřejí."/>
@@ -1887,6 +1887,7 @@
         <text name="ads_inspection_zone_harvest" text="Sklízecí ústrojí"/>
         <text name="ads_inspection_zone_progress" text="Zkontrolováno: %d z %d"/>
         <text name="ads_service_points_dismantle_parts" text="Demontáž vzduchového filtru a baterie"/>
+        <text name="ads_inspection_problem_points" text="Problémová místa"/>
         <text name="ads_inspection_summary_ok" text="Bez viditelných závad"/>
         <text name="ads_inspection_summary_warn" text="Vyžaduje pozornost"/>
         <text name="ads_inspection_summary_critical" text="Nutný okamžitý zásah"/>
@@ -2495,6 +2496,7 @@
         <text name="ads_unit_ml_short" text="ml"/>
         <text name="ads_filltype_chain_oil" text="Řetězový olej"/>
         <text name="ads_chain_oil_bottle_name" text="Láhev řetězového oleje, 500 ml"/>
+        <text name="ads_storage_chain_oil_bottle" text="Láhev řetězového oleje"/>
         <text name="ads_chain_oil_box5_name" text="Řetězový olej, balení 5 × 500 ml"/>
         <text name="ads_chain_oil_box10_name" text="Řetězový olej, balení 10 × 500 ml"/>
         <text name="ads_chain_oil_box_bottles" text="Láhve"/>
@@ -2523,6 +2525,8 @@
         <text name="ads_ws_tip_block_chain_oil" text="Na tomto řetězu je ještě dost oleje. Naolejujte ho znovu, až množství oleje klesne."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Tuková kartuš 400 g"/>
+        <text name="ads_storage_grease_cartridge" text="Tuková kartuš"/>
+        <text name="ads_storage_no_grease" text="Bez maziva"/>
         <text name="ads_grease_cartridge_function" text="Kartuše do maznice. Univerzální mazivo je vhodné pro běžný provoz, vysokotlaké pro silně zatížené klouby a ložiskové pro rychle rotující součásti."/>
         <text name="ads_grease_type_title" text="Druh maziva"/>
         <text name="ads_grease_type_lizard" text="Univerzální mazivo"/>
@@ -2542,7 +2546,9 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Přenosná vypouštěcí vana"/>
         <text name="ads_drain_pan_function" text="Přenosná vana na zachycení oleje a nemrznoucí kapaliny při výměně."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Pojízdná vana na vypouštění kapalin"/>
-        <text name="ads_oil_drain_cart_function" text="Pojízdná vana s čerpadlem ke sběru použitých kapalin a jejich přečerpávání do sudů. Volitelný akumulátor na jedno nabití vystačí na vyprázdnění asi devíti plných 65litrových van. Plné nabití trvá asi 4 herní hodiny. U standardní verze kabel napájí čerpadlo, u verze s akumulátorem slouží jen k nabíjení."/>
+        <text name="ads_oil_drain_cart_tank_standard" text="Standardní (65 l)"/>
+        <text name="ads_oil_drain_cart_tank_extra" text="Přídavná nádrž (90 l)"/>
+        <text name="ads_oil_drain_cart_function" text="Pojízdná vana s čerpadlem ke sběru použitých kapalin a jejich přečerpávání do sudů. Volitelná 25litrová nádrž pod vozíkem zvyšuje objem z 65 na 90 litrů. Plné nabití stačí k odčerpání asi devíti dávek po 65 l nebo šesti a půl dávky po 90 l. Plné nabití volitelného akumulátoru trvá asi 4 herní hodiny. Bez akumulátoru kabel napájí čerpadlo, s akumulátorem slouží jen k nabíjení."/>
         <text name="ads_oil_drain_cart_insert" text="Zasunout vypouštěcí vanu" />
         <text name="ads_oil_drain_cart_retract" text="Vysunout vanu a zvednout rukojeť" />
         <text name="ads_oil_drain_cart_moving" text="Vana se pohybuje" />
@@ -4087,15 +4093,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Uvolněné spoje nářadí"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Šroubové spoje na nářadí %s se uvolnily prací v půdě a dopravními vibracemi. Pod 50 %% se spoje uvolňují rychleji a prudce roste opotřebení rámu, pracovních orgánů i ložisek.&#10;&#10;Podržte levé tlačítko myši s ráčnou (až 8 s) nebo rázovým utahovákem (až 4 s) u bodu spojů vedle nářadí, nebo navštivte dílnu."/>
         <text name="ads_tutorial_cold_start_title" text="Studený start"/>
-        <text name="ads_tutorial_cold_start_message" text="Motor vychladl. Čím je chladnější, tím déle točí startér: rychleji se opotřebovává a vybíjí baterii. V mrazu studené palivo opotřebovává palivové čerpadlo a vstřikovače. Po přerušeném startu zůstane v naftovém motoru trochu tepla, které usnadňuje další pokus a během pauzy se postupně vytrácí.&#10;&#10;Vestavěný předehřev, pokud ho stroj má, start usnadní. Podržte R a počkejte na nápis PŘIPRAVENO. Při nedostatku energie se místo nápisu PŘIPRAVENO zobrazí varování.&#10;&#10;Potíže se studeným startem zcela odstraní:&#10;• ohřívač bloku motoru: nechte ho namontovat v dílně a při stání ho zapojte do zásuvky;&#10;• vytápěná garáž."/>
+        <text name="ads_tutorial_cold_start_message" text="Motor vychladl. Čím je chladnější, tím déle točí startér: rychleji se opotřebovává a vybíjí baterii. V mrazu studené palivo opotřebovává palivové čerpadlo a vstřikovače. Když startování přerušíte nebo naftový motor krátce po nastartování vypnete, zbytkové teplo usnadní další start. Během pauzy postupně vyprchá.&#10;&#10;Vestavěný předehřev, pokud ho stroj má, start usnadní. Podržte R a počkejte na nápis PŘIPRAVENO. Při nedostatku energie se místo nápisu PŘIPRAVENO zobrazí varování.&#10;&#10;Potíže se studeným startem zcela odstraní:&#10;• ohřívač bloku motoru: nechte ho namontovat v dílně a při stání ho zapojte do zásuvky;&#10;• vytápěná garáž."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Montáž a demontáž zařízení"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Vezmi rázový utahovák a klikni na značku na krabici. Vyber místo na stěně nebo pro zásuvkový sloupek rovné místo na zemi. Dalším kliknutím zahájíš montáž.&#10;&#10;Pro demontáž odpoj kabely a na zařízení vyber „%s“.&#10;&#10;V obou případech zůstaň poblíž s utahovákem v ruce, dokud se ukazatel nenaplní."/>
         <text name="ads_tutorial_equipment_power_title" text="Vybavení potřebuje napájení"/>
-        <text name="ads_tutorial_equipment_power_message" text="Připojte kompresor, standardní verze FD-200 a OD-65, přenosná topidla a BS 140 k zásuvce pod napětím. Vezměte zástrčku ze zařízení. Délka kabelu je %s. MC-60 funguje na vlastní dobíjecí akumulátor. V terénu dodává DG7500 do dvou zásuvek celkem 7 kW."/>
+        <text name="ads_tutorial_equipment_power_message" text="Připojte kompresor, FD-200 a OD-65 bez akumulátoru, přenosná topidla a BS 140 k zásuvce pod napětím. Vezměte zástrčku ze zařízení. Délka kabelu je %s. MC-60 funguje na vlastní dobíjecí akumulátor. V terénu dodává DG7500 do dvou zásuvek celkem 7 kW."/>
         <text name="ads_tutorial_dispenser_battery_title" text="Akumulátor FD-200"/>
         <text name="ads_tutorial_dispenser_battery_message" text="Na plné nabití přečerpáte při jmenovitém průtoku 2–3 sudy motorového oleje. Při nižším průtoku se spotřebuje více energie na litr. Připojte výdejník k zásuvce pod napětím. Plné nabití trvá asi 15 herních hodin. Po vybití se čerpadlo znovu spustí při 2 % nabití. Stav nabití najdete v informačním okně."/>
         <text name="ads_tutorial_drain_cart_battery_title" text="Akumulátor OD-65"/>
-        <text name="ads_tutorial_drain_cart_battery_message" text="Plné nabití stačí na vyprázdnění asi devíti plných 65litrových van. Kabel slouží pouze k nabíjení akumulátoru. Připojte vozík k zásuvce pod napětím. Plné nabití trvá asi 4 herní hodiny. Po vybití se čerpadlo může znovu spustit při 2 % nabití. Stav nabití najdete v informačním okně vozíku."/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Plné nabití stačí k odčerpání asi devíti dávek po 65 l nebo šesti a půl dávky po 90 l. Kabel slouží pouze k nabíjení akumulátoru. Připojte vozík k zásuvce pod napětím. Plné nabití trvá asi 4 herní hodiny. Po vybití se čerpadlo může znovu spustit při 2 % nabití. Stav nabití najdete v informačním okně vozíku."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Sudy a kanystry"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Nakupovat kapaliny v sudech se vyplatí pro velký vozový park. Nasaďte na sud ruční čerpadlo LP-200 a plňte z něj kanystry. Do načatého kanystru lze dolít jen stejnou kapalinu stejné kvality.&#10;&#10;Plný sud převážejte na vozíku DT-200. Téměř prázdný, do %s, lze vzít do rukou.&#10;&#10;Prázdné nádoby nevyhazujte: do kanystrů a sudů lze nalít jakoukoli čerstvou provozní kapalinu nebo použité kapaliny."/>
         <text name="ads_tutorial_tool_storage_title" text="Kam s nářadím"/>

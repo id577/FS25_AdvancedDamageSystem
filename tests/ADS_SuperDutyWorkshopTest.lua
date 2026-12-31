@@ -588,6 +588,14 @@ assert(Skid.getStorageDisplayMarker(v, player) == nil)
 assert(Skid.getStorageMarker(v, player) == nil)
 v:finish("workshopToolShutter")
 assert(Skid.getStorageMarker(v, player) == "workshopDrawerLocker")
+do
+    local oldPX = px
+    px = .9
+    local marker, _, previewOnly = Skid.getStorageDisplayMarker(v, player, true)
+    assert(marker == "workshopDrawerLocker" and previewOnly)
+    assert(Skid.getStorageMarker(v, player) == nil and Skid.getStorageDisplayMarker(v, player) == nil)
+    px = oldPX
+end
 assert(Skid.acceptsKind(v, "tool", player) and Skid.acceptsKind(v, "battery", player))
 assert(Skid.acceptsKind(v, "partsBox", player))
 assert(Skid.getStorageSlotCount(v) == ADS_Config.FIELD_SERVICE_SKID.CART_TOOL_SLOTS)
@@ -717,6 +725,7 @@ end
 -- The shutter listener uses the small station badge for both drawing and
 -- targeting. A tool wheel must retain the primary action while it is open.
 local offset, selected, openWheel, label = .021, false, nil, nil
+local previewSeen = false
 local markerZ, expectedTitle = .7385, "ads_daily_shutter_open"
 px, pz, g_time, g_screenAspectRatio = 1.6, .6, 1000, 1
 player.isControlled, player.hands = true, {spec_hands = {pickUpActionEventId = 42}}
@@ -738,11 +747,20 @@ local hud = ADS_ServicePointHud
 hud.getHandsEnabled = yes
 hud.getOpenCase = function() return openWheel end
 local draw = hud.drawStationMarker
-function hud.drawStationMarker(x, y, focused, icon, title)
-    draw(x, y, focused, icon) -- text rendering belongs to the game
+function hud.drawStationMarker(x, y, focused, icon, title, grouped, point)
+    if point.previewOnly then
+        assert(not focused and icon == nil and title == nil and point.motion == nil and not point.guided)
+        previewSeen = previewSeen or x == .5 + offset
+    end
+    if type(icon) == "table" then icon.height = nil end
+    draw(x, y, focused, icon, nil, grouped, point) -- text rendering belongs to the game
     if type(icon) == "table" then
-        local size = .039 * (focused and 1.12 or 1) * .59
-        assert(math.abs(icon.height - size) < 1e-6 and icon.width == icon.height)
+        if x == .75 and not point.motion then
+            assert(icon.height == nil, "peripheral shutter controls draw dots without their glyphs")
+        else
+            local size = .039 * ((focused or point.motion) and 1.12 or 1) * .59
+            assert(math.abs(icon.height - size) < 1e-6 and icon.width == icon.height)
+        end
     end
     if focused then
         assert(x == .5 + offset and title == expectedTitle)
@@ -783,6 +801,10 @@ assert(not selected and M.getFocusTitle(player) == nil)
 offset = .018
 drawListener:draw()
 assert(selected and label == "ads_daily_shutter_open" and M.getFocusTitle(player) == label)
+px, selected, label, offset = .9, false, nil, 0
+drawListener:draw()
+assert(previewSeen and not selected and not label and not M.getFocusTitle(player) and not M.useFocus(player))
+px, offset = 1.6, .018
 markerZ, selected = -.2725, false
 drawListener:draw()
 assert(not selected and M.getFocusTitle(player) == nil and not M.useFocus(player))

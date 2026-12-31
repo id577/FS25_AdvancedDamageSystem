@@ -82,6 +82,12 @@ g_soundManager = {
             assert(samples.starterCrankingEnd.playing and samples.starterCrankingEnd.pitch == sample.pitch,
                 "the firing roll follows the catch at the same playback speed")
             v.catchRolls = v.catchRolls + 1
+        elseif sample == samples.dieselCatchStop then
+            assert(sample.loops == 1)
+            sample.starts = (sample.starts or 0) + 1
+        elseif sample == samples.dieselIdleBridge then
+            assert(sample.loops == 0 and not samples.starterCrankingEnd.playing)
+            sample.starts = (sample.starts or 0) + 1
         elseif sample == samples.dieselRunUpRoll then
             assert(sample.loops == 1 and not samples.starterCrankingEnd.playing)
             sample.delay = delay
@@ -141,6 +147,8 @@ local function machine(id, isServer, localDriver)
     v.coasts = 0
     spec.samples.coldStartCatch = {vehicle = v}
     spec.samples.dieselRunUpRoll = {vehicle = v}
+    spec.samples.dieselIdleBridge = {vehicle = v}
+    spec.samples.dieselCatchStop = {vehicle = v, duration = 1120}
     v.runUpRolls = 0
     v.catchRolls = 0
     spec.samples.starterCranking.vehicle, spec.samples.starterCrankingEnd.vehicle = v, v
@@ -386,8 +394,8 @@ do
             deleted = deleted + 1
         end
     }, {__index = oldManager})
-    local function prepare(intro, profile)
-        local v, s = machine(nil, false, false)
+    local function parkedMotor(intro, profile, localDriver)
+        local v, s = machine(nil, false, localDriver)
         s.starterSoundProfile = profile
         local primary = {soundSample=7, linkNode=11, filename="engine", isGlsFile=intro > 0,
             pitchScale=1.1, volumeScale=0.8, offsets={volume=0.1}, intro=intro}
@@ -395,6 +403,10 @@ do
         v.getMotorState = function(self) return self.mode end
         v.spec_motorized = {motor={minRpm=800}, motorSamples={primary, {soundSample=8, volumeScale=0.5}},
             samples={motorStart={soundSample=9, duration=500, volumeScale=0.7}}}
+        return v, s, primary
+    end
+    local function prepare(intro, profile)
+        local v, s, primary = parkedMotor(intro, profile, false)
         E.new(v, hard, "CRANKING"):run(server)
         E.new(v, "COLD_CRANK_SOUND", "", 1, 202, 0):run(server)
         return v, s, primary, s.dieselRunSound.voice
@@ -412,15 +424,20 @@ do
     local lead = voice.volumeScale
     E.new(v, "STARTER_PITCH", hard, 170, 11, 0):run(server)
     P.updateStarterSound(v, 250)
-    assert(voice.volumeScale < lead and v.loop)
+    assert(voice.volumeScale < lead and v.loop and not s.samples.dieselIdleBridge.playing)
     E.new(v, "STARTER_PITCH", hard, 290, 11, 0):run(server)
     P.updateStarterSound(v, 100)
     assert(voice.volumeScale > lead and v.loop and v.runUpRolls == 0 and v.coasts == 0)
+    local accent = s.samples.dieselIdleBridge
+    assert(not accent.starts and v.loop and voice.volumeScale > 0, "native catch overlaps the last driven strokes")
+    local preGain = voice.volumeScale
     local unloaded = s.starterVoice
-    assert(unloaded.loopPitch > unloaded.coastPitch, "shaft acceleration unloads the driven starter")
+    local lift = (1 + unloaded.loopPitch) / (1 + unloaded.coastPitch) - 1
+    assert(lift > 0 and lift <= 0.045001, "only a slight pitch lift before the pinion disengages")
     E.new(v, "STARTER_PITCH", hard, -310, 11 + 32 * 240, 0):run(server)
     P.updateStarterSound(v, 60)
     local pitch, gain = voice.pitchScale, voice.volumeScale
+    assert(not accent.starts and gain > preGain, "the native loop carries the attack alone")
     local cfg = ADS_Config.COMPONENTS.HARD_START.SOUND.RUN_UP
     local roll = s.samples.dieselRunUpRoll
     assert(v.runUpRolls == 1 and roll.playing and roll.delay == 0)
@@ -432,15 +449,20 @@ do
     P.updateStarterSound(v, 60)
     assert(#v.puffs == 1 and s.starterVoice.firingMs == s.starterVoice.elapsedMs)
     assert(voice.pitchScale > pitch and voice.rev == 0 and voice.load > 0)
+    assert(voice.volumeScale > gain and not accent.starts)
+    local peakGain = voice.volumeScale
     local acceleratingLoad = voice.load
     P.updateStarterSound(v, 400)
-    assert(voice.load < acceleratingLoad and voice.volumeScale > gain and voice.rev == 0)
+    assert(voice.load < acceleratingLoad and voice.volumeScale > 0 and voice.rev == 0)
+    assert(voice.volumeScale >= peakGain and not accent.starts, "hold the peak through the coast")
     E.new(v, hard, "PASSED", 500, 9340, 0):run(server)
     P.updateStarterSound(v, 150)
-    assert(voice.rev == 0 and voice.pitchScale < primary.pitchScale and voice.volumeScale > primary.volumeScale)
+    assert(voice.rev == 0 and voice.pitchScale < primary.pitchScale and voice.volumeScale > 0)
     P.updateStarterSound(v, 350)
     assert(voice.rev == 0 and voice.pitchScale <= primary.pitchScale and v.coasts == 1)
     assert(v.catches == 0 and voice.playing and s.dieselRunSound.confirmed)
+    assert(not accent.starts and voice.volumeScale < primary.volumeScale * cfg.OFF_ROAD.IDLE_GAIN
+        and voice.load < cfg.OFF_ROAD.CATCH_LOAD, "native gain and load settle without a retrigger")
     local intro = v.spec_motorized.samples.motorStart
     hooks.setMotorState(v, function(self, mode)
         assert(primary.volumeScale == 0 and primary.offsets.volume == 0 and intro.volumeScale == 0)
@@ -449,11 +471,15 @@ do
     end, MotorState.STARTING, true)
     P.updateStarterSound(v, 650)
     assert(voice.playing and primary.volumeScale == 0 and voice.rev == 0)
+    assert(voice.volumeScale > 0 and not accent.starts, "still audible at 1.67 s")
     P.updateStarterSound(v, 100)
     assert(primary.volumeScale > 0 and primary.volumeScale < 0.8 and voice.volumeScale < 0.8)
     P.updateStarterSound(v, 250)
+    assert(voice.playing and primary.volumeScale > 0 and primary.volumeScale < 0.8, "overlap extends past 2 s")
+    P.updateStarterSound(v, 180)
     assert(not s.dieselRunSound and primary.volumeScale == 0.8 and primary.offsets.volume == 0.1)
     assert(primary.pitchScale == 1.1 and primary.playing and intro.volumeScale == 0.7)
+    assert(not accent.starts)
     assert(v.runUpRolls == 1 and not roll.playing and #v.puffs == 1 and not s.samples.starterCoast.playing)
 
     -- Same machine, second engagement. A faster catch can precede the
@@ -472,11 +498,14 @@ do
     assert(v.catches == 0 and not s.samples.starterCrankingEnd.playing, "GLS still muted on retry must not replay the old starter")
     P.updateStarterSound(v, 200)
     assert(second.playing and second.volumeScale > 0 and s.dieselRunSound.confirmed)
+    assert(not accent.starts and second.volumeScale > 0, "the intro cleared within the release frame")
     hooks.setMotorState(v, function(self, mode)
         assert(primary.volumeScale == 0 and intro.volumeScale == 0)
         self.mode, primary.playing = mode, true
     end, MotorState.STARTING, true)
     P.updateStarterSound(v, 1050)
+    assert(second.playing and primary.volumeScale > 0 and primary.volumeScale < 0.8)
+    P.updateStarterSound(v, 950)
     assert(v.catches == 0 and not s.dieselRunSound and primary.volumeScale == 0.8 and intro.volumeScale == 0.7)
 
     v, s, primary, voice = prepare(0, ADS_Config.COMPONENTS.HARD_START.SOUND.PROFILES.ELECTRONIC)
@@ -512,6 +541,7 @@ do
     P.updateStarterSound(v, cfg.FLARE_FALL_MS)
     assert(math.abs(voice.pitchScale - primary.pitchScale) < 0.001)
     assert(v.runUpRolls == 0 and #v.puffs == 0 and v.coasts == 0)
+    assert(not s.samples.dieselIdleBridge.starts, "keep the road profile independent")
     ADS_Audio.stopDieselRunSound(v)
     assert(copies == 5 and deleted == copies)
 
@@ -625,15 +655,18 @@ do
         if not holdSpeed then
             local level = copy.volumeScale
             local beats = state.samples.dieselRunUpRoll.volumeScale
+            assert(not state.samples.dieselIdleBridge.starts)
             for _, rpm in ipairs({260, 215, 165}) do
                 E.new(cab, "STARTER_PITCH", hard, -rpm, 11, 0):run(server)
                 P.updateStarterSound(cab, 100)
             end
             assert(copy.volumeScale > level and copy.pitchScale > 0.45 * original.pitchScale)
             assert(state.samples.dieselRunUpRoll.volumeScale < beats * 0.5)
+            assert(not state.samples.dieselIdleBridge.starts, "a faltering native motor stays on its own voice")
             assert(state.samples.starterCoast.volumeScale < 0.5 and #cab.puffs == 1)
         end
         E.new(cab, hard, "IDLE"):run(server)
+        assert(not state.samples.dieselIdleBridge.playing)
         return cab, state, copy, stop
     end
     local stop
@@ -713,7 +746,7 @@ do
     P.updateStarterSound(v, cfg.STALL_MS)
     assert(stop.plays == 1 and not s.dieselRunSound and deleted == copies, "no shutdown before disengagement")
 
-    -- If FS already owns the motor, unmute its own sounds BEFORE it stops.
+    -- Before ON the game may cancel its starter without playing a shutdown.
     v, s, primary, voice = prepare(700)
     P.updateStarterSound(v, 800)
     E.new(v, "STARTER_PITCH", hard, -410, 11, 0):run(server)
@@ -722,12 +755,224 @@ do
     local function changeMode(self, mode) self.mode = mode end
     hooks.setMotorState(v, changeMode, MotorState.STARTING, true)
     assert(primary.volumeScale == 0)
-    hooks.setMotorState(v, function(self, mode)
-        assert(primary.volumeScale == 0.8 and primary.offsets.volume == 0.1)
-        assert(not voice.ending and not voice.playing)
-        changeMode(self, mode)
-    end, MotorState.OFF, true)
+    hooks.setMotorState(v, changeMode, MotorState.OFF, true)
+    local shutdown = s.samples.dieselCatchStop
+    assert(shutdown.playing and shutdown.starts == 1 and not voice.ending and not s.samples.dieselIdleBridge.playing)
+    assert(primary.volumeScale == 0.8 and primary.offsets.volume == 0.1 and voice.stopFade == cfg.OFF_ROAD.CATCH_STOP_FADE_MS)
+    hooks.setMotorState(v, changeMode, MotorState.OFF, true)
+    P.updateStarterSound(v, 350)
+    assert(shutdown.playing and shutdown.starts == 1)
+    shutdown.playing = false
+    P.updateStarterSound(v, 800)
     assert(not s.dieselRunSound and copies == deleted)
+    -- Short repeat: FS enters STARTING before the muted GLS reaches idle.
+    -- The primary and the standalone start must both stay quiet on entry.
+    v, s, primary, voice = prepare(3000, ADS_Config.COMPONENTS.HARD_START.SOUND.PROFILES.ELECTRONIC)
+    local oldLoad, oldGroup = loadXMLFile, AudioGroup
+    loadXMLFile, AudioGroup = function() return 1 end, {VEHICLE=1}
+    s.samples.dieselIdleBridge = nil
+    g_soundManager.loadSampleFromXML = function(_, _, _, name, _, node, _, _, _, owner)
+        assert(name == "dieselIdleBridge" and node == v.rootNode and owner == v)
+        return {vehicle = owner}
+    end
+    P.updateStarterSound(v, 950)
+    assert(not s.samples.dieselIdleBridge and voice.volumeScale == 0)
+    E.new(v, "STARTER_PITCH", hard, 260, 11 + 32 * 240, 0):run(server)
+    P.updateStarterSound(v, 50)
+    E.new(v, "STARTER_PITCH", hard, -410, 11, 0):run(server)
+    P.updateStarterSound(v, 100)
+    local bridge = s.samples.dieselIdleBridge
+    loadXMLFile, AudioGroup, g_soundManager.loadSampleFromXML = oldLoad, oldGroup, nil
+    assert(v.coasts == 1 and v.runUpRolls == 1 and bridge.playing and bridge.volumeScale > 0,
+        "short crank needs combustion audio under the coasting starter")
+    local initialPitch = bridge.pitch
+    E.new(v, hard, "PASSED", 500, 1400, 0):run(server)
+    P.updateStarterSound(v, 500)
+    assert(voice.volumeScale == 0 and bridge.pitch > initialPitch and v.catches == 0)
+    intro = v.spec_motorized.samples.motorStart
+    hooks.setMotorState(v, function(self, mode)
+        assert(primary.volumeScale == 0 and primary.offsets.volume == 0 and intro.volumeScale == 0)
+        self.mode, primary.playing = mode, true
+    end, MotorState.STARTING, true)
+    P.updateStarterSound(v, 1300)
+    assert(voice.volumeScale == 0 and bridge.playing and primary.volumeScale == 0)
+    assert(math.abs(bridge.volumeScale - cfg.OFF_ROAD.BRIDGE_GAIN * 0.75) < 1e-6,
+        "a late GLS settles 25% below normal bridge gain during its silent starter")
+    P.updateStarterSound(v, 120)
+    assert(voice.volumeScale > 0 and primary.volumeScale == 0 and v.runUpRolls == 1)
+    assert(bridge.playing and bridge.volumeScale > 0, "the running loop must overlap the end of the silent intro")
+    local beforeOverlap = bridge.volumeScale
+    P.updateStarterSound(v, cfg.CROSSFADE_MS)
+    assert(bridge.playing and bridge.volumeScale > 0.8 * beforeOverlap and voice.volumeScale > 0,
+        "a late GLS still needs a full overlap after a quick preheated catch")
+    local earlyMotor = voice.volumeScale
+    P.updateStarterSound(v, 400)
+    assert(bridge.playing and bridge.volumeScale < beforeOverlap and voice.volumeScale > earlyMotor)
+    P.updateStarterSound(v, 950)
+    assert(bridge.playing and primary.volumeScale > 0 and primary.volumeScale < 0.8, "still mixing at 1.63 s")
+    P.updateStarterSound(v, 170)
+    assert(not bridge.playing and primary.volumeScale < 0.8 and voice.volumeScale > 0)
+    P.updateStarterSound(v, 200)
+    assert(not s.dieselRunSound and primary.volumeScale == 0.8 and intro.volumeScale == 0.7 and v.catches == 0)
+
+    -- Aborting while the clone is still silent must not leave the bridge running.
+    v, s, primary, voice = prepare(3000)
+    P.updateStarterSound(v, 850)
+    E.new(v, "STARTER_PITCH", hard, -310, 11, 0):run(server)
+    P.updateStarterSound(v, 80)
+    assert(s.samples.dieselIdleBridge.playing)
+    E.new(v, hard, "IDLE"):run(server)
+    assert(not s.samples.dieselIdleBridge.playing and not voice.playing and not s.dieselRunSound)
+    assert(copies == deleted and primary.volumeScale == 0.8)
+    -- A quick retry can be cut off before even the copy has left its
+    -- starter intro. An immediate new crank must cancel just our ending.
+    v, s, primary, voice = prepare(3500)
+    P.updateStarterSound(v, 750)
+    E.new(v, "STARTER_PITCH", hard, 290, 11 + 32 * 240, 0):run(server)
+    P.updateStarterSound(v, 80)
+    assert(v.loop and voice.volumeScale == 0 and s.samples.dieselIdleBridge.playing)
+    E.new(v, "STARTER_PITCH", hard, -410, 11, 0):run(server)
+    E.new(v, hard, "PASSED", 500, 1400, 0):run(server)
+    P.updateStarterSound(v, 500)
+    hooks.setMotorState(v, changeMode, MotorState.STARTING, true)
+    P.updateStarterSound(v, 100)
+    assert(primary.volumeScale == 0 and voice.volumeScale == 0)
+    hooks.setMotorState(v, changeMode, MotorState.IGNITION, true)
+    assert(s.samples.dieselCatchStop.playing and s.samples.dieselCatchStop.starts == 1)
+    assert(primary.volumeScale == 0.8 and not s.samples.dieselIdleBridge.playing)
+    E.new(v, hard, "CRANKING"):run(server)
+    E.new(v, "COLD_CRANK_SOUND", "", 1, 203, 0):run(server)
+    assert(not s.samples.dieselCatchStop.playing and s.dieselRunSound.voice ~= voice)
+    ADS_Audio.stopDieselRunSound(v)
+
+    -- Respect both a native shutdown inside the state callback and ON.
+    for _, running in ipairs({false, true}) do
+        v, s, primary, voice = prepare(700)
+        P.updateStarterSound(v, 800)
+        E.new(v, "STARTER_PITCH", hard, -410, 11, 0):run(server)
+        E.new(v, hard, "PASSED", 500, 1400, 0):run(server)
+        P.updateStarterSound(v, 500)
+        hooks.setMotorState(v, changeMode, MotorState.STARTING, true)
+        if running then hooks.setMotorState(v, changeMode, MotorState.ON, true) end
+        local nativeStop = {soundSample=12, shutdown=true, plays=0}
+        v.spec_motorized.samples.motorStop = nativeStop
+        hooks.setMotorState(v, function(self, mode)
+            if running then
+                assert(primary.volumeScale == 0.8 and not voice.playing)
+            else
+                g_soundManager:playSample(nativeStop)
+            end
+            changeMode(self, mode)
+        end, MotorState.OFF, true)
+        assert(not s.samples.dieselCatchStop.starts and not s.dieselRunSound and primary.volumeScale == 0.8)
+        assert(running or (nativeStop.playing and nativeStop.plays == 1))
+    end
+    assert(copies == deleted)
+    -- Admission is the real diesel request. Sitting in a healthy, warm
+    -- vehicle or observing another driver must never create a muted loop.
+    do
+        local electrical, fuel, applicable = ADS_Electrical, ADS_DieselFuel, ADS_Consumables.isConsumableApplicable
+        local now, before = g_currentMission.time, copies
+        ADS_Electrical = {getCrankSupply = function() error("sound must not simulate power") end,
+            areBatteryTerminalsDisconnected = function(v) return v.spec_AdvancedDamageSystem.batteryTerminalsDisconnected end}
+        dofile("scripts/core/ADS_DieselFuel.lua")
+        ADS_Consumables.isConsumableApplicable = function(_, id) return id == "battery" end
+        local cab, state, original = parkedMotor(3000, nil, true)
+        state.batterySoc, state.activeBreakdowns, state.engineTemperature = 1, {}, 60
+        AdvancedDamageSystem.onEnterVehicle(cab, true)
+        assert(copies == before and not state.dieselStandby)
+        state.activeBreakdowns.COLD_ENGINE = {}
+        AdvancedDamageSystem.onEnterVehicle(cab, true)
+        assert(copies == before, "a stale cold marker cannot override a warm engine")
+        state.engineTemperature = -15
+        local plugs, checked = ADS_GlowPlugs, false
+        state.glowPlugCycle = {}
+        ADS_GlowPlugs = {getStoredEfficiency = function(v, deficit, physical)
+            assert(v == cab and deficit > 0 and physical)
+            checked = true
+            return 1
+        end}
+        AdvancedDamageSystem.onEnterVehicle(cab, true)
+        assert(checked and copies == before, "full preheat alone permits a stock start")
+        state.glowPlugCycle, ADS_GlowPlugs = nil, plugs
+        state.batteryTerminalsDisconnected = true
+        AdvancedDamageSystem.onEnterVehicle(cab, true)
+        state.batteryTerminalsDisconnected = false
+        cab.spec_enterable.isEntered = false
+        AdvancedDamageSystem.onEnterVehicle(cab, false)
+        P.primeStarterAudio(cab)
+        cab.spec_enterable.isEntered = true
+        g_isDedicatedServer = true
+        AdvancedDamageSystem.onEnterVehicle(cab, true)
+        g_isDedicatedServer = nil
+        assert(copies == before)
+        local resolve = P.resolveEffect
+        P.resolveEffect = function(_, id)
+            if id == "STARTER_FULL_FAILURE_EFFECT" then return {value=true} end
+        end
+        AdvancedDamageSystem.onEnterVehicle(cab, true)
+        assert(copies == before, "a dead starter cannot use the running motor")
+        P.resolveEffect = resolve
+        AdvancedDamageSystem.onEnterVehicle(cab, true)
+        local ready = state.dieselStandby.voice
+        P.primeStarterAudio(cab)
+        assert(copies == before + 1 and ready.playing and ready.volumeScale == 0 and not state.dieselRunSound)
+        assert(not state.isCranking and original.volumeScale == 0.8 and not original.playing)
+        g_currentMission.time = now + 3100
+        ADS_Audio.prepareDieselRunSound(cab, {shaftRpm = 295})
+        assert(state.dieselRunSound.voice == ready and not state.dieselStandby and copies == before + 1)
+        ADS_Audio.updateDieselRunSound(cab, 30)
+        assert(ready.volumeScale > 0 and not state.samples.dieselIdleBridge.starts)
+        ADS_Audio.stopDieselRunSound(cab)
+        cab.mode = MotorState.ON
+        state.activeBreakdowns.COLD_ENGINE = nil
+        hooks.setMotorState(cab, changeMode, MotorState.IGNITION, true)
+        assert(not state.activeBreakdowns.COLD_ENGINE, "forecast after shutdown must leave the cold marker alone")
+        local retry = state.dieselStandby.voice
+        assert(retry ~= ready and retry.playing and retry.volumeScale == 0)
+        g_currentMission.time = now + 4100
+        ADS_Audio.prepareDieselRunSound(cab, {shaftRpm = 295})
+        assert(state.dieselRunSound.voice == retry and state.dieselRunSound.remaining == 2000)
+        ADS_Audio.updateDieselRunSound(cab, 100)
+        assert(retry.volumeScale == 0 and state.samples.dieselIdleBridge.playing)
+        ADS_Audio.stopDieselRunSound(cab)
+        state.activeBreakdowns, state.engineTemperature = {}, 60
+        cab.mode = MotorState.ON
+        hooks.setMotorState(cab, changeMode, MotorState.OFF, true)
+        assert(not state.dieselStandby and copies == deleted)
+
+        -- A newly applied fault while seated, then full assist / bypass,
+        -- an expired copy, cab exit and unloading are independent lifetimes.
+        state.activeBreakdowns.INJECTOR_SET_FAILURE = {}
+        local handler = P.EffectRegistry[hard].handler
+        handler.apply(cab, {physical=true}, handler)
+        local unused = state.dieselStandby.voice
+        hooks.setMotorState(cab, changeMode, MotorState.STARTING, true)
+        assert(not unused.playing and not unused.ending and copies == deleted)
+        hooks.setMotorState(cab, changeMode, MotorState.OFF, true)
+        state.dieselStandby.voice.playing = false
+        ADS_Audio.prepareDieselRunSound(cab, {shaftRpm = 200})
+        assert(state.dieselRunSound.remaining == 3000 and state.dieselRunSound.voice.playing)
+        ADS_Audio.stopDieselRunSound(cab)
+        P.primeStarterAudio(cab)
+        cab.spec_enterable.isEntered = false
+        AdvancedDamageSystem.onLeaveVehicle(cab, true)
+        assert(not state.dieselStandby and copies == deleted)
+        cab.spec_enterable.isEntered = true
+        P.primeStarterAudio(cab)
+        handler.remove(cab, handler)
+        assert(not state.dieselStandby and copies == deleted)
+        original.intro = 0
+        P.primeStarterAudio(cab)
+        assert(not state.dieselStandby and copies == deleted)
+        original.intro = 3000
+        P.primeStarterAudio(cab)
+        state.samples = nil
+        ADS_Audio.releaseVehicleSamples(cab)
+        assert(not state.dieselStandby and copies == deleted)
+        g_currentMission.time = now
+        ADS_Electrical, ADS_DieselFuel, ADS_Consumables.isConsumableApplicable = electrical, fuel, applicable
+    end
     getSampleLoopSynthesisStopDuration = oldStopDuration
     g_soundManager, entityExists, MotorState, ADS_ExhaustPuffs = oldManager, oldExists, oldStates, oldSmoke
 end
@@ -805,11 +1050,14 @@ do
     local original, received = ADS_ExhaustPuffs, nil
     local cab = machine(nil, true, false)
     local listener = machine(nil, false, false)
-    ADS_ExhaustPuffs = {receiveStarterSoot = function(_, ms) received = ms end}
+    local released
+    ADS_ExhaustPuffs = {receiveStarterSoot = function(_, ms, early) received, released = ms, early end}
     E.new(cab, "STARTER_SOOT", "", 0, 9000):run(driver)
     assert(not received, "a driver cannot set the retained duration")
     E.new(listener, "STARTER_SOOT", "", 0, 8000):run(server)
-    assert(received == 8000 and listener.starts == 0, "server cue only sets the smoke duration")
+    assert(received == 8000 and not released and listener.starts == 0, "server cue only sets the smoke duration")
+    E.new(listener, "STARTER_SOOT", "RELEASE", 0, 15700):run(server)
+    assert(received == 15700 and released and listener.starts == 0, "authoritative release is distinct from a retry")
     ADS_ExhaustPuffs = original
 end
 

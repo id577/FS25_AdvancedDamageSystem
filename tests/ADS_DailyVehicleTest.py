@@ -525,8 +525,10 @@ skid = ET.parse(root / "objects/fieldServiceSkid/fieldServiceSkid.xml").findall(
 assert len(skid) == 7
 for tank, reference in zip(units[1:8], skid):
     assert tank.get("fillTypes") == reference.get("fillTypes")
-    assert int(tank.get("capacity")) == 2 * int(reference.get("capacity"))
     assert tank.get("updateMass") == "true"
+for tank, reference in zip(units[1:6], skid[:5]):
+    assert int(tank.get("capacity")) == 2 * int(reference.get("capacity"))
+assert [tank.get("capacity") for tank in units[6:8]] == ["250", "120"]
 assert units[0].get("capacity") == units[0].find('dashboard[@node="ic25Tank"]').get("maxValueSlider") == "90"
 assert units[8].get("capacity") == "24"
 

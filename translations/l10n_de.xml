@@ -57,8 +57,8 @@
         <text name="ads_hudSpeedMeter_tooltip" text="Verwende den Standardtacho des Spiels, wähle den ADS-Stil nach Modelljahr oder nutze einen ADS-Stil für alle kompatiblen Fahrzeuge. ADS-Tachos sind für Fahrzeuge mit Verbrennungsmotor verfügbar und lassen sich unabhängig vom Armaturenbrett einstellen. Die Auswahl nach Baujahr berücksichtigt auch die Einstellung für markenspezifische Instrumententafeln."/>
         <text name="ads_hudShowOdometer_label" text="Kilometerzähler anzeigen"/>
         <text name="ads_hudShowOdometer_tooltip" text="Zeigt die Strecke über den Betriebsstunden je nach ADS-Einstellung in Kilometern oder Meilen an. Beim Ausblenden erscheint wieder die Geschwindigkeitseinheit. Der Zähler läuft weiter."/>
-        <text name="ads_hudSoftFocusCone_label" text="Weicher Fokuskegel"/>
-        <text name="ads_hudSoftFocusCone_tooltip" text="Wartungsmarkierungen abseits des Fadenkreuzes schrumpfen zu farbigen Punkten. In der Nähe des Fadenkreuzes erscheinen Symbole. Ist die Option aus, erscheinen alle sichtbaren Markierungen als Symbole."/>
+        <text name="ads_hudSoftFocusCone_label" text="Inspektionskegel"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Die Symbole für Fahrzeuge, Geräte und Gegenstände erscheinen in der Nähe des Fadenkreuzes. Entfernte Markierungen und solche außerhalb des Kegels bleiben Punkte. Bei der Inspektion werden bereits erkannte kritische Prüfpunkte außerhalb des Kegels mit „!“ markiert. Ausgeschaltet bleiben verfügbare Symbole sichtbar. Von der falschen Seite sieht man nur Punkte."/>
         <text name="ads_hudSpeedStyle_ivory" text="Messing"/>
         <text name="ads_hudSpeedStyle_sector" text="Chrom"/>
         <text name="ads_hudSpeedStyle_lamps" text="Farbskala"/>
@@ -717,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Nachttarif (pro kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Preis in Spielwährung pro kWh von 21:00 bis 07:00. Bei einem Einheitstarif gilt der Tagestarif rund um die Uhr."/>
         <text name="ads_equipmentPower_label" text="Geräte brauchen eine Steckdose"/>
-        <text name="ads_equipmentPower_tooltip" text="BS 140, Kompressor, tragbare Heizlüfter und die Pumpen von FD-200 und OD-65 in der Standardausführung benötigen eine Steckdose. Das MC-60 und die Akkuversionen von FD-200 und OD-65 können mit ihrem eigenen Akku arbeiten. Ist die Einstellung aus, funktionieren alle Geräte ohne Anschluss."/>
+        <text name="ads_equipmentPower_tooltip" text="BS 140, Kompressor, tragbare Heizlüfter und die Pumpen von FD-200 und OD-65 ohne Akku benötigen eine Steckdose. Das MC-60 und die Akkuversionen von FD-200 und OD-65 können mit ihrem eigenen Akku arbeiten. Ist die Einstellung aus, funktionieren alle Geräte ohne Anschluss."/>
         <text name="ads_mobileChargerBattery_label" text="Kapazität des mobilen Ladegeräts"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Je größer die eingebaute Batterie des MC-60, desto länger arbeitet es ohne Steckdose. Ist „Geräte brauchen eine Steckdose“ aus, wird keine Ladung verbraucht."/>
         <text name="ads_thermalSensitivity_tooltip" text="Wie viel Wärme Motor und Getriebe unter Last erzeugen. Je höher, desto leichter überhitzen sie."/>
@@ -1887,6 +1887,7 @@
         <text name="ads_inspection_zone_harvest" text="Erntetechnik"/>
         <text name="ads_inspection_zone_progress" text="Geprüft: %d von %d"/>
         <text name="ads_service_points_dismantle_parts" text="Luftfilter und Batterie ausbauen"/>
+        <text name="ads_inspection_problem_points" text="Problemstellen"/>
         <text name="ads_inspection_summary_ok" text="Keine sichtbaren Mängel"/>
         <text name="ads_inspection_summary_warn" text="Bitte prüfen"/>
         <text name="ads_inspection_summary_critical" text="Dringender Handlungsbedarf"/>
@@ -2495,6 +2496,7 @@
         <text name="ads_unit_ml_short" text="ml"/>
         <text name="ads_filltype_chain_oil" text="Kettenöl"/>
         <text name="ads_chain_oil_bottle_name" text="Kettenölflasche, 500 ml"/>
+        <text name="ads_storage_chain_oil_bottle" text="Kettenölflasche"/>
         <text name="ads_chain_oil_box5_name" text="Kettenöl, 5er-Pack à 500 ml"/>
         <text name="ads_chain_oil_box10_name" text="Kettenöl, 10er-Pack à 500 ml"/>
         <text name="ads_chain_oil_box_bottles" text="Flaschen"/>
@@ -2523,6 +2525,8 @@
         <text name="ads_ws_tip_block_chain_oil" text="An dieser Kette ist noch genug Öl. Öle sie nach, wenn der Ölvorrat gesunken ist."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Fettkartusche 400 g"/>
+        <text name="ads_storage_grease_cartridge" text="Fettkartusche"/>
+        <text name="ads_storage_no_grease" text="Ohne Fett"/>
         <text name="ads_grease_cartridge_function" text="Kartuschen für die Fettpresse. Universalfett eignet sich für den normalen Einsatz, Hochdruckfett für stark belastete Gelenke und Lagerfett für schnell drehende Bauteile."/>
         <text name="ads_grease_type_title" text="Fettsorte"/>
         <text name="ads_grease_type_lizard" text="Universalfett"/>
@@ -2542,7 +2546,9 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Tragbare Auffangwanne"/>
         <text name="ads_drain_pan_function" text="Tragbare Auffangwanne für den Öl- und Kühlmittelwechsel."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Fahrbare Flüssigkeitsauffangwanne"/>
-        <text name="ads_oil_drain_cart_function" text="Fahrbare Auffangwanne mit Pumpe zum Sammeln verbrauchter Betriebsflüssigkeiten und zum Umpumpen in Fässer. Mit einer Ladung des optionalen Akkus lassen sich rund neun volle 65-Liter-Wannen leeren. Das Aufladen dauert rund 4 Spielstunden. Das Kabel versorgt die Standardpumpe mit Strom. Bei eingebautem Akku dient es nur zum Laden."/>
+        <text name="ads_oil_drain_cart_tank_standard" text="Standard (65 l)"/>
+        <text name="ads_oil_drain_cart_tank_extra" text="Zusatztank (90 l)"/>
+        <text name="ads_oil_drain_cart_function" text="Fahrbare Auffangwanne mit Pumpe zum Sammeln verbrauchter Betriebsflüssigkeiten und zum Umpumpen in Fässer. Ein optionaler 25-Liter-Tank unter dem Wagen erhöht das Fassungsvermögen von 65 auf 90 Liter. Eine Akkuladung reicht für rund neun volle 65-Liter-Ladungen oder sechseinhalb 90-Liter-Ladungen. Das Aufladen des optionalen Akkus dauert rund 4 Spielstunden. Ohne Akku versorgt das Kabel die Pumpe mit Strom. Mit Akku dient es nur zum Laden."/>
         <text name="ads_oil_drain_cart_insert" text="Auffangwanne einschieben" />
         <text name="ads_oil_drain_cart_retract" text="Wanne herausziehen und Griff anheben" />
         <text name="ads_oil_drain_cart_moving" text="Wanne bewegt sich" />
@@ -4087,15 +4093,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Gelockerte Schraubverbindungen am Gerät"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Die Schraubverbindungen an Ihrem Gerät %s haben sich durch Feldarbeit und Transportvibrationen gelockert. Unter 50 %% lockern sie sich schneller und erhöhen den Verschleiß an Rahmen, Werkzeugen und Lagern erheblich.&#10;&#10;Halten Sie am Punkt neben dem Gerät die linke Maustaste mit Ratsche (bis 8 s) oder Schlagschrauber (bis 4 s) gedrückt oder nutzen Sie eine Werkstatt."/>
         <text name="ads_tutorial_cold_start_title" text="Kaltstart"/>
-        <text name="ads_tutorial_cold_start_message" text="Der Motor ist ausgekühlt. Je kälter er ist, desto länger dreht der Anlasser: Er verschleißt schneller und entlädt die Batterie. Kalter Kraftstoff verschleißt bei Frost Kraftstoffpumpe und Einspritzdüsen. Nach einem abgebrochenen Startversuch bleibt im Dieselmotor etwas Wärme, die den nächsten Versuch erleichtert und in der Pause allmählich verloren geht.&#10;&#10;Eine eingebaute Vorwärmung erleichtert den Start, falls vorhanden. Halten Sie R gedrückt und warten Sie, bis BEREIT angezeigt wird. Reicht die Leistung zum Vorwärmen nicht aus, erscheint statt BEREIT eine Warnung.&#10;&#10;Kaltstartprobleme vollständig beseitigen:&#10;• eine Motorblockheizung: in der Werkstatt einbauen lassen und beim Parken an eine Steckdose anschließen;&#10;• eine beheizte Garage."/>
+        <text name="ads_tutorial_cold_start_message" text="Der Motor ist ausgekühlt. Je kälter er ist, desto länger dreht der Anlasser: Er verschleißt schneller und entlädt die Batterie. Kalter Kraftstoff verschleißt bei Frost Kraftstoffpumpe und Einspritzdüsen. Wenn du den Startversuch abbrichst oder den Dieselmotor kurz nach dem Anspringen abstellst, erleichtert die Restwärme den nächsten Start. Sie nimmt in der Pause allmählich ab.&#10;&#10;Eine eingebaute Vorwärmung erleichtert den Start, falls vorhanden. Halten Sie R gedrückt und warten Sie, bis BEREIT angezeigt wird. Reicht die Leistung zum Vorwärmen nicht aus, erscheint statt BEREIT eine Warnung.&#10;&#10;Kaltstartprobleme vollständig beseitigen:&#10;• eine Motorblockheizung: in der Werkstatt einbauen lassen und beim Parken an eine Steckdose anschließen;&#10;• eine beheizte Garage."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Geräte montieren und abmontieren"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Nimm den Schlagschrauber und klicke auf die Markierung am Karton. Wähle eine Stelle an der Wand oder für eine Steckdosensäule einen ebenen Platz am Boden. Klicke erneut, um die Montage zu starten.&#10;&#10;Zum Abmontieren ziehe alle Kabel ab und wähle am Gerät „%s“.&#10;&#10;Bleib in beiden Fällen mit dem Schlagschrauber in der Hand in der Nähe, bis der Balken voll ist."/>
         <text name="ads_tutorial_equipment_power_title" text="Geräte brauchen Strom"/>
-        <text name="ads_tutorial_equipment_power_message" text="Kompressor, FD-200 und OD-65 in der Standardausführung, tragbare Heizgeräte und BS 140 benötigen eine stromführende Steckdose. Nimm den Stecker vom Gehäuse. Das Kabel ist %s lang. Der MC-60 läuft mit eigenem Akku. Der DG7500 versorgt unterwegs zwei Steckdosen mit insgesamt 7 kW."/>
+        <text name="ads_tutorial_equipment_power_message" text="Kompressor, FD-200 und OD-65 ohne Akku, tragbare Heizgeräte und BS 140 benötigen eine stromführende Steckdose. Nimm den Stecker vom Gehäuse. Das Kabel ist %s lang. Der MC-60 läuft mit eigenem Akku. Der DG7500 versorgt unterwegs zwei Steckdosen mit insgesamt 7 kW."/>
         <text name="ads_tutorial_dispenser_battery_title" text="Akku des FD-200"/>
         <text name="ads_tutorial_dispenser_battery_message" text="Voll geladen fördert der Akku bei Nenndurchfluss 2–3 Fässer Motoröl. Bei geringerem Durchfluss braucht die Pumpe mehr Ladung pro Liter. An einer stromführenden Steckdose dauert das Vollladen etwa 15 Spielstunden. Nach dem Entladen startet die Pumpe ab 2 % wieder. Den Ladestand siehst du im Infofenster."/>
         <text name="ads_tutorial_drain_cart_battery_title" text="Akku des OD-65"/>
-        <text name="ads_tutorial_drain_cart_battery_message" text="Eine Akkuladung reicht für rund neun volle 65-Liter-Wannen. Das Kabel dient nur zum Laden des Akkus. Schließe den Wagen an eine stromführende Steckdose an. Das Aufladen dauert rund 4 Spielstunden. Nach dem Entladen kann die Pumpe ab 2 % wieder starten. Den Ladestand findest du im Infofenster."/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Eine Akkuladung reicht für rund neun volle 65-Liter-Ladungen oder sechseinhalb 90-Liter-Ladungen. Das Kabel dient nur zum Laden des Akkus. Schließe den Wagen an eine stromführende Steckdose an. Das Aufladen dauert rund 4 Spielstunden. Nach dem Entladen kann die Pumpe ab 2 % wieder starten. Den Ladestand findest du im Infofenster."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Fässer und Kanister"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Flüssigkeiten in Fässern lohnen sich für einen großen Fuhrpark. Setzen Sie die Handpumpe LP-200 auf ein Fass und füllen Sie daraus Kanister. Ein angebrochener Kanister nimmt nur dieselbe Flüssigkeit derselben Qualität auf.&#10;&#10;Ein volles Fass transportieren Sie mit dem Wagen DT-200. Ein fast leeres bis %s lässt sich von Hand tragen.&#10;&#10;Behalten Sie leere Behälter: Kanister und Fässer nehmen jede frische Betriebsflüssigkeit oder Altflüssigkeiten auf."/>
         <text name="ads_tutorial_tool_storage_title" text="Werkzeug aufbewahren"/>

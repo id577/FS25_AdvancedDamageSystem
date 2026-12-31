@@ -71,6 +71,20 @@
         <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </dieselRunUpRoll>
+    <dieselIdleBridge file="sounds/engine/dieselIdleBridge.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="1.4" outdoor="1.5" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </dieselIdleBridge>
+    <dieselCatchStop file="sounds/engine/dieselCatchStop.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="1.4" outdoor="1.5" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </dieselCatchStop>
     <starterCrankingEnd file="sounds/engine/starterCrankingEnd.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
         <volume indoor="2.0" outdoor="2.1" />
         <pitch indoor="1.0" outdoor="1.0" />

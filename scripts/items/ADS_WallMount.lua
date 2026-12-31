@@ -418,7 +418,7 @@ local function isLive(object)
         and object.rootNode ~= nil and object.rootNode ~= 0
 end
 
-function M.getAccessibleMountNode(item, player, reach)
+function M.getAccessibleMountNode(item, player, reach, includePreview)
     local mount = M.instances[item]
     if not mount or not isLive(item) or not isLive(player) or not item:getIsSynchronized()
         or not player.farmId or player.farmId <= 0 or player.farmId ~= item:getOwnerFarmId()
@@ -426,17 +426,17 @@ function M.getAccessibleMountNode(item, player, reach)
         or not ADS_PowerOutlet.isInReach(item, player, mount.node, reach) then return end
     if item.adsWallMount then
         local _, _, side = worldToLocal(item.rootNode, getWorldTranslation(player.rootNode))
-        if side <= 0 then return end
+        if side <= 0 then return nil, includePreview and mount.node or nil end
     end
     return mount.node
 end
 
-function M.getDismantleNode(item, player)
-    local node = M.getAccessibleMountNode(item, player, ADS_Config.ROOM_PROBE.HEAT.REACH_M)
-    if not node or not ADS_PlayerWorkshop.isImpactWrench(player:getHeldHandTool())
+function M.getDismantleNode(item, player, includePreview)
+    local node, preview = M.getAccessibleMountNode(item, player, ADS_Config.ROOM_PROBE.HEAT.REACH_M, includePreview)
+    if not (node or preview) or not ADS_PlayerWorkshop.isImpactWrench(player:getHeldHandTool())
         or player:getAreHandsHoldingObject() or ADS_PowerOutlet.getHeldOutlet(player)
         or ADS_MainsCord.getHeld(player) then return end
-    return node
+    return node, nil, preview
 end
 
 local function stopLocalWork()

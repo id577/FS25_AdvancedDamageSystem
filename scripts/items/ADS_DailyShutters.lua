@@ -2,6 +2,7 @@
 -- Both use compact station markers, suppress waves in groups and yield to an open storage wheel.
 -- Moving controls show native animation progress without taking focus. A blocked
 -- close highlights the visible tray, hook or equipment return point that clears it.
+-- A visible grip approached from the wrong side shows only a locator dot.
 -- Each vehicle owns its points and interlocks. Native AnimatedVehicle handles
 -- interpolation and positional sounds, including when the truck is parked.
 -- WB-600 design9 defaults to the installed crane. Without it, both control slots remain reserved.
@@ -1193,22 +1194,25 @@ end
 
 -- Measure reach from the player's body, not the camera. The open grip is
 -- 2.36 m above ground; a sphere centred on the player's feet would lock it open.
-local function reachable(p, px, py, pz)
-    if p.node == nil or p.node == 0 then return false end
+-- In range from the other side, the HUD may show a dot for the grip.
+local function getPointReach(p, px, py, pz)
+    if not p or p.node == nil or p.node == 0 then return false end
     local x,y,z = worldToLocal(p.node, px, py, pz)
+    if x*x + z*z > REACH*REACH or y <= -3.2 or y >= 1.6 then return false end
+    local onApproachSide = true
     if p.layout then
         -- The grip travels with a rotated slat or tray. Check which side
         -- the player is on in bed axes, independent of the grip rotation.
         local lx, _, lz = worldToLocal(p.truck.rootNode, px, py, pz)
         local side = p.layout.side
-        if (side == 0 and lz >= -1.05) or (side ~= 0 and lx * side <= 1.0) then return false end
+        onApproachSide = side == 0 and lz < -1.05 or lx * side > 1.0
     elseif p.index == 5 then
-        if z >= 0 then return false end
+        onApproachSide = z < 0
     elseif (p.index == 1 or p.index == TOOLS_BAY or p.index == CARGO_POINT) and x <= 0
         or (p.index == 2 or p.index == 4) and x >= 0 then
-        return false
+        onApproachSide = false
     end
-    return x*x + z*z <= REACH*REACH and y > -3.2 and y < 1.6
+    return onApproachSide, not onApproachSide
 end
 
 local function unobstructed(p, cx, cy, cz, x, y, z)
@@ -1227,7 +1231,7 @@ local function requestServer(truck, player, index, open)
     if not p or not truck.isServer or open == p.open or not freeHands(player)
         or not canUse(truck, player) or not isPointReady(p) or getBlockTextKey(p) ~= nil then return end
     local x,y,z = getWorldTranslation(player.rootNode)
-    if not reachable(p, x,y,z) or not unobstructed(p, x,y+1.45,z, getWorldTranslation(p.node)) then
+    if not getPointReach(p, x,y,z) or not unobstructed(p, x,y+1.45,z, getWorldTranslation(p.node)) then
         return
     end
     move(p, open, open and 0 or 1)
@@ -1284,7 +1288,7 @@ local function interact(p, player)
     -- The camera projection is valid during HUD drawing. Reusing the last
     -- visible focus avoids projecting with a different render pass on input.
     if focusedAt == nil or g_time - focusedAt > 200 or not isPointReady(p)
-        or not canUse(p.truck, player) or not reachable(p, getWorldTranslation(player.rootNode)) then return false end
+        or not canUse(p.truck, player) or not getPointReach(p, getWorldTranslation(player.rootNode)) then return false end
     if getBlockTextKey(p) ~= nil then return true end
     if p.truck.isServer then
         requestServer(p.truck, player, p.index, not p.open)
@@ -1364,20 +1368,22 @@ function listener:draw()
         local tx,ty,tz = getWorldTranslation(truck.rootNode)
         if (tx-px)^2+(ty-py)^2+(tz-pz)^2 < 72 and canUse(truck,player) then
             for _, p in ipairs(truck[SPEC].points) do
-                if p and reachable(p,px,py,pz) then
+                local reachable, previewOnly = getPointReach(p,px,py,pz)
+                if reachable or previewOnly then
                     local ready, moving = isPointReady(p)
                     local distance = (ready or moving) and aim(p,camera,cx,cy,cz)
                     if distance then
                         count = count+1
                         visible[count] = p
                         p.motion, p.blockText = nil, nil
-                        if moving then
+                        p.previewOnly = previewOnly or nil
+                        if moving and reachable then
                             local time = truck:getAnimationTime(p.name)
                             p.motion = math.max(0, math.min(1, p.open and time or 1 - time))
                             if not motionDistance or distance < motionDistance then
                                 nearestMotion, motionDistance = p, distance
                             end
-                        elseif distance <= best then best,focus = distance,p end
+                        elseif reachable and distance <= best then best,focus = distance,p end
                     end
                 end
             end
@@ -1397,8 +1403,9 @@ function listener:draw()
     for i = 1, count do
         local p = visible[i]
         local label = p == focus and title or not focus and p == nearestMotion and movingTitle(p) or nil
-        p.guided = p == guide and p.motion == nil
-        ADS_ServicePointHud.drawStationMarker(p.x, p.y, p == focus, pointIcon(p), label, count > 1, p)
+        p.guided = not p.previewOnly and p == guide and p.motion == nil
+        local icon = not p.previewOnly and pointIcon(p) or nil
+        ADS_ServicePointHud.drawStationMarker(p.x, p.y, p == focus, icon, label, count > 1, p)
         visible[i] = nil
     end
 end

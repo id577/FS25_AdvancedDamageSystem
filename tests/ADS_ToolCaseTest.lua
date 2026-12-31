@@ -186,7 +186,7 @@ ADS_ConsumablePack = {
 g_fillTypeManager = {
     getFillTypeNameByIndex = function(_, index) assert(index == 91); return "ADS_GREASE_PREMIUM" end,
     getFillTypeIndexByName = function(_, name) assert(name == "ADS_GREASE_PREMIUM"); return 91 end,
-    getFillTypeByIndex = function() return {title = "Oil"} end
+    getFillTypeByIndex = function(_, index) return {title = index == 2 and "Diesel" or "Oil"} end
 }
 g_i18n.formatVolume = function(_, liters) return tostring(liters) .. " L" end
 fileExists = function() return true end
@@ -194,7 +194,9 @@ ADS_Canisters = {
     CASE_TOOL_ITEMS = {"impact", "ratchet", "pliers"},
     CANISTER_CAPACITY_LITERS = 10,
     TITLE_KEY = "ads_canister_title",
+    isDieselCanister = function(item) return item.dieselLiters ~= nil end,
     getCanisterFluid = function(item)
+        if item.dieselLiters then return 2, item.dieselLiters, 20, {consumableKey = "diesel", isFuel = true} end
         if item == canister then return 1, 5, 10, {consumableKey = "oil"} end
     end,
     getCaseToolSlot = function(item)
@@ -479,6 +481,14 @@ end
 streamReadBool = function() return table.remove(payload, 1) end
 streamWriteFloat32, streamReadFloat32 = streamWriteBool, streamReadBool
 streamWriteString, streamReadString = streamWriteBool, streamReadBool
+streamWriteUIntN = function(id, color, bits)
+    assert(bits == 16 and color == 8)
+    streamWriteBool(id, color)
+end
+streamReadUIntN = function(id, bits)
+    assert(bits == 16)
+    return streamReadBool(id)
+end
 case[key].guns[2].grams = 0
 case[key].guns[3] = nil
 M.onWriteStream(case, 0)
@@ -487,7 +497,16 @@ local receiver = {isClient = true, isAddedToPhysics = true, rootNode = case.root
 M.onReadStream(receiver, 0)
 assert(#payload == 0 and receiver[key].open and receiver[key].guns[1].grams == 125.75,
     "stream has symmetrical open and slot fields")
+local legacyPaint = {0.178, 0.059, 0.061}
+g_storeManager = {getItemByXMLFilename = function(_, filename)
+    assert(filename:find("objects/greaseGun/greaseGunItem.xml", 1, true))
+    return {configurations = {baseColor = {[8] = {color = legacyPaint}}}}
+end}
 local options = M.getMenuOptions(receiver, player)
+g_storeManager = nil
+assert(options[5].paintColor == legacyPaint and options[6].paintColor == legacyPaint)
+assert(options[5].tagText == "BRG" and options[5].tagLevel == 125.75 / 400)
+assert(options[6].tagText == "—" and options[6].tagLevel == nil)
 assert(options[5].enabled and options[5].text == "Take: Grease gun 1 (Bearing, 126 g)")
 assert(options[6].enabled and options[6].text == "Take: Grease gun 2 (0 g)")
 assert(not options[7].enabled and options[7].text == "Empty slot 7 of 8")
@@ -533,6 +552,7 @@ M.onWriteUpdateStream(case, 0, {getIsServer = function() return false end}, case
 M.onReadUpdateStream(receiver, 0, 0, {getIsServer = function() return true end})
 assert(#payload == 0 and receiver[key].guns[1] == nil and receiver[key].guns[2].grams == 0,
     "taking a gun clears the corresponding slot on clients")
+assert(receiver[key].guns[2].color == 8, "remaining legacy gun retains its paint on updates")
 assert(M.requestServer(case, player, M.ACTION.STORE) and storage.getSlots(case)[5] == gun,
     "putting a restored gun back stores the physical item in a universal slot")
 assert(not M.requestServer(case, player, 5) and storage.getSlotItem(case, 5) == gun,
@@ -634,6 +654,20 @@ do
     assert(missingId == cables.uniqueId and not storage.isPendingItem(cables), "missing item claim expires")
     cables.isDeleted = nil
     Logging = previousLogging
+end
+
+do
+    local fc20 = {uniqueId = "11", rootNode = 111, getOwnerFarmId = case.getOwnerFarmId, dieselLiters = 12.5}
+    fc20.proxy = {typeName = "ADS_TEST.adsCanister", getCanisterVehicle = function() return fc20 end}
+    player.held = fc20.proxy
+    assert(storage.getStoreChoice(tractor, player), "the tractor offers to stow a partial FC20")
+    assert(storage.requestServer(tractor, player, storage.ACTION_STORE) and player.held == nil)
+    local option = storage.getMenuOptions(tractor, player)[1]
+    assert(option.item == fc20 and option.icon == "images/icons/service/consumables/diesel.dds")
+    assert(storage.requestServer(tractor, player, 1, nil, fc20) and player.held == fc20.proxy)
+    assert(M.getReturnChoice(case, player) == M.ACTION.STORE)
+    assert(M.requestServer(case, player, M.ACTION.STORE) and player.held == nil)
+    assert(M.requestServer(case, player, 1, nil, fc20) and player.held == fc20.proxy and fc20.dieselLiters == 12.5)
 end
 
 -- A single grease cartridge fits both tool boxes and comes back into the firm grip.

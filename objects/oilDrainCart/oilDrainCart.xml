@@ -58,11 +58,22 @@
 
     <fillUnit>
         <fillUnitConfigurations>
-            <fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_oil_drain_cart_tank_standard" saveId="1" price="0" isDefault="true">
+                <objectChange node="odTank" visibilityActive="false"/>
                 <fillUnits>
                     <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="65" synchronizeFullFillLevel="true" ignoreFillLimit="true">
                         <fillRootNode node="oilCatchArea"/>
                         <fillLevelAnimation name="oilLevel"/>
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_oil_drain_cart_tank_extra" saveId="EXTENDED" price="300">
+                <objectChange node="odTank" visibilityActive="true"/>
+                <component node="oilDrainCart" additionalMass="10" additionalMassOffset="0 0.063 -0.07"/>
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="90" synchronizeFullFillLevel="true" ignoreFillLimit="true">
+                        <fillRootNode node="oilCatchArea"/>
+                        <fillLevelAnimation name="oilLevelExtended"/>
                     </fillUnit>
                 </fillUnits>
             </fillUnitConfiguration>
@@ -203,6 +214,11 @@
             <part node="oilLevel" startTime="0" endTime="0.25" startTrans="0 0.111 0" endTrans="0 0.204 0"/>
             <part node="oilLevel" startTime="0" endTime="0.001" startVisibility="false" endVisibility="true"/>
         </animation>
+        <!-- The first 25 of 90 litres fill the tank below the tray (0.10 of 0.36 s). -->
+        <animation name="oilLevelExtended">
+            <part node="oilLevel" startTime="0.10" endTime="0.36" startTrans="0 0.111 0" endTrans="0 0.204 0"/>
+            <part node="oilLevel" startTime="0.10" endTime="0.101" startVisibility="false" endVisibility="true"/>
+        </animation>
     </animations>
     <tensionBeltObject>
         <meshNodes>
@@ -226,6 +242,8 @@
         <i3dMapping id="odBattery" node="0&gt;16" />
         <i3dMapping id="odBatteryKit" node="0&gt;16|0|0" />
         <i3dMapping id="odBatteryProbe" node="0&gt;16|1" />
+        <i3dMapping id="odTank" node="0&gt;17"/>
+        <i3dMapping id="odTankKit" node="0&gt;17|0|0"/>
         <i3dMapping id="cartVisual" node="0&gt;1" />
         <i3dMapping id="cameraRaycastNode1" node="0&gt;0|0" />
         <i3dMapping id="cameraRaycastNode2" node="0&gt;6|4" />

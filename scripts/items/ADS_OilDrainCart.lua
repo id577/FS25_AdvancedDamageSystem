@@ -16,6 +16,9 @@
 -- acknowledge or finish it. Pour snapshots remain presentation state.
 -- Those tools can deliver to a WO-8 filler. The WO-8 wand draws from the
 -- aimed container through the same timed request, with its own grid load.
+-- The OD-65 tank and battery are independent factory options. Both tank sizes
+-- use one native fill unit. Its animation hides the first 25 L below the tray
+-- on the extended cart. The tank fits inside the stock slide clearance box.
 -- Standard OD-65 pumps use the mains. With the optional AGM pack the cord
 -- supplies only its charger. The server caps each step at the reserve and
 -- debits only accepted litres. Collection, rolling without a cord, external
@@ -1309,7 +1312,10 @@ function M:onLoad(savegame)
 end
 
 function M:onLoadFinished()
-    if self[SPEC].batteryFlag then ADS_PumpBattery.applyMass(self) end
+    -- Either kit (even both together) falls below the native mass update threshold.
+    if self[SPEC].batteryFlag or (self.configurations and self.configurations.fillUnit == 2) then
+        ADS_PumpBattery.applyMass(self)
+    end
 end
 
 function M.onConfigChanged()

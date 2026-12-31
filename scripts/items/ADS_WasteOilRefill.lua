@@ -5,6 +5,7 @@
 --  and exactly the source fill unit until the operator stops or loses access.
 --  The station's own pump is the only method that draws its electrical load.
 --  A held wand can be returned to its original dock after access is lost.
+--  The wand dock can be previewed from outside its interaction side.
 -- ==========================================================
 
 ADS_WasteOilRefill = ADS_WasteOilRefill or {}
@@ -52,7 +53,7 @@ local function canUse(placeable, state, player)
     return true
 end
 
-local function isAtFront(placeable, node, player, tolerance)
+local function canApproach(placeable, node, player, tolerance, preview)
     if node == nil or node == 0 then return false end
     local px, py, pz = getWorldTranslation(player.rootNode)
     local x, y, z = getWorldTranslation(node)
@@ -62,7 +63,7 @@ local function isAtFront(placeable, node, player, tolerance)
     -- cannot use them even when their straight-line distance is short.
     local _, _, playerZ = worldToLocal(placeable.rootNode, px, py, pz)
     local _, _, nodeZ = worldToLocal(placeable.rootNode, x, y, z)
-    return playerZ >= nodeZ
+    return (playerZ < nodeZ) == (preview == true)
 end
 
 function M.isFiller(placeable, index)
@@ -73,7 +74,7 @@ function M.canReachFiller(placeable, player, tolerance)
     local state = getState(placeable)
     local allowed, reason = canUse(placeable, state, player)
     if not allowed then return false, reason end
-    if not isAtFront(placeable, state.fillingNode, player, tolerance)
+    if not canApproach(placeable, state.fillingNode, player, tolerance)
         or not ADS_WallMount.canSeeControl(placeable, player, state.fillingNode) then
         return false, "ads_waste_pump_outOfReach"
     end
@@ -95,7 +96,7 @@ function M.findFillerTarget(player, selected)
     local ox, oy, oz, dx, dy, dz = player.targeter:getLastLookRay()
     if ox == nil or dx == nil then return nil end
     local function getAim(placeable, state)
-        if not canUse(placeable, state, player) or not isAtFront(placeable, state.fillingNode, player) then return nil end
+        if not canUse(placeable, state, player) or not canApproach(placeable, state.fillingNode, player) then return nil end
         local x, y, z = getWorldTranslation(state.fillingNode)
         local vx, vy, vz = x - ox, y - oy, z - oz
         local along = vx * dx + vy * dy + vz * dz
@@ -173,9 +174,10 @@ function M.canUseWand(placeable, player)
     return canUse(placeable, getState(placeable), player)
 end
 
-function M.getWandAction(placeable, player)
+local function getWandAction(placeable, player, preview)
     local state = getState(placeable)
-    if not isAvailable(placeable, state) or not isOnFoot(player) or not isAtFront(placeable, state.wandNode, player)
+    if not isAvailable(placeable, state) or not isOnFoot(player)
+        or not canApproach(placeable, state.wandNode, player, nil, preview)
         or player:getAreHandsHoldingObject() then return nil end
     local holder = getHolder(placeable)
     local tool = holder ~= nil and holder:getSpawnedHandTool() or nil
@@ -187,6 +189,16 @@ function M.getWandAction(placeable, player)
     elseif held == tool and tool:getCarryingPlayer() == player and M.getWandSupply(tool) == placeable
         and holder:getCanPickupHandTool(tool) then
         return tool, true
+    end
+end
+
+function M.getWandAction(placeable, player)
+    return getWandAction(placeable, player, false)
+end
+
+function M.getWandPreviewNode(placeable, player)
+    if getWandAction(placeable, player, true) ~= nil then
+        return getState(placeable).wandNode
     end
 end
 

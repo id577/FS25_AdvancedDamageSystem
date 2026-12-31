@@ -57,8 +57,8 @@
         <text name="ads_hudSpeedMeter_tooltip" text="Użyj standardowego prędkościomierza z gry, wybierz styl ADS według roku modelowego lub zastosuj jeden styl ADS we wszystkich zgodnych pojazdach. Prędkościomierze ADS są dostępne w pojazdach z silnikiem spalinowym i można je ustawić niezależnie od deski rozdzielczej. Wybór według rocznika uwzględnia również ustawienie tablic przyrządów według marki."/>
         <text name="ads_hudShowOdometer_label" text="Pokaż licznik przebiegu"/>
         <text name="ads_hudShowOdometer_tooltip" text="Pokazuje przebieg nad motogodzinami, w kilometrach lub milach zgodnie z ustawieniami ADS. Po ukryciu licznika wraca jednostka prędkości, a przebieg jest nadal rejestrowany."/>
-        <text name="ads_hudSoftFocusCone_label" text="Łagodny stożek skupienia"/>
-        <text name="ads_hudSoftFocusCone_tooltip" text="Znaczniki serwisowe oddalone od celownika zmieniają się w kolorowe kropki. W pobliżu celownika pojawiają się ikony. Wyłącz tę opcję, aby wyświetlać ikony wszystkich widocznych znaczników."/>
+        <text name="ads_hudSoftFocusCone_label" text="Stożek inspekcji"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Ikony pojazdów, sprzętu i przedmiotów rozwijają się w pobliżu celownika. Odległe znaczniki i te poza stożkiem pozostają kropkami. Podczas oględzin wykryte już punkty krytyczne poza stożkiem są oznaczone znakiem „!”. Wyłącz tę opcję, aby zawsze widzieć dostępne ikony. Z niewłaściwej strony widać tylko kropkę."/>
         <text name="ads_hudSpeedStyle_ivory" text="Mosiądz"/>
         <text name="ads_hudSpeedStyle_sector" text="Chrom"/>
         <text name="ads_hudSpeedStyle_lamps" text="Kolorowa skala"/>
@@ -717,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Taryfa nocna (za kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Cena za kWh w walucie gry od 21:00 do 07:00. Przy jednej taryfie cena dzienna obowiązuje przez całą dobę."/>
         <text name="ads_equipmentPower_label" text="Sprzęt wymaga gniazdka"/>
-        <text name="ads_equipmentPower_tooltip" text="BS 140, sprężarka, przenośne nagrzewnice i pompy standardowych FD-200 i OD-65 wymagają gniazda pod napięciem. MC-60 oraz wersje FD-200 i OD-65 wyposażone w akumulator mogą działać bez podłączania do gniazdka. Wyłącz to ustawienie, aby korzystać z całego wyposażenia bez podłączania."/>
+        <text name="ads_equipmentPower_tooltip" text="BS 140, sprężarka, przenośne nagrzewnice i pompy FD-200 i OD-65 bez akumulatora wymagają gniazda pod napięciem. MC-60 oraz wersje FD-200 i OD-65 wyposażone w akumulator mogą działać bez podłączania do gniazdka. Wyłącz to ustawienie, aby korzystać z całego wyposażenia bez podłączania."/>
         <text name="ads_mobileChargerBattery_label" text="Pojemność prostownika mobilnego"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Im większy wbudowany akumulator MC-60, tym dłużej działa on bez gniazdka. Jeśli „Sprzęt wymaga gniazdka” jest wyłączone, energia się nie zużywa."/>
         <text name="ads_thermalSensitivity_tooltip" text="Ile ciepła wytwarzają silnik i skrzynia biegów pod obciążeniem. Im wyższa, tym łatwiej je przegrzać."/>
@@ -1887,6 +1887,7 @@
         <text name="ads_inspection_zone_harvest" text="Zespół żniwny"/>
         <text name="ads_inspection_zone_progress" text="Sprawdzono: %d z %d"/>
         <text name="ads_service_points_dismantle_parts" text="Demontaż filtra powietrza i akumulatora"/>
+        <text name="ads_inspection_problem_points" text="Punkty z usterkami"/>
         <text name="ads_inspection_summary_ok" text="Brak widocznych usterek"/>
         <text name="ads_inspection_summary_warn" text="Wymaga uwagi"/>
         <text name="ads_inspection_summary_critical" text="Pilna interwencja"/>
@@ -2495,6 +2496,7 @@
         <text name="ads_unit_ml_short" text="ml"/>
         <text name="ads_filltype_chain_oil" text="Olej do łańcuchów"/>
         <text name="ads_chain_oil_bottle_name" text="Butelka oleju do łańcuchów, 500 ml"/>
+        <text name="ads_storage_chain_oil_bottle" text="Butelka oleju do łańcuchów"/>
         <text name="ads_chain_oil_box5_name" text="Olej do łańcuchów, opakowanie 5 × 500 ml"/>
         <text name="ads_chain_oil_box10_name" text="Olej do łańcuchów, opakowanie 10 × 500 ml"/>
         <text name="ads_chain_oil_box_bottles" text="Butelki"/>
@@ -2523,6 +2525,8 @@
         <text name="ads_ws_tip_block_chain_oil" text="Na tym łańcuchu jest jeszcze dość oleju. Naoliw go ponownie, gdy ilość oleju spadnie."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Kartusz smaru 400 g"/>
+        <text name="ads_storage_grease_cartridge" text="Kartusz smaru"/>
+        <text name="ads_storage_no_grease" text="Brak smaru"/>
         <text name="ads_grease_cartridge_function" text="Wkłady do smarownicy. Smar uniwersalny nadaje się do zwykłych warunków pracy, wysokociśnieniowy do mocno obciążonych przegubów, a łożyskowy do szybko obracających się podzespołów."/>
         <text name="ads_grease_type_title" text="Rodzaj smaru"/>
         <text name="ads_grease_type_lizard" text="Smar uniwersalny"/>
@@ -2542,7 +2546,9 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Przenośna wanna do zlewania płynów"/>
         <text name="ads_drain_pan_function" text="Przenośna miska do zbierania oleju i płynu chłodniczego przy wymianie."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Mobilna wanna do zlewania płynów"/>
-        <text name="ads_oil_drain_cart_function" text="Mobilna wanna z pompą do zbierania zużytych płynów i przepompowywania ich do beczek. Opcjonalny akumulator na jednym ładowaniu wystarcza do opróżnienia około dziewięciu pełnych wanien po 65 l. Pełne ładowanie trwa około 4 godzin w grze. W wersji standardowej przewód zasila pompę, a w wersji z akumulatorem służy wyłącznie do ładowania."/>
+        <text name="ads_oil_drain_cart_tank_standard" text="Standardowa (65 l)"/>
+        <text name="ads_oil_drain_cart_tank_extra" text="Dodatkowy zbiornik (90 l)"/>
+        <text name="ads_oil_drain_cart_function" text="Mobilna wanna z pompą do zbierania zużytych płynów i przepompowywania ich do beczek. Opcjonalny zbiornik o pojemności 25 l pod wózkiem zwiększa pojemność z 65 do 90 l. Pełne naładowanie wystarcza do przepompowania około dziewięciu porcji po 65 l albo sześciu i pół porcji po 90 l. Ładowanie opcjonalnego akumulatora trwa około 4 godzin w grze. Bez akumulatora przewód zasila pompę, a z akumulatorem służy wyłącznie do ładowania."/>
         <text name="ads_oil_drain_cart_insert" text="Wsuń wannę do zlewania płynów" />
         <text name="ads_oil_drain_cart_retract" text="Wysuń wannę i podnieś uchwyt" />
         <text name="ads_oil_drain_cart_moving" text="Wanna w ruchu" />
@@ -4087,15 +4093,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Poluzowane śruby maszyny"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Połączenia śrubowe w maszynie %s poluzowały się podczas pracy i transportu. Poniżej 50%% zużycie ramy, elementów roboczych i łożysk gwałtownie rośnie.&#10;&#10;Przytrzymaj lewy przycisk myszy przy punkcie z grzechotką (do 8 s) lub kluczem udarowym (do 4 s), albo zleć usługę w warsztacie."/>
         <text name="ads_tutorial_cold_start_title" text="Zimny rozruch"/>
-        <text name="ads_tutorial_cold_start_message" text="Silnik ostygł. Im jest zimniejszy, tym dłużej kręci rozrusznik: szybciej się zużywa i rozładowuje akumulator. Na mrozie zimne paliwo zużywa pompę paliwa i wtryskiwacze. Po przerwaniu próby rozruchu w silniku Diesla pozostaje trochę ciepła, które ułatwia kolejną próbę i stopniowo rozprasza się podczas przerwy.&#10;&#10;Fabryczne podgrzewanie, jeśli jest, ułatwia rozruch. Przytrzymaj R i poczekaj na napis GOTOWE. Jeśli do podgrzania zabraknie prądu, zamiast napisu GOTOWE pojawi się ostrzeżenie.&#10;&#10;Problemy z zimnym rozruchem całkowicie usuną:&#10;• podgrzewacz bloku silnika: zamontuj go w warsztacie i podłączaj do gniazdka na postoju;&#10;• ogrzewany garaż."/>
+        <text name="ads_tutorial_cold_start_message" text="Silnik ostygł. Im jest zimniejszy, tym dłużej kręci rozrusznik: szybciej się zużywa i rozładowuje akumulator. Na mrozie zimne paliwo zużywa pompę paliwa i wtryskiwacze. Jeśli przerwiesz rozruch lub wyłączysz silnik Diesla tuż po uruchomieniu, pozostałe ciepło ułatwi kolejny rozruch. Z czasem silnik stopniowo stygnie.&#10;&#10;Fabryczne podgrzewanie, jeśli jest, ułatwia rozruch. Przytrzymaj R i poczekaj na napis GOTOWE. Jeśli do podgrzania zabraknie prądu, zamiast napisu GOTOWE pojawi się ostrzeżenie.&#10;&#10;Problemy z zimnym rozruchem całkowicie usuną:&#10;• podgrzewacz bloku silnika: zamontuj go w warsztacie i podłączaj do gniazdka na postoju;&#10;• ogrzewany garaż."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Montaż i demontaż urządzeń"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Weź klucz udarowy i kliknij znacznik na pudełku. Wybierz miejsce na ścianie lub, w przypadku słupka z gniazdami, na równym podłożu. Kliknij ponownie, aby rozpocząć montaż.&#10;&#10;Aby zdemontować urządzenie, odłącz przewody i wybierz na nim „%s”.&#10;&#10;W obu przypadkach pozostań w pobliżu z kluczem w ręku, aż pasek się wypełni."/>
         <text name="ads_tutorial_equipment_power_title" text="Sprzęt potrzebuje zasilania"/>
-        <text name="ads_tutorial_equipment_power_message" text="Podłącz sprężarkę, standardowe FD-200 i OD-65, przenośne nagrzewnice i BS 140 do gniazda pod napięciem. Zdejmij wtyczkę z obudowy. Przewód ma długość %s. MC-60 działa na własnym akumulatorze. W terenie DG7500 dostarcza łącznie 7 kW przez dwa gniazda."/>
+        <text name="ads_tutorial_equipment_power_message" text="Podłącz sprężarkę, FD-200 i OD-65 bez akumulatora, przenośne nagrzewnice i BS 140 do gniazda pod napięciem. Zdejmij wtyczkę z obudowy. Przewód ma długość %s. MC-60 działa na własnym akumulatorze. W terenie DG7500 dostarcza łącznie 7 kW przez dwa gniazda."/>
         <text name="ads_tutorial_dispenser_battery_title" text="Akumulator FD-200"/>
         <text name="ads_tutorial_dispenser_battery_message" text="Pełne naładowanie wystarcza na 2–3 beczki oleju silnikowego przy nominalnym przepływie. Niższy przepływ zwiększa zużycie energii na litr. Podłącz dystrybutor do gniazda pod napięciem. Pełne ładowanie trwa około 15 godzin w grze. Po rozładowaniu pompę można uruchomić przy 2% naładowania. Stan akumulatora znajdziesz w oknie informacji."/>
         <text name="ads_tutorial_drain_cart_battery_title" text="Akumulator OD-65"/>
-        <text name="ads_tutorial_drain_cart_battery_message" text="Pełne naładowanie wystarcza do opróżnienia około dziewięciu pełnych wanien po 65 l. Przewód służy wyłącznie do ładowania akumulatora. Podłącz wózek do gniazda pod napięciem. Pełne ładowanie trwa około 4 godzin w grze. Po rozładowaniu pompa może ruszyć ponownie przy 2% naładowania. Sprawdź poziom naładowania w oknie informacji o wózku."/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Pełne naładowanie wystarcza do przepompowania około dziewięciu porcji po 65 l albo sześciu i pół porcji po 90 l. Przewód służy wyłącznie do ładowania akumulatora. Podłącz wózek do gniazda pod napięciem. Pełne ładowanie trwa około 4 godzin w grze. Po rozładowaniu pompa może ruszyć ponownie przy 2% naładowania. Sprawdź poziom naładowania w oknie informacji o wózku."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Beczki i kanistry"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Kupowanie płynów w beczkach jest wygodne przy dużej flocie. Załóż na beczkę ręczną pompę LP-200 i napełniaj z niej kanistry. Do napoczętego kanistra dolejesz tylko ten sam płyn tej samej jakości.&#10;&#10;Pełną beczkę przewoź wózkiem DT-200. Prawie pustą, do %s, możesz wziąć w ręce.&#10;&#10;Nie wyrzucaj pustych pojemników: do kanistrów i beczek wlejesz dowolny świeży płyn serwisowy albo zużyte płyny."/>
         <text name="ads_tutorial_tool_storage_title" text="Gdzie trzymać narzędzia"/>

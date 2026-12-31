@@ -88,6 +88,8 @@ receive(world.toClient)
 player.farmId, player.rootNode.z = 1, ADS_Config.ROOM_PROBE.HEAT.REACH_M
 receive(world.toClient)
 player.rootNode.z = -1
+local denied, locator = switch.getAccessibleNode(heater, player, true)
+assert(not denied and locator == heater.adsWallHeater.switch)
 receive(world.toClient)
 player.rootNode.z, player.inVehicle = 1, true
 receive(world.toClient)

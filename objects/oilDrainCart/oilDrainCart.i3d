@@ -18,6 +18,7 @@
     <File fileId="38" filename="../../images/textures/powerOutlets/powerPlug_normal.dds"/>
     <File fileId="39" filename="../../images/textures/powerOutlets/powerPlug_specular.dds"/>
     <File fileId="40" filename="oilDrainCartBattery.i3d"/>
+    <File fileId="41" filename="oilDrainCartTank.i3d"/>
   </Files>
 
 
@@ -182,6 +183,9 @@
       <TransformGroup name="odBattery" visibility="false" nodeId="121">
         <ReferenceNode name="odBatteryAsset" referenceId="40" referenceRuntimeLoaded="true" nodeId="122"/>
         <TransformGroup name="odBatteryProbe" translation="-0.257 0.194 -0.797" scale="0.017 0.064 0.107" nodeId="123"/>
+      </TransformGroup>
+      <TransformGroup name="odTank" visibility="false" nodeId="124">
+        <ReferenceNode name="odTankAsset" referenceId="41" referenceRuntimeLoaded="true" nodeId="125"/>
       </TransformGroup>
     </Shape>
   </Scene>

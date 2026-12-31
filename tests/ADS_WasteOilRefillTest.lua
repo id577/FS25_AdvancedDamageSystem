@@ -5,6 +5,7 @@ InitEventClass = function() end
 dofile("scripts/events/ADS_CanisterEvent.lua")
 dofile("scripts/items/ADS_DrumBung.lua")
 dofile("scripts/items/ADS_UsedFluids.lua")
+dofile("scripts/items/ADS_PowerOutlet.lua")
 dofile("scripts/items/ADS_OilDrainCart.lua")
 dofile("scripts/items/ADS_WasteOilRefill.lua")
 dofile("scripts/items/ADS_WasteOilGenerator.lua")
@@ -23,7 +24,7 @@ ADS_Electricity = {
 ADS_Utils = {isHeadlessServer = function() return false end}
 ADS_WallMount = {canSeeControl = function(target) return not target.obstructed end}
 ADS_PushCart = {getGunCarrier = function(tool) return tool.cart end}
-ADS_MainsCord = {getIsPowered = function(cart) return not cart.unpowered end}
+ADS_MainsCord = {getIsPowered = function(cart) return not cart.unpowered end, getHeld = function() end}
 FarmManager = {SPECTATOR_FARM_ID = 0}
 g_time = 0
 
@@ -105,8 +106,23 @@ end
 
 local item, state, wand = generator()
 local generatorControl = ADS_WasteOilGenerator.getControlKey
+local controlPreview = ADS_WasteOilGenerator.getControlPreviewNode
 assert(refill.findFillerTarget(player) == item and refill.getWandAction(item, player) == wand)
 assert(generatorControl(item, player, "wand") == "ads_wo8_take")
+assert(controlPreview(item, player, "wand") == nil)
+player.rootNode.z = -0.5
+assert(controlPreview(item, player, "wand") == state.wandNode)
+assert(generatorControl(item, player, "wand") == nil and not refill.requestWandServer(item, player, false))
+item.denied = true
+assert(controlPreview(item, player, "wand") == nil)
+item.denied = nil
+state.hatchOpen = false
+assert(controlPreview(item, player, "wand") == nil)
+state.switchNode, state.hatchNode = {z = 0.25}, {z = 0.25}
+assert(controlPreview(item, player, "hatch") == state.hatchNode and not generatorControl(item, player, "hatch"))
+assert(controlPreview(item, player, "switch") == state.switchNode and not generatorControl(item, player, "switch"))
+player.rootNode.z = 1
+assert(controlPreview(item, player, "hatch") == nil and generatorControl(item, player, "hatch") == "ads_wo8_open")
 state.hatchOpen = false
 assert(refill.findFillerTarget(player) == nil and not refill.requestWandServer(item, player, false))
 state.hatchOpen = true

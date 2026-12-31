@@ -22,6 +22,7 @@
 -- The inspection marker uses the vehicle's bounds center, including size offsets.
 -- Tractor service regions keep outlets and screw-on filters inside the estimated
 -- housings; lower offsets govern reach. Geometry is built once, never per frame.
+-- The HUD can preview the same access geometry with a margin before actual reach.
 -- Engine diagnostics use the native aggregate or the centre of its inferred bay.
 -- The engine offset follows its frame and needs no service-access collision probes.
 -- Tractor shop categories also enable inferred geometry for custom vehicle types,
@@ -2387,8 +2388,8 @@ local function isOffsetWithinReach(vehicle, offset, px, py, pz, distance, tolera
     return (px - x)^2 + (py - y)^2 + (pz - z)^2 <= (distance + (tolerance or 0))^2
 end
 
-function M.isDrainWithinReach(vehicle, offset, px, py, pz, distance)
-    return isOffsetWithinReach(vehicle, offset, px, py, pz, distance or ADS_Config.SERVICE_POINTS.USE_DISTANCE)
+function M.isDrainWithinReach(vehicle, offset, px, py, pz, distance, tolerance)
+    return isOffsetWithinReach(vehicle, offset, px, py, pz, distance or ADS_Config.SERVICE_POINTS.USE_DISTANCE, tolerance)
 end
 
 -- Same one-metre position-lag allowance as the impact-wrench zone request.

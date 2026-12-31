@@ -11,6 +11,8 @@
 -- alone.
 -- Rebuild EV's native anchors when the gauge moves (hydraulic column, vehicle
 -- switch or HUD scale), including its track box and fill-level display.
+-- Hide EV's RPM and temperature on ADS dashboards and its ODO/Trip row while
+-- ADS displays mileage. EV keeps tracking distance and owns its HUD settings.
 
 ADS_Compat_EnhancedVehicle = {}
 
@@ -67,7 +69,7 @@ local function getAdsTargets(hud)
     return diffX, diffY, parkX, parkY
 end
 
-local function updateBoxPositions(hud)
+local function updateBoxPositions(hud, isExtended)
     -- EV computes its layout once, on the first frame the gauge is ready.
     if not hud.isCalculated or hud.diffBox == nil or hud.speedMeter == nil or hud.speedMeter.speedBg == nil then
         return
@@ -97,9 +99,6 @@ local function updateBoxPositions(hud)
     end
 
     local ev = M.ev
-    local isExtended = ADS_Hud ~= nil and ADS_Hud.getIsSpeedMeterExtended ~= nil
-        and ADS_Hud.getIsSpeedMeterExtended(hud.speedMeter.vehicle)
-
     local diffX, diffY, parkX, parkY = original.diffX, original.diffY, original.parkX, original.parkY
     if isExtended then
         local targetDiffX, targetDiffY, targetParkX, targetParkY = getAdsTargets(hud)
@@ -117,8 +116,37 @@ local function updateBoxPositions(hud)
     end
 end
 
-function M.onBeforeDrawHUD(hud)
-    ADS_Compat.safeCall(M, updateBoxPositions, hud)
+local function restoreReadings(rpm, temp, odo, ok, ...)
+    if rpm then rpm.enabled = true end
+    if temp then temp.enabled = true end
+    if odo then odo.enabled = true end
+    if not ok then error((...), 0) end
+    return ...
+end
+
+local function drawHUD(hud, superFunc, ...)
+    local meter = hud.speedMeter
+    if ADS_Utils.isHeadlessServer() or not meter or not meter.vehicle or hud.vehicle ~= meter.vehicle then
+        return superFunc(hud, ...)
+    end
+
+    local isExtended = ADS_Hud.getIsSpeedMeterExtended(meter.vehicle)
+    ADS_Compat.safeCall(M, updateBoxPositions, hud, isExtended)
+    local config = M.ev.hud
+    if not isExtended or not config then return superFunc(hud, ...) end
+
+    -- EV checks these switches inside drawHUD, including on its first layout
+    -- frame. Only mask enabled sections and restore them even if drawing fails.
+    local rpm = config.rpm and config.rpm.enabled == true and config.rpm
+    local temp = config.temp and config.temp.enabled == true and config.temp
+    local odo = config.odo and config.odo.enabled == true and config.odo
+    if odo and ADS_SpeedMeter.getDisplayedOdometerMeters(meter) == nil then odo = nil end
+    if not rpm and not temp and not odo then return superFunc(hud, ...) end
+
+    if rpm then rpm.enabled = false end
+    if temp then temp.enabled = false end
+    if odo then odo.enabled = false end
+    return restoreReadings(rpm, temp, odo, pcall(superFunc, hud, ...))
 end
 
 function M.install(env)
@@ -132,7 +160,7 @@ function M.install(env)
     if not hudClass.adsCompatInstalled then
         -- Methods are looked up on the class at call time, so this also
         -- covers the HUD instance EV has already created.
-        hudClass.drawHUD = Utils.prependedFunction(hudClass.drawHUD, M.onBeforeDrawHUD)
+        hudClass.drawHUD = Utils.overwrittenFunction(hudClass.drawHUD, drawHUD)
         hudClass.adsCompatInstalled = true
     end
 

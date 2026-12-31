@@ -57,8 +57,8 @@
         <text name="ads_hudSpeedMeter_tooltip" text="Oyunun standart hız göstergesini kullanın, model yılına göre bir ADS stili seçin veya tüm uyumlu araçlarda tek bir ADS stili kullanın. ADS hız göstergeleri içten yanmalı motorlu araçlarda kullanılabilir ve gösterge panelinden bağımsız olarak ayarlanır. Üretim yılına göre seçimde markaya özel gösterge panelleri ayarı da dikkate alınır."/>
         <text name="ads_hudShowOdometer_label" text="Mesafe sayacını göster"/>
         <text name="ads_hudShowOdometer_tooltip" text="Motor saatinin üstünde toplam mesafeyi ADS ayarına göre kilometre veya mil cinsinden gösterir. Sayaç gizlendiğinde hız birimi yeniden görünür ve mesafe ölçümü devam eder."/>
-        <text name="ads_hudSoftFocusCone_label" text="Yumuşak odak konisi"/>
-        <text name="ads_hudSoftFocusCone_tooltip" text="Nişangâhtan uzaktaki servis noktası işaretleri renkli noktalara dönüşür. Nişangâhın yakınında simgeler görünür. Tüm görünür işaretleri simge olarak göstermek için bu ayarı kapatın."/>
+        <text name="ads_hudSoftFocusCone_label" text="Kontrol konisi"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Araç, ekipman ve eşya simgeleri nişangâhın yakınında açılır. Uzaktaki ve koninin dışındaki işaretler nokta olarak kalır. İnceleme sırasında daha önce tespit edilen kritik noktalar koninin dışında “!” ile işaretlenir. Kullanılabilir simgeleri hep görmek için bu seçeneği kapatın. Yanlış taraftan yalnızca bir nokta görünür."/>
         <text name="ads_hudSpeedStyle_ivory" text="Pirinç"/>
         <text name="ads_hudSpeedStyle_sector" text="Krom"/>
         <text name="ads_hudSpeedStyle_lamps" text="Renkli ölçek"/>
@@ -717,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Gece tarifesi (kWh başına)"/>
         <text name="ads_electricityNightPrice_tooltip" text="21:00 ile 07:00 arasında oyun para birimiyle kWh başına fiyat. Tek tarifede gündüz fiyatı günün her saati geçerlidir."/>
         <text name="ads_equipmentPower_label" text="Ekipman priz gerektirir"/>
-        <text name="ads_equipmentPower_tooltip" text="BS 140, kompresör, taşınabilir ısıtıcılar ve standart FD-200 ile OD-65’in pompaları elektrik olan bir priz gerektirir. MC-60 ile akülü FD-200 ve OD-65 modelleri kendi aküleriyle çalışabilir. Tüm ekipmanı prize takmadan kullanmak için bu ayarı kapatın."/>
+        <text name="ads_equipmentPower_tooltip" text="BS 140, kompresör, taşınabilir ısıtıcılar ve aküsüz FD-200 ve OD-65’in pompaları elektrik olan bir priz gerektirir. MC-60 ile akülü FD-200 ve OD-65 modelleri kendi aküleriyle çalışabilir. Tüm ekipmanı prize takmadan kullanmak için bu ayarı kapatın."/>
         <text name="ads_mobileChargerBattery_label" text="Mobil şarj cihazının kapasitesi"/>
         <text name="ads_mobileChargerBattery_tooltip" text="MC-60'ın dahili aküsü ne kadar büyükse prizsiz o kadar uzun çalışır. “Ekipman priz gerektirir” kapalıysa şarjı harcanmaz."/>
         <text name="ads_thermalSensitivity_tooltip" text="Motor ve şanzımanın yük altında ne kadar ısı ürettiği. Ne kadar yüksekse o kadar kolay aşırı ısınırlar."/>
@@ -1887,6 +1887,7 @@
         <text name="ads_inspection_zone_harvest" text="Hasat ünitesi"/>
         <text name="ads_inspection_zone_progress" text="İncelendi: %d / %d"/>
         <text name="ads_service_points_dismantle_parts" text="Hava filtresini ve aküyü sök"/>
+        <text name="ads_inspection_problem_points" text="Sorunlu noktalar"/>
         <text name="ads_inspection_summary_ok" text="Görünür sorun yok"/>
         <text name="ads_inspection_summary_warn" text="Dikkat gerekiyor"/>
         <text name="ads_inspection_summary_critical" text="Acil müdahale gerekli"/>
@@ -2495,6 +2496,7 @@
         <text name="ads_unit_ml_short" text="ml"/>
         <text name="ads_filltype_chain_oil" text="Zincir yağı"/>
         <text name="ads_chain_oil_bottle_name" text="Zincir yağı şişesi, 500 ml"/>
+        <text name="ads_storage_chain_oil_bottle" text="Zincir yağı şişesi"/>
         <text name="ads_chain_oil_box5_name" text="Zincir yağı, 5 × 500 ml kutu"/>
         <text name="ads_chain_oil_box10_name" text="Zincir yağı, 10 × 500 ml kutu"/>
         <text name="ads_chain_oil_box_bottles" text="Şişeler"/>
@@ -2523,6 +2525,8 @@
         <text name="ads_ws_tip_block_chain_oil" text="Bu zincirde hâlâ yeterli yağ var. Yağ miktarı azaldığında tekrar yağlayın."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Gres Kartuşu 400 g"/>
+        <text name="ads_storage_grease_cartridge" text="Gres Kartuşu"/>
+        <text name="ads_storage_no_grease" text="Gres yok"/>
         <text name="ads_grease_cartridge_function" text="Gres tabancası kartuşları. Evrensel gres normal kullanım koşullarına, ağır hizmet gresi yüksek yük altındaki mafsallara, rulman gresi ise hızlı dönen parçalara uygundur."/>
         <text name="ads_grease_type_title" text="Gres türü"/>
         <text name="ads_grease_type_lizard" text="Evrensel gres"/>
@@ -2542,7 +2546,9 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Taşınabilir tahliye teknesi"/>
         <text name="ads_drain_pan_function" text="Değişim sırasında boşaltılan yağı ve antifrizi toplamak için taşınabilir tahliye kabı."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Tekerlekli sıvı tahliye teknesi"/>
-        <text name="ads_oil_drain_cart_function" text="Kullanılmış sıvıları toplamak ve varillere aktarmak için pompalı, tekerlekli tahliye teknesi. İsteğe bağlı akü, bir şarjla yaklaşık dokuz dolu 65 L tekneyi boşaltabilir. Tam şarj yaklaşık 4 oyun saati sürer. Standart modelde kablo pompaya güç sağlar. Akülü modelde ise yalnızca aküyü şarj eder."/>
+        <text name="ads_oil_drain_cart_tank_standard" text="Standart (65 L)"/>
+        <text name="ads_oil_drain_cart_tank_extra" text="Ek depo (90 L)"/>
+        <text name="ads_oil_drain_cart_function" text="Kullanılmış sıvıları toplamak ve varillere aktarmak için pompalı, tekerlekli tahliye teknesi. Arabanın altına takılan isteğe bağlı 25 L depo, kapasiteyi 65 L’den 90 L’ye çıkarır. Tam şarjla yaklaşık dokuz adet 65 L’lik veya altı buçuk adet 90 L’lik dolum boşaltılabilir. İsteğe bağlı akünün tam şarjı yaklaşık 4 oyun saati sürer. Akü yoksa kablo pompaya güç sağlar. Akü takılıysa kablo yalnızca aküyü şarj eder."/>
         <text name="ads_oil_drain_cart_insert" text="Tahliye teknesini ileri it" />
         <text name="ads_oil_drain_cart_retract" text="Tekneyi geri çek ve kolu kaldır" />
         <text name="ads_oil_drain_cart_moving" text="Tekne hareket ediyor" />
@@ -4087,15 +4093,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Ekipman cıvataları gevşiyor"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="%s ekipmanındaki cıvata bağlantıları tarla çalışması ve yol titreşimiyle gevşedi. %%50 altına indiğinde şasi, iş organları ve rulman aşınması hızla artar.&#10;&#10;Ekipmanın yanındaki noktada cırcır (8 sn'ye kadar) veya darbeli somun sıkıcı (4 sn'ye kadar) ile sol fare tuşuna basılı tutun ya da atölyede sıkın."/>
         <text name="ads_tutorial_cold_start_title" text="Soğuk çalıştırma"/>
-        <text name="ads_tutorial_cold_start_message" text="Motor soğudu. Ne kadar soğuksa marş motoru o kadar uzun döner: daha hızlı aşınır ve aküyü boşaltır. Donda soğuk yakıt, yakıt pompasını ve enjektörleri aşındırır. Yarım kalan bir marş denemesinden sonra dizel motorda kalan az miktarda ısı bir sonraki denemeyi kolaylaştırır ve beklerken yavaş yavaş dağılır.&#10;&#10;Varsa yerleşik ön ısıtma çalıştırmayı kolaylaştırır. R tuşunu basılı tutun ve HAZIR yazısını bekleyin. Ön ısıtma için yeterli güç yoksa HAZIR yerine bir uyarı görünür.&#10;&#10;Soğuk çalıştırma sorunlarını tamamen gidermek için:&#10;• motor bloğu ısıtıcısı: atölyede taktırın ve park ederken prize bağlayın;&#10;• ısıtmalı garaj."/>
+        <text name="ads_tutorial_cold_start_message" text="Motor soğudu. Ne kadar soğuksa marş motoru o kadar uzun döner: daha hızlı aşınır ve aküyü boşaltır. Donda soğuk yakıt, yakıt pompasını ve enjektörleri aşındırır. Marşı yarıda keserseniz veya dizel motoru çalıştıktan hemen sonra durdurursanız kalan ısı bir sonraki çalıştırmayı kolaylaştırır. Bekledikçe motor yavaş yavaş soğur.&#10;&#10;Varsa yerleşik ön ısıtma çalıştırmayı kolaylaştırır. R tuşunu basılı tutun ve HAZIR yazısını bekleyin. Ön ısıtma için yeterli güç yoksa HAZIR yerine bir uyarı görünür.&#10;&#10;Soğuk çalıştırma sorunlarını tamamen gidermek için:&#10;• motor bloğu ısıtıcısı: atölyede taktırın ve park ederken prize bağlayın;&#10;• ısıtmalı garaj."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Ekipman kurulumu ve sökümü"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Darbeli somun sıkma anahtarını eline al ve kutudaki işarete tıkla. Duvarda bir yer, priz direği içinse zeminde düz bir alan seç. Kurulumu başlatmak için tekrar tıkla.&#10;&#10;Ekipmanı sökmek için kabloları çıkar ve ekipmanın üzerindeki “%s” seçeneğini seç.&#10;&#10;Her iki işlemde de çubuk dolana kadar anahtarı elinde tut ve ekipmanın yakınında kal."/>
         <text name="ads_tutorial_equipment_power_title" text="Ekipman elektrik ister"/>
-        <text name="ads_tutorial_equipment_power_message" text="Kompresörü, standart FD-200 ve OD-65’i, taşınabilir ısıtıcıları ve BS 140’ı elektrik olan bir prize takın. Fişi gövdeden alın. Kablo uzunluğu %s. MC-60 kendi şarj edilebilir aküsüyle çalışır. Tarlada DG7500 iki prize toplam 7 kW sağlar."/>
+        <text name="ads_tutorial_equipment_power_message" text="Kompresörü, aküsüz FD-200 ve OD-65’i, taşınabilir ısıtıcıları ve BS 140’ı elektrik olan bir prize takın. Fişi gövdeden alın. Kablo uzunluğu %s. MC-60 kendi şarj edilebilir aküsüyle çalışır. Tarlada DG7500 iki prize toplam 7 kW sağlar."/>
         <text name="ads_tutorial_dispenser_battery_title" text="FD-200 Aküsü"/>
         <text name="ads_tutorial_dispenser_battery_message" text="Tam şarjla nominal debide 2–3 varil motor yağı pompalayabilirsiniz. Düşük debide litre başına daha fazla şarj harcanır. Şarj için dağıtıcıyı elektrik olan bir prize takın. Tam şarj yaklaşık 15 oyun saati sürer. Akü boşaldıktan sonra pompa %2 şarjda tekrar çalışır. Şarjı bilgi panelinden kontrol edin."/>
         <text name="ads_tutorial_drain_cart_battery_title" text="OD-65 Aküsü"/>
-        <text name="ads_tutorial_drain_cart_battery_message" text="Tam şarjla yaklaşık dokuz dolu 65 L tekne boşaltılabilir. Kablo yalnızca aküyü şarj eder. Arabayı elektrik olan bir prize takın. Tam şarj yaklaşık 4 oyun saati sürer. Akü boşaldıktan sonra pompa %2 şarjla yeniden çalışabilir. Şarj seviyesini arabanın bilgi kutusundan görebilirsiniz."/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Tam şarjla yaklaşık dokuz adet 65 L’lik veya altı buçuk adet 90 L’lik dolum boşaltılabilir. Kablo yalnızca aküyü şarj eder. Arabayı elektrik olan bir prize takın. Tam şarj yaklaşık 4 oyun saati sürer. Akü boşaldıktan sonra pompa %2 şarjla yeniden çalışabilir. Şarj seviyesini arabanın bilgi kutusundan görebilirsiniz."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Variller ve bidonlar"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Büyük bir filo için sıvıları varille almak kullanışlıdır. Varile LP-200 el pompasını takın ve bidonları ondan doldurun. Yarım bidona yalnızca aynı kalitede aynı sıvı eklenebilir.&#10;&#10;Dolu varili DT-200 arabasıyla taşıyın. Neredeyse boş olanı, %s’a kadar, elinizde taşıyabilirsiniz.&#10;&#10;Boş kapları atmayın: bidonlara ve varillere her türlü yeni servis sıvısı veya atık sıvı konabilir."/>
         <text name="ads_tutorial_tool_storage_title" text="Aletler nerede saklanır"/>

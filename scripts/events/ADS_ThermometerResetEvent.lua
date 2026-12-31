@@ -14,7 +14,7 @@ local function getResetNode(placeable)
     if state ~= nil and state.reset ~= 0 then return state.reset end
 end
 
-function M.getControlKey(placeable, player)
+function M.getControlKey(placeable, player, includePreview)
     local node = getResetNode(placeable)
     if node == nil or placeable.adsThermometer.current == nil
         or not ADS_PowerOutlet.isInReach(placeable, player, node, ADS_Config.ROOM_PROBE.HEAT.REACH_M)
@@ -23,7 +23,7 @@ function M.getControlKey(placeable, player)
         or (ADS_MainsCord ~= nil and ADS_MainsCord.getHeld(player) ~= nil) then return end
     -- Wall mounting aligns local +Z with the front of the thermometer.
     local _, _, side = worldToLocal(placeable.rootNode, getWorldTranslation(player.rootNode))
-    if side <= 0 then return end
+    if side <= 0 then return nil, includePreview and node or nil end
     return "ads_thermometer_reset", node
 end
 

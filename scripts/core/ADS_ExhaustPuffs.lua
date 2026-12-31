@@ -28,10 +28,11 @@
 -- A cab test can supply a temperature for these jets without changing coolant.
 -- Warm haze bridges PASSED and the first part of STARTING. Physical starts
 -- finish their last actual strokes. Only previews use the recorded roll.
--- Both switch to running exhaust at
--- starter release on timed starts. A free-running diesel keeps firing
--- until idle handoff, with no soot burst on a stall. A DPF suppresses the extra soot jet, not the mist or
--- the running exhaust. Unfiltered road diesels have a softer catch.
+-- A physical diesel emits its soot impulse at starter release, alongside
+-- the last real strokes. A later stall cancels the rest of the jet. Neither
+-- STARTING nor a late join replays this one-shot. Timed starts keep their
+-- scheduled cue. A DPF suppresses the extra soot jet, not the mist or the
+-- running exhaust. Unfiltered road diesels have a softer catch.
 -- After prolonged fuel delivery, the soot jet grows denser while the white
 -- particles of the final roll fade together from the starter release.
 -- The impulse never changes engine inputs or replays on ON/load.
@@ -566,7 +567,7 @@ local function updateControls(vehicle, dt)
     return effect
 end
 
--- Sample once on the successful transition. The supply calculation already
+-- Sample once at the catch. The supply calculation already
 -- combines the intake and installed filter; count each physical cause once.
 local function getStartupSoot(vehicle, effect, cfg, crankMs)
     local spec = vehicle.spec_AdvancedDamageSystem
@@ -630,10 +631,29 @@ local function applyStartupSoot(vehicle, state, effect, crankMs)
     state.startupSizeGain = cfg.SIZE_GAIN + boost * (cfg.LONG_SIZE_GAIN - cfg.SIZE_GAIN)
 end
 
--- A direct retry can reach STARTING locally before the server's reply.
--- Update the pending burst in place without triggering a second puff.
-function M.receiveStarterSoot(vehicle, crankMs)
+-- Refresh the visible outlets once on the event, even between control ticks.
+local function scheduleStartup(vehicle, state, crankMs, atMs)
+    local effect = updateControls(vehicle, ADS_Config.SPECIALIZATION.UPDATE_DELAY)
+    if state.emissionEnabled then
+        state.startupBeganMs = getStartClockMs()
+        state.startupBurstAtMs = atMs or state.startupBeganMs
+        applyStartupSoot(vehicle, state, effect, crankMs)
+        if state.activeOutletCount > 0 then setStockSuppression(vehicle, state, true) end
+    end
+end
+
+function M.receiveStarterSoot(vehicle, crankMs, released)
     local spec = vehicle.spec_AdvancedDamageSystem
+    if released then
+        local state = spec.exhaustSmoke
+        if not spec.physicalStarterReleased or not state or state.draining or state.distanceCulled
+            or state.runUpBurst or ADS_Utils.isHeadlessServer() then return end
+        state.runUpBurst = true
+        scheduleStartup(vehicle, state, crankMs, spec.starterReleaseMs)
+        return
+    end
+    -- A direct retry can reach STARTING locally before the server's reply.
+    -- Update the pending burst in place without triggering a second puff.
     local motor = vehicle:getMotorState()
     if motor ~= MotorState.STARTING and motor ~= MotorState.ON then
         spec.pendingCrankMs = crankMs
@@ -654,7 +674,7 @@ function M.onMotorStateChanged(vehicle, previousState, currentState, crankMs)
     if state.stockSuppressed then hideStockEffects(state) end
     if MotorState == nil or currentState == nil then return end
     if currentState ~= MotorState.STARTING and currentState ~= MotorState.ON then
-        state.startupBurstAtMs = nil
+        state.startupBurstAtMs, state.runUpBurst = nil, nil
         if previousState ~= currentState and (currentState == MotorState.OFF
             or previousState == MotorState.STARTING or previousState == MotorState.ON) then
             state.coldCatch = nil
@@ -666,17 +686,10 @@ function M.onMotorStateChanged(vehicle, previousState, currentState, crankMs)
     -- repeated state packets and a restored ON engine; neither is a new start.
     if currentState ~= MotorState.STARTING or previousState == nil
         or previousState == MotorState.STARTING or previousState == MotorState.ON or state.draining then return end
-    -- Refresh once at the event to check the active effect before scheduling.
-    -- Ordinary control evaluation stays on its existing timer.
-    local effect = updateControls(vehicle, ADS_Config.SPECIALIZATION.UPDATE_DELAY)
-    if state.emissionEnabled then
-        -- The motor hook resolves the release on both host and replicas,
-        -- including the pitched cold roll. Keep it across an early ON edge.
-        state.startupBeganMs = getStartClockMs()
-        state.startupBurstAtMs = spec.physicalStarterReleased and state.startupBeganMs or spec.starterReleaseMs
-        applyStartupSoot(vehicle, state, effect, crankMs)
-        if state.activeOutletCount > 0 then setStockSuppression(vehicle, state, true) end
-    end
+    -- The physical release was already presented, possibly outside this
+    -- listener's range. Even an expired impulse must not be re-armed here.
+    state.runUpBurst = nil
+    if not spec.physicalStarterReleased then scheduleStartup(vehicle, state, crankMs, spec.starterReleaseMs) end
 end
 
 function M.readOutlet(outlet, dt, vehicle, configuration)
@@ -1035,7 +1048,7 @@ local function emitFromOutlet(vehicle, state, outlet, dt, canEmit, phase, mist)
         outlet.remainder, outlet.catchRemainder = 0, nil
         return
     end
-    if mist and mist.rate == 0 and not mist.leading and mist.extraRate == 0 then return end
+    if mist and not mist.overlay and mist.rate == 0 and not mist.leading and mist.extraRate == 0 then return end
     local seconds, omega = dt / 1000, state.frequency * TWO_PI
     local base, amplitude, limit
     if mist and not mist.overlay then
@@ -1276,7 +1289,7 @@ function M.skipDistantPresentation(vehicle, dt)
             smoke.afterStartMist = nil
             smoke.lastThrottle, smoke.burst, smoke.emissionDemand, smoke.demand = nil, 0, nil, 0
         end
-        smoke.startupBurstAtMs = nil
+        smoke.startupBurstAtMs, smoke.runUpBurst = nil, nil
         smoke.coldCatch = nil
         if #smoke.active > 0 then M.updatePuffLayer(smoke, dt) end
         active = #smoke.active > 0
@@ -1300,6 +1313,9 @@ function M.update(vehicle, dt)
     if vehicle:getIsADSExcluded() then M.release(vehicle); return end
     -- Only the short envelope is evaluated per frame, alongside puff motion;
     -- this keeps its fade smooth without changing actual throttle or rpm.
+    if state.runUpBurst and not spec.physicalStarterReleased then
+        state.startupBurstAtMs, state.runUpBurst = nil, nil
+    end
     local startupThrottle, startupAge, untilCatch = getStartupThrottle(state)
     local roll = state.coldCatch
     if roll and startupThrottle > 0 and not roll.fadeAtMs and state.longCrankShare > 0 then
@@ -1319,7 +1335,6 @@ function M.update(vehicle, dt)
     state.birthsThisFrame = 0
     local starting = MotorState ~= nil and vehicle.getMotorState ~= nil
         and vehicle:getMotorState() == MotorState.STARTING
-    local firing = (running or starting) and not untilCatch
     state.visualDemand = state.demand or 0
     state.visualBurst = state.burst or 0
     state.visualSoot = nil
@@ -1336,6 +1351,9 @@ function M.update(vehicle, dt)
     else
         startupThrottle = 0
     end
+    -- Before STARTING only the actual catch can draw the dark jet. The
+    -- remaining white combustion pulses share the outlet as an overlay.
+    local firing = ((running or starting) and not untilCatch) or (state.runUpBurst and startupThrottle > 0)
     state.visualThrottle = math.max(state.lastThrottle or 0, startupThrottle)
     local ready = not state.draining and state.emissionEnabled and not state.failed and state.activeOutletCount > 0
     local mist, cycle

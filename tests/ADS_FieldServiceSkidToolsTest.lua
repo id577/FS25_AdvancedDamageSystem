@@ -520,6 +520,7 @@ do
     Skid.onUpdate(station)
     assert(not wasActive, "native interpolation already keeps a moving station active")
     assert(Skid.getNearStorage(player) == nil, "the locker stays closed above the speed limit")
+    assert(Skid.getStorageDisplayMarker(station, player, true) == nil)
 
     local limit = ADS_Config.FIELD_SERVICE_SKID.LOCKER_MAX_SPEED_KMH
     interpolating = false
@@ -536,6 +537,18 @@ do
     local _, resumedPoint = Skid.getHolderPoints(player, station)
     assert(resumedPoint ~= nil and resumedPoint.holder == motor, "tool access returns without moving the station")
     assert(Skid.getNearStorage(player) == station, "locker access returns without moving the station")
+
+    position.skidLockerInteractionLeft, position.skidLockerInteractionRight = {-0.5, 0, 0}, {0.5, 0, 0}
+    local marker, gap, previewOnly = Skid.getStorageDisplayMarker(station, player, true)
+    assert(marker == "skidLockerInteractionLeft" and gap < 0 and previewOnly)
+    assert(Skid.getStorageMarker(station, player) == nil, "the inner face does not offer storage access")
+    position.player[1] = 0.75
+    marker, gap, previewOnly = Skid.getStorageDisplayMarker(station, player, true)
+    assert(marker == "skidLockerInteractionRight" and not previewOnly)
+    access = false
+    assert(Skid.getStorageDisplayMarker(station, player, true) == nil)
+    assert(Skid.getHolderPoints(player, station, true, true) == nil)
+    position.player[1], access = 0, true
 
     station.isServer, speed = true, 5
     Skid.onUpdate(station)

@@ -46,7 +46,25 @@ assert drain_designs.get("title") == designs.get("title")
 assert [option.get("saveId") for option in drain_designs] == ["STANDARD", "BATTERY"]
 assert [int(option.get("price")) for option in drain_designs] == [0, 225]
 assert drain_designs[0].get("isDefault") == "true" and drain_designs[0].find("component") is None
-assert drain.find(".//fillUnit[@capacity='65']") is not None
+# Capacity is a separate native selector, preserving fill unit 1 and its original save ID.
+tanks = drain.findall("fillUnit/fillUnitConfigurations/fillUnitConfiguration")
+assert [o.get("saveId", "1") for o in tanks] == ["1", "EXTENDED"]
+assert tanks[0].get("isDefault") == "true" and tanks[0].find("component") is None
+assert tanks[1].find("component").get("node") == "oilDrainCart"
+assert float(tanks[1].find("component").get("additionalMass")) > 0
+for option, capacity, visible in zip(tanks, (65, 90), ("false", "true")):
+    assert option.find("objectChange").attrib == {"node": "odTank", "visibilityActive": visible}
+    unit, = option.findall("fillUnits/fillUnit")
+    assert int(unit.get("capacity")) == capacity and unit.get("synchronizeFullFillLevel") == "true"
+    assert unit.get("fillTypes") == "ADS_USED_OIL ADS_USED_COOLANT"
+    assert unit.find("fillRootNode").get("node") == "oilCatchArea"
+    name = unit.find("fillLevelAnimation").get("name")
+    parts = drain.findall(f"animations/animation[@name='{name}']/part[@node='oilLevel']")
+    rise = next(part for part in parts if part.get("startTrans"))
+    reveal = next(part for part in parts if part.get("endVisibility") == "true")
+    assert reveal.get("startVisibility") == "false" and reveal.get("startTime") == rise.get("startTime")
+    assert abs(float(rise.get("startTime")) / float(rise.get("endTime")) * capacity - (capacity - 65)) < 0.001
+    assert rise.get("endTrans") == "0 0.204 0"
 drain_frame = drain.find("base/components/component")
 drain_kit = drain_designs[1].find("component")
 assert drain_frame.get("mass") == "45" and drain_kit.get("additionalMass") == "6"
@@ -94,7 +112,8 @@ locales = list((ROOT / "translations").glob("l10n_*.xml"))
 assert len(locales) == 16
 for locale in locales:
     texts = ET.parse(locale)
-    for key in (designs.get("title"), standard.get("name"), battery.get("name"), "$l10n_ads_pump_batteryEmpty",
+    for key in (tanks[0].get("name"), tanks[1].get("name"),
+                designs.get("title"), standard.get("name"), battery.get("name"), "$l10n_ads_pump_batteryEmpty",
                 "$l10n_ads_drainCart_batteryEmpty", "$l10n_ads_drainCart_batteryRecovering",
                 "$l10n_ads_tutorial_drain_cart_battery_message", "$l10n_ads_tutorial_drain_cart_battery_title"):
         matches = texts.findall(f".//text[@name='{key[6:]}']")

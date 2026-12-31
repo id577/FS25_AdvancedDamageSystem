@@ -77,7 +77,7 @@
             </TransformGroup>
             <TransformGroup name="handToolHolder" nodeId="13">
                 <TransformGroup name="gunNode" translation="0.283 0.851 0.114" rotation="31.72629 -15.6213 113.5356" nodeId="14" />
-                <Shape name="playerTrigger" shapeId="9" nodeId="15" castsShadows="true" receiveShadows="true" materialIds="5" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" visibility="false" nonRenderable="true" translation="0.34 0.86 0.18" />
+                <Shape name="playerTrigger" shapeId="9" nodeId="15" castsShadows="true" receiveShadows="true" materialIds="5" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" visibility="false" nonRenderable="true" translation="0 0.86 0" scale="2.857143 1 2" />
             </TransformGroup>
             <TransformGroup name="visual" nodeId="16">
                 <Shape name="compressorVisual" shapeId="6" clipDistance="180" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="6,1,2,3,4,7,8,9,13,14,19,20" />

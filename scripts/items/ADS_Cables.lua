@@ -13,6 +13,8 @@
 --          Adaptive ropes instead use a smooth curve down to the floor,
 --          with only the required visible length and no spring simulation;
 --          with an end direction they also leave the far fitting straight.
+--          MC-60 leads and the AC-100 coil can pass over their source cart
+--          using one extra curve, without any extra physics queries.
 --   COIL - coilShader winds the tube along a circular arc. Pulling stretches the
 --          coil, a short distance makes it hang in an arc.
 --   HOSE - the same rope simulation with the base game's 20 mm rubber hose.
@@ -760,6 +762,61 @@ end
 --                       ADAPTIVE CABLE
 -- ==========================================================
 
+-- A cart's fitting faces local +Z. As the free end moves behind its front
+-- edge, lift the bend and guide it across the cover to the edge facing that
+-- end. The free length can then sag outside the case. Projecting radially
+-- keeps the route continuous when walking round either corner of the cart.
+local function guideOverCart(cable, px, py, pz, qx, qy, qz)
+    local root, guide = cable.guideRoot, cable.guide
+    local x, _, z = worldToLocal(root, qx, qy, qz)
+    local weight = math.clamp((guide.depth + 0.18 - z) / 0.25, 0, 1)
+    if weight == 0 then return end
+    weight = weight * weight * (3 - 2 * weight)
+    local fx, fy, fz = worldToLocal(root, px, py, pz)
+    local span = cable.spans[#cable.spans]
+    local scale = math.max(1, math.abs(x) / guide.halfWidth, math.abs(z) / guide.depth)
+    local top = fy + (guide.top - fy) * weight
+    local ax, ay, az = localToWorld(root, fx, top, fz + (guide.depth - fz) * weight)
+    -- Complete the lift at the front before rounding a corner. Blending
+    -- straight to a side exit can cut across the cover on a diagonal.
+    local edgeZ = math.min(guide.depth, z)
+    if z < guide.depth - 0.07 then
+        local turn = math.min(1, (guide.depth - 0.07 - z) / 0.25)
+        edgeZ = edgeZ + (z / scale - edgeZ) * turn
+    end
+    local bx, by, bz = localToWorld(root, fx + (x / scale - fx) * weight, top, fz + (edgeZ - fz) * weight)
+    local dx, dy, dz = bx - ax, by - ay, bz - az
+    local length = MathUtil.vector3Length(dx, dy, dz)
+    if length < 0.001 then return end
+    local lift = math.min(0.15, length * 0.5)
+    setHoseSpan(span, ax, ay, az, bx, by, bz, dx * 0.2, dy * 0.2 + lift, dz * 0.2,
+        dx * 0.2, dy * 0.2 - lift, dz * 0.2)
+    return span
+end
+
+-- The mains cord exits downwards just above a wheel. Bend it outwards
+-- first, then round the nearer end of the chassis if the plug crosses it.
+local function guideBesideCart(cable, lx, ly, lz, qx, qy, qz)
+    local root, guide = cable.guideRoot, cable.guide
+    local fx, fy, fz = worldToLocal(root, lx, ly, lz)
+    local x, _, z = worldToLocal(root, qx, qy, qz)
+    local side = fx > 0 and 1 or -1
+    local width = guide.halfWidth
+    local px, py, pz = localToWorld(root, side*width, fy-0.035, fz)
+    local across = width - side*x
+    if across <= 0 then return nil, px, py, pz end
+    -- Keep the chosen end stable as the plug passes the centre line.
+    if not cable.cordEnd or math.abs(z) > 0.10 then cable.cordEnd = z > 0 and 1 or -1 end
+    local turn = math.min(1, across / 0.05)
+    -- Leave room for the floor bend in front of the swivel casters.
+    local edge = fz + (cable.cordEnd * (guide.depth + 0.045) - fz) * turn
+    local bx, by, bz = localToWorld(root, side*width, fy-0.035-0.18*turn, edge)
+    local mx, _, mz = localToWorld(root, math.clamp(x, -width, width), 0, edge)
+    local span = cable.spans[#cable.spans]
+    setHoseSpan(span, px, py, pz, bx, by, bz, (px-lx)*turn, -0.06*turn, (pz-lz)*turn, 0, 0, 0)
+    return span, bx, by, bz, mx, mz
+end
+
 local function drawAdaptiveCable(cable, dt, probe, cfg)
     local settings = cfg.ADAPTIVE_ROPE
     local ax, ay, az, bx, by, bz = cable.ax, cable.ay, cable.az, cable.bx, cable.by, cable.bz
@@ -792,6 +849,13 @@ local function drawAdaptiveCable(cable, dt, probe, cfg)
         qx, qy, qz = rx + ex * bend, ry + ey * bend - bend, rz + ez * bend
     end
 
+    local guide, edgeX, edgeZ
+    if cable.sideOutlet and cable.guide then
+        guide, px, py, pz, edgeX, edgeZ = guideBesideCart(cable, lx, ly, lz, qx, qy, qz)
+    elseif cable.guide then
+        guide = guideOverCart(cable, px, py, pz, qx, qy, qz)
+        if guide then px, py, pz = guide.bx, guide.by, guide.bz end
+    end
     -- Ignore the equipment at each end when probing the supporting surface.
     if probe or cable.floor[1] == nil then
         local ignoreA, ignoreB
@@ -814,13 +878,30 @@ local function drawAdaptiveCable(cable, dt, probe, cfg)
     if ex ~= nil then qy = math.max(qy, math.min(ry, cable.floorHeight)) end
     local mx, my, mz = (px + qx) / 2, math.min(cable.floorHeight, py, qy), (pz + qz) / 2
     local hx, hz = (qx - px) * 0.75, (qz - pz) * 0.75
-    if math.sqrt(hx * hx + hz * hz) < 0.0001 then hx, hz = bend, 0 end
+    local gap = math.sqrt(hx * hx + hz * hz)
+    if edgeX then
+        mx, mz = edgeX, edgeZ
+        -- Limit the floor tangent so a distant plug cannot pull this bend
+        -- backwards into the wheels.
+        local factor = 0.12 / math.max(0.75, gap)
+        hx, hz = hx * factor, hz * factor
+    elseif guide then
+        -- A hand directly above the cover leaves no free drop to the floor.
+        my = math.max(my, math.min(py, qy) - gap * 4)
+    end
+    if gap < 0.0001 then hx, hz = bend, 0 end
     local tx, ty, tz = hx * 0.15, -math.max(py - my, 0) * 1.5, hz * 0.15
     local tangent = MathUtil.vector3Length(tx, ty, tz)
     local ux, uy, uz = tx / tangent * bend, ty / tangent * bend, tz / tangent * bend
     local spans = cable.spans
     setHoseSpan(spans[1], ax, ay, az, lx, ly, lz, sx * lead, sy * lead, sz * lead, sx * lead, sy * lead, sz * lead)
-    setHoseSpan(spans[2], lx, ly, lz, px, py, pz, sx * bend, sy * bend, sz * bend, ux, uy, uz)
+    if guide then
+        setHoseSpan(spans[2], lx, ly, lz, guide.ax, guide.ay, guide.az, sx * bend, sy * bend, sz * bend,
+            guide.tx, guide.ty, guide.tz)
+        guide.ux, guide.uy, guide.uz = ux, uy, uz
+    else
+        setHoseSpan(spans[2], lx, ly, lz, px, py, pz, sx * bend, sy * bend, sz * bend, ux, uy, uz)
+    end
     setHoseSpan(spans[3], px, py, pz, mx, my, mz, tx, ty, tz, hx, 0, hz)
     local vx, vy, vz = hx * 0.15, math.max(qy - my, 0) * 1.5, hz * 0.15
     setHoseSpan(spans[4], mx, my, mz, qx, qy, qz, hx, 0, hz, vx, vy, vz)
@@ -836,7 +917,8 @@ local function drawAdaptiveCable(cable, dt, probe, cfg)
     end
     cable.length = 0
     for i = 1, #cable.nodes do
-        local visible = i <= count and (i ~= 1 or lead > 0.0001) and (i ~= 6 or endLead > 0.0001)
+        local visible = (i <= count and (i ~= 1 or lead > 0.0001) and (i ~= 6 or endLead > 0.0001))
+            or spans[i] == guide
         setVisibility(cable.nodes[i], visible)
         if visible then
             cable.length = cable.length + drawCurveSpan(cable.nodes[i], spans[i], cable.kind)
@@ -867,8 +949,9 @@ local function createCoil(cable)
     if cable.getStartDirection ~= nil and cable.getEndDirection ~= nil then
         -- Only the centre winds. The two short rubber tails must leave
         -- their fittings on axis, even when the gun points back at the cart.
-        cable.nodes, cable.spans = {}, {{}, {}}
-        for i = 1, 2 do
+        cable.nodes, cable.spans = {}, {}
+        for i = 1, cable.guide and 3 or 2 do
+            cable.spans[i] = {}
             local tail = createShape(M.KIND.ROPE, cable.color, cable.diameterScale * 0.9)
             if tail == nil then return false end
             cable.nodes[i] = tail
@@ -882,6 +965,7 @@ local function drawCoil(cable, cfg, probe)
     local bx, by, bz = cable.bx, cable.by, cable.bz
     local sx, sy, sz, ex, ey, ez
     local leadA, leadB = cable.startLeadLength, cable.endLeadLength
+    local guide
     if cable.nodes ~= nil then
         sx, sy, sz = hoseDirection(cable.getStartDirection, 0, 0, 1)
         ex, ey, ez = hoseDirection(cable.getEndDirection, 0, -1, 0)
@@ -893,9 +977,14 @@ local function drawCoil(cable, cfg, probe)
         -- Make room for the returning loop when the gun is next to the outlet.
         local close = math.clamp((0.42 - MathUtil.vector3Length(ax-bx, ay-by, az-bz)) / 0.22, 0, 1)
         close = close * close * (3 - 2*close)
-        local reach = leadA * (1 - 0.55*close)
+        local reach = cable.guide and leadA or leadA * (1 - 0.55*close)
         ax, ay, az = ax + sx * reach, ay + sy * reach - 0.075 - 0.07*close + 0.36*over, az + sz * reach
         bx, by, bz = bx + ex * leadB, by + ey * leadB - 0.045, bz + ez * leadB
+        if cable.guide then
+            guide = guideOverCart(cable, ax, ay, az, bx, by, bz)
+            if guide then ax, ay, az = guide.bx, guide.by, guide.bz end
+            setVisibility(cable.nodes[3], guide ~= nil)
+        end
     end
     if probe or cable.floorY == nil then
         local ignoreA, ignoreB
@@ -944,6 +1033,19 @@ local function drawCoil(cable, cfg, probe)
         local norm = MathUtil.vector3Length(x, y, z)
         if norm > 0.001 then ux, uy, uz = x/norm, y/norm, z/norm end
     end
+    -- A compressed spring can loop back through the pump even when both
+    -- tails clear it. Turn the loop outwards around its chord near the cart.
+    if cable.guide and chord < rest then
+        local root = cable.guideRoot
+        local _, y = worldToLocal(root, ax, ay, az)
+        local x, cy, z = localToWorld(root, 0, y, 0)
+        x, cy, z = x - ax, cy - ay, z - az
+        local dot = x*dx + cy*dy + z*dz
+        local factor = 12 * (1 - chord / rest)
+        local vx, vy, vz = ux + factor*(x-dot*dx), uy + factor*(cy-dot*dy), uz + factor*(z-dot*dz)
+        local norm = MathUtil.vector3Length(vx, vy, vz)
+        if norm > 0.001 then ux, uy, uz = vx/norm, vy/norm, vz/norm end
+    end
     cable.upX, cable.upY, cable.upZ = ux, uy, uz
     setTranslation(cable.node, ax, ay, az)
     setDirection(cable.node, dx, dy, dz, ux, uy, uz)
@@ -956,8 +1058,15 @@ local function drawCoil(cable, cfg, probe)
 
     if cable.nodes ~= nil then
         local a, b = cable.spans[1], cable.spans[2]
-        setHoseSpan(a, cable.ax, cable.ay, cable.az, ax, ay, az, sx*leadA, sy*leadA, sz*leadA,
-            (dx*c-ux*s)*leadA, (dy*c-uy*s)*leadA, (dz*c-uz*s)*leadA)
+        local tx, ty, tz = (dx*c-ux*s)*leadA, (dy*c-uy*s)*leadA, (dz*c-uz*s)*leadA
+        if guide then
+            setHoseSpan(a, cable.ax, cable.ay, cable.az, guide.ax, guide.ay, guide.az,
+                sx*leadA, sy*leadA, sz*leadA, guide.tx, guide.ty, guide.tz)
+            guide.ux, guide.uy, guide.uz = tx, ty, tz
+            drawCurveSpan(cable.nodes[3], guide, M.KIND.ROPE)
+        else
+            setHoseSpan(a, cable.ax, cable.ay, cable.az, ax, ay, az, sx*leadA, sy*leadA, sz*leadA, tx, ty, tz)
+        end
         setHoseSpan(b, bx, by, bz, cable.bx, cable.by, cable.bz,
             (dx*c+ux*s)*leadB, (dy*c+uy*s)*leadB, (dz*c+uz*s)*leadB, -ex*leadB, -ey*leadB, -ez*leadB)
         drawCurveSpan(cable.nodes[1], a, M.KIND.ROPE)
@@ -976,6 +1085,8 @@ end
 ---   materialFilename  optional I3D containing a shape named hoseMaterial for a smooth hose
 ---   diameterScale cross-section scale (rope 10 mm, hose 20 mm, coil as modelled)
 ---   getStart, getEnd  functions returning world x, y, z, or nil to remove the cable
+---   guide, guideRoot  optional cart clearance and its local reference frame
+---   sideOutlet        route around the wheels instead of over the cover
 ---   retractable   HOSE only: adaptive length with restrained sag, no rope physics
 ---   adaptive      ROPE or HOSE: variable visible length sagging to the floor, no rope physics
 ---   getFloorIgnoreObjects  optional two objects excluded from adaptive floor probes
@@ -997,6 +1108,8 @@ function M.createCable(params)
         diameterScale = params.diameterScale or 1,
         getStart = params.getStart,
         getEnd = params.getEnd,
+        guide = params.guideRoot and params.guide or nil, guideRoot = params.guideRoot,
+        sideOutlet = params.sideOutlet,
         retractable = params.retractable == true and params.kind == M.KIND.HOSE,
         adaptive = params.adaptive == true and (params.kind == nil or params.kind == M.KIND.ROPE or params.kind == M.KIND.HOSE),
         getFloorIgnoreObjects = params.getFloorIgnoreObjects,
@@ -1012,7 +1125,8 @@ function M.createCable(params)
 
     local ok
     if cable.adaptive then
-        ok = createCurveCable(cable, params.getEndDirection ~= nil and 6 or 4, params.materialFilename)
+        local count = params.getEndDirection ~= nil and 6 or 4
+        ok = createCurveCable(cable, count + (cable.guide and 1 or 0), params.materialFilename)
         if ok then drawAdaptiveCable(cable, 0, true, cfg) end
     elseif cable.retractable then
         ok = createCurveCable(cable, 6, params.materialFilename)

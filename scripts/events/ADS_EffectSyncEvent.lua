@@ -15,8 +15,8 @@
 -- DIESEL_MISS conveys one short RPM dip and its unburned dose after ON.
 -- AFTER_START only warns the driver. Native OFF already stops the motor.
 -- Like starter strokes, it is not replayed for newly connected listeners.
--- PASSED carries the combined cranking time for the dark puff. Only retries
--- that skip the countdown need a separate STARTER_SOOT message.
+-- STARTER_SOOT RELEASE carries the final fueled cranking time on live
+-- disengagement. A direct retry only updates the pending native burst.
 -- Only the current cab driver may send starter requests, including contractors
 -- from a different farm. The host checks its local driver at the input binding.
 
@@ -165,7 +165,9 @@ EFFECT_HANDLERS.DIESEL_MISS = function(event, vehicle)
 end
 
 EFFECT_HANDLERS.STARTER_SOOT = function(event, vehicle)
-    if not vehicle.isServer then ADS_ExhaustPuffs.receiveStarterSoot(vehicle, event.extraInt) end
+    if not vehicle.isServer then
+        ADS_ExhaustPuffs.receiveStarterSoot(vehicle, event.extraInt, event.status == "RELEASE")
+    end
 end
 
 EFFECT_HANDLERS.RADIATOR_FAN_DUST = function(event, vehicle)

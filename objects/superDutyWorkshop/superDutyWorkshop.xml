@@ -262,10 +262,10 @@
                         <fillRootNode node="skidFillDiesel"/>
                         <exactFillRootNode node="skidDieselFillRoot"/>
                     </fillUnit>
-                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="40" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="160" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="skidWasteOilPort"/>
                     </fillUnit>
-                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="40" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="80" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="skidWasteCoolantPort"/>
                     </fillUnit>
                 </fillUnits>

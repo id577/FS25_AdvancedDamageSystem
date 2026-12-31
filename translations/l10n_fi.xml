@@ -57,8 +57,8 @@
         <text name="ads_hudSpeedMeter_tooltip" text="Käytä pelin alkuperäistä nopeusmittaria, valitse ADS-tyyli mallivuoden mukaan tai käytä samaa ADS-tyyliä kaikissa yhteensopivissa ajoneuvoissa. ADS-nopeusmittarit ovat käytettävissä polttomoottoriajoneuvoissa, ja ne voi valita kojelaudasta riippumatta. Vuosimallin mukainen valinta ottaa huomioon myös merkkikohtaisen mittariston asetuksen."/>
         <text name="ads_hudShowOdometer_label" text="Näytä matkamittari"/>
         <text name="ads_hudShowOdometer_tooltip" text="Näyttää matkan käyttötuntien yläpuolella kilometreinä tai maileina ADS:n asetusten mukaan. Kun piilotat matkamittarin, nopeuden yksikkö palaa näkyviin ja matkan mittaus jatkuu."/>
-        <text name="ads_hudSoftFocusCone_label" text="Pehmeä tarkennuskartio"/>
-        <text name="ads_hudSoftFocusCone_tooltip" text="Kauempana tähtäimestä olevat huoltopisteiden merkit pienenevät värillisiksi pisteiksi. Tähtäimen lähellä näkyvät kuvakkeet. Poista asetus käytöstä, jos haluat nähdä kaikkien näkyvien merkkien kuvakkeet."/>
+        <text name="ads_hudSoftFocusCone_label" text="Tarkastuskartio"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Ajoneuvojen, laitteiden ja esineiden kuvakkeet avautuvat tähtäimen lähellä. Kaukaiset ja kartion ulkopuoliset merkit näkyvät pisteinä. Tarkastuksessa jo havaitut kriittiset kohdat kartion ulkopuolella merkitään huutomerkillä (!). Kun asetus on pois käytöstä, käytettävissä olevat kuvakkeet näkyvät aina. Väärältä puolelta näkyy vain piste."/>
         <text name="ads_hudSpeedStyle_ivory" text="Messinki"/>
         <text name="ads_hudSpeedStyle_sector" text="Kromi"/>
         <text name="ads_hudSpeedStyle_lamps" text="Väriasteikko"/>
@@ -717,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Yötariffi (per kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Hinta pelin valuutassa kilowattitunnilta klo 21:00–07:00. Yhden tariffin tilassa päivähinta on voimassa vuorokauden ympäri."/>
         <text name="ads_equipmentPower_label" text="Laitteet tarvitsevat pistorasian"/>
-        <text name="ads_equipmentPower_tooltip" text="BS 140, kompressori, siirrettävät lämmittimet sekä FD-200:n ja OD-65:n vakiomallien pumput tarvitsevat pistorasian. MC-60 sekä FD-200:n ja OD-65:n akulliset mallit voivat toimia omalla akullaan. Kun asetus on pois päältä, kaikkia laitteita voi käyttää ilman verkkovirtaa."/>
+        <text name="ads_equipmentPower_tooltip" text="BS 140, kompressori, siirrettävät lämmittimet sekä akuttomien FD-200- ja OD-65-mallien pumput tarvitsevat pistorasian. MC-60 sekä FD-200:n ja OD-65:n akulliset mallit voivat toimia omalla akullaan. Kun asetus on pois päältä, kaikkia laitteita voi käyttää ilman verkkovirtaa."/>
         <text name="ads_mobileChargerBattery_label" text="Siirrettävän laturin kapasiteetti"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Mitä suurempi MC-60:n sisäinen akku on, sitä pidempään se toimii ilman pistorasiaa. Jos ”Laitteet tarvitsevat pistorasian” on pois päältä, varaus ei kulu."/>
         <text name="ads_thermalSensitivity_tooltip" text="Kuinka paljon lämpöä moottori ja vaihteisto tuottavat kuormitettuina. Mitä korkeampi, sitä helpommin ne ylikuumenevat."/>
@@ -1887,6 +1887,7 @@
         <text name="ads_inspection_zone_harvest" text="Korjuuyksikkö"/>
         <text name="ads_inspection_zone_progress" text="Tarkastettu: %d / %d"/>
         <text name="ads_service_points_dismantle_parts" text="Irrota ilmansuodatin ja akku"/>
+        <text name="ads_inspection_problem_points" text="Ongelmakohdat"/>
         <text name="ads_inspection_summary_ok" text="Ei näkyviä vikoja"/>
         <text name="ads_inspection_summary_warn" text="Vaatii huomiota"/>
         <text name="ads_inspection_summary_critical" text="Toimi heti"/>
@@ -2495,6 +2496,7 @@
         <text name="ads_unit_ml_short" text="ml"/>
         <text name="ads_filltype_chain_oil" text="Ketjuöljy"/>
         <text name="ads_chain_oil_bottle_name" text="Ketjuöljypullo, 500 ml"/>
+        <text name="ads_storage_chain_oil_bottle" text="Ketjuöljypullo"/>
         <text name="ads_chain_oil_box5_name" text="Ketjuöljy, laatikko 5 × 500 ml"/>
         <text name="ads_chain_oil_box10_name" text="Ketjuöljy, laatikko 10 × 500 ml"/>
         <text name="ads_chain_oil_box_bottles" text="Pullot"/>
@@ -2523,6 +2525,8 @@
         <text name="ads_ws_tip_block_chain_oil" text="Tässä ketjussa on vielä riittävästi öljyä. Öljyä ketju uudelleen, kun öljyn määrä on vähentynyt."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Rasvapatruuna 400 g"/>
+        <text name="ads_storage_grease_cartridge" text="Rasvapatruuna"/>
+        <text name="ads_storage_no_grease" text="Ei rasvaa"/>
         <text name="ads_grease_cartridge_function" text="Patruunat rasvaprässiin. Yleisrasva sopii tavalliseen käyttöön, raskaan käytön rasva kuormitetuille nivelille ja laakerirasva nopeasti pyöriville osille."/>
         <text name="ads_grease_type_title" text="Rasvatyyppi"/>
         <text name="ads_grease_type_lizard" text="Yleisrasva"/>
@@ -2542,7 +2546,9 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Kannettava valutusallas"/>
         <text name="ads_drain_pan_function" text="Kannettava valutusallas öljyn ja jäähdytysnesteen vaihtoon."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Siirrettävä nesteiden valutusallas"/>
-        <text name="ads_oil_drain_cart_function" text="Pyörillä varustettu valutusallas, jossa on pumppu käytettyjen nesteiden keräämiseen ja siirtämiseen tynnyreihin. Lisävarusteena saatavalla akulla voi tyhjentää yhdellä latauksella noin yhdeksän täyttä 65 litran altaallista. Täyteen lataaminen kestää noin 4 pelituntia. Perusmallissa pumppu saa virtansa johdon kautta. Akkumallissa johtoa käytetään vain akun lataamiseen."/>
+        <text name="ads_oil_drain_cart_tank_standard" text="Vakio (65 l)"/>
+        <text name="ads_oil_drain_cart_tank_extra" text="Lisäsäiliö (90 l)"/>
+        <text name="ads_oil_drain_cart_function" text="Pyörillä varustettu valutusallas, jossa on pumppu käytettyjen nesteiden keräämiseen ja siirtämiseen tynnyreihin. Vaunun alle asennettava 25 litran lisäsäiliö kasvattaa tilavuuden 65 litrasta 90 litraan. Täydellä latauksella voi pumpata noin yhdeksän 65 litran tai kuusi ja puoli 90 litran altaallista. Lisävarusteena saatavan akun lataaminen kestää noin 4 pelituntia. Ilman akkua pumppu saa virtansa johdon kautta. Kun akku on asennettu, johtoa käytetään vain lataamiseen."/>
         <text name="ads_oil_drain_cart_insert" text="Työnnä valutusallas alle" />
         <text name="ads_oil_drain_cart_retract" text="Vedä vaunu ulos ja nosta kahva" />
         <text name="ads_oil_drain_cart_moving" text="Vaunu liikkuu" />
@@ -4087,15 +4093,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Työkoneen pultit löystyvät"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Työkoneen %s pulttiliitokset ovat löystyneet pellolla ja kuljetustärinässä. Alle 50 %%:n ne löystyvät nopeammin ja lisäävät kulumista jyrkästi.&#10;&#10;Pidä hiiren vasen painike pohjassa räikällä (enint. 8 s) tai iskevällä mutterinvääntimellä (enint. 4 s) työkoneen vieressä tai käytä korjaamolla."/>
         <text name="ads_tutorial_cold_start_title" text="Kylmäkäynnistys"/>
-        <text name="ads_tutorial_cold_start_message" text="Moottori on jäähtynyt. Mitä kylmempi se on, sitä pidempään käynnistin pyörii: se kuluu nopeammin ja tyhjentää akkua. Pakkasella kylmä polttoaine kuluttaa polttoainepumppua ja suuttimia. Keskeytyneen käynnistysyrityksen jälkeen dieselmoottoriin jää hieman lämpöä, joka helpottaa seuraavaa yritystä ja haihtuu vähitellen tauon aikana.&#10;&#10;Tehdasasenteinen esilämmitys, jos sellainen on, helpottaa käynnistystä. Pidä R pohjassa ja odota, että näkyviin tulee VALMIS. Jos teho ei riitä esilämmitykseen, VALMIS-tekstin sijaan näkyy varoitus.&#10;&#10;Kylmäkäynnistyksen ongelmat poistaa kokonaan:&#10;• lohkolämmitin: asennuta se korjaamolla ja kytke pistorasiaan pysäköidessäsi;&#10;• lämmitetty talli."/>
+        <text name="ads_tutorial_cold_start_message" text="Moottori on jäähtynyt. Mitä kylmempi se on, sitä pidempään käynnistin pyörii: se kuluu nopeammin ja tyhjentää akkua. Pakkasella kylmä polttoaine kuluttaa polttoainepumppua ja suuttimia. Jos keskeytät käynnistyksen tai sammutat dieselmoottorin pian käynnistymisen jälkeen, jälkilämpö helpottaa seuraavaa käynnistystä. Lämpö haihtuu vähitellen tauon aikana.&#10;&#10;Tehdasasenteinen esilämmitys, jos sellainen on, helpottaa käynnistystä. Pidä R pohjassa ja odota, että näkyviin tulee VALMIS. Jos teho ei riitä esilämmitykseen, VALMIS-tekstin sijaan näkyy varoitus.&#10;&#10;Kylmäkäynnistyksen ongelmat poistaa kokonaan:&#10;• lohkolämmitin: asennuta se korjaamolla ja kytke pistorasiaan pysäköidessäsi;&#10;• lämmitetty talli."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Laitteiden asennus ja irrotus"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Ota mutterinväännin käteen ja napsauta laatikon merkkiä. Valitse paikka seinältä tai pistorasiatolpalle tasainen kohta maasta. Aloita asennus napsauttamalla uudelleen.&#10;&#10;Irrota laite kytkemällä ensin kaikki kaapelit irti ja valitsemalla laitteesta ”%s”.&#10;&#10;Pysy kummassakin tapauksessa lähellä mutterinväännin kädessä, kunnes palkki täyttyy."/>
         <text name="ads_tutorial_equipment_power_title" text="Laitteet tarvitsevat virtaa"/>
-        <text name="ads_tutorial_equipment_power_message" text="Kytke kompressori, FD-200:n ja OD-65:n vakiomallit, siirrettävät lämmittimet ja BS 140 jännitteiseen pistorasiaan. Ota pistoke laitteen kotelosta. Johdon pituus on %s. MC-60 toimii omalla ladattavalla akullaan. Pellolla DG7500 syöttää kahteen pistorasiaan yhteensä 7 kW."/>
+        <text name="ads_tutorial_equipment_power_message" text="Kytke kompressori, akuttomat FD-200- ja OD-65-mallit, siirrettävät lämmittimet ja BS 140 jännitteiseen pistorasiaan. Ota pistoke laitteen kotelosta. Johdon pituus on %s. MC-60 toimii omalla ladattavalla akullaan. Pellolla DG7500 syöttää kahteen pistorasiaan yhteensä 7 kW."/>
         <text name="ads_tutorial_dispenser_battery_title" text="FD-200:n akku"/>
         <text name="ads_tutorial_dispenser_battery_message" text="Täydellä akulla pumppaat 2–3 tynnyriä moottoriöljyä nimellisvirtauksella. Pienempi virtaus kuluttaa enemmän varausta litraa kohti. Kytke jakelulaite jännitteiseen pistorasiaan. Täyteen lataaminen kestää noin 15 pelituntia. Tyhjentynyt akku käynnistää pumpun uudelleen 2 %:n varauksella. Katso varaus tietoikkunasta."/>
         <text name="ads_tutorial_drain_cart_battery_title" text="OD-65:n akku"/>
-        <text name="ads_tutorial_drain_cart_battery_message" text="Täydellä latauksella voi tyhjentää noin yhdeksän täyttä 65 litran altaallista. Johtoa käytetään vain akun lataamiseen. Kytke vaunu jännitteiseen pistorasiaan. Täyteen lataaminen kestää noin 4 pelituntia. Akun tyhjennyttyä pumpun voi käynnistää uudelleen 2 %:n varauksella. Tarkista varaustaso vaunun tietoikkunasta."/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Täydellä latauksella voi pumpata noin yhdeksän 65 litran tai kuusi ja puoli 90 litran altaallista. Johtoa käytetään vain akun lataamiseen. Kytke vaunu jännitteiseen pistorasiaan. Täyteen lataaminen kestää noin 4 pelituntia. Akun tyhjennyttyä pumpun voi käynnistää uudelleen 2 %:n varauksella. Tarkista varaustaso vaunun tietoikkunasta."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Tynnyrit ja kanisterit"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Nesteet kannattaa ostaa tynnyreissä, jos kalustoa on paljon. Asenna tynnyriin LP-200-käsipumppu ja täytä siitä kanistereita. Vajaaseen kanisteriin voi lisätä vain samaa nestettä samaa laatua.&#10;&#10;Siirrä täysi tynnyri DT-200-kärryllä. Lähes tyhjän, enintään %s, voi kantaa käsissä.&#10;&#10;Älä heitä tyhjiä astioita pois: kanistereihin ja tynnyreihin voi kaataa mitä tahansa uutta huoltonestettä tai jätenesteitä."/>
         <text name="ads_tutorial_tool_storage_title" text="Työkalujen säilytys"/>

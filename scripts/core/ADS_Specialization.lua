@@ -6,6 +6,7 @@
 -- The odometer shares the vehicle state flag but has its own update cadence.
 -- Held cab input selects glow plugs on a stopped diesel and fan reversal while running.
 -- Active starter audio follows voltage, mechanical resistance and firing cues.
+-- Only the local driver keeps an eligible diesel's silent start loop in the cab.
 -- Leaving the cab or saving ends any temporary physical start scenario.
 -- The diesel run-up voice survives the brief handoff to native engine audio.
 -- The server calculates missed strokes on the effects interval only during
@@ -1368,6 +1369,9 @@ end
 
 function AdvancedDamageSystem:onEnterVehicle(isControlling)
     local spec = self.spec_AdvancedDamageSystem
+    if isControlling and spec and ADS_VehiclePerformance and ADS_VehiclePerformance.primeStarterAudio then
+        ADS_VehiclePerformance.primeStarterAudio(self)
+    end
     if spec == nil or not self.isServer or self:getIsADSExcluded() then
         return
     end
@@ -1382,6 +1386,7 @@ function AdvancedDamageSystem:onLeaveVehicle(wasEntered)
         return
     end
 
+    if spec.dieselStandby then ADS_Audio.discardDieselStandby(self) end
     -- Enterable already cleared the occupant, including on player deletion.
     -- wasEntered is false on the server when a remote driver leaves.
     resetDriverInput(self, spec)
@@ -1932,6 +1937,7 @@ function AdvancedDamageSystem:onUpdate(dt, isActiveForInput, isActiveForInputIgn
         if spec.starterPreview then ADS_VehiclePerformance.stopStarterPreview(self) end
         if spec.dieselMiss then ADS_DieselStart.clearMiss(self) end
         if spec.dieselRunSound then ADS_Audio.stopDieselRunSound(self) end
+        if spec.dieselStandby then ADS_Audio.discardDieselStandby(self) end
         spec.dieselAfterStart, spec.remoteDieselStart, spec.dieselIdleBlendMs = nil, nil, nil
         spec.starterTail = nil
         if spec.starterVoice ~= nil then

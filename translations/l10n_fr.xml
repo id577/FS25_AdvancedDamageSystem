@@ -57,8 +57,8 @@
         <text name="ads_hudSpeedMeter_tooltip" text="Utilisez le compteur standard du jeu, choisissez un style ADS selon l’année du modèle ou appliquez un style ADS à tous les véhicules compatibles. Les compteurs ADS sont disponibles sur les véhicules à moteur thermique et se règlent indépendamment du tableau de bord. La sélection selon l’année tient aussi compte du réglage des tableaux de bord par marque."/>
         <text name="ads_hudShowOdometer_label" text="Afficher le kilométrage"/>
         <text name="ads_hudShowOdometer_tooltip" text="Affiche la distance au-dessus des heures moteur, en kilomètres ou en miles selon les unités ADS. Masquer le compteur rétablit l’unité de vitesse sans interrompre le comptage."/>
-        <text name="ads_hudSoftFocusCone_label" text="Cône de mise au point progressive"/>
-        <text name="ads_hudSoftFocusCone_tooltip" text="Les repères d’entretien éloignés du réticule deviennent des points colorés. Les icônes apparaissent près du réticule. Désactivez cette option pour afficher une icône sur chaque repère visible."/>
+        <text name="ads_hudSoftFocusCone_label" text="Cône d’inspection"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Les icônes des véhicules, des équipements et des objets apparaissent près du réticule. Les repères éloignés ou hors du cône restent des points. Pendant l’inspection, les points critiques déjà repérés hors du cône sont signalés par un « ! ». Désactivez cette option pour afficher les icônes disponibles en permanence. Du mauvais côté, seul un point reste visible."/>
         <text name="ads_hudSpeedStyle_ivory" text="Laiton"/>
         <text name="ads_hudSpeedStyle_sector" text="Chrome"/>
         <text name="ads_hudSpeedStyle_lamps" text="Graduation colorée"/>
@@ -717,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Tarif de nuit (par kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Prix en monnaie du jeu par kWh de 21:00 à 07:00. En tarif unique, le prix de jour s’applique à toute heure."/>
         <text name="ads_equipmentPower_label" text="Les équipements exigent une prise"/>
-        <text name="ads_equipmentPower_tooltip" text="Le BS 140, le compresseur, les radiateurs soufflants portables et les pompes des FD-200 et OD-65 de série nécessitent une prise alimentée. Le MC-60 et les versions à batterie du FD-200 et de l’OD-65 peuvent fonctionner sur leur propre batterie. Désactivez ce réglage pour utiliser tous ces appareils sans les brancher."/>
+        <text name="ads_equipmentPower_tooltip" text="Le BS 140, le compresseur, les radiateurs soufflants portables et les pompes des FD-200 et OD-65 sans batterie nécessitent une prise alimentée. Le MC-60 et les versions à batterie du FD-200 et de l’OD-65 peuvent fonctionner sur leur propre batterie. Désactivez ce réglage pour utiliser tous ces appareils sans les brancher."/>
         <text name="ads_mobileChargerBattery_label" text="Capacité du chargeur mobile"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Plus la batterie intégrée du MC-60 est grande, plus il fonctionne longtemps sans prise. Si « Les équipements exigent une prise » est désactivé, sa charge ne se consomme pas."/>
         <text name="ads_thermalSensitivity_tooltip" text="Quantité de chaleur produite par le moteur et la transmission en charge. Plus elle est élevée, plus ils surchauffent facilement."/>
@@ -1887,6 +1887,7 @@
         <text name="ads_inspection_zone_harvest" text="Organes de récolte"/>
         <text name="ads_inspection_zone_progress" text="Inspecté : %d sur %d"/>
         <text name="ads_service_points_dismantle_parts" text="Déposer le filtre à air et la batterie"/>
+        <text name="ads_inspection_problem_points" text="Points à problème"/>
         <text name="ads_inspection_summary_ok" text="Aucun problème visible"/>
         <text name="ads_inspection_summary_warn" text="À surveiller"/>
         <text name="ads_inspection_summary_critical" text="Intervention urgente"/>
@@ -2495,6 +2496,7 @@
         <text name="ads_unit_ml_short" text="ml"/>
         <text name="ads_filltype_chain_oil" text="Huile pour chaînes"/>
         <text name="ads_chain_oil_bottle_name" text="Bouteille d’huile pour chaînes, 500 ml"/>
+        <text name="ads_storage_chain_oil_bottle" text="Bouteille d’huile pour chaînes"/>
         <text name="ads_chain_oil_box5_name" text="Huile pour chaînes, carton de 5 × 500 ml"/>
         <text name="ads_chain_oil_box10_name" text="Huile pour chaînes, carton de 10 × 500 ml"/>
         <text name="ads_chain_oil_box_bottles" text="Bouteilles"/>
@@ -2523,6 +2525,8 @@
         <text name="ads_ws_tip_block_chain_oil" text="Cette chaîne a encore assez d’huile. Huilez-la de nouveau lorsque la réserve aura baissé."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Cartouche de graisse 400 g"/>
+        <text name="ads_storage_grease_cartridge" text="Cartouche de graisse"/>
+        <text name="ads_storage_no_grease" text="Sans graisse"/>
         <text name="ads_grease_cartridge_function" text="Cartouches pour pistolet à graisse. La graisse universelle convient à un usage courant, la graisse haute pression aux articulations fortement sollicitées et la graisse pour roulements aux organes qui tournent à grande vitesse."/>
         <text name="ads_grease_type_title" text="Type de graisse"/>
         <text name="ads_grease_type_lizard" text="Graisse universelle"/>
@@ -2542,7 +2546,9 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Bac de vidange portable"/>
         <text name="ads_drain_pan_function" text="Bac de vidange portable pour recueillir l’huile et le liquide de refroidissement lors de leur remplacement."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Bac mobile de vidange des fluides"/>
-        <text name="ads_oil_drain_cart_function" text="Bac de vidange mobile avec pompe pour recueillir les fluides usagés et les transférer dans des fûts. La batterie en option permet de vider environ neuf bacs pleins de 65 L par charge. La recharge dure environ 4 heures en jeu. Le câble alimente la pompe de série. Avec la batterie en option, il sert uniquement à la recharger."/>
+        <text name="ads_oil_drain_cart_tank_standard" text="Standard (65 L)"/>
+        <text name="ads_oil_drain_cart_tank_extra" text="Réservoir auxiliaire (90 L)"/>
+        <text name="ads_oil_drain_cart_function" text="Bac de vidange mobile avec pompe pour recueillir les fluides usagés et les transférer dans des fûts. Un réservoir de 25 L en option sous le chariot porte la capacité de 65 à 90 L. Une charge complète permet de vider environ neuf fois 65 L ou six fois et demie 90 L. La batterie en option se recharge en environ 4 heures en jeu. Sans batterie, le câble alimente la pompe. Avec la batterie, il sert uniquement à la recharger."/>
         <text name="ads_oil_drain_cart_insert" text="Avancer le bac de vidange" />
         <text name="ads_oil_drain_cart_retract" text="Retirer le bac et relever la poignée" />
         <text name="ads_oil_drain_cart_moving" text="Bac en mouvement" />
@@ -4087,15 +4093,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Desserrage des fixations de l'outil"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Les assemblages boulonnés de votre outil %s se sont desserrés sous l'effet du travail au champ et des vibrations de transport. Sous 50 %%, le desserrage s'accélère et l'usure du châssis, des outils et des paliers augmente fortement.&#10;&#10;Maintenez le clic gauche sur le point de fixation avec un cliquet (jusqu'à 8 s) ou une clé à chocs (jusqu'à 4 s), ou faites-le resserrer à l'atelier."/>
         <text name="ads_tutorial_cold_start_title" text="Démarrage à froid"/>
-        <text name="ads_tutorial_cold_start_message" text="Le moteur a refroidi. Plus il est froid, plus le démarreur tourne longtemps : il s’use plus vite et décharge la batterie. Par temps de gel, le carburant froid use la pompe et les injecteurs. Après une tentative interrompue, le moteur diesel garde un peu de chaleur qui facilite le prochain démarrage et se dissipe peu à peu pendant la pause.&#10;&#10;Le préchauffage d’origine, s’il est présent, facilite le démarrage. Maintenez R et attendez que PRÊT s’affiche. Si la puissance est insuffisante pour le préchauffage, un avertissement remplace la mention PRÊT.&#10;&#10;Pour éliminer complètement les problèmes de démarrage à froid :&#10;• un préchauffeur de bloc moteur : faites-le monter à l’atelier et branchez-le à l’arrêt ;&#10;• un garage chauffé."/>
+        <text name="ads_tutorial_cold_start_message" text="Le moteur a refroidi. Plus il est froid, plus le démarreur tourne longtemps : il s’use plus vite et décharge la batterie. Par temps de gel, le carburant froid use la pompe et les injecteurs. Si vous interrompez le démarrage ou coupez le moteur diesel juste après le démarrage, la chaleur résiduelle facilite le prochain départ. Elle se dissipe peu à peu.&#10;&#10;Le préchauffage d’origine, s’il est présent, facilite le démarrage. Maintenez R et attendez que PRÊT s’affiche. Si la puissance est insuffisante pour le préchauffage, un avertissement remplace la mention PRÊT.&#10;&#10;Pour éliminer complètement les problèmes de démarrage à froid :&#10;• un préchauffeur de bloc moteur : faites-le monter à l’atelier et branchez-le à l’arrêt ;&#10;• un garage chauffé."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Montage et démontage du matériel"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Prenez la clé à chocs et cliquez sur le repère du carton. Visez un mur ou, pour une borne électrique, un endroit plat au sol. Cliquez à nouveau pour lancer le montage.&#10;&#10;Pour démonter le matériel, débranchez les câbles et sélectionnez « %s » sur l’appareil.&#10;&#10;Dans les deux cas, restez à proximité avec la clé en main jusqu’à ce que la barre soit pleine."/>
         <text name="ads_tutorial_equipment_power_title" text="L’équipement a besoin de courant"/>
-        <text name="ads_tutorial_equipment_power_message" text="Branchez le compresseur, les FD-200 et OD-65 standard, les chauffages portables et le BS 140 sur une prise alimentée. Prenez la fiche sur le boîtier. Le câble mesure %s. Le MC-60 fonctionne sur sa propre batterie rechargeable. Sur le terrain, le DG7500 fournit 7 kW au total sur deux prises."/>
+        <text name="ads_tutorial_equipment_power_message" text="Branchez le compresseur, les FD-200 et OD-65 sans batterie, les chauffages portables et le BS 140 sur une prise alimentée. Prenez la fiche sur le boîtier. Le câble mesure %s. Le MC-60 fonctionne sur sa propre batterie rechargeable. Sur le terrain, le DG7500 fournit 7 kW au total sur deux prises."/>
         <text name="ads_tutorial_dispenser_battery_title" text="Batterie du FD-200"/>
         <text name="ads_tutorial_dispenser_battery_message" text="À pleine charge, la pompe transfère 2 à 3 fûts d’huile moteur au débit nominal. À faible débit, elle consomme plus par litre. Branchez le distributeur sur une prise alimentée pour une recharge complète en environ 15 heures en jeu. Après une décharge complète, la pompe redémarre à 2 %. Consultez la charge dans la fenêtre d’information."/>
         <text name="ads_tutorial_drain_cart_battery_title" text="Batterie de l’OD-65"/>
-        <text name="ads_tutorial_drain_cart_battery_message" text="Une charge complète permet de vider environ neuf bacs pleins de 65 L. Le câble sert uniquement à recharger la batterie. Branchez le chariot sur une prise alimentée pour le recharger en environ 4 heures en jeu. Après une décharge complète, la pompe peut redémarrer à 2 % de charge. Consultez le niveau de charge dans la fenêtre d’information."/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Une charge complète permet de vider environ neuf fois 65 L ou six fois et demie 90 L. Le câble sert uniquement à recharger la batterie. Branchez le chariot sur une prise alimentée pour le recharger en environ 4 heures en jeu. Après une décharge complète, la pompe peut redémarrer à 2 % de charge. Consultez le niveau de charge dans la fenêtre d’information."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Fûts et bidons"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Acheter les fluides en fûts est pratique pour un grand parc. Montez la pompe manuelle LP-200 sur un fût et remplissez-y vos bidons. Un bidon entamé n’accepte que le même fluide de la même qualité.&#10;&#10;Déplacez un fût plein avec le chariot DT-200. Un fût presque vide, jusqu’à %s, se porte à la main.&#10;&#10;Gardez les contenants vides : bidons et fûts acceptent tout fluide d’entretien neuf ou les fluides usagés."/>
         <text name="ads_tutorial_tool_storage_title" text="Où ranger vos outils"/>

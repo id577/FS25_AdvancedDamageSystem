@@ -1,5 +1,7 @@
 -- The hard-start channel carries the request and its presentation. Diesel
 -- admission uses live causes, independent of legacy difficulty scores.
+-- An audio forecast may supply the current cold condition before the
+-- stopped engine's marker refreshes. Actual requests use the synced state.
 -- Server-side four-stroke diesel start. The starter and combustion contribute
 -- separately to shaft speed. The caller can supply a normalized throttle
 -- request instead of a driver's axis. Each compression samples the shared charge,
@@ -16,7 +18,8 @@
 -- the engine. After the last stroke, the existing RPM, sound and mist
 -- response fades as the regular idle wave returns. No extra combustion
 -- or fuel usage is required. No strokes run on parked vehicles
--- or remote clients. Only heat and fuel priming survive a failed attempt.
+-- or remote clients. At handoff only the final charge and wall temperature
+-- rises are kept for shutdown. Cooling starts when the engine actually stops.
 -- This reduced model uses a common mean charge, not individual gas dynamics.
 
 ADS_DieselStart = ADS_DieselStart or {}
@@ -33,7 +36,7 @@ local function worn(parts, id, threshold)
     return part and 1 - (part.resource or 1) >= threshold
 end
 
-function M.getCrankRequest(vehicle, spec)
+function M.getCrankRequest(vehicle, spec, forecastCold)
     local runtime = spec.effectRuntime and spec.effectRuntime.ENGINE_HARD_START_MODIFIER
     if runtime and runtime.dieselRequest and runtime.status ~= "IDLE" then
         return runtime.dieselRequest, true
@@ -62,7 +65,7 @@ function M.getCrankRequest(vehicle, spec)
         or worn(parts, "cylinderHeadValveTrain", compressionWear)
         or (spec.debugEffects and spec.debugEffects.ENGINE_HARD_START_MODIFIER) then
         request = faultRequest
-    elseif faults and faults.COLD_ENGINE then
+    elseif forecastCold or (forecastCold == nil and faults and faults.COLD_ENGINE) then
         request = coldRequest
     end
     -- Compatibility vehicles without an ADS electrical system keep their
@@ -451,6 +454,7 @@ function M.beginAfterStart(vehicle, drive)
     if not spec.dieselAfterStart and g_server then
         ADS_EffectSyncEvent.send(vehicle, "DIESEL_PHASE", "BEGIN")
     end
+    spec.dieselRunningHeat = nil
     spec.dieselAfterStart = d
     if spec.starterDebugLast == drive then drive.afterStart = d end
 end
@@ -612,9 +616,26 @@ function M.updateMiss(vehicle, dt)
     ADS_Audio.updateDieselMiss(vehicle, pulse, cfg)
 end
 
+-- The starter can be released before native ON. Use the same thermal
+-- history for a driver cutoff and a stall, without retaining drive state.
+function M.rememberStopHeat(spec)
+    local source = spec.dieselAfterStart or spec.dieselRunningHeat
+    spec.dieselRunningHeat = nil
+    if not source or spec.starterTest or not source.heatC then return end
+    local retained = ADS_Config.RUNTIME_STATES.COLD_ENGINE.RETRY_RETAINED_SHARE
+    spec.coldCrankProgress = {pausedAtMs = g_currentMission.time,
+        heatC = source.heatC * retained, wallRiseC = source.wallRiseC * retained}
+end
+
 function M.endAfterStart(vehicle, overshootMs)
     local spec = vehicle.spec_AdvancedDamageSystem
-    if not spec.dieselAfterStart then return end
+    local d = spec.dieselAfterStart
+    if not d then return end
+    -- No further simulation while running. Keep only the two local rises,
+    -- separate from the bulk temperature maintained by ADS_Thermal.
+    if (d.stable or d.timedOut) and not spec.starterTest then
+        spec.dieselRunningHeat = {heatC = d.heatC, wallRiseC = d.wallRiseC}
+    end
     spec.dieselAfterStart = nil
     -- Only a normal exit has a handoff. A long effects tick may already
     -- have consumed part or all of it. Do not start a new timer per peer.
@@ -644,6 +665,8 @@ function M.updateAfterStart(vehicle, dt, pedal)
     local mode = vehicle:getMotorState()
     if mode == MotorState.STARTING then return end
     if mode ~= MotorState.ON or spec.starterTest or ADS_VehiclePerformance.isAutomatedDriver(vehicle) then
+        -- Some integrations bypass the normal motor state hook.
+        if mode == MotorState.OFF or mode == MotorState.IGNITION then M.rememberStopHeat(spec) end
         M.endAfterStart(vehicle)
         return
     end

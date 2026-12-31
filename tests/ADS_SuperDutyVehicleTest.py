@@ -58,7 +58,11 @@ holders = vehicle.findall("handToolHolders/handToolHolder")
 units = vehicle.findall(".//fillUnits/fillUnit")
 skid = ET.parse("objects/fieldServiceSkid/fieldServiceSkid.xml")
 assert len(holders) == 9 and len(units) == len(fluids) == 7
-assert [unit.get("capacity") for unit in units] == [unit.get("capacity") for unit in skid.find(".//fillUnits")]
+skid_units = skid.findall(".//fillUnits/fillUnit")
+assert len(skid_units) == 7
+assert [unit.get("capacity") for unit in units[:5]] == [unit.get("capacity") for unit in skid_units[:5]]
+assert [unit.get("capacity") for unit in skid_units[5:]] == ["120", "60"]
+assert [unit.get("capacity") for unit in units[5:]] == ["160", "80"]
 socket = mapped["workshopPowerOutlet"]
 assert socket in list(root) and socket.get("rotation") == "0 90 0"
 assert socket[0].get("name") == "plugMount" and socket[1] == mapped["endPlug"]
@@ -72,7 +76,7 @@ for index, key in enumerate(("MotorOil", "Utto", "Hydraulic", "Coolant", "Diesel
     assert int(config.get("fillUnitIndex")) == index + 1
     assert config.get("bayIndex") == (None if key == "Diesel" else "5")
     unit = units[index]
-    original = skid.find(".//fillUnits")[index]
+    original = skid_units[index]
     assert unit.get("fillTypes") == original.get("fillTypes")
     assert unit.find("fillRootNode").get("node") == config.get("filler") == "skidFill" + key
     assert mapped[config.get("filler")] in list(root)
@@ -112,7 +116,7 @@ for i, kind in enumerate(("Oil", "Coolant"), 6):
     assert int(tank.get("fillUnitIndex")) == i and tank.get("bayIndex") is None
     port = tank.get("outlet")
     assert units[i - 1].find("fillRootNode").get("node") == port == "skidWaste" + kind + "Port"
-    assert units[i - 1].get("fillTypes") == skid.find(".//fillUnits")[i - 1].get("fillTypes")
+    assert units[i - 1].get("fillTypes") == skid_units[i - 1].get("fillTypes")
     assert mapped[port].get("rotation") == "0 180 0"
     assert math.dist(*[list(map(float, mapped[k].get("translation").split()))
                        for k in (port, "skidHolderWaste" + kind)]) < .02

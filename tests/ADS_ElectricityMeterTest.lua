@@ -140,6 +140,8 @@ for _, key in ipairs({"cord", "tool", "driving", "carrying", "denied"}) do
     player[key] = nil
 end
 player.rootNode.z = -1
+local denied, locator = ADS_ElectricityMeter.getControlKey(item, player, "door", true)
+assert(not denied and locator)
 assert(not event.request(item, player, "door", 0))
 player.rootNode.z = 1
 assert(not event.request(item, player, "door", 1) and not event.request(item, player, "bad", 0))

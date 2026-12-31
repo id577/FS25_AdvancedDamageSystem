@@ -337,4 +337,15 @@ assert(effect ~= nil and time == 1000)
 adsCanisterHandTool.putItemCap(effect)
 assert(time == 0)
 
+-- Storage follows the FC20 body, including after a change of contents.
+dofile("scripts/items/ADS_VehicleToolBox.lua")
+local storage = ADS_VehicleToolBox
+local dieselCan = newFC20()
+assert(storage.getItemKind(dieselCan) == storage.KIND.CANISTER, "empty FC20 fits")
+world.near(dieselCan:addFillUnitFillLevel(1, 1, 20, DIESEL), 20)
+assert(storage.getItemKind(dieselCan) == storage.KIND.CANISTER, "full FC20 fits")
+assert(storage.getItemKind(reloaded) == storage.KIND.CANISTER, "FC20 refilled with oil still fits")
+assert(storage.getItemKind(world.canister(20)) == nil, "other 20 L containers stay excluded")
+assert(storage.getItemKind(world.canister(30)) == nil, "30 L cans still require a large locker")
+
 print("ADS_DieselCanisterTest: PASS")

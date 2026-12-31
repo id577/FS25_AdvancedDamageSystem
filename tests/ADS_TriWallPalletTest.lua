@@ -107,6 +107,19 @@ assert(Box.getLockerMarker(pallet, player) == "triWallCompartment2")
 assert(Pallet.getStorageDisplayMarker(pallet, player) == "triWallCompartment2")
 
 -- Out of reach: no compartment and no access, but the nearer marker is drawn.
+do
+    position.player = {0, 0.9, 1}
+    local marker, _, previewOnly = Box.getLockerDisplayMarker(pallet, player, true)
+    assert(marker and previewOnly and not Box.getLockerMarker(pallet, player))
+    local margin = ADS_Config.SERVICE_POINTS.CONE_PREVIEW_MARGIN
+    for _, delta in ipairs({-0.01, 0.01}) do
+        position.player = {-0.6 - cfg.LOCKER_REACH - margin - delta, 0.9, 0}
+        local marker, gap = Box.getLockerDisplayMarker(pallet, player)
+        assert(marker == "triWallCompartment2" and (gap <= margin) == (delta < 0))
+        assert(Box.getLockerMarker(pallet, player) == nil and select(2, Box.getSlotRange(pallet, player)) == 0,
+            "previewing a compartment does not grant access to its slots")
+    end
+end
 position.player = {-4, 0, 0}
 assert(Box.getSlotRange(pallet, player) == 1 and select(2, Box.getSlotRange(pallet, player)) == 0)
 assert(Box.getAccessBlock(pallet, player, 0) == Box.FEEDBACK.UNAVAILABLE)

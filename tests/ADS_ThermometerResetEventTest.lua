@@ -97,6 +97,8 @@ receive(world.toClient)
 player.farmId, player.rootNode.z = 1, ADS_Config.ROOM_PROBE.HEAT.REACH_M + 1
 receive(world.toClient)
 player.rootNode.z = -1
+local denied, locator = reset.getControlKey(thermometer, player, true)
+assert(not denied and locator == thermometer.adsThermometer.reset)
 receive(world.toClient)
 player.rootNode.z, player.inVehicle = 1, true
 receive(world.toClient)

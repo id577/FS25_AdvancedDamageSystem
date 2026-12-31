@@ -57,8 +57,8 @@
         <text name="ads_hudSpeedMeter_tooltip" text="Use the standard game speedometer, choose an ADS style by model year or use one ADS style for all compatible vehicles. ADS speedometers are available on vehicles with combustion engines and can be set independently of the dashboard. Automatic selection also follows the branded dashboards setting."/>
         <text name="ads_hudShowOdometer_label" text="Show odometer"/>
         <text name="ads_hudShowOdometer_tooltip" text="Show distance in kilometres or miles above engine hours, using your ADS units. Hiding the odometer restores the speed unit. Distance is still recorded."/>
-        <text name="ads_hudSoftFocusCone_label" text="Soft focus cone"/>
-        <text name="ads_hudSoftFocusCone_tooltip" text="Service-point markers away from the reticle shrink to coloured dots. Icons appear near the reticle. Turn this off to keep icons on all visible markers."/>
+        <text name="ads_hudSoftFocusCone_label" text="Inspection cone"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Vehicle, equipment and item icons expand near the reticle. Distant markers and those outside the cone stay as dots. During an inspection, already identified critical points outside the cone are marked with “!”. Turn this off to keep available icons expanded. From the wrong side, you’ll still see only a dot."/>
         <text name="ads_hudSpeedStyle_ivory" text="Brass"/>
         <text name="ads_hudSpeedStyle_sector" text="Chrome"/>
         <text name="ads_hudSpeedStyle_lamps" text="Colour scale"/>
@@ -717,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Night rate (per kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Price in game currency per kWh from 21:00 to 07:00. With one rate, the day price applies around the clock."/>
         <text name="ads_equipmentPower_label" text="Equipment needs an outlet"/>
-        <text name="ads_equipmentPower_tooltip" text="The BS 140, compressor, portable fan heaters and pumps on the standard FD-200 and OD-65 need a live outlet. The MC-60 and battery-equipped versions of the FD-200 and OD-65 can run on their own batteries. Turn this setting off to use all equipment without plugging in."/>
+        <text name="ads_equipmentPower_tooltip" text="The BS 140, compressor, portable fan heaters and pumps on the FD-200 and OD-65 without batteries need a live outlet. The MC-60 and battery-equipped versions of the FD-200 and OD-65 can run on their own batteries. Turn this setting off to use all equipment without plugging in."/>
         <text name="ads_mobileChargerBattery_label" text="Mobile charger capacity"/>
         <text name="ads_mobileChargerBattery_tooltip" text="The bigger the built-in battery of the MC-60, the longer it works without an outlet. If “Equipment needs an outlet” is off, its charge is not used up."/>
         <text name="ads_thermalSensitivity_tooltip" text="How much heat the engine and transmission produce under load. The higher it is, the easier they overheat."/>
@@ -1887,6 +1887,7 @@
         <text name="ads_inspection_zone_harvest" text="Harvesting unit"/>
         <text name="ads_inspection_zone_progress" text="Inspected: %d of %d"/>
         <text name="ads_service_points_dismantle_parts" text="Remove air filter and battery"/>
+        <text name="ads_inspection_problem_points" text="Problem points"/>
         <text name="ads_inspection_summary_ok" text="No visible problems"/>
         <text name="ads_inspection_summary_warn" text="Needs attention"/>
         <text name="ads_inspection_summary_critical" text="Urgent action required"/>
@@ -2495,6 +2496,7 @@
         <text name="ads_unit_ml_short" text="ml"/>
         <text name="ads_filltype_chain_oil" text="Chain Oil"/>
         <text name="ads_chain_oil_bottle_name" text="Chain Oil Bottle, 500 ml"/>
+        <text name="ads_storage_chain_oil_bottle" text="Chain Oil Bottle"/>
         <text name="ads_chain_oil_box5_name" text="Chain Oil, box of 5 × 500 ml"/>
         <text name="ads_chain_oil_box10_name" text="Chain Oil, box of 10 × 500 ml"/>
         <text name="ads_chain_oil_box_bottles" text="Bottles"/>
@@ -2523,6 +2525,8 @@
         <text name="ads_ws_tip_block_chain_oil" text="There is already enough oil on this chain. Lubricate it again after the level falls."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Grease Cartridge 400 g"/>
+        <text name="ads_storage_grease_cartridge" text="Grease Cartridge"/>
+        <text name="ads_storage_no_grease" text="No grease"/>
         <text name="ads_grease_cartridge_function" text="Cartridges for grease guns. Universal grease suits general use, heavy-duty grease suits heavily loaded joints, and bearing grease suits high-speed components."/>
         <text name="ads_grease_type_title" text="Grease type"/>
         <text name="ads_grease_type_lizard" text="Universal grease"/>
@@ -2542,7 +2546,9 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Portable Drain Pan"/>
         <text name="ads_drain_pan_function" text="Portable drain pan for collecting used oil and coolant during fluid changes."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Fluid Drain Cart"/>
-        <text name="ads_oil_drain_cart_function" text="Mobile drain pan with a pump for collecting used fluids and transferring them to drums. The optional battery empties about nine full 65 L loads per charge and recharges in about 4 in-game hours. The cord powers the standard pump. With the battery fitted, it only charges the battery."/>
+        <text name="ads_oil_drain_cart_tank_standard" text="Standard (65 L)"/>
+        <text name="ads_oil_drain_cart_tank_extra" text="Auxiliary tank (90 L)"/>
+        <text name="ads_oil_drain_cart_function" text="Mobile drain pan with a pump for collecting used fluids and transferring them to drums. An optional 25 L tank under the cart raises capacity from 65 L to 90 L. A full battery charge pumps about nine 65 L loads or six and a half 90 L loads. The optional battery recharges in about 4 in-game hours. Without it, the cord powers the pump. With it fitted, the cord only charges the battery."/>
         <text name="ads_oil_drain_cart_insert" text="Slide in drain cart" />
         <text name="ads_oil_drain_cart_retract" text="Pull out drain cart and raise handle" />
         <text name="ads_oil_drain_cart_moving" text="Drain cart moving" />
@@ -4087,15 +4093,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Implement Fasteners Loosening"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="The bolted connections on your implement %s have loosened from fieldwork and transport vibration. Once tightness drops below 50%%, bolts loosen faster and wear on the frame, working units and bearings rises sharply.&#10;&#10;Hold Left Mouse Button with a ratchet (up to 8 s) or impact wrench (up to 4 s) at the fastener point beside the implement, or have a workshop tighten them."/>
         <text name="ads_tutorial_cold_start_title" text="Cold Start"/>
-        <text name="ads_tutorial_cold_start_message" text="The engine has cooled down. The colder it is, the longer the starter cranks, which wears it out faster and drains the battery. In frost, cold fuel wears the fuel pump and injectors. After an interrupted diesel start, a little heat stays in the engine to help the next attempt and gradually fades between attempts.&#10;&#10;Built-in preheating, if fitted, makes starting easier. Hold R and wait for READY to appear. If there is too little power to preheat, a warning appears instead of READY.&#10;&#10;To get rid of cold start problems completely, use:&#10;• an engine block heater: have it fitted in the workshop and plug it in when you park;&#10;• a heated garage."/>
+        <text name="ads_tutorial_cold_start_message" text="The engine has cooled down. The colder it is, the longer the starter cranks, which wears it out faster and drains the battery. In frost, cold fuel wears the fuel pump and injectors. If you stop cranking or switch off a diesel just after it starts, residual heat helps the next start. The longer you wait, the less heat remains.&#10;&#10;Built-in preheating, if fitted, makes starting easier. Hold R and wait for READY to appear. If there is too little power to preheat, a warning appears instead of READY.&#10;&#10;To get rid of cold start problems completely, use:&#10;• an engine block heater: have it fitted in the workshop and plug it in when you park;&#10;• a heated garage."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Installing and Removing Equipment"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Equip the impact wrench and click the marker on the box. Choose a spot on a wall or level ground for a power post. Click again to install.&#10;&#10;To remove equipment, unplug any cables and select “%s” on the item.&#10;&#10;For both actions, stay nearby with the wrench equipped until the bar fills."/>
         <text name="ads_tutorial_equipment_power_title" text="Equipment Needs Power"/>
-        <text name="ads_tutorial_equipment_power_message" text="Plug the compressor, standard FD-200 and OD-65, portable heaters and BS 140 into a live outlet. Take the plug from the housing. The cord is %s long. The MC-60 runs on its own rechargeable battery. In the field, the DG7500 supplies two outlets with 7 kW total."/>
+        <text name="ads_tutorial_equipment_power_message" text="Plug the compressor, FD-200 and OD-65 without batteries, portable heaters and BS 140 into a live outlet. Take the plug from the housing. The cord is %s long. The MC-60 runs on its own rechargeable battery. In the field, the DG7500 supplies two outlets with 7 kW total."/>
         <text name="ads_tutorial_dispenser_battery_title" text="FD-200 Battery"/>
         <text name="ads_tutorial_dispenser_battery_message" text="At nominal flow, a full charge pumps 2–3 drums of engine oil. Lower flow uses more charge per litre. Plug into a live outlet to recharge in about 15 in-game hours. After running empty, the pump can restart at 2% charge. Check the charge in the dispenser’s info box."/>
         <text name="ads_tutorial_drain_cart_battery_title" text="OD-65 Battery"/>
-        <text name="ads_tutorial_drain_cart_battery_message" text="A full charge pumps about nine full 65 L loads. The cord only charges the battery. Plug the cart into a live outlet to recharge in about 4 in-game hours. After running empty, the pump can restart at 2% charge. Check the charge in the cart’s info box."/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="A full battery charge pumps about nine 65 L loads or six and a half 90 L loads. The cord only charges the battery. Plug the cart into a live outlet to recharge in about 4 in-game hours. After running empty, the pump can restart at 2% charge. Check the charge in the cart’s info box."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Drums and Canisters"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Buying fluids in drums is handy for a large fleet. Fit the LP-200 hand pump to a drum and fill canisters from it. A partly filled canister only takes the same fluid of the same quality.&#10;&#10;Move a full drum on the DT-200 trolley. A nearly empty one, up to %s, can be carried by hand.&#10;&#10;Keep empty containers: canisters and drums can be refilled with any fresh service fluid or used to collect waste fluids."/>
         <text name="ads_tutorial_tool_storage_title" text="Where to Keep Your Tools"/>

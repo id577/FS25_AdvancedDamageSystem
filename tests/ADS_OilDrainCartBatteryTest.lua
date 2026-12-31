@@ -28,16 +28,19 @@ function streamReadFloat32(stream)
     return stream[stream.cursor][1]
 end
 
-local function cart(design, client, save)
-    local v = world.container({{capacity = 65, supportedFillTypes = {[world.ids.ADS_USED_OIL] = true}}}, not client)
+local function cart(design, client, save, tank)
+    local capacity = tank == 2 and 90 or 65
+    local v = world.container({{capacity = capacity, supportedFillTypes = {[world.ids.ADS_USED_OIL] = true}}}, not client)
+    v.configurations.fillUnit = tank
     function v:getFillUnitSupportsToolTypeAndFillType(i, _, fillType) return self:getFillUnitSupportsFillType(i, fillType) end
     function v:getFillUnitFreeCapacity(i) return self:getFillUnitCapacity(i) - self:getFillUnitFillLevel(i) end
     local panel = {name = "odBattery", {name = "odBatteryCharging"}, {name = "odBatteryFull"}}
     for i = 1, 4 do table.insert(panel, {name = "odBatterySegment" .. i}) end
     v.rootNode = {panel, {name = "mainsPlugPoint"}, {name = "mainsCableOutlet"}, mass = 0.045}
-    v.components = {{node = v.rootNode, isDynamic = true, defaultMass = design == 2 and 0.051 or 0.045, lastMass = 0.045}}
+    local mass = (design == 2 and 0.051 or 0.045) + (tank == 2 and 0.010 or 0)
+    v.components = {{node = v.rootNode, isDynamic = true, defaultMass = mass, lastMass = 0.045}}
     function v:updateMass()
-        assert(self.isServer and design == 2)
+        assert(self.isServer and (design == 2 or tank == 2))
         self.components[1].mass = self.components[1].defaultMass
     end
     v[SPEC], v[CORD], v.xmlFile, v.configurations.design = {}, {}, world.xml(), design
@@ -95,6 +98,26 @@ assert(#spec.bodyProbes == #bare.bodyProbes + 1)
 local stock = {}
 Cart.onWriteStream(standard, stock, world.toClient)
 assert(#stock == 3, "standard design has only the handle fields")
+
+-- Factory tank and pump power can be selected independently. Only the battery adds stream fields.
+for design = 1, 2 do
+    local baseStream = {}
+    Cart.onWriteStream(design == 2 and restored or standard, baseStream, world.toClient)
+    for tank = 1, 2 do
+        local testCart, state = cart(design, false, nil, tank)
+        near(testCart.rootNode.mass, (design == 2 and 0.051 or 0.045) + (tank == 2 and 0.010 or 0))
+        assert((state.batteryFlag ~= nil) == (design == 2))
+        near(Cart.collectStreamServer(testCart, "motorOil", 65), 65)
+        near(Cart.getStreamRoom(testCart, "motorOil"), tank == 2 and 25 or 0)
+        near(Cart.collectStreamServer(testCart, "motorOil", 30), tank == 2 and 25 or 0)
+        near(Cart.getStreamRoom(testCart, "motorOil"), 0)
+        local stream = {}
+        Cart.onWriteStream(testCart, stream, world.toClient)
+        assert(#stream == #baseStream)
+        Cord.onDelete(testCart)
+        Cart.onDelete(testCart)
+    end
+end
 
 -- Repeated native design changes must not turn a depleted pack into a new one.
 -- The removed kit is inert on the server and absent from the standard stream.

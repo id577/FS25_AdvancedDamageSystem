@@ -118,6 +118,7 @@ ADS_MobileCharger.onUpdate(charger, 100)
 assert(#created == 2 and visible[stored] == false, "taking clamps creates both leads and hides the stored mesh")
 local positive = spec.cables.ropes.pos
 assert(positive.adaptive == true and positive.length == nil, "charger uses only the needed visible cable length")
+assert(positive.guide == ADS_Config.HAND_TOOLS.MOBILE_CHARGER.CASE_GUIDE and positive.guideRoot == charger.components[1].node)
 local ignoreSource, ignoreTarget = positive.getFloorIgnoreObjects()
 assert(ignoreSource == charger and ignoreTarget == nil, "held leads ignore the charger's collision during floor probes")
 assert(positive.startLeadLength == ADS_Config.HAND_TOOLS.MOBILE_CHARGER.CABLE_START_LEAD_LENGTH,
@@ -216,6 +217,7 @@ do
     toolSpec.connectedVehicleA = connected
     ADS_MobileCharger.onUpdate(bs, 100)
     assert(angle == 0 and not visible[leads])
+    assert(bs["spec_ADS_TEST.adsMobileCharger"].cables.ropes.pos.guide == nil, "BS 140 has no cart cover")
     ADS_Config.ELECTRICAL.EQUIPMENT_NEEDS_POWER = false
     ADS_MobileCharger.onUpdate(bs, cfg.REFRESH_MS)
     near(angle, -math.rad(53))

@@ -107,9 +107,12 @@ project = function(x) return 0.5 + x * 0.2 - aimX, 0.5 end
 raycastAll = function() end
 local labels, renderedIcons = {}, {}
 Overlay = {new = function(path)
-    return {setUVs = function() end, setDimension = function() end, setPosition = function() end,
+    return {setUVs = function() end, setDimension = function(self, w, h) self.h = h end, setPosition = function() end,
         setRotation = function() end, setColor = function() end, delete = function() end,
-        render = function() renderedIcons[path] = true end}
+        render = function(self)
+            renderedIcons[path] = true
+            if path == "images/textures/ui/servicePointMarker.dds" and self.h <= 11 / 1080 then renderedIcons.dot = true end
+        end}
 end}
 GuiUtils = {getUVs = function(value) return value end}
 RenderText = {ALIGN_CENTER = 1, ALIGN_LEFT = 0}
@@ -226,6 +229,13 @@ H.update(player, oiler, true)
 assert(H.getGreaseTarget(oiler) == nil, "the oiler has no bearing target")
 renderedIcons = {}
 H.draw()
+assert(renderedIcons.dot and not renderedIcons["images/icons/service/consumables/oilChain.dds"],
+    "a single off-axis chain target folds into a dot")
+aimX = -0.6 * 0.2
+g_time = g_time + 100
+H.update(player, oiler, true)
+renderedIcons = {}
+H.draw()
 assert(renderedIcons["images/icons/service/consumables/oilChain.dds"], tostring(next(renderedIcons)))
 assert(not renderedIcons["images/icons/service/consumables/implementBearingLubrication.dds"])
 player.getHeldHandTool = function() return gun end
@@ -246,7 +256,8 @@ aimX = 0
 tick()
 renderedIcons = {}
 H.draw()
-assert(renderedIcons[jointIcon] and renderedIcons[bearingIcon], "all framed points on the looked-at implement draw")
+assert(renderedIcons[jointIcon] and renderedIcons.dot and not renderedIcons[bearingIcon],
+    "the near joint opens and the rear bearing stays a dot")
 
 -- Aiming toward the distant marker through a gap retains the nearby implement.
 RaycastUtil.raycastClosest = function() return nil end
@@ -254,14 +265,14 @@ aimX = 0.6 * 0.2
 tick()
 renderedIcons = {}
 H.draw()
-assert(renderedIcons[bearingIcon], "a distant marker stays visible while standing near the implement")
+assert(renderedIcons.dot and not renderedIcons[bearingIcon], "even under the reticle a distant bearing stays a dot")
 assert(H.getGreaseTarget(gun) == nil, "display range never extends the grease gun's reach")
 
 playerZ = 3 + ADS_Config.SERVICE_POINTS.DISPLAY_DISTANCE + 1
 tick()
 renderedIcons = {}
 H.draw()
-assert(not renderedIcons[jointIcon] and not renderedIcons[bearingIcon], "looking toward an anchor cannot retain a distant implement")
+assert(not next(renderedIcons), "looking toward an anchor cannot retain a distant implement")
 
 -- A body hit on either part of a tractor and loader selects the same group.
 AttacherJoints = {JOINTTYPE_ATTACHABLEFRONTLOADER = 9}
@@ -306,7 +317,8 @@ tick()
 renderedIcons = {}
 H.draw()
 local chassisIcon = "images/icons/service/consumables/chassisLubrication.dds"
-assert(renderedIcons[chassisIcon] and renderedIcons[jointIcon], "looking at the tractor shows both grease points")
+assert(renderedIcons[chassisIcon] and renderedIcons.dot and not renderedIcons[jointIcon],
+    "looking at the tractor leaves the loader's off-axis point folded")
 assert(H.getGreaseTarget(gun) == vehicle)
 
 aimX = (loaderPoint[1] + 1) * 0.2
@@ -334,10 +346,12 @@ assert(H.getGreaseTarget(gun) == loader)
 vehicle.spec_attacherJoints.attachedImplements = {}
 assert(H.getGreaseTarget(gun) == nil, "detaching invalidates stale focus before the next look check")
 bodyHit, raycastAll = 1, function() end
+aimX = 0
 tick()
 renderedIcons = {}
 H.draw()
 assert(renderedIcons[chassisIcon] and not renderedIcons[jointIcon], "the tractor drops the removed marker")
+aimX = (loaderPoint[1] + 1) * 0.2
 bodyHit = 4
 tick()
 assert(H.getGreaseTarget(gun) == loader, "the detached loader still has its own point")

@@ -136,6 +136,16 @@ setTextAlignment, setTextColor, renderText = function() end, function() end, fun
 setTextBold = function() end
 drawFilledRect = function() end -- pill buttons (Back, Stow in Vehicle Toolbox)
 dofile("gui/hud/ADS_ServicePointHud.lua")
+-- The back of the SU-400 can be the first visible target after loading.
+-- Its locator must initialize the shared overlays and let the next icon draw.
+do
+    local hud = ADS_ServicePointHud
+    hud.drawStationMarker(0.5, 0.5, false, nil, nil, true, {previewOnly = true})
+    assert(findRendered("servicePointMarker.dds") and not findRendered("servicePointFocus.dds"))
+    hud.drawStationMarker(0.52, 0.5, false, "stationHolder.dds", nil, true, {reachable = true})
+    assert(findRendered("stationHolder.dds"), "SU-400 locator must not interrupt the HUD draw pass")
+    rendered = {}
+end
 assert(ADS_ServicePointHud.getPointIconPath("implementChainLubrication") ==
     "images/icons/service/consumables/oilChain.dds", "chain service shows an oiler over a chain")
 dofile("scripts/input/ADS_PlayerInput.lua")
@@ -508,6 +518,9 @@ do
     ADS_ServicePointHud.update(player, nil, true)
     rendered = {}
     ADS_ServicePointHud.draw()
+    assert(findRendered("consumables/motorOil.dds"), "losing focus starts the fold at full size")
+    g_time, rendered = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS, {}
+    ADS_ServicePointHud.draw()
     local core
     for _, draw in ipairs(rendered) do
         if draw.path:find("servicePointMarker.dds", 1, true) and draw.height < 0.01
@@ -659,23 +672,89 @@ do
         assert(disks[2].height < disks[1].height and disks[2].color[1] > 0.9 and disks[2].color[3] > 0.7,
             "an unknown point has a neutral core and a dark rim")
         assert(not findRendered("servicePointFinding.dds") and not findRendered("turbocharger.dds"))
-        assert(findRendered("servicePointVehicle.dds"), "the main vehicle marker keeps its double rim")
+        assert(not findRendered("servicePointVehicle.dds"), "the peripheral main marker also folds")
     end
     findingDot()
+    do
+        -- The rear point stays directly under the reticle as the player
+        -- approaches. The preview must not grant an early click.
+        local hud, cfg = ADS_ServicePointHud, ADS_Config.SERVICE_POINTS
+        local oldOffset, oldFinding, oldX = ADS_ServicePoints.getFindingOffset, findingOffset, findingX
+        local oldSize, px, py, pz = vehicle.size, playerX, playerY, playerZ
+        local approach
+        vehicle.size = {width = 8, length = 10, height = 4}
+        findingOffset, findingX = {0.15, 1, -3}, 0.5
+        ADS_ServicePoints.getFindingOffset = function() return findingOffset, approach end
+        local function atPosition(x, z)
+            playerX, playerY, playerZ = x, 1, z
+            g_time = g_time + cfg.LOOK_INTERVAL_MS + 1
+            hud.update(player, nil, true)
+            rendered = {}
+            hud.draw()
+            return findRendered("servicePointFinding.dds")
+        end
+        local function settled(x, z)
+            atPosition(x, z)
+            g_time = g_time + cfg.MENU_OPEN_MS
+            return atPosition(x, z)
+        end
+        local limit = cfg.USE_DISTANCE + cfg.CONE_PREVIEW_MARGIN
+        settled(0.15, 5)
+        findingDot()
+        ADS_Config.HUD.SOFT_FOCUS_CONE = false
+        assert(atPosition(0.15, 5) and not hud.getFocus(),
+            "disabling the cone shows even distant icons without extending interaction reach")
+        ADS_Config.HUD.SOFT_FOCUS_CONE = true
+        assert(not settled(0.15, -3 + limit + 0.01))
+        assert(settled(0.15, -3 + limit - 0.01) and not hud.getFocus(),
+            "a distant marker expands before the action is reachable")
+        assert(atPosition(0.15, -3 + cfg.USE_DISTANCE - 0.01) and hud.getFocus() == vehicle)
+        -- A buried marker on a wide combine has a separate side approach.
+        local side = cfg.EXTERIOR_ACCESS
+        approach = {4 + side.MARKER_CLEARANCE, 1, -3, exteriorSide = 1}
+        local outer = 4 + side.USE_DISTANCE + cfg.CONE_PREVIEW_MARGIN
+        assert(not settled(outer + 0.01, -3))
+        assert(settled(outer - 0.01, -3) and not hud.getFocus(),
+            "a deep point expands early relative to the exterior access, not its centre")
+        assert(atPosition(4 + side.USE_DISTANCE - 0.01, -3) and hud.getFocus() == vehicle,
+            "the separate approach remains usable beyond direct hand reach")
+        -- A header has an approach behind the frame, not at the projected icon.
+        approach = {0.15, 1, 2}
+        findingOffset.headerReach = approach
+        assert(settled(0.15, 2 + limit - 0.01) and not hud.getFocus())
+        assert(atPosition(0.15, 2 + cfg.USE_DISTANCE - 0.01) and hud.getFocus() == vehicle)
+        ADS_ServicePoints.getFindingOffset, findingOffset, findingX = oldOffset, oldFinding, oldX
+        vehicle.size, playerX, playerY, playerZ = oldSize, px, py, pz
+        g_time = g_time + cfg.LOOK_INTERVAL_MS + 1
+        hud.update(player, nil, true)
+    end
     local originalAspect = g_screenAspectRatio
     for _, aspect in ipairs({4/3, 16/9, 21/9}) do
         g_screenAspectRatio = aspect
-        local function drawAt(radius)
+        local function drawAt(radius, elapsed)
+            g_time = g_time + (elapsed or 0)
             findingX, rendered = 0.5 + radius / aspect, {}
             ADS_ServicePointHud.draw()
             return findRendered("servicePointFinding.dds")
         end
-        local full = assert(drawAt(0.12))
-        local mid = assert(drawAt(0.15))
-        assert(mid.height < full.height and mid.height > full.height / 2
-            and math.abs(mid.color[4] / full.color[4] - 0.5) < 1e-6,
-            "both symbol opacity and diameter interpolate across the cone")
+        local duration = ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
         drawAt(0.19)
+        drawAt(0.19, duration)
+        drawAt(0.1799)
+        local half = assert(drawAt(0.1799, duration / 2))
+        local inside = assert(drawAt(0.1799, duration / 2))
+        local full = assert(drawAt(0.12))
+        assert(half.height < inside.height and half.color[4] < inside.color[4],
+            "crossing the threshold animates the glyph and its opacity")
+        assert(inside.height == full.height and inside.color[4] == full.color[4],
+            "holding just inside the cone completes the entrance without further camera movement")
+        assert(drawAt(0.1801).height == full.height)
+        local shrinking = assert(drawAt(0.1801, duration / 2))
+        assert(shrinking.height == half.height and drawAt(0.1799).height == shrinking.height,
+            "turning back midway reverses the transition without a size jump")
+        assert(drawAt(0.1799, duration / 2).height == full.height)
+        drawAt(0.1801)
+        drawAt(0.1801, duration)
         findingDot()
         ADS_Config.HUD.SOFT_FOCUS_CONE = false
         assert(drawAt(0.19).height == full.height, "disabling the cone restores full icons immediately")
@@ -900,13 +979,7 @@ assert(ADS_ServicePointHud.startPreShiftAutoInspect(vehicle, player),
     "R-hold pre-shift auto-inspect starts cleanly")
 for _ = 1, remainingPoints - 1 do tick() end
 assert(reportShown == 0, "the report waits for the last point")
-rendered = {}
-ADS_ServicePointHud.draw()
-assert(findRendered("tractor_medium.dds") and findRendered("servicePointProgress.dds"),
-    "automatic inspection retains the vehicle icon and shows progress")
 do
-    local inner, outer = vehicleRims()
-    assert(inner and not outer, "progress replaces the outer rim only")
     local oldProject = project
     project = function(x, _, z)
         if x == 0 and z == 0 then return 0.5, 0.5 end
@@ -914,6 +987,10 @@ do
     end
     rendered = {}
     ADS_ServicePointHud.draw()
+    assert(findRendered("tractor_medium.dds") and findRendered("servicePointProgress.dds"),
+        "automatic inspection retains the vehicle icon and shows progress")
+    local inner, outer = vehicleRims()
+    assert(inner and not outer, "progress replaces the outer rim only")
     local ring, dot
     for _, draw in ipairs(rendered) do
         if math.abs(draw.x + draw.width / 2 - 0.8) < 1e-6 then
@@ -1247,6 +1324,10 @@ do
     player.currentHandTool = ratchet
     playerX, playerY, playerZ = 0, 0.8, 3.5
     drawRatchet()
+    assert(findRendered("consumables/motorOil.dds") and not findRendered("consumables/coolant.dds"),
+        "the cone also folds the far plug of a pair")
+    ADS_Config.HUD.SOFT_FOCUS_CONE = false
+    drawRatchet()
     assert(findRendered("consumables/motorOil.dds") and findRendered("consumables/coolant.dds"),
         "both framed drain plugs draw while selecting a long machine at its front")
     do
@@ -1331,6 +1412,7 @@ do
     drawRatchet()
     assert(not findRendered("consumables/motorOil.dds") and not findRendered("consumables/coolant.dds"),
         "the old machine loses its markers after the player leaves its bounds range")
+    ADS_Config.HUD.SOFT_FOCUS_CONE = true
 
     hud.clear()
     RaycastUtil.raycastClosest, g_currentMission.getNodeObject, project = oldRay, oldLookup, oldProject
@@ -1401,6 +1483,19 @@ do
         ADS_ServicePointHud.draw()
         assert(not findRendered("components/starterMotor.dds") and findRendered("components/gearbox.dds"),
             "a peripheral wrench zone collapses while the selected wheel stays open")
+        local function drawEngine(y, elapsed)
+            engineY, rendered, g_time = y, {}, g_time + elapsed
+            ADS_ServicePointHud.draw()
+            return findRendered("components/starterMotor.dds")
+        end
+        local half = ADS_Config.SERVICE_POINTS.MENU_OPEN_MS / 2
+        drawEngine(0.321, 0)
+        local mid = assert(drawEngine(0.321, half))
+        local full = assert(drawEngine(0.321, half))
+        assert(mid.height < full.height and full.height == drawEngine(oldY, 0).height,
+            "a wrench zone expands fully even if the camera stops just inside the cone")
+        drawEngine(0.30, 0)
+        assert(not drawEngine(0.30, half * 2), "the wrench zone finishes shrinking outside the cone")
         ADS_Config.HUD.SOFT_FOCUS_CONE, rendered = false, {}
         ADS_ServicePointHud.draw()
         assert(findRendered("components/starterMotor.dds"), "classic mode restores the other zone immediately")
@@ -1872,7 +1967,7 @@ do
     player.currentHandTool = hose
     playerX, playerY, playerZ, headY = 0, 0.8, 1, 1.6
     aimed = true
-    local hoseX = 0.65
+    local hoseX = 0.575
     project = function() return hoseX, 0.5 end
     ADS_ServicePointHud.clear()
     for i = 1, 3 do
@@ -2012,7 +2107,8 @@ do
     assert(findRendered("stationHolder.dds"), "station holders return with pickup markers")
     ADS_FieldServiceSkid, ADS_VehicleToolBox = oldSkid, oldBox
     assert(findRendered("badge_used_fluids.dds") and findRendered("airFilter.dds")
-        and findRendered("battery.dds") and findRendered("greaseCartridge.dds"))
+        and findRendered("battery.dds") and not findRendered("greaseCartridge.dds"),
+        "pickup icons beyond the current cone fold independently")
     assert(hud.getPickupFocus(player) == filters and scans == 1)
 
     do
@@ -2032,10 +2128,24 @@ do
             return oldText(self, key)
         end
         local mount = {tank = 12, take = true, holder = {parent = station}}
-        local function drawStation(focus)
+        local function drawStation(focus, x)
             rendered, texts, bars = {}, {}, {}
-            hud.drawStationMarker(0.5, 0.5, focus, "stationHolder.dds", "Gun", true, mount)
+            hud.drawStationMarker(x or 0.5, 0.5, focus, "stationHolder.dds", "Gun", true, mount)
         end
+        drawStation(false, 0.8)
+        assert(not findRendered("stationHolder.dds") and findRendered("servicePointMarker.dds"),
+            "a mobile station holder outside the cone folds even without neighbours")
+        mount.distance, mount.reach = 3.21, 2.2
+        drawStation(false)
+        assert(not findRendered("stationHolder.dds"), "distant holders stay folded under the reticle")
+        mount.distance = 3.19
+        drawStation(false)
+        assert(findRendered("stationHolder.dds"), "a holder opens one metre before its own reach")
+        mount.motion = 0.4
+        drawStation(false, 0.8)
+        assert(findRendered("stationHolder.dds") and findRendered("servicePointProgress.dds"),
+            "a moving control keeps its progress even off axis")
+        mount.motion, mount.distance, mount.reach = nil, nil, nil
         drawStation(false)
         assert(reads == 0, "nearby holders do not query their tanks")
         drawStation(true)
@@ -2449,6 +2559,11 @@ do
         hud.updatePickupPoints(player)
         rendered = {}
         hud.draw()
+        assert(findRendered("portableEquipment/unfoldHandle.dds") and not findRendered("portableEquipment/jumperCables.dds"),
+            "looking at the cart leaves the charger cables folded")
+        ADS_Config.HUD.SOFT_FOCUS_CONE, rendered = false, {}
+        hud.draw()
+        ADS_Config.HUD.SOFT_FOCUS_CONE = true
         for _, icon in ipairs({"unfoldHandle", "wasteGun", "airGun", "jumperCables", "oilGun"}) do
             local glyph = findRendered("portableEquipment/" .. icon .. ".dds")
             assert(glyph ~= nil and math.abs(glyph.height - 0.039 * 0.62) < 1e-6, icon)
@@ -2899,6 +3014,43 @@ do
         hud.updatePickupPoints(player)
         local focused, label = hud.getPickupFocus(player)
         assert(focused == item and label == key, tostring(key))
+    end
+    do
+        local function drawSocket(x, dt)
+            aimedX, g_time = x, g_time + dt
+            hud.updatePickupPoints(player)
+            rendered = {}
+            hud.draw()
+            return findRendered("powerPlug.dds")
+        end
+        assert(not drawSocket(0, 0) and findRendered("servicePointMarker.dds"),
+            "even a single wall outlet starts as a dot away from the reticle")
+        ADS_Config.HUD.SOFT_FOCUS_CONE = false
+        assert(drawSocket(0, 0) and not hud.getPickupFocus(player), "classic HUD restores the plug without activating it")
+        local transform, side = worldToLocal, -1
+        outlet.adsPowerOutlet.exterior = true
+        worldToLocal = function(node, ...)
+            if node == 108 then return 0, 0, side end
+            return transform(node, ...)
+        end
+        hud.clearPickupPoints()
+        assert(not drawSocket(-1, 0) and findRendered("servicePointMarker.dds"),
+            "wrong-side locator stays a dot even under the reticle with the cone off")
+        assert(not hud.getPickupFocus(player) and not hud.takeAtPickupPoint(player))
+        side = 1
+        assert(drawSocket(-1, 0) and hud.getPickupFocus(player) == outlet, "the usable side restores input between scans")
+        side = -1
+        assert(not drawSocket(-1, 0) and not hud.getPickupFocus(player))
+        outlet.adsPowerOutlet.exterior, worldToLocal = nil, transform
+        hud.clearPickupPoints()
+        ADS_Config.HUD.SOFT_FOCUS_CONE = true
+        assert(not drawSocket(0, 0))
+        local half = ADS_Config.SERVICE_POINTS.MENU_OPEN_MS / 2
+        drawSocket(-0.7, 0)
+        local mid = assert(drawSocket(-0.7, half))
+        local full = assert(drawSocket(-0.7, half))
+        assert(full.height > mid.height and not hud.getPickupFocus(player), "a nearby plug grows before it can be clicked")
+        aimedX = -1
     end
     expectFocus(outlet, "ads_outlet_take")
     assert(hud.takeAtPickupPoint(player) and power.getHeldOutlet(player) == outlet)
@@ -3364,6 +3516,14 @@ do
     step()
     rendered = {}
     hud.draw()
+    assert(not findRendered("vehicles/tillagePlow.dds") and not findRendered("servicePointVehicle.dds"),
+        "a lone implement outside the cone has no glyph or double rim")
+    aimX = 0.57
+    step()
+    hud.draw()
+    g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
+    rendered = {}
+    hud.draw()
     assert(findRendered("vehicles/tillagePlow.dds"), "main point uses its own plow icon")
     local idleIcon = findRendered("vehicles/tillagePlow.dds")
     local _, idleRim = vehicleRims()
@@ -3537,6 +3697,10 @@ do
             hud.updateCase(player)
             rendered = {}
             hud.draw()
+            if compact then
+                reportClips, rendered, g_time = {}, {}, g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
+                hud.draw()
+            end
             local _, marker = findRendered(hud.getPointIconPath("implementJointLubrication"))
             if compact then
                 assert(not marker, "the peripheral grease point no longer draws a full glyph")

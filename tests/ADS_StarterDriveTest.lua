@@ -571,6 +571,48 @@ do
     v, s, drive, d = catch(-10, nil, MotorState.OFF)
     assert(not d and not drive.afterStart, "native veto leaves no running phase")
 
+    -- Switching off during STARTING, just after ON or after stabilization
+    -- keeps the last cylinder readings. Only the time spent OFF cools them.
+    local function stopAndRetry(phase)
+        local cab, state, first, running = catch(-15, nil, MotorState.STARTING)
+        local function change(mode) hooks.setMotorState(cab, nativeState, mode, true) end
+        local function tick(ms)
+            g_currentMission.time = g_currentMission.time + ms
+            update(cab, ms, 0)
+        end
+        state.startButtonHeld, state.isCranking = false, false
+        P.resetStarterAttempt(cab)
+        tick(500)
+        if phase ~= "starting" then
+            change(MotorState.ON)
+            if phase == "early" then tick(500) end
+            if phase == "settled" then
+                for _ = 1, 100 do tick(100) end
+                assert(not state.dieselAfterStart and not state.coldCrankProgress)
+                g_currentMission.time = g_currentMission.time + 2000
+            end
+        end
+        local heat, walls = running.heatC, running.wallRiseC
+        if phase == "early" then assert(heat > first.heatC) end
+        local target = phase == "starting" and MotorState.IGNITION or MotorState.OFF
+        change(target)
+        local history = state.coldCrankProgress
+        assert(history and not state.dieselAfterStart and not state.starterStalled,
+            "manual " .. phase .. " shutdown must retain heat without a stall")
+        assert(history.pausedAtMs == g_currentMission.time and history.heatC == heat * 0.8
+            and history.wallRiseC == walls * 0.8 and not state.crankSmokeProgress)
+        g_currentMission.time = g_currentMission.time + 60000
+        change(MotorState.OFF)
+        assert(history == state.coldCrankProgress, "a second OFF cannot apply the loss twice or reset cooling")
+        state.startButtonHeld = true
+        cab:startMotor(false)
+        g_currentMission.time = g_currentMission.time + 100
+        state.activeFunctions[id](cab, 100)
+        local retry = state.effectRuntime[id].drive
+        assert(retry and math.abs(retry.retainedHeatC - heat * 0.4) < 1e-8 and retry.wallRiseC > 0)
+    end
+    for _, phase in ipairs({"starting", "on", "early", "settled"}) do stopAndRetry(phase) end
+
     -- Stop before the first running sample and again after pressure has
     -- fallen. Neither stop should top up the rail or purge the leaking line.
     for _, elapsed in ipairs({0, 100}) do
@@ -642,7 +684,7 @@ do
     v, s, drive, d = marginal(100, 0)
     assert(d.stalled and d.misses > 0 and not v.started and not s.dieselAfterStart and s.starterStalled)
     assert(d.elapsedMs > 1000 and d.elapsedMs < 12000 and drive.afterStart == d)
-    assert(s.coldCrankProgress.heatC > 0 and s.coldCrankProgress.wallRiseC > 0)
+    assert(s.coldCrankProgress.heatC == 0.8 * d.heatC and s.coldCrankProgress.wallRiseC == 0.8 * d.wallRiseC)
     local _, _, _, splitStall = marginal(47, 0)
     assert(splitStall.stalled and splitStall.strokes == d.strokes and math.abs(splitStall.elapsedMs - d.elapsedMs) < 0.001)
     v:startMotor(false)
@@ -1293,10 +1335,16 @@ do
         local rt, step = start(-15, 1, nil, nil, false, nil, {size=size})
         local d = rt.drive
         local packets, count, previous = 0, 0, 0
+        local released, soot
         local send = ADS_EffectSyncEvent.send
         g_server = {}
-        ADS_EffectSyncEvent.send = function(_, event, _, rpm, data)
-            if event == "STARTER_PITCH" then
+        ADS_EffectSyncEvent.send = function(_, event, status, rpm, data)
+            if event == "STARTER_SOOT" then
+                assert(status == "RELEASE" and not soot and released == d.elapsedMs,
+                    "one soot cue immediately after signed release RPM")
+                soot = data
+            elseif event == "STARTER_PITCH" then
+                if rpm < 0 and not released then released = d.elapsedMs end
                 assert(data >= 0 and data < 2147483648)
                 local packed = math.floor(data / 32)
                 if packed > 0 then
@@ -1317,6 +1365,7 @@ do
         end
         ADS_EffectSyncEvent.send, g_server = send, nil
         assert(d.caught and packets > 0 and count == d.fireCount)
+        assert(soot == math.floor(d.fuel.fueledMs + rt.retainedSmokeMs + 0.5) and released < d.elapsedMs)
         assert(d.strokeCount == math.floor(d.turns * d.cylinders / 2))
         return d
     end
@@ -1355,7 +1404,7 @@ do
         assert(s.consumables == realSupplies and s.electricalLabOverrides == overrides)
         assert(s.batterySoc == 0.82 and s.batteryChargeAh == charge and s.batteryTempC == -8)
         assert(s.rawEngineTemperature == -8 and ADS_Thermal.getEnvironmentTemperature(v) == -8)
-        assert(s.coldCrankProgress == stored and not s.dieselAfterStart and not s.starterTest)
+        assert(s.coldCrankProgress == stored and not s.dieselAfterStart and not s.dieselRunningHeat and not s.starterTest)
     end
 
     commands:startSim("cold -20")
@@ -1407,6 +1456,8 @@ do
     end
     assert(physical.caught and v.started and s.dieselAfterStart and physical.afterStart == s.dieselAfterStart)
     commands:startSim("status")
+    ADS_DieselStart.updateAfterStart(v, 10000, 0)
+    assert(s.dieselRunningHeat and not s.dieselAfterStart)
     commands:startSim("reset")
     original()
     -- The fixture substitutes a flag for Motorized.setMotorState(ON).

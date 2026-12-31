@@ -204,14 +204,14 @@ local TETHERED_PAINT = {
     },
     [string.lower(g_currentModDirectory .. "objects/oilDispenser/oilDispenser.xml"):gsub("\\", "/")] = {
         body = "body", bodyMaterial = 1, tool = "gun_body", toolMaterial = 2,
-        extraBody = "fdBatteryKit", extraBodyMaterial = 0
+        extraBodies = {"fdBatteryKit"}
     },
     [string.lower(g_currentModDirectory .. "objects/drumTrolley/drumTrolley.xml"):gsub("\\", "/")] = {
         body = "body", bodyMaterial = 0
     },
     [string.lower(g_currentModDirectory .. "objects/oilDrainCart/oilDrainCart.xml"):gsub("\\", "/")] = {
         body = "cartVisual", bodyMaterial = 2, tool = "gun_body", toolMaterial = 2,
-        extraBody = "odBatteryKit", extraBodyMaterial = 0
+        extraBodies = {"odBatteryKit", "odTankKit"}
     }
 }
 
@@ -344,8 +344,10 @@ local function updateEquipmentPaint(vehicle, configItem)
     if paint ~= nil then
         local color = configItem:getColorAndMaterialFromVehicle(vehicle)
         applyEquipmentPaint(vehicle, paint.body, paint.bodyMaterial, color)
-        if paint.extraBody ~= nil then
-            applyEquipmentPaint(vehicle, paint.extraBody, paint.extraBodyMaterial, color)
+        if paint.extraBodies ~= nil then
+            for _, mapping in ipairs(paint.extraBodies) do
+                applyEquipmentPaint(vehicle, mapping, 0, color)
+            end
         end
         for _, holder in ipairs(holders) do
             applyEquipmentPaint(holder.spawnedHandTool, paint.tool, paint.toolMaterial, color)
@@ -2011,6 +2013,7 @@ local function updateAirBlowerHose(handTool, spec)
     spec.airHose = ADS_Cables.createCable({
         kind = coiled and ADS_Cables.KIND.COIL or ADS_Cables.KIND.HOSE,
         adaptive = not coiled,
+        guide = coiled and cfg.CASE_GUIDE or nil, guideRoot = coiled and getObjectRootNode(compressor) or nil,
         length = coiled and ADS_Config.CABLES.COIL_REST_LENGTH or nil,
         startLeadLength = coiled and cfg.COIL_START_LEAD or startLeadLength,
         endLeadLength = coiled and cfg.COIL_END_LEAD or cfg.HOSE_END_LEAD_LENGTH,

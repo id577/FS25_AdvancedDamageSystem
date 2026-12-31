@@ -57,8 +57,8 @@
         <text name="ads_hudSpeedMeter_tooltip" text="Utilize o velocímetro padrão do jogo, escolha um estilo do ADS pelo ano do modelo ou aplique um estilo do ADS a todos os veículos compatíveis. Os velocímetros do ADS estão disponíveis em veículos com motor de combustão e podem ser definidos independentemente do painel de instrumentos. A seleção por ano também tem em conta a definição dos painéis por marca."/>
         <text name="ads_hudShowOdometer_label" text="Mostrar conta-quilómetros"/>
         <text name="ads_hudShowOdometer_tooltip" text="Mostra a distância acima das horas do motor, em quilómetros ou milhas, conforme as unidades do ADS. Ocultar o conta-quilómetros repõe a unidade de velocidade sem interromper a contagem."/>
-        <text name="ads_hudSoftFocusCone_label" text="Cone de foco suave"/>
-        <text name="ads_hudSoftFocusCone_tooltip" text="Os marcadores de manutenção afastados da mira reduzem-se a pontos coloridos. Os ícones aparecem perto da mira. Desative esta opção para mostrar ícones em todos os marcadores visíveis."/>
+        <text name="ads_hudSoftFocusCone_label" text="Cone de inspeção"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="Os ícones de veículos, equipamentos e objetos expandem-se perto da mira. Os marcadores distantes ou fora do cone permanecem como pontos. Durante a inspeção, os pontos críticos já identificados fora do cone são assinalados com «!». Desative para ver sempre os ícones disponíveis. Do lado errado, vê apenas um ponto."/>
         <text name="ads_hudSpeedStyle_ivory" text="Latão"/>
         <text name="ads_hudSpeedStyle_sector" text="Cromado"/>
         <text name="ads_hudSpeedStyle_lamps" text="Escala a cores"/>
@@ -717,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Tarifa noturna (por kWh)"/>
         <text name="ads_electricityNightPrice_tooltip" text="Preço na moeda do jogo por kWh das 21:00 às 07:00. Com a tarifa única, o preço diurno aplica-se a qualquer hora."/>
         <text name="ads_equipmentPower_label" text="Os equipamentos precisam de tomada"/>
-        <text name="ads_equipmentPower_tooltip" text="O BS 140, o compressor, os termoventiladores portáteis e as bombas do FD-200 e do OD-65 de série precisam de uma tomada com corrente. O MC-60 e as versões do FD-200 e do OD-65 com bateria podem funcionar com a sua própria bateria. Desative esta opção para usar todos os equipamentos sem ligação."/>
+        <text name="ads_equipmentPower_tooltip" text="O BS 140, o compressor, os termoventiladores portáteis e as bombas do FD-200 e do OD-65 sem bateria precisam de uma tomada com corrente. O MC-60 e as versões do FD-200 e do OD-65 com bateria podem funcionar com a sua própria bateria. Desative esta opção para usar todos os equipamentos sem ligação."/>
         <text name="ads_mobileChargerBattery_label" text="Capacidade do carregador móvel"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Quanto maior a bateria integrada do MC-60, mais tempo funciona sem tomada. Se «Os equipamentos precisam de tomada» estiver desativado, a carga não se gasta."/>
         <text name="ads_thermalSensitivity_tooltip" text="Quanto calor o motor e a transmissão produzem em carga. Quanto mais alta, mais facilmente sobreaquecem."/>
@@ -1887,6 +1887,7 @@
         <text name="ads_inspection_zone_harvest" text="Unidade de colheita"/>
         <text name="ads_inspection_zone_progress" text="Inspecionado: %d de %d"/>
         <text name="ads_service_points_dismantle_parts" text="Remover filtro de ar e bateria"/>
+        <text name="ads_inspection_problem_points" text="Pontos com problemas"/>
         <text name="ads_inspection_summary_ok" text="Sem problemas visíveis"/>
         <text name="ads_inspection_summary_warn" text="Requer atenção"/>
         <text name="ads_inspection_summary_critical" text="Intervenção urgente"/>
@@ -2494,6 +2495,7 @@
         <text name="ads_unit_ml_short" text="ml"/>
         <text name="ads_filltype_chain_oil" text="Óleo para correntes"/>
         <text name="ads_chain_oil_bottle_name" text="Frasco de óleo para correntes, 500 ml"/>
+        <text name="ads_storage_chain_oil_bottle" text="Frasco de óleo para correntes"/>
         <text name="ads_chain_oil_box5_name" text="Óleo para correntes, caixa de 5 × 500 ml"/>
         <text name="ads_chain_oil_box10_name" text="Óleo para correntes, caixa de 10 × 500 ml"/>
         <text name="ads_chain_oil_box_bottles" text="Frascos"/>
@@ -2522,6 +2524,8 @@
         <text name="ads_ws_tip_block_chain_oil" text="Esta corrente ainda tem óleo suficiente. Volte a lubrificá-la quando a quantidade de óleo baixar."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Cartucho de massa lubrificante 400 g"/>
+        <text name="ads_storage_grease_cartridge" text="Cartucho de massa lubrificante"/>
+        <text name="ads_storage_no_grease" text="Sem massa lubrificante"/>
         <text name="ads_grease_cartridge_function" text="Cartuchos para a pistola de graxa. A massa universal é adequada para o uso corrente, a de alta carga para articulações muito solicitadas e a de rolamentos para componentes de alta rotação."/>
         <text name="ads_grease_type_title" text="Tipo de massa lubrificante"/>
         <text name="ads_grease_type_lizard" text="Massa universal"/>
@@ -2541,7 +2545,9 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Tabuleiro portátil de drenagem"/>
         <text name="ads_drain_pan_function" text="Tabuleiro portátil para recolher óleo e líquido de refrigeração durante a mudança."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Tabuleiro móvel para drenagem de fluidos"/>
-        <text name="ads_oil_drain_cart_function" text="Tabuleiro móvel com bomba para recolher fluidos usados e transferi-los para tambores. A bateria opcional permite esvaziar cerca de nove tabuleiros cheios de 65 L por carga. O carregamento demora cerca de 4 horas no jogo. O cabo alimenta a bomba de série. Com a bateria instalada, serve apenas para a carregar."/>
+        <text name="ads_oil_drain_cart_tank_standard" text="De série (65 L)"/>
+        <text name="ads_oil_drain_cart_tank_extra" text="Depósito auxiliar (90 L)"/>
+        <text name="ads_oil_drain_cart_function" text="Tabuleiro móvel com bomba para recolher fluidos usados e transferi-los para tambores. Um depósito opcional de 25 L sob o carrinho aumenta a capacidade de 65 para 90 L. Uma carga completa permite bombear cerca de nove cargas de 65 L ou seis cargas e meia de 90 L. A bateria opcional carrega em cerca de 4 horas no jogo. Sem bateria, o cabo alimenta a bomba. Com bateria, serve apenas para a carregar."/>
         <text name="ads_oil_drain_cart_insert" text="Avançar o tabuleiro de drenagem" />
         <text name="ads_oil_drain_cart_retract" text="Recuar o tabuleiro e levantar a pega" />
         <text name="ads_oil_drain_cart_moving" text="Tabuleiro em movimento" />
@@ -4086,15 +4092,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Fixações da alfaia soltas"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="As ligações aparafusadas da sua alfaia %s soltaram-se devido ao trabalho e vibração em transporte. Abaixo de 50 %%, o desgaste da estrutura, órgãos e rolamentos aumenta rapidamente.&#10;&#10;Mantenha o botão esquerdo do rato premido com roquete (até 8 s) ou chave de impacto (até 4 s) junto à alfaia, ou envie para a oficina."/>
         <text name="ads_tutorial_cold_start_title" text="Arranque a frio"/>
-        <text name="ads_tutorial_cold_start_message" text="O motor arrefeceu. Quanto mais frio estiver, mais tempo o motor de arranque roda: desgasta-se mais depressa e descarrega a bateria. Com geada, o combustível frio desgasta a bomba e os injetores. Após uma tentativa de arranque interrompida, fica algum calor no motor a gasóleo, que facilita a tentativa seguinte e se dissipa aos poucos durante a pausa.&#10;&#10;O pré-aquecimento de série, se existir, facilita o arranque. Mantenha R premido e espere que apareça PRONTO. Se faltar potência para o pré-aquecimento, surge um aviso em vez de PRONTO.&#10;&#10;Para eliminar por completo os problemas de arranque a frio:&#10;• um aquecedor do bloco do motor: instale-o na oficina e ligue-o a uma tomada ao estacionar;&#10;• uma garagem aquecida."/>
+        <text name="ads_tutorial_cold_start_message" text="O motor arrefeceu. Quanto mais frio estiver, mais tempo o motor de arranque roda: desgasta-se mais depressa e descarrega a bateria. Com geada, o combustível frio desgasta a bomba e os injetores. Se interromper o arranque ou desligar o motor a gasóleo logo após o arranque, o calor residual facilita a tentativa seguinte e dissipa-se aos poucos.&#10;&#10;O pré-aquecimento de série, se existir, facilita o arranque. Mantenha R premido e espere que apareça PRONTO. Se faltar potência para o pré-aquecimento, surge um aviso em vez de PRONTO.&#10;&#10;Para eliminar por completo os problemas de arranque a frio:&#10;• um aquecedor do bloco do motor: instale-o na oficina e ligue-o a uma tomada ao estacionar;&#10;• uma garagem aquecida."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Montagem e desmontagem de equipamento"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Pega na chave de impacto e clica no marcador da caixa. Escolhe um ponto na parede ou, para um poste de tomadas, uma zona plana no chão. Clica novamente para iniciar a montagem.&#10;&#10;Para desmontar o equipamento, desliga os cabos e seleciona «%s» no próprio equipamento.&#10;&#10;Nos dois casos, fica por perto com a chave na mão até a barra encher."/>
         <text name="ads_tutorial_equipment_power_title" text="O equipamento precisa de corrente"/>
-        <text name="ads_tutorial_equipment_power_message" text="Ligue o compressor, o FD-200 e o OD-65 de série, os aquecedores portáteis e o BS 140 a uma tomada com corrente. Retire a ficha da caixa. O cabo mede %s. O MC-60 funciona com a sua própria bateria recarregável. No campo, o DG7500 fornece 7 kW no total em duas tomadas."/>
+        <text name="ads_tutorial_equipment_power_message" text="Ligue o compressor, o FD-200 e o OD-65 sem bateria, os aquecedores portáteis e o BS 140 a uma tomada com corrente. Retire a ficha da caixa. O cabo mede %s. O MC-60 funciona com a sua própria bateria recarregável. No campo, o DG7500 fornece 7 kW no total em duas tomadas."/>
         <text name="ads_tutorial_dispenser_battery_title" text="Bateria do FD-200"/>
         <text name="ads_tutorial_dispenser_battery_message" text="Com uma carga completa, a bomba transfere 2 a 3 tambores de óleo do motor ao caudal nominal. Um caudal menor gasta mais carga por litro. Ligue o distribuidor a uma tomada com corrente para o recarregar em cerca de 15 horas de jogo. Após descarregar, a bomba volta a arrancar com 2 % de carga. Consulte a carga na caixa de informações."/>
         <text name="ads_tutorial_drain_cart_battery_title" text="Bateria do OD-65"/>
-        <text name="ads_tutorial_drain_cart_battery_message" text="Uma carga completa permite esvaziar cerca de nove tabuleiros cheios de 65 L. O cabo serve apenas para carregar a bateria. Ligue o carrinho a uma tomada com corrente para o carregar em cerca de 4 horas no jogo. Depois de descarregar, a bomba pode voltar a arrancar aos 2% de carga. Consulte o nível de carga na caixa de informações do carrinho."/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Uma carga completa permite bombear cerca de nove cargas de 65 L ou seis cargas e meia de 90 L. O cabo serve apenas para carregar a bateria. Ligue o carrinho a uma tomada com corrente para o carregar em cerca de 4 horas no jogo. Depois de descarregar, a bomba pode voltar a arrancar aos 2% de carga. Consulte o nível de carga na caixa de informações do carrinho."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Tambores e bidões"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Comprar fluidos em tambores é prático para uma frota grande. Coloque a bomba manual LP-200 num tambor e encha bidões a partir dele. Um bidão já começado só aceita o mesmo fluido da mesma qualidade.&#10;&#10;Transporte um tambor cheio no carrinho DT-200. Um quase vazio, até %s, pode ser levado nas mãos.&#10;&#10;Não deite fora os recipientes vazios: bidões e tambores aceitam qualquer fluido de serviço novo ou fluidos usados."/>
         <text name="ads_tutorial_tool_storage_title" text="Onde guardar as ferramentas"/>

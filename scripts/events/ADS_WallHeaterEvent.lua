@@ -25,7 +25,7 @@ function M.getControlNode(unit)
     return state.switch ~= nil and state.switch ~= 0 and state.switch or unit.rootNode
 end
 
-function M.getAccessibleNode(unit, player)
+function M.getAccessibleNode(unit, player, includePreview)
     local node = M.getControlNode(unit)
     local heat = ADS_Config.ROOM_PROBE.HEAT
     if node == nil or not unit:getIsSynchronized()
@@ -37,7 +37,7 @@ function M.getAccessibleNode(unit, player)
     if not state.portable then
         -- Wall-mounted controls are only on the local +Z side of the wall.
         local _, _, side = worldToLocal(unit.rootNode, getWorldTranslation(player.rootNode))
-        if side <= 0 then return end
+        if side <= 0 then return nil, includePreview and node or nil end
     end
     return node
 end

@@ -144,7 +144,7 @@ end
 
 -- Show one marker, using the accessible side first and the nearer side
 -- while the player is still approaching.
-function M.getStorageDisplayMarker(pallet, player)
+function M.getStorageDisplayMarker(pallet, player, includePreviews)
     if not M.isPallet(pallet) or player == nil or player.rootNode == nil or player.rootNode == 0
         or player:getIsInVehicle()
         or math.abs(pallet:getLastSpeed()) > config().LOCKER_MAX_SPEED_KMH
@@ -154,17 +154,18 @@ function M.getStorageDisplayMarker(pallet, player)
     local marker = M.getStorageMarker(pallet, player)
     if marker ~= nil then return marker end
     local px, py, pz = getWorldTranslation(player.rootNode)
-    local closest
+    local closest, outward
     for _, side in ipairs(pallet[SPEC].sides) do
         if side.node ~= nil then
             local x, y, z = getWorldTranslation(side.node)
             local distance = MathUtil.vector3Length(px - x, py - y, pz - z)
             if closest == nil or distance < closest then
-                marker, closest = side.node, distance
+                marker, closest, outward = side.node, distance, side.outward
             end
         end
     end
-    return marker
+    local previewOnly = includePreviews and marker and worldToLocal(marker, px, py, pz) * outward <= 0
+    return marker, closest and closest - config().LOCKER_REACH, previewOnly or nil
 end
 
 -- ==========================================================

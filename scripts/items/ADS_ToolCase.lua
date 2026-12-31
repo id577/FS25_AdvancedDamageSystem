@@ -10,6 +10,7 @@
 -- configuration adds the three main tools; cases from before physical tools
 -- get them once (no #contents).
 -- Guns from older saves occupy slots 5–7 until taken for the first time.
+-- Their stored base colour travels with the contents for the wheel swatch.
 -- The same wheel serves the lockers (ADS_VehicleToolBox.isLocker: the field
 -- service station and the tri-wall parts pallet): the functions used by the
 -- wheel pass a locker on to its storage rules and show the slots of the
@@ -414,25 +415,7 @@ function M.getMenuOptions(case, player)
     local spec = case[SPEC]
     local options = ADS_VehicleToolBox.getMenuOptions(case, player)
     for i, item in pairs(spec ~= nil and spec.guns or {}) do
-        local amountText = ADS_Units.isMetric() and tostring(math.floor(item.grams + 0.5)) or ADS_Units.number(item.grams, "g", 0)
-        local rawAmount = string.format(g_i18n:getText("ads_activity_source_grams"),
-            amountText, ADS_Units.label("g", g_i18n:getText("ads_unit_gram_short")))
-        local tier = item.grams > 0 and ADS_Consumables.GREASE_FILL_TYPES[item.fillType] or nil
-        local amount = rawAmount
-        if tier ~= nil then
-            amount = g_i18n:getText("ads_grease_type_short_" .. string.lower(tier)) .. ", " .. rawAmount
-        end
-        local badge = tier ~= nil and ADS_Utils ~= nil and ADS_Utils.getTierBadge ~= nil
-            and ADS_Utils.getTierBadge("grease", tier) or nil
-        local name = string.format(g_i18n:getText("ads_tool_case_gun_slot"), i)
-        local takeFormat = g_i18n:getText("ads_vehicle_toolbox_take")
-        options[LEGACY_GUN_SLOT_OFFSET + i] = {
-            enabled = spec.loadingGun == nil,
-            text = string.format(takeFormat, string.format("%s (%s)", name, amount)),
-            wheelText = badge ~= nil and string.format(takeFormat, string.format("%s (%s)", name, rawAmount)) or nil,
-            badges = badge ~= nil and { badge } or nil,
-            caseTile = 4
-        }
+        options[LEGACY_GUN_SLOT_OFFSET + i] = ADS_VehicleToolBox.getLegacyGunOption(item, i, spec.loadingGun == nil)
     end
     return options
 end
@@ -688,6 +671,7 @@ local function writeState(spec, streamId)
         if streamWriteBool(streamId, item ~= nil) then
             streamWriteFloat32(streamId, item.grams)
             streamWriteString(streamId, item.fillType)
+            streamWriteUIntN(streamId, item.color or 1, 16)
         end
     end
 end
@@ -700,7 +684,8 @@ local function readState(case, streamId, initial)
         if streamReadBool(streamId) then
             local grams = streamReadFloat32(streamId)
             local fillType = streamReadString(streamId)
-            item = {grams = grams, fillType = fillType}
+            local color = streamReadUIntN(streamId, 16)
+            item = {grams = grams, fillType = fillType, color = color}
         end
         spec.guns[i] = item
     end

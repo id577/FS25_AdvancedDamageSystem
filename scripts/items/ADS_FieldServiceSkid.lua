@@ -5,8 +5,9 @@
 -- of adsServiceFluids, which binds native fill units and tethered holders.
 -- Configurable stations can set the hose outlet and stowed mesh, a litre
 -- display, and an access plane at the shutter for each protected supply.
--- Holder and switch reach stays in world space. The HUD selects among reachable
--- markers on screen. The selected holder uses the tethered tool's tank mapping.
+-- Holder, switch and filler records carry the world reach used to preview
+-- their icons. The HUD can request wrong-side dots without granting access.
+-- Only reachable controls participate in selection.
 -- Crane switch progress follows the live boom pose toward the current target, including reversals.
 -- adsFieldServiceSkid owns built-in equipment. The WB-600 shares the
 -- configured tank layout with external stations and the Daily's holder input.
@@ -287,6 +288,11 @@ local function getDistanceSquaredToMarker(node, x, y, z)
     return (x - nx) ^ 2 + (y - ny) ^ 2 + (z - nz) ^ 2
 end
 
+local function isOnLockerSide(side, x, z)
+    local along = side.axis == 3 and z or x
+    return side.anySide or along * side.outward > 0
+end
+
 local function canUse(station, player, index, tolerance)
     local spec = station[SPEC]
     local side = spec ~= nil and spec.lockers[index]
@@ -301,12 +307,11 @@ local function canUse(station, player, index, tolerance)
     local dx, dy, dz = worldToLocal(side.node, x, y, z)
     local limits = ADS_Config.FIELD_SERVICE_SKID
     local reach = limits.LOCKER_REACH + (tolerance or 0)
-    local along = side.axis == 3 and dz or dx
     local distanceSquared = dx * dx + dy * dy + dz * dz
     if side.shelfNode ~= nil then
         distanceSquared = math.min(distanceSquared, getDistanceSquaredToMarker(side.shelfNode, x, y, z))
     end
-    return (side.anySide or along * side.outward > 0) and distanceSquared <= reach * reach
+    return isOnLockerSide(side, dx, dz) and distanceSquared <= reach * reach
         and math.abs(station:getLastSpeed()) <= limits.LOCKER_MAX_SPEED_KMH
         and g_currentMission.accessHandler:canPlayerAccess(station, player), distanceSquared
 end
@@ -622,16 +627,20 @@ end
 
 -- The drawer and shelf are two markers for the same slots. Keep the chosen
 -- marker fixed while the player aims at the wheel's sectors.
-local function getBedStorageMarker(station, player, side, reachable)
+local function getBedStorageMarker(station, player, side, reachable, previewOnly)
     local drawer, shelf = side.node, side.shelfNode
-    if shelf == nil then return drawer end
+    if shelf == nil then
+        if reachable then return drawer end
+        local x, y, z = getWorldTranslation(player.rootNode)
+        return drawer, math.sqrt(getDistanceSquaredToMarker(drawer, x, y, z)) - ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH
+    end
 
     local x, y, z = getWorldTranslation(player.rootNode)
     local drawerDistance = getDistanceSquaredToMarker(drawer, x, y, z)
     local shelfDistance = getDistanceSquaredToMarker(shelf, x, y, z)
     local reach = ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH
     local spec = station[SPEC]
-    local marker = player == g_localPlayer and spec.bedStorageMarker or nil
+    local marker = not previewOnly and player == g_localPlayer and spec.bedStorageMarker or nil
     if reachable and drawerDistance > reach * reach then
         marker = shelf
     elseif reachable and shelfDistance > reach * reach then
@@ -643,7 +652,8 @@ local function getBedStorageMarker(station, player, side, reachable)
         local shelfScore = getLockerAimScore(shelf, shelfDistance, ox, oy, oz, dx, dy, dz)
         marker = shelfScore > drawerScore and shelf or drawer
     end
-    if player == g_localPlayer then spec.bedStorageMarker = marker end
+    if not previewOnly and player == g_localPlayer then spec.bedStorageMarker = marker end
+    if not reachable then return marker, math.sqrt(math.min(drawerDistance, shelfDistance)) - reach end
     return marker
 end
 
@@ -1211,31 +1221,47 @@ local function getDistanceToNode(player, node)
 end
 
 -- Show one locker anchor, using the accessible side first and the nearer
--- side while the player is still approaching.
-function M.getStorageDisplayMarker(station, player)
+-- side while the player is still approaching. Return the remaining distance
+-- to that access point without changing the selected compartment for input.
+function M.getStorageDisplayMarker(station, player, includePreviews)
     if not M.isStation(station) or not M.canUseSupply(station, player) then return nil end
     local marker = M.getStorageMarker(station, player)
     if marker ~= nil then return marker end
-    if isBed(station) then
-        local side = station[SPEC].lockers[1]
-        if side.node ~= nil and isBayOpen(station, side.bay) and isOnServiceBaySide(station, player, side.bay) then
-            return getBedStorageMarker(station, player, side, false)
+    local spec = station[SPEC]
+    if spec.isBed then
+        local side = spec.lockers[1]
+        if side.node ~= nil and side.node ~= 0 and player.rootNode ~= nil and player.rootNode ~= 0
+            and isBayOpen(station, side.bay) then
+            local previewOnly = not isOnServiceBaySide(station, player, side.bay)
+            if not previewOnly or includePreviews then
+                local node, gap = getBedStorageMarker(station, player, side, false, previewOnly)
+                return node, gap, previewOnly or nil
+            end
         end
         return nil
     end
-    local closest
-    local pinned = isDaily(station) and getPinnedDailyLocker(station, player) or nil
-    for index, side in ipairs(station[SPEC].lockers) do
-        local distance
-        if (pinned == nil or index == pinned) and isBayOpen(station, side.bay)
-            and isOnServiceBaySide(station, player, side.bay) then
-            distance = getDistanceToNode(player, side.node)
-        end
-        if distance ~= nil and (closest == nil or distance < closest) then
-            marker, closest = (isDaily(station) and side.markerNode) or side.node, distance
+    local closest, markerPreviewOnly
+    local pinned = spec.isDaily and getPinnedDailyLocker(station, player) or nil
+    for index, side in ipairs(spec.lockers) do
+        if (pinned == nil or index == pinned) and isBayOpen(station, side.bay) then
+            local previewOnly = not isOnServiceBaySide(station, player, side.bay)
+            if not previewOnly or includePreviews then
+                local distance = getDistanceToNode(player, side.node)
+                if distance ~= nil then
+                    if includePreviews and not previewOnly and not spec.compartments and not side.anySide then
+                        local x, _, z = worldToLocal(side.node, getWorldTranslation(player.rootNode))
+                        previewOnly = not isOnLockerSide(side, x, z)
+                    end
+                    if closest == nil or (markerPreviewOnly and not previewOnly)
+                        or (markerPreviewOnly == previewOnly and distance < closest) then
+                        marker = (spec.isDaily and side.markerNode) or side.node
+                        closest, markerPreviewOnly = distance, previewOnly
+                    end
+                end
+            end
         end
     end
-    return marker
+    return marker, closest and closest - ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH, markerPreviewOnly or nil
 end
 
 local function getAimOffset(player, x, y, z)
@@ -1248,13 +1274,14 @@ local function getAimOffset(player, x, y, z)
     return MathUtil.vector3Length(vx - along * dx, vy - along * dy, vz - along * dz)
 end
 
-local function getHolderAction(holder, player, forDisplay)
+local function getHolderAction(holder, player, forDisplay, includePreviews)
     local station = holder.parent
     local slot = mountsByType[holder.holderType]
     local bay = slot ~= nil and getToolBay(station, slot) or nil
     if not M.canUseSupply(station, player) or slot == nil or not isBayOpen(station, bay)
-        or not isOnServiceBaySide(station, player, bay)
         or player:getAreHandsHoldingObject() then return nil end
+    local previewOnly = not isOnServiceBaySide(station, player, bay)
+    if previewOnly and not includePreviews then return nil end
     local distance, x, y, z = getDistanceToNode(player, holder.holderNode)
     if distance == nil or (not forDisplay and distance > ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH) then return nil end
     local tool = holder:getSpawnedHandTool()
@@ -1262,9 +1289,9 @@ local function getHolderAction(holder, player, forDisplay)
     local held = player:getHeldHandTool()
     if held == nil and holder:getHandTool() == tool and player:getCanPickupHandTool(tool) then
         local spec = tool[HAND_TOOL_SPEC]
-        return tool, true, distance, x, y, z, spec ~= nil and spec.connectedVehicleA or nil
+        return tool, true, distance, x, y, z, spec ~= nil and spec.connectedVehicleA or nil, previewOnly
     elseif held == tool and holder:getCanPickupHandTool(tool) then
-        return tool, false, distance, x, y, z
+        return tool, false, distance, x, y, z, nil, previewOnly
     end
 end
 
@@ -1293,8 +1320,8 @@ function M.transferHolderTool(station, player, index, take)
     return true
 end
 
-local function getHolderPoint(holder, player)
-    local tool, take, distance, x, y, z, connected = getHolderAction(holder, player, true)
+local function getHolderPoint(holder, player, includePreviews)
+    local tool, take, distance, x, y, z, connected, previewOnly = getHolderAction(holder, player, true, includePreviews)
     if tool == nil then return nil end
     local activatable = holder.activatable
     local title = string.format(take and activatable.takeText or activatable.storeText, tool.typeDesc)
@@ -1305,19 +1332,22 @@ local function getHolderPoint(holder, player)
     return {
         holder = holder, take = take, connected = connected,
         distance = distance, x = x, y = y, z = z,
-        reachable = distance <= ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH,
+        reach = ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH,
+        reachable = not previewOnly and distance <= ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH,
+        previewOnly = previewOnly or nil,
         title = title,
     }
 end
 
-local function getSwitchPosition(station, player, switch, forDisplay, reach)
-    if not M.canUseSupply(station, player) or not isOnServiceBaySide(station, player, isBed(station) and REAR_BAY or TOOLS_BAY)
-        or player:getAreHandsHoldingObject() then return nil end
+local function getSwitchPosition(station, player, switch, forDisplay, reach, includePreviews)
+    if not M.canUseSupply(station, player) or player:getAreHandsHoldingObject() then return nil end
+    local previewOnly = not isOnServiceBaySide(station, player, isBed(station) and REAR_BAY or TOOLS_BAY)
+    if previewOnly and not includePreviews then return nil end
     local distance, x, y, z = getDistanceToNode(player, station[SPEC][switch])
     if distance == nil or (not forDisplay and distance > (reach or ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH)) then
         return nil
     end
-    return distance, x, y, z
+    return distance, x, y, z, previewOnly
 end
 
 local function playControlSwitch(station, on)
@@ -1365,17 +1395,18 @@ function M.setWorkLightsServer(station, player, on)
     return true
 end
 
-local function getCraneSwitchPosition(station, player, forDisplay)
+local function getCraneSwitchPosition(station, player, forDisplay, includePreviews)
     if station[SPEC].craneSwitch == nil then return nil end
-    local distance, x, y, z =
-        getSwitchPosition(station, player, "craneSwitch", forDisplay, ADS_Config.FIELD_SERVICE_SKID.CRANE_REACH)
+    local distance, x, y, z, previewOnly = getSwitchPosition(station, player, "craneSwitch", forDisplay,
+        ADS_Config.FIELD_SERVICE_SKID.CRANE_REACH, includePreviews)
     if distance == nil or player:getHeldHandTool() ~= nil or not isStopped(station) then return nil end
     if not isDaily(station) then
         -- The switch is on the outside of the skid's compressor cabinet.
         local localX = worldToLocal(station[SPEC].craneSwitch, getWorldTranslation(player.rootNode))
-        if localX >= 0 then return nil end
+        previewOnly = previewOnly or localX >= 0
+        if previewOnly and not includePreviews then return nil end
     end
-    return distance, x, y, z
+    return distance, x, y, z, previewOnly
 end
 
 -- The boom nests alongside the mast and must clear the tray before swinging out.
@@ -1489,17 +1520,17 @@ function M.setCraneServer(station, player, deploy)
     return true
 end
 
-local function getSwitchPoint(station, reach, distance, x, y, z)
+local function getSwitchPoint(station, reach, distance, x, y, z, previewOnly)
     if distance == nil then return nil end
     return {
         station = station, distance = distance, x = x, y = y, z = z,
-        reachable = distance <= reach,
+        reach = reach, reachable = not previewOnly and distance <= reach, previewOnly = previewOnly or nil,
     }
 end
 
-local function getLightSwitchPoint(station, player)
+local function getLightSwitchPoint(station, player, includePreviews)
     local point = getSwitchPoint(station, ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH,
-        getSwitchPosition(station, player, "lightSwitch", true))
+        getSwitchPosition(station, player, "lightSwitch", true, nil, includePreviews))
     if point ~= nil then
         point.lightOn = station[SPEC].workLightsOn
         point.icon = "images/icons/service/fieldServiceSkid/workLights.dds"
@@ -1508,15 +1539,16 @@ local function getLightSwitchPoint(station, player)
     return point
 end
 
-local function getCraneSwitchPoint(station, player)
+local function getCraneSwitchPoint(station, player, includePreviews)
     local point = getSwitchPoint(station, ADS_Config.FIELD_SERVICE_SKID.CRANE_REACH,
-        getCraneSwitchPosition(station, player, true))
+        getCraneSwitchPosition(station, player, true, includePreviews))
     if point ~= nil then
         local spec = station[SPEC]
         point.craneDeployed = spec.craneDeployed
         point.icon = spec.craneType == DAILY_HEAVY
             and "images/icons/workshop/workshop_symbol_heavy_crane.dds"
             or "images/icons/workshop/workshop_symbol_light_crane.dds"
+        if point.previewOnly then return point end
         local progress = spec.craneDeployed and spec.craneProgress or 1 - spec.craneProgress
         if progress < 1 then
             point.motion = progress
@@ -1705,6 +1737,7 @@ function M.toggleDrawer(station, player)
 end
 
 function M.activateHolderPoint(player, point)
+    if point.previewOnly then return end
     if point.station ~= nil then
         local station = point.station
         if point.craneDeployed ~= nil then
@@ -1756,20 +1789,20 @@ function M.updateHolderEquip()
     end
 end
 
-function M.getHolderPoints(player, station, positionsOnly)
+function M.getHolderPoints(player, station, positionsOnly, includePreviews)
     if not M.canUseSupply(station, player) or player:getAreHandsHoldingObject() then return nil end
     local points = {}
     for _, holder in pairs(fluidSpec(station).toolHolders) do
-        local point = getHolderPoint(holder, player)
+        local point = getHolderPoint(holder, player, includePreviews)
         if point ~= nil then
             point.icon = toolMounts[mountsByType[holder.holderType]].icon
             points[#points + 1] = point
         end
     end
     if station[SPEC] ~= nil then
-        local light = getLightSwitchPoint(station, player)
+        local light = getLightSwitchPoint(station, player, includePreviews)
         if light ~= nil then points[#points + 1] = light end
-        local crane = getCraneSwitchPoint(station, player)
+        local crane = getCraneSwitchPoint(station, player, includePreviews)
         if crane ~= nil then points[#points + 1] = crane end
     end
     -- The periodic station search projects candidates itself, including occlusion.
@@ -2583,20 +2616,22 @@ end
 --                         OIL GUN
 -- ==========================================================
 
-local function getGunPosition(station, index, player, forDisplay)
+local function getGunPosition(station, index, player, forDisplay, includePreviews)
     if not M.canUseSupply(station, player) then return nil end
     local spec = fluidSpec(station)
     local bay = isDaily(station) and REAR_BAY or getToolBay(station, spec.slots ~= nil and spec.slots[index] or nil)
-    if not isBayOpen(station, bay) or not isOnServiceBaySide(station, player, bay) then return nil end
+    if not isBayOpen(station, bay) then return nil end
+    local previewOnly = not isOnServiceBaySide(station, player, bay)
+    if previewOnly and not includePreviews then return nil end
     local distance, x, y, z = getDistanceToNode(player, spec.fillers[index])
     if distance ~= nil and (forDisplay or distance <= ADS_Config.FIELD_SERVICE_SKID.FILL_REACH) then
-        return x, y, z, distance
+        return x, y, z, distance, previewOnly
     end
 end
 
 --- Station guns and canisters address the service slot explicitly so a
 --- Daily's engine and supply tank remain distinct even within arm's reach.
-function M.getGunPoint(gun, station)
+function M.getGunPoint(gun, station, includePreviews)
     if not M.isFluidStation(station) then return nil end
     local isCanister = ADS_Canisters.isCanisterHandTool ~= nil and ADS_Canisters.isCanisterHandTool(gun)
     local fillType, liters, fluid, fromStation, diesel
@@ -2619,11 +2654,13 @@ function M.getGunPoint(gun, station)
         index, slot = getServiceTank(station, fillType)
     end
     if index == nil then return nil end
-    local x, y, z, distance = getGunPosition(station, index, player, true)
+    local x, y, z, distance, previewOnly = getGunPosition(station, index, player, true, includePreviews)
     if x == nil then return nil end
     local limits = ADS_Config.FIELD_SERVICE_SKID
-    local aimed = distance <= limits.FILL_REACH and getAimOffset(player, x, y, z) <= limits.FILL_AIM_RADIUS
+    local reachable = not previewOnly and distance <= limits.FILL_REACH
+    local aimed = reachable and getAimOffset(player, x, y, z) <= limits.FILL_AIM_RADIUS
     return {station = station, x = x, y = y, z = z, aimed = aimed, fillType = fillType,
+        distance = distance, reach = limits.FILL_REACH, reachable = reachable, previewOnly = previewOnly or nil,
         slot = (isCanister or fromStation) and slot or nil}
 end
 
@@ -2721,7 +2758,7 @@ function M.getDieselPoint(gun, vehicle)
     if x == nil then return nil end
     local aimed = reachable and getAimOffset(player, x, y, z) <= ADS_Config.FIELD_SERVICE_SKID.DIESEL_FILL_AIM_RADIUS
     return {vehicle = vehicle, x = x, y = y, z = z, aimed = aimed,
-        fillType = fillType, exterior = offset.exteriorSide ~= nil}
+        fillType = fillType, exterior = offset.exteriorSide ~= nil, offset = offset, reachable = reachable}
 end
 
 function M.getDieselFillInfo(vehicle, player, fillType, feedback)

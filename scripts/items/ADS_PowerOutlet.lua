@@ -18,6 +18,7 @@
 -- the nominal underbody center on vehicles without a custom position.
 -- Either end can disconnect the lead from the expected vehicle if the
 -- player has access to that end and can reach it.
+-- The HUD can preview an exposed truck socket from the opposite side.
 -- Installation boxes select a wall block or a floor post with 1, 3 or 5 sockets.
 -- Wall outlets use ADS_WallMount with a snap height within plug reach.
 -- The post ignores the construction footprint and building shapes during
@@ -214,24 +215,38 @@ function M.isInReach(object, player, node, reach)
         and inRange(node, reach or ADS_Config.ENGINE_BLOCK_HEATER.REACH_M, getWorldTranslation(player.rootNode))
 end
 
-function M.canUseSocket(placeable, player)
-    local state = placeable.adsPowerOutlet
-    if not M.outlets[placeable] or (state.generator ~= nil and not hasNode(state.node))
-        or not M.isInReach(placeable, player, state.node) then return false end
+function M.isSocketExposed(state)
+    return state.mobile == nil or state.exterior or state.mobile:adsGetIsDailyServiceBayOpen(2)
+end
+
+function M.isSocketBackFacing(state, player)
     -- The SU-400 socket faces out from the left panel. The Daily's recessed
     -- mount faces along the vehicle, so use the right bay's side instead.
     if state.exterior then
         local _, _, z = worldToLocal(state.node, getWorldTranslation(player.rootNode))
-        if z <= 0 then return false end
+        return z <= 0
     elseif state.mobile ~= nil then
         local x = worldToLocal(state.mobile.rootNode, getWorldTranslation(player.rootNode))
-        if x >= 0 then return false end
+        return x >= 0
     end
-    return true
+    return false
 end
 
-function M.isSocketExposed(state)
-    return state.mobile == nil or state.exterior or state.mobile:adsGetIsDailyServiceBayOpen(2)
+local function canApproachSocket(placeable, player, preview)
+    local state = placeable.adsPowerOutlet
+    if not M.outlets[placeable] or (state.generator ~= nil and not hasNode(state.node))
+        or not M.isInReach(placeable, player, state.node) then return false end
+    if preview and not M.isSocketExposed(state) then return false end
+    return M.isSocketBackFacing(state, player) == preview
+end
+
+function M.canUseSocket(placeable, player)
+    return canApproachSocket(placeable, player, false)
+end
+
+-- HUD query for sockets whose body hides the interaction on the wrong side.
+function M.canPreviewSocket(placeable, player)
+    return canApproachSocket(placeable, player, true)
 end
 
 -- The truck carries its own service supply. A parked generator accepts a
@@ -271,7 +286,7 @@ function M.getIsPowered(outlet)
     return sourceReady(state)
 end
 
-local function canRequest(placeable, player, action, vehicle, atOutlet)
+local function canRequest(placeable, player, action, vehicle, atOutlet, preview)
     local config = ADS_Config.ENGINE_BLOCK_HEATER
     local owner = M.getSocketOwner(placeable)
     if not config.ENABLED or not M.outlets[placeable] or not isUsable(owner)
@@ -296,9 +311,9 @@ local function canRequest(placeable, player, action, vehicle, atOutlet)
         if vehicle == nil or state.vehicle ~= vehicle then return false end
         if atOutlet ~= true and isUsable(vehicle) and canAccess(vehicle, player)
             and canReachVehicle(player, vehicle, reach) then return true end
-        return atOutlet ~= false and M.canUseSocket(placeable, player)
+        return atOutlet ~= false and canApproachSocket(placeable, player, preview == true)
     end
-    if not M.canUseSocket(placeable, player) then return false end
+    if not canApproachSocket(placeable, player, preview == true) then return false end
     if action == "take" then
         return state.holder == nil and state.vehicle == nil and heldOutlets[player] == nil and hasFreeHands(player)
             and (ADS_MainsCord == nil or ADS_MainsCord.getHeld(player) == nil)
@@ -310,6 +325,12 @@ end
 
 function M.canRequest(placeable, player, action, vehicle, atOutlet)
     return canRequest(placeable, player, action, vehicle, atOutlet == true)
+end
+
+function M.canPreviewRequest(placeable, player, action, vehicle)
+    local state = placeable and placeable.adsPowerOutlet
+    return state ~= nil and (state.exterior or state.mobile ~= nil) and action ~= "connect"
+        and canRequest(placeable, player, action, vehicle, true, true)
 end
 
 local function markChanged(placeable)
@@ -412,9 +433,17 @@ function M.isFree(placeable)
         and state.pendingObjectId == nil and state.savedVehicleId == nil
 end
 
-function M.canConnectAppliance(placeable, player)
+local function canConnectAppliance(placeable, player, preview)
     return placeable ~= nil and M.outlets[placeable] == true and M.getSocketOwner(placeable):getIsSynchronized()
-        and M.isFree(placeable) and M.canUseSocket(placeable, player)
+        and M.isFree(placeable) and canApproachSocket(placeable, player, preview)
+end
+
+function M.canConnectAppliance(placeable, player)
+    return canConnectAppliance(placeable, player, false)
+end
+
+function M.canPreviewApplianceConnection(placeable, player)
+    return canConnectAppliance(placeable, player, true)
 end
 
 --- Check the physical reach before plugging in or retaining a connected cord.

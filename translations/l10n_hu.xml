@@ -57,8 +57,8 @@
         <text name="ads_hudSpeedMeter_tooltip" text="Használd a játék alapértelmezett sebességmérőjét, válassz ADS-stílust modellév szerint, vagy alkalmazz egy ADS-stílust minden kompatibilis járműre. Az ADS sebességmérői belső égésű motoros járműveken érhetők el, és a műszerfaltól függetlenül állíthatók be. A gyártási év szerinti választás a márkaspecifikus műszerfalak beállítását is figyelembe veszi."/>
         <text name="ads_hudShowOdometer_label" text="Kilométer-számláló megjelenítése"/>
         <text name="ads_hudShowOdometer_tooltip" text="A motorüzemóra felett mutatja a megtett utat az ADS beállításai szerint kilométerben vagy mérföldben. Elrejtéskor újra megjelenik a sebesség mértékegysége, a számláló pedig tovább működik."/>
-        <text name="ads_hudSoftFocusCone_label" text="Lágy fókuszkúp"/>
-        <text name="ads_hudSoftFocusCone_tooltip" text="A célkereszttől távolabb lévő szervizpontjelölők színes pontokká zsugorodnak. A célkereszt közelében ikonok jelennek meg. Kapcsold ki ezt a beállítást, ha minden látható jelölőnél ikont szeretnél látni."/>
+        <text name="ads_hudSoftFocusCone_label" text="Ellenőrzési kúp"/>
+        <text name="ads_hudSoftFocusCone_tooltip" text="A járművek, berendezések és tárgyak ikonjai a célkereszt közelében nyílnak ki. A távoli és a kúpon kívüli jelölők pontok maradnak. Az ellenőrzés során a kúpon kívüli, már azonosított kritikus pontokat „!” jelöli. Kikapcsolva az elérhető ikonok mindig láthatók. A rossz oldalról csak egy pont látszik."/>
         <text name="ads_hudSpeedStyle_ivory" text="Sárgaréz"/>
         <text name="ads_hudSpeedStyle_sector" text="Króm"/>
         <text name="ads_hudSpeedStyle_lamps" text="Színes skála"/>
@@ -717,7 +717,7 @@
         <text name="ads_electricityNightPrice_label" text="Éjszakai tarifa (kWh-nként)"/>
         <text name="ads_electricityNightPrice_tooltip" text="A játék pénznemében megadott ár kWh-nként 21:00 és 07:00 között. Egységes tarifánál egész nap a nappali ár érvényes."/>
         <text name="ads_equipmentPower_label" text="Az eszközökhöz aljzat kell"/>
-        <text name="ads_equipmentPower_tooltip" text="A BS 140, a kompresszor, a hordozható fűtőtestek és az alapfelszereltségű FD-200 és OD-65 szivattyúi konnektort igényelnek. Az MC-60, valamint az FD-200 és az OD-65 beépített akkumulátorral felszerelt változatai saját akkumulátorról is működhetnek. Kikapcsolt beállításnál egyik eszközt sem kell csatlakoztatni."/>
+        <text name="ads_equipmentPower_tooltip" text="A BS 140, a kompresszor, a hordozható fűtőtestek és az akkumulátor nélküli FD-200 és OD-65 szivattyúi konnektort igényelnek. Az MC-60, valamint az FD-200 és az OD-65 beépített akkumulátorral felszerelt változatai saját akkumulátorról is működhetnek. Kikapcsolt beállításnál egyik eszközt sem kell csatlakoztatni."/>
         <text name="ads_mobileChargerBattery_label" text="A mobil töltő kapacitása"/>
         <text name="ads_mobileChargerBattery_tooltip" text="Minél nagyobb az MC-60 beépített akkumulátora, annál tovább működik aljzat nélkül. Ha „Az eszközökhöz aljzat kell” ki van kapcsolva, a töltés nem fogy."/>
         <text name="ads_thermalSensitivity_tooltip" text="Mennyi hőt termel a motor és a váltó terhelés alatt. Minél magasabb, annál könnyebben túlmelegszenek."/>
@@ -1887,6 +1887,7 @@
         <text name="ads_inspection_zone_harvest" text="Betakarító egység"/>
         <text name="ads_inspection_zone_progress" text="Átvizsgálva: %d / %d"/>
         <text name="ads_service_points_dismantle_parts" text="Légszűrő és akkumulátor kiszerelése"/>
+        <text name="ads_inspection_problem_points" text="Problémás pontok"/>
         <text name="ads_inspection_summary_ok" text="Nincs látható hiba"/>
         <text name="ads_inspection_summary_warn" text="Figyelmet igényel"/>
         <text name="ads_inspection_summary_critical" text="Azonnali beavatkozás"/>
@@ -2495,6 +2496,7 @@
         <text name="ads_unit_ml_short" text="ml"/>
         <text name="ads_filltype_chain_oil" text="Láncolaj"/>
         <text name="ads_chain_oil_bottle_name" text="Láncolaj, 500 ml-es flakon"/>
+        <text name="ads_storage_chain_oil_bottle" text="Láncolajos flakon"/>
         <text name="ads_chain_oil_box5_name" text="Láncolaj, 5 × 500 ml-es doboz"/>
         <text name="ads_chain_oil_box10_name" text="Láncolaj, 10 × 500 ml-es doboz"/>
         <text name="ads_chain_oil_box_bottles" text="Flakonok"/>
@@ -2523,6 +2525,8 @@
         <text name="ads_ws_tip_block_chain_oil" text="Ezen a láncon még elegendő olaj van. Olajozd meg újra, ha az olaj mennyisége csökkent."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Zsírpatron 400 g"/>
+        <text name="ads_storage_grease_cartridge" text="Zsírpatron"/>
+        <text name="ads_storage_no_grease" text="Nincs zsír"/>
         <text name="ads_grease_cartridge_function" text="Patronok a zsírzópisztolyhoz. Az univerzális zsír általános használatra alkalmas, a nagynyomású zsír a nagy terhelésű csuklókhoz, a csapágyzsír pedig a gyorsan forgó egységekhez való."/>
         <text name="ads_grease_type_title" text="Zsírtípus"/>
         <text name="ads_grease_type_lizard" text="Univerzális zsír"/>
@@ -2542,7 +2546,9 @@
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Hordozható leeresztőtálca"/>
         <text name="ads_drain_pan_function" text="Hordozható gyűjtőtálca az olaj és a fagyálló felfogásához folyadékcsere során."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Gurulós folyadékleeresztő tálca"/>
-        <text name="ads_oil_drain_cart_function" text="Gurulós tálca szivattyúval a használt folyadékok összegyűjtéséhez és hordókba szivattyúzásához. Az opcionális akkumulátor egy töltéssel körülbelül kilenc teli, 65 literes tálcát ürít ki. A teljes feltöltés körülbelül 4 játékórát vesz igénybe. Az alapváltozatban a kábel a szivattyút látja el árammal, az akkumulátoros változatban csak töltésre szolgál."/>
+        <text name="ads_oil_drain_cart_tank_standard" text="Alap (65 l)"/>
+        <text name="ads_oil_drain_cart_tank_extra" text="Kiegészítő tartály (90 l)"/>
+        <text name="ads_oil_drain_cart_function" text="Gurulós tálca szivattyúval a használt folyadékok összegyűjtéséhez és hordókba szivattyúzásához. A kocsi alá szerelhető opcionális 25 literes tartály 65-ről 90 literre növeli az űrtartalmat. Egy teljes töltés körülbelül kilenc 65 literes vagy hat és fél 90 literes adag kiszivattyúzására elég. Az opcionális akkumulátor feltöltése körülbelül 4 játékóra. Akkumulátor nélkül a kábel a szivattyút látja el árammal, akkumulátorral csak töltésre szolgál."/>
         <text name="ads_oil_drain_cart_insert" text="Folyadékleeresztő tálca betolása" />
         <text name="ads_oil_drain_cart_retract" text="Tálca kihúzása és a fogantyú felemelése" />
         <text name="ads_oil_drain_cart_moving" text="A tálca mozog" />
@@ -4087,15 +4093,15 @@
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Munkagép csavarkötések lazulása"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="A(z) %s munkagép csavarkötései meglazultak a talajmunka és a szállítási rezgések miatt. 50 %% alatt gyorsabban lazul és erősen növeli a váz, a munkaelemek és a csapágyak kopását.&#10;&#10;Tartsa nyomva a bal egérgombot racsnival (max. 8 mp) vagy ütvecsavarozóval (max. 4 mp) a gép melletti pontnál, vagy vigye műhelybe."/>
         <text name="ads_tutorial_cold_start_title" text="Hidegindítás"/>
-        <text name="ads_tutorial_cold_start_message" text="A motor kihűlt. Minél hidegebb, annál tovább forgat az önindító: gyorsabban kopik és lemeríti az akkumulátort. Fagyban a hideg üzemanyag koptatja az üzemanyag-szivattyút és a befecskendezőket. A megszakított indítási kísérlet után a dízelmotorban marad némi hő, amely segíti a következő próbálkozást, és a szünet alatt fokozatosan elvész.&#10;&#10;A gyári előmelegítés, ha van, megkönnyíti az indítást. Tartsd nyomva az R-t, és várd meg a KÉSZ feliratot. Ha nincs elég áram az előmelegítéshez, a KÉSZ felirat helyett figyelmeztetés jelenik meg.&#10;&#10;A hidegindítási gondokat teljesen megszünteti:&#10;• a motorblokk-előmelegítő: szereltesd be a műhelyben, és parkoláskor csatlakoztasd konnektorhoz;&#10;• a fűtött garázs."/>
+        <text name="ads_tutorial_cold_start_message" text="A motor kihűlt. Minél hidegebb, annál tovább forgat az önindító: gyorsabban kopik és lemeríti az akkumulátort. Fagyban a hideg üzemanyag koptatja az üzemanyag-szivattyút és a befecskendezőket. Ha megszakítod az indítást, vagy röviddel az indítás után leállítod a dízelmotort, a maradék hő megkönnyíti az újraindítást. A motor várakozás közben fokozatosan lehűl.&#10;&#10;A gyári előmelegítés, ha van, megkönnyíti az indítást. Tartsd nyomva az R-t, és várd meg a KÉSZ feliratot. Ha nincs elég áram az előmelegítéshez, a KÉSZ felirat helyett figyelmeztetés jelenik meg.&#10;&#10;A hidegindítási gondokat teljesen megszünteti:&#10;• a motorblokk-előmelegítő: szereltesd be a műhelyben, és parkoláskor csatlakoztasd konnektorhoz;&#10;• a fűtött garázs."/>
         <text name="ads_tutorial_equipment_mounting_title" text="Berendezések fel- és leszerelése"/>
         <text name="ads_tutorial_equipment_mounting_message" text="Vedd kézbe az ütvecsavarozót, és kattints a dobozon lévő jelölésre. Válassz helyet a falon, csatlakozóoszlophoz pedig sík területet a talajon. Újabb kattintással indíthatod a felszerelést.&#10;&#10;Leszereléshez húzd ki a kábeleket, és válaszd a berendezésen a „%s” lehetőséget.&#10;&#10;Mindkét esetben maradj a közelben az ütvecsavarozóval a kezedben, amíg a sáv meg nem telik."/>
         <text name="ads_tutorial_equipment_power_title" text="A felszerelésnek áram kell"/>
-        <text name="ads_tutorial_equipment_power_message" text="A kompresszorhoz, az alapfelszereltségű FD-200-hoz és OD-65-höz, a hordozható fűtőkhöz és a BS 140-hez működő konnektor kell. Vedd le a dugót a házról. A kábel hossza %s. Az MC-60 saját tölthető akkumulátorral működik. A terepen a DG7500 két aljzaton összesen 7 kW-ot ad le."/>
+        <text name="ads_tutorial_equipment_power_message" text="A kompresszorhoz, az akkumulátor nélküli FD-200-hoz és OD-65-höz, a hordozható fűtőkhöz és a BS 140-hez működő konnektor kell. Vedd le a dugót a házról. A kábel hossza %s. Az MC-60 saját tölthető akkumulátorral működik. A terepen a DG7500 két aljzaton összesen 7 kW-ot ad le."/>
         <text name="ads_tutorial_dispenser_battery_title" text="Az FD-200 akkumulátora"/>
         <text name="ads_tutorial_dispenser_battery_message" text="Teljes töltéssel névleges átfolyásnál 2–3 hordó motorolajat fejthetsz át. Kisebb átfolyásnál nő a literenkénti energiafogyasztás. A töltéshez csatlakoztasd az adagolót működő konnektorhoz. A teljes feltöltés kb. 15 játékbeli óra. Lemerülés után a szivattyú 2%-nál indítható újra. A töltöttség az információs ablakban látható."/>
         <text name="ads_tutorial_drain_cart_battery_title" text="Az OD-65 akkumulátora"/>
-        <text name="ads_tutorial_drain_cart_battery_message" text="Egy teljes töltés körülbelül kilenc teli, 65 literes tálca kiürítésére elég. A kábel csak az akkumulátor töltésére szolgál. Csatlakoztasd a kocsit egy áram alatt lévő konnektorhoz. A teljes feltöltés körülbelül 4 játékóra. Lemerülés után a szivattyú 2%-os töltöttségnél újraindítható. A töltöttséget a kocsi információs ablakában ellenőrizheted."/>
+        <text name="ads_tutorial_drain_cart_battery_message" text="Egy teljes töltés körülbelül kilenc 65 literes vagy hat és fél 90 literes adag kiszivattyúzására elég. A kábel csak az akkumulátor töltésére szolgál. Csatlakoztasd a kocsit egy áram alatt lévő konnektorhoz. A teljes feltöltés körülbelül 4 játékóra. Lemerülés után a szivattyú 2%-os töltöttségnél újraindítható. A töltöttséget a kocsi információs ablakában ellenőrizheted."/>
         <text name="ads_tutorial_drums_and_canisters_title" text="Hordók és kannák"/>
         <text name="ads_tutorial_drums_and_canisters_message" text="Nagy géppark esetén érdemes hordóban venni a folyadékokat. Tedd a hordóra az LP-200 kézi szivattyút, és töltsd belőle a kannákat. A megkezdett kannába csak ugyanaz a folyadék tölthető, ugyanabból a minőségből.&#10;&#10;A teli hordót a DT-200 kocsival mozgasd. A majdnem üreset, %s-ig, kézben is viheted.&#10;&#10;Ne dobd el az üres edényeket: a kannákba és hordókba bármilyen friss üzemi folyadék vagy fáradt folyadék tölthető."/>
         <text name="ads_tutorial_tool_storage_title" text="Hol tartsd a szerszámokat"/>
