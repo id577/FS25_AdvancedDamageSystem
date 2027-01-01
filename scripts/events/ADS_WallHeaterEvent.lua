@@ -1,6 +1,7 @@
 -- Heater controls send the action and the setting observed when the player
 -- pressed it. The server validates both and applies one step in the requested
 -- direction. The unit's usual synchronization carries the settings to all clients.
+-- External thermostats leave only the local power stage accessible.
 -- Repacking requires the impact wrench and uses a separate placeable request.
 ADS_WallHeaterEvent = ADS_WallHeaterEvent or {}
 local M = ADS_WallHeaterEvent
@@ -46,10 +47,11 @@ function M.getControlKey(unit, player, action)
     local node = M.getAccessibleNode(unit, player)
     if node == nil then return end
     local label, expected = M.getSetting(unit.adsWallHeater, action)
-    if label ~= nil then return label, node, expected end
+    if expected ~= nil then return label, node, expected end
 end
 
 function M.getSetting(state, action)
+    if state.external and action ~= ACTION.MODE then return "ads_roomHeater_external" end
     if action == ACTION.POWER then
         if state.enabled then return "ads_roomHeater_turnOff", 1 end
         return "ads_roomHeater_turnOn", 0

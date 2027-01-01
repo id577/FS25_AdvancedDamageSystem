@@ -1,5 +1,5 @@
 dofile("scripts/ADS_Units.lua")
--- Radial menu badges for stored parts/consumables (tool case, vehicle toolbox,
+-- Ground captions and radial menu badges for parts/consumables (tool case, vehicle toolbox,
 -- service station locker) and impact wrench component zones.
 g_currentModName, g_currentModDirectory = "ADS_TEST", "mods/ADS_TEST/"
 math.clamp = function(value, minVal, maxVal)
@@ -37,6 +37,12 @@ g_i18n = {
             ads_vehicle_toolbox_empty_slot = "Empty slot %d of %d",
             ads_inv_note_free = "Free: %d",
             ads_canister_title = "Canister",
+            ads_ingame_menu_inv_detail_empty = "Empty",
+            ads_ws_consumable_battery = "Battery",
+            ads_ws_consumable_air_filter = "Air filter",
+            ads_ws_component_status_defect = "Defect",
+            ads_wrench_part_used = "Used",
+            ads_test_good = "Good",
             ads_vehicle_toolbox_canister = "%s, %s of %s",
             ads_activity_amount_liters = "%s / %s %s", ads_vs_unit_l = "L", ads_unit_ml_short = "ml",
             ads_unit_gal = "gal", ads_unit_fl_oz = "fl oz", ads_unit_oz = "oz",
@@ -146,6 +152,7 @@ local emptyGun = makeItem(8, "Grease Gun", {
 local wrenchTool = makeItem(9, "Impact Wrench")
 
 ADS_ConsumablePack = {
+    getPartTargetId = function(item) return item == airFilter and "airFilter" or "battery" end,
     isPack = function(item) return item == airFilter or item == battery end,
     isGrippable = function(item) return item == airFilter or item == battery end,
     getPartState = function(item)
@@ -157,6 +164,7 @@ ADS_SparePartsBox = {
     isBox = function(item) return item == looseFilter or item == partsBox end,
     isReserved = function() return false end,
     isLooseFilter = function(item) return item == looseFilter end,
+    isUsed = function(item) return item.part.isUsed end,
     getState = function(item) return item.part end
 }
 ADS_Components = {
@@ -289,10 +297,24 @@ do
         and mixed[3].wheelText == "Take: Oil filter" and mixed[3].badges[1].text == "Original")
     assert(mixed[3].text == "Take: Oil filter (JOHN DEERE 6R 250)", "full help label keeps the make")
     assert(mixed[4].brandIcon == brands.FENDT.image and mixed[4].modelName == "728")
+    local ground = storage.getGroundCaption(looseFilter)
+    assert(ground.title == "Take: Oil filter" and ground.brandIcon == brands.MOD_JD.image
+        and ground.detail == "6R 250" and ground.badges[1].text == "Original")
+    local states = AdvancedDamageSystem.STATES
+    AdvancedDamageSystem.STATES = {GOOD = "ads_test_good"}
+    partsBox.part.isUsed, partsBox.part.resource, partsBox.part.defect = true, 0.72, true
+    ground = storage.getGroundCaption(partsBox)
+    assert(ground.title == "Take: Fuel Injectors" and ground.badges[1].text == "Used"
+        and ground.detail == "728 · Good", "unrevealed faults and exact wear stay hidden")
+    partsBox.part.defectRevealed = true
+    assert(storage.getGroundCaption(partsBox).detail == "728 · Defect")
+    partsBox.part.isUsed, partsBox.part.resource, partsBox.part.defect, partsBox.part.defectRevealed = nil, nil, nil, nil
+    AdvancedDamageSystem.STATES = states
     for _, i in ipairs({1, 2, 5, 6, 7, 8}) do assert(not mixed[i].brandIcon) end
     for _, key in ipairs({"MISSING", "MISSING", "UNKNOWN", "LIZARD"}) do
         looseFilter.part.brandName = key
         local fallback = storage.getMenuOptions(tractor, player)[3]
+        assert(storage.getGroundCaption(looseFilter).detail == "JOHN DEERE 6R 250")
         assert(not fallback.brandIcon and not fallback.modelName and not fallback.wheelText
             and fallback.text == mixed[3].text, "unresolved make preserves the full caption")
     end
@@ -309,6 +331,23 @@ assert(options[5].text == "Take: Canister — ADS Motor Oil Original, 10 L of 10
     "canister F1 help text stays intact")
 assert(options[5].wheelText == "Take: Canister" and options[5].detail == "Engine oil · 10 / 10 L")
 assert(options[5].tagText == "10 L" and options[5].tagColor == options[5].badges[1].color)
+do
+    local gun = storage.getGroundCaption(loadedGun)
+    assert(gun.title == "Take: Grease Gun" and gun.paintColor == red and gun.badges[1].text == "UNI")
+    assert(gun.detail == "Universal grease · 250 g" and gun.gauge and gun.level == 0.625)
+    local empty = storage.getGroundCaption(emptyGun)
+    assert(empty.paintColor == blue and not empty.badges and empty.level == 0 and empty.detail == "No grease · 0 g")
+    local tube = storage.getGroundCaption(cartridge)
+    assert(not tube.paintColor and not tube.gauge and tube.badges[1].text == "BRG")
+    local can = storage.getGroundCaption(canister)
+    assert(can.title == "Take: Engine oil" and can.detail == "Canister · 10 / 10 L"
+        and can.gauge and can.level == 1 and can.badges[1].text == "Original")
+    local fluid = ADS_Canisters.getCanisterFluid
+    ADS_Canisters.getCanisterFluid = function() return 1, 0, 10, {consumableKey = "motorOil", tier = "ORIGINAL"}, true end
+    local zero = storage.getGroundCaption(canister)
+    assert(zero.title == "Take: Canister" and zero.detail == "Empty · 0 / 10 L" and not zero.badges and zero.level == 0)
+    ADS_Canisters.getCanisterFluid = fluid
+end
 assert(#options[5].badges == 1 and options[5].badges[1].text == "Original",
     "canister shows Original quality badge")
 

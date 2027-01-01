@@ -232,6 +232,86 @@ local hourMs, clockMs = 3600000, 3600000
 function ADS_RoomProbe.gameTimeMs() return clockMs end
 local toClient = {getIsServer = function() return false end}
 local toServer = {getIsServer = function() return true end}
+-- External control uses the normal heater streams, including both warnings.
+do
+    local unit, state = newHeater(3)
+    local remote, replica = newHeater(3, false)
+    local owner, other = {}, {}
+    assert(not M.setExternalControl(unit, owner, true, 18))
+    M.onFinalizePlacement(unit)
+    M.onFinalizePlacement(remote)
+    assert(not M.setExternalControl(remote, owner, true, 18))
+    assert(M.setTarget(unit, 25) and M.setStartHour(unit, 22) and M.setTimerEnabled(unit, true))
+    for _, bad in ipairs({4, 31, 17.5, 0/0, "20"}) do
+        assert(not M.setExternalControl(unit, owner, true, bad))
+    end
+    assert(not M.setExternalControl(unit, nil, true, 18))
+    assert(not M.setExternalControl(unit, owner, 1, 18))
+    assert(M.setExternalControl(unit, owner, true, 18))
+    assert(state.enabled and not state.timerEnabled and state.scheduleOpen and state.target == 18)
+    assert(not M.setExternalControl(unit, other, false, 20) and not M.releaseExternalControl(unit, other))
+    assert(not M.setEnabled(unit, false) and not M.setTarget(unit, 15) and not M.setTimerEnabled(unit, true))
+    assert(M.setMode(unit, 2))
+    unit.dirtyFlags = {}
+    for i = 1, 300 do assert(M.setExternalControl(unit, owner, true, 18)) end
+    assert(not next(unit.dirtyFlags))
+    local settings = xml()
+    M.saveToXMLFile(unit, settings, key)
+    local restoredUnit, manual = newHeater(3)
+    M.loadFromXMLFile(restoredUnit, settings, key, false)
+    assert(not manual.enabled and not manual.external and manual.target == 25 and manual.timerEnabled and manual.startHour == 22)
+    for target = 5, 30 do
+        assert(M.setExternalControl(unit, owner, true, target))
+        for _, issue in ipairs({false, "ads_roomHeater_noRoom", "ads_roomHeater_roomLimit"}) do
+            state.roomIssue = issue or nil
+            local packet = {}
+            M.onWriteStream(unit, packet, toClient)
+            M.onReadStream(remote, packet, toServer)
+            assert(packet.cursor == 8 and #packet == 8 and replica.target == target and replica.external)
+            assert(replica.roomIssue == state.roomIssue and not replica.timerEnabled)
+        end
+        state.roomIssue = nil
+    end
+    local function sync()
+        local packet = {}
+        M.onWriteUpdateStream(unit, packet, toClient, state.flag)
+        M.onReadUpdateStream(remote, packet, 0, toServer)
+        assert(packet.cursor == #packet)
+    end
+    assert(M.setExternalControl(unit, owner, false, 17))
+    sync()
+    assert(replica.external and not replica.enabled and replica.target == 17 and not replica.roomIssue)
+    assert(M.releaseExternalControl(unit, owner))
+    sync()
+    assert(not replica.external and not replica.enabled and replica.target == 25 and replica.timerEnabled and replica.startHour == 22)
+    assert(not M.setTarget(unit, 18) and M.setTarget(unit, 20))
+    function owner:addDeleteListener(listener) assert(not self.listener) self.listener = listener end
+    function owner:removeDeleteListener(listener) assert(self.listener == listener) self.listener = nil end
+    assert(M.setExternalControl(unit, owner, true, 19))
+    owner.listener:onDeleteObject(owner)
+    assert(not state.external and not state.enabled and state.target == 20)
+    owner.listener = nil
+    assert(M.setExternalControl(unit, owner, false, 19))
+    M.onDelete(unit)
+    M.onDelete(remote)
+    assert(not owner.listener and not M.setExternalControl(unit, owner, true, 17))
+end
+
+do
+    local zone = {x=0, y=0, z=0, area=1, capacity=1, loss=1, power=26, temperature=19,
+        connected=true, ventilated=false, stages={}}
+    local heat = {zones={zone}, links={}, seconds=1, outside=10}
+    for target = 5, 30 do zone.stages[#zone.stages+1] = {target=target, on=true, power=1} end
+    local copy
+    for _, layout in ipairs({true, false}) do
+        local packet = {}
+        zone.stages[26].on = layout
+        M.writeSnapshot(packet, heat, layout)
+        copy = M.readSnapshot(packet, copy, layout, 123)
+        assert(packet.cursor == #packet and copy.zones[1].stages[26].on == layout)
+    end
+end
+
 local source = firstState.source
 local site = source.site
 local main = {id = 1, x = 20, y = floorHeight, z = -36, area = 96, capacity = 0.25, loss = 0.5,

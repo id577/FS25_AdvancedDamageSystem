@@ -3005,6 +3005,7 @@
         <text name="ads_roomHeater_turnOff" text="Wyłącz nagrzewnicę"/>
         <text name="ads_roomHeater_changeMode" text="Zmień tryb grzania"/>
         <text name="ads_roomHeater_target" text="Cel"/>
+        <text name="ads_roomHeater_external" text="Sterowanie zewnętrznym termostatem"/>
         <text name="ads_roomHeater_changeTarget" text="Zmień temperaturę docelową"/>
         <text name="ads_roomHeater_fan" text="Tylko wentylator"/>
         <text name="ads_roomHeater_half" text="Połowa mocy"/>

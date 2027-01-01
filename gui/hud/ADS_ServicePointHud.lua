@@ -7,6 +7,8 @@
 -- and a matching logo beside the vehicle model in the action caption.
 -- Supply tags show size, volume or grease code. A gun's paint swatch
 -- sits on the inner edge and follows the selected tool into its caption.
+-- Loose supplies share those captions only under the native hands reticle.
+-- Nearby dots are visual aids and never claim input from hands or controls.
 -- Rounded HUD surfaces share pixel-aligned rows so projected controls stay seamless in motion.
 -- Heater wheels separate the selected power and target from the live operating state.
 -- Drum captions show the selected container. During pumping the ring tracks the held canister.
@@ -6494,7 +6496,7 @@ function pickup.drawMarker(visual, x, y, icon, title, notice, blocked, progress,
     if dim then diameter = diameter * 0.88
     elseif aimed and (drum or not grouped) then diameter = diameter * 1.06 end
     local color, size, detail = pickup.drawMarkerBase(visual, x, y, diameter, aimed, blocked, progress, grouped or dim,
-        drum or kind == "jack", nil, nil, guided)
+        drum or kind == "jack", nil, kind ~= "ground", guided)
     if detail == 0 then return end
     if icon ~= nil then drawCentered(icon, x, y, size * 0.62, color, (dim and 0.62 or 1) * detail) end
     if guided then pickup.drawGuide(x, y, size, detail) end
@@ -6550,7 +6552,12 @@ function pickup.drawGreaseReload(source, icon, title, notice, blocked, progress,
     pickup.drawMarker(caption.marker(source, "reload", true), x, y, getPathIcon(icon), title, notice, blocked, progress, nil, grouped)
 end
 
-function pickup.newPoint(item)
+function pickup.itemPoint(item, previous)
+    if not ADS_Canisters.canUsePickupPoint(pickup.player, item) then
+        if not ADS_Canisters.canShowLoosePickup or not ADS_Canisters.canShowLoosePickup(pickup.player, item) then return end
+        return ADS_VehicleToolBox.getGroundMarker(item, previous)
+    end
+    if previous and previous.kind ~= "ground" then return previous end
     local point
     if ADS_GreaseBox ~= nil and ADS_GreaseBox.hasCartridge(item) then
         point = {icon = WHEEL_ICON_DIRECTORY .. "greaseCartridge.dds"}
@@ -6730,6 +6737,7 @@ function pickup.heaterPosition(point, sx, sy)
 end
 
 function pickup.aimHeater(point, radius, dx, dy)
+    if point.item.adsWallHeater.external then point.page = pickup.heaterMain end
     local page = point.page
     local progress = getWheelProgress(g_time - point.openedAt)
     local diameter = CASE_WHEEL_DIAMETER * getWheelVisuals(progress)
@@ -6741,6 +6749,8 @@ function pickup.aimHeater(point, radius, dx, dy)
         point.label = page == pickup.heaterTimer and BACK_LABEL or "ads_vs_button_close"
     elseif choice == nil then
         point.label = page == pickup.heaterTimer and "ads_roomHeater_timer" or "ads_roomHeater_controls"
+    elseif point.item.adsWallHeater.external and page[choice] ~= "MODE" then
+        point.label = "ads_roomHeater_external"
     elseif page[choice] == "schedule" then
         point.label = "ads_roomHeater_timer"
     else
@@ -6758,7 +6768,7 @@ function pickup.selectHeater(point, player, expected, reverse)
         point.page = pickup.heaterMain
     elseif point.back then
         pickup.heaterWheel = nil
-    elseif point.page[point.choice] == "schedule" then
+    elseif point.page[point.choice] == "schedule" and not point.item.adsWallHeater.external then
         point.page = pickup.heaterTimer
     elseif point.heaterAction then
         if expected ~= point.expected or not ADS_WallHeaterEvent.request(point.item, player, point.heaterAction, expected, reverse) then
@@ -6947,7 +6957,7 @@ function pickup.drawHeaterControl(point, sx, sy, title)
     pickup.drawHeaterHub(point, x, y, scale, progress, alpha, current, kind)
     if alpha > 0 and title then
         local status
-        if page == pickup.heaterTimer or page[point.choice] == "schedule" then
+        if not state.external and (page == pickup.heaterTimer or page[point.choice] == "schedule") then
             local range = state.startHour == state.stopHour and g_i18n:getText("ads_roomHeater_allDay")
                 or pickup.heaterHours[state.startHour] .. " – " .. pickup.heaterHours[state.stopHour]
             local note = kind == "blocked" and current or not state.timerEnabled and "ads_roomHeater_off"
@@ -7158,10 +7168,13 @@ function pickup:onOverlap(node)
                 local holder, icon = adsHandTools.getEquipmentPickupHolder(item)
                 if holder ~= nil then self.addControl(holder, item, "holder", holder.holderNode, self.equipmentIcons[icon]) end
             end
-            if self.points[item] == nil and ADS_Canisters.canUsePickupPoint(self.player, item) then
-                local x, y, z = getWorldTranslation(item.rootNode)
-                if (x - self.px)^2 + (y - self.py)^2 + (z - self.pz)^2 <= self.radius^2 then
-                    self.points[item] = self.previous[item] or self.newPoint(item)
+            if self.points[item] == nil then
+                local point = self.itemPoint(item, self.previous[item])
+                if point then
+                    local x, y, z = getWorldTranslation(item.rootNode)
+                    if (x - self.px)^2 + (y - self.py)^2 + (z - self.pz)^2 <= self.radius^2 then
+                        self.points[item] = point
+                    end
                 end
             end
             break
@@ -7346,7 +7359,7 @@ function pickup.consider(point, camera)
     if aim == nil then return end
     -- The first projected point clears the group flag, subsequent ones suppress idle waves.
     pickup.multiple, pickup.visible = pickup.visible, true
-    if point.previewOnly or not pickup.inCircle(point, aim) then return end
+    if point.kind == "ground" or point.previewOnly or not pickup.inCircle(point, aim) then return end
     -- An actionable neighbour always wins. The preview is never returned to
     -- the input router, including when a press began before the lockout.
     if point.blocked or point.motion ~= nil then
@@ -7359,7 +7372,7 @@ function pickup.consider(point, camera)
 end
 
 function M.clearPickupPoints()
-    pickup.preview = nil
+    pickup.preview, pickup.ground = nil, nil
     pickup.heaterWheel = nil
     pickup.heldOutlet, pickup.heldTool, pickup.mounting = nil, nil, nil
     pickup.leadVehicle, pickup.leadOutlet, pickup.leadAction = nil, nil, nil
@@ -7420,7 +7433,7 @@ function pickup.updateNearbyHeldPoints(player, camera)
 end
 
 function M.updatePickupPoints(player, aimed, onlyCart)
-    pickup.preview = nil
+    pickup.preview, pickup.ground = nil, nil
     if not isHandsEnabled() or wrench.isMiniGameActive()
         or ADS_Canisters == nil or ADS_Canisters.canUsePickupPoint == nil or not player.isControlled
         or player:getIsInVehicle() or player:getAreHandsHoldingObject()
@@ -7546,11 +7559,20 @@ function M.updatePickupPoints(player, aimed, onlyCart)
         pickup.leadVehicle, pickup.leadOutlet, pickup.leadAction = nil, nil, nil
         return
     end
-    if heldLead ~= nil or aimed == nil or pickup.points[aimed] ~= nil or not ADS_Canisters.canUsePickupPoint(player, aimed) then
+    if heldLead ~= nil or aimed == nil or pickup.points[aimed] ~= nil then
         pickup.direct = nil
     else
-        if pickup.direct == nil or pickup.direct.item ~= aimed then pickup.direct = pickup.newPoint(aimed) end
-        pickup.consider(pickup.direct, camera)
+        local previous = pickup.direct and pickup.direct.item == aimed and pickup.direct or nil
+        if rescan or not previous or previous.kind ~= "ground" then
+            pickup.direct = pickup.itemPoint(aimed, previous)
+        end
+        if pickup.direct then pickup.consider(pickup.direct, camera) end
+    end
+    -- The camera may hit a corner of the carton far from its projected centre.
+    -- Use the same target as firm grip, keeping pallet and equipment input separate.
+    local ground = pickup.points[aimed] or pickup.direct
+    if not heldLead and ground and ground.kind == "ground" and ground.visible then
+        pickup.ground = ground
     end
     local vehicle, outlet, action
     if pickup.focus == nil then vehicle, outlet, action = pickup.getLeadTarget(player) end
@@ -7796,10 +7818,19 @@ function pickup.draw(point, aimed)
         if x <= 0 or x >= 1 or y <= 0 or y >= 1 then return end
     end
     if point.previewOnly then return serviceMarker.drawLocator(x, y) end
-    local title = aimed and (point.text or point.kind == "holder" and point.label or point.label ~= nil and g_i18n:getText(point.label)
+    -- A scan invalidates loose captions, refreshing quantities and paint. Only
+    -- format a caption if the native target actually comes into focus.
+    if aimed and point.kind == "ground" and not point.caption then
+        point.caption = ADS_VehicleToolBox.getGroundCaption(point.item)
+    end
+    local reading = aimed and point.caption or nil
+    local title = aimed and (reading and reading.title or point.text or point.kind == "holder" and point.label
+        or point.label ~= nil and g_i18n:getText(point.label)
         or ADS_Canisters.getTakeInHandText(point.item)) or nil
     local detail, badges
-    if title ~= nil and point.blockKey ~= nil then
+    if reading then
+        detail, badges = reading.detail, reading.badges
+    elseif title ~= nil and point.blockKey ~= nil then
         detail = g_i18n:getText(point.blockKey)
     elseif title ~= nil and point.motion == nil and (point.kind == "generator" or point.label == "ads_canister_fill_generator") then
         detail = string.format("%s / %s %s",
@@ -7843,7 +7874,7 @@ function pickup.draw(point, aimed)
     local visual = caption.marker(point.item, point.outlet or point.control or point.appliance, true)
     local guided = point.outlet and ADS_DailyShutters and ADS_DailyShutters.isReturnTarget(point.outlet)
     pickup.drawMarker(visual, x, y, icon, title, detail, blocked, point.motion, diameter,
-        bank ~= nil or pickup.multiple, badges, point.kind, nil, guided)
+        bank ~= nil or pickup.multiple, badges, point.kind, reading, guided)
 end
 
 local function getWavePhase(startedAt)
@@ -8312,7 +8343,7 @@ function pointLook.drawWorldPoints(player, held)
     local showPickup = pickup.heldTool == held and pickup.player == player and pickup.visible
         and not player:getAreHandsHoldingObject()
     if showPickup then
-        local selected = pickup.focus or (pickup.leadAction == nil and pickup.preview or nil)
+        local selected = pickup.focus or (pickup.leadAction == nil and (pickup.preview or pickup.ground) or nil)
         if pickup.points ~= nil then
             for _, point in pairs(pickup.points) do
                 if point ~= selected then pickup.draw(point) end

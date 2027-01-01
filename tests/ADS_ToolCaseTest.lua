@@ -181,6 +181,7 @@ ADS_SparePartsBox = {
 }
 ADS_ConsumablePack = {
     isGrippable = function(item) return item == battery end, isPack = function(item) return item == battery end,
+    getPartTargetId = function() return "battery" end,
     getPartState = function() return {targetId = "battery"} end
 }
 g_fillTypeManager = {

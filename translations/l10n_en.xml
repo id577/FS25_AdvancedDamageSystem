@@ -3005,6 +3005,7 @@
         <text name="ads_roomHeater_turnOff" text="Turn heater off"/>
         <text name="ads_roomHeater_changeMode" text="Change heat mode"/>
         <text name="ads_roomHeater_target" text="Target"/>
+        <text name="ads_roomHeater_external" text="Controlled by an external thermostat"/>
         <text name="ads_roomHeater_changeTarget" text="Change target temperature"/>
         <text name="ads_roomHeater_fan" text="Fan only"/>
         <text name="ads_roomHeater_half" text="Half heat"/>

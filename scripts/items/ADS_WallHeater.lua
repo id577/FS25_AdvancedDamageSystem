@@ -1,4 +1,6 @@
 -- Shared W/M heater controls, thermostat, presentation and room persistence.
+-- External thermostats temporarily own power, target and schedule. Only
+-- the live settings and lock replicate. Saves retain the idle manual setup.
 -- Fixed units use building power. ADS_PortableHeater tracks cords and motion.
 -- Only the server registers heat sources. One appliance per site carries the
 -- room snapshot for saving and on-demand diagnostics. Only controls,
@@ -464,6 +466,7 @@ end
 local function change(self, key, value)
     if not self or not self.isServer or not M.instances[self] then return false end
     local state = self.adsWallHeater
+    if state.external and key ~= "mode" then return false end
     if state[key] == value then return false end
     M.advanceSchedule()
     local reactivated = not state.enabled or state.mode == 1
@@ -515,6 +518,112 @@ function M.setStopHour(self, value)
     return validHour(value) and change(self, "stopHour", value)
 end
 
+-- ==========================================================
+--                  EXTERNAL THERMOSTATS
+-- ==========================================================
+
+-- Both wall placeables and portable vehicles register here after placement.
+function M.getHeaters()
+    return next, M.instances, nil
+end
+
+local function isLiveHeater(unit)
+    return M.instances[unit] and not unit.isDeleted and not unit.isDeleting and not unit.markedForDeletion
+end
+
+function M.getHeaterInfo(unit, out)
+    if not isLiveHeater(unit) then return nil end
+    local state = unit.adsWallHeater
+    out = out or {}
+    out.controlNode, out.portable, out.mode = state.switch, state.portable, state.mode
+    out.enabled, out.working, out.targetC = state.enabled, state.working, state.target
+    out.external = state.external == true
+    out.room = state.source and state.source.zone
+    return out
+end
+
+-- The zone is an opaque identity for comparing sensor and heater locations.
+function M.getRoomTemperature(x, y, z)
+    if not g_server or type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number"
+        or not (math.abs(x) + math.abs(y) + math.abs(z) < math.huge) then return nil end
+    local zone, _, pending = ADS_RoomHeating.findThermometerZone(x, y, z)
+    if zone then return zone.temperature, zone, false end
+    if pending then return nil, nil, true end
+    return ADS_Thermal.getEnvironmentTemperature(), nil, false
+end
+
+-- GIANTS objects can disappear without a disconnect request (e.g. sale).
+-- A plain Lua controller must explicitly release its units.
+local function onControllerDeleted(listener, controller)
+    local unit = listener.unit
+    if unit.adsWallHeater.controllerListener == listener then
+        unit.adsWallHeater.controllerListener = nil
+        M.releaseExternalControl(unit, controller)
+    end
+end
+
+local function detachController(state)
+    if state.controllerListener then
+        state.controller:removeDeleteListener(state.controllerListener)
+        state.controllerListener = nil
+    end
+    state.controller = nil
+end
+
+local function applyThermostat(unit, controller, enabled, target)
+    local state = unit.adsWallHeater
+    M.advanceSchedule()
+    local switched = state.enabled ~= enabled
+    local reactivated = not state.enabled or state.mode == 1
+    if controller then
+        if not state.external then
+            state.manualTarget, state.manualTimer = state.target, state.timerEnabled
+            if type(controller.addDeleteListener) == "function" and type(controller.removeDeleteListener) == "function" then
+                state.controllerListener = {unit = unit, onDeleteObject = onControllerDeleted}
+                controller:addDeleteListener(state.controllerListener)
+            end
+        end
+        state.timerEnabled = false
+    else
+        detachController(state)
+        target, state.timerEnabled = state.manualTarget, state.manualTimer
+        state.manualTarget, state.manualTimer = nil, nil
+    end
+    state.controller, state.external = controller, controller ~= nil
+    state.enabled, state.target, state.satisfied = enabled, target, false
+    trackSchedule(unit)
+    if switched and state.portable then ADS_PortableHeater.refresh(unit) end
+    refreshPower(unit, reactivated)
+    markDirty(unit, state.flag)
+    if switched then click(unit) end
+    return true
+end
+
+-- First successful call claims the unit. Repeating a demand is a cheap no-op.
+function M.setExternalControl(unit, controller, enabled, target)
+    local cfg = ADS_Config.ROOM_PROBE.HEAT
+    if not isLiveHeater(unit) or not unit.isServer or type(controller) ~= "table"
+        or controller.isDeleted or controller.isDeleting or controller.markedForDeletion
+        or type(enabled) ~= "boolean" or type(target) ~= "number"
+        or target < cfg.TARGET_MIN_C or target > cfg.TARGET_MAX_C or target % 1 ~= 0 then return false end
+    local state = unit.adsWallHeater
+    if state.controller then
+        if not rawequal(state.controller, controller) then return false end
+        if state.enabled == enabled and state.target == target then return true end
+    end
+    return applyThermostat(unit, controller, enabled, target)
+end
+
+function M.releaseExternalControl(unit, controller)
+    if not isLiveHeater(unit) or not unit.isServer or type(controller) ~= "table"
+        or not rawequal(unit.adsWallHeater.controller, controller) then return false end
+    return applyThermostat(unit, nil, false)
+end
+
+-- ==========================================================
+--                  SOURCE AND UNIT LIFECYCLE
+-- ==========================================================
+
 function M.releaseSource(self)
     local state = self.adsWallHeater
     local site = state.source and state.source.site
@@ -540,6 +649,7 @@ function M:onDelete()
     M.instances[self], pending[self], running[self] = nil, nil, nil
     if self.isServer and g_messageCenter then g_messageCenter:unsubscribe(MessageType.CURRENT_MISSION_START, self) end
     local state = self.adsWallHeater
+    detachController(state)
     if self.adsAudio then
         stopBlower(self, state)
         ADS_Audio.releaseToolSamples(self)
@@ -609,17 +719,17 @@ end
 function M:saveToXMLFile(xmlFile, key)
     if not self.isServer then return end
     local state = self.adsWallHeater
-    xmlFile:setValue(key .. "#enabled", state.enabled)
+    xmlFile:setValue(key .. "#enabled", state.enabled and not state.external)
     xmlFile:setValue(key .. "#mode", state.mode)
-    xmlFile:setValue(key .. "#target", state.target)
-    xmlFile:setValue(key .. "#timerEnabled", state.timerEnabled)
+    xmlFile:setValue(key .. "#target", state.manualTarget or state.target)
+    xmlFile:setValue(key .. "#timerEnabled", state.manualTimer or state.timerEnabled)
     xmlFile:setValue(key .. "#startHour", state.startHour)
     xmlFile:setValue(key .. "#stopHour", state.stopHour)
     local site = state.source and state.source.site
     if site then ADS_RoomProbe.flushHeat(site) end
     local satisfied = state.satisfied
     if state.source and state.source.stage then satisfied = not state.source.stage.on end
-    xmlFile:setValue(key .. "#satisfied", satisfied)
+    xmlFile:setValue(key .. "#satisfied", satisfied and not state.external)
     local index = 0
     local waiting = state.savedBays
     if site and site.heat.carrier == self then
@@ -756,6 +866,20 @@ function M.publish(site, dt)
     if changed or dirty then snapshot.reading = (snapshot.reading + 1) % 65536 end
 end
 
+-- Six native dial positions fit the original count. Seven is an escape
+-- for rooms with up to 26 different whole-degree setpoints.
+local function writeStageCount(streamId, zone)
+    local count = zone.stages and #zone.stages or 0
+    streamWriteUIntN(streamId, math.min(count, 7), 3)
+    if count >= 7 then streamWriteUIntN(streamId, count, 5) end
+end
+
+local function readStageCount(streamId)
+    local count = streamReadUIntN(streamId, 3)
+    if count == 7 then return streamReadUIntN(streamId, 5) end
+    return count
+end
+
 local function writeLayout(streamId, heat)
     for _, zone in ipairs(heat.zones) do
         streamWriteFloat32(streamId, zone.x)
@@ -765,7 +889,7 @@ local function writeLayout(streamId, heat)
         streamWriteFloat32(streamId, zone.capacity)
         streamWriteFloat32(streamId, zone.loss)
         streamWriteFloat32(streamId, zone.power)
-        streamWriteUIntN(streamId, zone.stages and #zone.stages or 0, 3)
+        writeStageCount(streamId, zone)
         if zone.stages then
             for _, stage in ipairs(zone.stages) do
                 streamWriteUIntN(streamId, stage.target, 5)
@@ -790,7 +914,7 @@ local function readLayout(streamId, count)
         zone.x, zone.y, zone.z = streamReadFloat32(streamId), streamReadFloat32(streamId), streamReadFloat32(streamId)
         zone.area, zone.capacity, zone.loss = streamReadFloat32(streamId), streamReadFloat32(streamId), streamReadFloat32(streamId)
         zone.power = streamReadFloat32(streamId)
-        for j = 1, streamReadUIntN(streamId, 3) do
+        for j = 1, readStageCount(streamId) do
             zone.stages = zone.stages or {}
             zone.stages[j] = {target = streamReadUIntN(streamId, 5), power = streamReadFloat32(streamId)}
         end
@@ -811,7 +935,7 @@ function M.writeSnapshot(streamId, heat, layout)
     streamWriteUIntN(streamId, quantize(heat.outside), 11)
     for _, zone in ipairs(heat.zones) do
         streamWriteUIntN(streamId, quantize(zone.temperature), 11)
-        if not layout then streamWriteUIntN(streamId, zone.stages and #zone.stages or 0, 3) end
+        if not layout then writeStageCount(streamId, zone) end
         if zone.stages then
             for _, stage in ipairs(zone.stages) do streamWriteBool(streamId, stage.on) end
         end
@@ -835,7 +959,7 @@ function M.readSnapshot(streamId, heat, layout, revision)
         local zone = heat and heat.zones[i]
         local stages = zone and zone.stages
         local expected = stages and #stages or 0
-        local n = layout and expected or streamReadUIntN(streamId, 3)
+        local n = layout and expected or readStageCount(streamId)
         if n ~= expected then heat = nil end
         if heat then zone.temperature = temperature end
         for j = 1, n do
@@ -862,30 +986,37 @@ local function writeState(self, streamId)
     -- Targets are 5, 10, ... 30 C. The two unused codes immediately
     -- below each target carry its room issue without shifting the stream.
     local offset = state.roomIssue == NO_ROOM and 1 or state.roomIssue == ROOM_LIMIT and 2 or 0
-    streamWriteUIntN(streamId, (state.target or cfg.TARGET_C) - offset, 5)
+    -- Codes 0..2 are unused by the dial. While locked the daily timer
+    -- is inactive, so its start field carries the exact target at no extra cost.
+    streamWriteUIntN(streamId, state.external and offset or (state.target or cfg.TARGET_C) - offset, 5)
     streamWriteBool(streamId, state.working)
     streamWriteBool(streamId, state.timerEnabled == true)
-    streamWriteUIntN(streamId, state.startHour or cfg.TIMER_START_HOUR, 5)
+    streamWriteUIntN(streamId, state.external and state.target or state.startHour or cfg.TIMER_START_HOUR, 5)
     streamWriteUIntN(streamId, state.stopHour or cfg.TIMER_STOP_HOUR, 5)
     streamWriteBool(streamId, false) -- preserve the original snapshot presence bit
 end
 
 local function readState(self, streamId, layout, initial)
     local state = self.adsWallHeater
-    local old, mode, target = state.enabled, state.mode, state.target
+    local old, mode, target, external = state.enabled, state.mode, state.target, state.external
     local timerEnabled, startHour, stopHour = state.timerEnabled, state.startHour, state.stopHour
     state.enabled = streamReadBool(streamId)
     state.mode = streamReadUIntN(streamId, 2)
     local code = streamReadUIntN(streamId, 5)
     local cfg = ADS_Config.ROOM_PROBE.HEAT
-    local offset = (cfg.TARGET_MIN_C - code) % cfg.TARGET_STEP_C
+    state.external = code <= 2
+    local offset = state.external and code or (cfg.TARGET_MIN_C - code) % cfg.TARGET_STEP_C
     state.target = code + offset
     state.roomIssue = offset == 1 and NO_ROOM or offset == 2 and ROOM_LIMIT or nil
     setWorking(self, streamReadBool(streamId))
     state.timerEnabled = streamReadBool(streamId)
     state.startHour, state.stopHour = streamReadUIntN(streamId, 5), streamReadUIntN(streamId, 5)
-    if not initial and (old ~= state.enabled or mode ~= state.mode or target ~= state.target
-            or timerEnabled ~= state.timerEnabled or startHour ~= state.startHour or stopHour ~= state.stopHour) then click(self) end
+    if state.external then
+        state.target, state.startHour = state.startHour, cfg.TIMER_START_HOUR
+    end
+    local manualChange = not external and not state.external and (target ~= state.target
+        or timerEnabled ~= state.timerEnabled or startHour ~= state.startHour or stopHour ~= state.stopHour)
+    if not initial and (old ~= state.enabled or mode ~= state.mode or manualChange) then click(self) end
     if streamReadBool(streamId) then
         -- Drain an older sender's inline snapshot without retaining it.
         M.readSnapshot(streamId, nil, layout, streamReadUIntN(streamId, 16))

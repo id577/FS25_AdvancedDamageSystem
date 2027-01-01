@@ -3005,6 +3005,7 @@
         <text name="ads_roomHeater_turnOff" text="Вимкнути обігрівач"/>
         <text name="ads_roomHeater_changeMode" text="Змінити режим"/>
         <text name="ads_roomHeater_target" text="Ціль"/>
+        <text name="ads_roomHeater_external" text="Керується зовнішнім термостатом"/>
         <text name="ads_roomHeater_changeTarget" text="Змінити цільову температуру"/>
         <text name="ads_roomHeater_fan" text="Вентиляція"/>
         <text name="ads_roomHeater_half" text="Половина потужності"/>

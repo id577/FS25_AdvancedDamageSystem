@@ -16,6 +16,8 @@
 -- Other mods fill canisters from their own stock through fillCanister.
 -- Spare parts boxes, single grease cartridges, chain-oil bottles and lever
 -- oilers use the same firm grip. Their carry proxies copy the held visual.
+-- Loose supply markers describe the native hands target without routing clicks
+-- through the separate pallet extraction action.
 -- Loose canisters join the shared dealer handover registry through their
 -- service-material lifecycle; retail/resale volume and quality share one price rule.
 -- The mod's store category inherits the native pallets category type once it
@@ -1912,6 +1914,21 @@ local function validateGrip(player, vehicle)
     end
 
     return true
+end
+
+--- Loose items keep their normal hands input. Check reach and access on the
+--- nearby scan and when the native target changes, never during rendering.
+function M.canShowLoosePickup(player, vehicle)
+    if not vehicle or vehicle.isDeleted or vehicle.markedForDeletion
+        or not vehicle.rootNode or vehicle.rootNode == 0
+        or (VehiclePropertyState and vehicle.propertyState == VehiclePropertyState.SHOP_CONFIG) then
+        return false
+    end
+    local pack = ADS_ConsumablePack and ADS_ConsumablePack.isPack(vehicle)
+    if pack and not ADS_ConsumablePack.isGrippable(vehicle) then return false end
+    if not pack and not (ADS_SparePartsBox and ADS_SparePartsBox.isBox(vehicle))
+        and vehicle.customEnvironment ~= MOD_NAME then return false end
+    return validateGrip(player, vehicle) and ADS_VehicleToolBox.isLooseItem(vehicle)
 end
 
 --- Pickup points extract one item from a stocked pallet or box using the firm-grip rules.

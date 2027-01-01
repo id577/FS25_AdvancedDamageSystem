@@ -2122,6 +2122,7 @@ do
         isExtractablePallet = function(item) return item.count ~= nil and item.count > 0 end,
         isGrippable = function(item) return item.loose == true end,
         isCanisterPallet = function(item) return item.cargo == "canister" end,
+        getPartTargetId = function(item) return item.cargo end,
         getPartState = function(item) return {targetId = item.cargo} end
     }
     g_currentMission.getNodeObject = function(_, node) return byNode[node] end
@@ -2261,9 +2262,41 @@ do
     aimedX = loose.x
     assert(ADS_Canisters.isGrippable(loose), "the loose battery still supports firm grip")
     hud.updatePickupPoints(player)
-    assert(hud.getPickupFocus(player) == nil, "a nearby loose item has no pickup point")
+    assert(hud.getPickupFocus(player) == nil, "a nearby loose marker does not take over primary input")
     hud.updatePickupPoints(player, loose)
-    assert(not hud.takeAtPickupPoint(player) and #requests == 4, "aiming directly at a loose item adds no pickup point")
+    assert(not hud.takeAtPickupPoint(player) and #requests == 4, "aiming directly at a loose item preserves native pickup")
+    do
+        local oldText, original = g_i18n.getText, ADS_VehicleToolBox.getGroundCaption
+        local reads = 0
+        ADS_VehicleToolBox.getGroundCaption = function(item)
+            assert(item == loose)
+            reads = reads + 1
+            return original(item)
+        end
+        g_i18n.getText = function(self, key)
+            if key == "ads_vehicle_toolbox_take" then return "Take: %s" end
+            if key == "ads_ws_consumable_battery" then return "Battery" end
+            return oldText(self, key)
+        end
+        texts, rendered = {}, {}
+        hud.draw()
+        assert(texts["Take: Battery"] and findRendered("battery.dds"), "native target gets a descriptive caption")
+        hud.updatePickupPoints(player, loose)
+        hud.draw()
+        assert(reads == 1, "an unchanged ground caption is formatted once per scan")
+        hud.updatePickupPoints(player)
+        rendered = {}
+        hud.draw()
+        local locator
+        for _, draw in ipairs(rendered) do
+            if math.abs(draw.x + draw.width / 2 - project(loose.x)) < 0.001 then
+                assert(not draw.path:find("battery.dds", 1, true), "only the distant pallet can still show a battery icon")
+                if draw.path:find("servicePointMarker.dds", 1, true) then locator = true end
+            end
+        end
+        assert(locator and reads == 1, "away from the item only the locator remains")
+        g_i18n.getText, ADS_VehicleToolBox.getGroundCaption = oldText, original
+    end
     assert(scans == 1, "moving the reticle does not rescan nearby physics objects")
     aimedX = distant.x
     hud.updatePickupPoints(player)
@@ -3379,6 +3412,11 @@ do
         assert(not texts["3 kW"] and not texts["0 kW"])
         rightClickHeater()
         assert(state.mode == 3, "reverse wraps from fan to full power")
+        state.external = true
+        assert(aimHeater(r).label == "ads_roomHeater_external")
+        assert(aimHeater(0, -r).label == "ads_roomHeater_external")
+        assert(aimHeater(-r).label == "ads_roomHeater_changeMode")
+        state.external = false
         point = aimHeater(r)
         assert(point.label == "ads_roomHeater_changeTarget")
         clickHeater(point)

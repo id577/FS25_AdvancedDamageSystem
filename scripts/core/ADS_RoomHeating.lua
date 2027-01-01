@@ -1,6 +1,6 @@
 -- Server-owned heating for wall and portable appliances and optional console sources.
 -- Group equal thermostat settings in each bay. The solver handles at most
--- six cutoffs per room regardless of the number of plugged-in appliances.
+-- six native cutoffs or 26 with whole-degree external thermostats.
 -- Sites stay active independently of the diagnostic panel.
 -- One shared scan per building, one thermal node per accepted bay. A coarse
 -- spatial index rejects distant vehicles before resolving engine geometry.

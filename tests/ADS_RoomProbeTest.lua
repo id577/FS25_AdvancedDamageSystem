@@ -1558,6 +1558,16 @@ do
             local limit = temperature + 60 / zone.loss
             assert(zone.loss > gapLoss and full == 60 and math.abs(zone.limit - limit) < 1e-7)
             assert(zone.temperature < warm and zone.temperature > temperature)
+            local owner, info = {}, {}
+            assert(wall.setExternalControl(unit, owner, true, 18))
+            assert(wall.getHeaterInfo(unit, info) == info and info.room == zone and info.external)
+            assert(info.targetC == 18 and unit.adsWallHeater.source.stage.target == 18)
+            local air, room, pending = wall.getRoomTemperature(zone.x, zone.y + 1, zone.z)
+            assert(room == zone and air == zone.temperature and not pending)
+            assert(wall.setExternalControl(unit, owner, true, 19))
+            assert(unit.adsWallHeater.source.stage.target == 19, "retarget a live stage at constant power")
+            assert(wall.releaseExternalControl(unit, owner))
+            assert(not wall.getHeaterInfo(unit, info).external and info.targetC == 20 and not info.enabled)
             anim.time = 0
             cmd("off")
             wall.onDelete(unit)

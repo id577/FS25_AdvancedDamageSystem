@@ -3005,6 +3005,7 @@
         <text name="ads_roomHeater_turnOff" text="Apagar calefactor"/>
         <text name="ads_roomHeater_changeMode" text="Cambiar modo de calefacción"/>
         <text name="ads_roomHeater_target" text="Objetivo"/>
+        <text name="ads_roomHeater_external" text="Controlado por un termostato externo"/>
         <text name="ads_roomHeater_changeTarget" text="Cambiar temperatura objetivo"/>
         <text name="ads_roomHeater_fan" text="Solo ventilador"/>
         <text name="ads_roomHeater_half" text="Media potencia"/>

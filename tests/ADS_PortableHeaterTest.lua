@@ -286,6 +286,15 @@ ADS_Config.ELECTRICAL.EQUIPMENT_NEEDS_POWER = true
 Portable.update(STEP)
 assert(not state.supplied)
 
+local thermostat = {}
+assert(Shared.setExternalControl(heater, thermostat, true, 18))
+assert(not state.supplied and not state.working and Outlet.getLoadKW(socket) == 0)
+Cord.setEnds(heater, nil, socket)
+Portable.update(STEP)
+Shared.update(0)
+assert(state.supplied and state.target == 18 and Outlet.getLoadKW(socket) == RATING_KW)
+assert(Shared.releaseExternalControl(heater, thermostat))
+assert(not state.enabled and not state.supplied and Outlet.getLoadKW(socket) == 0)
 events.onDelete(heater)
 events.onDelete(restored)
 before = translations

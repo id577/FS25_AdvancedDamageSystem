@@ -3005,6 +3005,7 @@
         <text name="ads_roomHeater_turnOff" text="Éteindre le radiateur"/>
         <text name="ads_roomHeater_changeMode" text="Changer le mode de chauffe"/>
         <text name="ads_roomHeater_target" text="Consigne"/>
+        <text name="ads_roomHeater_external" text="Commandé par un thermostat externe"/>
         <text name="ads_roomHeater_changeTarget" text="Modifier la température cible"/>
         <text name="ads_roomHeater_fan" text="Ventilation seule"/>
         <text name="ads_roomHeater_half" text="Demi-puissance"/>

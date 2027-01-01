@@ -3005,6 +3005,7 @@
         <text name="ads_roomHeater_turnOff" text="Fűtőtest kikapcsolása"/>
         <text name="ads_roomHeater_changeMode" text="Fűtési mód váltása"/>
         <text name="ads_roomHeater_target" text="Cél"/>
+        <text name="ads_roomHeater_external" text="Külső termosztát vezérli"/>
         <text name="ads_roomHeater_changeTarget" text="Célhőmérséklet módosítása"/>
         <text name="ads_roomHeater_fan" text="Csak ventilátor"/>
         <text name="ads_roomHeater_half" text="Fél teljesítmény"/>

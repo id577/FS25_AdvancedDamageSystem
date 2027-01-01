@@ -3005,6 +3005,7 @@
         <text name="ads_roomHeater_turnOff" text="Isıtıcıyı kapat"/>
         <text name="ads_roomHeater_changeMode" text="Isıtma modunu değiştir"/>
         <text name="ads_roomHeater_target" text="Hedef"/>
+        <text name="ads_roomHeater_external" text="Harici termostatla kontrol ediliyor"/>
         <text name="ads_roomHeater_changeTarget" text="Hedef sıcaklığı değiştir"/>
         <text name="ads_roomHeater_fan" text="Yalnızca fan"/>
         <text name="ads_roomHeater_half" text="Yarım güç"/>

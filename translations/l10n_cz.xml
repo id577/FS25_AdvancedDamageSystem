@@ -3005,6 +3005,7 @@
         <text name="ads_roomHeater_turnOff" text="Vypnout ohřívač"/>
         <text name="ads_roomHeater_changeMode" text="Změnit režim vytápění"/>
         <text name="ads_roomHeater_target" text="Cíl"/>
+        <text name="ads_roomHeater_external" text="Řízeno externím termostatem"/>
         <text name="ads_roomHeater_changeTarget" text="Změnit cílovou teplotu"/>
         <text name="ads_roomHeater_fan" text="Pouze ventilátor"/>
         <text name="ads_roomHeater_half" text="Poloviční výkon"/>

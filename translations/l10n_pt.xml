@@ -3004,6 +3004,7 @@
         <text name="ads_roomHeater_turnOff" text="Desligar aquecedor"/>
         <text name="ads_roomHeater_changeMode" text="Mudar modo de aquecimento"/>
         <text name="ads_roomHeater_target" text="Alvo"/>
+        <text name="ads_roomHeater_external" text="Controlado por um termóstato externo"/>
         <text name="ads_roomHeater_changeTarget" text="Alterar temperatura pretendida"/>
         <text name="ads_roomHeater_fan" text="Apenas ventilação"/>
         <text name="ads_roomHeater_half" text="Meia potência"/>

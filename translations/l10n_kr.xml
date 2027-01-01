@@ -3005,6 +3005,7 @@
         <text name="ads_roomHeater_turnOff" text="난방기 끄기"/>
         <text name="ads_roomHeater_changeMode" text="난방 모드 변경"/>
         <text name="ads_roomHeater_target" text="목표"/>
+        <text name="ads_roomHeater_external" text="외부 온도 조절기로 제어 중"/>
         <text name="ads_roomHeater_changeTarget" text="목표 온도 변경"/>
         <text name="ads_roomHeater_fan" text="송풍만"/>
         <text name="ads_roomHeater_half" text="절반 출력"/>

@@ -355,3 +355,41 @@ Sample `readPump(pump)` on the device's normal server update. After a low-voltag
 Demand stays connected with the key off. ADS suspends simulation during exclusion and resumes outstanding demand on return. A zero request still removes a device while excluded. Send changes only, since changing demand settles the previous electrical interval.
 
 ADS accounts for the electrical load and synchronizes its normal vehicle state. Your mod owns access checks, ignition rules, saved switch state and replication of device behavior. Recreate the runtime ID and reapply the switch state after loading.
+
+## Controlling room heaters from another mod
+
+Use `FS25_AdvancedDamageSystem.ADS_WallHeater` for both wall units and portable fan heaters. Check for `setExternalControl` at runtime after ADS loads. The same mod version may exist in builds without this API.
+
+| Call | Contract |
+| --- | --- |
+| `for unit in H.getHeaters() do ... end` | Iterate registered units when connecting or restoring wiring. Do not modify the registry during iteration. |
+| `H.getHeaterInfo(unit, out)` | Returns nil for unavailable units. Otherwise fills and returns the optional reusable table with `controlNode`, `portable`, `mode` (1 fan, 2 half, 3 full), `enabled`, `working`, `targetC`, `external` and `room`. Only the server knows the room. |
+| `H.getRoomTemperature(x, y, z)` | Server world coordinates in metres. Returns Celsius, a room identity and a pending flag. During scanning returns nil, nil, true. Outside a known room returns outdoor temperature, nil, false. Invalid coordinates or client calls return nil. Compare non-nil room identities only within the same update. Never edit or save them. |
+| `H.setExternalControl(unit, controller, enabled, targetC)` | Server only. Claims or updates one heater. Pass the same controller object, a boolean and a whole number from 5 to 30 °C. Returns true for accepted and unchanged commands. False means invalid input, unavailable unit or another controller owns it. |
+| `H.releaseExternalControl(unit, controller)` | Server only. Returns true when the owner disconnects. Switches off, restores the local target and timer, and unlocks the controls. |
+
+The controller is a stable Lua table, typically your thermostat placeable. One controller can own several units. Validate player access, farm permissions, distance and wiring on your server before calling ADS. ADS synchronizes the appliance. Your mod saves the connections and schedule, replicates its own display and restores control after both objects register. ADS saves controlled units switched off with their manual settings so removing the add-on leaves no lock or unattended heating.
+
+```lua
+local function updateHeater(thermostat, heater, targetC)
+    local ads = FS25_AdvancedDamageSystem
+    local H = ads and ads.ADS_WallHeater
+    if not thermostat.isServer or not H or not H.setExternalControl then return false end
+    -- A nil setpoint means off while still connected.
+    return H.setExternalControl(heater, thermostat, targetC ~= nil, targetC or 5)
+end
+
+local function disconnectHeater(thermostat, heater)
+    local ads = FS25_AdvancedDamageSystem
+    local H = ads and ads.ADS_WallHeater
+    if H and H.releaseExternalControl and thermostat.isServer then
+        H.releaseExternalControl(heater, thermostat)
+    end
+end
+```
+
+For a thermostat with its own relay, read the sensor once per control interval. Keep the previous command during a pending scan. For relay operation use `H.setExternalControl(heater, thermostat, relayOn, 30)` to retain the heater's 30 °C cutoff. To let ADS handle cycling during sleep or when no sensor room is available, pass `true` and the actual setpoint. A new sensor may initially read outdoor air until a heater starts and the building scan completes.
+
+The local power stage stays adjustable. Fan mode moves air without heating. A portable heater still needs power under normal ADS settings. Check `working` and `mode` for actual operation. Call release on disconnection, loss of a controlling wire or removal. ADS also listens for deletion of controllers that support GIANTS delete listeners. Plain tables require explicit release.
+
+When migrating a wired thermostat, remove the heater event and stream wrappers, configuration edits and timer overrides. Use `info.controlNode` for the switch position and `info.room` for sensor comparisons. Cache resolved units and reuse a result table for periodic reads.

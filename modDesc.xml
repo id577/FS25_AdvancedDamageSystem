@@ -18,10 +18,11 @@ Changelog 0.13.8.0:
 - The new WO-8 stationary generator turns used oil into up to 8 kW of farm power. You pay only for electricity drawn from the grid. Place it in construction mode or install it from a pallet with an impact wrench.
 - The portable BS 140 automatically detects 12 V or 24 V, charges at up to 20 A and assists starting with up to 120 A. Jump leads require a battery in both vehicles.
 - Redesigned radial menus, service markers and repair guides. Markers expand near the reticle. Confirmed problems pulse once, stay marked with an exclamation point when collapsed and count toward the inspection total even off screen.
-- Storage menus identify parts and supplies. Drum markers show contents and volume, the pump shows filling progress and heater controls show power, target temperature and the next scheduled restart.
+- Storage menus and markers on loose items show which vehicle a part fits or how much oil or grease is left. Drum markers show contents and volume, the pump shows filling progress and heater controls show power, target temperature and the next scheduled restart.
 - Refined all 12 dashboards and added a preview in Vehicle Setup. The new odometer shows kilometres or miles. ADS hides duplicate readings from Enhanced Vehicle.
 - Optional 12 V batteries let the FD-200 dispenser and OD-65 drain cart pump without an outlet. An extra tank raises the OD-65 capacity from 65 to 90 L.
 - Increased waste tank capacity on the SU-400, WB-600 and IVECO Daily. You can now store the FC20 diesel can in toolboxes and cases with canister slots.
+- Compatible mods can control wall and portable heaters with an external thermostat in 1 °C steps.
 - Compatible mods can draw power with the engine off and check available voltage and current.
 - Fixed charging and fuel consumption issues, improved multiplayer feedback for blocked fluid transfers and made it easier to repack wall-mounted equipment.
 - Fixed numeric fields getting stuck at zero in Vehicle Setup and an error when returning to the main menu with Real Traffic Vehicles & Pedestrians.
@@ -447,10 +448,11 @@ Changelog 0.13.8.0:
 - Der stationäre Generator WO-8 liefert aus Altöl bis zu 8 kW für den Hof. Bezahlt wird nur der Strom aus dem Netz. Im Baumodus platzieren oder mit dem Schlagschrauber von der Palette aus montieren.
 - Das tragbare BS 140 erkennt 12 V oder 24 V automatisch, lädt mit bis zu 20 A und liefert bis zu 120 A Starthilfe. Für die Starthilfe per Kabel brauchen beide Fahrzeuge eine Batterie.
 - Radialmenüs, Wartungsmarkierungen und Reparaturhilfen überarbeitet. Symbole vergrößern sich am Fadenkreuz. Bestätigte Probleme pulsieren einmal und bleiben verkleinert als Ausrufezeichen sichtbar. Die Prüfung zählt auch Probleme außerhalb des Bildschirms.
-- Lagermenüs zeigen Details zu Teilen und Betriebsstoffen. Fassmarkierungen zeigen Inhalt und Menge, die Pumpe den Füllfortschritt und das Heizungsmenü Leistung, Solltemperatur und nächsten geplanten Start.
+- Lagermenüs und Markierungen an losen Gegenständen zeigen, zu welchem Fahrzeug ein Teil passt oder wie viel Öl oder Fett übrig ist. Fassmarkierungen zeigen Inhalt und Menge, die Pumpe den Füllfortschritt und das Heizungsmenü Leistung, Solltemperatur und nächsten geplanten Start.
 - Alle 12 Armaturenbretter überarbeitet und eine Vorschau in der Fahrzeugkonfiguration ergänzt. Der neue Wegstreckenzähler zeigt Kilometer oder Meilen. ADS blendet doppelte Anzeigen von Enhanced Vehicle aus.
 - Mit optionalen 12-V-Batterien können der Flüssigkeitsspender FD-200 und der Ölauffangwagen OD-65 ohne Steckdose pumpen. Ein Zusatztank erhöht das Fassungsvermögen des OD-65 von 65 auf 90 l.
 - Größere Altflüssigkeitstanks für SU-400, WB-600 und IVECO Daily. Der Dieselkanister FC20 passt jetzt in Werkzeugkästen und Koffer mit Kanisterplätzen.
+- Kompatible Mods können Wandheizgeräte und mobile Heizgeräte über einen externen Thermostat in 1-°C-Schritten steuern.
 - Kompatible Mods können bei abgestelltem Motor Strom beziehen und verfügbare Spannung und Stromstärke abfragen.
 - Fehler beim Laden und Kraftstoffverbrauch behoben. Im Mehrspielermodus werden abgelehnte Flüssigkeitstransfers besser erklärt. Wandgeräte lassen sich leichter wieder verpacken.
 - Fehler bei auf null festhängenden Zahlenfeldern in der Fahrzeugkonfiguration und bei der Rückkehr ins Hauptmenü mit Real Traffic Vehicles & Pedestrians behoben.
@@ -869,10 +871,11 @@ Changelog 0.13.8.0:
 - Le groupe électrogène fixe WO-8 fournit jusqu’à 8 kW à la ferme en brûlant de l’huile usagée. Seule l’électricité tirée du réseau est facturée. Placez-le en mode construction ou installez-le depuis sa palette avec une clé à chocs.
 - Le chargeur portable BS 140 détecte automatiquement le 12 V ou le 24 V et fournit jusqu’à 20 A en charge et 120 A au démarrage. Le démarrage par câbles exige une batterie dans chaque véhicule.
 - Menus radiaux, repères d’entretien et aides à la réparation revus. Les icônes s’agrandissent près du réticule. Les problèmes confirmés clignotent une fois et restent signalés par un point d’exclamation en vue réduite. Le total inclut les problèmes hors écran.
-- Les menus de rangement détaillent les pièces et les consommables. Les repères des fûts indiquent le contenu et le volume, la pompe affiche la progression du remplissage et le menu du chauffage indique la puissance, la température cible et le prochain démarrage programmé.
+- Les menus de rangement et les repères des objets au sol indiquent le véhicule compatible avec chaque pièce ou la quantité d’huile ou de graisse restante. Les repères des fûts indiquent le contenu et le volume, la pompe affiche la progression du remplissage et le menu du chauffage indique la puissance, la température cible et le prochain démarrage programmé.
 - Les 12 tableaux de bord ont été retravaillés avec un aperçu dans la configuration du véhicule. Le nouveau compteur de distance affiche les kilomètres ou les miles. ADS masque les indications en double d’Enhanced Vehicle.
 - Des batteries de 12 V en option permettent au distributeur FD-200 et au chariot de vidange OD-65 de pomper sans prise de courant. Un réservoir supplémentaire porte la capacité de l’OD-65 de 65 à 90 l.
 - Capacité des réservoirs de fluides usagés augmentée sur la SU-400, le WB-600 et l’IVECO Daily. Le bidon de gazole FC20 se range désormais dans les coffres et mallettes acceptant les bidons.
+- Les mods compatibles peuvent piloter les chauffages muraux et mobiles avec un thermostat externe par pas de 1 °C.
 - Les mods compatibles peuvent consommer du courant moteur arrêté et vérifier la tension et l’intensité disponibles.
 - Correction de problèmes de recharge et de consommation de carburant. Les refus de transfert de fluides en multijoueur sont mieux expliqués. Les équipements muraux sont plus faciles à remballer.
 - Correction des champs numériques bloqués à zéro dans la configuration du véhicule et d’une erreur au retour au menu principal avec Real Traffic Vehicles & Pedestrians.

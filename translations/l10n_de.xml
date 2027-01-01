@@ -3005,6 +3005,7 @@
         <text name="ads_roomHeater_turnOff" text="Heizlüfter ausschalten"/>
         <text name="ads_roomHeater_changeMode" text="Heizstufe wechseln"/>
         <text name="ads_roomHeater_target" text="Ziel"/>
+        <text name="ads_roomHeater_external" text="Über externen Thermostat gesteuert"/>
         <text name="ads_roomHeater_changeTarget" text="Solltemperatur ändern"/>
         <text name="ads_roomHeater_fan" text="Nur Lüfter"/>
         <text name="ads_roomHeater_half" text="Halbe Leistung"/>

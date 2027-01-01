@@ -20,8 +20,8 @@
 -- a container is a vehicle tool box, a case or a locker; the case and the
 -- lockers have their own capacity and access rule.
 -- Boxed parts and loose filters show the make and model recorded on the part,
--- independent of the vehicle or locker in which it is stored. Only the wheel
--- replaces the make in the full name with its registered logo.
+-- independent of the vehicle or locker in which it is stored. Storage wheels
+-- and focused ground captions share the logo, supply tags and quantity units.
 -- Storage tags identify grease, fluid quantity or part size before selection.
 -- The gun paint swatch belongs to the tool, independently of its contents.
 -- A locker opens at a marker on the player's side. It may be split into
@@ -620,7 +620,7 @@ local function getPartBadges(item)
         local tierBadge = ADS_Utils.getTierBadge ~= nil
             and ADS_Utils.getTierBadge("consumable", partState.quality) or nil
         if tierBadge ~= nil then badges[#badges + 1] = tierBadge end
-        return #badges > 0 and badges or nil, sizeBadge
+        return #badges > 0 and badges or nil, sizeBadge, partState
     end
     return nil
 end
@@ -655,6 +655,12 @@ end
 -- the local grease name. A cartridge has neither paint nor a level gauge.
 local GREASE_CODES = {LIZARD = "UNI", ORIGINAL = "HD", PREMIUM = "BRG"}
 
+local function setGroundGauge(option, level, capacity)
+    if option.ground and capacity and capacity > 0 then
+        option.gauge, option.level = true, math.clamp(level / capacity, 0, 1)
+    end
+end
+
 local function formatGrease(name, tier, grams, option, capacity, paint)
     local amount = string.format(getText("ads_activity_source_grams"),
         ADS_Units.isMetric() and tostring(math.floor(grams + 0.5)) or ADS_Units.number(grams, "g", 0),
@@ -667,6 +673,11 @@ local function formatGrease(name, tier, grams, option, capacity, paint)
         option.amount = amount
         option.detail = tier and getText("ads_grease_type_" .. string.lower(tier)) or getText("ads_storage_no_grease")
         option.wheelText = string.format(getText("ads_vehicle_toolbox_take"), name)
+        if option.ground then
+            if option.badges then option.badges[1].text = option.tagText end
+            option.detail, option.amount = option.detail .. " · " .. amount, nil
+            setGroundGauge(option, grams, capacity)
+        end
     end
     local contents = tier and getText("ads_grease_type_short_" .. string.lower(tier)) .. ", " .. amount or amount
     return string.format("%s (%s)", name, contents)
@@ -690,6 +701,7 @@ local function setVolumeTag(option, unit, level, capacity, contents)
     local detail = capacity > 0 and string.format(getText("ads_activity_amount_liters"),
         amount, ADS_Units.number(capacity, unit, 0, true), label) or option.tagText
     option.detail = contents and contents .. " · " .. detail or detail
+    setGroundGauge(option, level, capacity)
 end
 
 -- Build the wheel and the full help text from the same contents snapshot.
@@ -701,9 +713,12 @@ local function formatItemLabel(item, option, fillType, level, capacity, info, is
         local contents = fluid and fluid.title
         if option then
             option.badges, option.tagColor = tierBadges("consumable", not isEmpty and info and info.tier)
-            option.wheelText = string.format(getText("ads_vehicle_toolbox_take"), title)
             local short = not isEmpty and info and getLocalizedCanisterName(info.consumableKey)
-            setVolumeTag(option, "l", level or 0, capacity or 0, short or contents)
+            local fluidName = short or contents
+            local detail = option.ground and (fluidName and title or getText("ads_ingame_menu_inv_detail_empty")) or fluidName
+            option.wheelText = string.format(getText("ads_vehicle_toolbox_take"), option.ground and fluidName or title)
+            setVolumeTag(option, "l", level or 0, capacity or 0, detail)
+            if option.ground then return title end
         end
         if contents ~= nil then title = title .. " — " .. contents end
         return string.format(getText("ads_vehicle_toolbox_canister"), title,
@@ -726,9 +741,18 @@ local function formatItemLabel(item, option, fillType, level, capacity, info, is
                 setVolumeTag(option, "ml", item:getFillUnitFillLevel(1) or 0, item:getFillUnitCapacity(1) or 0)
             end
         end
-        local badges, size = getPartBadges(item)
+        local badges, size, pack = getPartBadges(item)
         option.badges = badges
         if size then option.tagText, option.tagColor = size.text, size.color end
+        if option.ground and pack then
+            local name = getText(pack.targetId == "battery" and "ads_ws_consumable_battery" or "ads_ws_consumable_air_filter")
+            option.wheelText = string.format(getText("ads_vehicle_toolbox_take"), name)
+            if pack.isUsed then
+                option.detail = getText("ads_wrench_part_used") .. " · "
+                    .. getText(ADS_Consumables.getVisualConditionKey(pack.targetId, pack))
+            end
+            return name
+        end
     end
     if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(item) then
         local state = ADS_SparePartsBox.getState(item)
@@ -736,8 +760,10 @@ local function formatItemLabel(item, option, fillType, level, capacity, info, is
             and ADS_Components.getComponentDefinition(state.componentId) or nil
         local name = definition ~= nil and definition.name ~= nil and getText(definition.name) or item:getFullName()
         if state.vehicleName ~= nil and state.vehicleName ~= "" and state.vehicleName ~= "-" then
+            if option and option.ground then option.detail = state.vehicleName end
             return string.format("%s (%s)", name, state.vehicleName), name, state
         end
+        if option and option.ground then return name, name, state end
         return name
     end
     return (getPlainName(item))
@@ -784,6 +810,28 @@ local function getPartBrand(state)
     return path, model
 end
 
+--- Resolve only the item under the reticle. Never expose a hidden defect,
+--- exact remaining life, battery charge or other diagnostic readings here.
+function M.getGroundCaption(item)
+    local option = {ground = true}
+    local label, name, part = formatItemLabel(item, option, ADS_Canisters.getCanisterFluid(item))
+    if part then
+        if option.detail then
+            local logo, model = getPartBrand(part)
+            option.brandIcon, option.detail = logo, model or option.detail
+        end
+        if ADS_SparePartsBox.isUsed(item) or part.defectRevealed then
+            option.badges = tierBadges("component", "USED")
+            local resource = tonumber(part.resource)
+            local condition = part.defectRevealed and getText("ads_ws_component_status_defect")
+                or ADS_Utils.formatCondition(resource and resource >= 0 and resource or nil, false)
+            option.detail = option.detail and option.detail .. " · " .. condition or condition
+        end
+    end
+    option.title = option.wheelText or string.format(getText("ads_vehicle_toolbox_take"), name or label)
+    return option
+end
+
 local function getItemIcon(item, info)
     if item == nil or item.isDeleted then return {} end
     if info ~= nil and info.icon ~= nil then return { icon = iconIfExists(info.icon) or ICON_PART_FALLBACK } end
@@ -816,8 +864,7 @@ local function getItemIcon(item, info)
             or iconIfExists(ADS_Components.getComponentIconPath(componentId)) or ICON_PART_FALLBACK }
     end
     if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(item) then
-        local partState = ADS_ConsumablePack.getPartState(item)
-        local targetId = partState ~= nil and partState.targetId or "airFilter"
+        local targetId = ADS_ConsumablePack.getPartTargetId(item) or "airFilter"
         return { icon = iconIfExists(ICON_CONSUMABLES .. targetId .. ".dds") or ICON_PART_FALLBACK }
     end
     return { icon = ICON_PART_FALLBACK }
@@ -828,6 +875,23 @@ function M.getItemIcon(item)
     if item == nil or item.isDeleted then return {} end
     local _, _, _, info = ADS_Canisters.getCanisterFluid(item)
     return getItemIcon(item, info)
+end
+
+--- Only a refill can change an existing loose item's icon. Keep the same
+--- marker between scans and resolve its descriptive text on demand.
+function M.getGroundMarker(item, previous)
+    local _, _, _, info = ADS_Canisters.getCanisterFluid(item)
+    if previous and previous.kind == "ground" and previous.fluid == info then
+        previous.caption = nil
+        return previous
+    end
+    if not info and not (ADS_SparePartsBox and ADS_SparePartsBox.isBox(item))
+        and not (ADS_ConsumablePack and ADS_ConsumablePack.isPack(item))
+        and not isGreaseGun(item) and not isCartridge(item) and not isChainOilBottle(item)
+        and not ADS_Canisters.isLeverOilerItem(item) then return nil end
+    local marker = getItemIcon(item, info)
+    marker.item, marker.kind, marker.fluid = item, "ground", info
+    return marker
 end
 
 --- Radial menu entries of the vehicle's tool box (of the player's compartment).

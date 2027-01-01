@@ -3005,6 +3005,7 @@
         <text name="ads_roomHeater_turnOff" text="Kachel uitzetten"/>
         <text name="ads_roomHeater_changeMode" text="Verwarmingsstand wijzigen"/>
         <text name="ads_roomHeater_target" text="Doel"/>
+        <text name="ads_roomHeater_external" text="Geregeld door een externe thermostaat"/>
         <text name="ads_roomHeater_changeTarget" text="Doeltemperatuur wijzigen"/>
         <text name="ads_roomHeater_fan" text="Alleen ventilator"/>
         <text name="ads_roomHeater_half" text="Half vermogen"/>

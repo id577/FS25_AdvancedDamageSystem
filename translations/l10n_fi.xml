@@ -3005,6 +3005,7 @@
         <text name="ads_roomHeater_turnOff" text="Sammuta lämmitin"/>
         <text name="ads_roomHeater_changeMode" text="Vaihda lämmitystilaa"/>
         <text name="ads_roomHeater_target" text="Tavoite"/>
+        <text name="ads_roomHeater_external" text="Ulkoinen termostaatti ohjaa"/>
         <text name="ads_roomHeater_changeTarget" text="Muuta tavoitelämpötilaa"/>
         <text name="ads_roomHeater_fan" text="Vain puhallin"/>
         <text name="ads_roomHeater_half" text="Puoliteho"/>

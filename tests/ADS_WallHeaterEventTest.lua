@@ -207,6 +207,15 @@ assert(heater.adsWallHeater.target == heat.TARGET_MIN_C, "the highest target cyc
 assert(switch.request(heater, player, action.TARGET, heat.TARGET_MIN_C, true))
 assert(heater.adsWallHeater.target == heat.TARGET_MAX_C)
 assert(switch.request(heater, player, action.TARGET, heat.TARGET_MAX_C))
+heater.adsWallHeater.external = true
+for _, id in ipairs({action.POWER, action.TARGET, action.TIMER, action.START, action.STOP}) do
+    assert(switch.getSetting(heater.adsWallHeater, id) == "ads_roomHeater_external")
+    assert(not switch.getControlKey(heater, player, id))
+end
+receive(world.toClient, action.POWER, 0)
+assert(not heater.adsWallHeater.enabled and switches == 2)
+assert(switch.request(heater, player, action.MODE, 3))
+heater.adsWallHeater.external = false
 -- The old retry action can no longer trigger a broadcast through a heater.
 receive(world.toClient, 0, 0)
 assert(switches == 2 and heater.adsWallHeater.target == heat.TARGET_MIN_C)

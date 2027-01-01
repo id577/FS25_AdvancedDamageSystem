@@ -3005,6 +3005,7 @@
         <text name="ads_roomHeater_turnOff" text="Spegni termoventilatore"/>
         <text name="ads_roomHeater_changeMode" text="Cambia modalità di riscaldamento"/>
         <text name="ads_roomHeater_target" text="Obiettivo"/>
+        <text name="ads_roomHeater_external" text="Controllato da un termostato esterno"/>
         <text name="ads_roomHeater_changeTarget" text="Cambia temperatura obiettivo"/>
         <text name="ads_roomHeater_fan" text="Solo ventilazione"/>
         <text name="ads_roomHeater_half" text="Metà potenza"/>
