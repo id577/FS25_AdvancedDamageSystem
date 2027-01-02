@@ -4,6 +4,8 @@ local M = adsHandTools
 
 -- The held tool owns its hover hint. Only action results and changes of state
 -- send a timed card, with a separate tone for interrupted work.
+-- Reload markers describe the aimed oil container or a single cartridge.
+-- Box stock and grease discarded from the gun are separate from the new charge.
 -- The supply card reads the active tool's native units, including streamed gun levels.
 
 -- ==========================================================
@@ -79,7 +81,8 @@ local getAirSupplyBlockText
 -- Icons of the bottom hint line, relative to the mod directory.
 local HINT_ICONS = {
     greaseGun = "images/icons/workshop/workshop_lubrication.dds",
-    airBlower = "images/icons/workshop/workshop_performance_cooling.dds",
+    airBlower = "images/icons/service/components/radiator.dds",
+    airFilter = "images/icons/service/consumables/airFilter.dds",
     jumperCables = "images/icons/workshop/workshop_performance_battery_charge.dds"
 }
 
@@ -1029,7 +1032,7 @@ end
 --                     ACTION HINT LINE
 -- ----------------------------------------------------------
 
--- Native bottom context: what the primary action will do to the target.
+-- Bottom action card: what the primary action will do to the target.
 -- Explanations such as discarded grease remain in ADS_Hud.setHandActionHint.
 -- Reuse the callback/server rules to show only applicable actions.
 
@@ -1037,8 +1040,11 @@ local function getVehicleName(vehicle)
     return vehicle.getFullName ~= nil and vehicle:getFullName() or ""
 end
 
-local function formatHint(textKey, vehicle)
-    return string.format(g_i18n:getText(textKey), getVehicleName(vehicle))
+-- Keep the complete hint for consumers that only display one string.
+-- The card also receives the standalone action and the unmodified model.
+local function formatHint(suffix, vehicle)
+    local name = getVehicleName(vehicle)
+    return string.format(g_i18n:getText("ads_hint_" .. suffix), name), nil, g_i18n:getText("ads_action_" .. suffix), name
 end
 
 local function getAirBlowerTargetState(vehicle)
@@ -1088,9 +1094,12 @@ local function getAirBlowerHint(vehicle, spec)
     local needsBlowOut, isAlreadyClean, _, isFilter = getAirBlowerTargetState(vehicle)
     local actionText = isFilter and g_i18n:getText("ads_air_filter_clean_action") or nil
     if needsBlowOut and not isAlreadyClean then
-        if isFilter then return actionText, actionText end
+        if isFilter then
+            spec.actionHintIcon = HINT_ICONS.airFilter
+            return actionText, actionText
+        end
         if spec ~= nil and not isAimingAtBlowOutZone(spec, vehicle) then return nil end
-        return formatHint("ads_hint_blow_out", vehicle)
+        return formatHint("blow_out", vehicle)
     end
     return nil, actionText
 end
@@ -1103,7 +1112,7 @@ local function getJumperCablesHint(handTool, spec, vehicle)
     if spec.isMobileChargerCables then vehicle = normalizeConnectedVehicle(vehicle) end
     if vehicle == nil then return nil end
     if vehicle == spec.connectedVehicleA or vehicle == spec.connectedVehicleB then
-        return formatHint("ads_hint_jumper_disconnect", vehicle)
+        return formatHint("jumper_disconnect", vehicle)
     end
     if isPowerVehicleExcluded(vehicle) then return nil end
 
@@ -1116,14 +1125,14 @@ local function getJumperCablesHint(handTool, spec, vehicle)
             if not isMobileChargerInRange(source, vehicle) then
                 return nil, getMobileChargerRangeText(source)
             end
-            return formatHint("ads_hint_jumper_connect", vehicle)
+            return formatHint("jumper_connect", vehicle)
         end
         return nil
     end
 
     local firstVehicle = spec.connectedVehicleA or spec.connectedVehicleB
     if firstVehicle == nil then
-        return formatHint("ads_hint_jumper_connect", vehicle)
+        return formatHint("jumper_connect", vehicle)
     end
 
     if spec.connectedVehicleA ~= nil and spec.connectedVehicleB ~= nil then
@@ -1131,7 +1140,7 @@ local function getJumperCablesHint(handTool, spec, vehicle)
     end
 
     if ADS_Electrical ~= nil and ADS_Electrical.isValidPowerPair(firstVehicle, vehicle) then
-        return formatHint("ads_hint_jumper_connect", vehicle)
+        return formatHint("jumper_connect", vehicle)
     end
     return nil
 end
@@ -1162,9 +1171,9 @@ local function getActionHintText(handTool)
     end
     local vehicle = getRaycastVehicle(handTool, getRaycastDistance())
     if spec.toolKind == "airBlower" then
-        local hint, actionText = getAirBlowerHint(vehicle, spec)
+        local hint, actionText, title, target = getAirBlowerHint(vehicle, spec)
         setActionText(handTool, actionText or spec.activateText)
-        return hint, nil, actionText
+        return hint, nil, title or actionText, target
     end
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         return nil
@@ -1184,8 +1193,8 @@ local function updateActionHint(handTool, dt)
     spec.actionHintTimer = math.max((spec.actionHintTimer or 0) - (dt or 0), 0)
     if spec.actionHintTimer <= 0 then
         spec.actionHintTimer = ACTION_HINT_REFRESH_MS
-        spec.actionHintText, spec.actionNoticeText, spec.actionContextText = getActionHintText(handTool)
         spec.actionHintIcon = spec.isLeverOiler and "images/icons/service/leverOiler.dds" or HINT_ICONS[spec.toolKind]
+        spec.actionHintText, spec.actionNoticeText, spec.actionContextText, spec.actionTargetName = getActionHintText(handTool)
     end
 
     handTool:raiseActive()
@@ -1237,7 +1246,7 @@ local function initializeToolState(handTool, spec)
     spec.actionHintTimer = 0
     spec.actionHintText = nil
     spec.actionNoticeText = nil
-    spec.actionContextText = nil
+    spec.actionContextText, spec.actionTargetName = nil, nil
     spec.actionHintIcon = nil
     spec.samples = spec.samples or {}
 
@@ -2868,8 +2877,8 @@ local function findNearbyCartridges(handTool, aimed)
 end
 
 local function getCartridgeTier(cartridge)
-    local _, _, tier = getItemGrease(cartridge)
-    return tier
+    local grams, _, tier = getItemGrease(cartridge)
+    return tier, grams
 end
 
 --- The gun is already full of the cartridge's grease: a reload would only
@@ -3814,32 +3823,47 @@ updateGreaseReloadPoint = function(handTool, spec)
     spec.nearbyGreaseCartridges = findNearbyCartridges(handTool, cartridge)
     if cartridge == nil then return false end
     local oil = spec.isOilRefill
-    local point = {
-        cartridge = cartridge,
-        title = oil and g_i18n:getText("ads_oiler_refill")
-            or string.format(g_i18n:getText("ads_hint_grease_reload"), getTierName(getCartridgeTier(cartridge)))
-    }
+    local point = {cartridge = cartridge}
+    local tier, available
+    if not oil then tier, available = getCartridgeTier(cartridge) end
+    local action = oil and g_i18n:getText("ads_oiler_refill")
+        or string.format(g_i18n:getText("ads_hint_grease_reload"), getTierName(tier))
+    point.title = action
     local reason = getReloadBlockKey(handTool, cartridge, spec)
     if reason ~= nil then
         point.blocked = true
         point.notice = g_i18n:getText(reason)
     elseif oil then
-        point.notice = ADS_Units.format(cartridge:getFillUnitFillLevel(1), "ml", g_i18n:getText("ads_unit_ml_short"), 0)
+        -- With the bottle held, the aimed item is the receiving oiler instead.
+        local volume = cartridge:getFillUnitFillLevel(GREASE_FILL_UNIT)
+        local capacity = cartridge:getFillUnitCapacity(GREASE_FILL_UNIT)
+        local unit = g_i18n:getText("ads_unit_ml_short")
+        point.notice = g_i18n:getText("ads_filltype_chain_oil")
+        point.detailIcon = "images/icons/service/consumables/chainOil.dds"
+        if capacity and capacity > 0 then
+            point.gauge, point.level = true, math.max(0, math.min(volume / capacity, 1))
+            point.amount = string.format(g_i18n:getText("ads_activity_amount_liters"),
+                ADS_Units.number(volume, "ml", 0), ADS_Units.number(capacity, "ml", 0), ADS_Units.label("ml", unit))
+        else
+            point.amount = ADS_Units.format(volume, "ml", unit, 0)
+        end
     else
-        local notices = {}
+        point.title, point.notice = g_i18n:getText("ads_reload_cartridge_title"), getTierName(tier)
+        point.greaseTier = tier
+        local unit = ADS_Units.label("g", g_i18n:getText("ads_unit_gram_short"))
+        point.amount = formatRoundedGreaseAmount(getCartridgeUnitGrams(cartridge, available), "g") .. " " .. unit
         local boxCount = getBoxCartridgeCount(cartridge)
         if boxCount ~= nil then
-            notices[#notices + 1] = string.format(g_i18n:getText("ads_hint_grease_reload_box"), boxCount)
+            point.summary = string.format(g_i18n:getText("ads_reload_cartridge_stock"), boxCount)
         end
-        local grams, _, tier = M.getGunGrease(handTool)
-        if tier ~= nil and grams > 0 then
-            notices[#notices + 1] = string.format(g_i18n:getText("ads_hint_grease_reload_discard"),
-                formatRoundedGreaseAmount(grams, "g"), ADS_Units.label("g", g_i18n:getText("ads_unit_gram_short")))
+        local grams, _, oldTier = M.getGunGrease(handTool)
+        if oldTier ~= nil and grams > 0 then
+            point.caution = string.format(g_i18n:getText("ads_reload_cartridge_loss"),
+                formatRoundedGreaseAmount(grams, "g") .. " " .. unit)
         end
-        if #notices > 0 then point.notice = table.concat(notices, " ") end
     end
     spec.greaseReloadPoint = point
-    return true, not point.blocked and point.title or nil
+    return true, not point.blocked and action or nil
 end
 
 --- Owner client: cartridge and presentation for the world marker.
@@ -3858,7 +3882,7 @@ function M.getGreaseReloadPoint(handTool)
     end
     local point = spec.greaseReloadPoint
     if point ~= nil and not point.cartridge.isDeleted then
-        return point.cartridge, point.title, point.notice, point.blocked, nil, spec.nearbyGreaseCartridges, spec.isOilRefill
+        return point.cartridge, point.title, point.notice, point.blocked, nil, spec.nearbyGreaseCartridges, spec.isOilRefill, point
     end
     return nil, nil, nil, nil, nil, spec.nearbyGreaseCartridges, spec.isOilRefill
 end
@@ -4409,7 +4433,7 @@ function M:onHeldStart()
     spec.nearbyGreaseCartridges = nil
     spec.actionHintText = nil
     spec.actionNoticeText = nil
-    spec.actionContextText = nil
+    spec.actionContextText, spec.actionTargetName = nil, nil
     self:raiseActive()
 
     if spec.toolKind == 'jumperCables' and self.isClient and spec.connectedVehicleA ~= nil and spec.connectedVehicleB ~= nil then
@@ -4457,7 +4481,7 @@ function M:onHeldEnd()
     spec.lastSentUseTargetVehicle = nil
     spec.actionHintText = nil
     spec.actionNoticeText = nil
-    spec.actionContextText = nil
+    spec.actionContextText, spec.actionTargetName = nil, nil
     setActionText(self, spec.activateText)
     setToolSoundState(self, false)
     setAirResistanceSoundState(self, false)
@@ -5080,7 +5104,7 @@ function M:onDraw()
     end
     if ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
         ADS_Hud.showHandActionContext(spec.actionHintText, spec.actionHintIcon, InputAction.ACTIVATE_HANDTOOL,
-            spec.actionContextText or spec.activateText)
+            spec.actionContextText or spec.activateText, nil, spec.actionTargetName)
     end
 end
 

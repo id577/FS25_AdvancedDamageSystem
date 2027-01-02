@@ -1,5 +1,7 @@
 -- The Daily and removable WB-600 share their on-foot controls and request event.
--- Both use compact station markers, suppress waves in groups and yield to an open storage wheel.
+-- The shared HUD draws compact station markers and lays out their captions.
+-- Shutters yield to exclusive wheels. Nearby trucks are refreshed on the HUD
+-- discovery interval while aiming, reach and occlusion stay live.
 -- Moving controls show native animation progress without taking focus. A blocked
 -- close highlights the visible tray, hook or equipment return point that clears it.
 -- A visible grip approached from the wrong side shows only a locator dot.
@@ -63,7 +65,11 @@ local BED_POINTS = {
         open = "ads_sd_hook_lower", close = "ads_sd_hook_raise"}
 }
 local REACH = 2.2
+local TRUCK_RANGE_SQUARED = 72
+local TRUCK_SCAN_RANGE_SQUARED = 100
 local trucks, visible = {}, {}
+local nearby, nearbyPlayer, nextNearby = {}
+local nearbyX, nearbyY, nearbyZ
 local carriers = {} -- store XML paths of vehicles with a BED_JOINTS mount
 local focus, focusedAt, glyph, guide
 
@@ -927,6 +933,7 @@ function M:onRegistered()
     if self[SPEC].points[CARGO_POINT].resumeOnLoad then self:raiseActive() end
     if not self.isClient or ADS_Utils.isHeadlessServer() then return end
     trucks[self] = true
+    nextNearby = nil
     if self[SPEC].isBed then
         preparePlateLamps(self)
         return
@@ -1053,8 +1060,8 @@ end
 function M:onDelete()
     clearShelves(self[SPEC])
     if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.onDelete(self) end
-    trucks[self] = nil
-    if focus ~= nil and focus.truck == self then focus, guide = nil, nil end
+    trucks[self], nearby[self] = nil, nil
+    if focus ~= nil and focus.truck == self then focus, focusedAt, guide = nil, nil, nil end
     for i = #visible, 1, -1 do
         if visible[i].truck == self then table.remove(visible, i) end
     end
@@ -1264,12 +1271,15 @@ function Request:readStream(streamId, connection)
 end
 
 local function usableContext(player)
-    return ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getHandsEnabled()
-        and ADS_ServicePointHud.getOpenCase(player) == nil
-        and player ~= nil and player.isControlled and player.hands ~= nil and player.hands.spec_hands ~= nil
+    local hud = ADS_ServicePointHud
+    local usable = hud ~= nil and player ~= nil and player.isControlled and player.hands ~= nil
+        and player.hands.spec_hands ~= nil
         and player.hands.spec_hands.pickUpActionEventId ~= nil and freeHands(player)
         and not g_gui:getIsGuiVisible() and g_inputBinding:getContextName() == PlayerInputComponent.INPUT_CONTEXT_NAME
-        and g_currentMission.hud ~= nil and g_currentMission.hud.isVisible
+        and g_currentMission.hud ~= nil and g_currentMission.hud.isVisible and hud.getHandsEnabled()
+    if not usable then return false end
+    if hud.hasExclusiveWheel ~= nil then return not hud.hasExclusiveWheel(player) end
+    return hud.getOpenCase(player) == nil
 end
 
 local function aim(p, camera, cx, cy, cz)
@@ -1279,16 +1289,24 @@ local function aim(p, camera, cx, cy, cz)
     local u,v,d = project(x,y,z)
     if u <= 0 or u >= 1 or v <= 0 or v >= 1 or (d and (d < 0 or d > 1)) then return end
     if not unobstructed(p, cx,cy,cz, x,y,z) then return end
-    p.x, p.y = u, v
+    p.screenX, p.screenY = u, v
     return ((u-0.5)*g_screenAspectRatio)^2 + (v-0.5)^2
 end
 
+local function hasRecentFocus(player)
+    return focus ~= nil and trucks[focus.truck] and focusedAt ~= nil and g_time >= focusedAt
+        and g_time - focusedAt <= 200 and player == g_localPlayer and usableContext(player)
+end
+
 local function interact(p, player)
-    if not usableContext(player) or not trucks[p.truck] then return false end
-    -- The camera projection is valid during HUD drawing. Reusing the last
-    -- visible focus avoids projecting with a different render pass on input.
-    if focusedAt == nil or g_time - focusedAt > 200 or not isPointReady(p)
-        or not canUse(p.truck, player) or not getPointReach(p, getWorldTranslation(player.rootNode)) then return false end
+    if not isPointReady(p) or not canUse(p.truck, player)
+        or not getPointReach(p, getWorldTranslation(player.rootNode)) then return false end
+    -- Keep the projection from the HUD pass, but recheck the line of sight
+    -- in case an object crossed it between drawing and the click.
+    local camera = g_cameraManager:getActiveCamera()
+    if camera == nil then return false end
+    local cx, cy, cz = getWorldTranslation(camera)
+    if not unobstructed(p, cx, cy, cz, getWorldTranslation(p.node)) then return false end
     if getBlockTextKey(p) ~= nil then return true end
     if p.truck.isServer then
         requestServer(p.truck, player, p.index, not p.open)
@@ -1305,13 +1323,13 @@ end
 local listener = {}
 
 function M.useFocus(player)
-    if focus == nil or player == nil or player ~= g_localPlayer or not interact(focus, player) then return false end
-    focus, guide = nil, nil
+    if not hasRecentFocus(player) or not interact(focus, player) then return false end
+    focus, focusedAt, guide = nil, nil, nil
     return true
 end
 
 function M.isReturnTarget(target)
-    return guide ~= nil and guide == target and g_time - focusedAt <= 200
+    return guide ~= nil and guide == target and hasRecentFocus(g_localPlayer)
 end
 
 local function actionKey(p)
@@ -1321,8 +1339,7 @@ local function actionKey(p)
 end
 
 function M.getFocusTitle(player)
-    if focus == nil or player ~= g_localPlayer or g_time - focusedAt > 200 or not usableContext(player)
-        or not isPointReady(focus) then return nil end
+    if not hasRecentFocus(player) or not isPointReady(focus) then return nil end
     return g_i18n:getText(getBlockTextKey(focus) or actionKey(focus))
 end
 
@@ -1354,19 +1371,51 @@ local function movingTitle(p)
     return g_i18n:getText(key)
 end
 
-function listener:draw()
-    focus, guide = nil, nil
-    local player = g_localPlayer
-    if next(trucks) == nil or not usableContext(player) then return end
-    local camera = g_cameraManager:getActiveCamera()
-    if camera == nil then return end
+local function truckDistanceSquared(truck, px, py, pz)
+    local tx, ty, tz = getWorldTranslation(truck.rootNode)
+    return (tx-px)^2 + (ty-py)^2 + (tz-pz)^2
+end
+
+local function refreshNearby(player, px, py, pz)
+    -- The outer range gives walking players room to enter the live range
+    -- between scans. A larger change in position triggers a new scan.
+    if nextNearby ~= nil and g_time < nextNearby and player == nearbyPlayer
+        and (px-nearbyX)^2 + (py-nearbyY)^2 + (pz-nearbyZ)^2 < 2.25 then return end
+    nearbyPlayer, nearbyX, nearbyY, nearbyZ = player, px, py, pz
+    nextNearby = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
+    for truck in pairs(trucks) do
+        nearby[truck] = truckDistanceSquared(truck, px, py, pz) < TRUCK_SCAN_RANGE_SQUARED or nil
+    end
+end
+
+function M.clearHudFocus()
+    focus, focusedAt, guide = nil, nil, nil
+    for i = #visible, 1, -1 do visible[i] = nil end
+end
+
+-- The caller draws this frame's points before the array is reused.
+function M.collectHudPoints(player)
+    if next(trucks) == nil or not usableContext(player) then
+        M.clearHudFocus()
+        return
+    end
     local px,py,pz = getWorldTranslation(player.rootNode)
+    refreshNearby(player, px, py, pz)
+    if next(nearby) == nil then
+        M.clearHudFocus()
+        return
+    end
+    local camera = g_cameraManager:getActiveCamera()
+    if camera == nil then
+        M.clearHudFocus()
+        return
+    end
+    focus, focusedAt, guide = nil, nil, nil
     local cx,cy,cz = getWorldTranslation(camera)
     local best, count = (ADS_ServicePointHud.getStationMarkerDiameter() * 0.5)^2, 0
     local nearestMotion, motionDistance
-    for truck in pairs(trucks) do
-        local tx,ty,tz = getWorldTranslation(truck.rootNode)
-        if (tx-px)^2+(ty-py)^2+(tz-pz)^2 < 72 and canUse(truck,player) then
+    for truck in pairs(nearby) do
+        if truckDistanceSquared(truck, px, py, pz) < TRUCK_RANGE_SQUARED and canUse(truck,player) then
             for _, p in ipairs(truck[SPEC].points) do
                 local reachable, previewOnly = getPointReach(p,px,py,pz)
                 if reachable or previewOnly then
@@ -1402,12 +1451,18 @@ function listener:draw()
     end
     for i = 1, count do
         local p = visible[i]
-        local label = p == focus and title or not focus and p == nearestMotion and movingTitle(p) or nil
+        p.title = p == focus and title or not focus and p == nearestMotion and movingTitle(p) or nil
         p.guided = not p.previewOnly and p == guide and p.motion == nil
-        local icon = not p.previewOnly and pointIcon(p) or nil
-        ADS_ServicePointHud.drawStationMarker(p.x, p.y, p == focus, icon, label, count > 1, p)
-        visible[i] = nil
+        p.icon = not p.previewOnly and pointIcon(p) or nil
     end
+    for i = #visible, count + 1, -1 do visible[i] = nil end
+    if count > 0 then return visible, focus, nearestMotion end
+end
+
+function listener:draw()
+    if ADS_ServicePointHud ~= nil and ADS_ServicePointHud.collectsShutters then return end
+    local points, selected, moving = M.collectHudPoints(g_localPlayer)
+    if points ~= nil then ADS_ServicePointHud.drawStationMarkers(points, selected, moving) end
 end
 
 function listener:deleteMap()
@@ -1415,7 +1470,8 @@ function listener:deleteMap()
         for _, icon in pairs(glyph) do icon:delete() end
     end
     glyph, focus, focusedAt, guide = nil, nil, nil, nil
-    trucks, visible = {}, {}
+    trucks, visible, nearby = {}, {}, {}
+    nearbyPlayer, nextNearby = nil, nil
 end
 
 -- Only client trucks enter the draw registry in onRegistered.

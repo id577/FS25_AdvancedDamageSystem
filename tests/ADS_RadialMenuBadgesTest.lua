@@ -19,6 +19,7 @@ local storage = ADS_VehicleToolBox
 local hud = ADS_ServicePointHud
 
 AdvancedDamageSystem = {
+    STATES = {EXCELLENT = "Excellent"},
     PART_TYPES = {
         USED = "ads_spec_part_types_used",
         AFTERMARKET = "ads_spec_part_types_aftermarket",
@@ -69,6 +70,15 @@ g_i18n = {
             ads_inspection_zone_engine = "Engine",
             ads_wrench_buy_component = "Buy %s",
             ads_wrench_choose_work = "Choose work",
+            ads_wrench_tag_premium = "PREM",
+            ads_unit_m = "m",
+            ads_wrench_tag_aftermarket = "ALT",
+            ads_wrench_tag_oem = "OEM",
+            ads_wrench_part_new = "New",
+            ads_wrench_install_part = "Install",
+            ads_wrench_choose_part = "Choose from %d",
+            ads_wrench_next_page = "Next page",
+            ads_wrench_prev_page = "Previous page",
             ads_parts_button = "Parts",
             ads_wrench_order_cart = "In cart",
             ads_wrench_order_bought = "Bought",
@@ -413,6 +423,10 @@ assert(storage.getItemBadges(wrenchTool) == nil,
 -- 3. Tool Case radial menu rendering draws uppercase badge chips with badge colors
 local renderedTexts, filledRects, renderedIcons = {}, {}, {}
 local metricLayers, brandLayers, swatches = {}, {}, {}
+local function hasWarningRim()
+    local rim = renderedIcons["servicePointWheelArc.dds"]
+    return rim ~= nil and rim.r == 1 and rim.g == 0.46 and rim.b == 0.38
+end
 -- A localized caption may wrap at any word boundary. Check the complete text in reading order.
 local function hasCaption(text)
     if renderedTexts[text] then return true end
@@ -428,7 +442,8 @@ Overlay = {new = function(path)
         setUVs = function(self, uv) self.uv = uv end,
         setDimension = function(self, width, height) self.width, self.height = width, height end,
         setPosition = function(self, x, y) self.x, self.y = x, y end,
-        setColor = function(self, r, g, b) self.r, self.g, self.b = r, g, b end, setRotation = function() end,
+        setColor = function(self, r, g, b, alpha) self.r, self.g, self.b, self.alpha = r, g, b, alpha end,
+        setRotation = function() end,
         render = function(self)
             local name = path:match("[^/]+$")
             renderedIcons[name] = self
@@ -692,6 +707,37 @@ do
     ADS_Components.isComponentInstalled = nil
 end
 
+local function checkZoneMotion(aimY)
+    local duration = ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
+    local function draw(y, elapsed)
+        aimY(y)
+        g_time = g_time + elapsed
+        hud.update(player, impactWrench, true)
+        renderedIcons = {}
+        hud.draw()
+        local arc = renderedIcons["servicePointWheelArc.dds"]
+        if arc ~= nil then return arc.width, arc.alpha end
+    end
+
+    draw(0.67, 0)
+    assert(draw(0.67, duration) == nil, "the zone wheel is absent after folding")
+    assert(draw(0.5, 0) == nil, "the zone wheel opens from the hub")
+    local width, alpha = draw(0.5, duration / 2)
+    assert(width ~= nil and alpha > 0 and alpha < 0.95, "the opening wheel is partly faded in")
+    local reversedWidth, reversedAlpha = draw(0.67, 0)
+    assert(reversedWidth == width and reversedAlpha == alpha, "losing focus reverses opening at its current size and alpha")
+    local closingWidth, closingAlpha = draw(0.67, duration / 4)
+    assert(closingWidth < width and closingAlpha < alpha, "the wheel folds back toward the hub")
+    reversedWidth, reversedAlpha = draw(0.5, 0)
+    assert(reversedWidth == closingWidth and reversedAlpha == closingAlpha, "reacquiring focus reverses the partial fold")
+    local openWidth, openAlpha = draw(0.5, duration)
+    assert(openWidth > width and openAlpha == 0.95, "the zone wheel settles at its full radius and opacity")
+    assert(draw(0.67, 0) == openWidth, "losing focus starts folding at the full radius")
+    assert(draw(0.67, duration) == nil, "the wheel finishes folding within the menu duration")
+end
+
+checkZoneMotion(function(y) zoneY = y end)
+
 -- Repair-wheel purchase uses the selected component and the same cart below
 -- the vehicle marker, even when there is no physical toolbox on the vehicle.
 do
@@ -768,6 +814,9 @@ do
 
     mainX, mainY, zoneX, zoneY = 0.8, 0.5, 0.5, 0.5
     update(1200)
+    checkZoneMotion(function(y) zoneY = y end)
+    zoneY = 0.5
+    update()
     zoneX, zoneY = aimAtSector(1, 1)
     update()
     hud.startAction(player)
@@ -926,7 +975,129 @@ do
     hud.draw()
     assert(not hasCaption("Quality changed. Open Parts to order.") and not hasRectColor(pulseColor, 0.65),
         "opening the Parts dialog dismisses its feedback")
+
+    -- Drive the actual repair wheel with more boxes than fit the old 15-part limit.
+    ADS_Components.isComponentInstalled = function() return false end
+    ADS_Maintenance.PROCEDURE_TYPES.INSTALL_COMPONENT = "install"
+    local boxes, started, checked = {}, nil, 0
+    for i = 1, 18 do
+        boxes[i] = {boxId = "box" .. i, tier = i == 1 and "PREMIUM" or i == 18 and "AFTERMARKET" or "OEM",
+            resource = 1, distance = i * 0.1, isUsed = i > 15, state = {defectRevealed = i == 18}}
+    end
+    local durationCalls, priceCalls, seconds, price = 0, 0, 25, 50
+    local formatMoney = g_i18n.formatMoney
+    g_i18n.formatMoney = function(self, amount, ...)
+        if amount == price then priceCalls = priceCalls + 1 end
+        return formatMoney(self, amount, ...)
+    end
+    ADS_PlayerWorkshop.formatRealDuration = function(value)
+        durationCalls = durationCalls + 1
+        return "0:" .. value
+    end
+    ADS_PlayerWorkshop.getHandWorkOption = function(target, id, action, report, inventory, descriptor)
+        assert(target == tractor and id == "starterMotor" and action == "install")
+        checked = checked + 1
+        return {allowed = #boxes > 0, realSeconds = seconds, price = price, candidates = boxes,
+            descriptor = descriptor or {partBoxId = boxes[1] and boxes[1].boxId}}
+    end
+    ADS_PlayerWorkshop.startHandWork = function(_, state)
+        started = state.descriptor
+        return true
+    end
+    local function aim(index, count, dt)
+        zoneX, zoneY = aimAtSector(index, count)
+        update(dt or 30)
+        renderedTexts, renderedIcons = {}, {}
+        hud.draw()
+    end
+    mainX, zoneX, zoneY = 1.1, 0.5, 0.5
+    update(1200)
+    aim(1, 1)
+    hud.startAction(player)
+    aim(1, 3, 150)
+    local firstDurationCalls, firstPriceCalls = durationCalls, priceCalls
+    assert(hasCaption("Install: 0:25 · $50 · Choose from 18"))
+    aim(1, 3)
+    assert(durationCalls == firstDurationCalls and priceCalls == firstPriceCalls,
+        "stationary work card reuses duration and price formatting")
+    hud.startAction(player)
+    aim(1, 8, 150)
+    assert(renderedTexts["1 / 4"] and renderedTexts["PREM"] and renderedTexts["OEM"]
+        and renderedTexts["0.1 m"] and renderedTexts["NEW"] and not renderedTexts["Premium"],
+        "first page has short grades, distance and no duplicate quality plaque")
+    local pageScans, pageChecks = scans, checked
+    aim(4, 8)
+    hud.startAction(player)
+    for page = 1, 3 do
+        aim(6, 8)
+        assert(renderedTexts[page .. " / 4"] and renderedTexts["Next page"])
+        hud.startAction(player)
+    end
+    aim(6, 8, ADS_Config.SERVICE_POINTS.MENU_OPEN_MS)
+    assert(renderedTexts["Next page"] and hasWarningRim(), "last page marks forward navigation as blocked")
+    hud.startAction(player)
+    assert(sounds[#sounds] == "ui.radial.denied", "disabled navigation refuses the click")
+    aim(3, 8)
+    local soundCount = #sounds
+    hud.startAction(player)
+    assert(#sounds == soundCount and not hasWarningRim(), "a blank sector has no click feedback or warning rim")
+    aim(8, 8)
+    assert(renderedTexts["4 / 4"] and renderedTexts["ALT"] and renderedTexts["Used"].count == 3
+        and renderedTexts["Defect"] and renderedTexts["1.8 m"] and renderedTexts["Install · 0:25"],
+        "last partial page keeps used markers and shows the selected box's revealed defect in its card")
+    assert(not started and scans == pageScans and checked == pageChecks, "navigation reuses the parts snapshot")
+    aim(4, 8)
+    hud.startAction(player)
+    aim(6, 8)
+    assert(renderedTexts["3 / 4"])
+    hud.startAction(player)
+    aim(1, 8)
+    local stock = boxes
+    boxes = {stock[1], stock[2], stock[3], stock[4], stock[5]}
+    update(1100)
+    hud.startAction(player)
+    assert(not started, "cannot install a different box before seeing a refreshed layout")
+    aim(1, 6)
+    assert(not renderedTexts["4 / 4"] and renderedTexts["PREM"], "five boxes fit without paging")
+    aim(6, 6)
+    hud.startAction(player)
+    boxes = {}
+    aim(1, 3, 1100)
+    hud.startAction(player)
+    assert(not started, "no install with empty stock")
+    boxes = {stock[1]}
+    aim(1, 3, 1100)
+    assert(renderedTexts["PREMIUM"] and renderedTexts["0.1 m"] and hasCaption("Install · 0:25 · $50")
+        and not renderedTexts["Install"], "single candidate gets the same card directly on the jobs wheel")
+    seconds, price = 28, 74
+    local priorDurations, priorPrices = durationCalls, priceCalls
+    aim(1, 3, 1100)
+    assert(hasCaption("Install · 0:28 · $74") and durationCalls == priorDurations + 1 and priceCalls == priorPrices + 1,
+        "changed duration and price refresh the stationary install card")
+    aim(3, 3)
+    hud.startAction(player)
+    aim(1, 3)
+    hud.startAction(player)
+    assert(not started and not renderedTexts["Install"], "closing wheel ignores further clicks")
+    boxes = stock
+    zoneX, zoneY = 0.5, 0.5
+    update(1200)
+    aim(1, 1)
+    hud.startAction(player)
+    aim(1, 3, 150)
+    hud.startAction(player)
+    for page = 1, 3 do
+        aim(6, 8, 150)
+        hud.startAction(player)
+    end
+    aim(8, 8)
+    update(1100)
+    hud.startAction(player)
+    assert(started and started.partBoxId == "box18" and started.partType == AdvancedDamageSystem.PART_TYPES.AFTERMARKET,
+        "the exact box and grade from the fourth page reach hand work")
+    ADS_Components.isComponentInstalled = nil
     ADS_Audio = audioBefore
+    g_i18n.formatMoney = formatMoney
 end
 
 -- 5. Vehicle tool box radial menu (drawBoxWheel) renders stored part badges
@@ -1037,7 +1208,8 @@ do
     renderedTexts = {}
     hud.draw()
     assert(hasCaption(blockKey), "and show why")
-    assert(renderedIcons["batteryTerminalsConnect.dds"].r > 0.85, "blocked action stays on graphite")
+    assert(renderedIcons["batteryTerminalsConnect.dds"].r == 0.62 and hasWarningRim(),
+        "the blocked action keeps a muted icon and warning rim on graphite")
     blockKey = nil
     step()
     hud.draw()

@@ -339,6 +339,7 @@
         <text name="ads_service_points_hide" text="Nascondi punti di interazione"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Chiudi notifica"/>
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Riempire la stazione di servizio dai fusti"/>
+        <text name="ads_action_station_from_barrel" text="Riempire la stazione da un fusto"/>
         <text name="input_ADS_FULL_THROTTLE" text="Accelerazione massima"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Regola limite acceleratore (rotellina del mouse)"/>
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Preriscalda il diesel"/>
@@ -386,6 +387,30 @@
         <text name="ads_own_guest_no_vehicle" text="Porta un veicolo della tua fattoria nell’area dell’officina."/>
         <text name="ads_settings_title" text="IMPOSTAZIONI"/>
         <text name="ads_settings_admin_required" text="Le impostazioni ADS richiedono permessi di amministratore in multigiocatore."/>
+        <text name="ads_help_personal" text="Impostazione personale"/>
+        <text name="ads_help_shared" text="Impostazione condivisa"/>
+        <text name="ads_help_example" text="Esempio"/>
+        <text name="ads_help_locked" text="Bloccata"/>
+        <text name="ads_help_immediate" text="Salvata subito nel tuo profilo"/>
+        <text name="ads_help_admin" text="Solo un amministratore può modificare questa impostazione"/>
+        <text name="ads_help_dependency" text="Dipende da altre impostazioni"/>
+        <text name="ads_settings_example_labor_price" text="Costo della manodopera: %s → %s"/>
+        <text name="ads_settings_example_work_duration" text="Durata del lavoro: %s → %s"/>
+        <text name="ads_settings_example_clogging" text="A parità di esposizione alla polvere: accumulo da %s a %s"/>
+        <text name="ads_settings_example_lubrication" text="A parità di lavoro: perdita di grasso da %s a %s."/>
+        <text name="ads_settings_example_header_skips_on" text="La coltura rimasta può essere raccolta con un secondo passaggio."/>
+        <text name="ads_settings_example_header_skips_off" text="Una testata danneggiata può ancora causare perdite e inceppamenti."/>
+        <text name="ads_settings_example_mower_skips_on" text="L’erba rimasta può essere falciata con un secondo passaggio."/>
+        <text name="ads_settings_example_mower_skips_off" text="Una falciatrice danneggiata può ancora rallentare o interrompere il taglio."/>
+        <text name="ads_settings_example_dealer_hours" text="Turno del concessionario: %s–%s"/>
+        <text name="ads_settings_example_dealer_all_day" text="Il concessionario lavora 24 ore su 24."/>
+        <text name="ads_settings_example_workshop_hours" text="Turno standard: %s–%s"/>
+        <text name="ads_settings_example_workshop_all_day" text="Il turno standard copre l’intera giornata."/>
+        <text name="ads_settings_example_salary" text="Stipendio mensile di un meccanico di livello 1: %s → %s"/>
+        <text name="ads_settings_example_equipment_price" text="Magazzino ricambi: %s → %s"/>
+        <text name="ads_settings_example_upgrade_duration" text="Tempo di assunzione: %s → %s"/>
+        <text name="ads_settings_example_self_repair" text="Due ore di manodopera durano %s in tempo reale."/>
+        <text name="ads_settings_example_electricity_cost" text="10 kWh costano %s."/>
         <text name="ads_ws_age_unit" text="mesi"/>
         <text name="ads_ws_hours_unit" text="h"/>
         <text name="ads_ws_minutes_unit" text="min"/>
@@ -532,7 +557,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="Riservato"/>
         <text name="ads_ingame_menu_inv_waste" text="Rifiuti"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Deposito pallet"/>
-        <text name="ads_equipment_lease_ended" text="Le attrezzature ADS non possono più essere noleggiate. Restituite al concessionario: %d"/>
+        <text name="ads_equipment_lease_ended" text="Le attrezzature non possono più essere noleggiate. Restituite al concessionario: %d"/>
         <text name="ads_inv_header_purpose" text="Uso"/>
         <text name="ads_inv_header_contents" text="Contenuto"/>
         <text name="ads_inv_header_distance" text="Distanza"/>
@@ -601,7 +626,8 @@
         <text name="ads_preShiftInspectionCache_label" text="Ricorda i risultati dell'ispezione"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Una nuova ispezione pre-turno salta i punti già controllati se la loro condizione non è cambiata. I risultati si perdono dopo un avvio del motore o dopo 15 minuti."/>
         <text name="ads_ws_header_title" text="Officina"/>
-        <text name="ads_settings_section_gameplay" text="Giocabilità e bilanciamento"/>
+        <text name="ads_settings_section_notifications" text="Suggerimenti e notifiche"/>
+        <text name="ads_settings_section_gameplay" text="Giocabilità e interazione"/>
         <text name="ads_exhaustSmoke_label" text="Effetti fumo"/>
         <text name="ads_exhaustSmoke_tooltip" text="Attiva o disattiva il fumo di scarico ADS. Se disattivato, lo scarico standard del veicolo rimane attivo."/>
         <text name="ads_usedFluids_label" text="Raccogli i fluidi esausti in fusti"/>
@@ -627,14 +653,34 @@
         <text name="ads_smokeSettings_rate_description" text="Frequenza degli sbuffi di fumo."/>
         <text name="ads_settings_section_service_wear" text="Usura e durata"/>
         <text name="ads_settings_section_thermal_model" text="Temperatura"/>
-        <text name="ads_settings_section_battery_alternator" text="Impianto elettrico"/>
+        <text name="ads_settings_section_battery_alternator" text="Impianto elettrico e alimentazione"/>
+        <text name="ads_settings_section_own_workshop" text="Officina propria"/>
         <text name="ads_settings_section_other" text="Operaio IA"/>
-        <text name="ads_settings_section_hud" text="Indicatori sullo schermo (impostazioni personali)"/>
+        <text name="ads_settings_section_hud" text="Interfaccia di gioco"/>
         <text name="ads_hudBackgroundOpacity_label" text="Trasparenza dello sfondo del quadro strumenti"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="Regola la trasparenza degli sfondi e delle cornici del quadro strumenti, del tachimetro e delle spie delle luci."/>
         <text name="ads_hudShowLightSymbols_label" text="Spie delle luci"/>
         <text name="ads_hudShowLightSymbols_off" text="Disattivate"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Scegli lo stile delle spie delle luci in base all’anno del modello, usa uno stile per tutti i veicoli compatibili o disattiva le spie. Questa impostazione è indipendente dal quadro strumenti e dal tachimetro. La selezione per anno tiene conto anche dell’impostazione dei quadri strumenti per marca."/>
+        <text name="ads_symptom_noStart" text="Il motore non si avvia"/>
+        <text name="ads_symptom_noCrank" text="Il motore non gira all’avviamento"/>
+        <text name="ads_symptom_starter" text="Il motorino di avviamento non risponde"/>
+        <text name="ads_symptom_slip" text="La trasmissione slitta"/>
+        <text name="ads_symptom_hydraulics" text="L’impianto idraulico non risponde"/>
+        <text name="ads_symptom_lift" text="Impossibile sollevare l’attrezzo"/>
+        <text name="ads_symptom_pressure" text="La pressione idraulica è calata"/>
+        <text name="ads_symptom_wheel" text="La ruota è bloccata"/>
+        <text name="ads_symptom_track" text="Il cingolo è bloccato"/>
+        <text name="ads_symptom_boom" text="Il braccio non si muove"/>
+        <text name="ads_symptom_pto" text="La presa di forza perde giri"/>
+        <text name="ads_symptom_sowing" text="La semina si è fermata"/>
+        <text name="ads_symptom_delivery" text="L’alimentazione del materiale si è fermata"/>
+        <text name="ads_hudOperationWarnings_label" text="Avvisi di funzionamento"/>
+        <text name="ads_hudOperationWarnings_tooltip" text="Mostra al centro dello schermo gli avvisi sulle condizioni di utilizzo, come un regime elevato a motore freddo o un sovraccarico idraulico."/>
+        <text name="ads_hudFaultWarnings_label" text="Avvisi di guasto"/>
+        <text name="ads_hudFaultWarnings_tooltip" text="Mostra al centro dello schermo gli avvisi di guasto di veicoli e attrezzi."/>
+        <text name="ads_hudRestrictionWarnings_label" text="Avvisi di blocco"/>
+        <text name="ads_hudRestrictionWarnings_tooltip" text="Mostra al centro dello schermo perché non è possibile avviare o usare il mezzo, ad esempio per componenti mancanti o morsetti della batteria scollegati."/>
         <text name="ads_hudLightStyle_ivory" text="Spia ambra"/>
         <text name="ads_hudLightStyle_sector" text="Spie cromate"/>
         <text name="ads_hudLightStyle_lamps" text="Frecce direzionali"/>
@@ -675,11 +721,11 @@
         <text name="ads_aiWorker_refusal_message" text="%s: il veicolo è in cattive condizioni, l'operaio non se ne assume la responsabilità. Esegui la manutenzione del veicolo."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: soldi insufficienti per il grasso o l'olio per catene."/>
         <text name="ads_aiWorker_oil_pressure_stop_message" text="%s ha interrotto il lavoro per la bassa pressione dell’olio motore!"/>
-        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s si è fermato automaticamente per la bassa pressione dell’olio motore!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s: Arresto automatico per la bassa pressione dell’olio motore!"/>
         <text name="ads_debugMode_label" text="Modalità debug"/>
         <text name="ads_debugMode_tooltip" text="Mostra un pannello con i dati interni del veicolo e scrive un registro dettagliato. Serve a cercare errori, lasciala disattivata nel gioco normale."/>
-        <text name="ads_warningMessages_label" text="Avvisi sullo schermo"/>
-        <text name="ads_warningMessages_tooltip" text="Messaggi lampeggianti su surriscaldamento, motore freddo, guasti e altri problemi. Vale per tutti i giocatori."/>
+        <text name="ads_warningMessages_label" text="Notifiche della fattoria"/>
+        <text name="ads_warningMessages_tooltip" text="Mostra le notifiche di guasto in alto a destra e gli avvisi automatici dei generatori. Vale per tutti i giocatori."/>
         <text name="ads_consumablesWear_label" text="Velocità di usura dei materiali di consumo"/>
         <text name="ads_vehicleLifespan_label" text="Durata dei componenti"/>
         <text name="ads_passiveWear_label" text="Usura da fermo"/>
@@ -710,6 +756,7 @@
         <text name="finance_adsElectricityCosts" text="Spese per l’elettricità"/>
         <text name="ads_electricityExpense" text="Spese per l’elettricità"/>
         <text name="ads_electricityBill" text="- %s (Elettricità · %s kWh)"/>
+        <text name="ads_electricityBill_details" text="- %s · %s kWh"/>
         <text name="ads_electricityDualRate_label" text="Tariffe diurna e notturna"/>
         <text name="ads_electricityDualRate_tooltip" text="Applica prezzi diversi di giorno e di notte. Con la tariffa unica si applica sempre il prezzo diurno."/>
         <text name="ads_electricityDayPrice_label" text="Tariffa diurna (per kWh)"/>
@@ -2368,6 +2415,7 @@
         <text name="ads_tutorial_idle_and_downtime_message" text="A proposito, ogni componente del veicolo ha le proprie regole di usura per lo stato attivo e passivo. Anche a motore acceso, le diverse parti si consumano a velocità diverse a seconda dei componenti in uso in quel momento.&#10;&#10;Alcune parti, come i cablaggi, si deteriorano anche a motore spento. La buona notizia è che ricoverare la macchina al coperto con il motore spento evita anche questa usura."/>
         <text name="ads_tutorial_service_interval_title" text="Intervallo di manutenzione"/>
         <text name="ads_tutorial_service_interval_message" text="Lo sapevi? Puoi impostare un intervallo di manutenzione personalizzato in «Veicolo» del menu radiale. È un contatore di ore di lavoro: quando scade, il cruscotto ti ricorda che il veicolo deve passare in manutenzione.&#10;&#10;L&apos;intervallo si calcola di solito sul cambio dell&apos;olio motore. Con le tue impostazioni attuali, l&apos;intervallo consigliato è di circa %s ore di lavoro.&#10;&#10;Importante: il contatore non controlla lo stato dell&apos;olio o di altri materiali di consumo. Ispezionali separatamente e anticipa il servizio quando necessario."/>
+        <text name="ads_tutorial_service_point_editor_message" text="Lo sapevi? Puoi spostare manualmente i punti di servizio sui tuoi macchinari.&#10;&#10;ADS posiziona automaticamente la maggior parte dei punti di servizio. Su alcuni mezzi, la forma della macchina può renderli scomodi o difficili da raggiungere.&#10;&#10;Apri l’Editor dei punti di servizio nella finestra «Veicoli» per spostare i punti per il cambio dell’olio, dei filtri e della batteria, i punti di ingrassaggio e altri ancora, incluso il punto di interazione principale che apre il menu radiale.&#10;&#10;Usa la funzione di esportazione per condividere le tue impostazioni con altri giocatori."/>
         <text name="ads_tutorial_self_service_title" text="Auto-manutenzione"/>
         <text name="ads_tutorial_self_service_message" text="Con un po’ di attrezzatura puoi cambiare il filtro dell’aria o la batteria, ingrassare i componenti e rabboccare i liquidi da te. Trovi attrezzi e materiali in negozio. Per aggiungere olio, spegni il motore, punta la tanica verso il bocchettone evidenziato e tieni premuto il tasto «Versa»."/>
         <text name="ads_tutorial_grease_selection_title" text="Quale grasso scegliere?"/>
@@ -2439,7 +2487,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternatore sotto carico pesante"/>
         <text name="ads_tutorial_alternator_load_message" text="Una batteria profondamente scaricata sembra far lavorare l&apos;alternatore vicino al limite, soprattutto a basso regime. Questo ne accelera l&apos;usura.&#10;&#10;Aumenta un po&apos; il regime del motore per ridurre il carico. Meglio ancora: ricarica la batteria con un avviatore d&apos;emergenza."/>
         <text name="ads_tutorial_hard_start_title" text="Avviamento difficile"/>
-        <text name="ads_tutorial_hard_start_message" text="Il motore del %s fatica ad avviarsi. Le cause possono essere la batteria scarica, l’usura o un guasto. Tieni premuto il pulsante di avviamento. I tentativi lunghi usurano il motorino di avviamento. Dopo l’avviamento, accelera leggermente in folle per aiutare il motore a girare regolarmente. Se il diesel si avvia e poi si spegne, rilascia il pulsante di avviamento e premilo di nuovo."/>
+        <text name="ads_tutorial_hard_start_message" text="Il motore del %s fatica ad avviarsi. Le cause possono essere la batteria scarica, l’usura o un guasto. Tieni premuto il pulsante di avviamento. I tentativi lunghi usurano il motorino di avviamento. Se il diesel si avvia e poi si spegne, rilascia il pulsante di avviamento e premilo di nuovo."/>
         <text name="ads_tutorial_critical_failure_title" text="Guasto critico"/>
         <text name="ads_tutorial_critical_failure_message" text="Beh, che sfortuna. Il tuo %s non può più muoversi con i propri mezzi. Se il veicolo è sufficientemente manutenibile, un&apos;officina mobile può riparare temporaneamente il guasto così potrai raggiungere un&apos;officina per una riparazione completa. Scegli «Recupero» nel menu radiale del veicolo per farlo trasportare al concessionario o a un’officina dell’azienda."/>
         <text name="ads_tutorial_heavy_lift_title" text="Attrezzo troppo pesante"/>
@@ -2941,6 +2989,9 @@
         <text name="ads_hint_grease_reload_discard" text="(I %s %s rimasti nella grassatrice andranno persi)"/>
         <text name="ads_grease_box_cartridges" text="Cartucce"/>
         <text name="ads_hint_grease_reload_box" text="(nella scatola: %d)"/>
+        <text name="ads_reload_cartridge_title" text="Carica cartuccia"/>
+        <text name="ads_reload_cartridge_stock" text="%d pz. nella scatola"/>
+        <text name="ads_reload_cartridge_loss" text="Il grasso rimasto nella grassatrice andrà perso — %s"/>
         <text name="ads_grease_gun_full" text="La grassatrice è già piena"/>
         <text name="ads_air_blower_action" text="Pulisci radiatore e presa d'aria"/>
         <text name="ads_air_blower_no_vehicle" text="Nessun veicolo nel raggio di pulizia"/>
@@ -3050,6 +3101,7 @@
         <text name="ads_wo8_lower" text="Appoggia il pallet a terra e sfila le forche."/>
         <text name="ads_wo8_sell_oil" text="Vendendo il WO-8 perderai l’olio esausto nel serbatoio (%s)."/>
         <text name="ads_wo8_idle" text="Al minimo"/>
+        <text name="ads_wo8_low_level" text="Poco olio"/>
         <text name="ads_inv_wo8_reading" text="Mese · Consumo %s kWh · Produzione %s kWh · Risparmio %s · %s"/>
         <text name="ads_tutorial_wo8_title" text="ADS WO-8 Generatore a olio esausto"/>
         <text name="ads_tutorial_wo8_message" text="Per installare il WO-8 dal pallet usa un carrello elevatore e una chiave a impulsi. Apri lo sportello rosso e versa olio esausto nel bocchettone o usa il tubo di aspirazione. Avvia il motore a mano. Consuma olio anche al minimo. Il contatore misura solo il prelievo dalla rete."/>
@@ -3110,6 +3162,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Ingrassatore vuoto"/>
         <text name="ads_supply_load_cartridge" text="Inserisci una cartuccia"/>
         <text name="ads_supply_pan_empty" text="Vaschetta di raccolta vuota"/>
+        <text name="ads_supply_low" text="Livello basso"/>
         <text name="ads_supply_pan_full" text="%s · Vaschetta piena"/>
         <text name="ads_activity_source_canister" text="Tanica da %s %s"/>
         <text name="ads_activity_source_dispenser" text="Fusto da %s %s"/>
@@ -3167,13 +3220,21 @@
         <text name="ads_item_destroy_confirm_message" text="Distruggere %s? Andrà perso per sempre."/>
         <text name="ads_part_install_cancelled" text="Installazione annullata"/>
         <text name="ads_hint_top_up_motor_oil" text="Rabbocca l&apos;olio motore in %s"/>
+        <text name="ads_action_top_up_motor_oil" text="Rabbocca l&apos;olio motore"/>
         <text name="ads_hint_top_up_transmission_hydraulic_oil" text="Rabbocca l&apos;olio trasmissione / idraulico in %s"/>
+        <text name="ads_action_top_up_transmission_hydraulic_oil" text="Rabbocca l&apos;olio trasmissione / idraulico"/>
         <text name="ads_hint_top_up_transmission_oil" text="Rabbocca l&apos;olio trasmissione in %s"/>
+        <text name="ads_action_top_up_transmission_oil" text="Rabbocca l&apos;olio trasmissione"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Rabbocca l&apos;olio idraulico in %s"/>
+        <text name="ads_action_top_up_hydraulic_oil" text="Rabbocca l&apos;olio idraulico"/>
         <text name="ads_hint_top_up_coolant" text="Rabbocca il refrigerante in %s"/>
+        <text name="ads_action_top_up_coolant" text="Rabbocca il refrigerante"/>
         <text name="ads_hint_blow_out" text="Soffia radiatore e presa d&apos;aria di %s"/>
+        <text name="ads_action_blow_out" text="Soffia radiatore e presa d&apos;aria"/>
         <text name="ads_hint_jumper_connect" text="Collega i cavi di avviamento a %s"/>
+        <text name="ads_action_jumper_connect" text="Collega i cavi di avviamento"/>
         <text name="ads_hint_jumper_disconnect" text="Stacca i cavi di avviamento da %s"/>
+        <text name="ads_action_jumper_disconnect" text="Stacca i cavi di avviamento"/>
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Tieni premuto per avviare l'ispezione"/>
@@ -3338,8 +3399,8 @@
 
         <!-- ===== MAINTENANCE CORE (scripts/core/ADS_Maintenance.lua) ===== -->
         <text name="ads_ws_followup_cancelled_notification" text="Lavoro successivo annullato: fondi insufficienti (richiesti %s)"/>
-        <text name="ads_spec_maintenance_complete_notification" text="completata"/>
-        <text name="ads_spec_maintenance_cancelled_notification" text="annullata"/>
+        <text name="ads_spec_maintenance_complete_notification" text="Procedura completata: %s"/>
+        <text name="ads_spec_maintenance_cancelled_notification" text="Procedura annullata: %s"/>
         <text name="ads_spec_inspection_issues_detected_notification" text="%s problema/i rilevato/i"/>
         <text name="ads_spec_inspection_no_issues_detected_notification" text="Nessun problema rilevato"/>
         <text name="ads_spec_next_planned_service_notification" text="Procedura pianificata avviata: %s"/>
@@ -3493,6 +3554,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="Questo componente non può essere riparato sul campo: serve una riparazione o una sostituzione."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Questo guasto ha già avuto la sua riparazione rapida."/>
         <text name="ads_ws_error_priceChanged" text="Il prezzo di questo lavoro è cambiato. Rivedi l&apos;ordine e avvialo di nuovo."/>
+        <text name="ads_ws_server_price_question" text="Il server ha calcolato un prezzo diverso. Avviare il lavoro al prezzo indicato?"/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Per uno dei componenti selezionati non è consentito utilizzare un ricambio usato."/>
         <text name="ads_ws_error_actionNotFound" text="Questa azione non è disponibile."/>
         <text name="ads_ws_error_actionRejected" text="Questa azione è stata rifiutata."/>
@@ -3669,9 +3731,9 @@
         <text name="ads_debug_update_server" text="ADS: modalità server non disponibile"/>
         <text name="ads_debug_update_unregistered" text="ADS: fuori dal ciclo di aggiornamento"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopManagement_label" text="Officina propria: sviluppo"/>
+        <text name="ads_ownWorkshopManagement_label" text="Sviluppo dell'officina"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Il personale va assunto e formato e le attrezzature vanno acquistate. Se disattivato, tutto è subito disponibile, senza stipendi. Ciò che hai assunto e acquistato resta salvato fino alla riattivazione."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Officina propria: personale di The Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Personale di The Contractor"/>
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="In officina lavorano persone della mod The Contractor ed è aperta 24 ore su 24. Il tuo personale ADS aspetta senza stipendio e torna se disattivi l'opzione."/>
         <text name="ads_own_staff_contractor_paused" text="Personale ADS in pausa"/>
         <text name="ads_own_staff_contractor_note" text="Gestione: Contractor"/>
@@ -3699,13 +3761,13 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Lo specialista richiesto non è al momento disponibile."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="Il menu del personale di The Contractor non è disponibile."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Il personale è gestito tramite The Contractor. Il personale ADS e la formazione vengono conservati e sospesi."/>
-        <text name="ads_ownWorkshopSalary_label" text="Officina propria: stipendi e formazione"/>
+        <text name="ads_ownWorkshopSalary_label" text="Stipendi e formazione"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Quanto costano gli stipendi mensili e la formazione del personale. 100% è il prezzo normale."/>
         <text name="ads_ownWorkshopSalary_zero" text="Gratis"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Officina propria: prezzo delle attrezzature"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Costo delle attrezzature"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Quanto costano le attrezzature. 100% è il prezzo normale."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Gratis"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Officina propria: tempi dei miglioramenti"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Tempi dei miglioramenti"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Quanto durano assunzione, formazione e installazione delle attrezzature. Al 300% il triplo. I miglioramenti già avviati non cambiano."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Istantaneo"/>
         <text name="ads_own_manage_action" text="Gestisci officina"/>
@@ -3922,6 +3984,8 @@
         <text name="ads_drain_hoses" text="Tubi di scarico"/>
         <text name="ads_drain_hose_name" text="Tubo di scarico del veicolo"/>
         <text name="ads_drain_hose_toggle" text="Apri / chiudi il tubo"/>
+        <text name="ads_drain_hose_open" text="Apri il tubo di scarico"/>
+        <text name="ads_drain_hose_close" text="Chiudi il tubo di scarico"/>
         <text name="ads_drain_hose_return" text="Riponi il tubo"/>
         <text name="ads_drain_hose_take" text="Prendi il tubo"/>
         <text name="ads_wrench_dismantle" text="Smonta"/>
@@ -3929,6 +3993,11 @@
         <text name="ads_wrench_part_new" text="Nuovo"/>
         <text name="ads_wrench_part_used" text="Usato"/>
         <text name="ads_wrench_choose_part" text="%d ricambi disponibili"/>
+        <text name="ads_wrench_tag_premium" text="PREM"/>
+        <text name="ads_wrench_tag_oem" text="OEM"/>
+        <text name="ads_wrench_tag_aftermarket" text="COMP."/>
+        <text name="ads_wrench_prev_page" text="Pagina precedente"/>
+        <text name="ads_wrench_next_page" text="Pagina successiva"/>
         <text name="ads_engine_start_missing_component" text="Avvio motore bloccato: manca %s."/>
         <text name="ads_ws_progress_action_dismantle_component" text="smontaggio componente"/>
         <text name="ads_ws_progress_action_install_component" text="montaggio componente"/>
@@ -3996,7 +4065,8 @@
         <text name="ads_component_seed_distribution" text="Distribuzione dei semi"/>
         <text name="ads_component_implement_frame" text="Telaio e attacco dell’attrezzo"/>
         <text name="ads_component_implement_running_gear" text="Organi di trasporto e assali"/>
-        <text name="ads_settings_section_performance" text="Prestazioni"/>
+        <text name="ads_settings_section_performance" text="Prestazioni e debug"/>
+        <text name="ads_settings_section_system" text="Azioni di sistema"/>
         <text name="ads_mainUpdateDelay_label" text="Intervallo di calcolo: veicoli al lavoro"/>
         <text name="ads_mainUpdateDelay_tooltip" text="Ogni quanto la mod ricalcola la condizione dei veicoli al lavoro. Se il gioco va a scatti, aumentalo: i calcoli saranno più rari e un po' meno precisi. Predefinito: 250 ms."/>
         <text name="ads_inactiveUpdateDelay_label" text="Intervallo di calcolo: veicoli fermi"/>
@@ -4009,6 +4079,7 @@
         <text name="ads_pointEditor_drains" text="Scarichi"/>
         <text name="ads_pointEditor_filters" text="Filtri"/>
         <text name="ads_pointEditor_inspection" text="Ispezione"/>
+        <text name="ads_pointEditor_mainInteractionPoint" text="Punto di interazione principale"/>
         <text name="ads_pointEditor_grease" text="Grasso"/>
         <text name="ads_pointEditor_air" text="Aria"/>
         <text name="ads_pointEditor_zones" text="Zone"/>
@@ -4798,6 +4869,8 @@
         <text name="ads_lab_breakdown_header_saws_failure" text="Danno alle seghe circolari"/>
         <text name="ads_lab_breakdown_header_pickup_failure" text="Danno al raccoglitore"/>
         <text name="ads_lab_breakdown_header_feed_failure" text="Danno all’alimentazione della testata"/>
+        <text name="ads_ws_tip_component_implementFrame_mower_activity" text="Il telaio si usura quando la trasmissione è in funzione e durante il trasporto."/>
+        <text name="ads_ws_tip_component_implementFrame_mower_failure" text="Una crepa limita la velocità di falciatura. Viaggiare velocemente senza tagliare erba la fa estendere più in fretta, anche con la presa di forza inserita."/>
         <text name="ads_ws_tip_component_implementFrame_header_purpose" text="Sostiene la testata e i suoi meccanismi e trasferisce il carico alla mietitrebbia."/>
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="Il telaio si usura durante la raccolta, quando la trasmissione è in funzione e durante il trasporto della testata."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="Vibrazioni su strada, grasso insufficiente negli snodi e fissaggi allentati accelerano l’usura."/>
@@ -4832,6 +4905,7 @@
         <text name="ads_inspection_tip_headerUttoOil_info" text="La trasmissione idraulica della barra ha un serbatoio proprio. Controlla il livello separatamente da quello della mietitrebbia. Usa olio UTTO per trasmissioni e impianti idraulici. Gli oli per riduttori e HVLP non sono adatti."/>
         <text name="ads_ws_consumable_gear_oil" text="Olio per riduttori"/>
         <text name="ads_hint_top_up_gear_oil" text="Rabbocca l’olio dei riduttori in %s"/>
+        <text name="ads_action_top_up_gear_oil" text="Rabbocca l’olio dei riduttori"/>
         <text name="ads_ws_consumable_header_work_grease" text="Organi di lavoro della testata"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Snodi della testata"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Catene della testata"/>
@@ -4839,6 +4913,7 @@
         <text name="ads_inspection_tip_headerFeedChain_info" text="La catena di alimentazione della testata consuma meno olio a vuoto e di più con l’aumentare del flusso di prodotto. La pioggia aumenta il consumo."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Olio idraulico della testata (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Rabbocca il serbatoio idraulico di %s con UTTO"/>
+        <text name="ads_action_top_up_header_hydraulic_utto" text="Rabbocca il serbatoio idraulico con UTTO"/>
         <text name="ads_canister_gear_oil" text="Bidone di olio per riduttori (10 L)"/>
         <text name="ads_canister_gear_oil_30" text="Bidone di olio per riduttori (30 L)"/>
         <text name="ads_barrel_pallet_gear_oil" text="Fusto di olio per riduttori (200 L)"/>
@@ -4993,6 +5068,9 @@
         <text name="ads_spec_system_mowing" text="Sistema di falciatura"/>
         <text name="ads_component_assembly_mower_mechanisms" text="Meccanismi di falciatura"/>
         <text name="ads_mower_work_blocked" text="Falciatura non disponibile. Controlla la falciatrice."/>
+        <text name="ads_mower_under_service" text="Non è possibile falciare durante la manutenzione della falciatrice."/>
+        <text name="ads_mower_missing_component" text="Impossibile falciare. Componente mancante: %s."/>
+        <text name="ads_mower_merger_missing" text="Raggruppamento delle andane non disponibile. È ancora possibile distribuire l’erba su tutta la larghezza."/>
         <text name="ads_inspection_finding_mower_leak" text="Oil traces on the mower gearbox housing."/>
         <text name="ads_inspection_finding_mower_drive_leak" text="The mower drive is damaged and the gearbox housing is oily."/>
         <text name="ads_mowerSkips_label" text="Strisce non falciate con la falciatrice danneggiata"/>
@@ -5021,6 +5099,8 @@
 
         <!-- Diesel start diagnostics -->
         <text name="ads_debug_start_title" text="DIESEL START DIAGNOSTICS"/>
+        <text name="ads_debug_start_motor_sound" text="Suono del motore"/>
+        <text name="ads_debug_start_motor_stock" text="Audio originale del gioco"/>
         <text name="ads_debug_start_drive" text="STARTER DRIVE"/>
         <text name="ads_debug_start_compression" text="COMPRESSION &amp; IGNITION"/>
         <text name="ads_debug_start_waiting" text="Waiting for a cranking sample"/>

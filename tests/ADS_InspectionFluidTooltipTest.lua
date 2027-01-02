@@ -1938,6 +1938,23 @@ for _, component in ipairs({
                     check(not text:find(prefix .. "passive", 1, true), "a part without passive wear does not claim outdoor aging")
                 end
             end
+            if component.id == "implementHydraulicCylinders" or component.id == "implementFrame" then
+                local previousMowers = ADS_Mowers
+                ADS_Mowers = {getProfile = function(vehicle) return vehicle == workshop.vehicle and {} or nil end}
+                local text = hover("partName", "componentInfo", true)
+                check(text:find(prefix .. "header_factors", 1, true) and text:find(prefix .. "purpose", 1, true),
+                    "mower shares header wear factors and keeps implement purpose")
+                if component.id == "implementFrame" then
+                    check(text:find(prefix .. "mower_activity", 1, true) and text:find(prefix .. "mower_failure", 1, true)
+                        and text:find(prefix .. "header_service", 1, true), "mower frame explains transport and crack growth")
+                else
+                    check(text:find(prefix .. "header_activity", 1, true), "mower lift explains rod motion")
+                end
+                ADS_Mowers = previousMowers
+                text = hover("partName", "componentInfo", true)
+                check(text:find(prefix .. "factors", 1, true) and text:find(prefix .. "failure", 1, true),
+                    "other implements retain their wear factors and failure help")
+            end
             if component.id == "transmissionHydraulicControl" then
                 workshop.vehicle.testCvt = true
                 for _, field in ipairs({"partIcon", "partName"}) do

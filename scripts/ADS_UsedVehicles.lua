@@ -365,7 +365,7 @@ function M.showServiceRefusal(vehicle)
     if InfoDialog ~= nil then
         InfoDialog.show(text)
     elseif g_currentMission ~= nil then
-        g_currentMission:showBlinkingWarning(text, 2200)
+        ADS_Utils.showWarning(text, 2200)
     end
     return true
 end

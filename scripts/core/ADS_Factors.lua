@@ -26,6 +26,10 @@
 -- coldHydraulicOil and hydraulicOverheat apply to seedHydraulicMeterDrive and seedHydraulicFan.
 -- Mowers read native cut throughput independently of soil contact. Powered
 -- units use their own work-unit grease but share implement drive-oil rules.
+-- Moving without crop contact exposes attached mowers to transport vibration
+-- and speed-related frame crack growth even with the cutting drive still on.
+-- Attached mower cylinders use the tractor's working oil film only during
+-- motion. A separate merger tank supplies the conveyors alone.
 -- Header crop factors take the Cutter result rather than infer contact from
 -- lowered geometry. Header motors and cylinders use their own reservoir
 -- or the carrier's working oil film (shared UTTO or separate hydraulic oil).
@@ -171,9 +175,10 @@ M.DEFINITIONS = {
         domain = "implement", isDiagnosticApplicable = function(caps)
             return caps ~= nil and caps.header ~= nil and (caps.header.hasHydraulicDrive or caps.header.hasOwnHydraulicDrive)
         end },
-    { id = "headerCylinderHydraulicLubricationDeficit", abbreviation = "hcOil", group = "implement",  debugName = "Header cylinder oil lubrication",
+    -- Keep the original factor ID for existing component stress histories.
+    { id = "headerCylinderHydraulicLubricationDeficit", abbreviation = "hcOil", group = "implement",  debugName = "Cylinder oil lubrication",
         domain = "implement", isDiagnosticApplicable = function(caps)
-            return caps ~= nil and caps.header ~= nil and caps.hasHydraulicCylinders == true
+            return caps ~= nil and (caps.header ~= nil or caps.mower ~= nil) and caps.hasHydraulicCylinders == true
         end },
     { id = "implementReverseWork",                  abbreviation = "REV",     group = "implement",   debugName = "Reverse Work", domain = "implement",
         isDiagnosticApplicable = isReverseWorkApplicable },
@@ -244,8 +249,8 @@ M.DIAGNOSTIC_FORMULAS = {
     implementWetSoil = "I = quadraticAbove(groundWetness, 0.20, 1.00)",
     implementFrozenSoil = "I = quadraticBelow(ambientTemp, 0.0, -6.0)",
     implementHardSurfaceDrag = "I = linearAbove(speed, 1.0, 10.0) on paved surface",
-    implementVibration = "I = rootVehicle vibration factor in TRANSPORT mode",
-    implementTransportSpeed = "I = quadraticAbove(speed, 15, 50) carried in TRANSPORT mode",
+    implementVibration = "I = carrier vibration during transport, including mowers moving without cutting",
+    implementTransportSpeed = "I = quadraticAbove(speed, 15, 50) during attached transport, including empty cutting passes",
     implementJointGreaseDeficit = "I = linearBelow(implement-joint grease level)",
     implementBearingGreaseDeficit = "I = linearBelow(implement-bearing grease level)",
     implementChainGreaseDeficit = "I = quadraticBelow(chain grease level)",
@@ -2166,19 +2171,18 @@ end
 
 local GRAIN_HEADER_KINDS = {auger = true, draper = true, corn = true, sorghum = true, sunflower = true}
 
+local function getCarrierHydraulicDeficit(carrier)
+    local spec = carrier and carrier.spec_AdvancedDamageSystem
+    local config = ADS_Config.FACTORS.HYDRAULIC_LUBRICATION_DEFICIT
+    if spec == nil or config == nil then return 0 end
+    return calculateTransmissionOilLubricationDeficit(getHydraulicLubricationLevel(carrier, spec), config)
+end
+
 local function evaluateHeaderFactors(frame, vehicle, context)
     local header = context.capabilities.header
     -- TODO(Realistic Harvesting / CombineX): Verify an explicit server overload
     -- signal at crop intake. Avoid duplicate engine or PTO penalties. Native
     -- cutter load describes ordinary work, with no overload factor.
-    if context.headerTransportActive then
-        local vibration = ADS_Config.FACTORS.IMPLEMENT_VIBRATION
-        if vibration == nil or vibration.ENABLED ~= false then
-            setFactor(frame, "implementVibration", context.rootVibration)
-        end
-        -- A header on its trailer rests on the wheels, not on its frame.
-        evaluateTransportSpeed(frame, context)
-    end
     if not context.headerDriveActive and not context.hasHydraulicMotion then return end
 
     local combine = ADS_Headers ~= nil and ADS_Headers.getCombine(vehicle) or nil
@@ -2203,9 +2207,8 @@ local function evaluateHeaderFactors(frame, vehicle, context)
     local cylinders = context.hasHydraulicMotion and context.capabilities.hasHydraulicCylinders
     local ownCylinders = header.hydraulicCylindersUseOwnCircuit
     local supplied, own = 0, 0
-    local config = ADS_Config.FACTORS.HYDRAULIC_LUBRICATION_DEFICIT
-    if combineSpec ~= nil and config ~= nil and (suppliedDrive or (cylinders and not ownCylinders)) then
-        supplied = calculateTransmissionOilLubricationDeficit(getHydraulicLubricationLevel(combine, combineSpec), config)
+    if suppliedDrive or (cylinders and not ownCylinders) then
+        supplied = getCarrierHydraulicDeficit(combine)
     end
     if ownDrive or (cylinders and ownCylinders) then
         local oilKey = ADS_Consumables.getHydraulicOilKey(vehicle)
@@ -2409,14 +2412,17 @@ local function evaluateImplementFactors(frame, context, runtime)
         setFactor(frame, "implementHardSurfaceDrag", linearAbove(context.speedKmh, minSpeed, fullSpeed))
     end
 
-    local vibConfig = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
-        and ADS_Config.FACTORS.IMPLEMENT_VIBRATION or nil
-    if (vibConfig == nil or vibConfig.ENABLED ~= false)
-        and context.operatingMode == "TRANSPORT"
-        and context.isAttached == true then
-        setFactor(frame, "implementVibration", context.rootVibration)
+    -- A spinning drive can keep a mower or header in WORK_CONTACT over a cleared strip.
+    local mowerTransport = context.capabilities and context.capabilities.mower
+        and context.isMoving and not context.hasWorkContact
+    if context.headerTransportActive or (context.isAttached and (context.operatingMode == "TRANSPORT" or mowerTransport)) then
+        local vibration = ADS_Config.FACTORS.IMPLEMENT_VIBRATION
+        if vibration == nil or vibration.ENABLED ~= false then
+            setFactor(frame, "implementVibration", context.rootVibration)
+        end
+        -- Trailer-carried headers receive vibration but fail the speed factor's hitch check.
+        evaluateTransportSpeed(frame, context)
     end
-    if context.operatingMode == "TRANSPORT" then evaluateTransportSpeed(frame, context) end
 
     evaluateImplementService(frame, context)
 end
@@ -2724,7 +2730,16 @@ function M.updateImplement(vehicle, dt, inactive)
         local context = buildImplementContext(vehicle, dt)
         evaluateImplementFactors(frame, context, runtime)
         if capabilities ~= nil and capabilities.header ~= nil then evaluateHeaderFactors(frame, vehicle, context) end
-        if capabilities and capabilities.mower then evaluateMowerFactors(frame, vehicle, capabilities.mower) end
+        if capabilities and capabilities.mower then
+            evaluateMowerFactors(frame, vehicle, capabilities.mower)
+            if context.isAttached and context.hasHydraulicMotion and capabilities.hasHydraulicCylinders then
+                local carrier = context.rootVehicle
+                if carrier and not carrier.isDeleted and not carrier.isDeleting
+                    and (not carrier.getIsADSExcluded or not carrier:getIsADSExcluded()) then
+                    setFactor(frame, "headerCylinderHydraulicLubricationDeficit", getCarrierHydraulicDeficit(carrier))
+                end
+            end
+        end
         if collectDebug then
             frame.diagnostics = buildImplementDiagnostics(context, runtime, frame)
         end

@@ -339,6 +339,7 @@
         <text name="ads_service_points_hide" text="Interakciós pontok elrejtése"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Értesítés bezárása"/>
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Szervizállomás feltöltése hordókból"/>
+        <text name="ads_action_station_from_barrel" text="Állomás feltöltése hordóból"/>
         <text name="input_ADS_FULL_THROTTLE" text="Teljes gáz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gázkorlát beállítása (egérgörgő)"/>
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Dízelmotor előmelegítése"/>
@@ -386,6 +387,30 @@
         <text name="ads_own_guest_no_vehicle" text="Vigyél egy járművet a gazdaságodból a műhely területére."/>
         <text name="ads_settings_title" text="BEÁLLÍTÁSOK"/>
         <text name="ads_settings_admin_required" text="Az ADS beállításai többjátékos módban rendszergazdai jogosultságot igényelnek."/>
+        <text name="ads_help_personal" text="Személyes beállítás"/>
+        <text name="ads_help_shared" text="Közös beállítás"/>
+        <text name="ads_help_example" text="Példa"/>
+        <text name="ads_help_locked" text="Zárolva"/>
+        <text name="ads_help_immediate" text="Azonnal mentésre kerül a profilodba"/>
+        <text name="ads_help_admin" text="Ezt a beállítást csak a rendszergazda módosíthatja"/>
+        <text name="ads_help_dependency" text="Más beállításoktól függ"/>
+        <text name="ads_settings_example_labor_price" text="Munkadíj: %s → %s"/>
+        <text name="ads_settings_example_work_duration" text="Munkaidő: %s → %s"/>
+        <text name="ads_settings_example_clogging" text="Azonos porterhelésnél: lerakódás %s → %s"/>
+        <text name="ads_settings_example_lubrication" text="Azonos munkánál: a kenőzsír vesztesége %s → %s."/>
+        <text name="ads_settings_example_header_skips_on" text="A kimaradt termény egy második menetben betakarítható."/>
+        <text name="ads_settings_example_header_skips_off" text="A sérült vágóasztal továbbra is okozhat terményveszteséget és elakadást."/>
+        <text name="ads_settings_example_mower_skips_on" text="A kimaradt fű levágható egy második menetben."/>
+        <text name="ads_settings_example_mower_skips_off" text="A sérült fűkasza továbbra is lassíthatja vagy megszakíthatja a kaszálást."/>
+        <text name="ads_settings_example_dealer_hours" text="A kereskedő műszakja: %s–%s"/>
+        <text name="ads_settings_example_dealer_all_day" text="A kereskedő éjjel-nappal dolgozik."/>
+        <text name="ads_settings_example_workshop_hours" text="Szokásos műszak: %s–%s"/>
+        <text name="ads_settings_example_workshop_all_day" text="A szokásos műszak egész nap tart."/>
+        <text name="ads_settings_example_salary" text="Az 1. szintű szerelő havi bére: %s → %s"/>
+        <text name="ads_settings_example_equipment_price" text="Alkatrészraktár: %s → %s"/>
+        <text name="ads_settings_example_upgrade_duration" text="A felvétel ideje: %s → %s"/>
+        <text name="ads_settings_example_self_repair" text="Két munkaóra valós időben %s."/>
+        <text name="ads_settings_example_electricity_cost" text="10 kWh ára %s."/>
         <text name="ads_ws_age_unit" text="hónap"/>
         <text name="ads_ws_hours_unit" text="ó"/>
         <text name="ads_ws_minutes_unit" text="perc"/>
@@ -532,7 +557,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="Lefoglalva"/>
         <text name="ads_ingame_menu_inv_waste" text="Hulladék"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Raklaptároló"/>
-        <text name="ads_equipment_lease_ended" text="Az ADS-felszerelés már nem lízingelhető. Visszakerült a kereskedőhöz: %d"/>
+        <text name="ads_equipment_lease_ended" text="A felszerelés már nem lízingelhető. Visszakerült a kereskedőhöz: %d"/>
         <text name="ads_inv_header_purpose" text="Rendeltetés"/>
         <text name="ads_inv_header_contents" text="Tartalom"/>
         <text name="ads_inv_header_distance" text="Távolság"/>
@@ -601,7 +626,8 @@
         <text name="ads_preShiftInspectionCache_label" text="Ellenőrzési eredmények megjegyzése"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Az ismételt műszak előtti ellenőrzés kihagyja a már ellenőrzött pontokat, ha az állapotuk nem változott. Az eredmények a motor indítása után vagy 15 perc múlva törlődnek."/>
         <text name="ads_ws_header_title" text="Műhely"/>
-        <text name="ads_settings_section_gameplay" text="Játékmenet és egyensúly"/>
+        <text name="ads_settings_section_notifications" text="Tippek és értesítések"/>
+        <text name="ads_settings_section_gameplay" text="Játékmenet és interakció"/>
         <text name="ads_exhaustSmoke_label" text="Füsteffektusok"/>
         <text name="ads_exhaustSmoke_tooltip" text="Be- vagy kikapcsolja az ADS kipufogófüstöt. Kikapcsolva a jármű alapértelmezett kipufogója marad aktív."/>
         <text name="ads_usedFluids_label" text="Használt folyadékok gyűjtése hordókba"/>
@@ -627,14 +653,34 @@
         <text name="ads_smokeSettings_rate_description" text="A füstpamacsok kibocsátási gyakorisága."/>
         <text name="ads_settings_section_service_wear" text="Kopás és élettartam"/>
         <text name="ads_settings_section_thermal_model" text="Hőmérséklet"/>
-        <text name="ads_settings_section_battery_alternator" text="Elektromosság"/>
+        <text name="ads_settings_section_battery_alternator" text="Elektromos rendszer és áramellátás"/>
+        <text name="ads_settings_section_own_workshop" text="Saját műhely"/>
         <text name="ads_settings_section_other" text="AI munkás"/>
-        <text name="ads_settings_section_hud" text="Műszerek a képernyőn (személyes beállítások)"/>
+        <text name="ads_settings_section_hud" text="Játékfelület"/>
         <text name="ads_hudBackgroundOpacity_label" text="A műszerfal hátterének átlátszósága"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="A műszerfal, a sebességmérő és a világítás visszajelzői mögötti hátterek és keretek átlátszóságát állítja be."/>
         <text name="ads_hudShowLightSymbols_label" text="Világításjelzők"/>
         <text name="ads_hudShowLightSymbols_off" text="Kikapcsolva"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Válassz stílust a világításjelzőkhöz modellév szerint, alkalmazz egy stílust minden kompatibilis járműre, vagy kapcsold ki a jelzőket. Ez a beállítás független a műszerfaltól és a sebességmérőtől. A gyártási év szerinti választás a márkaspecifikus műszerfalak beállítását is figyelembe veszi."/>
+        <text name="ads_symptom_noStart" text="A motor nem indul"/>
+        <text name="ads_symptom_noCrank" text="Indításkor nem forog a motor"/>
+        <text name="ads_symptom_starter" text="Az önindító nem reagál"/>
+        <text name="ads_symptom_slip" text="A hajtómű csúszik"/>
+        <text name="ads_symptom_hydraulics" text="A hidraulika nem reagál"/>
+        <text name="ads_symptom_lift" text="A munkagép nem emelhető fel"/>
+        <text name="ads_symptom_pressure" text="Leesett a hidraulikanyomás"/>
+        <text name="ads_symptom_wheel" text="A kerék blokkolva van"/>
+        <text name="ads_symptom_track" text="A lánctalp beszorult"/>
+        <text name="ads_symptom_boom" text="A gém nem mozdul"/>
+        <text name="ads_symptom_pto" text="A TLT fordulatszáma csökken"/>
+        <text name="ads_symptom_sowing" text="A vetés leállt"/>
+        <text name="ads_symptom_delivery" text="Az anyagadagolás leállt"/>
+        <text name="ads_hudOperationWarnings_label" text="Üzemeltetési figyelmeztetések"/>
+        <text name="ads_hudOperationWarnings_tooltip" text="A képernyő közepén jelzi az üzemeltetési problémákat, például a hideg motor magas fordulatszámát vagy a hidraulika túlterhelését."/>
+        <text name="ads_hudFaultWarnings_label" text="Hibajelzések"/>
+        <text name="ads_hudFaultWarnings_tooltip" text="A képernyő közepén figyelmeztet a járművek és munkaeszközök hibáira."/>
+        <text name="ads_hudRestrictionWarnings_label" text="Korlátozási figyelmeztetések"/>
+        <text name="ads_hudRestrictionWarnings_tooltip" text="A képernyő közepén jelzi az indítás vagy a használat akadályát, például a hiányzó alkatrészeket vagy a leválasztott akkumulátorsarukat."/>
         <text name="ads_hudLightStyle_ivory" text="Borostyán jelzőfény"/>
         <text name="ads_hudLightStyle_sector" text="Krómozott lámpák"/>
         <text name="ads_hudLightStyle_lamps" text="Irányjelző nyilak"/>
@@ -675,11 +721,11 @@
         <text name="ads_aiWorker_refusal_message" text="%s: a jármű rossz állapotban van, a munkás nem vállal érte felelősséget. Tartsd karban a járművet."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: nincs elég pénz zsírra vagy láncolajra."/>
         <text name="ads_aiWorker_oil_pressure_stop_message" text="%s leállt a munkával az alacsony motorolajnyomás miatt!"/>
-        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s automatikusan leállt az alacsony motorolajnyomás miatt!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s: Automatikus leállás az alacsony motorolajnyomás miatt!"/>
         <text name="ads_debugMode_label" text="Hibakeresési mód"/>
         <text name="ads_debugMode_tooltip" text="Panelt jelenít meg a jármű belső adataival, és részletes naplót ír. Hibakeresésre való, normál játékban ne kapcsold be."/>
-        <text name="ads_warningMessages_label" text="Figyelmeztetések a képernyőn"/>
-        <text name="ads_warningMessages_tooltip" text="Villogó üzenetek túlmelegedésről, hideg motorról, meghibásodásokról és egyéb gondokról. Minden játékosra érvényes."/>
+        <text name="ads_warningMessages_label" text="A gazdaság értesítései"/>
+        <text name="ads_warningMessages_tooltip" text="A jobb felső sarokban megjeleníti a hibákról szóló értesítéseket és a generátorok automatikus riasztásait. Minden játékosra érvényes."/>
         <text name="ads_consumablesWear_label" text="Fogyóanyagok kopási sebessége"/>
         <text name="ads_vehicleLifespan_label" text="Az alkatrészek élettartama"/>
         <text name="ads_passiveWear_label" text="Kopás álló helyzetben"/>
@@ -710,6 +756,7 @@
         <text name="finance_adsElectricityCosts" text="Villamosenergia-kiadások"/>
         <text name="ads_electricityExpense" text="Villamosenergia-kiadások"/>
         <text name="ads_electricityBill" text="- %s (Áram · %s kWh)"/>
+        <text name="ads_electricityBill_details" text="- %s · %s kWh"/>
         <text name="ads_electricityDualRate_label" text="Nappali és éjszakai tarifa"/>
         <text name="ads_electricityDualRate_tooltip" text="Eltérő árat alkalmaz nappal és éjszaka. Egységes tarifánál egész nap a nappali ár érvényes."/>
         <text name="ads_electricityDayPrice_label" text="Nappali tarifa (kWh-nként)"/>
@@ -2368,6 +2415,7 @@
         <text name="ads_tutorial_idle_and_downtime_message" text="Egyébként a jármű minden alkatrészének megvannak a maga kopásszabályai az aktív és a passzív állapotra. Járó motor mellett is eltérő ütemben kopnak az egyes részek, attól függően, mely alkatrészek vannak épp használatban.&#10;&#10;Egyes részek, például a kábelezés, leállított motor mellett is romlanak. A jó hír, hogy a gép fedett helyen, leállított motorral tárolva ez a kopás is elmarad."/>
         <text name="ads_tutorial_service_interval_title" text="Szervizintervallum"/>
         <text name="ads_tutorial_service_interval_message" text="Tudtad? Egyéni szervizintervallumot állíthatsz be a körmenü „Jármű” ablakában. Ez egy üzemóra-számláló: ha lejár, a műszerfal emlékeztet, hogy a jármű szervizre szorul.&#10;&#10;Az intervallumot általában a motorolajcsere üteméhez igazítják. A jelenlegi beállításaidnál a javasolt intervallum körülbelül %s üzemóra.&#10;&#10;Fontos: a számláló nem ellenőrzi az olaj vagy más fogyóeszközök állapotát. Ezeket külön vizsgáld át, és szükség esetén korábban szervizeld a járművet."/>
+        <text name="ads_tutorial_service_point_editor_message" text="Tudtad, hogy kézzel is áthelyezheted a gépek szervizpontjait?&#10;&#10;Az ADS a legtöbb szervizpontot automatikusan helyezi el. Egyes gépek kialakítása miatt a pontok kényelmetlen vagy nehezen elérhető helyre kerülhetnek.&#10;&#10;A „Járművek” ablakban nyisd meg a Szervizpont-szerkesztőt. Itt áthelyezheted többek között az olaj-, szűrő- és akkumulátorcseréhez tartozó pontokat, a kenési pontokat és a körmenüt megnyitó fő interakciós pontot is.&#10;&#10;Az exportálás funkcióval megoszthatod a beállításaidat más játékosokkal."/>
         <text name="ads_tutorial_self_service_title" text="Önálló karbantartás"/>
         <text name="ads_tutorial_self_service_message" text="Egyébként a légszűrőt és az akkumulátort magad is kicserélheted, az alkatrészeket megzsírozhatod, a folyadékokat pedig utántöltheted. A szerszámokat és az anyagokat a boltban veheted meg. Olaj utántöltéséhez állítsd le a motort, célozz a kannával a kiemelt betöltőnyílásra, és tartsd lenyomva a „Kiöntés” gombot."/>
         <text name="ads_tutorial_grease_selection_title" text="Melyik zsírt válassza?"/>
@@ -2439,7 +2487,7 @@
         <text name="ads_tutorial_alternator_load_title" text="A generátor nagy terhelés alatt"/>
         <text name="ads_tutorial_alternator_load_message" text="A mélyen lemerült akkumulátor miatt a generátor a határai közelében dolgozik, különösen alacsony fordulatszámnál. Ez gyorsítja a kopását.&#10;&#10;Emeld meg egy kicsit a motor fordulatszámát a terhelés csökkentéséhez. Még jobb: töltsd fel az akkumulátort egy indító-segédberendezéssel."/>
         <text name="ads_tutorial_hard_start_title" text="Nehéz indítás"/>
-        <text name="ads_tutorial_hard_start_message" text="A %s motorja nehezen indul. Ennek oka lehet gyenge akkumulátor, kopás vagy meghibásodás. Tartsd nyomva az indítógombot. A hosszú indítózás gyorsítja az önindító kopását. Beindulás után üres fokozatban egy kis gáz segíthet egyenletessé tenni a motor járását. Ha a dízelmotor beindul, majd leáll, engedd fel az indítógombot, és nyomd meg újra."/>
+        <text name="ads_tutorial_hard_start_message" text="A %s motorja nehezen indul. Ennek oka lehet gyenge akkumulátor, kopás vagy meghibásodás. Tartsd nyomva az indítógombot. A hosszú indítózás gyorsítja az önindító kopását. Ha a dízelmotor beindul, majd leáll, engedd fel az indítógombot, és nyomd meg újra."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritikus meghibásodás"/>
         <text name="ads_tutorial_critical_failure_message" text="Hát, ez pech. %s teljesen működésképtelen, és saját erejéből már nem tud mozogni. Ha a jármű elég jól javítható, egy mobil műhely ideiglenesen elhárítja a hibát, hogy eljuthass a műhelybe a teljes javításra. A jármű körmenüjében az „Elszállítás” ponttal a kereskedőhöz vagy a gazdaság műhelyébe szállíttathatod a járművet."/>
         <text name="ads_tutorial_heavy_lift_title" text="Túl nehéz munkagép"/>
@@ -2941,6 +2989,9 @@
         <text name="ads_hint_grease_reload_discard" text="(a zsírozóban maradó %s %s elvész)"/>
         <text name="ads_grease_box_cartridges" text="Patronok"/>
         <text name="ads_hint_grease_reload_box" text="(dobozban: %d)"/>
+        <text name="ads_reload_cartridge_title" text="Patron behelyezése"/>
+        <text name="ads_reload_cartridge_stock" text="%d db a dobozban"/>
+        <text name="ads_reload_cartridge_loss" text="A zsírzóban maradó zsír elvész — %s"/>
         <text name="ads_grease_gun_full" text="A zsírozó már tele van"/>
         <text name="ads_air_blower_action" text="Hűtő és levegőbeömlő tisztítása"/>
         <text name="ads_air_blower_no_vehicle" text="Nincs jármű tisztítási hatótávban"/>
@@ -3050,6 +3101,7 @@
         <text name="ads_wo8_lower" text="Tedd le a raklapot, és húzd ki a villákat."/>
         <text name="ads_wo8_sell_oil" text="A WO-8 eladásakor a tartályban maradt fáradt olaj elvész (%s)."/>
         <text name="ads_wo8_idle" text="Alapjárat"/>
+        <text name="ads_wo8_low_level" text="Kevés az olaj"/>
         <text name="ads_inv_wo8_reading" text="Havi fogyasztás %s kWh · Termelés %s kWh · Megtakarítás %s · %s"/>
         <text name="ads_tutorial_wo8_title" text="ADS WO-8 Fáradtolajos áramfejlesztő"/>
         <text name="ads_tutorial_wo8_message" text="A raklapos WO-8 telepítéséhez targonca és ütvecsavarozó kell. Nyisd ki a piros fedelet, és tölts be fáradtolajat a nyíláson át vagy a szívótömlővel. Indítsd be kézzel. A motor alapjáraton is fogyaszt. A mérő csak a hálózati áramot méri."/>
@@ -3110,6 +3162,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="A zsírzópisztoly üres"/>
         <text name="ads_supply_load_cartridge" text="Helyezz be egy patront"/>
         <text name="ads_supply_pan_empty" text="A gyűjtőtálca üres"/>
+        <text name="ads_supply_low" text="Alacsony folyadékszint"/>
         <text name="ads_supply_pan_full" text="%s · A tálca tele"/>
         <text name="ads_activity_source_canister" text="Kanna %s %s"/>
         <text name="ads_activity_source_dispenser" text="Hordó %s %s"/>
@@ -3167,13 +3220,21 @@
         <text name="ads_item_destroy_confirm_message" text="Megsemmisíted: %s? Végleg elvész."/>
         <text name="ads_part_install_cancelled" text="Beépítés megszakítva"/>
         <text name="ads_hint_top_up_motor_oil" text="Motorolaj utántöltése itt: %s"/>
+        <text name="ads_action_top_up_motor_oil" text="Motorolaj utántöltése"/>
         <text name="ads_hint_top_up_transmission_hydraulic_oil" text="Váltó- / hidraulikaolaj utántöltése itt: %s"/>
+        <text name="ads_action_top_up_transmission_hydraulic_oil" text="Váltó- / hidraulikaolaj utántöltése"/>
         <text name="ads_hint_top_up_transmission_oil" text="Váltóolaj utántöltése itt: %s"/>
+        <text name="ads_action_top_up_transmission_oil" text="Váltóolaj utántöltése"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Hidraulikaolaj utántöltése itt: %s"/>
+        <text name="ads_action_top_up_hydraulic_oil" text="Hidraulikaolaj utántöltése"/>
         <text name="ads_hint_top_up_coolant" text="Hűtőfolyadék utántöltése itt: %s"/>
+        <text name="ads_action_top_up_coolant" text="Hűtőfolyadék utántöltése"/>
         <text name="ads_hint_blow_out" text="A hűtőradiátor és a levegőbeömlő kifújása itt: %s"/>
+        <text name="ads_action_blow_out" text="A hűtőradiátor és a levegőbeömlő kifújása"/>
         <text name="ads_hint_jumper_connect" text="Indítókábelek csatlakoztatása ide: %s"/>
+        <text name="ads_action_jumper_connect" text="Indítókábelek csatlakoztatása"/>
         <text name="ads_hint_jumper_disconnect" text="Indítókábelek lecsatlakoztatása innen: %s"/>
+        <text name="ads_action_jumper_disconnect" text="Indítókábelek lecsatlakoztatása"/>
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Tartsd nyomva az átvizsgálás indításához"/>
@@ -3338,8 +3399,8 @@
 
         <!-- ===== MAINTENANCE CORE (scripts/core/ADS_Maintenance.lua) ===== -->
         <text name="ads_ws_followup_cancelled_notification" text="Utómunkák megszakítva: nincs elég pénz (%s szükséges)"/>
-        <text name="ads_spec_maintenance_complete_notification" text="befejezve"/>
-        <text name="ads_spec_maintenance_cancelled_notification" text="megszakítva"/>
+        <text name="ads_spec_maintenance_complete_notification" text="Eljárás befejezve: %s"/>
+        <text name="ads_spec_maintenance_cancelled_notification" text="Eljárás megszakítva: %s"/>
         <text name="ads_spec_inspection_issues_detected_notification" text="%s probléma észlelve"/>
         <text name="ads_spec_inspection_no_issues_detected_notification" text="Nem található probléma"/>
         <text name="ads_spec_next_planned_service_notification" text="Ütemezett eljárás elindult: %s"/>
@@ -3493,6 +3554,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="Ez az alkatrész nem foltozható terepen: csak a javítás vagy a csere segít."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Ehhez a hibához már elkészült a gyorsjavítás."/>
         <text name="ads_ws_error_priceChanged" text="A munka ára megváltozott. Ellenőrizd a munkalapot, és indítsd újra."/>
+        <text name="ads_ws_server_price_question" text="A szerver eltérő árat számított. Elindítod a munkát a megjelenített áron?"/>
         <text name="ads_ws_error_usedPartNotAllowed" text="A kiválasztott alkatrészek egyikéhez nem megengedett a használt cserealkatrész."/>
         <text name="ads_ws_error_actionNotFound" text="Ez a művelet nem érhető el."/>
         <text name="ads_ws_error_actionRejected" text="Ez a művelet el lett utasítva."/>
@@ -3669,9 +3731,9 @@
         <text name="ads_debug_update_server" text="ADS: a szervermód nem érhető el"/>
         <text name="ads_debug_update_unregistered" text="ADS: nincs ütemezve"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopManagement_label" text="Saját műhely: fejlesztés"/>
+        <text name="ads_ownWorkshopManagement_label" text="A műhely fejlesztése"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="A személyzetet fel kell venni és képezni, a felszerelést meg kell vásárolni. Kikapcsolva minden azonnal elérhető, bérek nélkül. A felvett személyzet és a vásárlások megmaradnak az újbóli bekapcsolásig."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Saját műhely: The Contractor személyzete"/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="The Contractor személyzete"/>
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="A műhelyben a The Contractor mod emberei dolgoznak, és éjjel-nappal nyitva van. Az ADS személyzeted bér nélkül vár, és kikapcsoláskor visszatér."/>
         <text name="ads_own_staff_contractor_paused" text="ADS-személyzet szünetel"/>
         <text name="ads_own_staff_contractor_note" text="Kezelés: Contractor"/>
@@ -3699,13 +3761,13 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="A szükséges műhelyszakember jelenleg nem elérhető."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="A The Contractor személyzeti menüje nem érhető el."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="A személyzetet a The Contractor kezeli. Az ADS személyzete és a képzés megmarad, de szünetel."/>
-        <text name="ads_ownWorkshopSalary_label" text="Saját műhely: bérek és képzés"/>
+        <text name="ads_ownWorkshopSalary_label" text="Bérek és képzés"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Mennyibe kerülnek a havi bérek és a személyzet képzése. A 100% a szokásos ár."/>
         <text name="ads_ownWorkshopSalary_zero" text="Ingyenes"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Saját műhely: a felszerelés ára"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Felszerelési költségek"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Mennyibe kerül a felszerelés. A 100% a szokásos ár."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Ingyenes"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Saját műhely: fejlesztések ideje"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Fejlesztések időtartama"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Mennyi ideig tart a felvétel, a képzés és a felszerelés telepítése. 300%-on háromszor annyi ideig. A már megkezdett fejlesztések nem változnak."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Azonnal"/>
         <text name="ads_own_manage_action" text="Műhely kezelése"/>
@@ -3922,6 +3984,8 @@
         <text name="ads_drain_hoses" text="Leeresztőtömlők"/>
         <text name="ads_drain_hose_name" text="Jármű leeresztőtömlője"/>
         <text name="ads_drain_hose_toggle" text="Tömlő nyitása / zárása"/>
+        <text name="ads_drain_hose_open" text="Leeresztőtömlő nyitása"/>
+        <text name="ads_drain_hose_close" text="Leeresztőtömlő zárása"/>
         <text name="ads_drain_hose_return" text="Tömlő visszahelyezése"/>
         <text name="ads_drain_hose_take" text="Tömlő felvétele"/>
         <text name="ads_wrench_dismantle" text="Leszerelés"/>
@@ -3929,6 +3993,11 @@
         <text name="ads_wrench_part_new" text="Új"/>
         <text name="ads_wrench_part_used" text="Használt"/>
         <text name="ads_wrench_choose_part" text="%d elérhető alkatrész"/>
+        <text name="ads_wrench_tag_premium" text="PREM"/>
+        <text name="ads_wrench_tag_oem" text="OEM"/>
+        <text name="ads_wrench_tag_aftermarket" text="UTÁNGY"/>
+        <text name="ads_wrench_prev_page" text="Előző oldal"/>
+        <text name="ads_wrench_next_page" text="Következő oldal"/>
         <text name="ads_engine_start_missing_component" text="A motor indítása letiltva: hiányzik a(z) %s."/>
         <text name="ads_ws_progress_action_dismantle_component" text="alkatrész leszerelése"/>
         <text name="ads_ws_progress_action_install_component" text="alkatrész beszerelése"/>
@@ -3996,7 +4065,8 @@
         <text name="ads_component_seed_distribution" text="Magelosztó rendszer"/>
         <text name="ads_component_implement_frame" text="A munkagép váza és vonószerkezete"/>
         <text name="ads_component_implement_running_gear" text="Futómű és tengelyek"/>
-        <text name="ads_settings_section_performance" text="Teljesítmény"/>
+        <text name="ads_settings_section_performance" text="Teljesítmény és hibakeresés"/>
+        <text name="ads_settings_section_system" text="Rendszerműveletek"/>
         <text name="ads_mainUpdateDelay_label" text="Számítási időköz: dolgozó járművek"/>
         <text name="ads_mainUpdateDelay_tooltip" text="Milyen gyakran számolja újra a mod a dolgozó járművek állapotát. Ha a játék akadozik, növeld: a számítások ritkábbak és kissé durvábbak lesznek. Alapérték: 250 ms."/>
         <text name="ads_inactiveUpdateDelay_label" text="Számítási időköz: álló járművek"/>
@@ -4009,6 +4079,7 @@
         <text name="ads_pointEditor_drains" text="Leeresztők"/>
         <text name="ads_pointEditor_filters" text="Szűrők"/>
         <text name="ads_pointEditor_inspection" text="Átvizsgálás"/>
+        <text name="ads_pointEditor_mainInteractionPoint" text="Fő interakciós pont"/>
         <text name="ads_pointEditor_grease" text="Kenés"/>
         <text name="ads_pointEditor_air" text="Levegő"/>
         <text name="ads_pointEditor_zones" text="Zónák"/>
@@ -4798,6 +4869,8 @@
         <text name="ads_lab_breakdown_header_saws_failure" text="Körfűrésztárcsák sérülése"/>
         <text name="ads_lab_breakdown_header_pickup_failure" text="Rendfelszedő egység sérülése"/>
         <text name="ads_lab_breakdown_header_feed_failure" text="A vágóasztal behordószerkezetének sérülése"/>
+        <text name="ads_ws_tip_component_implementFrame_mower_activity" text="a váz a hajtás működése közben és szállításkor kopik."/>
+        <text name="ads_ws_tip_component_implementFrame_mower_failure" text="a repedés korlátozza a kaszálási sebességet. Kaszálás nélkül, nagy sebességgel haladva a repedés bekapcsolt TLT mellett is gyorsabban terjed."/>
         <text name="ads_ws_tip_component_implementFrame_header_purpose" text="Tartja a vágóasztalt és a szerkezeteit, terhelésüket pedig átadja a kombájnnak."/>
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="a kopás betakarításkor, járó hajtás mellett és a vágóasztal szállításakor is folytatódik."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="a közúti rezgések, a csuklók hiányos kenése és a laza rögzítések gyorsítják a kopást."/>
@@ -4832,6 +4905,7 @@
         <text name="ads_inspection_tip_headerUttoOil_info" text="A vágóasztal hidraulikus hajtásának saját tartálya van. Az olajszintet a kombájnétól külön ellenőrizd. Használj UTTO hajtómű- és hidraulikaolajat. A reduktorolaj és a HVLP nem megfelelő ebbe a tartályba."/>
         <text name="ads_ws_consumable_gear_oil" text="Hajtóműolaj"/>
         <text name="ads_hint_top_up_gear_oil" text="Hajtóműolaj utántöltése: %s"/>
+        <text name="ads_action_top_up_gear_oil" text="Hajtóműolaj utántöltése"/>
         <text name="ads_ws_consumable_header_work_grease" text="A vágóasztal munkaszervei"/>
         <text name="ads_ws_consumable_header_joint_grease" text="A vágóasztal csuklói"/>
         <text name="ads_ws_consumable_header_chain_grease" text="A vágóasztal láncai"/>
@@ -4839,6 +4913,7 @@
         <text name="ads_inspection_tip_headerFeedChain_info" text="A vágóasztal behordólánca üresjáratban kevesebb olajat fogyaszt. A fogyasztás nő, ha több termény halad át rajta. Az eső növeli a fogyasztást."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="A vágóasztal hidraulikaolaja (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="UTTO utántöltése a hidraulikatartályba: %s"/>
+        <text name="ads_action_top_up_header_hydraulic_utto" text="UTTO utántöltése a hidraulikatartályba"/>
         <text name="ads_canister_gear_oil" text="Hajtóműolaj-kanna (10 L)"/>
         <text name="ads_canister_gear_oil_30" text="Hajtóműolaj-kanna (30 L)"/>
         <text name="ads_barrel_pallet_gear_oil" text="Hajtóműolaj-hordó (200 L)"/>
@@ -4993,6 +5068,9 @@
         <text name="ads_spec_system_mowing" text="Kaszálórendszer"/>
         <text name="ads_component_assembly_mower_mechanisms" text="A kasza mechanikája"/>
         <text name="ads_mower_work_blocked" text="A kaszálás nem lehetséges. Ellenőrizd a kaszát."/>
+        <text name="ads_mower_under_service" text="A kasza karbantartása közben nem lehet kaszálni."/>
+        <text name="ads_mower_missing_component" text="A kaszálás nem lehetséges. Hiányzó alkatrész: %s."/>
+        <text name="ads_mower_merger_missing" text="A rendek összevonása nem lehetséges. A fű továbbra is szélesen teríthető."/>
         <text name="ads_inspection_finding_mower_leak" text="Oil traces on the mower gearbox housing."/>
         <text name="ads_inspection_finding_mower_drive_leak" text="The mower drive is damaged and the gearbox housing is oily."/>
         <text name="ads_mowerSkips_label" text="Kihagyott sávok sérült kaszánál"/>
@@ -5021,6 +5099,8 @@
 
         <!-- Diesel start diagnostics -->
         <text name="ads_debug_start_title" text="DIESEL START DIAGNOSTICS"/>
+        <text name="ads_debug_start_motor_sound" text="Motorhang"/>
+        <text name="ads_debug_start_motor_stock" text="A játék alapértelmezett hangja"/>
         <text name="ads_debug_start_drive" text="STARTER DRIVE"/>
         <text name="ads_debug_start_compression" text="COMPRESSION &amp; IGNITION"/>
         <text name="ads_debug_start_waiting" text="Waiting for a cranking sample"/>

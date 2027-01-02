@@ -119,8 +119,8 @@ P.EffectRegistry[hard].handler.getCrankingDurationMs = function(v)
 end
 P.resolveEffect = function(v, id)
     if v.spec_AdvancedDamageSystem.effectRuntime[id] then
-        -- Exercise the server's engagement decision with a guaranteed successful roll.
-        return {id = id, value = id == engagement and 0 or v.hardValue or 2, metadata = {starter = true},
+        -- Use deterministic engagement outcomes while exercising the server's decision.
+        return {id = id, value = id == engagement and (v.engagementChance or 0) or v.hardValue or 2, metadata = {starter = true},
             contributions = v.hardSources}
     end
 end
@@ -140,6 +140,7 @@ local function machine(id, isServer, localDriver)
             self.starts = self.starts + 1
         end, noEventSend, passed)
     end
+    function v:getCanMotorRun() return true end
     P.initializeState(v)
     spec.vehicleProfile = {featureValues = {["engine.fuelType"] = "diesel"}}
     spec.samples.starterCrankingStart = {vehicle = v}
@@ -317,6 +318,23 @@ do
     listener, spec = machine(nil, false, false)
     P.readStream(listener, initial)
     assert(spec.physicalStarterReleased and spec.pendingCrankMs == 9340 and not listener.loop)
+    -- An expired server handoff must also clear a late join with no
+    -- installed effect, or a peer whose local PASSED timer already ended.
+    local exhaust = ADS_ExhaustPuffs
+    dofile("scripts/core/ADS_ExhaustPuffs.lua")
+    for _, installed in ipairs({false, true}) do
+        if installed then
+            listener, spec = machine(hard, false, false)
+            P.readStream(listener, initial)
+        end
+        spec.exhaustSmoke = {coldCatch = {}}
+        spec.samples.starterCrankingEnd.playing, spec.samples.coldStartCatch.playing = true, true
+        E.new(listener, hard, "IDLE"):run(server)
+        assert(not spec.pendingCrankMs and not spec.physicalStarterReleased and not spec.starterReleaseMs)
+        assert(not spec.exhaustSmoke.coldCatch and not listener.loop and listener.starts == 0)
+        assert(not spec.samples.starterCrankingEnd.playing and not spec.samples.coldStartCatch.playing)
+    end
+    ADS_ExhaustPuffs = exhaust
 end
 
 -- Local prediction may see the key release on either side of the server
@@ -353,7 +371,7 @@ do
     local copies, deleted = 0, 0
     g_soundManager = setmetatable({
         cloneSample = function(_, original, node, owner)
-            assert(node == owner.rootNode and original == owner.spec_motorized.motorSamples[1])
+            assert(node == original.linkNode and original == owner.spec_motorized.motorSamples[owner.expectedMotor or 1])
             copies = copies + 1
             local sample = {}
             for k, v in pairs(original) do sample[k] = v end
@@ -704,6 +722,48 @@ do
     ADS_Audio.stopDieselRunSound(v)
     assert(copies == deleted)
 
+    -- Same IH-style engine, a long first crank and quicker retries.
+    -- The muted starter intro must never replace a dying engine mid-tail.
+    do
+        local cab, state, original = parkedMotor(3000, nil, false)
+        for attempt, crankMs in ipairs({3100, 1000, 2300, 2700}) do
+            E.new(cab, hard, "CRANKING"):run(server)
+            E.new(cab, "COLD_CRANK_SOUND", "", 1, 202 + attempt, 0):run(server)
+            local copy, bridge = state.dieselRunSound.voice, state.samples.dieselIdleBridge
+            P.updateStarterSound(cab, crankMs)
+            for _, rpm in ipairs({295, -310, -260, -215, -165}) do
+                E.new(cab, "STARTER_PITCH", hard, rpm, 11, 0):run(server)
+                P.updateStarterSound(cab, 100)
+            end
+            if attempt == 4 then
+                -- The real loop just became usable during the catch.
+                P.updateStarterSound(cab, 250)
+                assert(copy.volumeScale > 0 and bridge.volumeScale > 0)
+            end
+            local source = attempt == 1 and copy or bridge
+            local before, motorBefore = source.volumeScale, copy.volumeScale
+            assert(source.playing and before > 0)
+            E.new(cab, hard, "IDLE"):run(server)
+            assert(state.dieselRunSound and state.dieselRunSound.stallKey and source.playing,
+                "lost failed catch ending on attempt " .. attempt)
+            P.updateStarterSound(cab, 0)
+            assert(source.volumeScale == before and copy.volumeScale == motorBefore)
+            P.updateStarterSound(cab, 545)
+            local low, lowPitch = source.volumeScale, source.pitch
+            P.updateStarterSound(cab, 240)
+            assert(low > 0 and source.volumeScale > low)
+            if source == bridge then
+                assert(bridge.pitch > lowPitch and bridge.starts == attempt - 1)
+                assert((copy.volumeScale > 0) == (attempt == 4))
+            end
+            P.updateStarterSound(cab, 814)
+            assert(source.playing and source.volumeScale < 0.001)
+            P.updateStarterSound(cab, 1)
+            assert(not state.dieselRunSound and not bridge.playing and not copy.playing)
+            assert(original.volumeScale == 0.8 and deleted == copies)
+        end
+    end
+
     -- A plain loop also fades to silence without a second motorStop.
     v, s, voice, stop = runUntilStop(0)
     P.updateStarterSound(v, 785)
@@ -935,7 +995,25 @@ do
         assert(state.dieselRunSound.voice == retry and state.dieselRunSound.remaining == 2000)
         ADS_Audio.updateDieselRunSound(cab, 100)
         assert(retry.volumeScale == 0 and state.samples.dieselIdleBridge.playing)
+        -- A failed catch never goes through native ON/OFF. Prime for the
+        -- seated driver even if the final rpm drop fell between audio frames.
+        local crank = state.dieselRunSound.crank
+        crank.status, crank.drive = "CRANKING", {rpm=310}
+        state.effectRuntime[hard], state.physicalStarterReleased = crank, true
+        ADS_Audio.updateDieselRunSound(cab, 100)
+        assert(not state.dieselRunSound.weak)
+        crank.drive.stalled = true
+        P.cancelStarterCranking(cab, hard, true)
+        assert(state.dieselRunSound.stallKey and state.samples.dieselIdleBridge.playing)
+        local standby = state.dieselStandby and state.dieselStandby.voice
+        assert(standby and standby.playing and standby.volumeScale == 0 and standby ~= retry)
+        g_currentMission.time = now + 4900
+        ADS_Audio.updateDieselRunSound(cab, 800)
+        ADS_Audio.prepareDieselRunSound(cab, {shaftRpm = 200})
+        assert(state.dieselRunSound.voice == standby and state.dieselRunSound.remaining == 2200)
+        assert(not retry.playing and not state.samples.dieselIdleBridge.playing)
         ADS_Audio.stopDieselRunSound(cab)
+        state.effectRuntime[hard] = nil
         state.activeBreakdowns, state.engineTemperature = {}, 60
         cab.mode = MotorState.ON
         hooks.setMotorState(cab, changeMode, MotorState.OFF, true)
@@ -972,6 +1050,70 @@ do
         assert(not state.dieselStandby and copies == deleted)
         g_currentMission.time = now
         ADS_Electrical, ADS_DieselFuel, ADS_Consumables.isConsumableApplicable = electrical, fuel, applicable
+    end
+    -- FH16 appends the chosen engine to six shared layers. Select the same
+    -- source on entry, engagement and handoff, even with no engine intro.
+    do
+        local cab, state, engine = parkedMotor(700, ADS_Config.COMPONENTS.HARD_START.SOUND.PROFILES.TRUCK, true)
+        local samples = {}
+        local function layer(name, template)
+            return {filename = name, templateName = template, soundSample = 8, linkNode = 11,
+                isGlsFile = true, intro = 0, volumeScale = 0.6}
+        end
+        for i, template in ipairs({"transmissionTruck_01", "transmissionTruck_01", "fanModern_01",
+            "cabinTruck_01", "indoorCabinRumble", "indoorCabinRumble"}) do
+            samples[i] = layer("unknown.gls", template)
+        end
+        samples[1].intro = 4000 -- an auxiliary GLS must not delay the engine
+        engine.filename, engine.templateName = "data/vehicles/volvo/fh16/sounds/fh16_loop.gls", "engineMedium"
+        samples[7], cab.expectedMotor, cab.spec_motorized.motorSamples = engine, 7, samples
+        local crank = {drive = {rpm = 290}}
+        ADS_Audio.primeDieselRunSound(cab)
+        local primed = state.dieselStandby.voice
+        ADS_Audio.prepareDieselRunSound(cab, crank)
+        assert(state.dieselRunSound.voice == primed and state.dieselRunSound.original == engine)
+        assert(crank.drive.motorSoundIndex == 7 and crank.drive.motorSoundFile == engine.filename)
+        assert(crank.drive.motorSoundTemplate == "engineMedium")
+        ADS_Audio.updateDieselRunSound(cab, 750)
+        assert(primed.volumeScale > 0)
+        ADS_Audio.beginDieselHandoff(cab)
+        assert(engine.volumeScale == 0 and state.dieselRunSound.native)
+        for i = 1, 6 do assert(samples[i].volumeScale == 0.6) end
+        engine.playing = true
+        ADS_Audio.updateDieselRunSound(cab, 1100)
+        assert(engine.volumeScale == 0.8 and not state.dieselRunSound and copies == deleted)
+
+        -- A configuration swap after priming must discard the previous clone.
+        engine.playing = false
+        ADS_Audio.primeDieselRunSound(cab)
+        local previous = state.dieselStandby.voice
+        local replacement = layer("data/vehicles/fanMod/sounds/series9RX830.gls", "engineMedium")
+        cab.spec_motorized.motorSamples = {layer("SPF400FFan_loop.gls", "engineLarge"),
+            layer("xerion12Exhaust_loop.gls", "engineLarge"), layer("9RX185_tone.gls", "engineMedium"), replacement}
+        cab.expectedMotor = 4
+        ADS_Audio.prepareDieselRunSound(cab, crank)
+        assert(not previous.playing and state.dieselRunSound.original == replacement and crank.drive.motorSoundIndex == 4)
+        ADS_Audio.updateDieselRunSound(cab, 20)
+        ADS_Audio.beginDieselHandoff(cab)
+        assert(replacement.volumeScale == 0, "also mute a late-index engine without a GLS intro")
+        ADS_Audio.stopDieselRunSound(cab)
+        assert(replacement.volumeScale == 0.6 and copies == deleted)
+
+        local oldTypes = SoundModifierType
+        SoundModifierType = {MOTOR_RPM_REAL = 1, DIFFERENTIAL_SPEED = 2}
+        local speed, rpm = layer("other.gls"), layer("custom.gls")
+        speed.modifiers = {loopSynthesisRpm = {[2] = {}}}
+        speed.intro = 300
+        rpm.modifiers = {volume = {[1] = {}, [2] = {}}}
+        cab.spec_motorized.motorSamples, cab.expectedMotor = {speed, rpm}, 2
+        ADS_Audio.prepareDieselRunSound(cab, crank)
+        assert(state.dieselRunSound.original == rpm)
+        ADS_Audio.stopDieselRunSound(cab)
+        cab.spec_motorized.motorSamples = {speed, layer("Fan.gls", "engineMedium")}
+        ADS_Audio.prepareDieselRunSound(cab, crank)
+        assert(not state.dieselRunSound and crank.drive.motorSoundIndex == 0 and not crank.drive.motorSoundFile)
+        assert(copies == deleted and speed.volumeScale == 0.6)
+        SoundModifierType = oldTypes
     end
     getSampleLoopSynthesisStopDuration = oldStopDuration
     g_soundManager, entityExists, MotorState, ADS_ExhaustPuffs = oldManager, oldExists, oldStates, oldSmoke
@@ -1925,6 +2067,75 @@ for _, id in ipairs({hard, failed, engagement}) do
             assert(cab.starts == (id == hard and 1 or 0), mode .. ": respect the engine fault")
         end
     end
+end
+
+-- A remote key press arrives before the engagement request. Only the server
+-- may consume that press, including when its engagement roll fails.
+do
+    broadcasts, requests = {}, {}
+    local remote = machine(engagement, false, true)
+    local originalServer, originalDedicated = g_server, g_isDedicatedServer
+    g_server, g_isDedicatedServer = nil, false
+    key(remote, true)
+    assert(#requests == 2 and requests[1].isHeld and requests[2].status == "ATTEMPT")
+    assert(requests[2].effectId == engagement and remote.starts == 0)
+
+    g_server, g_isDedicatedServer = host, true
+    local cab, state = machine(engagement, true, false)
+    local calls = 0
+    local startMotor = cab.startMotor
+    function cab:startMotor(...)
+        calls = calls + 1
+        return startMotor(self, ...)
+    end
+    local allowed = false
+    function cab:getCanMotorRun() return allowed end
+    local down = ADS_StartButtonEvent.new(cab, true, true, false)
+    local up = ADS_StartButtonEvent.new(cab, false, false, true)
+    local attempt = E.new(cab, requests[2].effectId, requests[2].status)
+    attempt:run(driver)
+    down:run(driver)
+    attempt:run(driver)
+    allowed = true
+    attempt:run(passenger)
+    attempt:run(server)
+    local modes = MotorState
+    MotorState = {STARTING = 3, ON = 4}
+    cab.getMotorState = function() return MotorState.STARTING end
+    attempt:run(driver)
+    cab.getMotorState = function() return MotorState.ON end
+    attempt:run(driver)
+    cab.getMotorState, MotorState = nil, modes
+    E.new(cab, engagement, "CRANKING"):run(driver)
+    state.effectRuntime[hard] = {status = "CRANKING"}
+    attempt:run(driver)
+    state.effectRuntime[hard] = nil
+    state.effectRuntime[failed] = {status = "CRANKING"}
+    attempt:run(driver)
+    state.effectRuntime[failed] = nil
+    up:run(driver)
+    attempt:run(driver)
+    assert(calls == 0 and cab.attempts == 0 and cab.starts == 0 and #broadcasts == 0)
+
+    down:run(driver)
+    cab.engagementChance = 1
+    local random = math.random
+    math.random = function() return 0.1 end
+    attempt:run(driver)
+    math.random = random
+    assert(calls == 1 and cab.attempts == 1 and cab.starts == 0 and #broadcasts == 1)
+    attempt:run(driver)
+    assert(calls == 1 and cab.attempts == 1 and #broadcasts == 1)
+    up:run(driver)
+    attempt:run(driver)
+    assert(calls == 1)
+
+    down:run(driver)
+    cab.engagementChance = 0
+    attempt:run(driver)
+    attempt:run(driver)
+    assert(calls == 2 and cab.attempts == 2 and cab.starts == 1 and #broadcasts == 1)
+    g_server, g_isDedicatedServer = originalServer, originalDedicated
 end
 
 -- Exercise the registered console callback through the real hard-start

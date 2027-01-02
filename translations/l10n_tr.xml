@@ -339,6 +339,7 @@
         <text name="ads_service_points_hide" text="Etkileşim noktalarını gizle"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Bildirimi kapat"/>
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Servis istasyonunu varillerden doldur"/>
+        <text name="ads_action_station_from_barrel" text="İstasyonu varilden doldur"/>
         <text name="input_ADS_FULL_THROTTLE" text="Tam gaz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gaz sınırını ayarla (fare tekerleği)"/>
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Dizel ön ısıtma"/>
@@ -386,6 +387,30 @@
         <text name="ads_own_guest_no_vehicle" text="Çiftliğine ait bir aracı atölye alanına getir."/>
         <text name="ads_settings_title" text="AYARLAR"/>
         <text name="ads_settings_admin_required" text="GHS ayarları için çok oyunculu modda yönetici izinleri gereklidir."/>
+        <text name="ads_help_personal" text="Kişisel ayar"/>
+        <text name="ads_help_shared" text="Ortak ayar"/>
+        <text name="ads_help_example" text="Örnek"/>
+        <text name="ads_help_locked" text="Kilitli"/>
+        <text name="ads_help_immediate" text="Hemen profilinize kaydedilir"/>
+        <text name="ads_help_admin" text="Bu ayarı yalnızca bir yönetici değiştirebilir"/>
+        <text name="ads_help_dependency" text="Diğer ayarlara bağlıdır"/>
+        <text name="ads_settings_example_labor_price" text="İşçilik ücreti: %s → %s"/>
+        <text name="ads_settings_example_work_duration" text="Çalışma süresi: %s → %s"/>
+        <text name="ads_settings_example_clogging" text="Aynı toz yükünde birikim: %s → %s"/>
+        <text name="ads_settings_example_lubrication" text="Aynı işte gres kaybı: %s → %s."/>
+        <text name="ads_settings_example_header_skips_on" text="Atlanan ürün ikinci geçişte hasat edilebilir."/>
+        <text name="ads_settings_example_header_skips_off" text="Hasarlı tabla hâlâ ürün kaybına ve sıkışmaya yol açabilir."/>
+        <text name="ads_settings_example_mower_skips_on" text="Atlanan çim ikinci geçişte biçilebilir."/>
+        <text name="ads_settings_example_mower_skips_off" text="Hasarlı çim biçme makinesi biçmeyi hâlâ yavaşlatabilir veya durdurabilir."/>
+        <text name="ads_settings_example_dealer_hours" text="Bayi vardiyası: %s–%s"/>
+        <text name="ads_settings_example_dealer_all_day" text="Bayi günün 24 saati çalışır."/>
+        <text name="ads_settings_example_workshop_hours" text="Standart vardiya: %s–%s"/>
+        <text name="ads_settings_example_workshop_all_day" text="Standart vardiya günün tamamını kapsar."/>
+        <text name="ads_settings_example_salary" text="1. seviye tamircinin aylık maaşı: %s → %s"/>
+        <text name="ads_settings_example_equipment_price" text="Parça deposu: %s → %s"/>
+        <text name="ads_settings_example_upgrade_duration" text="İşe alım süresi: %s → %s"/>
+        <text name="ads_settings_example_self_repair" text="İki saatlik iş, gerçek zamanda %s sürer."/>
+        <text name="ads_settings_example_electricity_cost" text="10 kWh ücreti %s."/>
         <text name="ads_ws_age_unit" text="ay"/>
         <text name="ads_ws_hours_unit" text="sa"/>
         <text name="ads_ws_minutes_unit" text="dk"/>
@@ -532,7 +557,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="Ayrılmış"/>
         <text name="ads_ingame_menu_inv_waste" text="Atık"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Palet deposu"/>
-        <text name="ads_equipment_lease_ended" text="ADS ekipmanları artık kiralanamaz. Satıcıya iade edilen: %d"/>
+        <text name="ads_equipment_lease_ended" text="Ekipmanlar artık kiralanamaz. Satıcıya iade edilen: %d"/>
         <text name="ads_inv_header_purpose" text="Kullanım"/>
         <text name="ads_inv_header_contents" text="İçerik"/>
         <text name="ads_inv_header_distance" text="Mesafe"/>
@@ -601,7 +626,8 @@
         <text name="ads_preShiftInspectionCache_label" text="Kontrol sonuçlarını hatırla"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Tekrarlanan vardiya öncesi kontrol, durumu değişmemiş noktaları atlar. Sonuçlar motor çalıştırıldıktan sonra veya 15 dakika sonra unutulur."/>
         <text name="ads_ws_header_title" text="Servis"/>
-        <text name="ads_settings_section_gameplay" text="Oynanış ve Denge"/>
+        <text name="ads_settings_section_notifications" text="İpuçları ve bildirimler"/>
+        <text name="ads_settings_section_gameplay" text="Oynanış ve etkileşim"/>
         <text name="ads_exhaustSmoke_label" text="Duman Efektleri"/>
         <text name="ads_exhaustSmoke_tooltip" text="ADS egzoz dumanını açar veya kapatır. Kapatıldığında aracın standart egzozu etkin kalır."/>
         <text name="ads_usedFluids_label" text="Atık sıvıları varillerde topla"/>
@@ -627,14 +653,34 @@
         <text name="ads_smokeSettings_rate_description" text="Duman bulutlarının yayılma sıklığı."/>
         <text name="ads_settings_section_service_wear" text="Aşınma ve ömür"/>
         <text name="ads_settings_section_thermal_model" text="Sıcaklık"/>
-        <text name="ads_settings_section_battery_alternator" text="Elektrik"/>
+        <text name="ads_settings_section_battery_alternator" text="Elektrik sistemi ve güç beslemesi"/>
+        <text name="ads_settings_section_own_workshop" text="Kendi atölyen"/>
         <text name="ads_settings_section_other" text="Yapay zeka işçisi"/>
-        <text name="ads_settings_section_hud" text="Ekran göstergeleri (kişisel ayarlar)"/>
+        <text name="ads_settings_section_hud" text="Oyun arayüzü"/>
         <text name="ads_hudBackgroundOpacity_label" text="Gösterge paneli arka plan şeffaflığı"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="Gösterge panelinin, hız göstergesinin ve aydınlatma simgelerinin arka plan ve çerçeve şeffaflığını ayarlar."/>
         <text name="ads_hudShowLightSymbols_label" text="Işık göstergeleri"/>
         <text name="ads_hudShowLightSymbols_off" text="Kapalı"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Işık göstergesi stilini model yılına göre seçin, tüm uyumlu araçlarda tek bir stil kullanın veya göstergeleri kapatın. Bu ayar gösterge panelinden ve hız göstergesinden bağımsızdır. Üretim yılına göre seçimde markaya özel gösterge panelleri ayarı da dikkate alınır."/>
+        <text name="ads_symptom_noStart" text="Motor çalışmıyor"/>
+        <text name="ads_symptom_noCrank" text="Marşa basınca motor dönmüyor"/>
+        <text name="ads_symptom_starter" text="Marş motoru tepki vermiyor"/>
+        <text name="ads_symptom_slip" text="Şanzıman kaydırıyor"/>
+        <text name="ads_symptom_hydraulics" text="Hidrolik sistem tepki vermiyor"/>
+        <text name="ads_symptom_lift" text="Ekipman kaldırılamıyor"/>
+        <text name="ads_symptom_pressure" text="Hidrolik basınç düştü"/>
+        <text name="ads_symptom_wheel" text="Tekerlek kilitlendi"/>
+        <text name="ads_symptom_track" text="Palet sıkıştı"/>
+        <text name="ads_symptom_boom" text="Bom hareket etmiyor"/>
+        <text name="ads_symptom_pto" text="Kuyruk mili devri düşüyor"/>
+        <text name="ads_symptom_sowing" text="Ekim durdu"/>
+        <text name="ads_symptom_delivery" text="Malzeme beslemesi durdu"/>
+        <text name="ads_hudOperationWarnings_label" text="Kullanım uyarıları"/>
+        <text name="ads_hudOperationWarnings_tooltip" text="Soğuk motorda yüksek devir veya hidrolik sistemde aşırı yük gibi kullanım koşullarına ilişkin uyarıları ekranın ortasında gösterir."/>
+        <text name="ads_hudFaultWarnings_label" text="Arıza uyarıları"/>
+        <text name="ads_hudFaultWarnings_tooltip" text="Araç ve ekipman arızalarına ilişkin uyarıları ekranın ortasında gösterir."/>
+        <text name="ads_hudRestrictionWarnings_label" text="Kısıtlama uyarıları"/>
+        <text name="ads_hudRestrictionWarnings_tooltip" text="Eksik parçalar veya bağlantısı kesilmiş akü kutup başları gibi çalıştırmayı ya da kullanımı engelleyen nedenleri ekranın ortasında gösterir."/>
         <text name="ads_hudLightStyle_ivory" text="Kehribar lamba"/>
         <text name="ads_hudLightStyle_sector" text="Krom lambalar"/>
         <text name="ads_hudLightStyle_lamps" text="Sinyal okları"/>
@@ -675,11 +721,11 @@
         <text name="ads_aiWorker_refusal_message" text="%s: araç kötü durumda, işçi bunun sorumluluğunu almayacak. Aracın bakımını yapın."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: gres veya zincir yağı almak için yeterli para yok."/>
         <text name="ads_aiWorker_oil_pressure_stop_message" text="%s, düşük motor yağı basıncı nedeniyle çalışmayı durdurdu!"/>
-        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s, düşük motor yağı basıncı nedeniyle otomatik olarak durdu!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s: Düşük motor yağı basıncı nedeniyle otomatik durdurma!"/>
         <text name="ads_debugMode_label" text="Hata ayıklama modu"/>
         <text name="ads_debugMode_tooltip" text="Aracın iç verilerini gösteren bir panel açar ve ayrıntılı günlük yazar. Hata aramak içindir, normal oyunda açma."/>
-        <text name="ads_warningMessages_label" text="Ekrandaki uyarılar"/>
-        <text name="ads_warningMessages_tooltip" text="Aşırı ısınma, soğuk motor, arızalar ve diğer sorunlarla ilgili yanıp sönen mesajlar. Tüm oyuncular için geçerlidir."/>
+        <text name="ads_warningMessages_label" text="Çiftlik bildirimleri"/>
+        <text name="ads_warningMessages_tooltip" text="Sağ üst köşedeki arıza bildirimlerini ve otomatik jeneratör uyarılarını gösterir. Tüm oyuncular için geçerlidir."/>
         <text name="ads_consumablesWear_label" text="Sarf malzemelerinin aşınma hızı"/>
         <text name="ads_vehicleLifespan_label" text="Parçaların ömrü"/>
         <text name="ads_passiveWear_label" text="Park halinde aşınma"/>
@@ -710,6 +756,7 @@
         <text name="finance_adsElectricityCosts" text="Elektrik giderleri"/>
         <text name="ads_electricityExpense" text="Elektrik giderleri"/>
         <text name="ads_electricityBill" text="- %s (Elektrik · %s kWh)"/>
+        <text name="ads_electricityBill_details" text="- %s · %s kWh"/>
         <text name="ads_electricityDualRate_label" text="Gündüz ve gece tarifeleri"/>
         <text name="ads_electricityDualRate_tooltip" text="Gündüz ve gece farklı fiyatlar uygular. Tek tarifede gündüz fiyatı günün her saati geçerlidir."/>
         <text name="ads_electricityDayPrice_label" text="Gündüz tarifesi (kWh başına)"/>
@@ -2368,6 +2415,7 @@
         <text name="ads_tutorial_idle_and_downtime_message" text="Bu arada, her araç bileşeninin aktif ve pasif durumlar için kendi aşınma kuralları vardır. Motor çalışırken bile, hangi bileşenlerin kullanımda olduğuna bağlı olarak farklı parçalar farklı oranlarda aşınır.&#10;&#10;Bazı parçalar, örneğin kablolar, motor kapalıyken bile yıpranır. İyi haber: makineyi motor kapalıyken kapalı bir alanda saklamak bu aşınmayı da önler."/>
         <text name="ads_tutorial_service_interval_title" text="Bakım aralığı"/>
         <text name="ads_tutorial_service_interval_message" text="Biliyor muydunuz? Dairesel menüdeki “Araç” penceresinde özel bir bakım aralığı belirleyebilirsiniz. Bu bir çalışma saati sayacıdır; süresi dolduğunda gösterge paneli aracın bakım zamanının geldiğini hatırlatır.&#10;&#10;Aralık genellikle motor yağı değişimine göre ayarlanır. Mevcut ayarlarınızla önerilen aralık yaklaşık %s çalışma saati.&#10;&#10;Önemli: sayaç yağın veya diğer sarf malzemelerinin durumunu kontrol etmez. Bunları ayrı ayrı denetleyin ve gerektiğinde daha erken bakım yapın."/>
+        <text name="ads_tutorial_service_point_editor_message" text="Makinelerinizdeki servis noktalarını elle taşıyabileceğinizi biliyor muydunuz?&#10;&#10;ADS çoğu servis noktasını otomatik olarak yerleştirir. Bazı makinelerin yapısı nedeniyle bu noktalar kullanışsız veya ulaşılması zor yerlerde kalabilir.&#10;&#10;“Araçlar” penceresinden “Servis Noktası Düzenleyicisi”ni açın. Burada yağ, filtre ve akü değişim noktalarını, gresleme noktalarını ve dairesel menüyü açan ana etkileşim noktası dâhil diğer noktaları taşıyabilirsiniz.&#10;&#10;Dışa aktarma işleviyle ayarlarınızı diğer oyuncularla paylaşabilirsiniz."/>
         <text name="ads_tutorial_self_service_title" text="Self Servis Bakım"/>
         <text name="ads_tutorial_self_service_message" text="Bu arada hava filtresini veya aküyü kendin değiştirebilir, parçaları gresleyebilir ve eksilen sıvıları tamamlayabilirsin. Alet ve malzemeleri mağazadan alabilirsin. Yağ eklemek için motoru durdur, bidonu vurgulanan dolum ağzına doğrult ve “Dök” düğmesini basılı tut."/>
         <text name="ads_tutorial_grease_selection_title" text="Hangi Gresi Seçmelisiniz?"/>
@@ -2439,7 +2487,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternatör Ağır Yük Altında"/>
         <text name="ads_tutorial_alternator_load_message" text="Derin deşarj olmuş bir akü, alternatörü sınırında çalıştırmaya yol açıyor gibi; özellikle düşük devirlerde. Bu onun aşınmasını hızlandırır.&#10;&#10;Yükü azaltmak için motor devrini biraz artırın. Daha da iyisi: aküyü bir marş yardımıyla yeniden şarj edin."/>
         <text name="ads_tutorial_hard_start_title" text="Zor Başlangıç"/>
-        <text name="ads_tutorial_hard_start_message" text="%s motoru zor çalışıyor. Nedeni zayıf akü, aşınma veya arıza olabilir. Marş düğmesini basılı tutun. Uzun süre marş basmak marş motorunu yıpratır. Motor çalışınca vites boştayken hafifçe gaz vermek, motorun düzgün çalışmasına yardımcı olabilir. Dizel motor çalışıp durursa marş düğmesini bırakıp tekrar basın."/>
+        <text name="ads_tutorial_hard_start_message" text="%s motoru zor çalışıyor. Nedeni zayıf akü, aşınma veya arıza olabilir. Marş düğmesini basılı tutun. Uzun süre marş basmak marş motorunu yıpratır. Dizel motor çalışıp durursa marş düğmesini bırakıp tekrar basın."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritik Arıza"/>
         <text name="ads_tutorial_critical_failure_message" text="Eh, bu tam bir talihsizlik. %s’niz artık kendi gücüyle hareket edemiyor. Araç yeterince onarılabilir durumdaysa, bir mobil servis arızayı geçici olarak giderebilir; böylece tam onarım için servise gidebilirsiniz. Aracı bayiye veya çiftlik atölyesine götürmek için aracın dairesel menüsünden Kurtarma seçeneğini kullanabilirsiniz."/>
         <text name="ads_tutorial_heavy_lift_title" text="Ek Çok Ağır"/>
@@ -2941,6 +2989,9 @@
         <text name="ads_hint_grease_reload_discard" text="(tabancada kalan %s %s kaybolacak)"/>
         <text name="ads_grease_box_cartridges" text="Kartuşlar"/>
         <text name="ads_hint_grease_reload_box" text="(kutuda: %d)"/>
+        <text name="ads_reload_cartridge_title" text="Kartuş tak"/>
+        <text name="ads_reload_cartridge_stock" text="Kutuda %d adet"/>
+        <text name="ads_reload_cartridge_loss" text="Tabancada kalan gres kaybolacak — %s"/>
         <text name="ads_grease_gun_full" text="Gres tabancası zaten dolu"/>
         <text name="ads_air_blower_action" text="Radyatörü ve hava girişini temizleyin"/>
         <text name="ads_air_blower_no_vehicle" text="Temizlik alanında hiçbir araç yok"/>
@@ -3050,6 +3101,7 @@
         <text name="ads_wo8_lower" text="Paleti yere indirin ve çatalları çekin."/>
         <text name="ads_wo8_sell_oil" text="WO-8 satıldığında depodaki atık yağ kaybolur (%s)."/>
         <text name="ads_wo8_idle" text="Rölanti"/>
+        <text name="ads_wo8_low_level" text="Yağ az"/>
         <text name="ads_inv_wo8_reading" text="Ay · Tüketim %s kWh · Üretim %s kWh · Tasarruf %s · %s"/>
         <text name="ads_tutorial_wo8_title" text="ADS WO-8 Atık Yağ Jeneratörü"/>
         <text name="ads_tutorial_wo8_message" text="Paletli WO-8’i kurmak için forklift ve darbeli somun sıkma aleti kullan. Kırmızı kapağı açıp dolum ağzı veya emiş hortumuyla atık yağ doldur. Motoru elle çalıştır. Rölantide de yağ tüketir. Sayaç yalnızca şebekeden çekilen elektriği ölçer."/>
@@ -3110,6 +3162,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Gres tabancası boş"/>
         <text name="ads_supply_load_cartridge" text="Kartuş takın"/>
         <text name="ads_supply_pan_empty" text="Tahliye kabı boş"/>
+        <text name="ads_supply_low" text="Sıvı seviyesi düşük"/>
         <text name="ads_supply_pan_full" text="%s · Kap dolu"/>
         <text name="ads_activity_source_canister" text="%s %s bidon"/>
         <text name="ads_activity_source_dispenser" text="%s %s varil"/>
@@ -3167,13 +3220,21 @@
         <text name="ads_item_destroy_confirm_message" text="%s yok edilsin mi? Kalıcı olarak kaybedilecek."/>
         <text name="ads_part_install_cancelled" text="Kurulum iptal edildi"/>
         <text name="ads_hint_top_up_motor_oil" text="%s içinde motor yağı tamamla"/>
+        <text name="ads_action_top_up_motor_oil" text="Motor yağını tamamla"/>
         <text name="ads_hint_top_up_transmission_hydraulic_oil" text="%s içinde şanzıman / hidrolik yağı tamamla"/>
+        <text name="ads_action_top_up_transmission_hydraulic_oil" text="Şanzıman / hidrolik yağını tamamla"/>
         <text name="ads_hint_top_up_transmission_oil" text="%s içinde şanzıman yağı tamamla"/>
+        <text name="ads_action_top_up_transmission_oil" text="Şanzıman yağını tamamla"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="%s içinde hidrolik yağı tamamla"/>
+        <text name="ads_action_top_up_hydraulic_oil" text="Hidrolik yağını tamamla"/>
         <text name="ads_hint_top_up_coolant" text="%s içinde soğutma sıvısı tamamla"/>
+        <text name="ads_action_top_up_coolant" text="Soğutma sıvısını tamamla"/>
         <text name="ads_hint_blow_out" text="%s radyatörünü ve hava emişini üfle"/>
+        <text name="ads_action_blow_out" text="Radyatörü ve hava emişini üfle"/>
         <text name="ads_hint_jumper_connect" text="%s üzerine marş kablolarını bağla"/>
+        <text name="ads_action_jumper_connect" text="Marş kablolarını bağla"/>
         <text name="ads_hint_jumper_disconnect" text="%s üzerinden marş kablolarını çıkar"/>
+        <text name="ads_action_jumper_disconnect" text="Marş kablolarını çıkar"/>
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Denetime başlamak için basılı tutun"/>
@@ -3338,8 +3399,8 @@
 
         <!-- ===== MAINTENANCE CORE (scripts/core/ADS_Maintenance.lua) ===== -->
         <text name="ads_ws_followup_cancelled_notification" text="Takip işleri iptal edildi: yetersiz bakiye (gerekli %s)"/>
-        <text name="ads_spec_maintenance_complete_notification" text="tamamlandı"/>
-        <text name="ads_spec_maintenance_cancelled_notification" text="iptal edildi"/>
+        <text name="ads_spec_maintenance_complete_notification" text="Tamamlanan işlem: %s"/>
+        <text name="ads_spec_maintenance_cancelled_notification" text="İptal edilen işlem: %s"/>
         <text name="ads_spec_inspection_issues_detected_notification" text="%s sorun tespit edildi"/>
         <text name="ads_spec_inspection_no_issues_detected_notification" text="Herhangi bir sorun tespit edilmedi"/>
         <text name="ads_spec_next_planned_service_notification" text="Planlı işlem başlatıldı: %s"/>
@@ -3493,6 +3554,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="Bu bileşen sahada yamalanamaz: yalnızca onarım veya değişim işe yarar."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Bu arızaya hızlı onarım zaten yapıldı."/>
         <text name="ads_ws_error_priceChanged" text="Bu işin fiyatı değişti. Lütfen iş emrini kontrol edip yeniden başlatın."/>
+        <text name="ads_ws_server_price_question" text="Sunucu farklı bir fiyat hesapladı. İş gösterilen fiyatla başlatılsın mı?"/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Seçilen bileşenlerden birinde kullanılmış yedek parça kullanılamaz."/>
         <text name="ads_ws_error_actionNotFound" text="Bu işlem kullanılamıyor."/>
         <text name="ads_ws_error_actionRejected" text="Bu işlem reddedildi."/>
@@ -3669,9 +3731,9 @@
         <text name="ads_debug_update_server" text="ADS: sunucu modu kullanılamıyor"/>
         <text name="ads_debug_update_unregistered" text="ADS: güncelleme döngüsünde değil"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopManagement_label" text="Kendi atölyen: gelişim"/>
+        <text name="ads_ownWorkshopManagement_label" text="Atölye geliştirme"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Personeli işe alıp eğitmek, ekipmanı da satın almak gerekir. Kapalıysa her şey maaş ödemeden hemen kullanılabilir. İşe aldıkların ve satın aldıkların yeniden açana kadar saklanır."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Kendi atölyen: The Contractor personeli"/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="The Contractor personeli"/>
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="Atölyede The Contractor modunun çalışanları görev yapar ve atölye günün her saati açıktır. ADS personelin maaşsız bekler ve ayarı kapatırsan geri döner."/>
         <text name="ads_own_staff_contractor_paused" text="ADS personeli duraklatıldı"/>
         <text name="ads_own_staff_contractor_note" text="Yönetim: Contractor"/>
@@ -3699,13 +3761,13 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Gereken atölye uzmanı şu anda müsait değil."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="The Contractor personel menüsü kullanılamıyor."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personel The Contractor üzerinden yönetiliyor. ADS personeli ve eğitim korunuyor ve duraklatılıyor."/>
-        <text name="ads_ownWorkshopSalary_label" text="Kendi atölyen: maaşlar ve eğitim"/>
+        <text name="ads_ownWorkshopSalary_label" text="Maaşlar ve eğitim"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Aylık maaşların ve personel eğitiminin maliyeti. %100 normal fiyattır."/>
         <text name="ads_ownWorkshopSalary_zero" text="Ücretsiz"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Kendi atölyen: ekipman fiyatı"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Ekipman maliyeti"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Ekipmanın maliyeti. %100 normal fiyattır."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Ücretsiz"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Kendi atölyen: geliştirme süreleri"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Yükseltme süreleri"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="İşe alım, eğitim ve ekipman kurulumunun ne kadar sürdüğü. %300 üç kat uzundur. Başlamış geliştirmeler değişmez."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Anında"/>
         <text name="ads_own_manage_action" text="Atölyeyi yönet"/>
@@ -3922,6 +3984,8 @@
         <text name="ads_drain_hoses" text="Tahliye hortumları"/>
         <text name="ads_drain_hose_name" text="Araç tahliye hortumu"/>
         <text name="ads_drain_hose_toggle" text="Hortumu aç / kapat"/>
+        <text name="ads_drain_hose_open" text="Tahliye hortumunu aç"/>
+        <text name="ads_drain_hose_close" text="Tahliye hortumunu kapat"/>
         <text name="ads_drain_hose_return" text="Hortumu yerine koy"/>
         <text name="ads_drain_hose_take" text="Hortumu al"/>
         <text name="ads_wrench_dismantle" text="Sök"/>
@@ -3929,6 +3993,11 @@
         <text name="ads_wrench_part_new" text="Yeni"/>
         <text name="ads_wrench_part_used" text="Kullanılmış"/>
         <text name="ads_wrench_choose_part" text="%d parça mevcut"/>
+        <text name="ads_wrench_tag_premium" text="PREM"/>
+        <text name="ads_wrench_tag_oem" text="OEM"/>
+        <text name="ads_wrench_tag_aftermarket" text="MUADİL"/>
+        <text name="ads_wrench_prev_page" text="Önceki sayfa"/>
+        <text name="ads_wrench_next_page" text="Sonraki sayfa"/>
         <text name="ads_engine_start_missing_component" text="Motor çalıştırma engellendi: %s eksik."/>
         <text name="ads_ws_progress_action_dismantle_component" text="parça sökümü"/>
         <text name="ads_ws_progress_action_install_component" text="parça montajı"/>
@@ -3996,7 +4065,8 @@
         <text name="ads_component_seed_distribution" text="Tohum dağıtım sistemi"/>
         <text name="ads_component_implement_frame" text="Ekipman şasisi ve bağlantısı"/>
         <text name="ads_component_implement_running_gear" text="Yürüyen aksam ve akslar"/>
-        <text name="ads_settings_section_performance" text="Performans"/>
+        <text name="ads_settings_section_performance" text="Performans ve hata ayıklama"/>
+        <text name="ads_settings_section_system" text="Sistem işlemleri"/>
         <text name="ads_mainUpdateDelay_label" text="Hesaplama aralığı: çalışan araçlar"/>
         <text name="ads_mainUpdateDelay_tooltip" text="Modun çalışan araçların durumunu ne sıklıkla yeniden hesapladığı. Oyun takılıyorsa artır: hesaplamalar seyrekleşir ve biraz kabalaşır. Varsayılan: 250 ms."/>
         <text name="ads_inactiveUpdateDelay_label" text="Hesaplama aralığı: duran araçlar"/>
@@ -4009,6 +4079,7 @@
         <text name="ads_pointEditor_drains" text="Tahliye noktaları"/>
         <text name="ads_pointEditor_filters" text="Filtreler"/>
         <text name="ads_pointEditor_inspection" text="İnceleme"/>
+        <text name="ads_pointEditor_mainInteractionPoint" text="Ana etkileşim noktası"/>
         <text name="ads_pointEditor_grease" text="Gresleme"/>
         <text name="ads_pointEditor_air" text="Hava"/>
         <text name="ads_pointEditor_zones" text="Bölgeler"/>
@@ -4798,6 +4869,8 @@
         <text name="ads_lab_breakdown_header_saws_failure" text="Daire testere hasarı"/>
         <text name="ads_lab_breakdown_header_pickup_failure" text="Toplayıcı ünite hasarı"/>
         <text name="ads_lab_breakdown_header_feed_failure" text="Tabla besleme hasarı"/>
+        <text name="ads_ws_tip_component_implementFrame_mower_activity" text="tahrik çalışırken ve nakliye sırasında şasi aşınır."/>
+        <text name="ads_ws_tip_component_implementFrame_mower_failure" text="çatlak biçme hızını sınırlar. Ot biçmeden hızlı gitmek, kuyruk mili devredeyken bile çatlağın daha hızlı büyümesine neden olur."/>
         <text name="ads_ws_tip_component_implementFrame_header_purpose" text="Tablayı ve mekanizmalarını taşır, yüklerini biçerdövere aktarır."/>
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="hasat sırasında, tahrik çalışırken ve tabla taşınırken aşınma sürer."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="yoldaki titreşim, menteşelerde yetersiz gres ve gevşek bağlantılar aşınmayı hızlandırır."/>
@@ -4832,6 +4905,7 @@
         <text name="ads_inspection_tip_headerUttoOil_info" text="Tablanın hidrolik tahrik sistemi ayrı bir depoya sahiptir. Seviyeyi biçerdöverden ayrı kontrol edin. UTTO şanzıman ve hidrolik yağı kullanın. Redüktör yağı ve HVLP bu depo için uygun değildir."/>
         <text name="ads_ws_consumable_gear_oil" text="Dişli yağı"/>
         <text name="ads_hint_top_up_gear_oil" text="Dişli yağını tamamla (%s)"/>
+        <text name="ads_action_top_up_gear_oil" text="Dişli yağını tamamla"/>
         <text name="ads_ws_consumable_header_work_grease" text="Tabla çalışma parçaları"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Tabla mafsalları"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Tabla zincirleri"/>
@@ -4839,6 +4913,7 @@
         <text name="ads_inspection_tip_headerFeedChain_info" text="Hasat tablasının besleme zinciri boşta daha az yağ tüketir. Ürün akışı arttıkça tüketim artar. Yağmur tüketimi artırır."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Tabla hidrolik yağı (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Hidrolik depoyu UTTO ile tamamla (%s)"/>
+        <text name="ads_action_top_up_header_hydraulic_utto" text="Hidrolik depoyu UTTO ile tamamla"/>
         <text name="ads_canister_gear_oil" text="Dişli yağı bidonu (10 L)"/>
         <text name="ads_canister_gear_oil_30" text="Dişli yağı bidonu (30 L)"/>
         <text name="ads_barrel_pallet_gear_oil" text="Dişli yağı varili (200 L)"/>
@@ -4993,6 +5068,9 @@
         <text name="ads_spec_system_mowing" text="Biçme sistemi"/>
         <text name="ads_component_assembly_mower_mechanisms" text="Biçme mekanizmaları"/>
         <text name="ads_mower_work_blocked" text="Biçme yapılamıyor. Biçiciyi kontrol edin."/>
+        <text name="ads_mower_under_service" text="Biçme makinesi bakımdayken biçme yapılamaz."/>
+        <text name="ads_mower_missing_component" text="Biçme yapılamıyor. Eksik parça: %s."/>
+        <text name="ads_mower_merger_missing" text="Namlular birleştirilemiyor. Otları geniş bir alana yayabilirsiniz."/>
         <text name="ads_inspection_finding_mower_leak" text="Oil traces on the mower gearbox housing."/>
         <text name="ads_inspection_finding_mower_drive_leak" text="The mower drive is damaged and the gearbox housing is oily."/>
         <text name="ads_mowerSkips_label" text="Hasarlı biçicide biçilmemiş şeritler"/>
@@ -5021,6 +5099,8 @@
 
         <!-- Diesel start diagnostics -->
         <text name="ads_debug_start_title" text="DIESEL START DIAGNOSTICS"/>
+        <text name="ads_debug_start_motor_sound" text="Motor sesi"/>
+        <text name="ads_debug_start_motor_stock" text="Oyunun varsayılan sesi"/>
         <text name="ads_debug_start_drive" text="STARTER DRIVE"/>
         <text name="ads_debug_start_compression" text="COMPRESSION &amp; IGNITION"/>
         <text name="ads_debug_start_waiting" text="Waiting for a cranking sample"/>

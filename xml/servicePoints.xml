@@ -62,4 +62,18 @@
     <model key="fs25_john_deere_8rx540highhorsepower:johndeere8rx540.xml" variant="*">
         <point id="fuel/diesel/fill" anchor="root" x="1.1070157573375641" y="1.7962369477828957" z="-1.0777470886095633" />
     </model>
+    <model key="pdlc_nexatpack:vehicles/nexat/widespanvehicle/widespanvehicle.xml" variant="*">
+        <point id="filter/fuelFilter/body" anchor="root" x="1.79" y="1.9" z="-3.1" />
+        <point id="filter/fuelFilter/marker" anchor="root" x="1.79" y="1.9" z="-3.1" />
+        <point id="filter/fuelFilter/reach" anchor="root" x="1.79" y="1.9" z="-3.1" />
+        <point id="filter/hydraulicOilFilter/body" anchor="root" x="1.79" y="1.9" z="4.1" />
+        <point id="filter/hydraulicOilFilter/marker" anchor="root" x="1.79" y="1.9" z="4.1" />
+        <point id="filter/hydraulicOilFilter/reach" anchor="root" x="1.79" y="1.9" z="4.1" />
+        <point id="filter/oilFilter/body" anchor="root" x="1.79" y="1.9" z="-4.1" />
+        <point id="filter/oilFilter/marker" anchor="root" x="1.79" y="1.9" z="-4.1" />
+        <point id="filter/oilFilter/reach" anchor="root" x="1.79" y="1.9" z="-4.1" />
+        <point id="filter/transmissionHydraulicOilFilter/body" anchor="root" x="1.79" y="1.9" z="2.9" />
+        <point id="filter/transmissionHydraulicOilFilter/marker" anchor="root" x="1.79" y="1.9" z="2.9" />
+        <point id="filter/transmissionHydraulicOilFilter/reach" anchor="root" x="1.79" y="1.9" z="2.9" />
+    </model>
 </servicePoints>

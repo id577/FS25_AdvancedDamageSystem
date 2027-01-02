@@ -266,6 +266,7 @@ assertEqual(hudDocument["adsHudSettings.customSpeedMeter"], false, "vanilla spee
 ADS_SettingsPage:onHudShowOdometerChanged(1)
 assertEqual(hudDocument["adsHudSettings.showOdometer"], false, "mileage hidden locally")
 ADS_SettingsPage:onHudSoftFocusConeChanged(1)
+ADS_SettingsPage:onHudFaultWarningsChanged(1)
 assertEqual(hudDocument["adsHudSettings.softFocusCone"], false, "soft focus cone saved locally")
 local opacitySteps = ADS_SettingsPage.steps.hudBackgroundOpacity.values
 local opacityLabels = ADS_SettingsPage.steps.hudBackgroundOpacity.texts
@@ -288,6 +289,9 @@ ADS_Config.HUD.UNIT_SYSTEM, ADS_Config.HUD.FUEL_MODE, ADS_Config.HUD.DASHBOARD =
 ADS_Config.HUD.SHOW_ODOMETER = true
 ADS_Config.loadHudSettings()
 assertEqual(ADS_Config.HUD.SHOW_ODOMETER, false, "hidden mileage survives restart")
+assertEqual(ADS_Config.HUD.FAULT_WARNINGS, false, "disabled faults survive restart")
+assertEqual(ADS_Config.HUD.OPERATION_WARNINGS, true, "operation stays independent")
+assertEqual(ADS_Config.HUD.RESTRICTION_WARNINGS, true, "restrictions stay independent")
 assertEqual(ADS_Config.HUD.SOFT_FOCUS_CONE, false, "disabled soft focus cone survives restart")
 assertEqual(ADS_Config.HUD.UNIT_SYSTEM, 3, "system survives restart")
 assertEqual(ADS_Config.HUD.FUEL_MODE, 2, "distance mode survives restart")
@@ -306,6 +310,21 @@ ADS_Config.loadHudSettings()
 assertEqual(ADS_Config.HUD.SHOW_LIGHT_SYMBOLS, false, "light strip can be disabled")
 assertEqual(ADS_Config.HUD.CUSTOM_SPEED_METER, true, "disabling lights leaves the selected dial on")
 assertEqual(broadcasts, previousBroadcasts, "style changes remain local")
+local previousInfo, loaded, enabled = g_currentMission.missionDynamicInfo, ADS_Config._loaded, ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES
+ADS_Config._loaded, ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES = true, false
+g_currentMission.missionDynamicInfo = {isMultiplayer = true}
+hudDocument = {}
+ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.FAULT_WARNINGS, true, "server preference does not silence player's warnings")
+g_currentMission.missionDynamicInfo.isMultiplayer = false
+ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.OPERATION_WARNINGS, false, "old single-player opt-out retained")
+assertEqual(ADS_Config.HUD.FAULT_WARNINGS, false, "old opt-out covers faults")
+assertEqual(ADS_Config.HUD.RESTRICTION_WARNINGS, false, "old opt-out covers restrictions")
+ADS_SettingsPage:onHudOperationWarningsChanged(2)
+ADS_Config.loadHudSettings()
+assertEqual(ADS_Config.HUD.OPERATION_WARNINGS, true, "explicit preference overrides old opt-out")
+g_currentMission.missionDynamicInfo, ADS_Config._loaded, ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES = previousInfo, loaded, enabled
 hudDocument = {["adsHudSettings.customSpeedMeter"] = false, ["adsHudSettings.showLightSymbols"] = false}
 ADS_Config.loadHudSettings()
 assertEqual(ADS_Config.HUD.CUSTOM_SPEED_METER, false, "legacy vanilla preference retained")

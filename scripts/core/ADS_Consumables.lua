@@ -10,7 +10,12 @@
 -- Grease icons pair the gun with that mechanism across the HUD and service menus.
 -- Header and mower drive oils start at factory zero on their own operating clock.
 -- Headers and mowers share grease response to bearing speed and joint load.
+-- An attached mower owns its filter service but takes engine and ignition state from the tractor.
+-- Its conveyor circuit ages with belt rotation and routed flow, independently of gearbox load.
+-- For cylinder warranty evidence, the tractor supplies mower lift oil.
+-- As on headers, a supply leak does not by itself establish neglect.
 -- Integrated mowers keep work-unit grease and service their working transmission independently of traction.
+-- Chain oil uses the same service point on an implement or an integrated mower with a chain drive.
 -- Only confirmed crop processing can use motor load in place of a missing or zero cutter reading.
 -- Pickups share measured windrow flow with the harvester for grease only.
 -- A confirmed output conveyor keeps its own point even without a drive or processor.
@@ -3005,6 +3010,9 @@ local function getPartWorkBlockReason(vehicle, player)
     end
 
     local powerSource = carrier or vehicle
+    if mowerService.getProfile(vehicle.spec_AdvancedDamageSystemImplement) and vehicle.getRootVehicle ~= nil then
+        powerSource = vehicle:getRootVehicle() or vehicle
+    end
     if powerSource.getIsMotorStarted ~= nil and powerSource:getIsMotorStarted() then
         return M.PART_BLOCK_REASONS.ENGINE_RUNNING
     end
@@ -5652,9 +5660,8 @@ do
             if merger > 0 then
                 recordShare(result, factorId, merger, attributableDeficit(vehicle, vehicle, "hydraulicOil", merger))
             end
-            return result
         end
-        local drive = frame.values.headerDriveHydraulicLubricationDeficit or 0
+        local drive = header and frame.values.headerDriveHydraulicLubricationDeficit or 0
         local cylinder = frame.values.headerCylinderHydraulicLubricationDeficit or 0
         if drive <= 0 and cylinder <= 0 then return result end
 
@@ -5662,7 +5669,7 @@ do
         -- most the stronger eligible source, never their sum.
         local own = frame.headerDriveOwnDeficit or 0
         local supply = frame.headerDriveSupplyDeficit or 0
-        local localCylinders = header.hydraulicCylindersUseOwnCircuit
+        local localCylinders = header and header.hydraulicCylindersUseOwnCircuit
         local ownDeficit = math.max(own, localCylinders and cylinder or 0)
         local supplyDeficit = math.max(supply, not localCylinders and cylinder or 0)
         local ownCredit, supplyCredit = 0, 0
@@ -5670,7 +5677,13 @@ do
             ownCredit = attributableDeficit(vehicle, vehicle, M.getHydraulicOilKey(vehicle), ownDeficit)
         end
         if supplyDeficit > 0 then
-            local carrier = ADS_Headers.getCombine(vehicle)
+            local carrier
+            if header then
+                carrier = ADS_Headers.getCombine(vehicle)
+            else
+                local hitch = vehicle.spec_AdvancedDamageSystemImplement.hitchContext
+                carrier = hitch and hitch.isAttached and hitch.rootVehicle or nil
+            end
             if carrier ~= nil then
                 supplyCredit = attributableDeficit(vehicle, carrier, M.getHydraulicOilKey(carrier), supplyDeficit)
             end
@@ -8551,6 +8564,10 @@ end
 -- ==========================================================
 
 do
+    local function workingOilActivity(load)
+        return 0.45 + 0.80 * sanitizeNumber(load, 0, 0, 1)
+    end
+
     local function updateWorkingGearOil(vehicle, oil, profile, dt, wear, activity, settings)
         local tier = settings.GEAR_OIL_QUALITY_MULTIPLIERS[oil.tier] or 1
         oil.quality = math.max(oil.quality - wear * activity * tier / settings.GEAR_OIL_INTERVAL_HOURS, 0)
@@ -8586,19 +8603,20 @@ do
         local spec = implement or vehicle.spec_AdvancedDamageSystem
         local profile = mowerService.getProfile(spec)
         if profile == nil or spec.isExcludedByPlayer then return end
-        local drive, load, merger = ADS_Mowers.getActivity(vehicle)
+        local drive, load, merger, mergerLoad = ADS_Mowers.getActivity(vehicle)
         if not drive then return end
         local gearOil = M.getConsumableState(vehicle, "gearOil")
         local conveyorOil = merger and implement ~= nil and M.getConsumableState(vehicle, "hydraulicOil") or nil
         if gearOil == nil and conveyorOil == nil then return end
         local settings = ADS_Config.HEADER_SERVICE
         local wear = getLubricationDtMultiplier(dt) * ADS_Config.MAINTENANCE.DEFAULT_INTERVAL
-        local activity = 0.45 + 0.80 * sanitizeNumber(load, 0, 0, 1)
-        if gearOil ~= nil then updateWorkingGearOil(vehicle, gearOil, profile, dt, wear, activity, settings) end
+        if gearOil ~= nil then
+            updateWorkingGearOil(vehicle, gearOil, profile, dt, wear, workingOilActivity(load), settings)
+        end
         if conveyorOil ~= nil then
             -- This pump serves only the conveyors. Tractor-fed folding hoses
             -- and cylinders never debit the local oil supply.
-            ageWorkingHydraulicOil(spec.consumables, profile, wear, activity, settings)
+            ageWorkingHydraulicOil(spec.consumables, profile, wear, workingOilActivity(mergerLoad), settings)
         end
         if implement ~= nil then M.markImplementDirty(vehicle) end
     end
@@ -8617,9 +8635,9 @@ do
         local wear = getLubricationDtMultiplier(dt) * ADS_Config.MAINTENANCE.DEFAULT_INTERVAL
         local gearOil = consumables.gearOil
         local gearRunning = drive and gearOil ~= nil
-        if gearRunning then updateWorkingGearOil(vehicle, gearOil, profile, dt, wear, 0.45 + 0.80 * load, settings) end
+        if gearRunning then updateWorkingGearOil(vehicle, gearOil, profile, dt, wear, workingOilActivity(load), settings) end
         local oil = consumables.hydraulicOil
-        local driveActivity = profile.hasOwnHydraulicDrive and drive and (0.45 + 0.80 * load) or 0
+        local driveActivity = profile.hasOwnHydraulicDrive and drive and workingOilActivity(load) or 0
         local jointActivity = profile.hydraulicCylindersUseOwnCircuit and motion or 0
         local activity = math.max(driveActivity, jointActivity)
         if oil ~= nil and activity > 0 then
@@ -8945,10 +8963,10 @@ end
 
 function M.addChainOil(vehicle, ml)
     local key = "implementChainLubrication"
-    if vehicle == nil or not vehicle.isServer or vehicle.spec_AdvancedDamageSystemImplement == nil
-        or not isImplementLubricationPointApplicable(vehicle, key)
+    if vehicle == nil or not vehicle.isServer or vehicle.isDeleted
         or (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle))
         or isContractWorkLocked(vehicle) then return 0 end
+    -- getConsumableState checks drive applicability for both kinds of owner.
     local state = M.getConsumableState(vehicle, key)
     if state == nil then return 0 end
     local level = sanitizeNumber(state.level, 1, 0, 1)

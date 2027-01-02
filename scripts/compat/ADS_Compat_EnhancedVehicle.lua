@@ -13,6 +13,7 @@
 -- switch or HUD scale), including its track box and fill-level display.
 -- Hide EV's RPM and temperature on ADS dashboards and its ODO/Trip row while
 -- ADS displays mileage. EV keeps tracking distance and owns its HUD settings.
+-- Side notices use the live damage and fuel panel bounds, including custom offsets.
 
 ADS_Compat_EnhancedVehicle = {}
 
@@ -29,6 +30,35 @@ M.LAYOUT = {
 }
 
 local EPSILON = 1e-6
+
+-- EV lays out its own corners after accounting for vanilla notifications,
+-- attached implements and fill types. Read them only while ADS has notices.
+local function panelSpan(box, section, left, right)
+    if not section or not section.enabled or not box then return end
+    local bl, tr = box.bottomleft, box.topright
+    if not bl or not tr or not bl.getPosition or not tr.getPosition or not tr.getWidth or not tr.getHeight
+        or (bl.getVisible and not bl:getVisible()) then return end
+    local x, bottom = bl:getPosition()
+    local tx, ty = tr:getPosition()
+    local top = ty + tr:getHeight()
+    if x < right and tx + tr:getWidth() > left and bottom < top and bottom > 0 then
+        return top, bottom
+    end
+end
+
+function M.getNoticeObstacles(left, right)
+    local hud = M.ev and M.ev.ui_hud
+    local vehicle = hud and hud.vehicle
+    if not vehicle or not hud.isCalculated or not hud.speedMeter or not hud.speedMeter.isVehicleDrawSafe
+        or hud.speedMeter.vehicle ~= vehicle or not vehicle["spec_FS25_EnhancedVehicle.EnhancedVehicle"]
+        or not M.ev.hud then return end
+    local a, b, c, d
+    if vehicle.spec_wearable then a, b = panelSpan(hud.dmgBox, M.ev.hud.dmg, left, right) end
+    if vehicle.spec_fillUnit then c, d = panelSpan(hud.fuelBox, M.ev.hud.fuel, left, right) end
+    -- Visit the upper panel first even when the player has swapped their positions.
+    if c and (not a or c > a) then return c, d, a, b end
+    return a, b, c, d
+end
 
 local function hasCustomOffset(ev, section)
     local config = ev.hud ~= nil and ev.hud[section] or nil

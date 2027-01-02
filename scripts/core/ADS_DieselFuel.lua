@@ -3,12 +3,15 @@
 -- particle settings and the native fuel consumption rate. Cranking uses a
 -- relative dose per injection, not litres deducted from the tank. The
 -- starter soot history stops growing once combustion drives the shaft.
+-- Through free run-up, warm mechanical engines use more of a poor spray.
+-- Severe rail injector faults bleed shared pressure before injection.
+-- A fully failed set always cuts delivery, even with residual pressure.
 -- ECU faults alter injection timing and dosage or skip individual injections.
 -- Harness interruptions cut consecutive commands without emptying the rail.
 -- Under starter load the ECU may miss commands or reboot. Only declared
 -- powered-open mechanical valves can close when the supply sags.
--- During free run-up the pedal can meter surplus pump flow above the
--- nominal starting dose, subject to return flow and pressure readiness.
+-- During free run-up the governor or optional pedal can request surplus
+-- pump flow above the starting dose, subject to return flow and pressure.
 --
 -- A stop during stabilization preserves actual line air and rail pressure.
 -- Only air in a leaking line survives saving. Evaluate drain-back lazily in
@@ -22,11 +25,10 @@ local function damage(faults, id)
     return math.clamp(fault and fault.breakdownProgress or 0, 0, 1)
 end
 
-local function loss(part, threshold, wearLoss, fault)
+local function wearLoss(part, threshold, scale)
     if part and part.installed == false then return 1 end
     local wear = math.clamp((1 - (part and part.resource or 1) - threshold) / (1 - threshold), 0, 1)
-    -- One damaged part can have both low resource and a fault.
-    return math.max(wear * wear * wearLoss, fault * fault)
+    return wear * wear * scale
 end
 
 function M.filterRestriction(filter)
@@ -69,10 +71,19 @@ function M.sampleSupply(vehicle, f, feedV)
     local cfg = ADS_Config.COMPONENTS.HARD_START
     local parts, faults = spec.components, spec.activeBreakdowns
     local filter = spec.consumables and spec.consumables.fuelFilter
-    f.pump = 1 - loss(parts and parts.highPressureFuelPump, cfg.PUMP_WEAR_PROGRESS,
-        cfg.FUEL.PUMP_WEAR_LOSS, damage(faults, "HIGH_PRESSURE_FUEL_PUMP_FAILURE"))
-    f.nozzleLoss = loss(parts and parts.injectorSet, cfg.INJECTOR_WEAR_PROGRESS,
-        cfg.FUEL.NOZZLE_WEAR_LOSS, damage(faults, "INJECTOR_SET_FAILURE"))
+    local fuel = cfg.FUEL
+    local pumpWear = wearLoss(parts and parts.highPressureFuelPump, cfg.PUMP_WEAR_PROGRESS, fuel.PUMP_WEAR_LOSS)
+    f.pump = 1 - math.max(pumpWear, damage(faults, "HIGH_PRESSURE_FUEL_PUMP_FAILURE") ^ 2)
+    local wear = wearLoss(parts and parts.injectorSet, cfg.INJECTOR_WEAR_PROGRESS, fuel.NOZZLE_WEAR_LOSS)
+    local fault = damage(faults, "INJECTOR_SET_FAILURE") ^ 2
+    f.nozzleLoss = math.max(wear, fault)
+    -- Cache both losses for the shaft steps. A worn and damaged set pays
+    -- only the larger loss in each channel. Keep raw severity for misfires.
+    local returnLoss = fuel[f.kind].RETURN_LOSS
+    local leakage = returnLoss * fault
+    if f.extraReturnLoss then leakage = leakage + f.extraReturnLoss * fault * fault * fault end
+    f.backflow = 1 + math.max(returnLoss * wear, leakage)
+    f.sprayFactor = 1 - math.max(fuel.SPRAY_LOSS * wear, (f.faultSprayLoss or fuel.SPRAY_LOSS) * fault)
     f.restriction = math.max(M.filterRestriction(filter), damage(faults, "FUEL_FILTER_CLOGGING"))
     f.leak = damage(faults, "FUEL_LINE_AIR_LEAK")
     local ecu = f.kind ~= "mechanical" and damage(faults, "ENGINE_CONTROL_UNIT_FAILURE") or 0
@@ -150,6 +161,16 @@ function M.beginCrank(vehicle, kind, inferred, feedV)
     local spec = vehicle.spec_AdvancedDamageSystem
     local f = {kind = kind, inferred = inferred, rail = kind == "commonRail",
         pressureBar = 0, minimumBar = cfg[kind].MIN_BAR, fueledMs = 0, penaltyC = 0}
+    -- The starting charge uses the same initial block temperature as the
+    -- shaft. A running engine gets its own supply sample without these terms.
+    local profile = cfg[kind]
+    if kind == "mechanical" then
+        local temp = spec.rawEngineTemperature or spec.engineTemperature or profile.WARM_FROM_C
+        local warm = math.clamp((temp - profile.WARM_FROM_C) / (profile.WARM_FULL_C - profile.WARM_FROM_C), 0, 1)
+        f.faultSprayLoss = cfg.SPRAY_LOSS * (1 - profile.WARM_SPRAY_RECOVERY * warm)
+    elseif f.rail then
+        f.faultSprayLoss, f.extraReturnLoss = profile.FAULT_SPRAY_LOSS, profile.EXTRA_RETURN_LOSS
+    end
     M.sampleSupply(vehicle, f, feedV)
     f.air = parkedAir(spec, f.leak)
     local history = spec.dieselPrime
@@ -182,7 +203,7 @@ function M.advanceCrank(f, rpm, turns, totalTurns, dt, runUp, runUpRequest)
     end
     local speed = f.rail and turns * 60000 / math.max(dt, 1) or rpm
     local input = flow * (1 - air) * math.min(speed / cfg.REFERENCE_RPM, cfg.MAX_FLOW)
-    local backflow = 1 + f.nozzleLoss * profile.RETURN_LOSS
+    local backflow = f.backflow
     local pressure = profile.NOMINAL_BAR * input / backflow
     if f.rail then
         pressure = pressure + (f.pressureBar - pressure) * math.exp(-dt * backflow / (1000 * cfg.RAIL_FILL_S))
@@ -193,7 +214,7 @@ function M.advanceCrank(f, rpm, turns, totalTurns, dt, runUp, runUpRequest)
         or (f.pressureBar <= f.minimumBar or turns <= 0) and "LOW FUEL PRESSURE" or nil
     f.ready = f.blocked == nil
     local head = math.clamp((f.pressureBar - f.minimumBar) / (profile.NOMINAL_BAR - f.minimumBar), 0, 1)
-    f.spray = f.ready and (1 - cfg.SPRAY_LOSS * f.nozzleLoss) * math.sqrt(f.pressureBar / profile.NOMINAL_BAR) or 0
+    f.spray = f.ready and f.sprayFactor * math.sqrt(f.pressureBar / profile.NOMINAL_BAR) or 0
     f.delivery = f.ready and flow * (1 - air) * math.sqrt(head) or 0
     -- Only flow left over after maintaining nominal pressure is available
     -- for a larger starting dose. No change to pressure or atomization.

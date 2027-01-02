@@ -7,8 +7,8 @@
 -- table at the end of the file also carries the shared dialog refresh for other
 -- owners of the same consumable state, such as the hand canisters.
 -- The inspection dialog resolves the current header before refreshing service rows.
--- Detachable headers accept drain and filter requests only for their own
--- fitted circuits. A simplified drain uses the reach of the inspection report.
+-- Headers and mowers accept drain and filter requests only for their own
+-- fitted circuits. A mower always uses its own inspection reach.
 
 ADS_ConsumableActionRequestEvent = {}
 local ADS_ConsumableActionRequestEvent_mt = Class(ADS_ConsumableActionRequestEvent, Event)
@@ -63,11 +63,11 @@ end
 
 -- The report does not require a ratchet. A player standing by the combine
 -- can also reach the working header listed in its current inspection.
-local function canDrainHeaderFromReport(vehicle, player, key)
+local function canDrainImplementFromReport(vehicle, player, key)
     if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
         or player:getIsInVehicle() or not ADS_ServicePoints.canAccess(vehicle, player)
         or ADS_ServicePoints.getDrainVehicleBlockKey(vehicle, key) ~= nil then return false end
-    local combine = ADS_Headers.getCombine(vehicle)
+    local combine = ADS_Headers ~= nil and ADS_Headers.getCombine(vehicle) or nil
     if combine ~= nil and (ADS_Maintenance.getWorkshopHeader(combine) ~= vehicle
         or not ADS_ServicePoints.canInspect(combine, player)) then return false end
     return ADS_ServicePoints.isWithinInspectionReach(vehicle, player, combine)
@@ -76,17 +76,17 @@ end
 -- Both immediate drain entry points use the same mutation and sync.
 local function getDrainOperation(vehicle, consumableKey, operation, amount, player)
     if operation ~= OPERATION_DRAIN and operation ~= OPERATION_FIELD_DRAIN then return operation end
-    local header = vehicle.spec_AdvancedDamageSystem == nil
+    local implement = vehicle.spec_AdvancedDamageSystem == nil
     if not ADS_Config.isSimplifiedServiceEnabled()
         or amount ~= amount or math.abs(amount) == math.huge or (amount <= 0 and amount ~= -1)
-        or (ADS_FieldDrain ~= nil and ADS_FieldDrain.isActive(vehicle, consumableKey, header)) then
+        or (ADS_FieldDrain ~= nil and ADS_FieldDrain.isActive(vehicle, consumableKey, implement)) then
         return nil
     end
     if operation == OPERATION_FIELD_DRAIN and ADS_ServicePoints.getDrainBlockKey(vehicle, player, consumableKey) ~= nil then
         return nil
     end
-    if header and operation == OPERATION_DRAIN
-        and not canDrainHeaderFromReport(vehicle, player, consumableKey) then return nil end
+    if implement and operation == OPERATION_DRAIN
+        and not canDrainImplementFromReport(vehicle, player, consumableKey) then return nil end
     return OPERATION_DRAIN
 end
 
@@ -109,7 +109,8 @@ end
 local function supportsImplementAction(vehicle, operation, key)
     if ADS_ImplementState == nil or not ADS_ImplementState.isSupportedImplement(vehicle) then return false end
     if operation == OPERATION_SET_REPLACEMENT_HOURS or isFastenerOperation(operation) then return true end
-    if ADS_Headers == nil or ADS_Headers.getProfile(vehicle) == nil then return false end
+    if (ADS_Headers == nil or ADS_Headers.getProfile(vehicle) == nil)
+        and (ADS_Mowers == nil or ADS_Mowers.getProfile(vehicle) == nil) then return false end
     -- Check applicability rather than installation: an empty filter slot can
     -- accept a replacement. The hand tool determines the direction of work.
     if isFilterOperation(operation) then

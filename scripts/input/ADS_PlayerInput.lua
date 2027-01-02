@@ -1,4 +1,7 @@
 -- Routes player actions to the equipped tool and the aimed service point.
+-- Ending a field inspection clears only the temporary feedback, keeping tutorial controls active.
+-- A visible wheel owns primary input ahead of world controls. Hidden HUD
+-- equipment queries run on demand without changing press/release validation.
 -- For appliance cartons the wrench opens the preview, then a separate press
 -- confirms the spot. Placement reserves primary input until installation ends.
 ADS_PlayerInput = ADS_PlayerInput or {}
@@ -177,10 +180,10 @@ local function adsCaseOwnsPrimary(player)
         and ((adsCaseClickTime ~= nil and adsCaseClickTime == g_time) or adsGetCaseChoice(player) ~= nil)
 end
 
-local function adsGetSkidPoint(player)
+local function adsGetSkidPoint(player, forHint)
     if player ~= nil and player == g_localPlayer and ADS_ServicePointHud ~= nil
         and ADS_ServicePointHud.getSkidHolderPoints ~= nil then
-        local _, point = ADS_ServicePointHud.getSkidHolderPoints(player)
+        local _, point = ADS_ServicePointHud.getSkidHolderPoints(player, forHint, forHint)
         return point
     end
 end
@@ -345,7 +348,7 @@ local function adsCancelActiveInspection(reasonText)
     if reasonText ~= nil and reasonText ~= "" then
         ADS_Hud.showToolNotice(reasonText, 1500, "stopped")
     else
-        ADS_Hud.hideNotification()
+        ADS_Hud.hideNotification(true)
     end
 end
 
@@ -364,7 +367,7 @@ local function adsCompleteActiveInspection()
 
     adsActiveInspectionVehicle = nil
     ADS_Hud.clearFieldInspectionActivity()
-    ADS_Hud.hideNotification()
+    ADS_Hud.hideNotification(true)
 
     if ADS_InspectionDialog ~= nil then
         ADS_InspectionDialog.show(vehicle)
@@ -501,6 +504,9 @@ local function adsOnHandsPrimaryAction(hands, originalCallback, actionName, inpu
         end
         return
     end
+    if inputValue > 0 and player == g_localPlayer and ADS_ServicePointHud and ADS_ServicePointHud.resolveDeferredControls then
+        ADS_ServicePointHud.resolveDeferredControls(player)
+    end
     if adsOnWorldControlPrimary(player, inputValue) then return end
     -- A dimmed sector of an open tool case / tool box wheel: the click only says "no".
     if player == g_localPlayer and ADS_ServicePointHud ~= nil and ADS_ServicePointHud.isDeniedCaseChoice ~= nil
@@ -520,6 +526,8 @@ local function adsOnHandsPrimaryAction(hands, originalCallback, actionName, inpu
         end
         return
     end
+    if player == g_localPlayer and ADS_ServicePointHud and ADS_ServicePointHud.hasExclusiveWheel
+        and ADS_ServicePointHud.hasExclusiveWheel(player) then return end
     local tool = ADS_MobileCharger ~= nil and ADS_MobileCharger.getDisconnectTarget(player) or nil
     if tool ~= nil or adsChargerPressTarget ~= nil then
         adsOnInputChargerDisconnect({player = player}, actionName, inputValue)
@@ -555,13 +563,18 @@ local function adsUpdateHandsAction(player)
         g_inputBinding:setActionEventText(adsChargerActionId, g_i18n:getText(placement.ACTION or "ads_barrel_ground_action"))
         return
     end
+    if ADS_ServicePointHud and ADS_ServicePointHud.hasDeferredControls and ADS_ServicePointHud.hasDeferredControls(player) then
+        -- No visible hint, but primary must still reach a wall control even
+        -- if native hands found no physics shape under the reticle.
+        g_inputBinding:setActionEventActive(adsChargerActionId, true)
+    end
     local shutterTitle = ADS_DailyShutters ~= nil and ADS_DailyShutters.getFocusTitle(player)
     if shutterTitle then
         g_inputBinding:setActionEventActive(adsChargerActionId, true)
         g_inputBinding:setActionEventText(adsChargerActionId, shutterTitle)
         return
     end
-    local skidPoint = adsGetSkidPoint(player)
+    local skidPoint = adsGetSkidPoint(player, true)
     if skidPoint ~= nil or adsSkidPressPoint ~= nil then
         g_inputBinding:setActionEventActive(adsChargerActionId, true)
         if skidPoint ~= nil then g_inputBinding:setActionEventText(adsChargerActionId, skidPoint.title) end
@@ -616,7 +629,7 @@ local function adsUpdateHandsAction(player)
     g_inputBinding:setActionEventText(adsChargerActionId, text)
     if ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
         ADS_Hud.showHandActionContext(target:getFullName(), "images/icons/workshop/workshop_performance_battery_charge.dds",
-            InputAction.ACTIVATE_HANDTOOL, text)
+            InputAction.ACTIVATE_HANDTOOL, g_i18n:getText("ads_action_jumper_disconnect"))
     end
 end
 
@@ -690,7 +703,7 @@ local function adsUpdateCanisterAction(player)
     end
     local pickupTarget
     if ADS_ServicePointHud ~= nil and ADS_ServicePointHud.updatePickupPoints ~= nil then
-        ADS_ServicePointHud.updatePickupPoints(player, adsCanisterTarget)
+        ADS_ServicePointHud.updatePickupPoints(player, adsCanisterTarget, nil, adsWorldControlPress ~= nil)
         pickupTarget = ADS_ServicePointHud.getPickupFocus(player)
     end
     if adsCanisterActionId == nil then return end

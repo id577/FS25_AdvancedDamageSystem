@@ -314,8 +314,10 @@ end
 local function startPour()
     proxy[key].actionHintTimer=0
     H.onUpdate(proxy,0)
-    local item,title,_,blocked,_,_,oil=H.getGreaseReloadPoint(proxy)
+    local item,title,detail,blocked,_,_,oil,reading=H.getGreaseReloadPoint(proxy)
     assert(item==loose and title=="ads_oiler_refill" and not blocked and oil)
+    assert(detail=="ads_filltype_chain_oil" and reading.gauge and reading.level==loose.ml/loose.capacity,
+        "holding a bottle shows the actual level in the target oiler")
     H.onActionCallback(proxy,nil,1)
     H.onActionCallback(proxy,nil,0)
     H.onUpdate(proxy,duration/2)
@@ -384,7 +386,7 @@ near(state.level,levelBefore)
 near(reservoir.ml,mlBefore)
 g_server=nil
 tool.isServer=false
-ADS_Utils={isHeadlessServer=function() return false end}
+dofile("scripts/ADS_Utils.lua")
 warning=nil
 g_localPlayer={}
 response:run(server)

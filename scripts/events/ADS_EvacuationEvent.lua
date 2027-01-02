@@ -57,9 +57,13 @@ end
 
 local function showRefund(reason)
     local mission = g_currentMission
-    if mission == nil then return end
+    if mission == nil or ADS_Utils.isHeadlessServer() then return end
     local text = string.format(g_i18n:getText("ads_evacuation_refunded"),
         g_i18n:getText("ads_evacuation_" .. reason))
+    if ADS_Hud ~= nil and ADS_Hud.showSideNotice ~= nil
+        and ADS_Hud.showSideNotice(g_i18n:getText("ads_ws_evacuation"), text, "info", "transport") then
+        return
+    end
     if mission.hud ~= nil and mission.hud.addSideNotification ~= nil then
         mission.hud:addSideNotification({1, 1, 1, 1}, text)
     else

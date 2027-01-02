@@ -990,6 +990,78 @@ near(ptState.level, 0.45, "aborted tick does not tighten beyond pre-move progres
 ptImpl.speedTrue = 0
 equal(#manualLogs, 3, "partial work logs before abort")
 
+-- A driver can start the engine while another player holds the tool. Let
+-- the server tick first so a client stop request cannot mask a missed check.
+do
+    dofile("scripts/core/ADS_Mowers.lua")
+    local workshop = ADS_PlayerWorkshop
+    local previousEvent = ADS_ConsumableActionRequestEvent
+    local stops = 0
+    ADS_ConsumableActionRequestEvent = {
+        START_TIGHTEN = "start", STOP_TIGHTEN = "stop",
+        send = function(vehicle, key, action)
+            if action == "stop" then stops = stops + 1 end
+            return workshop.setFastenerTightenServer(vehicle, player, action == "start")
+        end
+    }
+    for _, powered in ipairs({false, true}) do
+        local mower = makeImplement({uniqueId = powered and "bigM" or "mounted", isClient = true})
+        local spec = mower.spec_AdvancedDamageSystemImplement
+        local engine = powered and mower or {}
+        engine.getIsMotorStarted = function(self) return self.running == true end
+        if powered then
+            mower.spec_AdvancedDamageSystemImplement, mower.spec_AdvancedDamageSystem = nil, spec
+            spec.implementCapabilities = nil
+            spec.adsVehicleCapabilities = {mower = {kind = "disc"}}
+            ADS_Consumables.initializeState(mower)
+            ADS_Consumables.initializeSyncState(mower)
+        else
+            mower.rootVehicle, mower.attacherVehicle = engine, engine
+            spec.implementCapabilities = {mower = {kind = "disc"}}
+        end
+        ADS_Maintenance.initializeState(mower)
+        local tool = powered and wrenchTool or ratchetTool
+        local quarterMs = powered and 1000 or 2000
+        local state = ADS_Consumables.getConsumableState(mower, "implementFasteners")
+        state.level, player.heldTool = 0, tool
+        movePlayerToPoint(mower)
+        local logs, previousStops = #manualLogs, stops
+        check(workshop.startFastenerTighten(mower, tool), "mower tightening starts with engine stopped")
+        workshop.updateServer(quarterMs)
+        workshop.updateClient(quarterMs)
+        near(workshop.getFastenerTightenProgress(), 0.25, "local progress before engine start")
+        engine.running = true
+        equal(ADS_ServicePoints.getFastenersBlockKey(mower, player, tool), "ads_service_point_park_and_stop",
+            "service point explains why tightening stopped")
+        workshop.updateServer(quarterMs)
+        near(state.level, 0.25, "server preserves progress without applying the interrupted tick")
+        check(not workshop.isFastenerSessionActiveServer(player), "server stops independently of client")
+        workshop.updateClient(quarterMs)
+        check(not workshop.isFastenerTightening(), "client stops tool on engine start")
+        equal(stops, previousStops + 1, "one client stop request")
+        equal(#manualLogs, logs + 1, "partial work logged only once")
+        check(not workshop.startFastenerTighten(mower, tool), "running engine blocks local start")
+        check(not workshop.setFastenerTightenServer(mower, player, true), "running engine blocks delayed start")
+        engine.running = false
+        workshop.updateServer(quarterMs)
+        workshop.updateClient(quarterMs)
+        near(state.level, 0.25, "engine shutdown does not restart tightening")
+        check(workshop.startFastenerTighten(mower, tool), "manual restart allowed")
+        near(workshop.getFastenerTightenProgress(), 0.25, "restart uses retained level")
+        workshop.updateServer(3 * quarterMs)
+        workshop.updateClient(3 * quarterMs)
+        near(state.level, 1, "remaining work completes at normal rate")
+    end
+    ADS_ConsumableActionRequestEvent = previousEvent
+    movePlayerToPoint(ptImpl)
+    ptImpl.rootVehicle = {getIsMotorStarted = function() return true end}
+    check(workshop.setFastenerTightenServer(ptImpl, player, true), "running tractor still permits cultivator service")
+    workshop.updateServer(1000)
+    near(ptState.level, 0.70, "cultivator tightening remains unchanged")
+    workshop.setFastenerTightenServer(ptImpl, player, false)
+    ptImpl.rootVehicle = nil
+end
+
 -- ----------------------------------------------------------
 -- 7. WORKSHOP, AI WORKER, CONDITION MONITOR, TUTORIAL, AND POINT EDITOR
 -- ----------------------------------------------------------

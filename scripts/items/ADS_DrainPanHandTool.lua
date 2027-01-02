@@ -347,7 +347,7 @@ function M:onDraw()
     end
     if ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
         local key = spec.wasteTargetGenerator and "ads_wo8_refill_action" or "ads_drain_pan_pour"
-        ADS_Hud.showHandActionContext(spec.actionHintText, nil, InputAction.ACTIVATE_HANDTOOL,
+        ADS_Hud.showHandActionContext(spec.actionHintText, "images/icons/inventory/portableDrainPan.dds", InputAction.ACTIVATE_HANDTOOL,
             g_i18n:getText(key), true)
     end
 end

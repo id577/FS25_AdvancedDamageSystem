@@ -14,7 +14,8 @@ ADS_PlayerWorkshop = {isImpactWrench = function(tool) return tool and tool.wrenc
 dofile("scripts/items/ADS_WasteOilGenerator.lua")
 dofile("scripts/items/ADS_WasteOilRefill.lua")
 dofile("scripts/ADS_Units.lua")
-ADS_Utils = {isHeadlessServer = function() return g_localPlayer == nil end}
+dofile("scripts/ADS_Utils.lua")
+ADS_Utils.isHeadlessServer = function() return g_localPlayer == nil end
 ADS_ServicePointHud = {playDenied = function() end}
 ADS_Hud = {showHandActionContext = function() end}
 InputAction = {ACTIVATE_HANDTOOL = 1}

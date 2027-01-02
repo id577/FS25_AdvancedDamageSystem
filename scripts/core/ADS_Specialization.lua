@@ -5,12 +5,15 @@
 -- per-connection revisions and retries so progress cannot restart inspection retries.
 -- The odometer shares the vehicle state flag but has its own update cadence.
 -- Held cab input selects glow plugs on a stopped diesel and fan reversal while running.
+-- Local center warnings are filtered before priority selection. The original
+-- shared switch still controls farm fault notices and generator alerts.
 -- Active starter audio follows voltage, mechanical resistance and firing cues.
 -- Only the local driver keeps an eligible diesel's silent start loop in the cab.
 -- Leaving the cab or saving ends any temporary physical start scenario.
 -- The diesel run-up voice survives the brief handoff to native engine audio.
--- The server calculates missed strokes on the effects interval only during
--- start stabilization, before handing idle back to normal effects. Listeners
+-- Keep physical starts awake on the server even without a cab occupant.
+-- With optional stabilization the server calculates missed strokes on the
+-- effects interval before handing idle back to normal effects. Listeners
 -- interpolate the brief RPM and engine sound response on presentation frames.
 -- Leaving the cab releases temporary starter tests and local SOC auditions.
 -- Cold diesel firing cues drive pitch and white exhaust on the same frame.
@@ -89,7 +92,17 @@ local DEFAULT_EXCLUDED_VEHICLE_NAMES = {
 --                     SHARED HELPERS
 -- ==========================================================
 
-function AdvancedDamageSystem.getWarningMessagesEnabled()
+local warningPreferences = {
+    operation = "OPERATION_WARNINGS",
+    fault = "FAULT_WARNINGS",
+    restriction = "RESTRICTION_WARNINGS"
+}
+
+function AdvancedDamageSystem.getWarningMessagesEnabled(group)
+    if group ~= nil then
+        local hud = ADS_Config and ADS_Config.HUD
+        return hud == nil or hud[warningPreferences[group]] ~= false
+    end
     return ADS_Config == nil
         or ADS_Config.SPECIALIZATION == nil
         or ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES ~= false
@@ -928,6 +941,8 @@ function AdvancedDamageSystem.registerEventListeners(vehicleType)
     SpecializationUtil.registerEventListener(vehicleType, "onDelete", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onEnterVehicle", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onLeaveVehicle", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onAIJobStarted", AdvancedDamageSystem)
+    SpecializationUtil.registerEventListener(vehicleType, "onAIJobFinished", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onUpdate", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onPostUpdate", AdvancedDamageSystem)
     SpecializationUtil.registerEventListener(vehicleType, "onWriteStream", AdvancedDamageSystem)
@@ -1372,6 +1387,7 @@ function AdvancedDamageSystem:onEnterVehicle(isControlling)
     if isControlling and spec and ADS_VehiclePerformance and ADS_VehiclePerformance.primeStarterAudio then
         ADS_VehiclePerformance.primeStarterAudio(self)
     end
+    ADS_VehiclePerformance.queueMotorStateConfirmation(self)
     if spec == nil or not self.isServer or self:getIsADSExcluded() then
         return
     end
@@ -1386,6 +1402,7 @@ function AdvancedDamageSystem:onLeaveVehicle(wasEntered)
         return
     end
 
+    ADS_VehiclePerformance.queueMotorStateConfirmation(self)
     if spec.dieselStandby then ADS_Audio.discardDieselStandby(self) end
     -- Enterable already cleared the occupant, including on player deletion.
     -- wasEntered is false on the server when a remote driver leaves.
@@ -1397,6 +1414,14 @@ function AdvancedDamageSystem:onLeaveVehicle(wasEntered)
     spec.blinkingWarningTimer = 0
     spec.fanReversalHoldStart = nil
     spec.glowPlugHoldStart = nil
+end
+
+function AdvancedDamageSystem:onAIJobStarted()
+    ADS_VehiclePerformance.queueMotorStateConfirmation(self)
+end
+
+function AdvancedDamageSystem:onAIJobFinished()
+    ADS_VehiclePerformance.queueMotorStateConfirmation(self)
 end
 
 function AdvancedDamageSystem.updateStartButtonActionEvents(self)
@@ -1805,21 +1830,47 @@ end
 --                      UPDATE HELPERS
 -- ==========================================================
 
+-- Keep the original effect keys for diagnostics, farm notifications and repeat timers.
+-- Only the driver's center warning describes the observable symptom.
+local centerSymptoms = {
+    ads_breakdowns_ecu_malfunction_stage4_message = "ads_symptom_noStart",
+    ads_breakdowns_valve_train_malfunction_stage4_message = "ads_symptom_noStart",
+    ads_breakdowns_fuel_filter_clogging_stage4_message = "ads_symptom_noStart",
+    ads_breakdowns_fuel_line_air_leak_stage4_message = "ads_symptom_noStart",
+    ads_breakdowns_fuel_pump_malfunction_stage4_message = "ads_symptom_noStart",
+    ads_breakdowns_fuel_injector_malfunction_stage4_message = "ads_symptom_noStart",
+    ads_breakdowns_turbocharger_wear_stage4_description = "ads_symptom_noStart",
+    ads_breakdowns_engine_jam_stage1_message = "ads_symptom_noCrank",
+    ads_breakdowns_corroded_wiring_stage4_message = "ads_symptom_starter",
+    ads_breakdowns_cvt_chain_wear_stage4_message = "ads_symptom_slip",
+    ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message = "ads_symptom_hydraulics",
+    ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message = "ads_symptom_lift",
+    ads_breakdowns_work_equipment_hydraulic_cylinders_stage4_message = "ads_symptom_lift",
+    ads_breakdowns_hydraulic_hose_burst_message = "ads_symptom_pressure",
+    ads_breakdowns_bearing_wear_stage4_message = "ads_symptom_wheel",
+    ads_breakdowns_track_tensioner_malfunction_stage4_message = "ads_symptom_track",
+    ads_breakdowns_work_equipment_pins_bushings_stage4_message = "ads_symptom_boom",
+    ads_breakdowns_pto_clutch_slip_stage4_message = "ads_symptom_pto",
+    ads_breakdowns_seed_meter_jammed_message = "ads_symptom_sowing",
+    ads_breakdowns_seed_mechanical_meter_drive_broken_message = "ads_symptom_sowing",
+    ads_breakdowns_seed_electric_meter_drive_failed_message = "ads_symptom_sowing",
+    ads_breakdowns_seed_hydraulic_meter_drive_failed_message = "ads_symptom_sowing",
+    ads_breakdowns_seed_mechanical_fan_failed_message = "ads_symptom_sowing",
+    ads_breakdowns_seed_hydraulic_fan_failed_message = "ads_symptom_sowing",
+    ads_breakdowns_seed_distribution_failed_message = "ads_symptom_sowing",
+}
+
 local function syncBlinkingWarning(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or not vehicle.isClient then
         return
     end
 
-    if not AdvancedDamageSystem.getWarningMessagesEnabled() then
-        return
-    end
-
-    if ADS_Electrical.areBatteryTerminalsDisconnected(vehicle)
-        and g_localPlayer ~= nil and g_localPlayer:getCurrentVehicle() == vehicle then
-        -- Refresh one native warning. Its short duration lets it expire when the player leaves.
-        g_currentMission:showBlinkingWarning(
-            g_i18n:getText("ads_battery_terminals_disconnected_warning"), dt * 3, "ADS_BatteryTerminalsDisconnected")
+    local restrictions = AdvancedDamageSystem.getWarningMessagesEnabled("restriction")
+    if restrictions and g_localPlayer ~= nil and g_localPlayer:getCurrentVehicle() == vehicle
+        and ADS_Electrical.areBatteryTerminalsDisconnected(vehicle) then
+        -- Refresh one warning without restarting its entrance. Its short duration lets it expire when the player leaves.
+        ADS_Utils.showWarningKey("ads_battery_terminals_disconnected_warning", dt * 3)
         return
     end
 
@@ -1845,9 +1896,12 @@ local function syncBlinkingWarning(vehicle, dt)
     if not isActiveForInput or isAiActive or isUnderService then
         return
     end
+    local operation = AdvancedDamageSystem.getWarningMessagesEnabled("operation")
+    local faults = AdvancedDamageSystem.getWarningMessagesEnabled("fault")
+    if not operation and not faults and not restrictions then return end
     local isMotorStarted = vehicle:getIsMotorStarted()
 
-    if isMotorStarted and isActiveForInput and not isAiActive
+    if operation and isMotorStarted
         and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
         local spec_motorized = vehicle.spec_motorized
         local motor = spec_motorized ~= nil and spec_motorized.motor or nil
@@ -1879,26 +1933,27 @@ local function syncBlinkingWarning(vehicle, dt)
         end
     end
 
-    if candidateMessage == nil and isMotorStarted and isActiveForInput and ADS_Hydraulic ~= nil then
+    if operation and candidateMessage == nil and isMotorStarted and ADS_Hydraulic ~= nil then
         candidateMessage = ADS_Hydraulic.getFlowWarning(vehicle)
     end
 
-    for effectId, _ in pairs(ADS_VehiclePerformance.EffectRegistry or {}) do
-        local effectData = ADS_VehiclePerformance.resolveEffect(vehicle, effectId)
-        if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.message ~= nil then
-                if candidateMessage == nil and isActiveForInput and not isUnderService then
-                    candidateMessage = effectData.metadata.message
-                end
+    if faults and candidateMessage == nil then
+        for effectId in pairs(ADS_VehiclePerformance.EffectRegistry or {}) do
+            local effectData = ADS_VehiclePerformance.resolveEffect(vehicle, effectId)
+            if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.message ~= nil then
+                candidateMessage = effectData.metadata.message
+                break
+            end
         end
     end
 
-    if candidateMessage == nil and isActiveForInput and not isUnderService
+    if (faults or restrictions) and candidateMessage == nil
         and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.getImplementWarningMessage ~= nil then
-        candidateMessage, candidateText = ADS_VehiclePerformance.getImplementWarningMessage(vehicle)
+        candidateMessage, candidateText = ADS_VehiclePerformance.getImplementWarningMessage(vehicle, faults, restrictions)
     end
 
     -- A running engine without its air filter: warned like a critical breakdown, after them.
-    if candidateMessage == nil and isMotorStarted and isActiveForInput and not isUnderService
+    if operation and candidateMessage == nil and isMotorStarted
         and ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable(vehicle, "airFilter")
         and not ADS_Consumables.isConsumableInstalled(vehicle, "airFilter") then
         candidateMessage = 'ads_spec_air_filter_missing_message'
@@ -1909,7 +1964,8 @@ local function syncBlinkingWarning(vehicle, dt)
             and not isAiActive
             and not isUnderService
             and (spec.blinkingWarningTimer == 0 or spec.lastBlinkingWarningMessage ~= candidateMessage) then
-        g_currentMission:showBlinkingWarning(candidateText or g_i18n:getText(candidateMessage), 3600)
+        local displayKey = centerSymptoms[candidateMessage] or candidateMessage
+        ADS_Utils.showWarning(candidateText or g_i18n:getText(displayKey), 3600, displayKey)
         spec.lastBlinkingWarningMessage = candidateMessage
         spec.blinkingWarningTimer = repeatDelayMs
     end
@@ -1923,6 +1979,7 @@ function AdvancedDamageSystem:onUpdate(dt, isActiveForInput, isActiveForInputIgn
     if self.adsPointEditorPreview then return end
     local spec = self.spec_AdvancedDamageSystem
     local capabilities = spec and spec.adsVehicleCapabilities
+    if spec and spec.motorStateConfirmationPending then ADS_VehiclePerformance.sendMotorStateConfirmation(self) end
     if spec == nil or (capabilities and capabilities.isElectricVehicle) then return end
     ADS_ThrottleControl.update(self)
     if self:getIsADSExcluded() then
@@ -1945,6 +2002,15 @@ function AdvancedDamageSystem:onUpdate(dt, isActiveForInput, isActiveForInputIgn
             ADS_Audio.resetLoop(self, "vehicle.starterCranking")
         end
         return
+    end
+
+    -- Activity must be renewed every frame, including frames skipped by
+    -- the effects timer. Dedicated servers cannot rely on audio or exhaust.
+    if self.isServer and self.raiseActive then
+        local crank = spec.effectRuntime and spec.effectRuntime.ENGINE_HARD_START_MODIFIER
+        if spec.dieselAfterStart or (crank and crank.lastDieselTickMs and crank.status ~= "IDLE") then
+            self:raiseActive()
+        end
     end
 
     self:updateVehicleStateSnapshot(dt)

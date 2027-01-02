@@ -120,7 +120,7 @@ function ADS_HandToolSyncEvent:run(connection)
         -- Meter activity is sampled on the server. Only the operator needs the reason.
         if self.state == "oilerDriveActive" and tool.isClient and not ADS_Utils.isHeadlessServer()
             and g_localPlayer ~= nil and tool:getCarryingPlayer() == g_localPlayer then
-            g_currentMission:showBlinkingWarning(g_i18n:getText("ads_oiler_stop_drive"), 2200)
+            ADS_Utils.showWarningKey("ads_oiler_stop_drive", 2200)
         end
     elseif spec.toolKind == "greaseGun" or spec.toolKind == "chainOilBottle" then
         local reason = string.match(self.state, "^reloadRejected:(ads_oiler_[%a_]+)$")

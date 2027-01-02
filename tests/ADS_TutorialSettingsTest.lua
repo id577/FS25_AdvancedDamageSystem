@@ -105,7 +105,7 @@ for messageId in pairs(ADS_Config.TUTORIAL.MESSAGE_DEFAULTS) do
     expected[messageId] = index % 2 == 0
     messages[messageId] = expected[messageId]
 end
-equal(index, 74, "all current messages covered")
+equal(index, 75, "all current messages covered")
 equal(ADS_Config.saveTutorialSettings(), true, "save all message values")
 ADS_Config.unloadTutorialSettings()
 mission(false, true, "mapB")
@@ -288,11 +288,20 @@ local function widget()
         invalidateLayout = function() end
     }
 end
-pageModule.addBinaryOption = function() return widget() end
-pageModule.addMultiTextOption = function() return widget() end
-pageModule.addButtonOption = function() return widget() end
-local sectionTitles = {}
-pageModule.addSectionHeader = function(_, _, title) sectionTitles[#sectionTitles + 1] = title end
+local sectionTitles, sectionStyles = {}, {}
+local function sectionWidget(style)
+    local control = widget()
+    control.section = sectionTitles[#sectionTitles]
+    control.style = style
+    return control
+end
+pageModule.addBinaryOption = function(_, _, _, _, _, style) return sectionWidget(style) end
+pageModule.addMultiTextOption = function(_, _, _, _, _, _, style) return sectionWidget(style) end
+pageModule.addButtonOption = function(_, _, _, _, _, _, style) return sectionWidget(style) end
+pageModule.addSectionHeader = function(_, _, title, style)
+    sectionTitles[#sectionTitles + 1] = title
+    sectionStyles[title] = style
+end
 local settingsSends, lastEvent, hudSaves = 0, nil, 0
 g_client = {getServerConnection = function()
     return {sendEvent = function(_, event) settingsSends = settingsSends + 1; lastEvent = event end}
@@ -302,6 +311,7 @@ ADS_Config.saveHudSettings = function() hudSaves = hudSaves + 1 end
 local confirmation
 YesNoDialog = {show = function(callback) confirmation = callback end}
 local function openPage(multiplayer, client, server, admin)
+    sectionTitles, sectionStyles = {}, {}
     mission(multiplayer, client)
     g_currentMission.getIsServer = function() return server end
     g_currentMission.isMasterUser = admin
@@ -318,7 +328,8 @@ local personalControls = {
     ads_tutorialMode = true, ads_tutorialResetTips = true,
     ads_hudBrandedDashboards = true, ads_hudDashboard = true, ads_hudSpeedMeter = true, ads_hudBackgroundOpacity = true,
     ads_hudFuelUnit = true, ads_hudShowOdometer = true,
-    ads_hudUnitSystem = true, ads_hudShowLightSymbols = true, ads_hudSoftFocusCone = true
+    ads_hudUnitSystem = true, ads_hudShowLightSymbols = true, ads_hudSoftFocusCone = true,
+    ads_hudOperationWarnings = true, ads_hudFaultWarnings = true, ads_hudRestrictionWarnings = true
 }
 for _, role in ipairs({
     {"singleplayer", false, true, true, false, true},
@@ -338,9 +349,28 @@ for _, role in ipairs({
     equal(page.ads_hudSoftFocusCone.checked, true, name .. " enables soft focus by default")
     equal(page.ads_exhaustSmoke, nil, name .. " hides the suspended smoke toggle")
     equal(page.ads_smokeSettings, nil, name .. " hides the suspended smoke editor")
-    equal(sectionTitles[1], "ads_settings_section_gameplay", "gameplay is the first named section")
+    equal(sectionTitles[1], "ads_settings_section_notifications", "tips and notifications come first")
+    equal(#sectionTitles, 11, "settings sections")
+    equal(sectionTitles[2], "ads_settings_section_hud", "personal HUD follows notifications")
+    equal(next(sectionStyles), nil, "section titles have no icons")
+    for _, key in ipairs({"ads_tutorialMode", "ads_tutorialResetTips", "ads_hudOperationWarnings",
+        "ads_hudFaultWarnings", "ads_hudRestrictionWarnings", "ads_warningMessages"}) do
+        equal(page[key].section, sectionTitles[1], name .. " groups " .. key)
+        equal(page[key].style, personalControls[key] and "personal" or nil, name .. " icon for " .. key)
+    end
+    equal(page.ads_equipmentPower.section, "ads_settings_section_battery_alternator", "power with electricity")
+    equal(page.ads_selfRepairDuration.section, "ads_settings_section_gameplay", "manual work with gameplay")
+    equal(page.ads_ownWorkshopManagement.section, "ads_settings_section_own_workshop", "workshop management")
+    equal(page.ads_debugMode.section, "ads_settings_section_performance", "debug with performance")
+    equal(sectionTitles[11], "ads_settings_section_system", "system actions come last")
+    for _, key in ipairs({"ads_resetSettings", "ads_reinitializeVehicles"}) do
+        equal(page[key].section, sectionTitles[11], "system action " .. key)
+        equal(page[key].style, "system", "distinct system button " .. key)
+    end
+    equal(page.ads_hudSoftFocusCone.section, "ads_settings_section_hud", "marker visibility stays with HUD")
     for key in pairs(personalControls) do
         local control = assert(page[key], "missing personal control: " .. key)
+        equal(control.style, "personal", name .. " personal icon for " .. key)
         equal(control.visible, true, name .. " personal control visible: " .. key)
         equal(control.disabled, false, name .. " personal control enabled: " .. key)
     end
@@ -398,6 +428,9 @@ equal(ADS_Config.HUD.DASHBOARD, newHolland, "switching speedometer preserves the
 pageModule:onHudShowOdometerChanged(1)
 equal(ADS_Config.HUD.SHOW_ODOMETER, false, "ordinary MP player can hide mileage locally")
 pageModule:onHudSoftFocusConeChanged(1)
+pageModule:onHudOperationWarningsChanged(1)
+pageModule:onHudFaultWarningsChanged(2)
+pageModule:onHudRestrictionWarningsChanged(1)
 equal(ADS_Config.HUD.SOFT_FOCUS_CONE, false, "ordinary MP player can disable soft focus locally")
 local valtraLights = ADS_Config.DASHBOARD_INDEX.valtra
 pageModule:onHudShowLightSymbolsChanged(valtraLights)
@@ -411,6 +444,9 @@ equal(page.ads_hudDashboard.state, newHolland, "HUD refresh retains the New Holl
 equal(page.ads_hudSpeedMeter.state, caseIH + 1, "HUD refresh retains the Case IH dial")
 equal(page.ads_hudShowOdometer.checked, false, "switching units keeps the odometer hidden")
 equal(page.ads_hudSoftFocusCone.checked, false, "HUD refresh retains the disabled soft focus cone")
+equal(page.ads_hudOperationWarnings.checked, false, "operation warnings disabled locally")
+equal(page.ads_hudFaultWarnings.checked, true, "fault warnings remain enabled")
+equal(page.ads_hudRestrictionWarnings.checked, false, "restriction warnings disabled locally")
 equal(page.ads_hudShowLightSymbols.state, valtraLights, "HUD refresh retains the Valtra light strip")
 equal(ADS_Config.HUD_LIGHT_STYLES[ADS_Config.HUD.LIGHT_SYMBOL_STYLE], ADS_Config.DASHBOARD_INDEX.valtra,
     "Valtra light strip is selected independently")

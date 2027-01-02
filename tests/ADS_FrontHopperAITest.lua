@@ -22,8 +22,7 @@ AIMessageErrorVehicleBroken = {new = function() return "vehicle broken" end}
 local warnings, sideNotifications = {}, {}
 local warningsEnabled = true
 local translations = {
-    ads_front_hopper_seed_delivery_failed = "Seed delivery stopped at %s (%s).",
-    ads_front_hopper_fertilizer_delivery_failed = "Fertilizer delivery stopped at %s (%s).",
+    ads_symptom_delivery = "Material delivery stopped.",
     ads_ai_front_hopper_seed_delivery_failed = "AI worker %s stopped because the front hopper cannot deliver seed.",
     ads_ai_front_hopper_fertilizer_delivery_failed =
         "AI worker %s stopped because the front hopper cannot deliver fertilizer.",
@@ -201,10 +200,10 @@ performance.notifyFrontHopperFailure(drill, hopper, false, "seedMeter")
 equal(#warnings, 0, "no local warning for an unoccupied vehicle")
 g_currentMission.controlledVehicle = tractor
 performance.notifyFrontHopperFailure(drill, hopper, false, "seedMeter")
-equal(warnings[1], "Seed delivery stopped at FTender 2200 (Metering unit).", "driver sees source and component")
+equal(warnings[1], "Material delivery stopped.", "seed warning hides the failed component")
 tractor.isServer = true
 performance.notifyFrontHopperFailure(drill, hopper, true, "seedMeter")
-equal(warnings[2], "Fertilizer delivery stopped at FTender 2200 (Metering unit).", "listen host sees fertilizer warning")
+equal(warnings[2], "Material delivery stopped.", "fertilizer warning also hides the failed component")
 g_isDedicatedServer = true
 performance.notifyFrontHopperFailure(drill, hopper, true, "seedMeter")
 equal(#warnings, 2, "dedicated host performs no presentation")

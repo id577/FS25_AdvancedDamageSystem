@@ -21,7 +21,7 @@ local function showRefusal(reason)
     if g_currentMission == nil or reason == nil then
         return
     end
-    g_currentMission:showBlinkingWarning(g_i18n:getText("ads_fan_reversal_" .. reason), 2000)
+    ADS_Utils.showWarningKey("ads_fan_reversal_" .. reason, 2000, "restriction")
 end
 
 local function canManageVehicle(connection, vehicle)

@@ -21,7 +21,7 @@ ADS_Electricity = {
     toolChanged = function() end,
     flushAll = function() end
 }
-ADS_Utils = {isHeadlessServer = function() return false end}
+dofile("scripts/ADS_Utils.lua")
 ADS_WallMount = {canSeeControl = function(target) return not target.obstructed end}
 ADS_PushCart = {getGunCarrier = function(tool) return tool.cart end}
 ADS_MainsCord = {getIsPowered = function(cart) return not cart.unpowered end, getHeld = function() end}

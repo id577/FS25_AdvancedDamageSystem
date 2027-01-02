@@ -381,7 +381,7 @@ function M.processServer()
 end
 
 function M.showWarning(status)
-    g_currentMission:showBlinkingWarning(g_i18n:getText("ads_evacuation_" .. status), 2200)
+    ADS_Utils.showWarningKey("ads_evacuation_" .. status, 2200)
 end
 
 function M.registerOverwrittenFunctions(vehicleType)

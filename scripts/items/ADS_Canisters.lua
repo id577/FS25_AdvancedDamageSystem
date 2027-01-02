@@ -2298,7 +2298,7 @@ end
 
 function M.showFeedback(feedback)
     if g_currentMission ~= nil then
-        g_currentMission:showBlinkingWarning(M.getFeedbackText(feedback), 2000)
+        ADS_Utils.showWarning(M.getFeedbackText(feedback), 2000)
     end
 end
 
@@ -3308,7 +3308,7 @@ end
 function M.showDrumPourBlock(fillType, pallet, index, player)
     local key = M.getDrumPourBlockKey(fillType, pallet, index, player)
     if key == nil then return false end
-    if g_currentMission ~= nil then g_currentMission:showBlinkingWarning(g_i18n:getText(key), 2000) end
+    if g_currentMission ~= nil then ADS_Utils.showWarningKey(key, 2000) end
     return true
 end
 
@@ -3579,7 +3579,7 @@ function M.cancelInstall(handTool, showMessage)
     end
     clearInstallActivity()
     if showMessage and g_currentMission ~= nil then
-        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_part_install_cancelled"), 2000)
+        ADS_Utils.showWarningKey("ads_part_install_cancelled", 2000)
     end
 end
 
@@ -3608,7 +3608,7 @@ function M.updateInstallClient(handTool, dt)
         local blockKey = M.getInstallPointBlockKey(install.vehicle, handTool:getCarryingPlayer(), install.targetId, handTool)
         if blockKey ~= nil then
             clearInstallActivity()
-            if g_currentMission ~= nil then g_currentMission:showBlinkingWarning(g_i18n:getText(blockKey), 2000) end
+            if g_currentMission ~= nil then ADS_Utils.showWarningKey(blockKey, 2000) end
             return
         end
     end
@@ -3645,7 +3645,7 @@ function M.requestInstall(handTool)
 
     local blockKey = M.getInstallPointBlockKey(vehicle, handTool:getCarryingPlayer(), partState.targetId, handTool)
     if blockKey ~= nil then
-        if g_currentMission ~= nil then g_currentMission:showBlinkingWarning(g_i18n:getText(blockKey), 2000) end
+        if g_currentMission ~= nil then ADS_Utils.showWarningKey(blockKey, 2000) end
         return
     end
 
@@ -3761,7 +3761,7 @@ end
 --                     HAND ACTION HINTS
 -- ==========================================================
 
--- Client texts of the native bottom context (ADS_Hud.showHandActionContext): what the
+-- Client texts of the bottom action card (ADS_Hud.showHandActionContext): what the
 -- held item's primary action will do to the targeted vehicle. They use the
 -- same rules as the requests, so a hint only shows when the action can start.
 
@@ -3805,14 +3805,17 @@ function M.getPourHintText(consumableKey, vehicle)
     elseif hint.separateTextKey ~= nil and ADS_Consumables.hasSeparateHydraulicOil(vehicle) then
         textKey = hint.separateTextKey
     end
-    return string.format(g_i18n:getText(textKey), getVehicleName(vehicle)), icon
+    local name = getVehicleName(vehicle)
+    local actionKey = textKey:gsub("^ads_hint_", "ads_action_")
+    return string.format(g_i18n:getText(textKey), name), icon, nil, nil, g_i18n:getText(actionKey), name
 end
 
 --- Client: hint line and icon for a drum under the crosshair, or nil; its
 --- marker names the reason when the drum refuses the fluid.
 function M.getDrumPourHint(fillType, pallet, index, player)
     if M.getDrumPourBlockKey(fillType, pallet, index, player) ~= nil then return nil end
-    return g_i18n:getText(M.getDrumPourTextKey(pallet, index)), "images/icons/workshop/workshop_fluid_top_up.dds"
+    local title = g_i18n:getText(M.getDrumPourTextKey(pallet, index))
+    return title, "images/icons/workshop/workshop_fluid_top_up.dds", nil, nil, title
 end
 
 --- Client: warning line and icon for HVLP aimed at a shared circuit, or nil.
@@ -3825,7 +3828,8 @@ function M.getPourBlockNotice(reason)
 end
 
 --- Client: hint text and icon of a held canister, or nil when it cannot
---- pour right now. The third result is a warning, the fourth overrides the action label.
+--- pour right now. The third result is a warning, the fourth overrides the input
+--- label. Optional fifth and sixth results supply the card title and target.
 function M.getPourHint(handTool)
     local spec = M.isCanisterHandTool(handTool) and handTool[M.HAND_TOOL_SPEC_NAME] or nil
     if spec == nil or not spec.canPour or spec.isReleased then
@@ -3845,7 +3849,8 @@ function M.getPourHint(handTool)
     end
     if fillType ~= nil and fillType == FillType.DIESEL then
         if getDieselTarget(vehicle, handTool:getCarryingPlayer(), fillType, liters) == nil then return nil end
-        return g_i18n:getText("ads_skid_gun_refuel"), "images/icons/hud/hud_fuel_level.dds", nil, "ads_skid_gun_refuel"
+        local title = g_i18n:getText("ads_skid_gun_refuel")
+        return title, "images/icons/hud/hud_fuel_level.dds", nil, "ads_skid_gun_refuel", title, getVehicleName(vehicle)
     end
     local reason = M.getPourBlockReason(fillType, liters, vehicle)
     if reason == M.FEEDBACK.POUR_NO_VEHICLE then reason = M.getMissingPourTargetReason(handTool) end

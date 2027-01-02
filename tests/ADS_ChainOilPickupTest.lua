@@ -52,6 +52,7 @@ VehicleLoadingData = { new = makeLoader(function(data) vehicleLoad = data end) }
 HandToolLoadingData = { new = makeLoader(function(data) toolLoad = data end) }
 
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
 dofile("scripts/items/ADS_Canisters.lua")
 dofile("scripts/items/ADS_CanisterHandTool.lua")
 dofile("scripts/items/ADS_GreaseBox.lua")
@@ -285,10 +286,8 @@ local toolboxVehicle = {
     getOwnerFarmId = function() return 1 end,
     getFullName = function() return "Tractor" end
 }
-ADS_Utils = {
-    getDistanceToVehicleBounds = function() return 1 end,
-    getDropPositionBesideVehicle = function(vehicle, offset) return vehicle.rootNode, 0, offset end
-}
+ADS_Utils.getDistanceToVehicleBounds = function() return 1 end
+ADS_Utils.getDropPositionBesideVehicle = function(vehicle, offset) return vehicle.rootNode, 0, offset end
 assert(not canisters.canTakeIntoHands(player))
 assert(toolBox.requestServer(toolboxVehicle, player, toolBox.ACTION_STORE))
 assert(canisters.isStored(bottle) and canisters.canTakeIntoHands(player))

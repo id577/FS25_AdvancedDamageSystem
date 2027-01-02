@@ -7,8 +7,9 @@ local M = ADS_DebugPanel
 -- Selected components show saved factor attribution, sorted by contribution.
 -- Engine oil shows the burn and ageing multipliers separately.
 -- Gallery pressure and its RPM-dependent adequacy are independent of oil film quality.
--- The starter panel keeps the host's catch reading separate from live
--- combustion after ON. Opening it never starts or extends the simulation.
+-- The starter panel shows the host's selected motor recording and keeps
+-- the catch reading separate from live combustion after ON. Opening it
+-- never starts or extends the simulation.
 
 M.COMPONENT_SHORT_NAMES = {
     engine = "ENGINE",
@@ -4195,7 +4196,7 @@ function M.drawStarterPanel(hud)
     local size = hud.text.normalSize
     local cardWidth = (width - 2 * padding - gap) * 0.5
     local left, right = x + padding, x + padding + cardWidth + gap
-    local cardTop = top - line * 3.1
+    local cardTop = top - line * (sample.motorSoundIndex and 4.1 or 3.1)
     local cardHeight = line * 13.4
     local cardBottom = cardTop - cardHeight
     local combustionTop = cardBottom - gap
@@ -4266,6 +4267,17 @@ function M.drawStarterPanel(hud)
     if drive ~= nil or last ~= nil then
         text(right, top - line * 2.45, f(sample.elapsedMs, "%.2f", t("unit_seconds"), 0.001),
             sampleColor, false, cardWidth)
+    end
+    if sample.motorSoundIndex then
+        local y = top - line * 3.35
+        local source = t("motor_stock")
+        if sample.motorSoundFile then
+            local file = sample.motorSoundFile:match("[^/\\]+$") or sample.motorSoundFile
+            source = string.format("#%d  %s", sample.motorSoundIndex, file)
+        end
+        local offset = cardWidth * 0.56
+        text(left, y, t("motor_sound"), colors.label, false, offset - gap)
+        text(left + offset, y, source, colors.drive, true, width - 2 * padding - offset)
     end
     rect(left, cardBottom, cardWidth, cardHeight, colors.card)
     rect(right, cardBottom, cardWidth, cardHeight, colors.card)

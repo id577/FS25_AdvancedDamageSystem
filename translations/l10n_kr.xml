@@ -339,6 +339,7 @@
         <text name="ads_service_points_hide" text="상호작용 지점 숨기기"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="알림 닫기"/>
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="드럼에서 정비 스테이션 보충"/>
+        <text name="ads_action_station_from_barrel" text="드럼에서 스테이션 보충"/>
         <text name="input_ADS_FULL_THROTTLE" text="최대 가속"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="가속 제한 조정 (마우스 휠)"/>
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="디젤 엔진 예열"/>
@@ -386,6 +387,30 @@
         <text name="ads_own_guest_no_vehicle" text="내 농장의 차량을 정비소 구역으로 가져오세요."/>
         <text name="ads_settings_title" text="설정"/>
         <text name="ads_settings_admin_required" text="멀티플레이어에서는 ADS 설정을 변경하려면 관리자 권한이 필요합니다."/>
+        <text name="ads_help_personal" text="개인 설정"/>
+        <text name="ads_help_shared" text="공유 설정"/>
+        <text name="ads_help_example" text="예시"/>
+        <text name="ads_help_locked" text="잠김"/>
+        <text name="ads_help_immediate" text="내 프로필에 즉시 저장됩니다"/>
+        <text name="ads_help_admin" text="관리자만 이 설정을 변경할 수 있습니다"/>
+        <text name="ads_help_dependency" text="다른 설정에 따라 달라집니다"/>
+        <text name="ads_settings_example_labor_price" text="공임: %s → %s"/>
+        <text name="ads_settings_example_work_duration" text="작업 시간: %s → %s"/>
+        <text name="ads_settings_example_clogging" text="먼지 노출이 같을 때의 누적량: %s → %s"/>
+        <text name="ads_settings_example_lubrication" text="같은 작업에서의 그리스 손실: %s → %s."/>
+        <text name="ads_settings_example_header_skips_on" text="수확하지 못한 작물은 한 번 더 지나가며 수확할 수 있습니다."/>
+        <text name="ads_settings_example_header_skips_off" text="헤더가 손상되면 여전히 작물 손실과 걸림이 발생할 수 있습니다."/>
+        <text name="ads_settings_example_mower_skips_on" text="베지 못한 풀은 한 번 더 지나가며 벨 수 있습니다."/>
+        <text name="ads_settings_example_mower_skips_off" text="모어가 손상되면 여전히 예초가 느려지거나 멈출 수 있습니다."/>
+        <text name="ads_settings_example_dealer_hours" text="판매점 근무 시간: %s–%s"/>
+        <text name="ads_settings_example_dealer_all_day" text="판매점은 24시간 근무합니다."/>
+        <text name="ads_settings_example_workshop_hours" text="표준 근무 시간: %s–%s"/>
+        <text name="ads_settings_example_workshop_all_day" text="표준 근무는 24시간 내내 이어집니다."/>
+        <text name="ads_settings_example_salary" text="1레벨 정비사의 월급: %s → %s"/>
+        <text name="ads_settings_example_equipment_price" text="부품 보관소: %s → %s"/>
+        <text name="ads_settings_example_upgrade_duration" text="채용 소요 시간: %s → %s"/>
+        <text name="ads_settings_example_self_repair" text="작업 2시간은 실제 시간으로 %s 걸립니다."/>
+        <text name="ads_settings_example_electricity_cost" text="10kWh 요금은 %s입니다."/>
         <text name="ads_ws_age_unit" text="개월"/>
         <text name="ads_ws_hours_unit" text="시간"/>
         <text name="ads_ws_minutes_unit" text="분"/>
@@ -532,7 +557,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="예약됨"/>
         <text name="ads_ingame_menu_inv_waste" text="폐기물"/>
         <text name="ads_ingame_menu_inv_storage_default" text="팔레트 보관소"/>
-        <text name="ads_equipment_lease_ended" text="ADS 장비는 더 이상 임대할 수 없습니다. 딜러에게 반환됨: %d"/>
+        <text name="ads_equipment_lease_ended" text="장비는 더 이상 임대할 수 없습니다. 딜러에게 반환됨: %d"/>
         <text name="ads_inv_header_purpose" text="용도"/>
         <text name="ads_inv_header_contents" text="내용물"/>
         <text name="ads_inv_header_distance" text="거리"/>
@@ -601,7 +626,8 @@
         <text name="ads_preShiftInspectionCache_label" text="점검 결과 기억"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="근무 전 점검을 다시 할 때 상태가 변하지 않은 점검 완료 지점을 건너뜁니다. 결과는 엔진 시동 후 또는 15분 뒤에 지워집니다."/>
         <text name="ads_ws_header_title" text="정비소"/>
-        <text name="ads_settings_section_gameplay" text="게임플레이 및 밸런스"/>
+        <text name="ads_settings_section_notifications" text="도움말 및 알림"/>
+        <text name="ads_settings_section_gameplay" text="게임플레이 및 상호작용"/>
         <text name="ads_exhaustSmoke_label" text="연기 효과"/>
         <text name="ads_exhaustSmoke_tooltip" text="ADS 배기 연기를 켜거나 끕니다. 끄면 차량의 기본 배기 효과가 유지됩니다."/>
         <text name="ads_usedFluids_label" text="폐액을 드럼에 모으기"/>
@@ -627,14 +653,34 @@
         <text name="ads_smokeSettings_rate_description" text="연기 구름의 배출 빈도입니다."/>
         <text name="ads_settings_section_service_wear" text="마모 및 수명"/>
         <text name="ads_settings_section_thermal_model" text="온도"/>
-        <text name="ads_settings_section_battery_alternator" text="전기 장치"/>
+        <text name="ads_settings_section_battery_alternator" text="전기 계통 및 전원 공급"/>
+        <text name="ads_settings_section_own_workshop" text="자체 정비소"/>
         <text name="ads_settings_section_other" text="AI 작업자"/>
-        <text name="ads_settings_section_hud" text="화면 계기 (개인 설정)"/>
+        <text name="ads_settings_section_hud" text="게임 인터페이스"/>
         <text name="ads_hudBackgroundOpacity_label" text="계기판 배경 투명도"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="계기판, 속도계 및 조명 표시등의 배경과 테두리 투명도를 조절합니다."/>
         <text name="ads_hudShowLightSymbols_label" text="조명 표시등"/>
         <text name="ads_hudShowLightSymbols_off" text="끄기"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="모델 연식에 따라 조명 표시등 스타일을 선택하거나, 호환되는 모든 차량에 동일한 스타일을 적용하거나, 표시등을 끕니다. 이 설정은 계기판 및 속도계와 별개입니다. 제조 연도 기준으로 선택할 때 브랜드별 계기판 설정도 적용됩니다."/>
+        <text name="ads_symptom_noStart" text="엔진 시동이 걸리지 않습니다"/>
+        <text name="ads_symptom_noCrank" text="시동을 걸어도 엔진이 회전하지 않습니다"/>
+        <text name="ads_symptom_starter" text="시동 모터가 반응하지 않습니다"/>
+        <text name="ads_symptom_slip" text="변속기가 미끄러집니다"/>
+        <text name="ads_symptom_hydraulics" text="유압 장치가 반응하지 않습니다"/>
+        <text name="ads_symptom_lift" text="작업기를 들어 올릴 수 없습니다"/>
+        <text name="ads_symptom_pressure" text="유압이 떨어졌습니다"/>
+        <text name="ads_symptom_wheel" text="바퀴가 잠겼습니다"/>
+        <text name="ads_symptom_track" text="궤도가 걸려 움직이지 않습니다"/>
+        <text name="ads_symptom_boom" text="붐이 움직이지 않습니다"/>
+        <text name="ads_symptom_pto" text="PTO 회전수가 떨어지고 있습니다"/>
+        <text name="ads_symptom_sowing" text="파종이 중단되었습니다"/>
+        <text name="ads_symptom_delivery" text="재료 공급이 중단되었습니다"/>
+        <text name="ads_hudOperationWarnings_label" text="운용 경고"/>
+        <text name="ads_hudOperationWarnings_tooltip" text="차가운 엔진의 높은 회전수나 유압 과부하 등 운용 조건에 관한 경고를 화면 중앙에 표시합니다."/>
+        <text name="ads_hudFaultWarnings_label" text="고장 경고"/>
+        <text name="ads_hudFaultWarnings_tooltip" text="차량과 작업기의 고장 경고를 화면 중앙에 표시합니다."/>
+        <text name="ads_hudRestrictionWarnings_label" text="제한 경고"/>
+        <text name="ads_hudRestrictionWarnings_tooltip" text="부품 누락이나 배터리 단자 분리 등 시동 또는 사용이 제한된 이유를 화면 중앙에 표시합니다."/>
         <text name="ads_hudLightStyle_ivory" text="황색 표시등"/>
         <text name="ads_hudLightStyle_sector" text="크롬 표시등"/>
         <text name="ads_hudLightStyle_lamps" text="방향지시 화살표"/>
@@ -675,11 +721,11 @@
         <text name="ads_aiWorker_refusal_message" text="%s: 차량 상태가 나빠 작업자가 책임질 수 없습니다. 차량을 정비하세요."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: 그리스나 체인 오일을 살 돈이 부족합니다."/>
         <text name="ads_aiWorker_oil_pressure_stop_message" text="%s 작업자가 엔진 오일 압력 부족으로 작업을 중단했습니다!"/>
-        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s 차량이 엔진 오일 압력 부족으로 자동 정지했습니다!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s: 엔진 오일 압력 부족으로 자동 정지했습니다!"/>
         <text name="ads_debugMode_label" text="디버그 모드"/>
         <text name="ads_debugMode_tooltip" text="차량 내부 데이터 패널을 표시하고 자세한 로그를 기록합니다. 오류를 찾을 때 사용하며 일반 플레이에서는 켜지 마세요."/>
-        <text name="ads_warningMessages_label" text="화면 경고"/>
-        <text name="ads_warningMessages_tooltip" text="과열, 차가운 엔진, 고장 및 기타 문제를 알리는 깜박이는 메시지입니다. 모든 플레이어에게 적용됩니다."/>
+        <text name="ads_warningMessages_label" text="농장 알림"/>
+        <text name="ads_warningMessages_tooltip" text="화면 오른쪽 위에 고장 알림을 표시하고 발전기 자동 경고를 표시합니다. 모든 플레이어에게 적용됩니다."/>
         <text name="ads_consumablesWear_label" text="소모품 마모 속도"/>
         <text name="ads_vehicleLifespan_label" text="부품 수명"/>
         <text name="ads_passiveWear_label" text="주차 중 마모"/>
@@ -710,6 +756,7 @@
         <text name="finance_adsElectricityCosts" text="전기 요금 지출"/>
         <text name="ads_electricityExpense" text="전기 요금 지출"/>
         <text name="ads_electricityBill" text="- %s (전기 · %s kWh)"/>
+        <text name="ads_electricityBill_details" text="- %s · %s kWh"/>
         <text name="ads_electricityDualRate_label" text="주간 및 야간 요금제"/>
         <text name="ads_electricityDualRate_tooltip" text="낮과 밤에 다른 단가를 적용합니다. 단일 요금제에서는 하루 종일 주간 단가가 적용됩니다."/>
         <text name="ads_electricityDayPrice_label" text="주간 요금(kWh당)"/>
@@ -2368,6 +2415,7 @@
         <text name="ads_tutorial_idle_and_downtime_message" text="참고로 차량의 각 구성품에는 능동 상태와 수동 상태에 대한 고유한 마모 규칙이 있습니다. 엔진이 돌아가는 상태에서도 어떤 구성품을 사용하느냐에 따라 부품의 마모 속도가 달라집니다.&#10;&#10;배선 같은 일부 부품은 엔진이 꺼져 있어도 열화됩니다. 좋은 소식은 엔진을 끈 채 차량을 실내에 보관하면 이런 마모도 피할 수 있다는 것입니다."/>
         <text name="ads_tutorial_service_interval_title" text="정비 주기"/>
         <text name="ads_tutorial_service_interval_message" text="알고 계셨나요? 원형 메뉴의 ‘차량’에서 나만의 정비 주기를 설정할 수 있습니다. 운행 시간 카운터이며, 만료되면 계기판이 차량 정비 알림을 표시합니다.&#10;&#10;주기는 보통 엔진오일 교체 주기에 맞춰 설정합니다. 현재 설정에서는 권장 주기가 약 %s 운행 시간입니다.&#10;&#10;중요: 이 카운터는 오일이나 다른 소모품의 상태를 확인하지 않습니다. 별도로 점검하고, 필요하다면 더 일찍 정비하세요."/>
+        <text name="ads_tutorial_service_point_editor_message" text="기계의 정비 지점을 직접 옮길 수 있다는 사실을 알고 계셨나요?&#10;&#10;ADS는 대부분의 정비 지점을 자동으로 배치합니다. 기계 구조에 따라 일부 지점이 사용하기 불편하거나 손이 닿기 어려운 곳에 놓일 수 있습니다.&#10;&#10;‘차량’ 창에서 ‘정비 지점 편집기’를 여세요. 오일, 필터, 배터리 교체 지점과 윤활 지점은 물론 원형 메뉴를 여는 기본 상호작용 지점 등도 옮길 수 있습니다.&#10;&#10;내보내기 기능을 사용하면 다른 플레이어와 설정을 공유할 수 있습니다."/>
         <text name="ads_tutorial_self_service_title" text="자가 정비"/>
         <text name="ads_tutorial_self_service_message" text="참고로 에어 필터나 배터리를 직접 교체하고 부품에 그리스를 바르거나 각종 오일과 냉각수를 보충할 수 있습니다. 공구와 소모품은 상점에서 구입하세요. 오일을 보충하려면 엔진을 끄고 오일통을 강조 표시된 주입구에 조준한 뒤 ‘붓기’ 버튼을 길게 누르세요."/>
         <text name="ads_tutorial_grease_selection_title" text="어떤 그리스를 선택해야 할까요?"/>
@@ -2439,7 +2487,7 @@
         <text name="ads_tutorial_alternator_load_title" text="발전기 과부하 상태"/>
         <text name="ads_tutorial_alternator_load_message" text="깊이 방전된 배터리로 인해 발전기가 한계 근처에서 작동하는 것으로 보이며, 특히 저속에서 그렇습니다. 이는 발전기 마모를 가속합니다.&#10;&#10;엔진 속도를 조금 올려 부하를 줄이세요. 더 좋은 방법은 휴대용 시동 보조기로 배터리를 충전하는 것입니다."/>
         <text name="ads_tutorial_hard_start_title" text="시동 어려움"/>
-        <text name="ads_tutorial_hard_start_message" text="%s의 엔진 시동이 잘 걸리지 않습니다. 약한 배터리, 마모 또는 고장이 원인일 수 있습니다. 시동 버튼을 누르고 계세요. 오래 시도하면 시동 모터가 빨리 마모됩니다. 시동이 걸린 뒤 중립에서 가속 페달을 살짝 밟으면 엔진 회전을 안정시키는 데 도움이 됩니다. 디젤 엔진에 시동이 걸렸다가 꺼지면 시동 버튼에서 손을 뗀 후 다시 누르세요."/>
+        <text name="ads_tutorial_hard_start_message" text="%s의 엔진 시동이 잘 걸리지 않습니다. 약한 배터리, 마모 또는 고장이 원인일 수 있습니다. 시동 버튼을 누르고 계세요. 오래 시도하면 시동 모터가 빨리 마모됩니다. 디젤 엔진에 시동이 걸렸다가 꺼지면 시동 버튼에서 손을 뗀 후 다시 누르세요."/>
         <text name="ads_tutorial_critical_failure_title" text="치명적 고장"/>
         <text name="ads_tutorial_critical_failure_message" text="정말 운이 없군요. %s 차량이 더 이상 스스로 움직일 수 없습니다. 차량의 정비 용이성이 충분하면 이동식 작업장이 고장을 임시로 수리해 작업장까지 직접 이동해 완전한 수리를 받을 수 있습니다. 장비의 원형 메뉴에서 견인을 선택하면 판매점이나 농장 정비소로 옮길 수 있습니다."/>
         <text name="ads_tutorial_heavy_lift_title" text="너무 무거운 작업기"/>
@@ -2941,6 +2989,9 @@
         <text name="ads_hint_grease_reload_discard" text="(그리스건에 남은 %s %s은(는) 사라집니다)"/>
         <text name="ads_grease_box_cartridges" text="카트리지"/>
         <text name="ads_hint_grease_reload_box" text="(상자에 %d개)"/>
+        <text name="ads_reload_cartridge_title" text="카트리지 장착"/>
+        <text name="ads_reload_cartridge_stock" text="상자에 %d개"/>
+        <text name="ads_reload_cartridge_loss" text="그리스건에 남은 그리스가 사라집니다 — %s"/>
         <text name="ads_grease_gun_full" text="그리스건이 이미 가득 찼습니다"/>
         <text name="ads_air_blower_action" text="라디에이터 및 흡기구 청소"/>
         <text name="ads_air_blower_no_vehicle" text="청소 범위 내에 차량이 없습니다"/>
@@ -3050,6 +3101,7 @@
         <text name="ads_wo8_lower" text="팔레트를 바닥에 내려놓고 포크를 빼세요."/>
         <text name="ads_wo8_sell_oil" text="WO-8을 판매하면 탱크에 남은 폐유(%s)가 사라집니다."/>
         <text name="ads_wo8_idle" text="공회전"/>
+        <text name="ads_wo8_low_level" text="오일 부족"/>
         <text name="ads_inv_wo8_reading" text="월 사용량 %s kWh · 발전량 %s kWh · 절약액 %s · %s"/>
         <text name="ads_tutorial_wo8_title" text="ADS WO-8 폐유 발전기"/>
         <text name="ads_tutorial_wo8_message" text="팔레트에 담긴 WO-8은 지게차와 임팩트 렌치로 설치합니다. 빨간 덮개를 연 뒤 주입구나 흡입 호스로 폐유를 넣으세요. 수동으로 시동을 거세요. 공회전 중에도 폐유가 소모됩니다. 전기 계량기에는 외부 전력망에서 받은 전력만 기록됩니다."/>
@@ -3110,6 +3162,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="그리스 건이 비었습니다"/>
         <text name="ads_supply_load_cartridge" text="카트리지를 장착하세요"/>
         <text name="ads_supply_pan_empty" text="배출 용기가 비었습니다"/>
+        <text name="ads_supply_low" text="잔량 부족"/>
         <text name="ads_supply_pan_full" text="%s · 용기 가득 참"/>
         <text name="ads_activity_source_canister" text="캐니스터 %s %s"/>
         <text name="ads_activity_source_dispenser" text="드럼 %s %s"/>
@@ -3167,13 +3220,21 @@
         <text name="ads_item_destroy_confirm_message" text="%s을(를) 파괴하시겠습니까? 영구히 사라집니다."/>
         <text name="ads_part_install_cancelled" text="설치가 취소되었습니다"/>
         <text name="ads_hint_top_up_motor_oil" text="%s에 엔진오일 보충"/>
+        <text name="ads_action_top_up_motor_oil" text="엔진오일 보충"/>
         <text name="ads_hint_top_up_transmission_hydraulic_oil" text="%s에 변속기 / 유압 오일 보충"/>
+        <text name="ads_action_top_up_transmission_hydraulic_oil" text="변속기 / 유압 오일 보충"/>
         <text name="ads_hint_top_up_transmission_oil" text="%s에 변속기 오일 보충"/>
+        <text name="ads_action_top_up_transmission_oil" text="변속기 오일 보충"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="%s에 유압유 보충"/>
+        <text name="ads_action_top_up_hydraulic_oil" text="유압유 보충"/>
         <text name="ads_hint_top_up_coolant" text="%s에 냉각수 보충"/>
+        <text name="ads_action_top_up_coolant" text="냉각수 보충"/>
         <text name="ads_hint_blow_out" text="%s의 라디에이터 및 흡기 청소"/>
+        <text name="ads_action_blow_out" text="라디에이터 및 흡기 청소"/>
         <text name="ads_hint_jumper_connect" text="%s에 점퍼 케이블 연결"/>
+        <text name="ads_action_jumper_connect" text="점퍼 케이블 연결"/>
         <text name="ads_hint_jumper_disconnect" text="%s에서 점퍼 케이블 분리"/>
+        <text name="ads_action_jumper_disconnect" text="점퍼 케이블 분리"/>
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="길게 눌러 점검 시작"/>
@@ -3338,8 +3399,8 @@
 
         <!-- ===== MAINTENANCE CORE (scripts/core/ADS_Maintenance.lua) ===== -->
         <text name="ads_ws_followup_cancelled_notification" text="후속 작업 취소됨: 자금 부족 (%s 필요)"/>
-        <text name="ads_spec_maintenance_complete_notification" text="완료됨"/>
-        <text name="ads_spec_maintenance_cancelled_notification" text="취소됨"/>
+        <text name="ads_spec_maintenance_complete_notification" text="완료된 작업: %s"/>
+        <text name="ads_spec_maintenance_cancelled_notification" text="취소된 작업: %s"/>
         <text name="ads_spec_inspection_issues_detected_notification" text="%s개의 결함 발견"/>
         <text name="ads_spec_inspection_no_issues_detected_notification" text="결함 없음"/>
         <text name="ads_spec_next_planned_service_notification" text="예약된 절차 시작: %s"/>
@@ -3493,6 +3554,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="이 구성품은 현장에서 임시 수리할 수 없습니다. 수리나 교체만 가능합니다."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="이 고장에는 이미 임시 수리가 적용되었습니다."/>
         <text name="ads_ws_error_priceChanged" text="이 작업의 가격이 변경되었습니다. 작업 지시를 검토한 후 다시 시작하세요."/>
+        <text name="ads_ws_server_price_question" text="서버에서 다른 가격을 계산했습니다. 표시된 가격으로 작업을 시작하시겠습니까?"/>
         <text name="ads_ws_error_usedPartNotAllowed" text="선택한 구성품 중 하나에는 중고 교체 부품을 사용할 수 없습니다."/>
         <text name="ads_ws_error_actionNotFound" text="이 작업을 사용할 수 없습니다."/>
         <text name="ads_ws_error_actionRejected" text="이 작업이 거부되었습니다."/>
@@ -3669,9 +3731,9 @@
         <text name="ads_debug_update_server" text="ADS: 서버 모드를 사용할 수 없음"/>
         <text name="ads_debug_update_unregistered" text="ADS: 업데이트 주기에 등록되지 않음"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopManagement_label" text="자체 정비소: 성장"/>
+        <text name="ads_ownWorkshopManagement_label" text="정비소 발전"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="직원을 고용해 교육하고 장비를 구입해야 합니다. 끄면 급여 없이 모든 것을 바로 사용할 수 있습니다. 고용한 직원과 구입한 장비는 다시 켤 때까지 보존됩니다."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="자체 정비소: The Contractor 직원"/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="The Contractor 직원"/>
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="The Contractor 모드의 직원들이 정비소에서 일하며 정비소는 24시간 열려 있습니다. ADS 직원은 급여 없이 대기하며 끄면 돌아옵니다."/>
         <text name="ads_own_staff_contractor_paused" text="ADS 직원 일시 중지"/>
         <text name="ads_own_staff_contractor_note" text="관리: Contractor"/>
@@ -3699,13 +3761,13 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="필요한 정비소 전문가를 현재 배정할 수 없습니다."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="The Contractor 직원 메뉴를 열 수 없습니다."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="The Contractor에서 직원을 관리합니다. ADS 직원과 교육은 보존되고 일시 중지됩니다."/>
-        <text name="ads_ownWorkshopSalary_label" text="자체 정비소: 급여 및 교육"/>
+        <text name="ads_ownWorkshopSalary_label" text="급여 및 교육"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="월급과 직원 교육에 드는 비용입니다. 100%가 기본 가격입니다."/>
         <text name="ads_ownWorkshopSalary_zero" text="무료"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="자체 정비소: 장비 가격"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="장비 비용"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="장비에 드는 비용입니다. 100%가 기본 가격입니다."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="무료"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="자체 정비소: 개선 기간"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="업그레이드 소요 시간"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="고용, 교육, 장비 설치에 걸리는 시간입니다. 300%는 세 배 오래 걸립니다. 이미 시작한 개선은 바뀌지 않습니다."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="즉시"/>
         <text name="ads_own_manage_action" text="정비소 관리"/>
@@ -3922,6 +3984,8 @@
         <text name="ads_drain_hoses" text="배출 호스"/>
         <text name="ads_drain_hose_name" text="차량 배출 호스"/>
         <text name="ads_drain_hose_toggle" text="호스 열기 / 닫기"/>
+        <text name="ads_drain_hose_open" text="배출 호스 열기"/>
+        <text name="ads_drain_hose_close" text="배출 호스 닫기"/>
         <text name="ads_drain_hose_return" text="호스 돌려놓기"/>
         <text name="ads_drain_hose_take" text="호스 잡기"/>
         <text name="ads_wrench_dismantle" text="분해"/>
@@ -3929,6 +3993,11 @@
         <text name="ads_wrench_part_new" text="신품"/>
         <text name="ads_wrench_part_used" text="중고"/>
         <text name="ads_wrench_choose_part" text="사용 가능한 부품: %d개"/>
+        <text name="ads_wrench_tag_premium" text="PREM"/>
+        <text name="ads_wrench_tag_oem" text="OEM"/>
+        <text name="ads_wrench_tag_aftermarket" text="애프터마켓"/>
+        <text name="ads_wrench_prev_page" text="이전 페이지"/>
+        <text name="ads_wrench_next_page" text="다음 페이지"/>
         <text name="ads_engine_start_missing_component" text="엔진 시동이 차단됨: %s 없음."/>
         <text name="ads_ws_progress_action_dismantle_component" text="부품 분해"/>
         <text name="ads_ws_progress_action_install_component" text="부품 장착"/>
@@ -3996,7 +4065,8 @@
         <text name="ads_component_seed_distribution" text="종자 분배 시스템"/>
         <text name="ads_component_implement_frame" text="작업기 프레임 및 히치"/>
         <text name="ads_component_implement_running_gear" text="주행 장치 및 차축"/>
-        <text name="ads_settings_section_performance" text="성능"/>
+        <text name="ads_settings_section_performance" text="성능 및 디버깅"/>
+        <text name="ads_settings_section_system" text="시스템 작업"/>
         <text name="ads_mainUpdateDelay_label" text="계산 간격: 작업 중인 차량"/>
         <text name="ads_mainUpdateDelay_tooltip" text="작업 중인 차량의 상태를 얼마나 자주 다시 계산하는지 정합니다. 게임이 끊기면 값을 늘리세요. 계산이 드물어지고 조금 거칠어집니다. 기본값: 250 ms."/>
         <text name="ads_inactiveUpdateDelay_label" text="계산 간격: 서 있는 차량"/>
@@ -4009,6 +4079,7 @@
         <text name="ads_pointEditor_drains" text="배출"/>
         <text name="ads_pointEditor_filters" text="필터"/>
         <text name="ads_pointEditor_inspection" text="점검"/>
+        <text name="ads_pointEditor_mainInteractionPoint" text="기본 상호작용 지점"/>
         <text name="ads_pointEditor_grease" text="그리스"/>
         <text name="ads_pointEditor_air" text="공기"/>
         <text name="ads_pointEditor_zones" text="영역"/>
@@ -4798,6 +4869,8 @@
         <text name="ads_lab_breakdown_header_saws_failure" text="원형 톱날 손상"/>
         <text name="ads_lab_breakdown_header_pickup_failure" text="픽업 장치 손상"/>
         <text name="ads_lab_breakdown_header_feed_failure" text="헤더 이송 장치 손상"/>
+        <text name="ads_ws_tip_component_implementFrame_mower_activity" text="구동 장치가 작동하거나 장비를 운반할 때 프레임이 마모됩니다."/>
+        <text name="ads_ws_tip_component_implementFrame_mower_failure" text="균열이 생기면 예초 속도가 제한됩니다. 풀을 베지 않고 빠르게 이동하면 동력인출장치(PTO)가 작동 중이어도 균열이 더 빠르게 커집니다."/>
         <text name="ads_ws_tip_component_implementFrame_header_purpose" text="헤더와 장치를 지지하고 그 하중을 콤바인으로 전달합니다."/>
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="수확할 때, 구동 장치가 작동할 때, 헤더를 운반할 때 마모됩니다."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="도로 진동, 힌지의 그리스 부족, 느슨한 체결부는 마모를 앞당깁니다."/>
@@ -4832,6 +4905,7 @@
         <text name="ads_inspection_tip_headerUttoOil_info" text="헤더의 유압 구동 장치에는 별도의 탱크가 있습니다. 콤바인과 별개로 오일량을 점검하고 변속기·유압 겸용 오일인 UTTO를 사용하세요. 감속기 오일과 HVLP는 이 탱크에 적합하지 않습니다."/>
         <text name="ads_ws_consumable_gear_oil" text="기어박스 오일"/>
         <text name="ads_hint_top_up_gear_oil" text="%s의 기어박스 오일 보충"/>
+        <text name="ads_action_top_up_gear_oil" text="기어박스 오일 보충"/>
         <text name="ads_ws_consumable_header_work_grease" text="헤더 작동부"/>
         <text name="ads_ws_consumable_header_joint_grease" text="헤더 관절부"/>
         <text name="ads_ws_consumable_header_chain_grease" text="헤더 체인"/>
@@ -4839,6 +4913,7 @@
         <text name="ads_inspection_tip_headerFeedChain_info" text="헤더 이송 체인은 빈 상태로 작동할 때 오일 소모량이 적고, 작물 유입량이 늘면 소모량도 늘어납니다. 비가 오면 소모량이 늘어납니다."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="헤더 유압유 (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="%s의 유압 탱크에 UTTO 보충"/>
+        <text name="ads_action_top_up_header_hydraulic_utto" text="유압 탱크에 UTTO 보충"/>
         <text name="ads_canister_gear_oil" text="기어박스 오일 캐니스터 (10 L)"/>
         <text name="ads_canister_gear_oil_30" text="기어박스 오일 캐니스터 (30 L)"/>
         <text name="ads_barrel_pallet_gear_oil" text="기어박스 오일 드럼 (200 L)"/>
@@ -4993,6 +5068,9 @@
         <text name="ads_spec_system_mowing" text="예초 시스템"/>
         <text name="ads_component_assembly_mower_mechanisms" text="예초기 구동 장치"/>
         <text name="ads_mower_work_blocked" text="예초할 수 없습니다. 예초기를 점검하세요."/>
+        <text name="ads_mower_under_service" text="예초기 정비 중에는 풀을 벨 수 없습니다."/>
+        <text name="ads_mower_missing_component" text="예초할 수 없습니다. 누락된 부품: %s."/>
+        <text name="ads_mower_merger_missing" text="풀을 한 줄로 모을 수 없습니다. 넓게 펼쳐 놓을 수는 있습니다."/>
         <text name="ads_inspection_finding_mower_leak" text="Oil traces on the mower gearbox housing."/>
         <text name="ads_inspection_finding_mower_drive_leak" text="The mower drive is damaged and the gearbox housing is oily."/>
         <text name="ads_mowerSkips_label" text="예초기 손상 시 미예초 구간"/>
@@ -5021,6 +5099,8 @@
 
         <!-- Diesel start diagnostics -->
         <text name="ads_debug_start_title" text="DIESEL START DIAGNOSTICS"/>
+        <text name="ads_debug_start_motor_sound" text="엔진 소리"/>
+        <text name="ads_debug_start_motor_stock" text="게임 기본 사운드"/>
         <text name="ads_debug_start_drive" text="STARTER DRIVE"/>
         <text name="ads_debug_start_compression" text="COMPRESSION &amp; IGNITION"/>
         <text name="ads_debug_start_waiting" text="Waiting for a cranking sample"/>

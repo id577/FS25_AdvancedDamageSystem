@@ -2388,8 +2388,12 @@ function M.settleEquipmentServer()
     end
 
     if #leased > 0 and not ADS_Utils.isHeadlessServer() then
-        mission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_INFO,
-            string.format(g_i18n:getText("ads_equipment_lease_ended"), #leased))
+        local text = string.format(g_i18n:getText("ads_equipment_lease_ended"), #leased)
+        if ADS_Hud == nil or ADS_Hud.showSideNotice == nil
+            or not ADS_Hud.showSideNotice(g_i18n:getText("ads_ingame_menu_header_leasing_price"),
+                text, "info", "info") then
+            mission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_INFO, text)
+        end
     end
     return #leased
 end

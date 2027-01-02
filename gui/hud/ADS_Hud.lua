@@ -205,6 +205,16 @@
 -- Vehicle top-ups use the inspection dipstick, level status and matching frame accent.
 -- Dispensing guns keep the latch state beside the title and bound controls below the gauges.
 -- On foot, a compact supply card follows the held item above the native information boxes.
+-- The bottom action card uses the winning game context and its live input bindings.
+-- Trolley and station actions retain their driver priority and show fluid and volume.
+-- Actions and targets keep their localized case. Restrictions stay above the card.
+-- Tethered guns yield the card to the two transfer gauges, including their short hold.
+-- Dispensing tools warn about low reserves. Suction hoses warn when the receiver fills.
+-- ADS warnings share a steady frame below the reticle. Repeats extend the same row.
+-- Timed feedback leaves tutorials open. Its frame clears the current wheel, captions,
+-- work panels and native warnings using the bounds drawn in this pass.
+-- Farm events have two slots below native notifications and their own waiting queue.
+-- Both slots clear the visible damage and fuel panels from Enhanced Vehicle.
 -- Graphite notifications use a shared information symbol for tutorials and distinct
 -- warning and cancellation cues. Hints clear the visible vehicle name, work and
 -- supply panels, then ease back with their confirmation button and input glyph.
@@ -949,6 +959,9 @@ function ADS_Hud:releasePreheatLamp()
 end
 
 function ADS_Hud:releaseGunControls()
+    if self.actionKeys then self.actionKeys:delete() end
+    if self.actionButtons then self.actionButtons:delete() end
+    self.actionKeys, self.actionButtons, self.handActionContext = nil, nil, nil
     if self.notificationCloseGlyph then
         self.notificationCloseGlyph:delete()
         self.notificationCloseGlyph, self.notificationCloseGlyphInputMode = nil, nil
@@ -1180,7 +1193,9 @@ end
 function ADS_Hud:draw()
     if g_currentMission == nil or not g_currentMission.hud.isVisible then
         self.preheatSignalStart, self.preheatToneIndex = nil, nil
+        self.handActionContext = nil
         self.heldSupply = nil
+        if self.canisterPourDisplayCache and self.canisterPourDisplayCache.gunTool then self.canisterPourDisplayCache = nil end
         return
     end
 
@@ -1195,10 +1210,17 @@ function ADS_Hud:draw()
     self:drawFieldInspectionActivity()
     self:drawHandActivity()
     self:drawHandActionHint()
+    if self.handActionContext then self:drawReleasedHandAction() end
     self:drawHeldSupply()
     self:drawNotificationPanel()
     ADS_DebugPanel.draw(self)
-    if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.draw() end
+    local warnings = self.centerWarnings
+    if warnings then
+        warnings.world = warnings.world or {}
+        warnings.world.count = 0
+    end
+    if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.draw(warnings and warnings.world) end
+    if self.centerWarnings or self.sideNotices then self:drawEventNotices() end
 
     if self.vehicle ~= nil then
         self:drawThrottlePedalLimit()
@@ -1485,6 +1507,13 @@ end
 -- ----------------------------------------------------------
 
 ACTIVITY_STYLE.supplies = {
+    drumGun = {unit = "l", icon = "images/icons/service/portableEquipment/oilGun.dds", empty = "ads_oil_gun_barrel_emptied"},
+    stationGun = {unit = "l", icon = "images/icons/service/portableEquipment/oilGun.dds", empty = "ads_skid_gun_tank_empty"},
+    dieselGun = {unit = "l", icon = "images/icons/service/consumables/diesel.dds", empty = "ads_skid_gun_tank_empty"},
+    cartGun = {unit = "l", icon = "images/icons/service/portableEquipment/wasteGun.dds", empty = "ads_waste_pump_empty"},
+    missingDrum = {icon = "images/icons/inventory/oilDispenserTrolley.dds", title = "ads_oil_dispenser_name", note = "ads_oil_gun_no_barrel"},
+    stationWand = {unit = "l", icon = "images/icons/service/portableEquipment/wasteGun.dds", receiver = true},
+    generatorWand = {unit = "l", icon = "images/icons/inventory/usedOil.dds", receiver = true, title = "ads_wo8_wand"},
     canister = {unit = "l", icon = "images/icons/inventory/emptyCanister.dds"},
     drainPan = {unit = "l", icon = "images/icons/inventory/portableDrainPan.dds"},
     grease = {unit = "g", icon = ACTIVITY_LUBRICATION_ICON},
@@ -1495,15 +1524,22 @@ ACTIVITY_STYLE.supplies = {
 -- Cache strings and measurements only. The item itself can disappear during a fade.
 function ACTIVITY_STYLE.updateSupply(row, kind, amount, capacity, content)
     local system = ADS_Units.getSystem()
+    local supply = ACTIVITY_STYLE.supplies[kind]
+    if supply.empty and amount < ADS_OilBarrels.MIN_DISPENSABLE_LITERS then amount = 0 end
     if row.kind == kind and row.content == content and row.amount == amount
         and row.capacity == capacity and row.system == system then return end
-    local supply = ACTIVITY_STYLE.supplies[kind]
-    local empty, full = amount <= 0, amount >= capacity
+    local empty, full = amount and amount <= 0, capacity and amount >= capacity
+    local low = supply.empty and not empty and amount <= capacity * ADS_Config.HUD.GUN_SUPPLY_LOW_FRACTION
     local waste = kind == "drainPan"
-    if row.kind ~= kind or row.content ~= content or row.empty ~= empty or row.full ~= full then
-        row.note, row.grade = nil, nil
+    if row.kind ~= kind or row.content ~= content or row.empty ~= empty or row.full ~= full or row.low ~= low then
+        row.note, row.grade, row.alert = nil, nil, nil
         if supply.title then
             row.title = g_i18n:getText(supply.title)
+            if supply.note then row.note = g_i18n:getText(supply.note) end
+        elseif supply.receiver then
+            row.title = content or g_i18n:getText("ads_filltype_used_coolant")
+        elseif supply.empty and empty then
+            row.title = g_i18n:getText(supply.empty)
         elseif kind == "grease" then
             if empty then
                 row.title = g_i18n:getText("ads_activity_source_grease_gun_empty")
@@ -1515,7 +1551,8 @@ function ACTIVITY_STYLE.updateSupply(row, kind, amount, capacity, content)
             row.title = g_i18n:getText(waste and "ads_supply_pan_empty" or "ads_canister_pour_empty")
         else
             local fluid = content and g_fillTypeManager:getFillTypeByIndex(content)
-            row.title = fluid and fluid.title or g_i18n:getText(waste and "ads_drain_pan_name" or ADS_Canisters.TITLE_KEY)
+            row.title = fluid and fluid.title or g_i18n:getText(supply.empty and "ads_oil_gun_name"
+                or waste and "ads_drain_pan_name" or ADS_Canisters.TITLE_KEY)
             if waste and full then
                 row.title = string.format(g_i18n:getText("ads_supply_pan_full"), row.title)
             elseif not waste then
@@ -1524,9 +1561,15 @@ function ACTIVITY_STYLE.updateSupply(row, kind, amount, capacity, content)
                 if grade then row.title, row.grade = name, grade end
             end
         end
-        row.empty, row.full, row.kind, row.content = empty, full, kind, content
-        row.warning = (waste and full) or (not waste and empty)
+        if low then row.alert = g_i18n:getText("ads_supply_low")
+        elseif supply.receiver and full then row.alert = g_i18n:getText("ads_skid_waste_tank_full") end
+        row.empty, row.full, row.kind, row.content, row.low = empty, full, kind, content, low
+        row.warning = row.alert ~= nil or (waste and full) or (not waste and not supply.receiver and empty)
         row.titleWidth = nil
+    end
+    if supply.note then
+        row.system, row.unit, row.amount, row.capacity = system, nil, nil, nil
+        return
     end
     if row.system ~= system or row.capacity ~= capacity or row.unit ~= supply.unit then
         row.suffix = " / " .. ADS_Units.format(capacity, supply.unit, nil, 0)
@@ -1569,16 +1612,19 @@ end
 function ADS_Hud:drawHeldSupply()
     if ADS_Utils.isHeadlessServer() then return end
     local player = g_localPlayer
-    if self.vehicle ~= nil or player == nil or g_gui:getIsGuiVisible() or player:getIsInVehicle() then
+    if self.vehicle ~= nil or player == nil or self.gunSupplyInPanel or g_gui:getIsGuiVisible() or player:getIsInVehicle() then
         self.heldSupply = nil
         return
     end
     local tool = player:getHeldHandTool()
     if tool == nil and self.heldSupply == nil then return end
     local kind, amount, capacity, content = adsCanisterHandTool.getHeldSupply(tool)
+    if not kind and tool and ADS_OilGunHandTool then
+        kind, amount, capacity, content = ADS_OilGunHandTool.getHeldSupply(tool)
+    end
     local row = self.heldSupply
     local config = ADS_Config.HUD
-    if kind and amount and capacity and capacity > 0 then
+    if kind and (ACTIVITY_STYLE.supplies[kind].note or (amount and capacity and capacity > 0)) then
         if row == nil then
             row = {}
             self.heldSupply = row
@@ -1602,19 +1648,21 @@ function ADS_Hud:drawHeldSupply()
     if alpha <= 0 then return end
     alpha = alpha * alpha * (3 - 2 * alpha)
     local style = ACTIVITY_STYLE
-    local tone = row.warning and ADS_Hud.TOOL_WARNING_COLOR or style.accent
+    local tone = row.kind == "missingDrum" and style.notices.stopped.color
+        or row.warning and ADS_Hud.TOOL_WARNING_COLOR or style.accent
     local sx, sy = self:scalePixelValuesToScreenVector(1, 1)
-    local width, height = math.min(286 * sx, 0.88), 58 * sy
+    local width, height = math.min(286 * sx, 0.88), (row.alert and 76 or 58) * sy
     local right = g_hudAnchorRight or 0.98
     local info = g_currentMission.hud.infoDisplay
     local occupied = info and info:getDisplayHeight() or 0
     local bottom = (g_hudAnchorBottom or 0.02) + occupied + (occupied > 0 and 5 * sy or 0)
     local x, y = right - width, bottom + 6 * sy * alpha
-    local target = style.clearPanel(self.workBounds, x, y, width, height, 12 * sy)
+    local target = style.clearPanel(self.handActionContext, x, y, width, height, 12 * sy)
+    target = style.clearPanel(self.workBounds, x, target, width, height, 12 * sy)
     y = style.settle(row, y, target)
     self:drawActivityFrame(x, y, width, height, tone, alpha, row)
     local icon = self:getActivityIcon(style.supplies[row.kind].icon)
-    icon:setPosition(x + 14 * sx, y + 14 * sy)
+    icon:setPosition(x + 14 * sx, y + height * 0.5 - 15 * sy)
     icon:setDimension(30 * sx, 30 * sy)
     icon:setColor(tone[1], tone[2], tone[3], alpha)
     icon:render()
@@ -1633,12 +1681,19 @@ function ADS_Hud:drawHeldSupply()
             gradeWidth = getTextWidth(row.gradeSize, row.gradeText) + 6 * sx
         end
         if row.note then row.noteText, row.noteSize = fitActivityTitle(self, row.note, 13 * sy, available) end
+        if row.alert then row.alertText, row.alertSize = fitActivityTitle(self, row.alert, 13 * sy, available) end
         setTextBold(true)
         row.text, row.size = fitActivityTitle(self, row.title, 15 * sy, available - gradeWidth)
         row.titleWidth = getTextWidth(row.size, row.text)
         row.valueWidth = nil
     end
     local paper, detail = style.paper, style.detail
+    if row.alert then
+        setTextBold(false)
+        setTextColor(tone[1], tone[2], tone[3], alpha)
+        renderText(left, y + 18 * sy, row.alertSize, row.alertText)
+        y = y + 18 * sy
+    end
     setTextBold(true)
     setTextColor(paper[1], paper[2], paper[3], alpha)
     renderText(left, y + 39 * sy, row.size, row.text)
@@ -2041,7 +2096,7 @@ local POUR_SOURCE_LABEL_KEYS = {
     drainPan = "ads_activity_source_drain_pan",
     skidWaste = "ads_field_service_skid_name"
 }
--- Waste transfers share the pump panel and keep the native action hint.
+-- Waste transfers share the pump panel and keep the action card below it.
 local WASTE_POUR_SOURCES = { drainCart = true, drainPan = true, skidWaste = true }
 -- The panel stays up this long after the last pour frame or stroke.
 local REFILL_DISPLAY_HOLD_MS = 2000
@@ -2225,28 +2280,42 @@ local function getDrumFillDisplay(previous)
 end
 
 function ADS_Hud:drawCanisterPour()
+    self.gunSupplyInPanel = false
     if ADS_Canisters == nil then
         return
     end
 
     local now = g_time or 0
     local player = g_localPlayer
-    local held = player ~= nil and (player.getHeldHandTool ~= nil and player:getHeldHandTool() or player.currentHandTool) or nil
+    local held
+    if player then
+        if player.getHeldHandTool then held = player:getHeldHandTool() else held = player.currentHandTool end
+    end
     local percent, rate, locked, showAdjustment
     if ADS_OilBarrels ~= nil and ADS_OilBarrels.getGunFlowHud ~= nil then
         percent, rate, locked, showAdjustment = ADS_OilBarrels.getGunFlowHud(held)
     end
     if percent == nil then self.gunGlyphAction = nil end
-    local gunPour
+    local gunPour, pumpPour
     local display = getDrumFillDisplay(self.canisterPourDisplayCache) or ADS_Canisters.getLocalPourDisplay()
     if display == nil and ADS_OilBarrels ~= nil then
         gunPour = ADS_OilBarrels.getLocalPourDisplay()
         display = gunPour
     end
     if display == nil and ADS_OilDrainCart ~= nil then
-        display = ADS_OilDrainCart.getLocalPourDisplay()
+        pumpPour = ADS_OilDrainCart.getLocalPourDisplay()
+        display = pumpPour
+    end
+    -- The retained transfer belongs to this exact nozzle. Switching tools
+    -- must immediately free the corner for the new tool's supply.
+    if self.canisterPourDisplayCache and self.canisterPourDisplayCache.gunTool
+        and self.canisterPourDisplayCache.gunTool ~= held then
+        self.canisterPourDisplayCache = nil
     end
     if display ~= nil then
+        if (gunPour or pumpPour) and held and ADS_OilBarrels and held[ADS_OilBarrels.GUN_SPEC] then
+            display.gunTool = held
+        end
         self.canisterPourDisplayCache = display
         self.canisterPourDisplayEndTime = now + REFILL_DISPLAY_HOLD_MS
     elseif adsHandTools ~= nil and adsHandTools.getLocalGreaseDisplay ~= nil then
@@ -2315,6 +2384,7 @@ function ADS_Hud:drawCanisterPour()
     end
 
     display.details = display.details or buildPourDetails(display)
+    self.gunSupplyInPanel = display.gunTool ~= nil and display.details.source ~= nil
     if gunPour ~= nil and percent ~= nil then
         local gun = self.gunPanel or {}
         self.gunPanel = gun
@@ -2339,74 +2409,239 @@ end
 --                              HAND ACTION HINT
 -- =====================================================================================
 
--- Available actions use the native bottom context display and its bound
--- input glyph. This panel remains for explanations and restrictions only.
--- Held items refresh their cached texts from onDraw; raycasts stay on their
--- existing update timers. Activities and notifications take precedence.
+-- Keep the game's arbitration and resolved controls. Only the winning ADS
+-- interaction gets a card. Tools and vehicles own their existing target scans.
 
 local HAND_ACTION_HINT_LIFETIME_MS = 250
 
---- Submit every frame, like the game's attach context. Never replace a
---- higher-priority native interaction (refuelling, unloading, etc.).
-function ADS_Hud.showHandActionContext(text, iconPath, inputAction, actionText, keepDuringWastePump)
-    local hud = ADS_Main ~= nil and ADS_Main.hud or nil
-    local missionHud = g_currentMission ~= nil and g_currentMission.hud or nil
-    local display = missionHud ~= nil and missionHud.contextActionDisplay or nil
-    if hud == nil or display == nil or ContextActionDisplay == nil or text == nil or text == ""
-        or inputAction == nil then
-        return
+do
+    local function actionBlocked(hud, keepDuringWastePump)
+        local native = g_currentMission and g_currentMission.hud
+        if not native or native.isVisible == false or (native.ingameMessage and native.ingameMessage:getVisible())
+            or (g_gui and g_gui:getIsGuiVisible()) then return true end
+        local notification = hud.notificationPanel
+        if notification ~= nil and notification.isVisible and notification.text ~= nil
+            and (g_time or 0) < (notification.endTime or 0) then
+            return true
+        end
+        local pour = hud.canisterPourDisplayCache
+        return hud.fieldInspectionActivityProgress ~= nil or hud.handActivity ~= nil
+            or (pour ~= nil and not (keepDuringWastePump and WASTE_POUR_SOURCES[pour.sourceKind or ""]))
     end
 
-    local notification = hud.notificationPanel
-    if notification ~= nil and notification.isVisible and notification.text ~= nil
-        and (g_time or 0) < (notification.endTime or 0) then
-        return
-    end
-    local pour = hud.canisterPourDisplayCache
-    if hud.fieldInspectionActivityProgress ~= nil or hud.handActivity ~= nil
-        or (pour ~= nil and not (keepDuringWastePump and WASTE_POUR_SOURCES[pour.sourceKind or ""])) then
-        return
-    end
+    --- Submit every frame, like the game's attach context. A separate target
+    --- avoids extracting a vehicle name from a translated sentence.
+    local function submitActionContext(text, iconPath, inputAction, actionText, keepDuringWastePump, targetName, isDriver)
+        if text == nil or text == "" or inputAction == nil or ContextActionDisplay == nil then return end
+        if ADS_Utils and ADS_Utils.isHeadlessServer and ADS_Utils.isHeadlessServer() then return end
+        local hud = ADS_Main and ADS_Main.hud
+        local native = g_currentMission and g_currentMission.hud
+        local display = native and native.contextActionDisplay
+        if not hud or not display or actionBlocked(hud, keepDuringWastePump) then return end
 
-    local priority = HUD.CONTEXT_PRIORITY.LOW
-    display:setContext(inputAction, ContextActionDisplay.CONTEXT_ICON.ATTACH, text, priority, actionText or text)
-    -- Remember only an accepted context. Another native interaction may win
-    -- later in this frame; the draw hook checks ownership again.
-    if display.contextAction == inputAction and display.text == utf8ToUpper(text)
-        and display.contextPriority == priority then
-        hud.handActionContext = hud.handActionContext or {}
-        local context = hud.handActionContext
-        context.inputAction = inputAction
-        context.text = display.text
-        context.actionText = display.actionText
-        context.iconPath = iconPath
-    end
-end
-
--- Keep the native layout, controls and priority handling. Swap only the icon
--- during its draw so setContext can still use the game's atlas-backed overlay.
-local function drawHandActionContext(display, superFunc, ...)
-    local hud = ADS_Main ~= nil and ADS_Main.hud or nil
-    local context = hud ~= nil and hud.handActionContext or nil
-    if context == nil or context.iconPath == nil or display.contextAction ~= context.inputAction
-        or display.text ~= context.text or display.actionText ~= context.actionText then
-        return superFunc(display, ...)
+        local priority = isDriver and HUD.CONTEXT_PRIORITY.MEDIUM or HUD.CONTEXT_PRIORITY.LOW
+        local title = actionText or text
+        display:setContext(inputAction, ContextActionDisplay.CONTEXT_ICON.ATTACH, text, priority, title)
+        -- Remember only an accepted context. Another native interaction may win
+        -- later in this frame; the draw hook checks ownership again.
+        if display.contextAction == inputAction and display.text == utf8ToUpper(text)
+            and display.contextPriority == priority and display.actionText == utf8ToUpper(title) then
+            hud.handActionContext = hud.handActionContext or {}
+            local context = hud.handActionContext
+            context.display = display
+            context.priority, context.isDriver = priority, isDriver
+            context.inputAction = inputAction
+            context.text = display.text
+            context.actionText = display.actionText
+            context.iconPath = iconPath
+            context.title = title
+            local target = targetName or text
+            context.target = target ~= "" and target ~= title and target or nil
+            context.keepDuringWastePump = keepDuringWastePump
+            context.refreshed = g_time
+        end
     end
 
-    local originalIcon = display.iconOverlay
-    local icon = hud:getModIcon(context.iconPath)
-    -- Equal normalized dimensions stretch with the screen's aspect ratio.
-    -- Scale a pixel square through the native display, including its HUD scale.
-    local width, height = display:scalePixelValuesToScreenVector(48, 48)
-    icon:setDimension(width, height)
-    icon:setColor(unpack(HUD.COLOR.ACTIVE))
-    display.iconOverlay = icon
-    superFunc(display, ...)
-    display.iconOverlay = originalIcon
-end
+    function ADS_Hud.showHandActionContext(text, iconPath, inputAction, actionText, keepDuringWastePump, targetName)
+        submitActionContext(text, iconPath, inputAction, actionText, keepDuringWastePump, targetName, false)
+    end
 
-if ContextActionDisplay ~= nil and ContextActionDisplay.draw ~= nil then
-    ContextActionDisplay.draw = Utils.overwrittenFunction(ContextActionDisplay.draw, drawHandActionContext)
+    function ADS_Hud.showDriverActionContext(text, iconPath, inputAction, actionText)
+        submitActionContext(text, iconPath, inputAction, actionText, nil, nil, true)
+    end
+
+    -- Reuse the game's button and key renderers with private overlays so the
+    -- animated tint never leaks into refuelling, attaching or another mod.
+    local function actionControls(hud, controls, sx, sy)
+        local height = 26 * sy
+        if #controls.buttons > 0 then
+            hud.actionButtons = hud.actionButtons or GlyphButtonOverlay.new()
+            hud.actionButtons:setMinWidth(26 * sx)
+            return hud.actionButtons, hud.actionButtons:getButtonWidth(controls.buttons, controls.isComboButtonMapping, false, height)
+        end
+        if #controls.keys == 0 then return nil, 0 end
+        hud.actionKeys = hud.actionKeys or ButtonOverlay.new()
+        hud.actionKeys:setMinWidth(26 * sx)
+        local width = (#controls.keys - 1) * 3 * sx
+        for i = 1, #controls.keys do
+            width = width + hud.actionKeys:getButtonWidth(controls.keys[i], height)
+        end
+        return hud.actionKeys, width
+    end
+
+    local function layoutAction(hud, row, sx, sy, buttonWidth)
+        -- Leave room for both keys of the station binding without squeezing the amount.
+        local compact = row.isDriver and buttonWidth > 35 * sx
+        local left = (row.iconPath and (compact and 52 or 54) or 16) * sx
+        local gap = (compact and 9 or 12) * sx
+        local padding = left + 12 * sx + (buttonWidth > 0 and buttonWidth + 2 * gap or 0)
+        local room = math.max(sx, math.min(392 * sx, 0.9) - padding)
+        if row.room == room and row.scale == sy and row.leftInset == left and row.keyGap == gap
+            and row.lastTitle == row.title and row.lastTarget == row.target and row.lastDriver == row.isDriver then return end
+        row.room, row.scale, row.lastTitle, row.lastTarget = room, sy, row.title, row.target
+        row.leftInset, row.keyGap, row.lastDriver = left, gap, row.isDriver
+        local titleSize = (compact and 15 or 16) * sy
+        setTextBold(true)
+        local lines = hud:wrapNotificationText(row.title, room, titleSize)
+        row.first, row.firstSize = fitActivityTitle(hud, lines[1], titleSize, room)
+        local width = getTextWidth(row.firstSize, row.first)
+        row.second = nil
+        if #lines > 1 then
+            row.second, row.secondSize = fitActivityTitle(hud, table.concat(lines, " ", 2), titleSize, room)
+            width = math.max(width, getTextWidth(row.secondSize, row.second))
+        end
+        setTextBold(false)
+        if row.target then
+            row.detail, row.detailSize = fitActivityTitle(hud, row.target, 14 * sy, room)
+            -- When the fluid name is unusually long, keep the transfer amount visible.
+            if row.isDriver and row.detail ~= row.target then
+                local fluid, amount = row.target:match("^(.*) · (.+)$")
+                if amount then
+                    local remaining = room - getTextWidth(row.detailSize, " · " .. amount)
+                    if remaining > getTextWidth(row.detailSize, "...") then
+                        row.detail = fitActivityTitle(hud, fluid, row.detailSize, remaining) .. " · " .. amount
+                    else
+                        row.detail, row.detailSize = fitActivityTitle(hud, amount, row.detailSize, room)
+                    end
+                end
+            end
+            width = math.max(width, getTextWidth(row.detailSize, row.detail))
+        end
+        row.width = width + padding
+        row.height = math.max(48, 40 + (row.second and 19 or 0) + (row.target and 20 or 0)) * sy
+    end
+
+    local function drawAction(hud, row)
+        local config, now = ADS_Config.HUD, g_time
+        local style, display, controls = ACTIVITY_STYLE, row.display, row.controls
+        -- Tool draw callbacks can run on either side of the native HUD pass.
+        -- Reverse a partial fade in place if the player immediately looks back.
+        local dt = math.max(0, now - (row.lastDraw or now))
+        local active = display.text ~= nil and row.refreshed >= (row.lastDraw or now)
+        local delta = active and dt / config.NOTIFICATION_FADE_IN_MS or -dt / config.NOTIFICATION_FADE_OUT_MS
+        local alpha = math.max(0, math.min(1, (row.progress or 0) + delta))
+        row.lastDraw, row.progress = now, alpha
+        row.top = nil
+        if alpha <= 0 then return end
+        alpha = alpha * (2 - alpha)
+        local sx, sy = display:scalePixelValuesToScreenVector(1, 1)
+        local button, buttonWidth = actionControls(hud, controls, sx, sy)
+        layoutAction(hud, row, sx, sy, buttonWidth)
+        local center, bottom = display:getPosition()
+        local x, y = center - row.width * 0.5, bottom + 6 * sy * alpha
+        local mid, left = y + row.height * 0.5, x + row.leftInset
+        local accent, paper, detail = style.accent, style.paper, style.detail
+        hud:drawActivityFrame(x, y, row.width, row.height, accent, alpha, row)
+        if row.iconPath then
+            local icon = hud:getModIcon(row.iconPath)
+            icon:setDimension(27 * sx, 27 * sy)
+            icon:setPosition(x + 16 * sx, mid - 13.5 * sy)
+            icon:setColor(accent[1], accent[2], accent[3], alpha)
+            icon:render()
+        end
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+        setTextBold(true)
+        setTextColor(paper[1], paper[2], paper[3], alpha)
+        local line = mid + ((row.target and 10 or 0) + (row.second and 9.5 or 0)) * sy
+        renderText(left, line, row.firstSize, row.first)
+        if row.second then
+            line = line - 19 * sy
+            renderText(left, line, row.secondSize, row.second)
+        end
+        setTextBold(false)
+        if row.target then
+            setTextColor(detail[1], detail[2], detail[3], alpha)
+            renderText(left, line - 20 * sy, row.detailSize, row.detail)
+        end
+        setTextColor(1, 1, 1, 1)
+        setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BASELINE)
+        if button then
+            local bx, by = x + row.width - 12 * sx - buttonWidth, mid - 13 * sy
+            drawFilledRect(bx - row.keyGap, mid - 14 * sy, 1 / g_screenWidth, 28 * sy,
+                style.rule[1], style.rule[2], style.rule[3], alpha)
+            button:setColor(accent[1], accent[2], accent[3], alpha, style.chip[1], style.chip[2], style.chip[3], alpha)
+            if #controls.buttons > 0 then
+                button:renderButton(controls.buttons, controls.isComboButtonMapping, false, bx, by, 26 * sy)
+            else
+                for i = #controls.keys, 1, -1 do
+                    local key = controls.keys[i]
+                    button:renderButton(key, bx, by, 26 * sy, true)
+                    bx = bx + button:getButtonWidth(key, 26 * sy) + 3 * sx
+                end
+            end
+        end
+    end
+
+    -- A reset can remove the native display before the fade finishes. Retain
+    -- only its last visual controls, never an input event or a target vehicle.
+    function ADS_Hud:drawReleasedHandAction()
+        local row = self.handActionContext
+        local display = g_currentMission.hud.contextActionDisplay
+        if display ~= row.display then self.handActionContext = nil; return end
+        if display.text ~= nil then return end
+        if not row.controls or row.progress <= 0 or g_time - row.refreshed > ADS_Config.HUD.NOTIFICATION_FADE_OUT_MS
+            or actionBlocked(self, row.keepDuringWastePump) then
+            self.handActionContext = nil
+            return
+        end
+        drawAction(self, row)
+    end
+
+    local function drawHandActionContext(display, superFunc, ...)
+        local hud = ADS_Main ~= nil and ADS_Main.hud or nil
+        local context = hud ~= nil and hud.handActionContext or nil
+        if not context or display ~= context.display or display.text == nil then return superFunc(display, ...) end
+        if display.contextPriority ~= context.priority or display.contextAction ~= context.inputAction
+            or display.text ~= context.text or display.actionText ~= context.actionText then
+            hud.handActionContext = nil
+            return superFunc(display, ...)
+        end
+        if actionBlocked(hud, context.keepDuringWastePump) or (display.getVisible and not display:getVisible()) then
+            context.lastDraw, context.progress, context.controls, context.top = nil, nil, nil, nil
+            return
+        end
+        if display.controls and ButtonOverlay and GlyphButtonOverlay then
+            context.controls = display.controls
+            return drawAction(hud, context)
+        end
+        -- Alternate context displays without resolved controls own their layout.
+        if not context.iconPath then return superFunc(display, ...) end
+        local originalIcon = display.iconOverlay
+        local icon = hud:getModIcon(context.iconPath)
+        -- Equal normalized dimensions stretch with the screen's aspect ratio.
+        -- Scale a pixel square through the native display, including its HUD scale.
+        local width, height = display:scalePixelValuesToScreenVector(48, 48)
+        icon:setDimension(width, height)
+        icon:setColor(unpack(HUD.COLOR.ACTIVE))
+        display.iconOverlay = icon
+        superFunc(display, ...)
+        display.iconOverlay = originalIcon
+    end
+
+    if ContextActionDisplay ~= nil and ContextActionDisplay.draw ~= nil then
+        ContextActionDisplay.draw = Utils.overwrittenFunction(ContextActionDisplay.draw, drawHandActionContext)
+    end
 end
 
 --- iconPath (optional): icon file relative to the mod directory.
@@ -2529,7 +2764,6 @@ function ADS_Hud.showNotification(text, durationMs, title, playSound, kind)
 end
 
 -- A press and the first update of a held tool can report the same restriction.
--- Leave an open tutorial in place and use the game's fallback while it owns the slot.
 function ADS_Hud.showToolNotice(text, durationMs, kind)
     if ADS_Utils.isHeadlessServer() then return end
     local hud = ADS_Main and ADS_Main.hud
@@ -2538,15 +2772,14 @@ function ADS_Hud.showToolNotice(text, durationMs, kind)
     kind = kind or "warning"
     if active and not panel.isPersistent and panel.kind == kind and panel.text == text
         and g_time < panel.endTime - panel.fadeOutMs then return end
-    if not (active and panel.isPersistent)
-        and ADS_Hud.showNotification(text, durationMs, nil, nil, kind) then return end
-    if g_currentMission ~= nil then g_currentMission:showBlinkingWarning(text, durationMs) end
+    if ADS_Hud.showNotification(text, durationMs, nil, nil, kind) then return end
+    if g_currentMission ~= nil then ADS_Utils.showWarning(text, durationMs, kind) end
 end
 
-function ADS_Hud.hideNotification()
-    if ADS_Main ~= nil and ADS_Main.hud ~= nil then
-        ADS_Main.hud:clearNotification()
-    end
+function ADS_Hud.hideNotification(transientOnly)
+    local hud = ADS_Main and ADS_Main.hud
+    if not hud or (transientOnly and hud.notificationPanel and hud.notificationPanel.isPersistent) then return end
+    hud:clearNotification()
 end
 
 function ADS_Hud:setNotification(text, durationMs, title, playSound, kind)
@@ -2562,12 +2795,21 @@ function ADS_Hud:setNotification(text, durationMs, title, playSound, kind)
         return false
     end
 
+    -- The tutorial has already been recorded as shown. Keep its original timing,
+    -- input and closing animation even when a workshop reports a cancellation.
+    local persistent = parsedDurationMs ~= nil and parsedDurationMs <= 0
+    if not persistent and panel.isVisible and panel.isPersistent and g_time < panel.endTime then
+        if normalizedTitle ~= "" then normalizedText = normalizedTitle .. " — " .. normalizedText end
+        self:addWarning(normalizedText, parsedDurationMs or 3000, kind)
+        return true
+    end
+
     panel.title = normalizedTitle ~= "" and normalizedTitle or nil
     panel.startedAt = g_time
     panel.lift, panel.liftTarget = nil, nil
     panel.kind = kind or ((panel.title or (parsedDurationMs and parsedDurationMs <= 0)) and "info" or "warning")
     panel.text = normalizedText
-    panel.isPersistent = parsedDurationMs ~= nil and parsedDurationMs <= 0
+    panel.isPersistent = persistent
     panel.endTime = panel.isPersistent
         and (g_time + math.max(panel.persistentDurationMs or 25000, 0))
         or (g_time + math.max(parsedDurationMs or 3000, 0))
@@ -2786,6 +3028,7 @@ ACTIVITY_STYLE.notices = {
     warning = {icon = ADS_Hud.TOOL_WARNING_ICON, color = ADS_Hud.TOOL_WARNING_COLOR},
     stopped = {icon = "images/icons/workshop/workshop_status_fault.dds", color = {1, 0.36, 0.27}}
 }
+ACTIVITY_STYLE.notices.funds = {icon = "images/icons/workshop/workshop_total_cost.dds", color = ACTIVITY_STYLE.notices.stopped.color}
 
 -- Wrap once per message or scale change. Reserve icon space beside the title
 -- for hints and beside the whole message for short, untitled notifications.
@@ -2877,6 +3120,7 @@ end
 
 function ADS_Hud:drawNotificationPanel()
     local panel = self.notificationPanel
+    if panel then panel.top = nil end
     if not panel or not panel.isVisible or not panel.text then return end
     if g_time >= panel.endTime then
         self:clearNotification()
@@ -2903,6 +3147,7 @@ function ADS_Hud:drawNotificationPanel()
     local y = math.min(style.settle(panel, base, target), math.max(base, ceiling - height))
     -- Settle from above so even bottom-anchored cards stay clear of the name.
     y = y + math.min(7 * sy * (1 - alpha), math.max(0, 1 - height - y))
+    panel.left, panel.right, panel.bottom, panel.top = x, x + width, y, y + height
     style.frame(self, x, y, width, height, alpha)
     drawFilledRect(x + 3 * sx, y + 7 * sy, 4 * sx, height - 14 * sy, tone[1], tone[2], tone[3], alpha)
 
@@ -2971,6 +3216,330 @@ function ADS_Hud:drawNotificationPanel()
     setTextColor(1, 1, 1, 1)
     setTextAlignment(RenderText.ALIGN_LEFT)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+end
+
+-- =====================================================================================
+--                       DRIVER WARNINGS AND FARM EVENTS
+-- =====================================================================================
+
+do
+    local style = ACTIVITY_STYLE
+    local colors = {warning = ADS_Hud.TOOL_WARNING_COLOR, critical = style.notices.stopped.color,
+        success = style.accent, info = style.accent}
+    local icons = {
+        engine = "ads_DashboardHud.engine", gear = "ads_DashboardHud.transmission", battery = "ads_DashboardHud.battery",
+        pto = "workshop_performance_pto_torque.dds", hose = "images/icons/service/components/hydraulicHoses.dds",
+        power = "workshop_performance_battery_charge.dds", repair = "workshop_repair.dds",
+        done = "images/icons/mod/welcome_check.dds", transport = "images/icons/service/radial/evacuation.dds",
+        info = style.notices.info.icon, warning = ADS_Hud.TOOL_WARNING_ICON,
+        stopped = style.notices.stopped.icon, funds = style.notices.funds.icon
+    }
+    local warningIcons = {
+        ads_breakdowns_engine_stalled_message = "engine", ads_breakdowns_pto_auto_disengage_message = "pto",
+        ads_breakdowns_gear_disengage_message = "gear", ads_breakdowns_hydraulic_hose_burst_message = "hose",
+        ads_spec_cold_engine_message = "engine", ads_spec_overheat_engine_message = "engine",
+        ads_spec_overheat_transmission_message = "gear", ads_battery_terminals_disconnected_warning = "battery",
+        ads_generator_empty = "power", info = "info", stopped = "stopped", funds = "funds"
+    }
+    local critical = {ads_breakdowns_engine_stalled_message = true, ads_spec_overheat_engine_message = true,
+        ads_spec_overheat_transmission_message = true, ads_breakdowns_hydraulic_hose_burst_message = true,
+        ads_symptom_pressure = true,
+        stopped = true, funds = true}
+
+    -- Preserve the first entrance when a condition is refreshed by a simulation tick
+    -- or when the same effect reaches the driver through both local and network paths.
+    function ADS_Hud:addWarning(text, duration, key)
+        local now = g_time
+        duration = duration or ADS_Config.HUD.WARNING_DEFAULT_MS
+        self.centerWarnings = self.centerWarnings or {}
+        local rows = self.centerWarnings
+        for i = #rows, 1, -1 do
+            local row = rows[i]
+            if now >= row.ends then
+                table.remove(rows, i)
+            elseif row.text == text then
+                row.ends = math.max(row.ends, now + duration)
+                return
+            end
+        end
+        local color = critical[key] and colors.critical or key == "info" and colors.info or colors.warning
+        rows[#rows + 1] = {text = text, color = color, icon = warningIcons[key] or "warning",
+            started = now, ends = now + duration}
+    end
+
+    -- Only ADS producers call this entry point. Never intercept the game's queue.
+    function ADS_Hud.showSideNotice(title, text, kind, icon)
+        if ADS_Utils.isHeadlessServer() then return true end
+        local hud = ADS_Main and ADS_Main.hud
+        if not hud or not text or text == "" then return false end
+        hud.sideNotices = hud.sideNotices or {}
+        local rows = hud.sideNotices
+        rows[#rows + 1] = {title = title or "", text = text, color = colors[kind] or colors.info,
+            icon = icon or (kind == "success" and "done" or "info")}
+        return true
+    end
+
+    local function opacity(row)
+        local cfg = ADS_Config.HUD
+        local half = (row.ends - row.started) * 0.5
+        local t = math.min(1, (g_time - row.started) / math.min(half, cfg.NOTIFICATION_FADE_IN_MS),
+            (row.ends - g_time) / math.min(half, cfg.NOTIFICATION_FADE_OUT_MS))
+        return t * t * (3 - 2 * t)
+    end
+
+    local function drawIcon(hud, row, x, y, sx, sy, alpha)
+        local path = icons[row.icon] or icons.info
+        local icon = hud.activityIcons[path]
+        if not icon then
+            if path:sub(1, 4) == "ads_" then
+                icon = g_overlayManager:createOverlay(path, 0, 0, 0, 0)
+                hud.activityIcons[path] = icon
+            else
+                icon = hud:getActivityIcon(path)
+            end
+        end
+        icon:setDimension(22 * sx, 22 * sy)
+        icon:setPosition(x, y - 11 * sy)
+        icon:setColor(row.color[1], row.color[2], row.color[3], alpha)
+        icon:render()
+    end
+
+    -- Reuse the normal HUD type scale. Long localized messages wrap at words,
+    -- with a smaller font for a single token wider than the whole column.
+    local function measure(hud, row, sx, sy, width)
+        if row.sx == sx and row.sy == sy and row.width == width then return end
+        row.sx, row.sy, row.width = sx, sy, width
+        local space = width - 59 * sx
+        if row.title then
+            setTextBold(true)
+            row.badge = getTextWidth(11 * sy, "ADS") + 10 * sx
+            row.header, row.font = fitActivityTitle(hud, row.title, 15 * sy, space - row.badge - 7 * sx)
+        end
+        setTextBold(row.title == nil)
+        row.size = (row.title and 14 or 16) * sy
+        row.lines = hud:wrapNotificationText(row.text, space, row.size)
+        local longest = 0
+        for _, line in ipairs(row.lines) do longest = math.max(longest, getTextWidth(row.size, line)) end
+        if longest > space then row.size = row.size * space / longest end
+        row.span = math.min(width, longest + 59 * sx)
+        row.step = (row.title and 18 or 20) * sy
+        row.height = row.title and (38 * sy + #row.lines * row.step) or math.max(22 * sy, #row.lines * row.step)
+    end
+
+    local function body(row, x, y, color, alpha)
+        setTextColor(color[1], color[2], color[3], alpha)
+        for i, line in ipairs(row.lines) do
+            renderText(x, y - (i - 1) * row.step, row.size, line)
+        end
+    end
+
+    -- WarningDisplay centres its first box above the anchor using text heights,
+    -- then steps down by the actual (at least icon-sized) box heights.
+    local function nativeWarningBounds(rows, sy)
+        local display = g_currentMission.hud.warningDisplay
+        if not display or not display.getPosition or not display.warnings or #display.warnings == 0 then return end
+        local cache = rows.nativeBounds or {left = 0, right = 1}
+        rows.nativeBounds = cache
+        local _, y = display:getPosition()
+        if not display.textSize or not getTextHeight then
+            -- A replacement HUD may expose only the anchor and queue.
+            local half = #display.warnings * 31 * sy
+            cache.bottom, cache.top = y - half, y + half + 20 * sy
+            return cache
+        end
+        local size, wrap = display.textSize, display.maxTextWidth
+        local pad, spacing = 2 * (display.boxPaddingY or 10 * sy), display.boxOffsetY or 6 * sy
+        local icon = display.icon and display.icon.height or 36 * sy
+        local total, offset = -spacing, 0
+        for i, warning in ipairs(display.warnings) do
+            local line = cache[i] or {}
+            cache[i] = line
+            if not line.height or line.text ~= warning.text or line.size ~= size or line.wrap ~= wrap then
+                line.text, line.size, line.wrap = warning.text, size, wrap
+                if wrap and setTextWrapWidth then setTextWrapWidth(wrap) end
+                setTextBold(false)
+                line.height = getTextHeight(size, warning.text)
+                setTextBold(true)
+                line.bold = getTextHeight(size, warning.text)
+                if wrap and setTextWrapWidth then setTextWrapWidth(0) end
+            end
+            total = total + line.height + pad + spacing
+            local half = (math.max(icon, line.bold) + pad) * 0.5
+            if i == 1 then cache.top = half end
+            cache.bottom = offset - half
+            offset = offset - 2 * half - spacing
+        end
+        y = y + total * 0.5
+        cache.top, cache.bottom = y + cache.top, y + cache.bottom
+        return cache
+    end
+
+    local function warningPosition(hud, rows, x, width, height, sy, alpha)
+        local gap = 10 * sy
+        local floor, ceiling = g_hudAnchorBottom or 0.02, 0.98 - height
+        local base = 0.36 - height * 0.5
+        local panel = hud.notificationPanel
+        if panel and panel.isPersistent and panel.top then base = panel.top + gap end
+        local world, native = rows.world, nativeWarningBounds(rows, sy)
+        local count = world and world.count or 0
+        -- Try below the wheel first. If a caption or native box pushes the stack
+        -- into the lower HUD, clear the whole group above instead. Rectangles can
+        -- arrive in any draw order, so recheck only when a candidate has moved.
+        local below = math.min(ceiling, math.max(floor, base + (1 - alpha) * 6 * sy))
+        local above = below
+        repeat
+            local lastBelow, lastAbove = below, above
+            for i = -3, count do
+                local rect
+                if i == -3 then rect = hud.workBounds
+                elseif i == -2 then rect = hud.heldSupply
+                elseif i == -1 then rect = panel
+                elseif i == 0 then rect = native
+                else rect = world[i] end
+                if rect and rect.top and x < rect.right and x + width > rect.left then
+                    local low, high = rect.bottom - gap - height, rect.top + gap
+                    if below > low and below < high then below = i < 0 and -1 or low end
+                    if above > low and above < high then above = high end
+                end
+            end
+        until below == lastBelow and above == lastAbove
+        if below >= floor then return below end
+        return math.min(above, ceiling)
+    end
+
+    local function drawWarnings(hud, rows, sx, sy)
+        local width, height, alpha, color = 0, 10 * sy, 0, rows[1].color
+        for _, row in ipairs(rows) do
+            measure(hud, row, sx, sy, math.min(460 * sx, 0.86))
+            row.alpha = opacity(row)
+            width = math.max(width, row.span)
+            height = height + row.height + 6 * sy
+            alpha = math.max(alpha, row.alpha)
+            if row.color == colors.critical then color = row.color end
+        end
+        local x = (1 - width) * 0.5
+        local y = warningPosition(hud, rows, x, width, height, sy, alpha)
+        rows.top = nil
+        hud:drawActivityFrame(x, y, width, height, color, alpha, rows)
+        local top = y + height - 8 * sy
+        setTextBold(true)
+        for _, row in ipairs(rows) do
+            local mid = top - row.height * 0.5
+            drawIcon(hud, row, x + 14 * sx, mid, sx, sy, row.alpha)
+            body(row, x + 45 * sx, mid + (#row.lines - 1) * row.step * 0.5, style.paper, row.alpha)
+            top = top - row.height - 6 * sy
+        end
+    end
+
+    local function sideAnchor(sy)
+        local native = g_currentMission.hud.sideNotifications
+        local right, top = g_hudAnchorRight or 0.98, (g_hudAnchorTop or 0.98) - 65 * sy
+        if native then
+            if native.getPosition then right, top = native:getPosition() end
+            local gap = native.notificationOffsetY or 6 * sy
+            local count = native.notificationQueue and #native.notificationQueue or 0
+            count = math.min(count, native.MAX_NOTIFICATIONS or count)
+            if native.isSaving then count = count + 1 end
+            top = top - count * ((native.bgRight and native.bgRight.height or 25 * sy) + gap)
+            if native.progressBars then
+                local progress = 0
+                for _, bar in ipairs(native.progressBars) do
+                    if bar.isVisible then progress = progress + 1 end
+                end
+                if progress > 0 then top = top - progress * (56 * sy + gap) - (native.progressBarSectionOffsetY or gap) end
+            end
+        end
+        return right, top - 7 * sy
+    end
+
+    local function hitsSideObstacle(top, bottom, obstacleTop, obstacleBottom, gap)
+        return obstacleTop and top > obstacleBottom - gap and bottom < obstacleTop + gap
+    end
+
+    local function drawSide(hud, rows, sx, sy)
+        local right, top = sideAnchor(sy)
+        local width = math.min(286 * sx, right - 0.04)
+        local gap = 7 * sy
+        local firstTop, firstBottom, secondTop, secondBottom
+        if ADS_Compat_EnhancedVehicle and ADS_Compat_EnhancedVehicle.getNoticeObstacles then
+            firstTop, firstBottom, secondTop, secondBottom =
+                ADS_Compat_EnhancedVehicle.getNoticeObstacles(right - width, right + 12 * sx)
+        end
+        for i = 1, math.min(2, #rows) do
+            local row = rows[i]
+            measure(hud, row, sx, sy, width)
+            if not row.started then
+                row.started, row.ends = g_time, g_time + ADS_Config.HUD.SIDE_NOTICE_MS
+            end
+            local alpha = opacity(row)
+            local x = right - width + (1 - alpha) * 12 * sx
+            local center = hud.centerWarnings
+            local centerTop, centerBottom
+            if center and x < center.right and x + width > center.left then
+                centerTop, centerBottom = center.top, center.bottom
+            end
+            -- EV bounds already include the native queue. A lower position can
+            -- encounter another card when the HUD elements are offset by the player.
+            repeat
+                local previous = top
+                if hitsSideObstacle(top, top - row.height, firstTop, firstBottom, gap) then top = firstBottom - gap end
+                if hitsSideObstacle(top, top - row.height, secondTop, secondBottom, gap) then top = secondBottom - gap end
+                if hitsSideObstacle(top, top - row.height, centerTop, centerBottom, gap) then top = centerBottom - gap end
+            until top == previous
+
+            -- If the anchor opens up above a card, move there immediately.
+            -- Easing is safe only when the whole upward path is clear.
+            local previousBottom = row.lift and 1 - row.lift - row.height
+            if previousBottom and top - row.height > previousBottom
+                and (hitsSideObstacle(top, previousBottom, firstTop, firstBottom, gap)
+                    or hitsSideObstacle(top, previousBottom, secondTop, secondBottom, gap)
+                    or hitsSideObstacle(top, previousBottom, centerTop, centerBottom, gap)) then
+                row.lift = nil
+            end
+            top = 1 - style.settle(row, 0, 1 - top)
+            local y = top - row.height
+            row.top = nil
+            hud:drawActivityFrame(x, y, width, row.height, row.color, alpha, row)
+            drawIcon(hud, row, x + 14 * sx, y + row.height * 0.5, sx, sy, alpha)
+            local mid, left = top - 18 * sy, x + 45 * sx
+            setTextBold(true)
+            setTextColor(style.paper[1], style.paper[2], style.paper[3], alpha)
+            renderText(left, mid, row.font, row.header)
+            local bx = x + width - 14 * sx - row.badge
+            style.frame(hud, bx, mid - 8 * sy, row.badge, 16 * sy, alpha, style.locked)
+            setTextColor(style.accent[1], style.accent[2], style.accent[3], alpha)
+            renderText(bx + 5 * sx, mid, 11 * sy, "ADS")
+            setTextBold(false)
+            body(row, left, top - 37 * sy, style.detail, alpha)
+            top = y - 6 * sy
+        end
+    end
+
+    function ADS_Hud:drawEventNotices()
+        if ADS_Utils.isHeadlessServer() then return end
+        local center, side = self.centerWarnings, self.sideNotices
+        if center then
+            for i = #center, 1, -1 do
+                if g_time >= center[i].ends then table.remove(center, i) end
+            end
+            if #center == 0 then self.centerWarnings = nil end
+        end
+        if side then
+            for i = math.min(2, #side), 1, -1 do
+                if side[i].ends and g_time >= side[i].ends then table.remove(side, i) end
+            end
+            if #side == 0 then self.sideNotices = nil end
+        end
+        if not self.centerWarnings and not self.sideNotices then return end
+        local sx, sy = self:scalePixelValuesToScreenVector(1, 1)
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+        if self.centerWarnings then drawWarnings(self, center, sx, sy) end
+        if self.sideNotices then drawSide(self, side, sx, sy) end
+        setTextBold(false)
+        setTextColor(1, 1, 1, 1)
+        setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+    end
 end
 
 -- =====================================================================================

@@ -540,4 +540,60 @@ do
     assert(running == nil, "taking the wrench again cannot resume an interrupted hold")
 end
 
+-- Tightening happens outside a workshop order. Exercise the client hold
+-- without sound accents so they cannot mask a missing animation signal.
+do
+    ADS_Audio = nil
+    local fasteners = {level = 0.25}
+    ADS_Consumables = {
+        IMPLEMENT_FASTENERS_KEY = "implementFasteners",
+        getConsumableState = function() return fasteners end
+    }
+    ADS_ServicePoints.getFastenersBlockKey = function() return nil end
+    ADS_ServicePoints.isFastenersPointWithinReach = function() return true end
+    getWorldTranslation = function() return 0, 0, 0 end
+    local implement = {getLastSpeed = function(self) return self.speed or 0 end}
+    local tool = newWrench(80)
+    tool.i3dMappings.triggerNode, tool.i3dMappings.socketNode = 81, 82
+    for _, node in ipairs({81, 82}) do
+        poses[node] = {rotation = {unpack(restR)}, translation = {unpack(restT)}}
+    end
+    player.currentHandTool = tool
+    assert(M.startFastenerTighten(implement, tool))
+    M.updateClient(config.RAISE_DURATION_MS)
+    near(poses[80].translation[2], restT[2] + config.LIFT_METERS, "tightening raises the wrench")
+    assert(poses[81].translation[3] < restT[3], "trigger pressed while tightening")
+    local angle = poses[82].rotation[3]
+    M.updateClient(16)
+    assert(poses[82].rotation[3] ~= angle, "socket turns continuously during the hold")
+    implement.speed = 2
+    M.updateClient(config.RETURN_DURATION_MS)
+    assert(not M.isFastenerTightening(), "movement interrupts the hold")
+    checkRest(80)
+    checkRest(81)
+    local idleWrites = writes
+    M.updateClient(16)
+    assert(writes == idleWrites, "no animation writes after returning to rest")
+
+    implement.speed = 0
+    assert(M.startFastenerTighten(implement, tool))
+    M.updateClient(config.RAISE_DURATION_MS)
+    fasteners.level = 1
+    M.updateClient(config.RETURN_DURATION_MS)
+    assert(not M.isFastenerTightening(), "synchronized completion ends the hold")
+    checkRest(80)
+    checkRest(81)
+    player.currentHandTool = ratchet
+    M.updateClient(0)
+    checkRest(82)
+    fasteners.level = 0.25
+    assert(M.startFastenerTighten(implement, ratchet))
+    M.updateClient(ratchetConfig.RAISE_MS / 2)
+    assert(poses[51].translation[1] < restT[1], "tightening with the ratchet uses its own pose")
+    checkRest(80)
+    assert(M.stopFastenerTighten())
+    checkRest(51)
+    checkRest(52)
+end
+
 print("ADS_ImpactWrenchAnimationTest: PASS")

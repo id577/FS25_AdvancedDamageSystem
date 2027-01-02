@@ -504,7 +504,7 @@ function M.onWorkStatus(status, item)
     else
         local key = getPackingWarning(status)
         if not key then return end
-        g_currentMission:showBlinkingWarning(g_i18n:getText(key), 2500)
+        ADS_Utils.showWarningKey(key, 2500)
         ADS_ServicePointHud.playDenied()
     end
 end

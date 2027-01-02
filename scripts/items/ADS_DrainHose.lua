@@ -13,6 +13,8 @@
 -- Clients animate the hose, cap and keeper
 -- and play the canister pour loop for the active fluid. R returns the tool
 -- through player input; a primary click on its HUD pickup point also returns it.
+-- The local action card names the fluid and follows the synchronized valve state.
+-- A focused return marker owns the click and replaces the card.
 -- Model setup waits for both detached hoses and in-progress pickups to clear.
 
 ADS_DrainHose = ADS_DrainHose or {}
@@ -393,6 +395,7 @@ end
 
 function M:onHeldEnd()
     local spec = self[SPEC]
+    spec.toggleEventId = nil
     if spec.showVisuals then updatePourSound(self, spec, false) end
     if self.isServer and spec.vehicle ~= nil then ADS_FieldDrain.closeFlowServer(spec.vehicle, spec.key) end
     self:raiseActive()
@@ -428,13 +431,33 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
     end
 end
 
+local function updateHosePrompt(tool, spec, active)
+    if not spec.toggleEventId or not spec.vehicle or spec.vehicle.isDeleted or not tool:getIsActiveForInput(true) then return end
+    local returning = ADS_ServicePointHud and ADS_ServicePointHud.isDrainHoseReturnFocused(tool)
+    local key = returning and "ads_drain_hose_return" or active and "ads_drain_hose_close" or "ads_drain_hose_open"
+    if spec.promptKey ~= key then
+        spec.promptKey, spec.promptTitle = key, g_i18n:getText(key)
+        g_inputBinding:setActionEventText(spec.toggleEventId, spec.promptTitle)
+    end
+    if returning or not ADS_Hud or not ADS_Hud.showHandActionContext then return end
+    if not spec.fluidName then
+        local nameKey = ADS_PlayerWorkshop.STOCK_NAME_KEYS[spec.key]
+        if not nameKey then return end
+        spec.fluidName = g_i18n:getText(ADS_Consumables.getConsumableNameKey(spec.vehicle, spec.key, nameKey))
+    end
+    ADS_Hud.showHandActionContext(spec.fluidName, "images/icons/service/radial/oilDrainHose.dds",
+        InputAction.ACTIVATE_HANDTOOL, spec.promptTitle)
+end
+
 function M:onRegisterActionEvents()
+    self[SPEC].toggleEventId = nil
     if not self:getIsActiveForInput(true) then return end
     -- Press and release: a nearby door or gate holds the press-only setup, and the
     -- input refuses a second one. Without it the hose could not be opened there.
     local _, id = self:addActionEvent(InputAction.ACTIVATE_HANDTOOL, self, M.onToggle,
         true, true, false, true, nil)
     if id ~= nil then
+        self[SPEC].toggleEventId, self[SPEC].promptKey = id, nil
         g_inputBinding:setActionEventText(id, g_i18n:getText("ads_drain_hose_toggle"))
         g_inputBinding:setActionEventTextPriority(id, GS_PRIO_VERY_HIGH)
     end
@@ -519,6 +542,9 @@ function M:onUpdate(dt)
         player:setCurrentHandTool(self)
     end
     local active = spec.vehicle ~= nil and ADS_FieldDrain.isActive(spec.vehicle, spec.key)
+    if spec.showVisuals and player ~= nil and player == g_localPlayer and player:getHeldHandTool() == self then
+        updateHosePrompt(self, spec, active)
+    end
     if not self.isServer then
         spec.remoteRay = player ~= g_localPlayer and spec.observerRay or nil
     end

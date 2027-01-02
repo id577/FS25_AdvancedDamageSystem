@@ -1049,6 +1049,8 @@ ADS_Config = {
             -- Joint grease demand with the drive running. Folding is independent.
             JOINT_GREASE_VIBRATION = 0.10, JOINT_GREASE_MOVING = 0.85,
             JOINT_GREASE_LOAD = 0.30, JOINT_GREASE_FOLD = 0.35,
+            -- TODO: Revisit the mowing units' share once the frame is priced separately.
+            SELF_PROPELLED_PRICE_FACTOR = 0.80,
             SUSPENSION_LIFE = 0.75, CONDITIONER_LIFE = 0.40, MERGER_LIFE = 0.44
         },
         HEADER_SKIPS_ENABLED = true,
@@ -1547,6 +1549,8 @@ ADS_Config = {
             SECONDARY_CAP = 0.50,
             DURATION_VARIATION = 0.50,
             MOTOR_START_DELAY_MS = 500,
+            -- Missing mission updates only. Normal cranking has no time limit.
+            MISSED_UPDATE_LIMIT_MS = 3000,
             -- Shared by the electrical load and local instruments during native STARTING.
             NATIVE_CRANK_SHARE = 0.30, NATIVE_CRANK_MAX_MS = 1200, NATIVE_CRANK_FALLBACK_MS = 1000,
             PRE_START_VOLTAGE_V = 12.0,
@@ -1567,8 +1571,14 @@ ADS_Config = {
                 -- Maximum losses at the shaft. Use the larger of wear and
                 -- fault progression squared. Full failure prevents engagement.
                 WORN_TORQUE_LOSS = 0.17, FAULT_TORQUE_LOSS = 0.40,
-                -- Variation in compression load near the limit of available torque.
+                -- Torque envelope between successive compression peaks. A
+                -- fraction follows slower variations in trapped charge.
                 LOAD_MIN = 0.90, LOAD_MAX = 1.20,
+                LOAD_SCATTER = 0.50, LOAD_RESPONSE = 0.30,
+                -- Near minimum firing speed, hold part of the existing scatter
+                -- for several four-stroke cycles. Set the share to zero to disable.
+                SLOW_LOAD_SHARE = 0.60, SLOW_LOAD_CYCLES = 6, SLOW_LOAD_FULL_C = -15,
+                SLOW_LOAD_FULL_RPM = 9, SLOW_LOAD_END_RPM = 18,
                 SYNC_INTERVAL_MS = 300,
                 SYNC_RPM_STEP = 5
             },
@@ -1604,11 +1614,15 @@ ADS_Config = {
             -- are expressed as angular acceleration in rpm/s.
             RUN_UP = {
                 FULL_LOAD = 1300, FRICTION = 270, COMPRESSION_LOSS = 90, OIL_LOSS = 1250,
-                IDLE_FALLBACK_RPM = 800, IDLE_SHARE = 0.85
+                IDLE_FALLBACK_RPM = 800, IDLE_SHARE = 0.85,
+                -- Maximum extra dose requested after a weak free stroke, before pump limits.
+                AUTO_RESERVE = 0.16
             },
             -- Local chamber surface warming per full four-cylinder-equivalent
             -- burn. Small metered doses are more sensitive to cold surfaces.
             AFTER_START = {
+                -- Opt in to pedal-assisted run-up and transient combustion at native ON.
+                ENABLED = false,
                 -- Limit only the transient simulation after native ON. Cranking has no deadline.
                 MAX_MS = 10000,
                 -- Crossfade only the last miss and the returning idle wave, with no more strokes.
@@ -1637,9 +1651,13 @@ ADS_Config = {
             -- a pumping stroke. Common rail has a separate accumulator.
             FUEL = {
                 COMMON_RAIL_INFERENCE_MIN_YEAR = 2020,
-                mechanical = {MIN_BAR = 150, NOMINAL_BAR = 270, RETURN_LOSS = 0.18},
+                -- Warm chambers recover part of the mechanical nozzle's mixture loss.
+                mechanical = {MIN_BAR = 150, NOMINAL_BAR = 270, RETURN_LOSS = 0.18,
+                    WARM_FROM_C = 5, WARM_FULL_C = 80, WARM_SPRAY_RECOVERY = 0.25},
                 electronic = {MIN_BAR = 180, NOMINAL_BAR = 320, RETURN_LOSS = 0.23},
-                commonRail = {MIN_BAR = 225, NOMINAL_BAR = 380, RETURN_LOSS = 1.15},
+                -- Rail faults lose more fuel to return and less to poor atomization alone.
+                commonRail = {MIN_BAR = 225, NOMINAL_BAR = 380, RETURN_LOSS = 1.15,
+                    FAULT_SPRAY_LOSS = 0.54, EXTRA_RETURN_LOSS = 0.50},
                 REFERENCE_RPM = 155, MAX_FLOW = 1.28, RAIL_FILL_S = 0.36, RAIL_BLEED_S = 1.8,
                 PUMP_WEAR_LOSS = 0.16, NOZZLE_WEAR_LOSS = 0.14,
                 FILTER_FLOW_LOSS = 0.86, FILTER_START_RESTRICTION = 0.35,
@@ -7309,6 +7327,7 @@ ADS_Config = {
             IDLE_AND_DOWNTIME = false,
             SERVICE_INTERVAL = false,
             SELF_SERVICE = false,
+            SERVICE_POINT_EDITOR = false,
             CONSUMABLES_WEAR = false,
             GREASE_SELECTION = false,
             PART_TIERS = false,
@@ -7520,6 +7539,9 @@ ADS_Config.HUD = {
     NOTIFICATION_FADE_IN_MS = 180,
     NOTIFICATION_FADE_OUT_MS = 140,
     NOTIFICATION_RETURN_MS = 180,
+    WARNING_DEFAULT_MS = 2500, -- Centre warnings without a duration from their source.
+    SIDE_NOTICE_MS = 5000, -- Starts when a slot opens, including the entrance and exit.
+    GUN_SUPPLY_LOW_FRACTION = 0.10, -- Amber reserve on dispensing tools only.
     THROTTLE_LOW_PERCENT = 20,
     THROTTLE_HIGHLIGHT_MS = 2000,
     THROTTLE_WARNING_DURATION_MS = 4000,
@@ -7536,6 +7558,10 @@ ADS_Config.HUD = {
     -- Service-point markers on vehicles (Shift+R): enabled initially; keep this player's last choice across sessions.
     SHOW_SERVICE_POINTS = true,
     SOFT_FOCUS_CONE = true, -- Fold idle world interaction markers outside the focus cone into dots.
+    -- Driver warnings are personal. Farm fault notices keep the shared switch.
+    OPERATION_WARNINGS = true,
+    FAULT_WARNINGS = true,
+    RESTRICTION_WARNINGS = true,
     -- The vehicle setup window explained once that it is a correction, not a game mechanic.
     VEHICLE_SETUP_WARNING_SEEN = false,
     -- Fleet Management without the machine card and the work plan: the table takes their place.
@@ -8213,6 +8239,9 @@ local HUD_PERSISTENCE_FIELDS = {
     { xmlKey = "readingsReplaceUnlitLamps", valueType = "bool", key = "READINGS_REPLACE_UNLIT_LAMPS" },
     { xmlKey = "showServicePoints", valueType = "bool", key = "SHOW_SERVICE_POINTS" },
     { xmlKey = "softFocusCone", valueType = "bool", key = "SOFT_FOCUS_CONE" },
+    { xmlKey = "operationWarnings", valueType = "bool", key = "OPERATION_WARNINGS" },
+    { xmlKey = "faultWarnings", valueType = "bool", key = "FAULT_WARNINGS" },
+    { xmlKey = "restrictionWarnings", valueType = "bool", key = "RESTRICTION_WARNINGS" },
     { xmlKey = "vehicleSetupWarningSeen", valueType = "bool", key = "VEHICLE_SETUP_WARNING_SEEN" },
     { xmlKey = "hideFleetDetails", valueType = "bool", key = "HIDE_FLEET_DETAILS" },
     { xmlKey = "hideInventoryDetails", valueType = "bool", key = "HIDE_INVENTORY_DETAILS" }
@@ -8240,6 +8269,20 @@ function ADS_Config.saveHudSettings()
     return true
 end
 
+-- Seed an old single-player opt-out once. A server setting must never
+-- become a joining player's preference, even on their first visit.
+local function importLegacyWarningPreference()
+    local info = g_currentMission and g_currentMission.missionDynamicInfo
+    if info and info.isMultiplayer == false then
+        -- Persist enabled defaults too, so a later farm-only change cannot be imported.
+        local enabled = not ADS_Config._loaded or ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES ~= false
+        ADS_Config.HUD.OPERATION_WARNINGS = enabled
+        ADS_Config.HUD.FAULT_WARNINGS = enabled
+        ADS_Config.HUD.RESTRICTION_WARNINGS = enabled
+        ADS_Config.saveHudSettings()
+    end
+end
+
 function ADS_Config.loadHudSettings()
     for key, value in pairs(ADS_Config.HUD_DEFAULTS) do
         ADS_Config.HUD[key] = value
@@ -8247,6 +8290,7 @@ function ADS_Config.loadHudSettings()
 
     local fileName = ADS_Config.getHudSettingsFilePath()
     if not fileExists(fileName) then
+        importLegacyWarningPreference()
         return
     end
 
@@ -8262,14 +8306,19 @@ function ADS_Config.loadHudSettings()
         ADS_Config.HUD.FUEL_MODE = 2
     end
 
+    local hasWarningPreference = false
     for _, field in ipairs(HUD_PERSISTENCE_FIELDS) do
         local value = loadPersistentConfigField(xmlFile, "adsHudSettings", field)
         if value ~= nil and (field.validValues == nil or field.validValues[value] ~= nil) then
             ADS_Config.HUD[field.key] = value
+            if field.key == "OPERATION_WARNINGS" or field.key == "FAULT_WARNINGS" or field.key == "RESTRICTION_WARNINGS" then
+                hasWarningPreference = true
+            end
         end
     end
 
     delete(xmlFile)
+    if not hasWarningPreference then importLegacyWarningPreference() end
 end
 
 -- ==========================================================

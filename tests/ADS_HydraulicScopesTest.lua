@@ -16,6 +16,7 @@ Utils = {
         return function(self, ...) return wrapper(self, original, ...) end
     end,
     getMovedLimitedValue = function(current, lower, upper, time, dt, raise)
+        assert(time ~= 0, "native hitch interpolation would divide by zero")
         local delta = math.abs(lower - upper) * dt / time
         return math.clamp(current + (raise and -delta or delta), math.min(lower, upper), math.max(lower, upper))
     end
@@ -252,6 +253,47 @@ local function joint(jointType)
         allowsLowering = true, isMoving = true}
 end
 local hitch, loaderJoint = joint(1), joint(9)
+do
+    local original = Utils.getMovedLimitedValue
+    for _, client in ipairs({false, true}) do
+        local v, fixed, other = vehicle(true), joint(1), joint(9)
+        if client then effect(v, "HYDRAULIC_SPEED_MODIFIER", -0.5) end
+        v.isServer, v.isClient = not client, client
+        v.spec_attacherJoints.samples = {}
+        v.spec_attacherJoints.attacherJoints = {fixed, other}
+        for i = 1, 2 do
+            v.spec_attacherJoints.attachedImplements[i] = {
+                jointDescIndex = i, object = {spec_attachable = {isHardAttached = false}}
+            }
+        end
+        fixed.moveDown, v.lowerRange = true, 0
+        sampledAttacherUpdate(v, 100)
+        near(fixed.moveAlpha, 0, "collapsed travel settles at the only valid position")
+        near(other.moveAlpha, client and 0.45 or 0.4, "second joint keeps its normal speed")
+        fixed.moveDown = false
+        sampledAttacherUpdate(v, 100)
+        near(fixed.moveAlpha, 0, "raising with cached zero time is safe")
+        fixed.moveDown, v.lowerRange = true, 1
+        sampledAttacherUpdate(v, 100)
+        near(fixed.moveAlpha, 0.1, "gravity lowering resumes when limits separate")
+        equal(Utils.getMovedLimitedValue, original, "native interpolation restored")
+        fixed.moveTime = 0
+        local first, middle, last = M.applyHydraulicDamageToAttacher(v, function()
+            local move = Utils.getMovedLimitedValue
+            near(move(fixed.moveAlpha, 1, 0, 0, 100, false), fixed.moveAlpha, "zero duration holds position")
+            equal(pcall(move, 0.75, 1, 0, 0, 100, false), false, "unrelated interpolation still reaches native")
+            return 1, nil, 3
+        end, 100)
+        equal(first, 1, "guard keeps first result")
+        equal(middle, nil, "guard keeps nil result")
+        equal(last, 3, "guard keeps last result")
+        local ok = pcall(M.applyHydraulicDamageToAttacher, v, function() error("unrelated") end, 100)
+        equal(Utils.getMovedLimitedValue, original, "native interpolation restored after failure")
+        if not client then equal(ok, false, "neutral hook propagates native errors") end
+    end
+    equal(nativeErrors, 1, "only deliberate modified hitch failure logged")
+    nativeErrors = 0
+end
 lift.spec_attacherJoints.attacherJoints = {hitch, loaderJoint}
 for i = 1, 2 do
     lift.spec_attacherJoints.attachedImplements[i] = {

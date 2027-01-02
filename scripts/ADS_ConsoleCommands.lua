@@ -506,6 +506,12 @@ local function report(vehicle, spec)
         print(string.format("ADS: %s | %.2f s | %.0f rpm | %d firings | starter release %s",
             result, drive.elapsedMs / 1000, drive.rpm, drive.fireCount,
             drive.releaseMs and string.format("%.2f s", drive.releaseMs / 1000) or "-"))
+        if drive.motorSoundFile then
+            print(string.format("ADS: Motor sound #%d | %s | template %s",
+                drive.motorSoundIndex, drive.motorSoundFile, drive.motorSoundTemplate or "-"))
+        elseif drive.motorSoundIndex == 0 then
+            print("ADS: Motor sound | stock fallback")
+        end
         local after = drive.afterStart
         if after then
             local outcome = after.stalled and "STALLED" or after.stable and "STABLE" or after.timedOut and "TIMEOUT"

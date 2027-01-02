@@ -135,6 +135,9 @@ dofile("scripts/core/ADS_Maintenance.lua")
 dofile("scripts/items/ADS_SparePartsBox.lua")
 dofile("scripts/core/workshop/ADS_PlayerWorkshop.lua")
 dofile("scripts/events/ADS_WorkOrderRequestEvent.lua")
+-- A price refusal logs the mismatch and resends the settings.
+Logging = {info = function() end}
+ADS_SettingsSyncEvent = {synchronize = function() end}
 
 -- Load startMotor / getCanMotorRun behavior from ADS_VehiclePerformance for blocking tests.
 -- (We test the actual functions defined in ADS_VehiclePerformance.lua by loading it after mocks.)

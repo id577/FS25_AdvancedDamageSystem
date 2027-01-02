@@ -339,6 +339,7 @@
         <text name="ads_service_points_hide" text="Скрыть точки взаимодействия"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Закрыть уведомление"/>
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Пополнить сервисную станцию из бочек"/>
+        <text name="ads_action_station_from_barrel" text="Пополнить станцию из бочки"/>
         <text name="input_ADS_FULL_THROTTLE" text="Полный газ"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Регулировка ограничения газа (колёсико мыши)"/>
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Предпусковой подогрев"/>
@@ -386,6 +387,30 @@
         <text name="ads_own_guest_no_vehicle" text="Поставьте технику своей фермы в зону мастерской."/>
         <text name="ads_settings_title" text="НАСТРОЙКИ"/>
         <text name="ads_settings_admin_required" text="Для изменения настроек ADS нужны права администратора."/>
+        <text name="ads_help_personal" text="Личная настройка"/>
+        <text name="ads_help_shared" text="Общая настройка"/>
+        <text name="ads_help_example" text="Пример"/>
+        <text name="ads_help_locked" text="Недоступно"/>
+        <text name="ads_help_immediate" text="Сохраняется сразу в вашем профиле"/>
+        <text name="ads_help_admin" text="Изменять может только администратор"/>
+        <text name="ads_help_dependency" text="Зависит от других настроек"/>
+        <text name="ads_settings_example_labor_price" text="Стоимость работ: %s → %s"/>
+        <text name="ads_settings_example_work_duration" text="Время работы: %s → %s"/>
+        <text name="ads_settings_example_clogging" text="При той же запылённости: засорение %s → %s"/>
+        <text name="ads_settings_example_lubrication" text="При той же работе потеря смазки: %s → %s."/>
+        <text name="ads_settings_example_header_skips_on" text="Пропущенный урожай можно убрать вторым проходом."/>
+        <text name="ads_settings_example_header_skips_off" text="Повреждённая жатка по-прежнему может терять урожай и заклинивать."/>
+        <text name="ads_settings_example_mower_skips_on" text="Пропущенную траву можно скосить вторым проходом."/>
+        <text name="ads_settings_example_mower_skips_off" text="Повреждённая косилка по-прежнему может замедлить или остановить покос."/>
+        <text name="ads_settings_example_dealer_hours" text="Смена у дилера: %s–%s"/>
+        <text name="ads_settings_example_dealer_all_day" text="Дилер работает круглосуточно."/>
+        <text name="ads_settings_example_workshop_hours" text="Обычная смена: %s–%s"/>
+        <text name="ads_settings_example_workshop_all_day" text="Обычная смена длится круглые сутки."/>
+        <text name="ads_settings_example_salary" text="Месячная зарплата механика 1-го уровня: %s → %s"/>
+        <text name="ads_settings_example_equipment_price" text="Склад запчастей: %s → %s"/>
+        <text name="ads_settings_example_upgrade_duration" text="Время найма: %s → %s"/>
+        <text name="ads_settings_example_self_repair" text="Два часа работ займут %s реального времени."/>
+        <text name="ads_settings_example_electricity_cost" text="10 кВт·ч стоят %s."/>
         <text name="ads_ws_age_unit" text="мес."/>
         <text name="ads_ws_hours_unit" text="ч"/>
         <text name="ads_ws_minutes_unit" text="мин"/>
@@ -532,7 +557,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="В заказе"/>
         <text name="ads_ingame_menu_inv_waste" text="Отработка"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Склад поддонов"/>
-        <text name="ads_equipment_lease_ended" text="Оборудование ADS больше нельзя взять в лизинг. Возвращено дилеру: %d"/>
+        <text name="ads_equipment_lease_ended" text="Оборудование больше нельзя взять в лизинг. Возвращено дилеру: %d"/>
         <text name="ads_inv_header_purpose" text="Назначение"/>
         <text name="ads_inv_header_contents" text="Содержимое"/>
         <text name="ads_inv_header_distance" text="Расстояние"/>
@@ -601,7 +626,8 @@
         <text name="ads_preShiftInspectionCache_label" text="Запоминать результаты осмотра"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Повторный предсменный осмотр пропускает проверенные точки, если их состояние не изменилось. Результаты забываются после запуска двигателя или через 15 минут."/>
         <text name="ads_ws_header_title" text="Мастерская"/>
-        <text name="ads_settings_section_gameplay" text="Игровой процесс и баланс"/>
+        <text name="ads_settings_section_notifications" text="Подсказки и уведомления"/>
+        <text name="ads_settings_section_gameplay" text="Игровой процесс и взаимодействие"/>
         <text name="ads_exhaustSmoke_label" text="Эффекты дыма"/>
         <text name="ads_exhaustSmoke_tooltip" text="Включает или отключает дым из выхлопной трубы ADS. При отключении остаётся стандартный выхлоп техники."/>
         <text name="ads_usedFluids_label" text="Собирать отработку в бочки"/>
@@ -627,14 +653,34 @@
         <text name="ads_smokeSettings_rate_description" text="Как часто выбрасываются клубы дыма."/>
         <text name="ads_settings_section_service_wear" text="Износ и ресурс"/>
         <text name="ads_settings_section_thermal_model" text="Температура"/>
-        <text name="ads_settings_section_battery_alternator" text="Электрика"/>
+        <text name="ads_settings_section_battery_alternator" text="Электрика и энергоснабжение"/>
+        <text name="ads_settings_section_own_workshop" text="Собственная мастерская"/>
         <text name="ads_settings_section_other" text="ИИ-помощник"/>
-        <text name="ads_settings_section_hud" text="Приборы на экране (личные настройки)"/>
+        <text name="ads_settings_section_hud" text="Игровой интерфейс"/>
         <text name="ads_hudBackgroundOpacity_label" text="Прозрачность фона приборной панели"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="Регулирует прозрачность фона и обрамления приборной панели, спидометра и индикаторов освещения."/>
         <text name="ads_hudShowLightSymbols_label" text="Индикаторы света"/>
         <text name="ads_hudShowLightSymbols_off" text="Выкл."/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Выберите оформление индикаторов света по году выпуска, задайте одно для всей совместимой техники или выключите индикаторы. Эта настройка не зависит от приборной панели и спидометра. При выборе по году выпуска учитывается настройка фирменных панелей."/>
+        <text name="ads_symptom_noStart" text="Двигатель не запускается"/>
+        <text name="ads_symptom_noCrank" text="Двигатель не проворачивается"/>
+        <text name="ads_symptom_starter" text="Стартер не реагирует"/>
+        <text name="ads_symptom_slip" text="Трансмиссия пробуксовывает"/>
+        <text name="ads_symptom_hydraulics" text="Гидравлика не реагирует"/>
+        <text name="ads_symptom_lift" text="Не удаётся поднять оборудование"/>
+        <text name="ads_symptom_pressure" text="Давление в гидросистеме упало"/>
+        <text name="ads_symptom_wheel" text="Колесо заблокировано"/>
+        <text name="ads_symptom_track" text="Гусеница заблокирована"/>
+        <text name="ads_symptom_boom" text="Стрела не двигается"/>
+        <text name="ads_symptom_pto" text="ВОМ теряет обороты"/>
+        <text name="ads_symptom_sowing" text="Посев остановлен"/>
+        <text name="ads_symptom_delivery" text="Подача материала прекращена"/>
+        <text name="ads_hudOperationWarnings_label" text="Предупреждения об эксплуатации"/>
+        <text name="ads_hudOperationWarnings_tooltip" text="Показывать в центре экрана предупреждения об условиях эксплуатации, например о высоких оборотах холодного двигателя или перегрузке гидравлики."/>
+        <text name="ads_hudFaultWarnings_label" text="Предупреждения о неисправностях"/>
+        <text name="ads_hudFaultWarnings_tooltip" text="Показывать в центре экрана предупреждения о неисправностях техники и орудий."/>
+        <text name="ads_hudRestrictionWarnings_label" text="Предупреждения об ограничениях"/>
+        <text name="ads_hudRestrictionWarnings_tooltip" text="Показывать в центре экрана причину блокировки запуска или работы техники, например отсутствие деталей или отсоединённые клеммы аккумулятора."/>
         <text name="ads_hudLightStyle_ivory" text="Янтарная лампа"/>
         <text name="ads_hudLightStyle_sector" text="Хромированные лампы"/>
         <text name="ads_hudLightStyle_lamps" text="Стрелки поворотников"/>
@@ -675,11 +721,11 @@
         <text name="ads_aiWorker_refusal_message" text="%s: техника в плохом состоянии, работник не готов взять на себя ответственность. Обслужите технику."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: не хватает денег на смазку или цепное масло."/>
         <text name="ads_aiWorker_oil_pressure_stop_message" text="%s прекратил работу из-за низкого давления моторного масла!"/>
-        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s автоматически остановлен из-за низкого давления моторного масла!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s: Автоматическая остановка из-за низкого давления моторного масла!"/>
         <text name="ads_debugMode_label" text="Режим отладки"/>
         <text name="ads_debugMode_tooltip" text="Показывает панель с внутренними данными техники и пишет подробный журнал. Нужен для поиска ошибок, в обычной игре не включайте."/>
-        <text name="ads_warningMessages_label" text="Предупреждения на экране"/>
-        <text name="ads_warningMessages_tooltip" text="Мигающие сообщения о перегреве, холодном двигателе, поломках и других проблемах. Действует для всех игроков."/>
+        <text name="ads_warningMessages_label" text="Уведомления фермы"/>
+        <text name="ads_warningMessages_tooltip" text="Показывать уведомления о неисправностях в правом верхнем углу и автоматические оповещения генераторов. Действует для всех игроков."/>
         <text name="ads_consumablesWear_label" text="Скорость износа расходников"/>
         <text name="ads_vehicleLifespan_label" text="Срок службы деталей"/>
         <text name="ads_passiveWear_label" text="Износ на стоянке"/>
@@ -710,6 +756,7 @@
         <text name="finance_adsElectricityCosts" text="Расходы на электричество"/>
         <text name="ads_electricityExpense" text="Расходы на электричество"/>
         <text name="ads_electricityBill" text="- %s (Электричество · %s кВт·ч)"/>
+        <text name="ads_electricityBill_details" text="- %s · %s кВт·ч"/>
         <text name="ads_electricityDualRate_label" text="Дневной и ночной тарифы"/>
         <text name="ads_electricityDualRate_tooltip" text="Применяет разные цены днём и ночью. При едином тарифе дневная цена действует круглосуточно."/>
         <text name="ads_electricityDayPrice_label" text="Дневной тариф (за кВт·ч)"/>
@@ -2368,6 +2415,7 @@
         <text name="ads_tutorial_idle_and_downtime_message" text="Кстати, у каждой детали техники свои правила износа в активном и пассивном состоянии. Даже при работающем двигателе разные детали изнашиваются с разной скоростью в зависимости от того, какие узлы задействованы в данный момент.&#10;&#10;Некоторые детали, например проводка, деградируют даже при заглушённом двигателе. Хорошая новость: хранение техники под крышей с заглушенным двигателем тоже предотвращает такой износ."/>
         <text name="ads_tutorial_service_interval_title" text="Интервал ТО"/>
         <text name="ads_tutorial_service_interval_message" text="Вы знали? Собственный интервал ТО можно задать в окне «Техника» радиального меню. Это счётчик моточасов: когда он истекает, приборная панель напоминает, что технике пора на обслуживание.&#10;&#10;Интервал обычно привязывают к замене моторного масла. При текущих настройках рекомендуемый интервал составляет около %s моточасов.&#10;&#10;Важно: счётчик не проверяет состояние масла и других расходных материалов. Проверяйте их отдельно и при необходимости проводите обслуживание раньше."/>
+        <text name="ads_tutorial_service_point_editor_message" text="Вы знали? Расположение точек обслуживания на технике можно изменить вручную.&#10;&#10;ADS автоматически определяет расположение большинства точек обслуживания. Однако из-за конструктивных особенностей некоторых машин они могут оказаться в неудобных или труднодоступных местах.&#10;&#10;Воспользуйтесь «Редактором точек обслуживания» в окне «Техника», чтобы самостоятельно настроить расположение точек замены масла, фильтров, аккумулятора, смазки и других элементов, включая основную точку взаимодействия, открывающую радиальное меню.&#10;&#10;Своими настройками можно поделиться с другими игроками с помощью функции экспорта."/>
         <text name="ads_tutorial_self_service_title" text="Самостоятельное обслуживание"/>
         <text name="ads_tutorial_self_service_message" text="Кстати, часть работ можно сделать самому. Например, заменить воздушный фильтр или аккумулятор, смазать узлы и долить жидкости. Инструменты и расходники есть в магазине. Чтобы долить масло, заглушите двигатель, наведите канистру на подсвеченную горловину и удерживайте кнопку «Залить»."/>
         <text name="ads_tutorial_grease_selection_title" text="Какую смазку выбрать?"/>
@@ -2439,7 +2487,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Генератор под большой нагрузкой"/>
         <text name="ads_tutorial_alternator_load_message" text="Глубоко разряженный аккумулятор, похоже, заставляет генератор работать на пределе, особенно на низких оборотах. Это ускоряет его износ.&#10;&#10;Чуть поднимите обороты двигателя, чтобы снизить нагрузку. Ещё лучше — зарядите аккумулятор пускозарядным устройством."/>
         <text name="ads_tutorial_hard_start_title" text="Запуск затруднен"/>
-        <text name="ads_tutorial_hard_start_message" text="Двигатель %s запускается с трудом. Возможные причины — слабая АКБ, износ или поломка. Удерживайте кнопку запуска. Долгая прокрутка ускоряет износ стартера. Сразу после запуска можно слегка поддать газу на нейтрали, чтобы двигатель заработал ровнее. Если дизель схватил и заглох, отпустите кнопку запуска и нажмите её снова."/>
+        <text name="ads_tutorial_hard_start_message" text="Двигатель %s запускается с трудом. Возможные причины — слабая АКБ, износ или поломка. Удерживайте кнопку запуска. Долгая прокрутка ускоряет износ стартера. Если дизель схватил и заглох, отпустите кнопку запуска и нажмите её снова."/>
         <text name="ads_tutorial_critical_failure_title" text="Критическая поломка"/>
         <text name="ads_tutorial_critical_failure_message" text="Вот это не повезло. Ваш %s больше не может передвигаться своим ходом. Если техника достаточно ремонтопригодна, мобильная мастерская может временно устранить неисправность, чтобы вы смогли доехать до мастерской для полноценного ремонта. Чтобы доставить технику к дилеру или в свою мастерскую, выберите «Эвакуация» в радиальном меню техники."/>
         <text name="ads_tutorial_heavy_lift_title" text="Слишком тяжёлая навеска"/>
@@ -2941,6 +2989,9 @@
         <text name="ads_hint_grease_reload_discard" text="(остаток %s %s в шприце пропадёт)"/>
         <text name="ads_grease_box_cartridges" text="Картриджи"/>
         <text name="ads_hint_grease_reload_box" text="(в коробке: %d)"/>
+        <text name="ads_reload_cartridge_title" text="Зарядить картридж"/>
+        <text name="ads_reload_cartridge_stock" text="В коробке %d шт."/>
+        <text name="ads_reload_cartridge_loss" text="Остаток в шприце пропадёт — %s"/>
         <text name="ads_grease_gun_full" text="Шприц уже заряжен полностью"/>
         <text name="ads_air_blower_action" text="Очистить радиатор и воздухозаборник"/>
         <text name="ads_air_blower_no_vehicle" text="Нет техники в зоне очистки"/>
@@ -3050,6 +3101,7 @@
         <text name="ads_wo8_lower" text="Опустите палету на площадку и уберите вилы."/>
         <text name="ads_wo8_sell_oil" text="При продаже WO-8 вы потеряете отработанное масло в баке (%s)."/>
         <text name="ads_wo8_idle" text="Холостой ход"/>
+        <text name="ads_wo8_low_level" text="Мало масла"/>
         <text name="ads_inv_wo8_reading" text="За месяц · Расход %s кВт·ч · Выработка %s кВт·ч · Экономия %s · %s"/>
         <text name="ads_tutorial_wo8_title" text="ADS WO-8 Электростанция на отработанном масле"/>
         <text name="ads_tutorial_wo8_message" text="Для установки WO-8 с палеты понадобятся погрузчик и гайковёрт. Откройте красный люк и заправьте станцию отработанным маслом через горловину или заборным шлангом. Запустите двигатель вручную. На холостом ходу он расходует масло. Счётчик учитывает только энергию из сети."/>
@@ -3110,6 +3162,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Шприц пуст"/>
         <text name="ads_supply_load_cartridge" text="Зарядите картридж"/>
         <text name="ads_supply_pan_empty" text="Сливная ванночка пуста"/>
+        <text name="ads_supply_low" text="Мало жидкости"/>
         <text name="ads_supply_pan_full" text="%s · Ванночка полна"/>
         <text name="ads_activity_source_canister" text="Канистра %s %s"/>
         <text name="ads_activity_source_dispenser" text="Бочка %s %s"/>
@@ -3167,13 +3220,21 @@
         <text name="ads_item_destroy_confirm_message" text="Уничтожить %s? Предмет будет потерян безвозвратно."/>
         <text name="ads_part_install_cancelled" text="Установка прервана"/>
         <text name="ads_hint_top_up_motor_oil" text="Долить моторное масло в %s"/>
+        <text name="ads_action_top_up_motor_oil" text="Долить моторное масло"/>
         <text name="ads_hint_top_up_transmission_hydraulic_oil" text="Долить трансмиссионное / гидравлическое масло в %s"/>
+        <text name="ads_action_top_up_transmission_hydraulic_oil" text="Долить трансмиссионное / гидравлическое масло"/>
         <text name="ads_hint_top_up_transmission_oil" text="Долить трансмиссионное масло в %s"/>
+        <text name="ads_action_top_up_transmission_oil" text="Долить трансмиссионное масло"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Долить гидравлическое масло в %s"/>
+        <text name="ads_action_top_up_hydraulic_oil" text="Долить гидравлическое масло"/>
         <text name="ads_hint_top_up_coolant" text="Долить охлаждающую жидкость в %s"/>
+        <text name="ads_action_top_up_coolant" text="Долить охлаждающую жидкость"/>
         <text name="ads_hint_blow_out" text="Продуть радиатор и воздушный тракт %s"/>
+        <text name="ads_action_blow_out" text="Продуть радиатор и воздушный тракт"/>
         <text name="ads_hint_jumper_connect" text="Подключить пусковые провода к %s"/>
+        <text name="ads_action_jumper_connect" text="Подключить пусковые провода"/>
         <text name="ads_hint_jumper_disconnect" text="Отключить пусковые провода от %s"/>
+        <text name="ads_action_jumper_disconnect" text="Отключить пусковые провода"/>
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Удерживайте для начала осмотра"/>
@@ -3338,12 +3399,12 @@
 
         <!-- ===== MAINTENANCE CORE (scripts/core/ADS_Maintenance.lua) ===== -->
         <text name="ads_ws_followup_cancelled_notification" text="Автоматические работы отменены: недостаточно средств (требуется %s)"/>
-        <text name="ads_spec_maintenance_complete_notification" text="завершено"/>
-        <text name="ads_spec_maintenance_cancelled_notification" text="отменено"/>
+        <text name="ads_spec_maintenance_complete_notification" text="%s — готово"/>
+        <text name="ads_spec_maintenance_cancelled_notification" text="Отменено — %s"/>
         <text name="ads_spec_inspection_issues_detected_notification" text="Обнаружено неисправностей: %s"/>
         <text name="ads_spec_inspection_no_issues_detected_notification" text="Неисправности не обнаружены"/>
         <text name="ads_spec_next_planned_service_notification" text="Запланированная процедура начата: %s"/>
-        <text name="ads_spec_next_planned_service_not_enouth_money_notification" text="Запланированное %s отменено из-за недостатка средств"/>
+        <text name="ads_spec_next_planned_service_not_enouth_money_notification" text="Запланированная процедура отменена из-за недостатка средств: %s"/>
         <text name="ads_ws_notification_inspection_all_good" text="%s: Осмотр завершён. Замечаний не обнаружено."/>
         <text name="ads_ws_notification_inspection_all_good_followup" text="%s: Осмотр завершён. Замечаний не обнаружено. %s"/>
         <text name="ads_ws_notification_inspection_recommended" text="%s: Осмотр завершён. Есть рекомендации по ремонту и обслуживанию."/>
@@ -3493,6 +3554,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="Этот узел нельзя быстро починить в поле: поможет только ремонт или замена."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Быстрый ремонт этой неисправности уже выполнен."/>
         <text name="ads_ws_error_priceChanged" text="Цена работ изменилась. Проверьте заказ и запустите его заново."/>
+        <text name="ads_ws_server_price_question" text="Сервер рассчитал другую цену. Начать работу по указанной цене?"/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Для одного из выбранных компонентов нельзя использовать бывшую в употреблении запчасть."/>
         <text name="ads_ws_error_actionNotFound" text="Это действие недоступно."/>
         <text name="ads_ws_error_actionRejected" text="Действие отклонено."/>
@@ -3669,9 +3731,9 @@
         <text name="ads_debug_update_server" text="ADS: режим сервера недоступен"/>
         <text name="ads_debug_update_unregistered" text="ADS: вне основного цикла"/>
         <text name="ads_debug_update_interval" text="%s | %d мс"/>
-        <text name="ads_ownWorkshopManagement_label" text="Своя мастерская: развитие"/>
+        <text name="ads_ownWorkshopManagement_label" text="Развитие мастерской"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Персонал нужно нанимать и обучать, а оборудование покупать. Если выключено, сразу доступно всё, без зарплат. Нанятое и купленное сохранится до включения."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Своя мастерская: персонал The Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Персонал The Contractor"/>
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="В мастерской работают люди из мода The Contractor, и она открыта круглосуточно. Ваш персонал ADS ждёт без зарплаты и вернётся, если выключить."/>
         <text name="ads_own_staff_contractor_paused" text="Персонал ADS на паузе"/>
         <text name="ads_own_staff_contractor_note" text="Управление: Contractor"/>
@@ -3699,13 +3761,13 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Нужный специалист мастерской сейчас недоступен."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="Не удалось открыть окно персонала The Contractor."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Персонал управляется через The Contractor. Состав и обучение персонала ADS сохранены и приостановлены."/>
-        <text name="ads_ownWorkshopSalary_label" text="Своя мастерская: зарплаты и обучение"/>
+        <text name="ads_ownWorkshopSalary_label" text="Зарплаты и обучение"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Сколько стоят ежемесячные зарплаты и обучение персонала. 100% — обычная цена."/>
         <text name="ads_ownWorkshopSalary_zero" text="Бесплатно"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Своя мастерская: цена оборудования"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Стоимость оборудования"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Сколько стоит оборудование. 100% — обычная цена."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Бесплатно"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Своя мастерская: сроки улучшений"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Сроки улучшений"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Сколько длятся наём, обучение и установка оборудования. 300% — втрое дольше. Начатые улучшения не меняются."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Мгновенно"/>
         <text name="ads_own_manage_action" text="Управление мастерской"/>
@@ -3922,6 +3984,8 @@
         <text name="ads_drain_hoses" text="Сливные шланги"/>
         <text name="ads_drain_hose_name" text="Сливной шланг техники"/>
         <text name="ads_drain_hose_toggle" text="Открыть / закрыть сливной шланг"/>
+        <text name="ads_drain_hose_open" text="Открыть сливной шланг"/>
+        <text name="ads_drain_hose_close" text="Закрыть сливной шланг"/>
         <text name="ads_drain_hose_return" text="Вернуть сливной шланг"/>
         <text name="ads_drain_hose_take" text="Взять сливной шланг"/>
         <text name="ads_wrench_dismantle" text="Демонтировать"/>
@@ -3929,6 +3993,11 @@
         <text name="ads_wrench_part_new" text="Новая"/>
         <text name="ads_wrench_part_used" text="Б/У"/>
         <text name="ads_wrench_choose_part" text="Доступно деталей: %d"/>
+        <text name="ads_wrench_tag_premium" text="PREM"/>
+        <text name="ads_wrench_tag_oem" text="OEM"/>
+        <text name="ads_wrench_tag_aftermarket" text="АНАЛОГ"/>
+        <text name="ads_wrench_prev_page" text="Предыдущая страница"/>
+        <text name="ads_wrench_next_page" text="Следующая страница"/>
         <text name="ads_engine_start_missing_component" text="Запуск двигателя заблокирован: отсутствует %s."/>
         <text name="ads_ws_progress_action_dismantle_component" text="демонтаж компонента"/>
         <text name="ads_ws_progress_action_install_component" text="монтаж компонента"/>
@@ -3996,7 +4065,8 @@
         <text name="ads_component_seed_distribution" text="Система подачи семян"/>
         <text name="ads_component_implement_frame" text="Рама и сцепное устройство"/>
         <text name="ads_component_implement_running_gear" text="Ходовая тележка и ступицы"/>
-        <text name="ads_settings_section_performance" text="Производительность"/>
+        <text name="ads_settings_section_performance" text="Производительность и отладка"/>
+        <text name="ads_settings_section_system" text="Системные действия"/>
         <text name="ads_mainUpdateDelay_label" text="Интервал расчётов: работающая техника"/>
         <text name="ads_mainUpdateDelay_tooltip" text="Как часто мод пересчитывает состояние работающей техники. Если игра тормозит, увеличьте: расчёты станут реже и чуть грубее. По умолчанию 250 мс."/>
         <text name="ads_inactiveUpdateDelay_label" text="Интервал расчётов: стоящая техника"/>
@@ -4009,6 +4079,7 @@
         <text name="ads_pointEditor_drains" text="Слив"/>
         <text name="ads_pointEditor_filters" text="Фильтры"/>
         <text name="ads_pointEditor_inspection" text="Осмотр"/>
+        <text name="ads_pointEditor_mainInteractionPoint" text="Основная точка взаимодействия"/>
         <text name="ads_pointEditor_grease" text="Смазка"/>
         <text name="ads_pointEditor_air" text="Воздух"/>
         <text name="ads_pointEditor_zones" text="Зоны"/>
@@ -4798,6 +4869,8 @@
         <text name="ads_lab_breakdown_header_saws_failure" text="Повреждение дисковых пил"/>
         <text name="ads_lab_breakdown_header_pickup_failure" text="Повреждение подбирающего аппарата"/>
         <text name="ads_lab_breakdown_header_feed_failure" text="Повреждение системы подачи"/>
+        <text name="ads_ws_tip_component_implementFrame_mower_activity" text="рама изнашивается при работе привода и во время переездов."/>
+        <text name="ads_ws_tip_component_implementFrame_mower_failure" text="трещина ограничивает скорость кошения. При быстрой езде без скашивания трещина растёт быстрее даже с включённым ВОМ."/>
         <text name="ads_ws_tip_component_implementFrame_header_purpose" text="Несёт жатку и её механизмы, передаёт их нагрузку на комбайн."/>
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="рама изнашивается при уборке, вращении привода и перевозке жатки."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="транспортная вибрация, недостаток смазки шарниров и ослабленный крепёж ускоряют износ."/>
@@ -4832,6 +4905,7 @@
         <text name="ads_inspection_tip_headerUttoOil_info" text="У гидропривода жатки свой бак. Проверяйте уровень отдельно от комбайна. Заливайте трансмиссионно-гидравлическое масло UTTO. Редукторное масло и HVLP для этого бака не подходят."/>
         <text name="ads_ws_consumable_gear_oil" text="Редукторное масло"/>
         <text name="ads_hint_top_up_gear_oil" text="Долить редукторное масло в %s"/>
+        <text name="ads_action_top_up_gear_oil" text="Долить редукторное масло"/>
         <text name="ads_ws_consumable_header_work_grease" text="Рабочие органы жатки"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Шарниры жатки"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Цепи жатки"/>
@@ -4839,6 +4913,7 @@
         <text name="ads_inspection_tip_headerFeedChain_info" text="Подающая цепь жатки расходует меньше масла вхолостую и больше при увеличении потока растительной массы. Дождь увеличивает расход."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Гидравлическое масло жатки (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Долить UTTO в гидробак %s"/>
+        <text name="ads_action_top_up_header_hydraulic_utto" text="Долить UTTO в гидробак"/>
         <text name="ads_canister_gear_oil" text="Канистра редукторного масла (10 л)"/>
         <text name="ads_canister_gear_oil_30" text="Канистра редукторного масла (30 л)"/>
         <text name="ads_barrel_pallet_gear_oil" text="Бочка редукторного масла (200 л)"/>
@@ -4993,6 +5068,9 @@
         <text name="ads_spec_system_mowing" text="Система покоса"/>
         <text name="ads_component_assembly_mower_mechanisms" text="Механизмы косилки"/>
         <text name="ads_mower_work_blocked" text="Покос невозможен. Проверьте косилку."/>
+        <text name="ads_mower_under_service" text="Косилка на обслуживании. Покос временно недоступен."/>
+        <text name="ads_mower_missing_component" text="Покос невозможен. Отсутствует узел «%s»."/>
+        <text name="ads_mower_merger_missing" text="Сведение валка недоступно. Возможна широкая укладка."/>
         <text name="ads_inspection_finding_mower_leak" text="Следы масла на корпусе редуктора косилки."/>
         <text name="ads_inspection_finding_mower_drive_leak" text="Привод косилки повреждён, на корпусе редуктора видны следы масла."/>
         <text name="ads_mowerSkips_label" text="Пропуски при повреждении косилки"/>
@@ -5021,6 +5099,8 @@
 
         <!-- Diesel start diagnostics -->
         <text name="ads_debug_start_title" text="ДИАГНОСТИКА ЗАПУСКА ДИЗЕЛЯ"/>
+        <text name="ads_debug_start_motor_sound" text="Звук двигателя"/>
+        <text name="ads_debug_start_motor_stock" text="Штатный звук игры"/>
         <text name="ads_debug_start_drive" text="ПРИВОД СТАРТЕРА"/>
         <text name="ads_debug_start_compression" text="СЖАТИЕ И ВОСПЛАМЕНЕНИЕ"/>
         <text name="ads_debug_start_waiting" text="Ожидание прокрутки"/>

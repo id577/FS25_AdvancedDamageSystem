@@ -94,6 +94,20 @@ ADS_Consumables = {
     raiseDirty = function() end
 }
 M.recordPourUse, M.syncPourLog = function() end, function() end
+do
+    g_i18n = {getText = function(_, key)
+        if key == "ads_hint_top_up_motor_oil" then return "Top up oil in %s" end
+        return key
+    end}
+    target.getFullName = function() return "Lintrac 130" end
+    local hint, icon, notice, inputKey, title, name = M.getPourHintText("motorOil", target)
+    assert(hint == "Top up oil in Lintrac 130" and icon:find("motorOil.dds", 1, true))
+    assert(not notice and not inputKey and title == "ads_action_top_up_motor_oil" and name == "Lintrac 130")
+    ADS_Consumables.hasSeparateHydraulicOil = function() return true end
+    assert(select(5, M.getPourHintText("transmissionHydraulicOil", target)) == "ads_action_top_up_transmission_oil")
+    ADS_Consumables.hasSeparateHydraulicOil = nil
+    target.getFullName, g_i18n = nil, nil
+end
 ADS_ServicePoints = {isFluidAccessWithinReach = function() return true end}
 ADS_Workshop = {canUseServiceTools = function() return true end}
 local dirtyWrites = 0

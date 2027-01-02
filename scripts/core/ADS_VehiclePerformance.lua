@@ -2,6 +2,10 @@ ADS_VehiclePerformance = ADS_VehiclePerformance or {}
 
 local M = ADS_VehiclePerformance
 
+-- A mower hydraulic stall stops field automation only when that mower
+-- needs to move. Transport and fixed-position passes retain normal control.
+-- Mower commands own cutting and merger warnings. Hitch and hydraulic
+-- restrictions still use the common implement checks.
 -- A transient mission-time cutoff releases starter current before native STARTING ends.
 -- Network snapshots also seed the display relays for joins during voltage recovery.
 -- The working-unit lamp and GENERAL share the breakdown stream. Crop intake is
@@ -16,7 +20,12 @@ local M = ADS_VehiclePerformance
 -- motor, independently of the current draw and engagement effects.
 -- Diesel faults share one physical crank, including terminal faults that
 -- permit rotation. Timed starts and diagnostic ratings retain the old scale.
--- A server can query the shaft speed range without engaging the starter.
+-- Direct STARTING requests from occupied diesel cabs share the server's
+-- physical starter path. Native confirmations and automation remain independent.
+-- A physical attempt can outlive its driver. Expire an interrupted server
+-- simulation before it can replay an old catch on the next cab entry.
+-- The starter drives against a cyclic compression torque. Forecast and
+-- pitch use the steady shaft target. Local ripple alone sends no packets.
 -- During diesel cranking, sample the injection branch with the starter.
 -- An ECU or declared stop valve can lose power while the shaft still turns.
 -- Pump wear and failure reduce delivery only. The resulting pressure drives
@@ -30,13 +39,15 @@ local M = ADS_VehiclePerformance
 -- for the native start event even when their last parked reading was warm.
 -- Server-accepted AI and unattended starts also publish STARTING. Direct
 -- motor-state requests wait for the same electrical check before replication.
+-- FS never reconciles motor state after its one-off events. The server repeats
+-- its state after cab, helper and motor requests, when replicas can diverge.
 -- Any active no-crank failure vetoes starter engagement, even when
 -- other failures would allow cranking without ignition.
 -- The server checks live starter supply before engaging and at the crank's catch.
 -- A starter can turn too slowly to ignite. The server checks mean shaft
 -- speed before the catch cue and native start, including direct STARTING.
--- The local driver can prepare a muted motor on entry, shutdown or a
--- new physical start request. Normal starts allocate no extra voice.
+-- The local driver can prepare a muted motor on entry, shutdown, a failed
+-- catch or a new physical start request. Normal starts allocate no extra voice.
 -- Physical tractor starts hand over to the engine without a recorded
 -- starter ending, even while the engine sample is still warming up muted.
 -- Publish the fueled cranking time with the live clutch release so the
@@ -100,6 +111,7 @@ local M = ADS_VehiclePerformance
 -- Smoke remembers interrupted fault delays too, without shortening them.
 -- Combined implements resolve soil and seed effects from the same cached contributions.
 -- Controllable implements take over hitch height during native smooth attachment.
+-- Zero-time hitch travel stays within its limits without dividing by zero.
 -- Component failures reaching or leaving 100% sync even within the last progress bucket.
 -- Overheat shutdown and recovery sync even within one progress bucket.
 -- Mowers share one effect set across motorized and implement owners.
@@ -8922,7 +8934,7 @@ function M.reconcileEffectLifecycle(self)
 
                 if not hasEnteredPlayer then
                     spec.pendingSideNotifications = spec.pendingSideNotifications or {}
-                    table.insert(spec.pendingSideNotifications, g_i18n:getText(currentMessage))
+                    table.insert(spec.pendingSideNotifications, currentMessage)
                 end
             end
             if runtime ~= nil then
@@ -9322,7 +9334,6 @@ do
         "implementHydraulicHoses"
     }
     local IMPLEMENT_WORK_BLOCK_COMPONENTS = {
-        "mowerDrive", "mowerBar", "mowerKnife", "mowerConditioner",
         "headerDrive", "headerKnife", "headerCorn", "headerDiscs",
         "headerBar", "headerSaws", "headerPickup", "headerFeed",
         "plowShares",
@@ -9390,9 +9401,9 @@ do
     function M.notifyFrontHopperFailure(drill, hopper, isFertilizer, componentId)
         if ADS_Utils.isHeadlessServer() or drill == nil or not drill.isClient or not isFrontHopper(hopper)
             or not M.isFrontHopperDeliveryComponent(componentId)
-            or g_i18n == nil or g_currentMission == nil or g_currentMission.showBlinkingWarning == nil
+            or g_i18n == nil or g_currentMission == nil
             or (AdvancedDamageSystem ~= nil and AdvancedDamageSystem.getWarningMessagesEnabled ~= nil
-                and not AdvancedDamageSystem.getWarningMessagesEnabled()) then
+                and not AdvancedDamageSystem.getWarningMessagesEnabled("fault")) then
             return
         end
         local root = drill.getRootVehicle ~= nil and drill:getRootVehicle() or drill
@@ -9401,12 +9412,7 @@ do
         elseif g_currentMission.controlledVehicle ~= root then
             return
         end
-        local textKey = isFertilizer and "ads_front_hopper_fertilizer_delivery_failed"
-            or "ads_front_hopper_seed_delivery_failed"
-        local hopperName = (hopper.getFullName ~= nil and hopper:getFullName())
-            or (hopper.getName ~= nil and hopper:getName()) or hopper.configFileName or ""
-        g_currentMission:showBlinkingWarning(
-            string.format(g_i18n:getText(textKey), hopperName, getComponentDisplayName(componentId)), 4000)
+        ADS_Utils.showWarningKey("ads_symptom_delivery", 4000)
     end
 
     local function formatImplementDismantledWarning(textKey, componentId)
@@ -9451,6 +9457,11 @@ do
     end
 
     function M.getImplementDismantledWorkWarning(implement)
+        if implement and implement.spec_mower and ADS_Mowers and ADS_Mowers.getProfile(implement) then
+            local warning, id = ADS_Mowers.getBlockWarning(implement, false, true)
+            if id then return warning, id end
+            return nil, nil
+        end
         local componentId = findFirstDismantledInList(implement, IMPLEMENT_WORK_BLOCK_COMPONENTS,
             isFrontHopper(implement))
         if componentId ~= nil then
@@ -9459,7 +9470,7 @@ do
         return nil, nil
     end
 
-    function M.getImplementDismantledBlockWarning(implement)
+    function M.getImplementDismantledBlockWarning(implement, hardwareOnly)
         if implement == nil or implement.spec_AdvancedDamageSystemImplement == nil
             or isTargetAdsExcluded(implement, true) then
             return nil, nil
@@ -9471,6 +9482,10 @@ do
         warning, componentId = M.getImplementDismantledHydraulicWarning(implement)
         if warning ~= nil then
             return warning, componentId
+        end
+        if hardwareOnly then return nil, nil end
+        if implement.spec_mower and ADS_Mowers and ADS_Mowers.getProfile(implement) then
+            return M.getImplementDismantledWorkWarning(implement)
         end
         if hasIdleSeedKit(implement) then return M.getCombinedWorkWarning(implement, false) end
         warning, componentId = M.getImplementDismantledWorkWarning(implement)
@@ -9565,16 +9580,34 @@ do
         return false
     end
 
+    local function isMowerMotionStalled(mower)
+        local spec = mower.spec_AdvancedDamageSystemImplement
+        if spec == nil then return false end
+        -- A stopped actuator may never leave its end position. FS25 keeps
+        -- the fold command set while waiting for the animation to finish.
+        local fold = mower.spec_foldable
+        local folding = fold and math.abs(fold.foldMoveDirection or 0) > 0.1
+        local state = spec.operatingState
+        if not folding and not (state and state.hasHydraulicMotion) then return false end
+        return M.getImplementHydraulicSpeedModifier(mower) <= -1
+    end
+
     local function isBlockedMowingJob(mower, root)
-        if root == nil or not ADS_Mowers.isBlocked(mower) then return false end
+        if root == nil then return false end
+        local stalled = isMowerMotionStalled(mower)
+        if not stalled and not ADS_Mowers.isBlocked(mower) then return false end
         local ad = root.ad and root.ad.stateModule
         if ad and ad.isActive and ad:isActive() then return false end
         local running = mower.getIsTurnedOn and mower:getIsTurnedOn()
         -- A parked front mower can accompany a different field job. A jammed
         -- mower that has already been switched off still blocks a lowered pass.
         if mower ~= root and not running then
-            if mower.getIsUnfolded and not mower:getIsUnfolded() then return false end
-            if not mower.getIsLowered or not mower:getIsLowered(false) then return false end
+            -- A separate workshop order leaves other tools available to the worker.
+            if mower.isUnderService ~= nil and mower:isUnderService() then return false end
+            if not stalled then
+                if mower.getIsUnfolded and not mower:getIsUnfolded() then return false end
+                if not mower.getIsLowered or not mower:getIsLowered(false) then return false end
+            end
         end
         return (root.getIsFieldWorkActive and root:getIsFieldWorkActive())
             or (root.getIsCpFieldWorkActive and root:getIsCpFieldWorkActive())
@@ -9586,8 +9619,7 @@ do
         if spec == nil or isTargetAdsExcluded(implement, true) then return false end
         if spec.implementCapabilities and spec.implementCapabilities.mower then
             local root = implement.getRootVehicle and implement:getRootVehicle()
-            if isBlockedMowingJob(implement, root) then return true end
-            return hasDisableAiEffect(implement, spec)
+            return isBlockedMowingJob(implement, root)
         end
         local profile = ADS_Headers ~= nil and ADS_Headers.getProfile(implement) or nil
         if profile ~= nil then
@@ -9667,35 +9699,59 @@ do
         end
     end
 
-    function M.getImplementWarningMessage(vehicle)
-        if vehicle == nil then
+    function M.getImplementWarningMessage(vehicle, faultsEnabled, restrictionsEnabled)
+        faultsEnabled = faultsEnabled ~= false
+        restrictionsEnabled = restrictionsEnabled ~= false
+        if vehicle == nil or (not faultsEnabled and not restrictionsEnabled) then
             return nil, nil
         end
+        local mergerWarning
         if vehicle.spec_mower and ADS_Mowers then
-            local warning = ADS_Mowers.getWorkingWarning(vehicle)
-            if warning then return "mowerStopped", warning end
+            local warning, key = ADS_Mowers.getWorkingWarning(vehicle, faultsEnabled, restrictionsEnabled)
+            if warning and key ~= "mowerMergerMissing" then return key, warning end
+            mergerWarning = warning
         end
         for _, implement in ipairs(collectAttachedSupportedImplements(vehicle)) do
-            if implement.spec_mower and ADS_Mowers then
-                local warning = ADS_Mowers.getWorkingWarning(implement)
-                if warning then return "mowerStopped", warning end
+            local mower = implement.spec_mower and ADS_Mowers and ADS_Mowers.getProfile(implement)
+            if mower then
+                local warning, key = ADS_Mowers.getWorkingWarning(implement, faultsEnabled, restrictionsEnabled)
+                if warning and key ~= "mowerMergerMissing" then return key, warning end
+                mergerWarning = mergerWarning or warning
             end
             local header = ADS_Headers ~= nil and ADS_Headers.getProfile(implement) or nil
             if header ~= nil then
-                local warning = ADS_Headers.getWorkingWarning(implement, vehicle)
+                local warning = ADS_Headers.getWorkingWarning(implement, vehicle, faultsEnabled, restrictionsEnabled)
                 if warning ~= nil then return "headerStopped", warning end
             else
-                local dismantledWarning, dismantledComponentId = M.getImplementDismantledBlockWarning(implement)
-                if dismantledWarning ~= nil then
-                    return "dismantled:" .. tostring(dismantledComponentId or "component"), dismantledWarning
+                if restrictionsEnabled then
+                    local dismantledWarning, dismantledComponentId = M.getImplementDismantledBlockWarning(implement, mower ~= nil)
+                    if dismantledWarning ~= nil then
+                        return "dismantled:" .. tostring(dismantledComponentId or "component"), dismantledWarning
+                    end
                 end
-                for _, effectId in ipairs(getImplementEffectIds(implement)) do
-                    local message = getImplementResponse(implement, M.resolveEffect(implement, effectId), "message")
-                    if message ~= nil then return message, nil end
+                if faultsEnabled then
+                    for _, effectId in ipairs(getImplementEffectIds(implement)) do
+                        local message = getImplementResponse(implement, M.resolveEffect(implement, effectId), "message")
+                        if message ~= nil then return message, nil end
+                    end
                 end
             end
         end
+        if mergerWarning then return "mowerMergerMissing", mergerWarning end
         return nil, nil
+    end
+
+    local function showFaultNotice(displayName, messageKey)
+        if ADS_Utils.isHeadlessServer() then return end
+        local text = g_i18n ~= nil and g_i18n:getText(messageKey) or tostring(messageKey)
+        local icon = messageKey == "ads_breakdowns_hydraulic_hose_burst_message" and "hose" or "warning"
+        if ADS_Hud ~= nil and ADS_Hud.showSideNotice ~= nil
+            and ADS_Hud.showSideNotice(displayName, text, "warning", icon) then
+            return
+        end
+        if g_currentMission.hud.addSideNotification then
+            g_currentMission.hud:addSideNotification(M.COLORS.WARNING, displayName .. ": " .. text)
+        end
     end
 
     function M.syncImplementNotifications(implement, suppressInitial)
@@ -9720,8 +9776,7 @@ do
                 local rootVehicle = (implement.getRootVehicle ~= nil and implement:getRootVehicle()) or implement
                 if not hasEnteredPlayerInVehicleChain(rootVehicle) then
                     spec.pendingSideNotifications = spec.pendingSideNotifications or {}
-                    local text = g_i18n ~= nil and g_i18n:getText(currentMessage) or tostring(currentMessage)
-                    table.insert(spec.pendingSideNotifications, text)
+                    table.insert(spec.pendingSideNotifications, currentMessage)
                 end
             end
             spec.lastImplementNotificationMessages[effectId] = currentMessage
@@ -9732,16 +9787,12 @@ do
             if (AdvancedDamageSystem == nil or AdvancedDamageSystem.getWarningMessagesEnabled == nil
                     or AdvancedDamageSystem.getWarningMessagesEnabled())
                 and g_currentMission ~= nil and g_currentMission.hud ~= nil
-                and g_currentMission.hud.addSideNotification ~= nil
                 and (implement.getOwnerFarmId == nil or implement:getOwnerFarmId() == g_currentMission:getFarmId()) then
                 local displayName = (implement.getFullName ~= nil and implement:getFullName())
                     or (implement.getName ~= nil and implement:getName())
                     or tostring(implement.name or "Implement")
-                for _, notificationText in ipairs(spec.pendingSideNotifications) do
-                    g_currentMission.hud:addSideNotification(
-                        ADS_VehiclePerformance.COLORS.WARNING,
-                        displayName .. ": " .. notificationText
-                    )
+                for _, messageKey in ipairs(spec.pendingSideNotifications) do
+                    showFaultNotice(displayName, messageKey)
                 end
             end
             spec.pendingSideNotifications = {}
@@ -9766,14 +9817,13 @@ do
             return
         end
 
-        if vehicle:getOwnerFarmId() ~= g_currentMission:getFarmId()
-                or g_currentMission.hud == nil
-                or g_currentMission.hud.addSideNotification == nil then
+        if vehicle:getOwnerFarmId() ~= g_currentMission:getFarmId() or g_currentMission.hud == nil then
             return
         end
 
-        for _, notificationText in ipairs(spec.pendingSideNotifications) do
-            g_currentMission.hud:addSideNotification(ADS_VehiclePerformance.COLORS.WARNING, vehicle:getFullName() .. ": " .. notificationText)
+        local displayName = vehicle:getFullName()
+        for _, messageKey in ipairs(spec.pendingSideNotifications) do
+            showFaultNotice(displayName, messageKey)
         end
 
         spec.pendingSideNotifications = {}
@@ -14165,6 +14215,63 @@ function M.setHydraulicHitchMoveDown(self, superFunc, index, moveDown, noEventSe
     return result
 end
 
+do
+-- FS25 recomputes moveTime inside onUpdateTick immediately before interpolation.
+-- A fixed implement can return identical limits, including on the next raise.
+-- Scope the guard to the native call. Only inspect joints on the zero-time path.
+-- TODO: Re-enable after reproducing the Xylon hitch error on the test build.
+local HITCH_ZERO_TIME_GUARD = false
+local hitchTravel = {}
+
+function hitchTravel.move(current, lower, upper, time, dt, raise, ...)
+    if time == 0 and hitchTravel.spec ~= nil then
+        local spec = hitchTravel.spec
+        for _, entry in pairs(spec.attachedImplements) do
+            local joint = spec.attacherJoints[entry.jointDescIndex]
+            if joint ~= nil and joint.allowsLowering and joint.moveTime == 0
+                and joint.moveAlpha == current and (not joint.moveDown) == raise
+                -- Lowering writes the freshly calculated limits only after this call.
+                and (joint.moveDown or (joint.lowerAlpha == lower and joint.upperAlpha == upper)) then
+                -- With no time to interpolate, hold the nearest valid position.
+                return math.clamp(current, math.min(lower, upper), math.max(lower, upper))
+            end
+        end
+    end
+    return hitchTravel.original(current, lower, upper, time, dt, raise, ...)
+end
+
+function hitchTravel.finish(previous, ok, ...)
+    hitchTravel.spec = previous
+    if previous == nil then
+        Utils.getMovedLimitedValue = hitchTravel.original
+        hitchTravel.original = nil
+    end
+    return ok, ...
+end
+
+function hitchTravel.call(self, superFunc, dt, ...)
+    if not HITCH_ZERO_TIME_GUARD or Utils == nil or Utils.getMovedLimitedValue == nil then return pcall(superFunc, self, dt, ...) end
+    local previous = hitchTravel.spec
+    if previous == nil then
+        hitchTravel.original = Utils.getMovedLimitedValue
+        Utils.getMovedLimitedValue = hitchTravel.move
+    end
+    hitchTravel.spec = self.spec_attacherJoints
+    return hitchTravel.finish(previous, pcall(superFunc, self, dt, ...))
+end
+
+function hitchTravel.result(ok, ...)
+    if not ok then error((...), 0) end
+    return ...
+end
+
+function hitchTravel.neutral(self, superFunc, dt, ...)
+    if not HITCH_ZERO_TIME_GUARD then return superFunc(self, dt, ...) end
+    local attached = self.spec_attacherJoints.attachedImplements
+    if attached == nil or next(attached) == nil then return superFunc(self, dt, ...) end
+    return hitchTravel.result(hitchTravel.call(self, superFunc, dt, ...))
+end
+
 function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, dt, ...)
     local spec = self.spec_attacherJoints
     if spec == nil then
@@ -14186,7 +14293,7 @@ function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, 
         or (hitches ~= nil and next(hitches) ~= nil)
     if cacheable and not cleanup and flowRatio >= 1 and ads.neutralHitchRevision ~= nil
         and ads.neutralHitchRevision == ads.effectRevision and ads.neutralHitchSimulated == simulated then
-        return superFunc(self, dt, ...)
+        return hitchTravel.neutral(self, superFunc, dt, ...)
     end
     local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
     local holdModifier = self == rootVehicle and getHydraulicEffectValue(rootVehicle, "HYDRAULIC_HOLD_DRIFT_EFFECT") or 0
@@ -14227,7 +14334,7 @@ function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, 
         if cacheable and (self.getIsADSExcluded == nil or not self:getIsADSExcluded()) then
             ads.neutralHitchRevision, ads.neutralHitchSimulated = ads.effectRevision, simulated
         end
-        return superFunc(self, dt, ...)
+        return hitchTravel.neutral(self, superFunc, dt, ...)
     end
 
     local globalPerformance = getHydraulicPerformance(hydraulicModifier, flowRatio)
@@ -14350,7 +14457,7 @@ function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, 
         end
     end
 
-    local results = packHydraulicResults(pcall(superFunc, self, dt, ...))
+    local results = packHydraulicResults(hitchTravel.call(self, superFunc, dt, ...))
     for joint, original in pairs(originals) do
         joint.moveDefaultTime = original.moveDefaultTime
         joint.allowsLowering = original.allowsLowering
@@ -14426,6 +14533,8 @@ function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, 
         AttacherJoints.updateActionEvents(self)
     end
     return unpack(results, 2, results.n)
+end
+
 end
 
 local HYDRAULIC_SPEED_CHANNELS = { "rot", "trans", "anim" }
@@ -15414,9 +15523,9 @@ function ADS_VehiclePerformance.plowActionEventTurnOverwrite(self, superFunc, ac
         local warning = M.getImplementDismantledHydraulicWarning(self)
         if warning ~= nil then
             if (AdvancedDamageSystem == nil or AdvancedDamageSystem.getWarningMessagesEnabled == nil
-                    or AdvancedDamageSystem.getWarningMessagesEnabled())
-                and g_currentMission ~= nil and g_currentMission.showBlinkingWarning ~= nil then
-                g_currentMission:showBlinkingWarning(warning, 2000)
+                    or AdvancedDamageSystem.getWarningMessagesEnabled("restriction"))
+                and g_currentMission ~= nil then
+                ADS_Utils.showWarning(warning, 2000)
             end
             return
         end
@@ -15915,7 +16024,11 @@ local function setMotorStateWithExhaust(vehicle, superFunc, ...)
         and (motorState == nil or vehicle.getMotorState == nil or previousState ~= motorState) then
         AdvancedDamageSystem.flushInactiveSimulation(vehicle)
     end
-    -- Ignition locks and integrations can enter STARTING without startMotor.
+    -- An incoming MotorStateEvent is applied silently on the server. It
+    -- still needs admission. The native startMotor handoff is depth-guarded.
+    if directStarting and vehicle.isServer and ADS_VehiclePerformance.requestDirectMotorStart(vehicle, spec) then
+        return
+    end
     if directStarting and ADS_VehiclePerformance.isCrankPowerBlocked(vehicle, true) then
         return
     end
@@ -16425,8 +16538,8 @@ M.EffectRegistry.ENGINE_STALLS_CHANCE.handler = {
                             ADS_EffectSyncEvent.send(v, "ENGINE_STALLS_CHANCE", "STALLED")
 
                             if v.isClient and not ADS_Utils.isHeadlessServer()
-                                and AdvancedDamageSystem.getWarningMessagesEnabled() and v:getIsActiveForInput(true) then
-                                g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_engine_stalled_message"), 5000)
+                                and AdvancedDamageSystem.getWarningMessagesEnabled("fault") and v:getIsActiveForInput(true) then
+                                ADS_Utils.showWarningKey("ads_breakdowns_engine_stalled_message", 5000)
                             end
                         end
                     end
@@ -16500,8 +16613,8 @@ M.EffectRegistry.PTO_AUTO_DISENGAGE_CHANCE.handler = {
 
             if effect.extraData.status == "DISENGAGED" then
                 if ADS_VehicleState.disengagePtoConsumers(v) then
-                    if AdvancedDamageSystem.getWarningMessagesEnabled() and v:getIsActiveForInput(true) then
-                        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_pto_auto_disengage_message"), 4000)
+                    if AdvancedDamageSystem.getWarningMessagesEnabled("fault") and v:getIsActiveForInput(true) then
+                        ADS_Utils.showWarningKey("ads_breakdowns_pto_auto_disengage_message", 4000)
                     end
                 end
                 effect.extraData.status = "IDLE"
@@ -16657,11 +16770,17 @@ function M.syncStarterPitch(vehicle, effectId, runtime, starting)
         local previous = runtime.starterPitch
         local drive = runtime.drive
         local rpm = drive and math.floor(drive.rpm + 0.5)
+        -- Trigger corrections on mean starter acceleration and real combustion
+        -- impulses. Still send the actual shaft speed on every such event.
+        local trend = rpm
+        if drive and not drive.runUp and drive.meanStarterRpm then
+            trend = math.floor(drive.meanStarterRpm + drive.fireRpm + 0.5)
+        end
         local sync = ADS_Config.COMPONENTS.HARD_START.DRIVE
         -- Send fuel cut and restoration immediately. Slower haze changes
         -- piggyback on RPM/pitch updates or wait for the next correction.
         local changed = drive and ((drive.pulses or 0) > 0 or drive.sentRunUp ~= drive.runUp
-            or not drive.sentRpm or math.abs(drive.sentRpm - rpm) >= sync.SYNC_RPM_STEP
+            or not drive.sentTrend or math.abs(drive.sentTrend - trend) >= sync.SYNC_RPM_STEP
             or (drive.sentMist ~= runtime.mistCode and (runtime.mistCode == 1 or drive.sentMist == 1
                 or drive.elapsedMs - drive.sentAt >= sync.SYNC_INTERVAL_MS)))
         if not changed and previous == pitch then return end
@@ -16670,7 +16789,7 @@ function M.syncStarterPitch(vehicle, effectId, runtime, starting)
             and math.abs(pitch - previous) < cfg.PITCH_SYNC_STEP then return end
         runtime.starterPitch = pitch
         if drive then
-            drive.sentRpm, drive.sentMist, drive.sentAt, drive.sentRunUp = rpm, runtime.mistCode, drive.elapsedMs, drive.runUp
+            drive.sentTrend, drive.sentMist, drive.sentAt, drive.sentRunUp = trend, runtime.mistCode, drive.elapsedMs, drive.runUp
             if drive.runUp then rpm = -rpm end
         end
         local packet = (runtime.mistCode or 0) + 32 * (drive and drive.pulses or 0)
@@ -17287,13 +17406,9 @@ end
 function cranking.newDrive(vehicle, spec, assist, dt)
     local drive, kind, inferred, feedV = cranking.prepareDrive(vehicle, spec)
     if not drive then return nil end
-    local cfg = ADS_Config.COMPONENTS.HARD_START.DRIVE
     local history = spec.coldCrankProgress
     local retention = history and history.heatC and cranking.pauseFactor(history, dt) or 0
     local retained = retention > 0 and history.heatC * retention or 0
-    -- One sample represents compression scatter at engagement. Never roll
-    -- a success probability per update or let holding the key reroll it.
-    drive.compression = cfg.LOAD_MIN + (cfg.LOAD_MAX - cfg.LOAD_MIN) * (math.random() + math.random()) * 0.5
     drive.rpm, drive.turns, drive.elapsedMs, drive.assist = 0, 0, 0, assist
     drive.fuel = ADS_DieselFuel.beginCrank(vehicle, kind, inferred, feedV)
     ADS_DieselStart.initialize(vehicle, drive, retained)
@@ -17322,7 +17437,12 @@ function cranking.shaftBalance(spec, drive)
     drive.torqueFactor = torque
     local loss = speed.LOSS_V / math.max(torque, 0.01)
     local slope = speed.RATED_V - speed.LOSS_V + loss * drive.drag
-    drive.targetRpm = speed.RATED_RPM * math.clamp((drive.volts - loss * drive.compression) / slope, 0, 1)
+    -- Keep audio and the forecast on the steady target. Only the shaft
+    -- integrator sees the changing load between compression strokes.
+    local scale = speed.RATED_RPM / slope
+    drive.loadCenterRpm = (drive.volts - loss * drive.crankLoad) * scale
+    drive.targetRpm = math.clamp(drive.loadCenterRpm, 0, speed.RATED_RPM)
+    drive.rippleRpm = scale * loss * drive.loadRange
     drive.tau = cfg.INERTIA_MS * (speed.RATED_V - speed.LOSS_V) / (slope * math.max(torque, 0.01))
 end
 
@@ -17331,26 +17451,19 @@ function cranking.powerLost(drive)
 end
 
 -- On-demand snapshot for a possible restart under the present loads. The
--- interval spans compression scatter only. It cannot certify engagement,
--- fuel delivery or sustained combustion. Never start a cycle or roll here.
+-- interval bounds the torque targets before flywheel smoothing. It cannot
+-- certify engagement, fuel delivery or sustained combustion.
 function M.getDieselCrankEstimate(vehicle)
     if not vehicle.isServer then return nil end
     local spec = vehicle.spec_AdvancedDamageSystem
     if not spec then return nil end
     local drive, kind, _, feedV = cranking.prepareDrive(vehicle, spec)
     if not drive then return nil end
-    local cfg = ADS_Config.COMPONENTS.HARD_START.DRIVE
-    drive.compression = 1
     ADS_DieselStart.applyCompressionLoad(spec, drive)
-    local load = drive.compression
-    drive.compression = load * cfg.LOAD_MAX
     cranking.shaftBalance(spec, drive)
-    local low = drive.targetRpm
-    drive.compression = load * cfg.LOAD_MIN
-    cranking.shaftBalance(spec, drive)
-    local high = drive.targetRpm
-    drive.compression = load * (cfg.LOAD_MIN + cfg.LOAD_MAX) * 0.5
-    cranking.shaftBalance(spec, drive)
+    local rated = ADS_Config.ELECTRICAL.CRANK_SPEED.RATED_RPM
+    local low = math.clamp(drive.loadCenterRpm - drive.rippleRpm, 0, rated)
+    local high = math.clamp(drive.loadCenterRpm + drive.rippleRpm, 0, rated)
     return {lowRpm = low, nominalRpm = drive.targetRpm, highRpm = high, minimum = drive.minimum,
         volts = drive.volts, amps = drive.amps, feedV = feedV, kind = kind,
         powerBlocked = cranking.powerLost(drive)}
@@ -17440,8 +17553,8 @@ function M.notifyAfterStartStall(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec.startButtonHeld then spec.starterStalled = true end
     if vehicle.isClient and not ADS_Utils.isHeadlessServer()
-        and AdvancedDamageSystem.getWarningMessagesEnabled() and vehicle:getIsActiveForInput(true) then
-        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_engine_stalled_message"), 5000)
+        and AdvancedDamageSystem.getWarningMessagesEnabled("fault") and vehicle:getIsActiveForInput(true) then
+        ADS_Utils.showWarningKey("ads_breakdowns_engine_stalled_message", 5000)
     end
 end
 
@@ -17466,8 +17579,8 @@ function M.stallAfterStart(vehicle, drive)
     if g_server then ADS_EffectSyncEvent.send(vehicle, "ENGINE_STALLS_CHANCE", "AFTER_START") end
 end
 
-local function pauseCrank(vehicle, spec, runtime)
-    local drive = runtime.drive
+local function pauseCrank(vehicle, spec, runtime, expiredAtMs)
+    local drive = runtime.drive or (expiredAtMs and runtime.caughtDrive)
     local elapsed = drive and drive.elapsedMs or runtime.crankDurationMs - math.max(runtime.timer, 0)
     if elapsed > 0 then
         local features = spec.vehicleProfile and spec.vehicleProfile.featureValues
@@ -17483,11 +17596,17 @@ local function pauseCrank(vehicle, spec, runtime)
     if drive then
         if drive.heatC > 0 and elapsed > 0 then
             local gain = math.max(0, drive.heatC - drive.retainedHeatC)
-            spec.coldCrankProgress = {pausedAtMs = getStarterAttemptTimeMs(),
+            spec.coldCrankProgress = {pausedAtMs = expiredAtMs or getStarterAttemptTimeMs(),
                 wallRiseC = spec.coldCrankProgress and spec.coldCrankProgress.wallRiseC and drive.wallRiseC,
                 heatC = drive.heatC - gain * (1 - ADS_Config.RUNTIME_STATES.COLD_ENGINE.RETRY_RETAINED_SHARE)}
         end
         ADS_DieselFuel.remember(spec, drive.fuel)
+        -- Retained heat, exhaust and rail pressure age from the last real
+        -- stroke, not from the moment the vehicle wakes up.
+        if expiredAtMs then
+            if spec.crankSmokeProgress and drive.fuel.fueledMs > 0 then spec.crankSmokeProgress.pausedAtMs = expiredAtMs end
+            if spec.dieselPrime then spec.dieselPrime.time = expiredAtMs end
+        end
         ADS_DieselStart.finish(vehicle, drive, drive.stalled and "STALLED" or drive.result == "POWER LOSS" and "POWER LOSS" or "RELEASED")
         return
     end
@@ -17539,7 +17658,21 @@ M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
             local effect = getEffectState(v, effectName)
             if not effect then return end
 
-            local motorStartDelay = ADS_Config.COMPONENTS.HARD_START.MOTOR_START_DELAY_MS
+            local startCfg = ADS_Config.COMPONENTS.HARD_START
+            if v.isServer and (runtime.lastDieselTickMs or (effect.physical and runtime.status == "CRANKING")) then
+                local now = getStarterAttemptTimeMs()
+                local last = runtime.lastDieselTickMs
+                -- Only time missing from the simulation counts. A slow frame
+                -- already supplies its elapsed time in dt, even across a pause.
+                if last and now - last - dt >= startCfg.MISSED_UPDATE_LIMIT_MS then
+                    M.traceStarter(v, false, "Aborting %s after %.0f ms without updates", runtime.status, now - last - dt)
+                    if spec.startButtonHeld then spec.starterStalled = true end
+                    M.cancelStarterCranking(v, effectName, true, nil, last)
+                    return
+                end
+                runtime.lastDieselTickMs = now
+            end
+            local motorStartDelay = startCfg.MOTOR_START_DELAY_MS
             local startFadeMs = 0
             local endFadeMs = -1500
 
@@ -17686,7 +17819,7 @@ M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
                     end
                 end
                 effect.extraData.status = 'IDLE'
-                effect.extraData.dieselRequest = nil
+                effect.extraData.dieselRequest, runtime.lastDieselTickMs = nil, nil
                 effect.extraData.coldCatch, effect.extraData.coldReleaseMs = nil, nil
                 effect.extraData.crankDurationMs, effect.extraData.starterPitch = nil, nil
                 effect.extraData.fadingCatch = v.isClient and not ADS_Utils.isHeadlessServer()
@@ -17745,32 +17878,47 @@ M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
 
 -- A release ends a crank, but must not undo an already successful catch.
 -- Loss of power and removal of the effect can also abort the catch delay.
-function M.cancelStarterCranking(vehicle, effectId, abortPassed, excludedConnection)
+function M.cancelStarterCranking(vehicle, effectId, abortPassed, excludedConnection, expiredAtMs)
     local spec = vehicle.spec_AdvancedDamageSystem
     if not abortPassed and spec.physicalStarterReleased and effectId == "ENGINE_HARD_START_MODIFIER" then return end
     if abortPassed then spec.starterTail = nil end
     local runtime = M.getEffectRuntime(vehicle, effectId)
+    local pendingRelease = not vehicle.isServer and spec.physicalStarterReleased and spec.pendingCrankMs
     if abortPassed and effectId == "ENGINE_HARD_START_MODIFIER" then spec.pendingCrankMs = nil end
     if spec.observedStarter ~= nil and spec.observedStarter.id == effectId then
         spec.observedStarter = nil
     elseif runtime == nil or (runtime.status ~= "CRANKING" and not (abortPassed and runtime.status == "PASSED")) then
-        return
+        -- A replica can be waiting for native STARTING with only the
+        -- release flag (late join or local PASSED timer already elapsed).
+        if not abortPassed or effectId ~= "ENGINE_HARD_START_MODIFIER" or not pendingRelease then return end
     end
-    if effectId == "ENGINE_HARD_START_MODIFIER" and spec.physicalStarterReleased then
+    local released = effectId == "ENGINE_HARD_START_MODIFIER" and spec.physicalStarterReleased
+    -- An empty cab can sleep before the next vehicle-state snapshot.
+    if released or (runtime and runtime.lastDieselTickMs) then
         spec.starterReleaseMs, spec.physicalStarterReleased, spec.isCranking = nil, nil, false
     end
     if effectId == "ENGINE_HARD_START_MODIFIER" and spec.dieselRunSound then
         ADS_Audio.stopDieselRunSound(vehicle, true)
+        -- A failed catch never triggers the native shutdown hook. Give
+        -- the next attempt the same head start while this one dies away.
+        if released and spec.dieselRunSound and spec.dieselRunSound.stallKey then
+            M.primeStarterAudio(vehicle)
+        end
+    end
+    if (released or (runtime and runtime.status == "PASSED")) and vehicle.isClient and not ADS_Utils.isHeadlessServer() then
+        if ADS_Audio then
+            ADS_Audio.stop(vehicle, "vehicle.coldStartCatch")
+            if released then ADS_Audio.stop(vehicle, "vehicle.starterCrankingEnd") end
+        end
+        if spec.exhaustSmoke then ADS_ExhaustPuffs.setColdCatch(vehicle, nil) end
     end
     if runtime ~= nil then
-        if runtime.status == "PASSED" and vehicle.isClient and not ADS_Utils.isHeadlessServer() then
-            if ADS_Audio then ADS_Audio.stop(vehicle, "vehicle.coldStartCatch") end
-            if spec.exhaustSmoke then ADS_ExhaustPuffs.setColdCatch(vehicle, nil) end
-        end
         if vehicle.isServer and effectId == "ENGINE_HARD_START_MODIFIER"
-            and runtime.status == "CRANKING" and (runtime.drive or runtime.crankDurationMs) then
-            pauseCrank(vehicle, spec, runtime)
+            and ((runtime.status == "CRANKING" and (runtime.drive or runtime.crankDurationMs))
+                or (expiredAtMs and runtime.caughtDrive)) then
+            pauseCrank(vehicle, spec, runtime, expiredAtMs)
         end
+        runtime.lastDieselTickMs = nil
         runtime.status = "IDLE"
         runtime.timer = 0
         runtime.crankDurationMs, runtime.starterPitch, runtime.drive = nil, nil, nil
@@ -18038,12 +18186,63 @@ function M.getDismantledComponentWarning(vehicle)
     return componentName
 end
 
+function cranking.refreshColdMarker(vehicle, spec)
+    local cold = M.ConditionRegistry.COLD_ENGINE.state.calculateProgress(vehicle) > 0
+    if cold == (spec.activeBreakdowns.COLD_ENGINE ~= nil) then return false end
+    M.syncRuntimeStates(vehicle, 0, true)
+    return true
+end
+
 function M.requestDirectMotorStart(vehicle, spec)
     if not usesAuthoritativeCrankPower(vehicle, spec) then return false end
-    if M.beginStarterAttempt(vehicle, spec.startButtonHeld == true) then
-        MotorStateEvent.sendEvent(vehicle, MotorState.STARTING, false)
+    if not vehicle.isServer then
+        if M.beginStarterAttempt(vehicle, spec.startButtonHeld == true) then
+            MotorStateEvent.sendEvent(vehicle, MotorState.STARTING, false)
+        end
+        return true
+    end
+
+    -- Only a controlled diesel can replace this state change with a held
+    -- starter request. Powered attachments and workers keep their own controls.
+    if not vehicle.getIsControlled or not vehicle:getIsControlled() or M.isAutomatedDriver(vehicle)
+        or not ADS_Electrical.getCrankSupply or spec.starterTest then return false end
+    local hard = spec.effectRuntime and spec.effectRuntime.ENGINE_HARD_START_MODIFIER
+    if spec.physicalStarterReleased or (hard and hard.dieselRequest and hard.status ~= "IDLE") then return true end
+
+    local request, diesel = ADS_DieselStart.getCrankRequest(vehicle, spec)
+    if not diesel then return false end
+    -- The parked interval was settled above, possibly before the first
+    -- cold-state tick. A fault already requires a crank at any temperature.
+    if (not request or request.coldOnly) and cranking.refreshColdMarker(vehicle, spec) then
+        request = ADS_DieselStart.getCrankRequest(vehicle, spec)
+    end
+    if not request and not M.resolveEffect(vehicle, "ENGINE_FAILURE") then return false end
+
+    -- A state packet is not a key press. Do not synthesize a permanently
+    -- held key or let repeated requests reroll engagement on the server.
+    if spec.startButtonHeld and not spec.starterStalled and not spec.starterAttemptInProgress
+        and vehicle.getCanMotorRun and vehicle:getCanMotorRun() then
+        vehicle:startMotor(false)
     end
     return true
+end
+
+-- Peers decide silent starts and stops themselves on cab entry, exit and AI
+-- jobs, and FS never answers a request that matches the server's state. Defer
+-- the reply to the next update so it follows every event of the same action.
+function M.queueMotorStateConfirmation(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local info = g_currentMission and g_currentMission.missionDynamicInfo
+    if spec == nil or not vehicle.isServer or vehicle.getMotorState == nil or not (info and info.isMultiplayer) then
+        return
+    end
+    spec.motorStateConfirmationPending = true
+    if vehicle.raiseActive then vehicle:raiseActive() end
+end
+
+function M.sendMotorStateConfirmation(vehicle)
+    vehicle.spec_AdvancedDamageSystem.motorStateConfirmationPending = nil
+    MotorStateEvent.sendEvent(vehicle, vehicle:getMotorState(), false)
 end
 
 -- FS25 broadcasts the incoming motor event even if startMotor refuses. For
@@ -18063,6 +18262,14 @@ function M.installMotorStartEventHook()
     if not M.motorStateEventHookInstalled and MotorStateEvent and MotorStateEvent.run then
         MotorStateEvent.run = Utils.overwrittenFunction(MotorStateEvent.run, function(event, superFunc, connection, ...)
             local vehicle = event.vehicle
+            if vehicle and vehicle.spec_AdvancedDamageSystem then
+                if not connection:getIsServer() then
+                    M.queueMotorStateConfirmation(vehicle)
+                elseif vehicle:getIsSynchronized() and vehicle:getMotorState() == event.motorState then
+                    -- A confirmation must not replay starter or engine sounds.
+                    return
+                end
+            end
             if event.motorState ~= MotorState.STARTING or connection:getIsServer() or not vehicle
                 or not vehicle.isServer or not usesAuthoritativeCrankPower(vehicle, vehicle.spec_AdvancedDamageSystem) then
                 return superFunc(event, connection, ...)
@@ -18085,6 +18292,7 @@ function M.installMotorStartEventHook()
     MotorSetTurnedOnEvent.run = Utils.overwrittenFunction(MotorSetTurnedOnEvent.run, function(event, superFunc, connection, ...)
         local vehicle = event.vehicle
         local spec = vehicle and vehicle.spec_AdvancedDamageSystem
+        if spec and not connection:getIsServer() then M.queueMotorStateConfirmation(vehicle) end
         if spec == nil or not event.turnedOn or (not vehicle.isServer and not connection:getIsServer()) then
             return superFunc(event, connection, ...)
         end
@@ -18172,10 +18380,7 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
     if self.isServer and spec and spec.parkedThermalMs and not passed and not settled
         and not spec.isCranking and not spec.coldAutoStartDeferred and not self:getIsADSExcluded() then
         ADS_Thermal.flushParked(self)
-        local cold = M.ConditionRegistry.COLD_ENGINE.state.calculateProgress(self) > 0
-        if cold ~= (spec.activeBreakdowns.COLD_ENGINE ~= nil) then
-            M.syncRuntimeStates(self, 0, true)
-        end
+        cranking.refreshColdMarker(self, spec)
     end
     local engineFailure = getEffectState(self, "ENGINE_FAILURE")
     local engineHardStart = getEffectState(self, "ENGINE_HARD_START_MODIFIER")
@@ -18216,11 +18421,13 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
         and ADS_Consumables.getMissingFieldFilter(self)
     if missingFilter then
         if g_client ~= nil and g_currentMission ~= nil and g_currentMission.controlledVehicle == self
+            and (AdvancedDamageSystem.getWarningMessagesEnabled == nil
+                or AdvancedDamageSystem.getWarningMessagesEnabled("restriction"))
             and g_i18n ~= nil and (spec.nextMissingFilterWarning == nil or g_time >= spec.nextMissingFilterWarning) then
             local duration = ADS_Config.SERVICE_POINTS.FIELD_FILTER.START_WARNING_MS
             spec.nextMissingFilterWarning = g_time + duration
             local filterName = g_i18n:getText(ADS_Consumables.getFieldFilterNameKey(missingFilter, self))
-            g_currentMission:showBlinkingWarning(
+            ADS_Utils.showWarning(
                 string.format(g_i18n:getText("ads_engine_start_missing_filter"), filterName), duration)
         end
         return
@@ -18229,11 +18436,13 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
     local missingComponentWarning = M.getDismantledComponentWarning(self)
     if missingComponentWarning ~= nil then
         if g_client ~= nil and g_currentMission ~= nil and g_currentMission.controlledVehicle == self
+            and (AdvancedDamageSystem.getWarningMessagesEnabled == nil
+                or AdvancedDamageSystem.getWarningMessagesEnabled("restriction"))
             and g_i18n ~= nil and (spec.nextMissingComponentWarning == nil or g_time >= spec.nextMissingComponentWarning) then
             local duration = ADS_Config.SERVICE_POINTS ~= nil and ADS_Config.SERVICE_POINTS.FIELD_FILTER ~= nil
                 and ADS_Config.SERVICE_POINTS.FIELD_FILTER.START_WARNING_MS or 3500
             spec.nextMissingComponentWarning = g_time + duration
-            g_currentMission:showBlinkingWarning(missingComponentWarning, duration)
+            ADS_Utils.showWarning(missingComponentWarning, duration)
         end
         return
     end
@@ -18276,23 +18485,10 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
     local starterFullFailure = M.resolveEffect(self, "STARTER_FULL_FAILURE_EFFECT")
     if starterFullFailure ~= nil and starterFullFailure.value == true and not isAutomationStart and not spec.physicalStarterReleased then
         local hardStartRuntime = M.getEffectRuntime(self, "ENGINE_HARD_START_MODIFIER")
-        if hardStartRuntime ~= nil and hardStartRuntime.status ~= "IDLE" then
-            if spec.dieselRunSound then ADS_Audio.stopDieselRunSound(self) end
-            if self.isServer and hardStartRuntime.drive then
-                hardStartRuntime.drive.result = "POWER LOSS"
-                pauseCrank(self, spec, hardStartRuntime)
-            end
-            hardStartRuntime.status = "IDLE"
-            hardStartRuntime.timer = 0
-            spec.pendingCrankMs = nil
-            hardStartRuntime.crankDurationMs, hardStartRuntime.starterPitch = nil, nil
-            hardStartRuntime.drive, hardStartRuntime.shaftRpm = nil, nil
-            hardStartRuntime.coldCrankSoundSeed = nil
-            hardStartRuntime.starterCue = nil
-            if self.isServer then
-                ADS_EffectSyncEvent.send(self, "ENGINE_HARD_START_MODIFIER", "IDLE", 0, 0, 0)
-            end
+        if self.isServer and hardStartRuntime and hardStartRuntime.drive then
+            hardStartRuntime.drive.result = "POWER LOSS"
         end
+        M.cancelStarterCranking(self, "ENGINE_HARD_START_MODIFIER", true)
         spec.isCranking = false
         -- A dead starter plays one burst of solenoid clicks per key press, no more
         -- often than the automatic retry interval while auto-start keeps asking.
@@ -18467,6 +18663,10 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
             end
         end
         engineHardStart.extraData.status = 'CRANKING'
+        if self.isServer and engineHardStart.physical then
+            engineHardStart.extraData.lastDieselTickMs = getStarterAttemptTimeMs()
+            if self.raiseActive then self:raiseActive() end
+        end
         M.syncStarterPitch(self, "ENGINE_HARD_START_MODIFIER", engineHardStart.extraData, true)
         return
     end
@@ -18657,8 +18857,8 @@ M.EffectRegistry.GEAR_REJECTION_CHANCE.handler = {
                                 if ADS_Audio ~= nil then
                                     ADS_Audio.play(v, "vehicle.gearDisengage1")
                                 end
-                                if AdvancedDamageSystem.getWarningMessagesEnabled() and v:getIsActiveForInput(true) then
-                                    g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_gear_disengage_message"), 3000)
+                                if AdvancedDamageSystem.getWarningMessagesEnabled("fault") and v:getIsActiveForInput(true) then
+                                    ADS_Utils.showWarningKey("ads_breakdowns_gear_disengage_message", 3000)
                                 end
                             end
                         end
@@ -18760,8 +18960,8 @@ function ADS_VehiclePerformance.getCanMotorRun(self, superFunc)
         and ADS_Components.hasDismantledComponent(self, true) then
         return false
     elseif self:isUnderService() then
-        if AdvancedDamageSystem.getWarningMessagesEnabled() and self:getIsActiveForInput(true) then
-            g_currentMission:showBlinkingWarning(g_i18n:getText(self:getCurrentStatus()) .. " " .. g_i18n:getText("ads_breakdown_at_progress_message", 100))
+        if AdvancedDamageSystem.getWarningMessagesEnabled("restriction") and self:getIsActiveForInput(true) then
+            ADS_Utils.showWarning(g_i18n:getText(self:getCurrentStatus()) .. " " .. g_i18n:getText("ads_breakdown_at_progress_message", 100))
         end
         return false
     end

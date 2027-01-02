@@ -112,16 +112,54 @@ local function localizeNotification(payload)
         )
     end
     if #arguments == 0 then
-        return text
+        return text, values[1]
     end
     local success, formatted = pcall(string.format, text, unpack(arguments))
-    return success and formatted or text
+    local subject = success and text:match("^%%s%s*:") ~= nil and arguments[1] or nil
+    return success and formatted or text, values[1], subject
+end
+
+
+local function showStatusNotice(vehicle, text, key, subject)
+    if ADS_Hud == nil or ADS_Hud.showSideNotice == nil then
+        return false
+    end
+    local title = subject or (vehicle.getFullName ~= nil and vehicle:getFullName() or nil)
+    local body = text
+    if title ~= nil and title ~= "" and text:sub(1, #title) == title then
+        local remainder = text:sub(#title + 1):match("^%s*:%s*(.+)$")
+        if remainder ~= nil then
+            body = remainder
+        end
+    end
+    if title == nil or title == "" then
+        title = g_i18n ~= nil and g_i18n:getText("ads_ws_header_title") or nil
+    end
+
+    local kind, icon = "info", "info"
+    if key == "ads_ws_notification_work_completed" then
+        kind, icon = "success", "done"
+    elseif key == "ads_evacuation_complete" then
+        kind, icon = "success", "transport"
+    elseif key == "ads_aiWorker_oil_pressure_stop_notification" then
+        kind, icon = "warning", "engine"
+    elseif key == "ads_aiWorker_no_money_notification" then
+        kind, icon = "warning", "warning"
+    elseif key ~= nil and key:match("^ads_ws_notification_inspection_critical") then
+        kind, icon = "critical", "repair"
+    elseif key ~= nil and key:match("^ads_ws_notification_inspection_recommended") then
+        kind, icon = "warning", "repair"
+    elseif key ~= nil and key:match("^ads_ws_notification_inspection_all_good") then
+        kind, icon = "success", "done"
+    end
+    return ADS_Hud.showSideNotice(title, body, kind, icon)
 end
 
 
 -- The farm the work served gets the notice: the owner, or the customer of an
 -- inspection of a listed UEY vehicle (stored in its work order).
 local function notifyOwner(vehicle, text)
+    if ADS_Utils.isHeadlessServer() then return end
     local spec = vehicle.spec_AdvancedDamageSystem
         or (ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(vehicle) or nil)
     if text == nil or text == "" or g_currentMission == nil
@@ -130,11 +168,12 @@ local function notifyOwner(vehicle, text)
         return
     end
 
-    local localizedText = localizeNotification(text)
+    local localizedText, key, subject = localizeNotification(text)
     if localizedText == "" then
         return
     end
     if g_currentMission.hud ~= nil
+        and not showStatusNotice(vehicle, localizedText, key, subject)
         and g_currentMission.hud.addSideNotification ~= nil then
         g_currentMission.hud:addSideNotification(
             { 1, 1, 1, 1 },

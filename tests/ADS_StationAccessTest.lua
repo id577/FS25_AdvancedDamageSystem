@@ -129,10 +129,34 @@ g_inputBinding = {
     setActionEventTextPriority = function() end
 }
 local input = {player = player}
+local card, names = nil, 0
+skid.getFullName = function() names = names + 1; return "SU-400" end
+truck.getFullName = function() return "Daily" end
+ADS_Hud = {showHandActionContext = function(...) card = {...} end,
+    showDriverActionContext = function(...) card = {...} end}
 Skid.registerDriverAction(input, "player")
 Skid.registerDriverAction(input, "vehicle")
 Skid.updateDriverAction()
 assert(events.foot.active and events.foot.label == "ads_station_refill_title", "on-foot action survives cab registration")
+assert(card[1] == "SU-400 · ads_ws_header_title" and card[3] == "foot" and card[4] == events.foot.label)
+card = nil
+Skid.updateDriverAction()
+assert(card and names == 1, "resubmit the card between scans without resolving the station again")
+card, visible = nil, true
+Skid.updateDriverAction()
+assert(not card and not events.foot.active)
+visible = false
+Skid.updateDriverAction()
+assert(card and events.foot.active)
+point.ownWorkshop = false
+g_time = g_time + ADS_Config.FIELD_SERVICE_SKID.BARREL_SCAN_MS
+Skid.updateDriverAction()
+assert(card[1] == "SU-400 · ads_spec_workshop_dealer")
+point.ownWorkshop = true
+card, g_isDedicatedServer = nil, true
+Skid.updateDriverAction()
+assert(not card, "no local context on a dedicated host")
+g_isDedicatedServer = false
 point.vehicleShapesInRange.skidShape = nil
 events.foot.run()
 assert(opened == nil, "leaving the workshop between prompt and click is refused")
@@ -145,8 +169,11 @@ truck.rootNode.x = 0
 
 context, player.currentVehicle, opened = "vehicle", truck, nil
 ADS_OilBarrels = {pallets = {}, PALLET_SPEC = "spec_ADS_TEST.adsBarrelPallet"}
+card = nil
 Skid.updateDriverAction()
 assert(events.cab.active and events.cab.label == "ads_station_refill_title", "cab action falls back to the shop")
+assert(card[1] == "Daily · ads_ws_header_title" and card[3] == "cab" and card[4] == events.cab.label)
+assert(not events.foot.active)
 events.cab.run()
 assert(opened == truck, "cab action opens the Daily refill")
 
@@ -176,6 +203,16 @@ local request
 ADS_FieldServiceSkidFillEvent = {sendRequest = function(station, index, pallet) request = {station, index, pallet} end}
 Skid.updateDriverAction()
 assert(events.cab.label == "input_ADS_SKID_REFILL_FROM_BARREL", "a nearby barrel takes precedence")
+assert(card[1] == "Oil · 10", "show only what fits, not all 20 litres on the pallet")
+assert(card[2] == "images/icons/hud/hud_fuel_level.dds" and card[3] == "cab")
+assert(card[4] == "ads_action_station_from_barrel", "shorten only the card title")
+card, visible = nil, true
+Skid.updateDriverAction()
+assert(not events.cab.active and card == nil, "a menu suspends both the prompt and the binding")
+visible = false
+Skid.updateDriverAction()
+assert(events.cab.active and card ~= nil)
+ADS_Hud = nil
 opened = nil
 events.cab.run()
 assert(opened == nil and request[1] == truck and request[2] == 2 and request[3] == barrel,

@@ -224,6 +224,7 @@ update()
 equal(C.isComponentActive(header, "headerKnife"), true, "partial width activates full base-wear mode")
 equal(F.get(header, "wetCrop"), 0.1875, "grain head uses combine wetness and actual crop load")
 equal(F.get(header, "implementWorkOverspeed"), 1, "full overspeed intensity at 150 percent")
+equal(F.get(header, "implementTransportSpeed"), 0, "harvesting is not transport")
 equal(F.get(header, "implementTurnInSoil"), 0, "a cutter is not a tillage tool")
 equal(F.get(header, "implementHardSurfaceDrag"), 0, "no inferred contact from crop activity")
 spec.headerLastHarvestLoad = 1
@@ -234,6 +235,7 @@ g_currentMission.time = g_currentMission.time + 1000
 update()
 equal(C.isComponentActive(header, "headerKnife"), false, "old crop processing expires")
 equal(F.get(header, "implementWorkOverspeed"), 0, "empty drive at road speed does not incur harvest overspeed")
+assert(F.get(header, "implementTransportSpeed") > 0, "mounted header still carries the transport penalty")
 
 ADS_Consumables.initializeImplementState(header)
 local oils = spec.consumables
@@ -318,6 +320,7 @@ do
     end
     equal(F.get(cutter, "implementHardSurfaceDrag"), 0, "road transport does not drag the cutter")
     equal(F.get(cutter, "implementWorkOverspeed"), 0, "road speed is not cutting overspeed")
+    equal(F.get(cutter, "implementTransportSpeed"), 0, "the trailer supports the header frame")
     tractor.spec_AdvancedDamageSystem.factorFrame.values.vibration = 0.21
     equal(sample(), 0.21, "use the latest chassis sample")
     trailer.speed = 0

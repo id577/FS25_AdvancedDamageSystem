@@ -238,7 +238,9 @@ do
     ADS_ServicePointHud = {getPourTarget = function() if aimed then return tractor end end}
     world.near(C.fillCanister(can, DIESEL, 10, 30), 10)
     held.capacity, held.fillTypeIndex, held.fillLevel = 20, DIESEL, 10
-    assert(C.getPourHint(tool) == "ads_skid_gun_refuel")
+    local hint, _, _, actionKey, title, target = C.getPourHint(tool)
+    assert(hint == "ads_skid_gun_refuel" and actionKey == "ads_skid_gun_refuel")
+    assert(title == hint and target == "Tractor")
     running = true
     assert(not C.startPourServer(player, tool, tractor))
     running, access = false, false

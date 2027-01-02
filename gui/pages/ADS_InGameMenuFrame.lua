@@ -963,12 +963,20 @@ function M:onFrameClose()
     M:superClass().onFrameClose(self)
 end
 
+function M:mouseEvent(x, y, isDown, isUp, button, eventUsed)
+    if self.isPageOpen and not eventUsed and self:getCurrentSubCategory() == M.SUB_CATEGORY.SETTINGS then
+        ADS_SettingsPage.settingsPointer(self, x, y)
+    end
+    return M:superClass().mouseEvent(self, x, y, isDown, isUp, button, eventUsed)
+end
+
 function M:update(dt)
     M:superClass().update(self, dt)
     self:updateScreenEdgeSliders()
 
     local state = self:getCurrentSubCategory()
     if state == M.SUB_CATEGORY.SETTINGS then
+        ADS_SettingsPage.updateHelp(self, dt)
         return
     end
 

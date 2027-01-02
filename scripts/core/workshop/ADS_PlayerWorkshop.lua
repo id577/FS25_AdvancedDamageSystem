@@ -14,6 +14,8 @@ local M = ADS_PlayerWorkshop
 -- Issued batteries and air filters retain their condition and source farm
 -- until installation or return after an unfinished order.
 -- Wrench repairs use the workshop's shared component diagnosis rules.
+-- Starting a mower or its tractor ends manual tightening at the last applied level.
+-- Held fastener work drives the local wrench pose independently of workshop orders.
 -- Equipment uses the repair wrench pose and sounds with separate completion cues.
 -- Confirmed steps and automatic mode belong to each procedure. A resumed
 -- session can receive its work order after the local mini-game has opened.
@@ -3992,6 +3994,7 @@ end
 local wrenchAnimation = nil
 local mountWork = nil
 local drainRatchet
+local localFastenerTighten
 local SOUND_DRAIN_RATCHET = "player.servicePoint.ratchet"
 
 local function captureToolNode(handTool, mappingKey)
@@ -4373,7 +4376,6 @@ end
 
 local FASTENER_SYNC_INTERVAL_MS = 150
 local fastenerSessions = {}
-local localFastenerTighten = nil
 
 local function getFastenerFullDurationMs(handTool)
     local cfg = ADS_Config ~= nil and ADS_Config.SERVICE_POINTS ~= nil
@@ -4403,13 +4405,7 @@ local function isFastenerSessionValid(vehicle, player, handTool, checkFullLevel)
     if ADS_ServicePoints == nil or not ADS_ServicePoints.canAccess(vehicle, player) then
         return false
     end
-    if vehicle.getCurrentStatus ~= nil and vehicle:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then
-        return false
-    end
-    local cfg = ADS_Config.SERVICE_POINTS.FASTENERS or {}
-    local maxSpeed = tonumber(cfg.MAX_SPEED_KMH) or 1.0
-    local speedKmh = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
-    if speedKmh >= maxSpeed then
+    if ADS_ServicePoints.getFastenersVehicleBlockKey(vehicle) ~= nil then
         return false
     end
     local px, py, pz = getWorldTranslation(player.rootNode)
@@ -4423,6 +4419,7 @@ local function isFastenerSessionValid(vehicle, player, handTool, checkFullLevel)
         return false
     end
     local level = tonumber(state.level) or 1.0
+    local cfg = ADS_Config.SERVICE_POINTS.FASTENERS or {}
     if checkFullLevel and level >= (tonumber(cfg.FULL_LEVEL) or 0.99) then
         return false
     end
@@ -4639,14 +4636,7 @@ updateLocalFastenerTighten = function(dt)
         M.stopFastenerTighten()
         return
     end
-    if vehicle.getCurrentStatus ~= nil and vehicle:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then
-        M.stopFastenerTighten()
-        return
-    end
-    local cfg = ADS_Config.SERVICE_POINTS.FASTENERS or {}
-    local maxSpeed = tonumber(cfg.MAX_SPEED_KMH) or 1.0
-    local speedKmh = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
-    if speedKmh >= maxSpeed then
+    if ADS_ServicePoints.getFastenersVehicleBlockKey(vehicle) ~= nil then
         M.stopFastenerTighten()
         return
     end

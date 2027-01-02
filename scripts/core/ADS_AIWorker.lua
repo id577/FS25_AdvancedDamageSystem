@@ -4,6 +4,7 @@
 -- Optional shift rules, server only, both on by default:
 --   self-service fills points below the threshold with the recommended grease
 --   or chain oil (paid per gram or millilitre, free on contract vehicles),
+--   tightens fasteners on implements and integrated mowing units,
 --   blows out the removable air-filter clogging and the radiator with the
 --   intakes (reversible-fan cycle when installed); one log record per day;
 --   refusal stops the worker while a consumable violates the warranty and
@@ -685,14 +686,14 @@ local function lubricatePoints(vehicle, config, result)
     local implementKeys = ADS_Consumables.IMPLEMENT_LUBRICATION_KEYS
         or {"implementJointLubrication", "implementBearingLubrication"}
     local fastenersKey = ADS_Consumables.IMPLEMENT_FASTENERS_KEY or "implementFasteners"
-    for _, implement in ipairs(collectAttachedImplements(vehicle)) do
+    local function serviceImplementParts(implement)
         local implChanged = lubricateTarget(implement, implementKeys, tractorIsContract or isContractVehicle(implement))
         local fastenersState = ADS_Consumables.getConsumableState(implement, fastenersKey)
         if fastenersState ~= nil
             and ADS_Consumables.isConsumableApplicable(implement, fastenersKey)
             and sanitize(fastenersState.level, 1, 0, 1) < threshold
             and ADS_Consumables.tightenFasteners ~= nil
-            and ADS_Consumables.tightenFasteners(implement, fastenersKey, nil, {ignoreContract = true}) then
+            and ADS_Consumables.tightenFasteners(implement, fastenersKey, nil, {ignoreContract = true, deferDirty = true}) then
             ADS_Maintenance.recordWorkerService(
                 implement,
                 ADS_Maintenance.PROCEDURE_TYPES.TIGHTEN_FASTENERS,
@@ -703,7 +704,15 @@ local function lubricatePoints(vehicle, config, result)
             result.changed = true
             implChanged = true
         end
-        if implChanged then
+        return implChanged
+    end
+    -- The work unit was greased above. Its joints, optional chain and fasteners
+    -- live on the same vehicle and share the final dirty flag in serviceVehicle.
+    if ADS_Mowers ~= nil and ADS_Mowers.getProfile(vehicle) ~= nil then
+        serviceImplementParts(vehicle)
+    end
+    for _, implement in ipairs(collectAttachedImplements(vehicle)) do
+        if serviceImplementParts(implement) then
             ADS_Consumables.raiseDirty(implement)
         end
     end
@@ -763,6 +772,13 @@ end
 --                         REFUSAL
 -- ----------------------------------------------------------
 
+local function checkRefusal(reasons, target, key)
+    local condition = ADS_Consumables.getMaintenanceCondition(target, key, true)
+    if condition ~= nil and condition.severity > 0 then
+        reasons[#reasons + 1] = {key = key, operation = condition.operation, severity = condition.severity}
+    end
+end
+
 --- Consumables that violate the warranty and leasing operating thresholds,
 --- sorted by key: {key, operation, severity}. Empty for contract vehicles.
 function M.getRefusalReasons(vehicle)
@@ -771,10 +787,11 @@ function M.getRefusalReasons(vehicle)
         return reasons
     end
     for key in pairs(ADS_Consumables.REPLACEABLE_KEYS) do
-        local condition = ADS_Consumables.getMaintenanceCondition(vehicle, key, true)
-        if condition ~= nil and condition.severity > 0 then
-            reasons[#reasons + 1] = {key = key, operation = condition.operation, severity = condition.severity}
-        end
+        checkRefusal(reasons, vehicle, key)
+    end
+    -- All lubrication points are already replaceable. Fasteners are tightened.
+    if ADS_Mowers ~= nil and ADS_Mowers.getProfile(vehicle) ~= nil then
+        checkRefusal(reasons, vehicle, ADS_Consumables.IMPLEMENT_FASTENERS_KEY)
     end
     local implementKeys = ADS_Consumables.IMPLEMENT_CONSUMABLE_KEYS
         or ADS_Consumables.IMPLEMENT_LUBRICATION_KEYS
@@ -782,10 +799,7 @@ function M.getRefusalReasons(vehicle)
     for _, implement in ipairs(collectAttachedImplements(vehicle)) do
         if not isContractVehicle(implement) then
             for _, key in ipairs(implementKeys) do
-                local condition = ADS_Consumables.getMaintenanceCondition(implement, key, true)
-                if condition ~= nil and condition.severity > 0 then
-                    reasons[#reasons + 1] = {key = key, operation = condition.operation, severity = condition.severity}
-                end
+                checkRefusal(reasons, implement, key)
             end
         end
     end

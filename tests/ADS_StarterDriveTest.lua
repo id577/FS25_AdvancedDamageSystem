@@ -62,8 +62,18 @@ for _, entry in ipairs(states) do
     end
 end
 P.EffectRegistry[id].handler.getCrankingDurationMs = function() error("diesel used a countdown") end
+-- Preserve the original Windows fixture sequences across Lua 5.1 hosts.
+-- Only this isolated test uses the local stream, including its retries.
+local originalRandom, fixtureSeed = math.random, 12280
+math.random = function(a, b)
+    fixtureSeed = (214013 * fixtureSeed + 2531011) % 4294967296
+    local u = (math.floor(fixtureSeed / 65536) % 32768) % 32767 / 32767
+    if not a then return u end
+    if not b then a, b = 1, a end
+    return a + math.floor(u * (b - a + 1))
+end
 local function start(temp, soc, tier, starter, electronic, heat, options)
-    math.randomseed(12280)
+    fixtureSeed = options and options.seed or 12280
     local v = makeVehicle(false)
     local s = v.spec_AdvancedDamageSystem
     v.addBreakdown, v.removeBreakdown, v.setBreakdownProgress = P.addBreakdown, P.removeBreakdown, P.setBreakdownProgress
@@ -123,6 +133,7 @@ local function start(temp, soc, tier, starter, electronic, heat, options)
         P.startMotor(self, function() v.started = true end, no, passed)
     end
     s.startButtonHeld = true
+    if options.prepareOnly then return v, s end
     v:startMotor(false)
     local rt = s.effectRuntime[id]
     if options.native then
@@ -137,6 +148,202 @@ local function start(temp, soc, tier, starter, electronic, heat, options)
     step(100)
     assert(rt.drive and not rt.crankDurationMs)
     return rt, step, s, v
+end
+
+local afterCfg = ADS_Config.COMPONENTS.HARD_START.AFTER_START
+assert(afterCfg.ENABLED == false)
+
+-- A cab mod can request STARTING without calling startMotor. Exercise the
+-- actual server override, including a silent application of a driver's event.
+do
+    local hooks, replies = {}, 0
+    local oldUtils, oldEvents, oldUser, oldRegistration = Utils, MotorStateEvent, g_currentMission.userManager, SpecializationUtil
+    local oldHook = P.motorStateEventHookInstalled
+    Utils = {overwrittenFunction = function(original, wrapper)
+        return function(event, ...) return wrapper(event, original, ...) end
+    end}
+    MotorStateEvent = {run = function() error("unvalidated relay") end,
+        sendEvent = function() replies = replies + 1 end}
+    g_currentMission.userManager = {getUserIdByConnection = function(_, c) return c.id end}
+    SpecializationUtil = {registerOverwrittenFunction = function(_, name, fn) hooks[name] = fn end}
+    P.registerOverwrittenFunctions({})
+    local function cab(temp, damage)
+        local v, s = start(temp, 1, nil, nil, true, nil, {prepareOnly = true, injectorDamage = damage})
+        v.spec_enterable = {controllerUserId = 12}
+        v.state, v.nativeStarts = MotorState.OFF, 0
+        function v:getIsControlled() return true end
+        function v:getIsSynchronized() return true end
+        function v:getMotorState() return self.state end
+        function v:getCanMotorRun() return not self.blocked end
+        function v:setMotorState(state, silent)
+            hooks.setMotorState(self, function(vehicle, nextState) vehicle.state = nextState end, state, silent)
+        end
+        function v:startMotor(silent, passed)
+            hooks.startMotor(self, function(vehicle)
+                vehicle.nativeStarts = vehicle.nativeStarts + 1
+                vehicle:setMotorState(MotorState.STARTING, true)
+            end, silent, passed)
+        end
+        return v, s
+    end
+    local function tick(v, dt)
+        g_currentMission.time = g_currentMission.time + dt
+        v.spec_AdvancedDamageSystem.activeFunctions[id](v, dt)
+    end
+    local v, s = cab(-25)
+    s.startButtonHeld = false
+    v:setMotorState(MotorState.STARTING)
+    assert(v.state == MotorState.OFF and not s.starterAttemptInProgress)
+    s.startButtonHeld, v.blocked = true, true
+    v:setMotorState(MotorState.STARTING)
+    assert(v.state == MotorState.OFF and not s.starterAttemptInProgress)
+    v.blocked = false
+    -- First request after parking can precede the cold marker refresh.
+    v:removeBreakdown("COLD_ENGINE")
+    v:setMotorState(MotorState.STARTING)
+    tick(v, 100)
+    assert(s.activeBreakdowns.COLD_ENGINE and s.effectRuntime[id].drive and v.state == MotorState.OFF)
+    s.startButtonHeld = false
+    P.resetStarterAttempt(v)
+    assert(not s.effectRuntime[id].drive and v.nativeStarts == 0)
+
+    v, s = cab(65, 0.90)
+    v.state = MotorState.IGNITION
+    v:setMotorState(MotorState.STARTING, true)
+    tick(v, 100)
+    assert(v.state == MotorState.IGNITION and s.effectRuntime[id].drive and v.nativeStarts == 0)
+
+    v, s = cab(-10)
+    local event = {vehicle = v, motorState = MotorState.STARTING}
+    local driver = {id = 12, getIsServer = function() return false end}
+    MotorStateEvent.run(event, driver)
+    tick(v, 100)
+    local rt = s.effectRuntime[id]
+    local shaft = rt.drive
+    assert(shaft and v.state == MotorState.OFF and replies == 0)
+    MotorStateEvent.run(event, driver)
+    assert(rt.drive == shaft and shaft.elapsedMs == 100)
+    while rt.status == "CRANKING" and shaft.elapsedMs < 60000 do tick(v, 100) end
+    assert(rt.status == "PASSED" and v.state == MotorState.OFF and v.nativeStarts == 0)
+    MotorStateEvent.run(event, driver)
+    tick(v, ADS_Config.COMPONENTS.HARD_START.MOTOR_START_DELAY_MS)
+    assert(v.state == MotorState.STARTING and v.nativeStarts == 1 and replies == 0)
+    assert(not s.dieselAfterStart and s.dieselRunningHeat.heatC == shaft.heatC)
+    v:setMotorState(MotorState.OFF, true)
+    assert(not s.dieselRunningHeat and s.coldCrankProgress.heatC == shaft.heatC * 0.8)
+
+    for _, kind in ipairs({"warm", "ai", "cp", "ad", "unoccupied", "petrol"}) do
+        v, s = cab(kind == "warm" and 65 or -25)
+        s.startButtonHeld = false
+        if kind == "ai" then v.getIsAIActive = function() return true end
+        elseif kind == "cp" then v.getIsCpActive = function() return true end
+        elseif kind == "ad" then v.ad = {stateModule = {isActive = function() return true end}}
+        elseif kind == "unoccupied" then v.getIsControlled = function() return false end
+        elseif kind == "petrol" then s.vehicleProfile.featureValues["engine.fuelType"] = "petrol" end
+        v:setMotorState(MotorState.STARTING)
+        assert(v.state == MotorState.STARTING and v.nativeStarts == 0, kind)
+    end
+    Utils, MotorStateEvent, g_currentMission.userManager, SpecializationUtil = oldUtils, oldEvents, oldUser, oldRegistration
+    P.motorStateEventHookInstalled = oldHook
+end
+
+-- Opposite sides of the compression peak give opposite torque. The
+-- flywheel smooths both, and only crossing a stroke updates the slow load.
+do
+    for _, side in ipairs({0.25, 0.75}) do
+        local d = start(-20, 1).drive
+        d.nextStroke = d.turns + side * d.strokeTurns
+        d.loadBias, d.starterRpm, d.rpm = 0, d.targetRpm, d.targetRpm
+        local state = d.loadState
+        ADS_DieselStart.advance(d, 10)
+        local change = d.rpm - d.targetRpm
+        assert(change * (side - 0.5) > 0 and math.abs(change) < d.rippleRpm)
+        assert(d.loadState == state and d.loadBias == 0)
+        ADS_DieselStart.advance(d, 200)
+        assert(d.loadState ~= state and d.loadBias ~= 0 and d.fireCount == 0)
+    end
+    local rt, step = start(-20, 1)
+    local d, packets = rt.drive, 0
+    local send, server, roll = ADS_EffectSyncEvent.send, g_server, math.random
+    g_server = {}
+    ADS_EffectSyncEvent.send = function(_, event)
+        if event == "STARTER_PITCH" then packets = packets + 1 end
+    end
+    math.random = function() error("shaft integration cannot draw per frame") end
+    for i = 1, 30 do step(100) end
+    math.random, g_server, ADS_EffectSyncEvent.send = roll, server, send
+    assert(d.fireCount == 0 and d.strokeCount > 10)
+    assert(packets > 0 and packets < 10, "compression ripple must not flood observers")
+end
+
+-- A marginal cold starter sees the same slow load for six engine cycles,
+-- regardless of cylinder count or update cadence. Full charge stays outside
+-- the blend, and neither case can exceed the existing torque envelope.
+do
+    local cfg = ADS_Config.COMPONENTS.HARD_START.DRIVE
+    for _, size in ipairs({"M", "L"}) do
+        local d = start(-15, 0.36, nil, nil, false, nil, {size = size}).drive
+        assert(math.abs(d.targetRpm - d.minimum) < cfg.SLOW_LOAD_FULL_RPM)
+        local single, fast = ADS_Utils.deepCopy(d), ADS_Utils.deepCopy(d)
+        fast.slowLoadShare = 0
+        local group, held, changes = -1, nil, 0
+        for i = 1, 650 do
+            ADS_DieselStart.advance(d, 10)
+            assert(math.abs(d.loadBias) <= cfg.LOAD_SCATTER)
+            if d.strokeCount > 0 then
+                local cycle = math.floor((d.strokeCount - 1) / (6 * d.cylinders))
+                if cycle ~= group then
+                    assert(d.slowLoad ~= held)
+                    group, held, changes = cycle, d.slowLoad, changes + 1
+                else
+                    assert(d.slowLoad == held)
+                end
+            end
+        end
+        assert(changes >= 2 and d.fireCount == 0)
+        ADS_DieselStart.advance(single, 6500)
+        ADS_DieselStart.advance(fast, 6500)
+        assert(d.rpm == single.rpm and d.turns == single.turns and d.loadState == single.loadState)
+        assert(d.rpm ~= fast.rpm and d.meanStarterRpm == fast.meanStarterRpm)
+    end
+    local full = start(-15, 1, nil, nil, false).drive
+    local original = ADS_Utils.deepCopy(full)
+    original.slowLoadShare = 0
+    ADS_DieselStart.advance(full, 6500)
+    ADS_DieselStart.advance(original, 6500)
+    assert(full.turns == original.turns and full.rpm == original.rpm)
+end
+
+-- With charge fixed at the torque boundary, a held key must not get
+-- stuck on one unlucky starting position. Compare 4 s on / 1 s off.
+do
+    local function run(seed, retry, damage)
+        local rt, step, s, v = start(10, damage and 0.35 or 0.30, nil, 0.05, true, nil,
+            {seed = seed, fault = damage and "CYLINDER_PISTON_CRANKTRAIN_FAILURE", damage = damage})
+        local margin = rt.drive.targetRpm - rt.drive.minimum
+        local begin = g_currentMission.time - rt.drive.elapsedMs
+        while rt.status == "CRANKING" and g_currentMission.time - begin < 60000 do
+            local d = rt.drive
+            if retry and not d.runUp and d.elapsedMs >= 4000 then
+                s.startButtonHeld = false
+                P.resetStarterAttempt(v)
+                g_currentMission.time = g_currentMission.time + 1000
+                s.startButtonHeld = true
+                v:startMotor(false)
+            end
+            step(100)
+        end
+        return rt.status == "PASSED" and g_currentMission.time - begin or 60000, margin
+    end
+    local held, retried, healthy, leaking = 0, 0, 0, 0
+    for i = 1, 12 do
+        local seed = i * 353
+        local time, margin = run(seed, false)
+        assert(time < 60000 and margin < 0, "a firing window can open without re-engagement")
+        held, retried = held + time, retried + run(seed, true)
+        healthy, leaking = healthy + run(seed, false, 0), leaking + run(seed, false, 0.4)
+    end
+    assert(held < retried and healthy < leaking, "retries or a compression leak should not speed up this series")
 end
 
 -- A seized engine must veto cranking even when another failure would
@@ -309,7 +516,7 @@ do
     while cold.status == "CRANKING" and shaft.elapsedMs < 45000 do tick(100) end
     assert(shaft.caught and shaft.elapsedMs > 16000 and shaft.elapsedMs < 36000)
     tick(ADS_Config.COMPONENTS.HARD_START.MOTOR_START_DELAY_MS)
-    assert(cab.started and spec.dieselAfterStart)
+    assert(cab.started and not spec.dieselAfterStart and spec.dieselRunningHeat)
     local before = P.getDieselCrankEstimate(cab)
     spec.activeBreakdowns.STARTER_MOTOR_FAILURE = {breakdownProgress = 0.8}
     local weak = P.getDieselCrankEstimate(cab)
@@ -317,7 +524,7 @@ do
     spec.activeBreakdowns.STARTER_MOTOR_FAILURE = nil
     spec.activeBreakdowns.CYLINDER_PISTON_CRANKTRAIN_FAILURE = {breakdownProgress = 0.6}
     assert(P.getDieselCrankEstimate(cab).nominalRpm > before.nominalRpm)
-    assert(cab.started and cold.status == "IDLE" and spec.dieselAfterStart)
+    assert(cab.started and cold.status == "IDLE" and not spec.dieselAfterStart and spec.dieselRunningHeat)
 end
 
 local normal, rpm = measure(-15, 1)
@@ -334,10 +541,15 @@ do
     local cold = rt.drive
     cab.spec_drivable = {axisForward = 1}
     cab.getIsControlled = function() error("explicit request must bypass player input") end
+    ADS_DieselStart.advance(cold, 10, cab)
+    ADS_DieselStart.advance(cold, 10, cab, 0.25)
+    assert(cold.pedal == 0)
+    afterCfg.ENABLED = true
     ADS_DieselStart.advance(cold, 10, cab, 0.25)
     assert(cold.pedal == 0.25)
     ADS_DieselStart.advance(cold, 10, cab, 0)
     assert(cold.pedal == 0)
+    afterCfg.ENABLED = false
 end
 
 do
@@ -377,7 +589,8 @@ do
 end
 
 do
-    local rt, step, s, v = start(-20, 0.4)
+    -- Even the return stroke stays below firing speed on this supply.
+    local rt, step, s, v = start(-20, 0.35)
     local d = rt.drive
     progressCount, g_server = 0, {}
     for i = 1, 500 do step(100) end
@@ -387,7 +600,10 @@ do
     g_server = nil
     -- Supply restored while the driver still holds the key.
     s.batterySoc = 1
-    for i = 1, 5 do step(100) end
+    for i = 1, 50 do
+        step(100)
+        if d.fireCount > 0 then break end
+    end
     assert(rt.drive == d and d.rpm > d.minimum and d.fireCount > 0)
     while rt.status == "CRANKING" and d.elapsedMs < 120000 do step(100) end
     assert(rt.status == "PASSED" and s.pendingCrankMs == math.floor(d.fuel.fueledMs + 0.5) and d.elapsedMs > 50000)
@@ -407,6 +623,107 @@ do
         assert(not s.pendingCrankMs)
         return rt, step, s, v, d
     end
+    -- A remote exit arrives with wasEntered=false on the dedicated server.
+    -- Exercise the real frame gate as well as the slower effects tick.
+    local function cabExit()
+        local oldThrottle, oldServer, oldDedicated = ADS_ThrottleControl, g_server, g_dedicatedServer
+        local oldFuel, oldPressure = ADS_VehicleState.updateFuelConsumption, ADS_Consumables.updateEngineOilPressure
+        local oldSend, oldAi = ADS_EffectSyncEvent.send, P.syncDisableAiWorkers
+        local function noop() end
+        ADS_ThrottleControl, g_server, g_dedicatedServer = {update = noop}, {}, {}
+        ADS_VehicleState.updateFuelConsumption, ADS_Consumables.updateEngineOilPressure = noop, noop
+        local cancelled = 0
+        P.syncDisableAiWorkers = noop
+        ADS_EffectSyncEvent.send = function(_, event, status)
+            if event == id and status == "IDLE" then cancelled = cancelled + 1 end
+        end
+        local function frames(v, s)
+            local updates = 0
+            v.updateVehicleStateSnapshot, v.getSmoothedTemperature, v.updateAiWorkerCruiseControl = noop, noop, noop
+            v.raiseActive = function() updates = updates + 1 end
+            s.onUpdateTimer = 0
+            return function(dt, active)
+                local before = updates
+                g_currentMission.time = g_currentMission.time + dt
+                AdvancedDamageSystem.onUpdate(v, dt, false, false, false)
+                assert(updates == before + (active and 1 or 0), "only a live server start needs active frames")
+            end
+        end
+
+        local rt, step, s, v = start(-20, 1)
+        local frame = frames(v, s)
+        frame(16, true)
+        v.isServer = false
+        frame(16, false)
+        v.isServer = true
+        AdvancedDamageSystem.onLeaveVehicle(v, false)
+        assert(rt.status == "IDLE" and not s.startButtonHeld and not s.isCranking and not rt.lastDieselTickMs)
+        frame(16, false)
+
+        local d
+        rt, step, s, v, d = takeOver()
+        frame = frames(v, s)
+        AdvancedDamageSystem.onLeaveVehicle(v, false)
+        assert(s.physicalStarterReleased and not s.startButtonHeld and not v.started)
+        for i = 1, 150 do
+            frame(16, true)
+            if v.started then break end
+        end
+        assert(v.started and d.caught and not rt.lastDieselTickMs and not s.dieselAfterStart)
+        assert(s.dieselRunningHeat and not s.dieselIdleBlendMs)
+        frame(16, false)
+
+        -- Leaving the cab must not guarantee a start if the run-up fails.
+        rt, step, s, v, d = takeOver()
+        frame = frames(v, s)
+        AdvancedDamageSystem.onLeaveVehicle(v, true)
+        s.components.highPressureFuelPump.installed = false
+        for i = 1, 25 do
+            frame(100, true)
+            if d.stalled then break end
+        end
+        assert(d.stalled and not v.started and not s.physicalStarterReleased and not rt.lastDieselTickMs)
+        frame(16, false)
+
+        -- A long frame carrying all elapsed time is not a sleeping vehicle.
+        rt, step, s, v = start(-20, 1)
+        step(ADS_Config.COMPONENTS.HARD_START.MISSED_UPDATE_LIMIT_MS + 100)
+        assert(rt.drive and rt.drive.elapsedMs > 3000 and not v.started)
+        g_currentMission.time = g_currentMission.time + 3600000
+        step(100)
+        assert(rt.status == "IDLE" and not s.isCranking and s.starterStalled)
+        v:startMotor(false)
+        assert(rt.status == "IDLE", "an expired held key cannot retry by itself")
+
+        for _, passed in ipairs({false, true}) do
+            rt, step, s, v, d = takeOver()
+            if passed then
+                while rt.status == "CRANKING" and d.elapsedMs < 80000 do step(47) end
+                assert(rt.status == "PASSED" and s.pendingCrankMs)
+            end
+            AdvancedDamageSystem.onLeaveVehicle(v, false)
+            local last, before, turns = g_currentMission.time, cancelled, d.turns
+            g_currentMission.time = last + 3600000
+            AdvancedDamageSystem.onEnterVehicle(v, true)
+            frame = frames(v, s)
+            frame(100, true)
+            assert(rt.status == "IDLE" and not rt.drive and not rt.caughtDrive and not rt.dieselRequest)
+            assert(not s.physicalStarterReleased and not s.starterReleaseMs and not s.pendingCrankMs)
+            assert(not s.dieselAfterStart and not s.isCranking and not v.started and d.turns == turns)
+            assert(s.coldCrankProgress.pausedAtMs == last and s.crankSmokeProgress.pausedAtMs == last)
+            frame(500, false)
+            assert(not v.started and cancelled == before + 1, "expire once, without a delayed native start")
+            s.startButtonHeld = true
+            v:startMotor(false)
+            step(100)
+            assert(rt.drive and rt.drive ~= d and rt.drive.retainedHeatC < 0.001)
+        end
+        ADS_ThrottleControl, g_server, g_dedicatedServer = oldThrottle, oldServer, oldDedicated
+        ADS_VehicleState.updateFuelConsumption, ADS_Consumables.updateEngineOilPressure = oldFuel, oldPressure
+        ADS_EffectSyncEvent.send, P.syncDisableAiWorkers = oldSend, oldAi
+    end
+    cabExit()
+
     local rt, step, s, v, d = takeOver()
     local fuelMs, release = d.fuel.fueledMs, s.starterReleaseMs
     s.startButtonHeld = false
@@ -443,6 +760,8 @@ do
     AdvancedDamageSystem.starterDebug = nil
 end
 
+-- Retain coverage of the optional pedal-assisted model.
+afterCfg.ENABLED = true
 -- No fuel cut or forced stall flag. A marginal injector set can lose the
 -- first run-up, then sustain the same engine with residual cylinder heat.
 do
@@ -495,9 +814,19 @@ do
         assert(dry.stalled and none == 0 and helped.caught and extra > 0)
         assert(dry.releaseMs == helped.releaseMs and dry.fuel.fueledMs == helped.fuel.fueledMs)
         assert(extra <= ADS_Config.COMPONENTS.HARD_START.FUEL.MAX_FLOW - 1)
+
+        afterCfg.ENABLED = false
+        local auto, reserve = runUp(damage, 0, nil, six)
+        local floored = runUp(damage, 1, nil, six)
+        assert(auto.caught and reserve > 0 and reserve <= ADS_Config.COMPONENTS.HARD_START.RUN_UP.AUTO_RESERVE)
+        assert(auto.releaseMs == dry.releaseMs and auto.fuel.fueledMs == dry.fuel.fueledMs)
+        assert(floored.pedal == 0 and floored.elapsedMs == auto.elapsedMs and floored.rpm == auto.rpm)
+        afterCfg.ENABLED = true
     end
     local severe = runUp(0.90, 1)
     assert(severe.stalled and severe.pedal == 1, "throttle cannot guarantee a catch")
+    afterCfg.ENABLED = false
+    assert(runUp(0.90, 0).stalled, "the governor cannot rescue every failed catch")
 end
 
 -- The host continues from the physical catch only after FS accepts it.
@@ -534,6 +863,30 @@ do
     end
 
     local update = ADS_DieselStart.updateAfterStart
+    do
+        local sender, host = ADS_EffectSyncEvent.send, g_server
+        g_server = {}
+        ADS_EffectSyncEvent.send = function(_, event)
+            assert(event ~= "DIESEL_PHASE" and event ~= "DIESEL_MISS")
+        end
+        local cab, state, first, phase = catch(-10, {injectorDamage = 0.75, seed = 400})
+        assert(cab.started and not phase and not first.afterStart and not state.dieselIdleBlendMs)
+        assert(state.dieselRunningHeat.heatC == first.heatC and not state.dieselMiss)
+        cab.getLastSpeed = function() return 0 end
+        for _, name in ipairs({"ENGINE_HESITATION_CHANCE", "ENGINE_STALLS_CHANCE"}) do
+            assert(P.resolveEffect(cab, name) and P.resolveRunningChance(cab, name) == P.resolveEffect(cab, name))
+        end
+        state.activeFunctions.IDLE_HUNTING_EFFECT(cab, 100)
+        assert(cab.motor.minRpm ~= 800, "normal idle hunting resumes on the first ON tick")
+        update(cab, 10000)
+        assert(cab.started and not state.dieselAfterStart and not state.dieselIdleBlendMs)
+        cab:stopMotor()
+        assert(not state.dieselRunningHeat and state.coldCrankProgress.heatC == first.heatC * 0.8)
+        assert(state.coldCrankProgress.wallRiseC == first.wallRiseC * 0.8)
+        ADS_EffectSyncEvent.send, g_server = sender, host
+    end
+
+    afterCfg.ENABLED = true
     local v, s, drive, d = catch(-15, nil, MotorState.STARTING)
     assert(d and d.heatC == drive.heatC and d.wallRiseC == drive.wallRiseC and d.randomState == drive.randomState)
     assert(d.fuel ~= drive.fuel and d.fuel.air == drive.fuel.air and d.fuel.pressureBar == drive.fuel.pressureBar)
@@ -748,7 +1101,8 @@ do
 
     -- Fuel faults own these symptoms only during the simulated start.
     -- Check the real registry, including a weaker independent winner.
-    v, s, drive, d = catch(-10, {injectorDamage = 0.75})
+    -- Use a completed catch here so the competing effects actually run.
+    v, s, drive, d = catch(-10, {injectorDamage = 0.75, seed = 400})
     local idle, hesitation, stalls = "IDLE_HUNTING_EFFECT", "ENGINE_HESITATION_CHANCE", "ENGINE_STALLS_CHANCE"
     v.getLastSpeed = function() return 0 end
     v.getIsAIActive = function() return false end
@@ -940,6 +1294,8 @@ do
     assert(d.strokes == strokes and events == 1 and not s.dieselIdleBlendMs)
 end
 
+afterCfg.ENABLED = false
+
 -- A faulty starter can engage and draw full current, yet lack enough
 -- torque to clear cold compression. The same unit still starts a warm diesel.
 do
@@ -961,6 +1317,34 @@ do
     s.activeBreakdowns.STARTER_MOTOR_FAILURE.breakdownProgress = 1
     step(100)
     assert(rt.status == "IDLE" and not rt.drive and not v.started and cold.torqueFactor == 0)
+
+    -- The same failure can be seen by the next key poll before the
+    -- next shaft step. Keep the retry credit and clear the whole request.
+    rt, step, s, v = damaged(-15, 0.70)
+    step(1000)
+    local drive, send = rt.drive, ADS_EffectSyncEvent.send
+    local cancelled = 0
+    ADS_EffectSyncEvent.send = function(_, name, status)
+        if name == id and status == "IDLE" then cancelled = cancelled + 1 end
+    end
+    assert(rt.dieselRequest and rt.starterCue and rt.lastDieselTickMs)
+    s.activeBreakdowns.STARTER_MOTOR_FAILURE.breakdownProgress = 1
+    P.invalidateResolvedEffects(v)
+    v:startMotor(false)
+    v:startMotor(false)
+    ADS_EffectSyncEvent.send = send
+    assert(rt.status == "IDLE" and not s.isCranking and not v.started and cancelled == 1)
+    assert(not rt.drive and not rt.caughtDrive and not rt.dieselRequest and not rt.starterCue)
+    assert(not rt.lastDieselTickMs and not rt.mistCode and not rt.shaftRpm and not s.pendingCrankMs)
+    assert(drive.result == "POWER LOSS" and s.coldCrankProgress.heatC > 0)
+    s.startButtonHeld = false
+    P.resetStarterAttempt(v)
+    s.activeBreakdowns.STARTER_MOTOR_FAILURE.breakdownProgress = 0.25
+    P.invalidateResolvedEffects(v)
+    s.startButtonHeld = true
+    v:startMotor(false)
+    step(100)
+    assert(rt.drive and rt.drive ~= drive and rt.drive.torqueFactor > originalTorque)
 
     rt, step, s = damaged(75, 0.70)
     local warm = rt.drive
@@ -1163,10 +1547,13 @@ end
 do
     local function sample(options, temp)
         local rt, step = start(temp or -15, 1, nil, nil, options.rail, nil, options)
-        local d = rt.drive
-        for i = 1, 50 do if not d.caught then step(100) end end
+        local d, lostPressure = rt.drive, false
+        for i = 1, 50 do
+            if not d.caught then step(100) end
+            if i >= 10 and d.result == "LOW FUEL PRESSURE" then lostPressure = true end
+        end
         assert(not d.fuel.commandFault, "fuel faults cannot also cause unrelated control cuts")
-        return d
+        return d, lostPressure
     end
     local pump = "HIGH_PRESSURE_FUEL_PUMP_FAILURE"
     local healthy = sample({rail=true})
@@ -1180,12 +1567,61 @@ do
     assert(both.fuel.pressureBar < weak.fuel.pressureBar and both.result == "LOW FUEL PRESSURE")
     assert(spray.fuel.penaltyC > weak.fuel.penaltyC and spray.marginC < weak.marginC)
     assert(both.fuel.delivery == 0 and both.fuel.unburned == 0 and both.fuel.mistCode == 1)
-    local cold = sample({rail=false, fault=pump, damage=0.7}, -20)
+    local cold, lostPressure = sample({rail=false, fault=pump, damage=0.7}, -20)
     local warm = sample({rail=false, fault=pump, damage=0.7}, 40)
-    assert(cold.fuel.kind == "mechanical" and cold.result == "LOW FUEL PRESSURE")
+    -- Pressure can briefly clear the threshold on the return stroke.
+    assert(cold.fuel.kind == "mechanical" and lostPressure and cold.fireCount == 0)
     assert(warm.fuel.ready and warm.caught and warm.fuel.pressureBar > cold.fuel.pressureBar)
     local filter = sample({rail=true, clog=0.97}, 40)
     assert(filter.fuel.restriction > 0.8 and not filter.fuel.ready and not filter.caught)
+end
+
+-- Same healthy pump and injector fault. A warm mechanical engine can
+-- still reach idle while a leaking rail may never open the injectors.
+do
+    local function trial(kind, damage, seed)
+        local rt, step = start(80, 1, nil, nil, kind ~= "mechanical", nil,
+            {ambient=20, injectorDamage=damage, rail=kind == "commonRail", seed=seed})
+        local d = rt.drive
+        assert(d.fuel.kind == kind)
+        while rt.status == "CRANKING" and d.elapsedMs < 20000 do step(100) end
+        return d
+    end
+    local catches, stalls = 0, 0
+    for i = 1, 12 do
+        local d = trial("mechanical", 0.95, i * 18539)
+        if d.caught then catches = catches + 1 end
+        if d.stalled then stalls = stalls + 1 end
+    end
+    assert(catches > 0 and stalls > 0, "a hot mechanical restart should be marginal")
+    local rail = trial("commonRail", 0.95)
+    assert(rail.fuel.supplied and rail.fuel.pressureBar < rail.fuel.minimumBar)
+    assert(rail.result == "LOW FUEL PRESSURE" and rail.fireCount == 0 and rail.fuel.mistCode == 1)
+    assert(trial("commonRail", 0.60).caught)
+    for _, kind in ipairs({"mechanical", "electronic", "commonRail"}) do
+        local dead = trial(kind, 1)
+        assert(not dead.fuel.supplied and dead.fuel.delivery == 0 and dead.fireCount == 0 and not dead.runUp)
+    end
+
+    -- Hold shaft speed and pump delivery fixed to isolate the temperature
+    -- effect. Electronic non-rail systems retain their original response.
+    local v, s = start(80, 1, nil, nil, false, nil, {prepareOnly=true, injectorDamage=0.95})
+    local function charge(kind, temp)
+        s.rawEngineTemperature = temp
+        local f = ADS_DieselFuel.beginCrank(v, kind)
+        ADS_DieselFuel.advanceCrank(f, 210, 0.35, 0.35, 100, false)
+        return f
+    end
+    local cold, mild, hot = charge("mechanical", -15), charge("mechanical", 40), charge("mechanical", 80)
+    assert(cold.spray < mild.spray and mild.spray < hot.spray)
+    assert(cold.pressureBar == hot.pressureBar and cold.delivery == hot.delivery)
+    assert(charge("electronic", 80).spray == cold.spray)
+    -- A repair during a crank must clear both penalties on the next supply tick.
+    s.activeBreakdowns.INJECTOR_SET_FAILURE = nil
+    ADS_DieselFuel.sampleSupply(v, rail.fuel)
+    ADS_DieselFuel.advanceCrank(rail.fuel, 210, 0.35, 0.35, 100, false)
+    assert(rail.fuel.ready and rail.fuel.nozzleLoss == 0 and rail.fuel.backflow == 1)
+    assert(charge("mechanical", -15).spray == charge("mechanical", 80).spray)
 end
 
 -- Fuel loss is independent of compression heating. Equivalent soot time does
@@ -1263,10 +1699,11 @@ do
     while d.fireCount == 0 and d.elapsedMs < 60000 do step(10) end
     assert(d.fireCount == 1 and d.fireRpm > 0 and d.lastKickRpm == d.fireRpm)
     assert(d.rpm > d.targetRpm and d.pulses > 0 and d.progress > 0 and not d.caught)
-    local rpm, progress, turns, heat = d.rpm, d.progress, d.turns, d.heatC
+    local kick, progress, turns, heat = d.fireRpm, d.progress, d.turns, d.heatC
     s.components.highPressureFuelPump.installed = false
     step(100)
-    assert(d.turns - turns > d.targetRpm / 600 and d.rpm < rpm and d.progress < progress)
+    -- The impulse decays even if the starter is between compression peaks.
+    assert(d.turns - turns > d.targetRpm / 600 and d.fireRpm < kick and d.progress < progress)
     for i = 1, 50 do step(100) end
     assert(d.fireCount == 1 and d.pulses == 0 and d.fireRpm < 0.1 and d.heatC > heat)
     assert(not d.caught and rt.status == "CRANKING" and d.fuel.mistCode == 1)
@@ -1311,7 +1748,8 @@ do
     local intermittent = 0
     for i = 1, 32 do
         local d = start(-20, 0.96, nil, nil, false, nil, {ambient=-0.5}).drive
-        d.targetRpm = 159
+        -- Isolate combustion from the new compression ripple and start angle.
+        d.targetRpm, d.loadCenterRpm, d.rippleRpm, d.nextStroke = 159, 159, 0, d.strokeTurns
         d.randomState = 332598
         ADS_DieselStart.advance(d, 14500 - d.elapsedMs)
         assert(d.fireCount == 0 and d.strokeCount == 76 and math.abs(d.marginC + 8) < 1)
@@ -1334,6 +1772,7 @@ do
     local function run(dt, size)
         local rt, step = start(-15, 1, nil, nil, false, nil, {size=size})
         local d = rt.drive
+        local firstStroke = d.nextStroke - d.strokeCount * d.strokeTurns
         local packets, count, previous = 0, 0, 0
         local released, soot
         local send = ADS_EffectSyncEvent.send
@@ -1366,7 +1805,7 @@ do
         ADS_EffectSyncEvent.send, g_server = send, nil
         assert(d.caught and packets > 0 and count == d.fireCount)
         assert(soot == math.floor(d.fuel.fueledMs + rt.retainedSmokeMs + 0.5) and released < d.elapsedMs)
-        assert(d.strokeCount == math.floor(d.turns * d.cylinders / 2))
+        assert(d.strokeCount == 1 + math.floor((d.turns - firstStroke) / d.strokeTurns))
         return d
     end
     local a, b = run(47, "L"), run(100, "L")
@@ -1454,7 +1893,7 @@ do
         step(100)
         if i % 3 == 0 then E.updateBatteryChargingModel(v, 300) end
     end
-    assert(physical.caught and v.started and s.dieselAfterStart and physical.afterStart == s.dieselAfterStart)
+    assert(physical.caught and v.started and not s.dieselAfterStart and not physical.afterStart)
     commands:startSim("status")
     ADS_DieselStart.updateAfterStart(v, 10000, 0)
     assert(s.dieselRunningHeat and not s.dieselAfterStart)
@@ -1505,3 +1944,4 @@ do
         assert(not s.activeBreakdowns[fault] and not s.dieselPrime)
     end
 end
+math.random = originalRandom

@@ -17,8 +17,8 @@
 --                        gun display only streams changes and join updates.
 --                        The same transfer is offered to the player pushing
 --                        the trolley (entered): ACTIVATE_OBJECT (R, as on
---                        foot) with the native context hint at the bottom of
---                        the screen, like attaching an implement.
+--                        foot). The driver card shows the destination icon
+--                        and the contents of the selected drum.
 --  ADS_OilDispenser      vehicle specialization of the trolleys: the oil dispenser
 --                        and the plain drum trolley DT-200 (objects/drumTrolley),
 --                        which has no pump, hose or gun. Carries one
@@ -470,13 +470,13 @@ function M.getTransferContents(pallet, trolley, mode, place)
 end
 
 --- "Motor oil Original, 140 l", or the name of an empty drum.
-function M.getDrumText(fillType, liters)
+function M.getDrumText(fillType, liters, separator)
     if fillType == nil then return g_i18n:getText("ads_waste_drum_name") end
     local title = g_fillTypeManager:getFillTypeTitleByIndex(fillType) or ""
     local isMetric = ADS_Units.isMetric()
     -- Preserve the whole-litre label for a nearly empty drum in metric mode.
     local amount = isMetric and math.max(math.floor(liters + 0.5), 1) or liters
-    return string.format("%s, %s", title, ADS_Units.volume(amount, isMetric and 0 or 1))
+    return title .. (separator or ", ") .. ADS_Units.volume(amount, isMetric and 0 or 1)
 end
 
 -- ==========================================================
@@ -762,17 +762,19 @@ function M.getDriverActionText(mode)
     return key ~= nil and g_i18n:getText(key) or nil
 end
 
---- Native bottom-centre context hint (icon + key + text), as for attaching
---- an implement. Must be set every frame while the action is available.
+--- Submit the active binding each frame. Only rebuild the localized detail
+--- when the selected contents or the player's display units change.
 function M.showDriverContext(pallet, trolley, mode, place, actionText)
-    local missionHud = g_currentMission ~= nil and g_currentMission.hud or nil
-    local display = missionHud ~= nil and missionHud.contextActionDisplay or nil
-    if display == nil or ContextActionDisplay == nil or HUD == nil or HUD.CONTEXT_PRIORITY == nil then
-        return
+    if ADS_Hud == nil or ADS_Hud.showDriverActionContext == nil or ADS_Utils.isHeadlessServer() then return end
+    local spec = trolley[M.DISPENSER_SPEC]
+    local fillType, liters = M.getTransferContents(pallet, trolley, mode, place)
+    local units = ADS_Units.getSystem()
+    if spec.driverDetails == nil or spec.driverFillType ~= fillType or spec.driverLiters ~= liters or spec.driverUnits ~= units then
+        spec.driverFillType, spec.driverLiters, spec.driverUnits = fillType, liters, units
+        spec.driverDetails = M.getDrumText(fillType, liters, " · ")
     end
-    local text = M.getDrumText(M.getTransferContents(pallet, trolley, mode, place))
-    local priority = HUD.CONTEXT_PRIORITY.MEDIUM or HUD.CONTEXT_PRIORITY.LOW
-    display:setContext(InputAction.ACTIVATE_OBJECT, ContextActionDisplay.CONTEXT_ICON.ATTACH, text, priority, actionText)
+    local icon = mode == M.MODE_UNLOAD and "images/icons/service/drumPump/toPallet.dds" or "images/icons/service/drumPump/toTrolley.dds"
+    ADS_Hud.showDriverActionContext(spec.driverDetails, icon, InputAction.ACTIVATE_OBJECT, actionText)
 end
 
 --- Client: the driver presses ACTIVATE_OBJECT. The pairing is checked again first, so
@@ -1286,7 +1288,7 @@ end
 
 function M.showGunFeedback(feedback, recovering)
     if g_currentMission ~= nil then
-        g_currentMission:showBlinkingWarning(g_i18n:getText(feedbackKey(feedback, recovering)), 2000)
+        ADS_Utils.showWarning(g_i18n:getText(feedbackKey(feedback, recovering)), 2000)
     end
 end
 
@@ -1866,10 +1868,12 @@ function M.getGunPourHint(gun)
         return nil
     end
     if diesel then
-        return g_i18n:getText("ads_skid_gun_refuel"), "images/icons/hud/hud_fuel_level.dds"
+        local title = g_i18n:getText("ads_skid_gun_refuel")
+        return title, "images/icons/hud/hud_fuel_level.dds", nil, nil, title, vehicle.getFullName and vehicle:getFullName()
     end
     if tank ~= nil then
-        return g_i18n:getText("ads_ws_detail_top_up"), "images/icons/workshop/workshop_fluid_top_up.dds"
+        local title = g_i18n:getText("ads_ws_detail_top_up")
+        return title, "images/icons/workshop/workshop_fluid_top_up.dds", nil, nil, title, vehicle.getFullName and vehicle:getFullName()
     end
     return ADS_Canisters.getPourHintText(info ~= nil and info.consumableKey or nil, vehicle)
 end
@@ -2231,6 +2235,7 @@ function ADS_OilDispenser:onRegisterActionEvents(isActiveForInput, isActiveForIn
     self:clearActionEventsTable(spec.actionEvents)
     spec.barrelActionEventId = nil
     spec.driverPallet, spec.driverMode, spec.driverPlace = nil, nil, nil
+    spec.driverDetails = nil
     spec.driverScanTimer = 0
     if not isActiveForInputIgnoreSelection or InputAction.ACTIVATE_OBJECT == nil then
         return

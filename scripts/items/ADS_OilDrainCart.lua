@@ -643,7 +643,7 @@ end
 local function showPumpRefusal(spec, reason)
     if reason == nil or ADS_Utils.isHeadlessServer() then return end
     local message = g_i18n:getText(reason)
-    if message ~= spec.actionNoticeText then g_currentMission:showBlinkingWarning(message, 2000) end
+    if message ~= spec.actionNoticeText then ADS_Utils.showWarning(message, 2000) end
 end
 
 function M.receivePumpReply(gun, requestId, started, reason)
@@ -692,8 +692,7 @@ local function updatePumpHint(gun, cart, pallet, index)
             local capacity = ADS_Units.number(targetCapacity, "l", 0)
             local unit = ADS_Units.label("l", g_i18n:getText("unit_literShort"))
             if generator then
-                action = string.format(g_i18n:getText("ads_canister_hud_level"),
-                    g_i18n:getText("ads_wo8_refill_action"), level, capacity, unit)
+                action = string.format(g_i18n:getText("ads_activity_amount_liters"), level, capacity, unit)
             elseif taking then
                 action = string.format(g_i18n:getText("ads_skid_waste_target"), level, capacity, unit)
             else

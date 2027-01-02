@@ -40,7 +40,8 @@ g_time, g_localPlayer, g_server, g_terrainNode = 0, player, {}, {}
 g_gui = {getIsGuiVisible = function() return menuOpen end}
 g_i18n = {getText = function(_, text) return text end}
 InputAction = {ACTIVATE_HANDTOOL = 1}
-ADS_Utils = {isHeadlessServer = function() return g_localPlayer == nil end}
+dofile("scripts/ADS_Utils.lua")
+ADS_Utils.isHeadlessServer = function() return g_localPlayer == nil end
 ADS_Canisters = {getHeldByPlayer = function() return packageHeld and player or nil end}
 ADS_ServicePointHud = {playDenied = function() end}
 ADS_Hud = {showHandActionContext = function(text) viewText = text end}

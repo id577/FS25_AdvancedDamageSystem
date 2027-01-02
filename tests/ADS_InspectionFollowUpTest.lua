@@ -1224,6 +1224,9 @@ streamReadFloat32 = function()
 end
 
 dofile("scripts/events/ADS_WorkOrderRequestEvent.lua")
+-- A price refusal logs the mismatch and resends the settings.
+Logging = {info = function() end}
+ADS_SettingsSyncEvent = {synchronize = function() end}
 
 -- Serialization checks bypass dispatch. The header tests also run the server.
 local runRequest = ADS_WorkOrderRequestEvent.run

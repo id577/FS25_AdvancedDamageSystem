@@ -270,12 +270,14 @@ dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_Components.lua")
 dofile("scripts/ADS_Main.lua")
 dofile("scripts/core/ADS_Headers.lua")
+dofile("scripts/core/ADS_Mowers.lua")
 dofile("scripts/core/ADS_VehiclePerformance.lua")
 dofile("scripts/core/ADS_ImplementState.lua")
 dofile("scripts/core/ADS_VehicleCatalog.lua")
 dofile("scripts/core/catalog/tillage.lua")
 dofile("scripts/core/catalog/seeders.lua")
 dofile("scripts/core/catalog/headers.lua")
+dofile("scripts/core/catalog/mowers.lua")
 dofile("scripts/core/ADS_VehicleProfile.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
 dofile("scripts/core/ADS_Factors.lua")
@@ -357,6 +359,7 @@ local function makePlow(opts)
         baseDoCheckSpeedLimit = opts.doCheckSpeedLimit ~= false,
         spec_plow = opts.spec_plow ~= false and { rotationPart = { turnAnimation = "turn" } } or nil,
         spec_cutter = opts.spec_cutter,
+        spec_mower = opts.spec_mower,
         spec_cultivator = opts.spec_cultivator,
         spec_fillUnit = opts.spec_fillUnit,
         spec_sowingMachine = opts.spec_sowingMachine,
@@ -2200,6 +2203,47 @@ do
     equal(logged.implementJointLubrication, types.LUBRICATE, "greasing is logged")
     ADS_ServicePoints.getLubricationPointOffset = greaseOffset
 
+    -- A paid mower order stops its drive immediately. A joining client
+    -- must see the same restriction until the server releases the order.
+    do
+        local function unit(id, server)
+            local areas = {{index = 1, functionName = "processMowerArea", workWidth = 3}}
+            local deck = makePlow({uniqueId = id, spec_plow = false, workshopMethods = methods,
+                configFileName = "data/vehicles/kuhn/gmd3123F/gmd3123F.xml", speedKmh = 0,
+                isServer = server, isClient = not server, spec_mower = {workAreas = areas}, spec_workArea = {workAreas = areas}})
+            deck.getPrice = tool.getPrice
+            deck.getIsTurnedOn = function(self) return self.on end
+            deck.setIsTurnedOn = function(self, active)
+                check(self.isServer and not active, "server stops the drive without automatic restart")
+                self.on, self.stops = active, (self.stops or 0) + 1
+            end
+            return deck
+        end
+        local deck = unit("service_mower", true)
+        local inspection = {{type = types.INSPECTION, inspectionLevel = maintenance.INSPECTION_LEVELS.COMPONENTS}}
+        deck.on = true
+        local ok, job = deck:submitWorkOrder(dealer, inspection, false)
+        check(ok, "mower inspection starts: " .. tostring(job))
+        equal(deck.stops, 1, "order stops mower before next simulation tick")
+        local other = unit("service_mower_client", false)
+        local initial = makeStream()
+        deck:onWriteStream(initial, {})
+        other:onReadStream(initial, {})
+        check(ADS_Mowers.isBlocked(other), "joining client sees mower in service")
+        check(deck:cancelWorkOrder(job.id), "cancel mower inspection")
+        check(not ADS_Mowers.isBlocked(deck) and not deck.on, "cancellation releases the stopped mower")
+        local update = makeStream()
+        deck:onWriteUpdateStream(update, s2cConn, deck.spec_AdvancedDamageSystemImplement.adsDirtyFlag_maintenance)
+        other:onReadUpdateStream(update, 0, c2sConn)
+        check(not ADS_Mowers.isBlocked(other), "client resumes after cancellation")
+        ok, job = deck:submitWorkOrder(dealer, inspection, false)
+        check(ok and maintenance.forceFinishService(deck), "finish mower inspection")
+        check(not ADS_Mowers.isBlocked(deck) and not deck.on, "completion permits manual restart")
+        equal(deck.stops, 1, "no repeated stop command")
+        deck:onDelete()
+        other:onDelete()
+    end
+
     -- A visit remembers the header it inspected together with its carrier.
     do
         local header = makePlow({uniqueId = "visit_header", spec_plow = false, spec_cutter = {}, workshopMethods = methods,
@@ -2635,6 +2679,15 @@ do
     equal(ADS_VehiclePerformance.getImplementWarningMessage(carrierTractor),
         "ads_breakdowns_hydraulic_hose_burst_message",
         "getImplementWarningMessage returns stage-4 hose burst message for blinking warning")
+    local frame = hydImplement.spec_AdvancedDamageSystemImplement.components.implementFrame
+    frame.installed = false
+    equal(ADS_VehiclePerformance.getImplementWarningMessage(carrierTractor, true, false),
+        "ads_breakdowns_hydraulic_hose_burst_message", "disabled restrictions cannot mask a concurrent fault")
+    equal(ADS_VehiclePerformance.getImplementWarningMessage(carrierTractor, false, true),
+        "dismantled:implementFrame", "disabled faults leave the implement restriction visible")
+    equal(ADS_VehiclePerformance.getImplementWarningMessage(carrierTractor, false, false),
+        nil, "both disabled categories suppress the implement warning")
+    frame.installed = true
 
     -- Non-ADS carrier tractor is also stopped via syncDisableAiWorkersForImplement.
     local nonAdsAutoDriveStops, nonAdsAiStops = 0, 0
@@ -2675,6 +2728,34 @@ do
     hydImplement:addBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", { breakdownProgress = 1.0 })
     ADS_VehiclePerformance.syncSideNotifications(carrierTractor)
     equal(#sideNotifications, 1, "entered player receives blinking warning instead of side notification")
+
+    local cards = {}
+    local savedAdsHud = ADS_Hud
+    ADS_Hud = {showSideNotice = function(title, body, kind, icon)
+        cards[#cards + 1] = {title = title, body = body, kind = kind, icon = icon}
+        return true
+    end}
+    entered = false
+    hydImplement:removeBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE")
+    ADS_VehiclePerformance.syncSideNotifications(carrierTractor)
+    hydImplement:addBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", { breakdownProgress = 1.0 })
+    ADS_VehiclePerformance.syncSideNotifications(carrierTractor)
+    ADS_VehiclePerformance.syncSideNotifications(carrierTractor)
+    equal(#sideNotifications, 1, "the ADS card replaces the native notification")
+    equal(#cards, 1, "the host receives the fault card once")
+    equal(cards[1].title, "Lemken Juwel 8", "the faulty implement is the subject")
+    equal(cards[1].body, "L10N:ads_breakdowns_hydraulic_hose_burst_message", "the card shows the visible symptom")
+    equal(cards[1].kind, "warning", "hose burst is a warning")
+    equal(cards[1].icon, "hose", "hose burst uses the hose icon")
+    carrierTractor.spec_AdvancedDamageSystem.pendingSideNotifications = {
+        "ads_breakdowns_hydraulic_hose_burst_message"
+    }
+    ADS_VehiclePerformance.syncSideNotifications(carrierTractor)
+    equal(#cards, 2, "a queued motorized vehicle fault also appears as a card")
+    equal(cards[2].title, "Test Tractor", "the motorized vehicle is the subject of its own fault")
+    equal(cards[2].body, cards[1].body, "both queues localize the message key")
+    equal(cards[2].icon, "hose", "both queues use the same icon for the hose fault")
+    ADS_Hud = savedAdsHud
 
     -- Unsupported trailer attached to tractor never stops AI or emits warnings.
     hydImplement:removeBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE")
@@ -4823,12 +4904,19 @@ local function testMountedHarvester()
     receiver.running = false
     near(vp.getHarvestWorkSpeedLimit(tractor, 12), 12, "transport ignores feed failure")
     receiver.running = true
+    local headerDrive = header.spec_AdvancedDamageSystemImplement.components.headerDrive
+    headerDrive.installed = false
+    check(headers.getWorkingWarning(header, tractor, false, true), "missing header drive is a restriction")
+    equal(headers.getWorkingWarning(header, tractor, true, false), nil, "missing header drive is not a fault")
+    headerDrive.installed = true
     check(header:addBreakdown("HEADER_DISCS_FAILURE", {breakdownProgress = 1}), "seized Kemper discs")
     local calls = 0
     local function native() calls = calls + 1 return 7, 7 end
     near(headers.processArea(header, native, {}, 16), 0, "seized before crop removal")
     equal(calls, 0, "native cutter untouched")
     check(headers.getWorkingWarning(header, tractor), "command comes from LH II")
+    check(headers.getWorkingWarning(header, tractor, true, false), "header discs failure is a fault")
+    equal(headers.getWorkingWarning(header, tractor, false, true), nil, "header discs failure is not a restriction")
     vp.syncDisableAiWorkersForImplement(header)
     check(tractor.stopped and not receiver.running, "stop tractor job and mounted mechanism")
     receiver.running = true

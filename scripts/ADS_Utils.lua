@@ -7,6 +7,26 @@ function ADS_Utils.isHeadlessServer()
         or (g_dedicatedServerInfo ~= nil and g_server ~= nil and g_client == nil)
 end
 
+-- ADS producers can also run before the client HUD has been installed.
+-- Leave the mission's warning method untouched for the game and other mods.
+function ADS_Utils.showWarning(text, durationMs, key)
+    if ADS_Utils.isHeadlessServer() or not text or text == "" then return end
+    local hud = ADS_Main and ADS_Main.hud
+    if hud and hud.addWarning then
+        hud:addWarning(text, durationMs, key)
+    elseif g_currentMission and g_currentMission.showBlinkingWarning then
+        local id = key == "ads_battery_terminals_disconnected_warning" and "ADS_BatteryTerminalsDisconnected" or nil
+        g_currentMission:showBlinkingWarning(text, durationMs, id)
+    end
+end
+
+function ADS_Utils.showWarningKey(key, durationMs, group)
+    if ADS_Utils.isHeadlessServer() then return end
+    if group and AdvancedDamageSystem and AdvancedDamageSystem.getWarningMessagesEnabled
+        and not AdvancedDamageSystem.getWarningMessagesEnabled(group) then return end
+    ADS_Utils.showWarning(g_i18n:getText(key), durationMs, key)
+end
+
 -- ==========================================================
 --                   NUMBER SERIALIZATION
 -- ==========================================================

@@ -136,7 +136,9 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
                 equal(M.getObjectCatalogValue(object, path), expected, "resolved feature " .. identity .. " " .. path)
             end
         elseif group == "servicePoints" then
-            local object = {configFileName = identity:gsub("^basegame:", "")}
+            -- DLC entries are identified by their environment, as in the game.
+            local environment, filename = identity:match("^(pdlc_[^:]+):(.+)$")
+            local object = {configFileName = filename or identity:gsub("^basegame:", ""), customEnvironment = environment}
             for point in pairs(entry.features.servicePoints) do
                 local value = M.getObjectCatalogValue(object, "servicePoints." .. point)
                 local expectedType = point:match("Hose$") and "boolean" or point:match("Node$") and "string" or "table"

@@ -18,7 +18,7 @@ dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_Consumables.lua")
 dofile("scripts/core/ADS_Mowers.lua")
 ADS_Mowers.getActivity = function(vehicle)
-    return vehicle.driveActive == true, vehicle.load or 0, vehicle.mergerActive == true
+    return vehicle.driveActive == true, vehicle.load or 0, vehicle.mergerActive == true, vehicle.mergerLoad or 0
 end
 dofile("scripts/core/ADS_Factors.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
@@ -306,6 +306,16 @@ kdd.mergerActive = true
 C.updateMowerDriveOil(kdd, 3600000)
 assert(hvlp.quality < 1 and filter.clogging > 0)
 near(hvlp.level, 1)
+do
+    local idleLoss, idleClogging = 1 - hvlp.quality, filter.clogging
+    local loaded, loadedSpec = mower(false, kddProfile)
+    loaded.driveActive, loaded.load, loaded.mergerActive, loaded.mergerLoad = true, 0.5, true, 1
+    C.updateMowerDriveOil(loaded, 3600000)
+    local oils = loadedSpec.consumables
+    near(1 - oils.hydraulicOil.quality, idleLoss * 1.25 / 0.45)
+    near(oils.hydraulicOilFilter.clogging, idleClogging * 1.25 / 0.45)
+    near(1 - kddSpec.consumables.gearOil.quality, 2 * (1 - oils.gearOil.quality))
+end
 kddSpec.factorFrame = {values = {mowerMergerHydraulicLubricationDeficit = 0.5}}
 hvlp.level = 0.1
 assert(C.getMaintenanceStressFactors(kdd).mowerMergerHydraulicLubricationDeficit == nil)

@@ -26,9 +26,14 @@ local M = ADS_Components
 -- Seeding parts are priced as complete sets. Openers are replacement-only;
 -- the other units use standard repair rules and tool requirements.
 -- A shared mowing system belongs to the actual mower, powered or drawn.
+-- Merger rotation and grass flow are independent of the total cutting load.
 -- Cutting load and drive activity are sampled once per component cycle.
+-- Trailed mower running gear wears only while being towed. The reduced
+-- cutting rate ends when crop flow stops, even if the drive stays on.
 -- Headers reuse the frame and hydraulic components. The fitted working parts
 -- wear at the normal rate during harvest, at an idle rate when running empty.
+-- Header and mower cylinders need rod motion for base operating wear.
+-- Stationary rods still receive transport vibration and parked aging.
 -- Fitted tyres use standard component states and vehicle-local definitions.
 -- Their resource is usable tread. Keep them out of the static registry used
 -- for time wear, failures, workshop services, inspection and vehicle pricing.
@@ -134,6 +139,8 @@ M.ACTIVITY_MODES = {
     IMPLEMENT_FRAME_ACTIVE = "implementFrameActive",
     MOWER_CUTTING = "mowerCutting",
     MOWER_ROTATING = "mowerRotating",
+    MOWER_TRANSPORT = "mowerTransport",
+    MOWER_MOVING_CUT = "mowerMovingCut",
     MOWER_MERGING = "mowerMerging",
     MOWER_MERGER_ROTATING = "mowerMergerRotating",
     HEADER_DRIVE_ACTIVE = "headerDriveActive",
@@ -654,6 +661,15 @@ local function getActiveImplementOperatingState(vehicle)
     return vehicle.spec_AdvancedDamageSystemImplement.operatingState
 end
 
+-- The general operating mode reports work whenever the mower spins.
+-- The axle instead follows towing speed and confirmed crop contact.
+local function isMowerRolling(vehicle, cutting)
+    local state = getActiveImplementOperatingState(vehicle)
+    if state == nil or not state.isMoving or state.hasWorkContact ~= cutting then return false end
+    local hitch = vehicle.spec_AdvancedDamageSystemImplement.hitchContext
+    return hitch ~= nil and hitch.isAttached == true
+end
+
 M.ACTIVITY_RULES = {
     [M.ACTIVITY_MODES.SEED_METER_ACTIVE] = function(vehicle)
         return ADS_ImplementState.isSeedMeterActive(vehicle, getActiveImplementOperatingState(vehicle))
@@ -848,9 +864,15 @@ M.ACTIVITY_RULES = {
         local spec = getComponentSpec(vehicle)
         return spec ~= nil and spec.mowerDriveActive == true
     end,
+    [M.ACTIVITY_MODES.MOWER_TRANSPORT] = function(vehicle)
+        return isMowerRolling(vehicle, false)
+    end,
+    [M.ACTIVITY_MODES.MOWER_MOVING_CUT] = function(vehicle)
+        return isMowerRolling(vehicle, true)
+    end,
     [M.ACTIVITY_MODES.MOWER_MERGING] = function(vehicle)
         local spec = getComponentSpec(vehicle)
-        return spec ~= nil and spec.mowerMergerActive == true and (spec.mowerLoad or 0) > 0
+        return spec ~= nil and spec.mowerMergerActive == true and (spec.mowerMergerLoad or 0) > 0
     end,
     [M.ACTIVITY_MODES.MOWER_MERGER_ROTATING] = function(vehicle)
         local spec = getComponentSpec(vehicle)
@@ -4099,8 +4121,8 @@ M.REGISTRY = {
                 id = "implementRunningGear", name = "ads_component_implement_running_gear",
                 icon = "images/icons/service/components/implementRunningGear.dds",
                 applicability = M.APPLICABILITY.IMPLEMENT_RUNNING_GEAR,
-                activityMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
-                idleMode = M.ACTIVITY_MODES.IMPLEMENT_WORK_CONTACT,
+                activityMode = M.ACTIVITY_MODES.MOWER_TRANSPORT,
+                idleMode = M.ACTIVITY_MODES.MOWER_MOVING_CUT,
                 idleWear = 0.35, applyFactorsInIdle = true, passiveWear = 0,
                 nominalLife = 1.30, stressMultiplier = 16,
                 wearFactors = {implementVibration = 4.2, implementWorkOverspeed = 1.5, implementLooseFasteners = 5},
@@ -6136,10 +6158,12 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
             baseActivityRate = 1.0
             if definition.assemblyId == "mowerMechanisms" and definition.id ~= "mowerSuspension" then
                 -- Retain rotation wear even where only a sliver of crop is entering.
-                baseActivityRate = definition.idleWear + (1 - definition.idleWear) * spec.mowerLoad
+                local load = definition.id == "mowerMerger" and spec.mowerMergerLoad or spec.mowerLoad
+                baseActivityRate = definition.idleWear + (1 - definition.idleWear) * load
             end
         elseif not isEventBased and isIdle then
-            if definition.id ~= "implementHydraulicCylinders" or getHeaderCapabilities(vehicle) == nil then
+            local cylinderCaps = definition.id == "implementHydraulicCylinders" and getImplementCapabilities(vehicle)
+            if not (cylinderCaps and (cylinderCaps.header or cylinderCaps.mower)) then
                 baseActivityRate = math.max(tonumber(definition.idleWear) or 0.0, 0.0)
             end
         elseif isPassive then
@@ -6439,9 +6463,9 @@ function M.update(vehicle, dt, options)
         and vehicle.isUnderService ~= nil and vehicle:isUnderService() == true
     if getMowerCapabilities(vehicle) then
         if inactive then
-            spec.mowerDriveActive, spec.mowerLoad, spec.mowerMergerActive = false, 0, false
+            spec.mowerDriveActive, spec.mowerLoad, spec.mowerMergerActive, spec.mowerMergerLoad = false, 0, false, 0
         else
-            spec.mowerDriveActive, spec.mowerLoad, spec.mowerMergerActive = ADS_Mowers.getActivity(vehicle)
+            spec.mowerDriveActive, spec.mowerLoad, spec.mowerMergerActive, spec.mowerMergerLoad = ADS_Mowers.getActivity(vehicle)
         end
     end
     local sheltered = inactive and domain == "motorized" and not collectDebug
@@ -7306,7 +7330,8 @@ function M.getPartsAppraisalMultiplier(vehicle)
 
     local totalWeight = 0.0
     local weightedMultiplier = 0.0
-    local target = {vehiclePrice = getConfiguredVehiclePrice(vehicle), maintainability = spec.maintainability}
+    local target = {vehiclePrice = getConfiguredVehiclePrice(vehicle), maintainability = spec.maintainability,
+        isMotorized = vehicle.spec_AdvancedDamageSystem ~= nil}
 
     for componentId, state in pairs(spec.components) do
         local definition = M.COMPONENTS_BY_ID[componentId]
@@ -7400,7 +7425,8 @@ function M.getVehicleAppraisal(vehicle)
     local reference, materials, labor, replacementPenalty = 0, 0, 0, 0
     local replacementRatio = sanitizeNumber(config.REPLACEMENT_MATERIAL_RATIO, 0.30, 0, 1)
     local failures = getAppraisalFailures(spec)
-    local target = {vehiclePrice = price, maintainability = spec.maintainability}
+    local target = {vehiclePrice = price, maintainability = spec.maintainability,
+        isMotorized = vehicle.spec_AdvancedDamageSystem ~= nil}
     for _, definition in ipairs(M.getApplicableComponents(vehicle)) do
         local id = definition.id
         local oemPrice = ADS_Maintenance.getPartPrice(target, id, getDefaultPartType())

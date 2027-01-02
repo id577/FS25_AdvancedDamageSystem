@@ -8,6 +8,8 @@
 -- transmissionOil, the HVLP oil of separate work hydraulics as hvlpOil.
 -- Harvester grease help follows the serviced component and header chain role.
 -- Header reservoirs can require UTTO even with an independent hydraulic circuit.
+-- Mower lift cylinders share the header rod-motion and supply-oil wear rules.
+-- Mower frame help distinguishes running the drive from transporting a cracked frame.
 ADS_ConsumableTooltip = ADS_ConsumableTooltip or {}
 local M = ADS_ConsumableTooltip
 
@@ -70,6 +72,11 @@ local COMPONENT_INFO_TOOLTIP_TARGETS = {
     mowerSuspension = true, mowerConditioner = true,
     headerDrive = true, headerKnife = true, headerCorn = true, headerDiscs = true,
     headerBar = true, headerSaws = true, headerPickup = true, headerFeed = true
+}
+local MOWER_COMPONENT_SECTIONS = {
+    implementHydraulicCylinders = {activity = "header_activity", factors = "header_factors"},
+    implementFrame = {activity = "mower_activity", factors = "header_factors",
+        failure = "mower_failure", service = "header_service"}
 }
 local COMPONENT_TOOLTIP_STATUSES = {"noVisibleDefects", "normal", "attention", "preventiveRepair",
     "replacement", "fault", "defect", "notInspected"}
@@ -501,6 +508,10 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
             and ADS_Components.isApplicable(vehicle, ADS_Components.APPLICABILITY.CVT_TRANSMISSION)
         local directConveyor = componentId == "unloadingConveyor"
             and ADS_Components.isApplicable(vehicle, ADS_Components.APPLICABILITY.DIRECT_HARVEST_CONVEYOR)
+        local mowerSections = MOWER_COMPONENT_SECTIONS[componentId]
+        if mowerSections and (ADS_Mowers == nil or ADS_Mowers.getProfile(vehicle) == nil) then
+            mowerSections = nil
+        end
         local harvestYieldLoss = false
         for _, effect in ipairs(definition ~= nil and definition.wearEffects or {}) do
             if effect.id == "YIELD_REDUCTION_MODIFIER"
@@ -511,7 +522,9 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
         end
         for _, suffix in ipairs({"activity", passive and "passive" or "no_passive", "factors", "wear", "failure", "service"}) do
             local textSuffix = suffix
-            if directConveyor and (suffix == "activity" or suffix == "wear" or suffix == "failure") then
+            if mowerSections and mowerSections[suffix] then
+                textSuffix = mowerSections[suffix]
+            elseif directConveyor and (suffix == "activity" or suffix == "wear" or suffix == "failure") then
                 textSuffix = suffix .. "_direct"
             elseif suffix == "wear" or suffix == "failure" then
                 textSuffix = cvtHydraulicControl and suffix .. "_cvt"

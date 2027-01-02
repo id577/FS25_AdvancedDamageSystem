@@ -659,7 +659,7 @@ do
     player.rootNode.x = 0
     local originalGetText = g_i18n.getText
     function g_i18n:getText(key)
-        if key == "ads_canister_hud_level" then return "%s %s/%s %s" end
+        if key == "ads_activity_amount_liters" then return "%s/%s %s" end
         return originalGetText(self, key)
     end
     cart.units[1] = {capacity = 65, liters = 5, fillType = oil}

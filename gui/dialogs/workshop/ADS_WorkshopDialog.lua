@@ -6654,17 +6654,24 @@ function ADS_WorkshopDialog:onClickOrderQuality(state, option)
     self:setupServiceLists()
 end
 
-local function buildStartConfirmation(self, orderOptions)
-    local totalPrice, totalHours, suppliesPrice, totals =
-        getSelectedOrderTotals(self, orderOptions)
+-- With a server quote the same page shows its prices for the requested items;
+-- local inputs may be stale and must not reach that page.
+local function buildStartConfirmation(self, orderOptions, serverQuote, requestedItems)
+    local totalPrice, totalHours, suppliesPrice, totals, quotes
+    if serverQuote ~= nil then
+        totals, quotes = serverQuote, serverQuote.procedures
+        totalPrice, totalHours, suppliesPrice = totals.totalPrice, totals.workHours, totals.suppliesPrice
+    else
+        totalPrice, totalHours, suppliesPrice, totals, quotes = getSelectedOrderTotals(self, orderOptions)
+        totals.procedures = quotes
+    end
     local finishTime, finishDays = ADS_Maintenance.getWorkOrderFinishTime(
         self.vehicle, totalHours * 3600000, self.workshopType, nil,
         totals.startDelayHours)
     local procedures = {}
     local aggregate = {}
-    for _, item in ipairs(getSelectedOrderItems(self)) do
-        local quote = getOrderItemQuote(self, item,
-            getOrderItemQuality(self, item), orderOptions)
+    for index, item in ipairs(requestedItems or getSelectedOrderItems(self)) do
+        local quote = quotes[index]
         procedures[#procedures + 1] = {
             name = item.name,
             icon = item.icon ~= nil
@@ -6716,7 +6723,7 @@ local function buildStartConfirmation(self, orderOptions)
             wait = startDelayHours > 0 and ADS_Utils.formatDuration(startDelayHours) or nil,
             finish = ADS_Utils.formatFinishTime(finishTime, finishDays)
         }
-    }
+    }, totals
 end
 
 --- Cancels a vehicle's running work order immediately (with permission check on
@@ -6901,7 +6908,6 @@ function ADS_WorkshopDialog:onClickStartWork()
             return
         end
     end
-    local totalPrice, _, confirmation = buildStartConfirmation(self, {})
     local resetServiceIntervalByDefault = false
     for _, descriptor in ipairs(descriptors) do
         if descriptor.type == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_FLUID
@@ -6911,94 +6917,122 @@ function ADS_WorkshopDialog:onClickStartWork()
         end
     end
 
-    ADS_WorkOrderConfirmationDialog.show({
-        mode = "start",
-        vehicle = self.vehicle,
-        workshopType = self.workshopType,
-        showResetServiceInterval = self.vehicle == nil or self.vehicle.spec_AdvancedDamageSystemImplement == nil,
-        resetServiceInterval = resetServiceIntervalByDefault,
-        title = getLocalizedText("ads_ws_start_title", "Start work"),
-        question = getLocalizedText(
-            "ads_ws_start_question",
-            "Start the selected work? Payment will be charged immediately."
-        ),
-        procedures = confirmation.procedures,
-        confirmText = getLocalizedText("ads_ws_start_work", "Start work"),
-        summary = confirmation.summary,
-        options = self:getOrderOptionPresentations(),
-        requote = function(selectedOptions)
-            local newPrice, _, result = buildStartConfirmation(self, selectedOptions)
-            totalPrice = newPrice
-            return result
-        end,
-        callback = function(shouldResetServiceInterval, selectedOptions)
-            local success = true
-            local errorCode = nil
-            -- The server charges exactly the total the confirmation window
-            -- showed; a drifted quote is refused with "priceChanged".
-            refreshWorkshopContext(self)
-            local farm = g_farmManager ~= nil
-                and g_farmManager:getFarmById(ADS_Workshop.getServiceFarmId(self.vehicle)) or nil
-            local balance = farm ~= nil
-                and (farm.getBalance ~= nil and farm:getBalance() or farm.money) or 0
-            if totalPrice > 0 and (tonumber(balance) or 0) < totalPrice then
-                InfoDialog.show(g_i18n:getText("shop_messageNotEnoughMoneyToBuy"))
-                return
-            end
-            if g_server ~= nil then
-                success, errorCode = self.vehicle:submitWorkOrder(
-                    self.workshopType,
-                    descriptors,
-                    shouldResetServiceInterval,
-                    nil,
-                    nil,
-                    totalPrice,
-                    selectedOptions,
-                    g_currentMission:getFarmId()
-                )
-            else
-                ADS_WorkOrderRequestEvent.send(
-                    self.vehicle,
-                    self.workshopType,
-                    descriptors,
-                    shouldResetServiceInterval,
-                    nil,
-                    nil,
-                    totalPrice,
-                    selectedOptions
-                )
-                self.workOrderRequestPending = true
-            end
-            if not success then
-                InfoDialog.show(getLocalizedText(
-                    "ads_ws_error_" .. tostring(errorCode),
-                    tostring(errorCode or "Unable to start work")
-                ))
-                if errorCode == "priceChanged" then
-                    -- The quote drifted under the confirmation window:
-                    -- rebuild so the player sees the current prices.
-                    self:updateScreen()
-                    self:buildServiceData()
-                    self:setupServiceLists()
-                    self:refreshOrderSummary()
+    local vehicle = self.vehicle
+    local workshopType = self.workshopType
+    local requestedItems = getSelectedOrderItems(self)
+
+    -- The first page quotes locally. When the server refuses that price, the
+    -- same order comes back with its quote: the options are settled and the
+    -- player accepts or declines the server price.
+    local function showConfirmation(resetServiceInterval, serverQuote, requestedOptions)
+        local totalPrice, _, confirmation, shownQuote = buildStartConfirmation(
+            self, requestedOptions or {}, serverQuote, requestedItems)
+        ADS_WorkOrderConfirmationDialog.show({
+            mode = "start",
+            vehicle = vehicle,
+            workshopType = workshopType,
+            showResetServiceInterval = self.vehicle == nil or self.vehicle.spec_AdvancedDamageSystemImplement == nil,
+            resetServiceInterval = resetServiceInterval,
+            title = getLocalizedText("ads_ws_start_title", "Start work"),
+            question = serverQuote ~= nil and getLocalizedText(
+                "ads_ws_server_price_question",
+                "The server calculated a different price. Start the work at the price shown?"
+            ) or getLocalizedText(
+                "ads_ws_start_question",
+                "Start the selected work? Payment will be charged immediately."
+            ),
+            procedures = confirmation.procedures,
+            confirmText = getLocalizedText("ads_ws_start_work", "Start work"),
+            summary = confirmation.summary,
+            options = serverQuote == nil and self:getOrderOptionPresentations() or {},
+            requote = serverQuote == nil and function(selectedOptions)
+                local newPrice, _, result, newQuote = buildStartConfirmation(self, selectedOptions)
+                totalPrice, shownQuote = newPrice, newQuote
+                return result
+            end or nil,
+            callback = function(shouldResetServiceInterval, selectedOptions)
+                local success = true
+                local errorCode, newQuote = nil, nil
+                selectedOptions = requestedOptions or selectedOptions
+                -- The server charges exactly the total the confirmation window
+                -- showed; a drifted quote is refused with "priceChanged".
+                refreshWorkshopContext(self)
+                local farm = g_farmManager ~= nil
+                    and g_farmManager:getFarmById(ADS_Workshop.getServiceFarmId(vehicle)) or nil
+                local balance = farm ~= nil
+                    and (farm.getBalance ~= nil and farm:getBalance() or farm.money) or 0
+                if totalPrice > 0 and (tonumber(balance) or 0) < totalPrice then
+                    InfoDialog.show(g_i18n:getText("shop_messageNotEnoughMoneyToBuy"))
+                    return
                 end
-            else
+                local function onServerQuote(quote)
+                    if not self.isDialogOpen or self.vehicle ~= vehicle or vehicle.isDeleted
+                        or self.workshopType ~= workshopType or #quote.procedures ~= #requestedItems then
+                        return false
+                    end
+                    showConfirmation(shouldResetServiceInterval, quote, selectedOptions)
+                    return true
+                end
                 if g_server ~= nil then
-                    self:clearOrderSelection()
+                    success, errorCode, newQuote = vehicle:submitWorkOrder(
+                        workshopType,
+                        descriptors,
+                        shouldResetServiceInterval,
+                        nil,
+                        nil,
+                        totalPrice,
+                        selectedOptions,
+                        g_currentMission:getFarmId()
+                    )
+                else
+                    ADS_WorkOrderRequestEvent.send(
+                        vehicle,
+                        workshopType,
+                        descriptors,
+                        shouldResetServiceInterval,
+                        nil,
+                        nil,
+                        totalPrice,
+                        selectedOptions,
+                        onServerQuote,
+                        ADS_Maintenance.describeOrderQuote(vehicle, shownQuote)
+                    )
+                    self.workOrderRequestPending = true
                 end
-                -- The self-service work runs at the vehicle: the window closes.
-                if not ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self)) then
-                    self:setActivePage("overview")
+                if not success then
+                    if errorCode == "priceChanged" then
+                        -- The quote drifted under the confirmation window:
+                        -- rebuild so the player sees the current prices.
+                        self:updateScreen()
+                        self:buildServiceData()
+                        self:setupServiceLists()
+                        self:refreshOrderSummary()
+                    end
+                    if newQuote == nil or not onServerQuote(newQuote) then
+                        InfoDialog.show(getLocalizedText(
+                            "ads_ws_error_" .. tostring(errorCode),
+                            tostring(errorCode or "Unable to start work")
+                        ))
+                    end
+                else
+                    if g_server ~= nil then
+                        self:clearOrderSelection()
+                    end
+                    -- The self-service work runs at the vehicle: the window closes.
+                    if not ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self)) then
+                        self:setActivePage("overview")
+                    end
                 end
+                self:syncOrderControls()
+                self:updateInspectionState()
+                if success and ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self)) then
+                    self:close()
+                end
+                return success
             end
-            self:syncOrderControls()
-            self:updateInspectionState()
-            if success and ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self)) then
-                self:close()
-            end
-            return success
-        end
-    })
+        })
+    end
+    showConfirmation(resetServiceIntervalByDefault)
 end
 
 function ADS_WorkshopDialog:onClickVehicle()

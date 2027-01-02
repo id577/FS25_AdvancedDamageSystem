@@ -37,6 +37,8 @@ local M = ADS_OilGunHandTool
 -- The drain cart uses the same tool and effects. Its pump moves waste into
 -- individual drums (ADS_OilDrainCart).
 -- The WO-8 wand shares the waste tool effects and follows its station outlet.
+-- The HUD reads the local gun's supply from its live holder. The transfer
+-- panel takes over both readings while the pump is moving fluid.
 -- Unequipped tethered guns return automatically to their holder on the server
 -- after HAND_TOOLS.OIL_GUN_RETURN_UNHELD_MS and cannot be dropped.
 
@@ -507,7 +509,9 @@ local function updateActionHint(handTool, dt)
     spec.actionHintTimer = math.max((spec.actionHintTimer or 0) - (dt or 0), 0)
     if spec.actionHintTimer <= 0 then
         spec.actionHintTimer = ACTION_HINT_REFRESH_MS
-        spec.actionHintText, spec.actionHintIcon, spec.actionNoticeText = ADS_OilBarrels.getGunPourHint(handTool)
+        local _
+        spec.actionHintText, spec.actionHintIcon, spec.actionNoticeText, _,
+            spec.actionContextText, spec.actionTargetName = ADS_OilBarrels.getGunPourHint(handTool)
     end
 
     handTool:raiseActive()
@@ -864,9 +868,41 @@ function M:onUpdate(dt)
     end
 end
 
+--- Read by ADS_Hud independently of the order of hand-tool draw callbacks.
+--- A suction hose shows the receiving tank, even when it is still empty.
+function M.getHeldSupply(tool)
+    local spec = tool and not tool.isDeleted and getSpec(tool)
+    if not spec or ADS_Utils.isHeadlessServer() or not tool:getIsHeld() or not isLocalOwner(tool) then return end
+    if spec.isGeneratorWand then
+        local station = ADS_WasteOilRefill.getWandSupply(tool)
+        if station and not station.isDeleted then
+            return "generatorWand", ADS_WasteOilRefill.getLiters(station), ADS_WasteOilRefill.getCapacity()
+        end
+        return
+    end
+    if spec.isWastePickup then
+        local station, _, tank = ADS_FieldServiceSkid.getWasteToolSupply(tool)
+        if not station or station.isDeleted or not tank then return end
+        local _, liters, capacity = ADS_OilDrainCart.getWasteFluid(station, tank)
+        return "stationWand", liters, capacity, tool.typeDesc
+    end
+    local cart = getCarryCart(tool)
+    if cart then
+        if cart.isDeleted then return end
+        local fillType, liters, capacity = ADS_OilDrainCart.getWasteFluid(cart)
+        return "cartGun", liters, capacity, fillType
+    end
+    local fillType, liters, _, source, _, capacity, diesel = ADS_OilBarrels.getGunFluid(tool)
+    if not source or source.isDeleted then return end
+    if ADS_FieldServiceSkid and ADS_FieldServiceSkid.isFluidStation(source) then
+        return diesel and "dieselGun" or "stationGun", liters, capacity, fillType
+    end
+    if not ADS_OilBarrels.hasTrolleyDrum(source) then return "missingDrum" end
+    return "drumGun", liters, capacity, fillType
+end
+
 function M:onDraw()
-    if not self:getIsHeld() or not isLocalOwner(self) or g_currentMission == nil
-        or g_currentMission.addExtraPrintText == nil then
+    if ADS_Utils.isHeadlessServer() or not self:getIsHeld() or not isLocalOwner(self) or g_currentMission == nil then
         return
     end
 
@@ -875,54 +911,13 @@ function M:onDraw()
     if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
         ADS_Hud.setHandActionHint(spec.actionNoticeText, spec.actionHintIcon, ADS_Hud.COLOR_HINT_WARNING)
     end
-    if ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
-        local diesel
-        if ADS_FieldServiceSkid ~= nil then
-            local _, _, _, isDiesel = ADS_FieldServiceSkid.getToolSupply(self)
-            diesel = isDiesel
-        end
+    if spec.actionHintText and ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
         local waste = cart ~= nil or spec.isWastePickup
-        local key = waste and ADS_OilDrainCart.getPumpActionKey(self) or (diesel and "ads_skid_gun_refuel" or "ads_canister_pour")
-        ADS_Hud.showHandActionContext(spec.actionHintText, spec.actionHintIcon, InputAction.ACTIVATE_HANDTOOL,
-            g_i18n:getText(key), waste)
+        local icon = waste and "images/icons/service/portableEquipment/wasteGun.dds" or spec.actionHintIcon
+        local title = waste and g_i18n:getText(ADS_OilDrainCart.getPumpActionKey(self)) or spec.actionContextText
+        ADS_Hud.showHandActionContext(spec.actionHintText, icon, InputAction.ACTIVATE_HANDTOOL,
+            title or g_i18n:getText("ads_canister_pour"), waste, spec.actionTargetName)
     end
-
-    local fillTypeIndex, liters, capacity, source
-    if spec.isWastePickup then
-        local station, amount, maxAmount
-        if spec.isGeneratorWand and ADS_WasteOilRefill ~= nil then
-            station = ADS_WasteOilRefill.getWandSupply(self)
-            if station ~= nil then amount, maxAmount = ADS_WasteOilRefill.getLiters(station), ADS_WasteOilRefill.getCapacity() end
-        else
-            local tank, _
-            station, _, tank = ADS_FieldServiceSkid.getWasteToolSupply(self)
-            if station ~= nil then _, amount, maxAmount = ADS_OilDrainCart.getWasteFluid(station, tank) end
-        end
-        if station ~= nil then
-            g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"),
-                self.typeDesc, ADS_Units.number(amount, "l", 1), ADS_Units.number(maxAmount, "l", 0),
-                ADS_Units.label("l", g_i18n:getText("unit_literShort"))))
-        end
-        return
-    elseif cart ~= nil then
-        fillTypeIndex, liters, capacity = ADS_OilDrainCart.getWasteFluid(cart)
-    else
-        local _
-        fillTypeIndex, liters, _, source, _, capacity = ADS_OilBarrels.getGunFluid(self)
-    end
-    if liters < 0.01 then
-        if cart == nil then
-            local isSkid = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isFluidStation(source)
-            g_currentMission:addExtraPrintText(g_i18n:getText(isSkid and "ads_skid_gun_tank_empty" or "ads_oil_gun_no_barrel"))
-        end
-        return
-    end
-
-    local fillType = fillTypeIndex ~= nil and g_fillTypeManager:getFillTypeByIndex(fillTypeIndex) or nil
-    local title = fillType ~= nil and fillType.title or "?"
-    g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"), title,
-        ADS_Units.number(liters, "l", 1), ADS_Units.number(capacity, "l", 0),
-        ADS_Units.label("l", g_i18n:getText("unit_literShort"))))
 end
 
 -- ==========================================================

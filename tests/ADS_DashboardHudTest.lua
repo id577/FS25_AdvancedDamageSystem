@@ -8409,12 +8409,14 @@ do
         local fallback, old = 0, g_currentMission.showBlinkingWarning
         g_currentMission.showBlinkingWarning = function() fallback = fallback + 1 end
         ADS_Hud.showToolNotice("Blocked", 2200)
-        assert(panel.isPersistent and panel.text == message and fallback == 1, "tool feedback cannot discard a tutorial")
+        assert(panel.isPersistent and panel.text == message and fallback == 0 and hud.centerWarnings[1].text == "Blocked",
+            "tool feedback cannot discard a tutorial or trigger vanilla blinking")
         local dedicated = g_isDedicatedServer
         g_isDedicatedServer = true
         ADS_Hud.showToolNotice("Stopped", 2200, "stopped")
         g_isDedicatedServer = dedicated
-        assert(panel.text == message and fallback == 1, "a dedicated host must not dispatch tool feedback")
+        assert(panel.text == message and fallback == 0 and #hud.centerWarnings == 1, "a dedicated host must not dispatch tool feedback")
+        hud.centerWarnings = nil
         g_currentMission.showBlinkingWarning = old
     end
     g_time = g_time + 200
@@ -8548,6 +8550,9 @@ do
                 "entry label and confirmation fit together at UI scale " .. factor)
         end
         scale = 1
+        assert(hud:closePersistentNotification())
+        g_time = panel.endTime
+        drawNotice()
         assert(hud:setNotification("Short", 1000))
         g_time = g_time + 200
         drawNotice()

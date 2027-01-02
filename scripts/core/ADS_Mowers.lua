@@ -4,6 +4,11 @@
 -- redirects both wings. FS25 cuts, converts and drops the crop, records the
 -- area and synchronizes the resulting mower effects.
 -- Server throughput is sampled against the intact machine's rated capacity.
+-- Merger wear uses only crop routed through the conveyors, rated across
+-- all installed conveyor sections, including those bypassed in this mode.
+-- An active order locks only its own mower, including while progress is on hold.
+-- Startup names a missing cutting part. A missing merger is advisory only
+-- while a running mower is set to feed one or more conveyors.
 
 ADS_Mowers = ADS_Mowers or {}
 local M = ADS_Mowers
@@ -32,34 +37,43 @@ local function getEffectValue(vehicle, id)
     return effect and effect.value or 0
 end
 
-local function isBlocked(vehicle, profile)
-    local components = getAdsSpec(vehicle).components
-    return missing(components, "mowerDrive")
-        or missing(components, profile.workComponentId or (profile.kind == "sickle" and "mowerKnife" or "mowerBar"))
-        or (profile.hasConditioner and missing(components, "mowerConditioner"))
-        or missing(components, "implementFrame") or missing(components, "mowerSuspension")
-        or getEffectValue(vehicle, "MOWER_STOP") > 0
+local function missingWorkComponent(components, profile)
+    if missing(components, "mowerDrive") then return "mowerDrive" end
+    local cutter = profile.workComponentId or (profile.kind == "sickle" and "mowerKnife" or "mowerBar")
+    if missing(components, cutter) then return cutter end
+    if profile.hasConditioner and missing(components, "mowerConditioner") then return "mowerConditioner" end
+    if missing(components, "implementFrame") then return "implementFrame" end
+    if missing(components, "mowerSuspension") then return "mowerSuspension" end
+end
+
+local function getBlockReason(vehicle, profile, faultsEnabled, restrictionsEnabled)
+    if restrictionsEnabled ~= false and vehicle.isUnderService ~= nil and vehicle:isUnderService() then
+        return "ads_mower_under_service"
+    end
+    if restrictionsEnabled ~= false then
+        local id = missingWorkComponent(getAdsSpec(vehicle).components, profile)
+        if id then return "ads_mower_missing_component", id end
+    end
+    if faultsEnabled ~= false and getEffectValue(vehicle, "MOWER_STOP") > 0 then
+        return "ads_mower_work_blocked"
+    end
 end
 
 function M.isBlocked(vehicle)
     local profile = M.getProfile(vehicle)
-    return profile ~= nil and isBlocked(vehicle, profile) or false
+    return profile ~= nil and getBlockReason(vehicle, profile) ~= nil
 end
 
-function M.getBlockWarning(vehicle)
-    if M.isBlocked(vehicle) then return g_i18n:getText("ads_mower_work_blocked") end
-end
-
--- Keep the recent work command across a native shutdown packet. Only the
--- existing local operator warning cycle requests this text.
-function M.getWorkingWarning(vehicle)
-    if M.getProfile(vehicle) == nil then return nil end
-    local spec = getAdsSpec(vehicle)
-    local now = g_currentMission.time
-    if vehicle.getIsTurnedOn and vehicle:getIsTurnedOn() then spec.mowerLastCommandTime = now end
-    if spec.mowerLastCommandTime and now - spec.mowerLastCommandTime < 1000 then
-        return M.getBlockWarning(vehicle)
+function M.getBlockWarning(vehicle, faultsEnabled, restrictionsEnabled)
+    local profile = M.getProfile(vehicle)
+    if profile == nil then return nil end
+    local reason, id = getBlockReason(vehicle, profile, faultsEnabled, restrictionsEnabled)
+    if id then
+        local definition = ADS_Components.getComponentDefinition(id)
+        local name = definition and g_i18n:getText(definition.name) or id
+        return string.format(g_i18n:getText(reason), name), id
     end
+    if reason then return g_i18n:getText(reason) end
 end
 
 function M.stopBlockedWork(vehicle)
@@ -97,6 +111,15 @@ end
 --                     CONVEYOR ROUTING
 -- ==========================================================
 
+local function getSectionWidth(area)
+    local width = area.workWidth or 0
+    if width > 0 then return width end
+    if area.start == nil or area.start == 0 or area.width == nil or area.width == 0 then return 0 end
+    local sx, _, sz = getWorldTranslation(area.start)
+    local wx, _, wz = getWorldTranslation(area.width)
+    return math.sqrt((wx - sx) ^ 2 + (wz - sz) ^ 2)
+end
+
 local function findBroadMode(modes)
     local key = "action_workMode_broad"
     local rawName = "$l10n_" .. key
@@ -115,18 +138,13 @@ end
 -- swath area between wings. Identify the stock broad mode by its label and
 -- keep the affected section by work area index. An unknown layout keeps its
 -- native routing.
-local function getMergerRoutes(vehicle, state)
-    local workMode = vehicle.spec_workMode
-    local modes = workMode and workMode.workModes
-    if modes == nil then return nil end
-    if state.mergerModes == modes then return state.mergerRoutes[workMode.state] end
-
-    state.mergerModes, state.mergerRoutes = modes, {}
+local function buildMergerRoutes(vehicle, state, modes, areas)
+    state.mergerModes, state.mergerAreas, state.mergerRoutes = modes, areas, {}
+    state.mergerWidth = 0
     local broadModeIndex = findBroadMode(modes)
     if broadModeIndex == nil then return nil end
 
     local broadDropIndices = {}
-    local areas = vehicle.spec_workArea.workAreas
     for _, broad in ipairs(modes[broadModeIndex].workAreas or {}) do
         local area = areas[broad.workAreaIndex]
         local drop = areas[broad.dropAreaIndex]
@@ -134,6 +152,7 @@ local function getMergerRoutes(vehicle, state)
             broadDropIndices[broad.workAreaIndex] = broad.dropAreaIndex
         end
     end
+    local conveyorSections = {}
     local damagedAreaIndex = math.huge
     for modeIndex, mode in ipairs(modes) do
         if modeIndex ~= broadModeIndex then
@@ -145,6 +164,10 @@ local function getMergerRoutes(vehicle, state)
                 if broadIndex ~= nil and modeRoute.dropAreaIndex ~= broadIndex
                     and swath ~= nil and swath.type == WorkAreaType.AUXILIARY then
                     routes[index] = {original = modeRoute.dropAreaIndex, broad = broadIndex}
+                    if vehicle.isServer and not conveyorSections[index] then
+                        state.mergerWidth = state.mergerWidth + getSectionWidth(areas[index])
+                        conveyorSections[index] = true
+                    end
                     damagedAreaIndex = math.min(damagedAreaIndex, index)
                 end
             end
@@ -152,7 +175,42 @@ local function getMergerRoutes(vehicle, state)
         end
     end
     state.damagedConveyorAreaIndex = damagedAreaIndex
-    return state.mergerRoutes[workMode.state]
+end
+
+local function getMergerRoutes(vehicle, state)
+    local workMode = vehicle.spec_workMode
+    local modes = workMode and workMode.workModes
+    if modes then
+        local areas = vehicle.spec_workArea.workAreas
+        if state.mergerModes ~= modes or state.mergerAreas ~= areas then
+            buildMergerRoutes(vehicle, state, modes, areas)
+        end
+    end
+    local routes = modes and state.mergerRoutes[workMode.state]
+    if routes ~= state.activeRoutes then
+        state.activeRoutes = routes
+        state.mergerTime, state.mergerLoad = nil, 0
+    end
+    return routes
+end
+
+-- Keep a recent command across the native shutdown packet. A bypass does
+-- not stop the mower, so it only applies to the current running mode.
+function M.getWorkingWarning(vehicle, faultsEnabled, restrictionsEnabled)
+    local profile = M.getProfile(vehicle)
+    if profile == nil then return nil end
+    local spec = getAdsSpec(vehicle)
+    local now = g_currentMission.time
+    local running = vehicle.getIsTurnedOn and vehicle:getIsTurnedOn()
+    if running then spec.mowerLastCommandTime = now end
+    if spec.mowerLastCommandTime and now - spec.mowerLastCommandTime < 1000 then
+        local warning, id = M.getBlockWarning(vehicle, faultsEnabled, restrictionsEnabled)
+        if warning then return warning, id and ("dismantled:" .. id) or "mowerStopped" end
+    end
+    if running and restrictionsEnabled ~= false and profile.hasMerger and missing(spec.components, "mowerMerger")
+        and getMergerRoutes(vehicle, getState(vehicle.spec_mower)) ~= nil then
+        return g_i18n:getText("ads_mower_merger_missing"), "mowerMergerMissing"
+    end
 end
 
 function M.isMergerOilDry(level)
@@ -182,6 +240,7 @@ local function updateDropRoute(vehicle, profile, area, state, cfg)
 
     if not isMergerPowered(vehicle, profile) then
         route.time = getTime()
+        state.mergerTime, state.mergerLoad = nil, 0
     elseif area.index == state.damagedConveyorAreaIndex then
         local progress = getEffectValue(vehicle, "MOWER_MERGER_FAILURE")
         if progress > 0 then
@@ -191,6 +250,7 @@ local function updateDropRoute(vehicle, profile, area, state, cfg)
             end
         end
     end
+    return route.time == nil
 end
 
 function M.getDropArea(vehicle, superFunc, area, ...)
@@ -218,15 +278,6 @@ end
 --                     THROUGHPUT AND LOAD
 -- ==========================================================
 
-local function getSectionWidth(area)
-    local width = area.workWidth or 0
-    if width > 0 then return width end
-    if area.start == nil or area.start == 0 or area.width == nil or area.width == 0 then return 0 end
-    local sx, _, sz = getWorldTranslation(area.start)
-    local wx, _, wz = getWorldTranslation(area.width)
-    return math.sqrt((wx - sx) ^ 2 + (wz - sz) ^ 2)
-end
-
 local function updateRatedWidth(vehicle, profile, state)
     local areas = vehicle.spec_mower.workAreas
     if state.widthProfile == profile and state.widthAreas == areas and state.ratedWidth > 0 then return end
@@ -243,7 +294,7 @@ local function updateRatedWidth(vehicle, profile, state)
     state.widthProfile, state.widthAreas, state.ratedWidth = profile, areas, width
 end
 
-local function recordLoad(vehicle, state, dt, equivalentArea)
+local function recordLoad(vehicle, state, dt, equivalentArea, throughMerger)
     if equivalentArea <= 0 or dt <= 0 then return end
     local time = getTime()
     if state.sampleTime ~= time then
@@ -254,12 +305,27 @@ local function recordLoad(vehicle, state, dt, equivalentArea)
         local window = ADS_Config.IMPLEMENT.WORK_PROCESSING_WINDOW_MS
         local elapsed = state.sampleTime and time - state.sampleTime or 0
         local previous = elapsed > 0 and elapsed <= window and state.load or 0
-        state.load = previous * math.exp(-math.max(elapsed, dt) / window)
+        local decay = math.exp(-math.max(elapsed, dt) / window)
+        state.load = previous * decay
+        -- Both flows share the same smoothing clock, but continued cutting
+        -- on a bypassed section cannot keep a previous belt sample alive.
+        if state.mergerTime then
+            if elapsed > 0 and time - state.mergerTime <= window then
+                state.mergerLoad = state.mergerLoad * decay
+            else
+                state.mergerTime, state.mergerLoad = nil, 0
+            end
+        end
         state.loadPerSqm = (1 - math.exp(-dt / window)) / (width * speed * dt / 3600)
         state.sampleTime = time
     end
     -- All working sections in this update contribute area to the same sample.
-    state.load = state.load + equivalentArea * state.loadPerSqm
+    local contribution = equivalentArea * state.loadPerSqm
+    state.load = state.load + contribution
+    if throughMerger and state.mergerWidth > 0 then
+        state.mergerTime = time
+        state.mergerLoad = state.mergerLoad + contribution * state.ratedWidth / state.mergerWidth
+    end
 end
 
 -- Keep the linked proxy nodes and immutable work mode mapping. A new
@@ -267,11 +333,13 @@ end
 function M.resetActivity(vehicle)
     local spec = getAdsSpec(vehicle)
     if spec then
-        spec.mowerLastCommandTime, spec.mowerDriveActive, spec.mowerLoad, spec.mowerMergerActive = nil, false, 0, false
+        spec.mowerLastCommandTime, spec.mowerDriveActive, spec.mowerLoad = nil, false, 0
+        spec.mowerMergerActive, spec.mowerMergerLoad = false, 0
     end
     local state = vehicle.spec_mower.adsMowerState
     if state then
         state.sampleTime, state.load = nil, 0
+        state.mergerTime, state.mergerLoad = nil, 0
         for _, routes in pairs(state.mergerRoutes or {}) do
             for _, route in pairs(routes) do route.time = nil end
         end
@@ -281,25 +349,30 @@ end
 function M.getActivity(vehicle)
     local profile = M.getProfile(vehicle)
     if profile == nil or vehicle.spec_mower == nil or vehicle.getIsTurnedOn == nil or not vehicle:getIsTurnedOn()
-        or isBlocked(vehicle, profile) then return false, 0, false end
+        or getBlockReason(vehicle, profile) then return false, 0, false, 0 end
 
     -- A stale native turn-on bit after detachment must not age the tools.
     if vehicle.spec_AdvancedDamageSystemImplement and vehicle.getAttacherVehicle and not vehicle:getAttacherVehicle() then
-        return false, 0, false
+        return false, 0, false, 0
     end
     local state = getState(vehicle.spec_mower)
-    local load = 0
-    if state.sampleTime ~= nil then
-        local age = getTime() - state.sampleTime
-        local window = ADS_Config.IMPLEMENT.WORK_PROCESSING_WINDOW_MS
-        if age >= 0 and age <= window then
-            load = math.min(state.load * math.exp(-age / window), 1)
-        end
-    end
-
     local mergerActive = profile.hasMerger == true and getMergerRoutes(vehicle, state) ~= nil
         and isMergerPowered(vehicle, profile)
-    return true, load, mergerActive
+    if not mergerActive and state.mergerTime then state.mergerTime, state.mergerLoad = nil, 0 end
+    local load, mergerLoad = 0, 0
+    if state.sampleTime ~= nil then
+        local time = getTime()
+        local age = time - state.sampleTime
+        local window = ADS_Config.IMPLEMENT.WORK_PROCESSING_WINDOW_MS
+        if age >= 0 and age <= window then
+            local decay = math.exp(-age / window)
+            load = math.min(state.load * decay, 1)
+            if state.mergerTime and time - state.mergerTime <= window then
+                mergerLoad = math.min(state.mergerLoad * decay, 1)
+            end
+        end
+    end
+    return true, load, mergerActive, mergerLoad
 end
 
 -- ==========================================================
@@ -422,12 +495,12 @@ function M.processArea(vehicle, superFunc, area, dt, ...)
         and vehicle.currentUpdateDistance > Mower.CLIENT_DM_UPDATE_RADIUS) then
         return superFunc(vehicle, area, dt, ...)
     end
-    if isBlocked(vehicle, profile) then return 0, 0 end
+    if getBlockReason(vehicle, profile) then return 0, 0 end
 
     local state = getState(mower)
     local cfg = ADS_Config.COMPONENTS.MOWER
     if vehicle.isServer then updateRatedWidth(vehicle, profile, state) end
-    if profile.hasMerger then updateDropRoute(vehicle, profile, area, state, cfg) end
+    local throughMerger = profile.hasMerger and updateDropRoute(vehicle, profile, area, state, cfg)
 
     local changed, total, loadArea
     -- FS25 orders native sections by XML index on both server and clients.
@@ -437,6 +510,6 @@ function M.processArea(vehicle, superFunc, area, dt, ...)
     else
         changed, total, loadArea = callNative(vehicle, superFunc, area, dt, cfg, ...)
     end
-    if vehicle.isServer then recordLoad(vehicle, state, dt, loadArea) end
+    if vehicle.isServer then recordLoad(vehicle, state, dt, loadArea, throughMerger) end
     return changed, total
 end

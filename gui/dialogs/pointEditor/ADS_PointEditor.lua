@@ -126,7 +126,7 @@ local function collectPoints(vehicle, defaultsOnly, defaults, missing)
     end
 
     local inspectionMarker = service.getInspectionOffset(vehicle, defaultsOnly)
-    addRoles("inspection", text("ads_inspection_manual"), hud.getPointIconPath("inspection", vehicle),
+    addRoles("inspection", editorText("mainInteractionPoint"), hud.getPointIconPath("inspection", vehicle),
         "manual", "inspection", {{"marker", inspectionMarker}})
     local isHeader = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil
     local isMower = ADS_Mowers ~= nil and ADS_Mowers.getProfile(vehicle) ~= nil

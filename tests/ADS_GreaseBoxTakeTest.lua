@@ -42,6 +42,7 @@ end
 VehicleLoadingData = { new = makeLoader(function(data, done) vehicleLoad = {data = data, done = done} end) }
 HandToolLoadingData = { new = makeLoader(function(data, done) toolLoad = {data = data, done = done} end) }
 
+dofile("scripts/ADS_Utils.lua")
 dofile("scripts/items/ADS_Canisters.lua")
 dofile("scripts/items/ADS_GreaseBox.lua")
 local canisters = ADS_Canisters

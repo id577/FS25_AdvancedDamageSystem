@@ -197,4 +197,24 @@ grid.reset()
 clients = {}
 server.ADS_ElectricityBillEvent.send(1, 14, 0.0003, 0.003)
 assert(host[3] == "- < 0.01 $ (Electricity · < 0.01 kWh)")
+
+local cards = {}
+local fallbackGetText = server.g_i18n.getText
+server.g_i18n.getText = function(self, key)
+    if key == "ads_electricityExpense" then return "Расходы на электричество" end
+    if key == "ads_electricityBill_details" then return "- %s · %s кВт·ч" end
+    return fallbackGetText(self, key)
+end
+server.ADS_Hud = {showSideNotice = function(title, body, kind, icon)
+    cards[#cards + 1] = {title = title, body = body, kind = kind, icon = icon}
+    return true
+end}
+server.ADS_ElectricityBillEvent.send(2, 15, 5, 25)
+assert(#cards == 0, "another farm's bill never appears in the HUD")
+server.ADS_ElectricityBillEvent.send(1, 15, 5, 25)
+server.ADS_ElectricityBillEvent.send(1, 15, 5, 25)
+assert(#cards == 1 and #host == 3, "the current bill appears once as an ADS card")
+assert(cards[1].title == "Расходы на электричество" and cards[1].body == "- 5 $ · 25 кВт·ч",
+    "the card displays the localized subject and bill details")
+assert(cards[1].kind == "info" and cards[1].icon == "power")
 print("ADS_ElectricityMultiplayerTest: PASS")

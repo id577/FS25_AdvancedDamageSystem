@@ -517,7 +517,7 @@ function M.request(placeable, action, vehicle, atOutlet)
     local allowed, warning = M.canRequest(placeable, g_localPlayer, action, vehicle, atOutlet)
     if not allowed then
         if warning ~= nil and not ADS_Utils.isHeadlessServer() then
-            g_currentMission:showBlinkingWarning(g_i18n:getText(warning), 2000)
+            ADS_Utils.showWarningKey(warning, 2000)
         end
         return false
     end

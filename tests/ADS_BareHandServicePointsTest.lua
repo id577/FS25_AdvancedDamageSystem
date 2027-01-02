@@ -329,6 +329,15 @@ assert(menuSounds["ui.radial.select"] == nil, "rebinding does not start inspecti
 -- The hub is not an implicit automatic action; a sector must be selected.
 if not ADS_ServicePointHud.getHandsEnabled() then ADS_ServicePointHud.toggleHands() end
 aimed, aimX, aimY = true, 0.5, 0.5
+do
+    local hud = ADS_ServicePointHud
+    local original = hud.getOpenCase
+    hud.getOpenCase = function() return vehicle end
+    hud.update(player, nil, true)
+    assert(hud.hasExclusiveWheel(player) and hud.getFocus() == nil,
+        "the neutral hub of an open case keeps the vehicle behind it out of focus")
+    hud.getOpenCase = original
+end
 tick(); tick(); tick()
 ADS_ServicePointHud.startAction(player)
 assert(menuSounds["ui.radial.select"] == nil, "clicking the hub cannot start an inspection")
@@ -2053,6 +2062,7 @@ do
     assert(not wave(period / 4) and wave(period / 4), "quiet interval before the next wave")
     hoseX = 0.5
     ADS_ServicePointHud.update(player, hose, true)
+    assert(ADS_ServicePointHud.isDrainHoseReturnFocused(hose) and not ADS_ServicePointHud.isDrainHoseReturnFocused({}))
     local target, block, label = ADS_ServicePointHud.getFocus()
     assert(target == vehicle and block == nil and label == "ads_drain_hose_return",
         "the held hose shows its return marker")
@@ -2160,7 +2170,7 @@ do
     local holderCalls = 0
     ADS_FieldServiceSkid = {getHolderPoints = function(_, _, positionsOnly)
         holderCalls = holderCalls + 1
-        local points = {{x = aimedX, y = 0, z = 0, icon = "stationHolder.dds", reachable = true}}
+        local points = {{x = aimedX, y = 0, z = 0, icon = "stationHolder.dds", title = "Nozzle", reachable = true}}
         if positionsOnly then return points end
         return points, hud.selectStationMarker(points)
     end}
@@ -2171,12 +2181,78 @@ do
     hud.updatePickupPoints(player)
     ADS_VehicleToolBox = {getLockerDisplayMarker = function() end}
     hud.draw()
-    assert(findRendered("stationHolder.dds"), "station holders return with pickup markers")
+    assert(findRendered("stationHolder.dds") and texts.Nozzle and not findRendered("airFilter.dds"),
+        "station primary action keeps the foreground when a pickup shares its projected centre")
+    do
+        local previous, tick = ADS_DailyShutters, g_updateLoopIndex
+        local shutter = {truck = {}, screenX = 0.5, screenY = 0.51, title = "Open bay", icon = "bay40.dds"}
+        ADS_DailyShutters = {collectHudPoints = function() return {shutter}, shutter end}
+        g_updateLoopIndex = 33
+        hud.getSkidHolderPoints(player, true, true)
+        local calls = holderCalls
+        rendered, texts = {}, {}
+        hud.draw()
+        assert(holderCalls == calls, "hands hint and draw reuse one station layout")
+        assert(texts["Open bay"] and texts["Open bay"].y > shutter.screenY and not texts.Nozzle)
+        local _, front = findRendered(shutter.icon)
+        local _, behind = findRendered("stationHolder.dds")
+        assert(front and (not behind or behind < front), "shutter primary wins across providers")
+        ADS_DailyShutters = nil
+        local inputProjection = project
+        project = function() return 0.503, 0.498, 0.5 end
+        rendered = {}
+        hud.draw()
+        local icon = findRendered("stationHolder.dds")
+        assert(icon and math.abs(icon.x + icon.width / 2 - 0.503) < 0.0001
+            and math.abs(icon.y + icon.height / 2 - 0.498) < 0.0001,
+            "station follows the render camera even when the hands hint cached the world points")
+        project = function() return 1.1, 0.5, 0.5 end
+        rendered, texts = {}, {}
+        hud.draw()
+        -- The caption fades independently, but the marker must disappear immediately.
+        assert(not findRendered("stationHolder.dds") and holderCalls == calls,
+            "an offscreen station leaves no stale foreground marker and needs no new scan")
+        project = inputProjection
+        hud.getSkidHolderPoints(player)
+        hud.getSkidHolderPoints(player)
+        assert(holderCalls == calls + 2, "both edges of a press still query the live controls")
+        ADS_DailyShutters, g_updateLoopIndex = previous, tick
+    end
     ADS_FieldServiceSkid, ADS_VehicleToolBox = oldSkid, oldBox
+    rendered, texts = {}, {}
+    hud.draw()
+    assert(not texts.Nozzle, "the previous station caption is replaced immediately on pickup focus")
     assert(findRendered("badge_used_fluids.dds") and findRendered("airFilter.dds")
         and findRendered("battery.dds") and not findRendered("greaseCartridge.dds"),
         "pickup icons beyond the current cone fold independently")
     assert(hud.getPickupFocus(player) == filters and scans == 1)
+
+    do
+        local mount = {screenX = 0.5, screenY = 0.47, reachable = true, icon = "neighbour39.dds"}
+        local start, half = g_time, ADS_Config.SERVICE_POINTS.MENU_OPEN_MS / 2
+        ADS_FieldServiceSkid = {getHolderPoints = function() return {mount} end}
+        local function drawNearby(dt)
+            g_time, rendered, texts = g_time + dt, {}, {}
+            hud.draw()
+            return findRendered(mount.icon)
+        end
+        assert(not drawNearby(0) and findRendered("airFilter.dds"))
+        local _, label = next(texts)
+        assert(label and label.y > 0.5, "a lower station neighbour moves the pickup caption above")
+        mount.screenY = 0.58
+        assert(not drawNearby(0), "the released neighbour starts at dot size")
+        local opening, back = drawNearby(half)
+        local _, front = findRendered("airFilter.dds")
+        assert(opening and back < front and opening.height < drawNearby(half).height)
+        mount.screenY = 0.53
+        local full = drawNearby(0)
+        local closing = drawNearby(half)
+        assert(closing.height < full.height and not drawNearby(half))
+        _, label = next(texts)
+        assert(label.y < 0.5 and hud.getPickupFocus(player) == filters,
+            "the label returns below without changing the usable target")
+        g_time, ADS_FieldServiceSkid = start, oldSkid
+    end
 
     do
         local oldOil, oldInfo, oldTypes, oldText = ADS_OilBarrels, ADS_Canisters.getFluidInfo, g_fillTypeManager, g_i18n.getText
@@ -2254,6 +2330,55 @@ do
         ADS_OilBarrels, ADS_Canisters.getFluidInfo, g_fillTypeManager, g_i18n.getText = oldOil, oldInfo, oldTypes, oldText
     end
 
+    -- Both providers pass projected centres to the drawing layer. The selected control gets
+    -- the top layer without moving the hit area of a folded neighbour.
+    do
+        local bay = {truck = {}, screenX = 0.5, screenY = 0.5, title = "Close", icon = "shutter35.dds"}
+        local tray = {truck = bay.truck, screenX = 0.5, screenY = 0.47, title = "Stow", icon = "tray35.dds"}
+        local points = {bay, tray, {previewOnly = true}}
+        local function drawGroup(selected)
+            rendered, texts, bars = {}, {}, {}
+            hud.drawStationMarkers(points, selected)
+        end
+        drawGroup(bay)
+        assert(findRendered(bay.icon) and not findRendered(tray.icon) and findRendered("servicePointMarker.dds"))
+        assert(texts.Close.y > bay.screenY and not texts.Stow, "crowded controls shift the action above the marker")
+        drawGroup(tray)
+        assert(findRendered(tray.icon) and not findRendered(bay.icon) and texts.Stow.y < tray.screenY)
+        assert(tray.screenY == 0.47 and bay.screenY == 0.5, "switching focus retains both projected centres")
+        tray.guided, bay.blockText = true, "Stow first"
+        drawGroup(bay)
+        local compact, guideIndex = findRendered(tray.icon)
+        local _, focusIndex = findRendered(bay.icon)
+        assert(compact and guideIndex < focusIndex and texts["Stow first"].y > bay.screenY,
+            "the prerequisite stays visible behind the selected control with its reason above")
+        tray.screenY = 0.42
+        drawGroup(bay)
+        assert(findRendered(tray.icon).height > compact.height and texts["Stow first"].y > bay.screenY,
+            "separate icons still need room for the second line of the blocked caption")
+        points[3].screenX, points[3].screenY = 0.5, 0.55
+        drawGroup(bay)
+        assert(texts["Stow first"].y > points[3].screenY, "the raised caption clears the locator above as well")
+        points[3].screenX, points[3].screenY = nil, nil
+        tray.screenX = 0.85
+        drawGroup(bay)
+        local guideRing = false
+        for _, layer in ipairs(rendered) do
+            if layer.x > 0.8 and layer.height > 0.017 and layer.color[2] > layer.color[3] then guideRing = true end
+        end
+        assert(guideRing and not findRendered(tray.icon), "a peripheral prerequisite retains the green guide ring")
+        tray.screenX = 0.5
+        tray.guided, bay.blockText, tray.screenY, tray.motion = nil, nil, 0.47, 0.5
+        drawGroup(bay)
+        assert(findRendered("servicePointProgress.dds") and findRendered(tray.icon) and not texts.Stow,
+            "a close moving control keeps its progress ring without a second caption")
+        tray.motion, tray.screenX, tray.screenY = nil, 0.5 + 0.064 / g_screenAspectRatio, 0.5
+        drawGroup(bay)
+        assert(findRendered(tray.icon) and texts.Close.y < bay.screenY, "unobstructed controls retain the usual layout")
+        drawGroup(nil)
+        assert(findRendered(tray.icon) and findRendered(bay.icon) and not texts.Close)
+    end
+
     for index, item in ipairs({filters, batteries, canisters, box}) do
         aimedX = item.x
         hud.updatePickupPoints(player)
@@ -2285,6 +2410,8 @@ do
         hud.draw()
         assert(reads == 1, "an unchanged ground caption is formatted once per scan")
         hud.updatePickupPoints(player)
+        hud.draw()
+        g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
         rendered = {}
         hud.draw()
         local locator
@@ -2298,6 +2425,41 @@ do
         g_i18n.getText, ADS_VehicleToolBox.getGroundCaption = oldText, original
     end
     assert(scans == 1, "moving the reticle does not rescan nearby physics objects")
+    do
+        local oldFluid, oldText, oldManager = ADS_Canisters.getCanisterFluid, g_i18n.getText, g_fillTypeManager
+        local diesel, liters = {consumableKey = "diesel"}, 6
+        local can = {rootNode = 107, x = 2.2, customEnvironment = "ADS_TEST"}
+        byNode[can.rootNode] = can
+        ADS_Canisters.getCanisterFluid = function(item)
+            if item == can then return 42, liters, 20, diesel, liters == 0 end
+            return oldFluid(item)
+        end
+        g_fillTypeManager = {getFillTypeByIndex = function() return {title = "Diesel"} end}
+        g_i18n.getText = function(self, key)
+            if key == "ads_vehicle_toolbox_take" then return "Take: %s" end
+            if key == "ads_canister_title" then return "Can" end
+            if key == "ads_vs_value_diesel" then return "Diesel" end
+            if key == "ads_activity_amount_liters" then return "%s / %s %s" end
+            if key == "ads_vs_unit_l" then return "L" end
+            return oldText(self, key)
+        end
+        local function lookAtCan()
+            aimedX, g_time = can.x, g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
+            hud.updatePickupPoints(player, can)
+            texts, rendered = {}, {}
+            hud.draw()
+            assert(not hud.takeAtPickupPoint(player))
+        end
+        lookAtCan()
+        assert(texts["Take: Diesel"] and texts["Can · 6 / 20 L"], "a loose FC20 uses direct firm-grip reach")
+        liters = 4
+        lookAtCan()
+        assert(texts["Can · 4 / 20 L"], "a changed amount refreshes without looking away")
+        can.access = false
+        lookAtCan()
+        assert(not texts["Take: Diesel"], "loss of access invalidates the focused item")
+        ADS_Canisters.getCanisterFluid, g_i18n.getText, g_fillTypeManager = oldFluid, oldText, oldManager
+    end
     aimedX = distant.x
     hud.updatePickupPoints(player)
     assert(hud.getPickupFocus(player) == nil, "distant items require a direct look target")
@@ -2405,6 +2567,26 @@ do
             -- and a separate index-1 tank to a diesel canister only.
             local previousDG, previousContent = ADS_DieselGenerator, ADS_Canisters.getHeldContentKey
             local oldSocket, oldText = ADS_Canisters.getPourSocket, ADS_Canisters.getDrumPourTextKey
+            local oldI18n, oldSystem = g_i18n.getText, ADS_Config.HUD.UNIT_SYSTEM
+            g_i18n.getText = function(self, key)
+                if key == "ads_activity_amount_liters" then return "%s / %s %s" end
+                if key == "ads_vs_unit_l" then return "L" end
+                if key == "ads_unit_gal" then return "gal" end
+                return oldI18n(self, key)
+            end
+            ADS_Config.HUD.UNIT_SYSTEM = 1
+            local function drawGenerator()
+                texts, rendered, bars = {}, {}, {}
+                hud.draw()
+            end
+            local function tankGauge()
+                local track, fill
+                for _, bar in ipairs(bars) do
+                    if bar.color[2] == 0.77 then fill = bar end
+                    if bar.alpha < 0.2 and bar.color[1] > 0.9 then track = bar end
+                end
+                return track, fill
+            end
             local activated, contents = nil, "diesel"
             ADS_BarrelPallet.getHeldDrum = function() end
             ADS_BarrelPallet.isCarryable = function() return false end
@@ -2413,7 +2595,8 @@ do
                 getStarter = function(item) if item == drums then return 121 end end,
                 getControlKey = function()
                     if ADS_DieselGenerator.phase then return nil, ADS_DieselGenerator.phase, ADS_DieselGenerator.progress end
-                    return "ads_generator_start"
+                    if ADS_DieselGenerator.running then return "ads_generator_stop" end
+                    return level > 0 and "ads_generator_start" or "ads_generator_empty"
                 end,
                 request = function(item, user, label)
                     assert(item == drums and user == player)
@@ -2426,10 +2609,19 @@ do
             end
             ADS_Canisters.getHeldContentKey = function() return contents end
             ADS_Canisters.getDrumPourTextKey = function() return "ads_canister_fill_generator" end
-            level = 2
+            level = 50
+            local fuel = "50.0 / 200 L"
             assert(aim(gun) == nil and aim(foreign) == nil)
             assert(aim(fc) == drums and select(2, aim(fc)) == 1)
             assert(hud.getWorldControlFocus(player).icon == "images/icons/service/consumables/diesel.dds")
+            drawGenerator()
+            assert(texts.ads_canister_fill_generator and texts[fuel] and findRendered("diesel.dds"),
+                "the valid refill point also displays the generator's tank")
+            do
+                local track, fill = tankGauge()
+                assert(track and fill and math.abs(fill.width / track.width - 0.25) < 1e-6,
+                    "the lime tank gauge uses the actual fill ratio")
+            end
             contents = "motorOil"
             assert(aim(fc) == nil)
             -- Separate the key from the pallet at x=0 when empty hands
@@ -2439,12 +2631,16 @@ do
             hud.updatePickupPoints(player)
             local starter = hud.getWorldControlFocus(player, true)
             assert(starter and starter.kind == "generator" and starter.node == 121)
-            texts, rendered = {}, {}
-            hud.draw()
-            local fuel = ADS_Units.number(level, "l", 1) .. " / " .. ADS_Units.number(200, "l", 0)
-                .. " " .. ADS_Units.label("l", g_i18n:getText("unit_literShort"))
-            assert(texts.ads_generator_start and texts[fuel] and texts[fuel].y < texts.ads_generator_start.y,
-                "generator fuel and capacity sit below the action in the selected units")
+            drawGenerator()
+            local fuelIcon = findRendered("diesel.dds")
+            assert(texts.ads_generator_start and texts[fuel] and texts[fuel].y < texts.ads_generator_start.y
+                and fuelIcon and fuelIcon.y < texts.ads_generator_start.y,
+                "the starter caption shows one fuel reading with a diesel icon below the action")
+            ADS_Config.HUD.UNIT_SYSTEM = 2
+            drawGenerator()
+            assert(texts["13.2 / 52.8 gal"] and not texts[fuel],
+                "both quantities and the unit refresh when switching to US gallons")
+            ADS_Config.HUD.UNIT_SYSTEM = 1
             wall = true
             hud.activateWorldControl(player, starter, starter.label, nil, false)
             assert(activated == nil)
@@ -2482,8 +2678,57 @@ do
             ADS_DieselGenerator.phase = nil
             hud.updatePickupPoints(player)
             assert(hud.getWorldControlFocus(player, true).label == "ads_generator_start")
+            ADS_DieselGenerator.running = true
+            hud.updatePickupPoints(player)
+            drawGenerator()
+            assert(texts.ads_generator_stop and texts[fuel] and findRendered("diesel.dds"))
+            ADS_DieselGenerator.running, level = false, 0
+            hud.updatePickupPoints(player)
+            drawGenerator()
+            do
+                local track, fill = tankGauge()
+                assert(texts.ads_generator_empty and texts["0.0 / 200 L"] and track and not fill
+                    and findRendered("servicePointStatus.dds"), "empty retains the warning and shows an empty tank gauge")
+            end
             ADS_DieselGenerator, ADS_Canisters.getHeldContentKey = previousDG, previousContent
+            do
+                local oldStation, oldPower = ADS_WasteOilGenerator, ADS_FarmGeneration
+                local state = {liters = 248}
+                local station = {rootNode = drums.rootNode, adsWasteOilGenerator = state}
+                ADS_WasteOilGenerator = {instances = {[station] = state}, getControlKey = function(_, _, action)
+                    if action == "switch" then
+                        return state.running and "ads_generator_stop" or "ads_generator_start", 121, false, "diesel.dds"
+                    end
+                end}
+                ADS_FarmGeneration = {rate = function(kw) return kw == 0 and 0.4 or 3 end}
+                hud.clearPickupPoints()
+                hud.updatePickupPoints(player)
+                drawGenerator()
+                local track, fill = tankGauge()
+                assert(texts["248 / 400 L"] and texts.ads_filltype_used_oil and findRendered("usedOil.dds"))
+                assert(track and fill and math.abs(fill.width / track.width - 0.62) < 0.001)
+                ADS_Config.HUD.UNIT_SYSTEM = 2
+                drawGenerator()
+                assert(texts["65.5 / 105.7 gal"] and not texts["248 / 400 L"])
+                ADS_Config.HUD.UNIT_SYSTEM = 1
+                local previousFormat = g_i18n.formatNumber
+                g_i18n.formatNumber = function(_, n, decimals) return string.format("%." .. decimals .. "f", n) end
+                state.running, state.outputKW = true, 6
+                drawGenerator()
+                local output = "6.00 " .. g_i18n:getText("ads_unit_kilowatt") .. " · " .. ADS_Units.format(3, "l/h", nil, 1)
+                assert(texts[output] and texts[output].y < texts["248 / 400 L"].y)
+                g_i18n.formatNumber = previousFormat
+                state.liters, state.running, state.outputKW = 20, true, 0
+                drawGenerator()
+                local idle = g_i18n:getText("ads_wo8_idle") .. " · " .. ADS_Units.format(0.4, "l/h", nil, 1)
+                assert(not texts[output] and texts[idle] and texts["20 / 400 L"] and texts.ads_wo8_low_level.y < texts[idle].y)
+                state.liters, state.running = 21, false
+                drawGenerator()
+                assert(not texts.ads_wo8_low_level and not texts[idle] and texts["21 / 400 L"])
+                ADS_WasteOilGenerator, ADS_FarmGeneration = oldStation, oldPower
+            end
             ADS_Canisters.getPourSocket, ADS_Canisters.getDrumPourTextKey = oldSocket, oldText
+            g_i18n.getText, ADS_Config.HUD.UNIT_SYSTEM = oldI18n, oldSystem
             hud.clearPickupPoints()
             ADS_Canisters.canReachPourTarget, ADS_Canisters.getPourNeck = canReach, getNeck
             ADS_BarrelPallet, ADS_OilBarrels = oldPallet, oldBarrels

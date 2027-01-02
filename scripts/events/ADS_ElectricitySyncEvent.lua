@@ -208,8 +208,14 @@ local function showBill(event)
     local last = lastBillMonth[event.farmId]
     if last ~= nil and event.month <= last then return end
     lastBillMonth[event.farmId] = event.month
-    local text = string.format(g_i18n:getText("ads_electricityBill"),
-        displayValue(event.amount, true), displayValue(event.kWh, false))
+    local amount = displayValue(event.amount, true)
+    local usage = displayValue(event.kWh, false)
+    if ADS_Hud ~= nil and ADS_Hud.showSideNotice ~= nil
+        and ADS_Hud.showSideNotice(g_i18n:getText("ads_electricityExpense"),
+            string.format(g_i18n:getText("ads_electricityBill_details"), amount, usage), "info", "power") then
+        return
+    end
+    local text = string.format(g_i18n:getText("ads_electricityBill"), amount, usage)
     g_currentMission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_CRITICAL, text)
 end
 

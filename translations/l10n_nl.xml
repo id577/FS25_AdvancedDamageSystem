@@ -339,6 +339,7 @@
         <text name="ads_service_points_hide" text="Interactiepunten verbergen"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Melding sluiten"/>
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Servicestation bijvullen uit vaten"/>
+        <text name="ads_action_station_from_barrel" text="Station bijvullen uit vat"/>
         <text name="input_ADS_FULL_THROTTLE" text="Volgas forceren"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gaslimiet aanpassen (muiswiel)"/>
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Dieselmotor voorverwarmen"/>
@@ -386,6 +387,30 @@
         <text name="ads_own_guest_no_vehicle" text="Breng een voertuig van je boerderij naar de werkplaatszone."/>
         <text name="ads_settings_title" text="INSTELLINGEN"/>
         <text name="ads_settings_admin_required" text="ADS-instellingen vereisen beheerdersrechten in multiplayer."/>
+        <text name="ads_help_personal" text="Persoonlijke instelling"/>
+        <text name="ads_help_shared" text="Gedeelde instelling"/>
+        <text name="ads_help_example" text="Voorbeeld"/>
+        <text name="ads_help_locked" text="Vergrendeld"/>
+        <text name="ads_help_immediate" text="Wordt direct opgeslagen in je profiel"/>
+        <text name="ads_help_admin" text="Alleen een beheerder kan deze instelling wijzigen"/>
+        <text name="ads_help_dependency" text="Is afhankelijk van andere instellingen"/>
+        <text name="ads_settings_example_labor_price" text="Arbeidskosten: %s → %s"/>
+        <text name="ads_settings_example_work_duration" text="Werktijd: %s → %s"/>
+        <text name="ads_settings_example_clogging" text="Bij gelijke blootstelling aan stof: ophoping %s → %s"/>
+        <text name="ads_settings_example_lubrication" text="Bij hetzelfde werk: vetverlies %s → %s."/>
+        <text name="ads_settings_example_header_skips_on" text="Overgeslagen gewas kan bij een tweede werkgang worden geoogst."/>
+        <text name="ads_settings_example_header_skips_off" text="Schade aan het maaibord kan nog steeds oogstverlies en verstoppingen veroorzaken."/>
+        <text name="ads_settings_example_mower_skips_on" text="Overgeslagen gras kan bij een tweede werkgang worden gemaaid."/>
+        <text name="ads_settings_example_mower_skips_off" text="Schade aan de maaier kan het maaien nog steeds vertragen of onderbreken."/>
+        <text name="ads_settings_example_dealer_hours" text="Werktijden van de dealer: %s–%s"/>
+        <text name="ads_settings_example_dealer_all_day" text="De dealer werkt dag en nacht."/>
+        <text name="ads_settings_example_workshop_hours" text="Standaarddienst: %s–%s"/>
+        <text name="ads_settings_example_workshop_all_day" text="De standaarddienst beslaat de hele dag."/>
+        <text name="ads_settings_example_salary" text="Maandloon van een monteur van niveau 1: %s → %s"/>
+        <text name="ads_settings_example_equipment_price" text="Onderdelenmagazijn: %s → %s"/>
+        <text name="ads_settings_example_upgrade_duration" text="Tijd om personeel aan te nemen: %s → %s"/>
+        <text name="ads_settings_example_self_repair" text="Twee werkuren duren %s in echte tijd."/>
+        <text name="ads_settings_example_electricity_cost" text="10 kWh kost %s."/>
         <text name="ads_ws_age_unit" text="maanden"/>
         <text name="ads_ws_hours_unit" text="u"/>
         <text name="ads_ws_minutes_unit" text="min"/>
@@ -532,7 +557,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="Gereserveerd"/>
         <text name="ads_ingame_menu_inv_waste" text="Afval"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Palletopslag"/>
-        <text name="ads_equipment_lease_ended" text="ADS-uitrusting kan niet meer worden geleaset. Teruggebracht naar de dealer: %d"/>
+        <text name="ads_equipment_lease_ended" text="De uitrusting kan niet meer worden geleaset. Teruggebracht naar de dealer: %d"/>
         <text name="ads_inv_header_purpose" text="Doel"/>
         <text name="ads_inv_header_contents" text="Inhoud"/>
         <text name="ads_inv_header_distance" text="Afstand"/>
@@ -601,7 +626,8 @@
         <text name="ads_preShiftInspectionCache_label" text="Inspectieresultaten onthouden"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Een herhaalde inspectie voor de werkdag slaat gecontroleerde punten over als hun staat niet is veranderd. Resultaten worden vergeten na het starten van de motor of na 15 minuten."/>
         <text name="ads_ws_header_title" text="Werkplaats"/>
-        <text name="ads_settings_section_gameplay" text="Gameplay en balans"/>
+        <text name="ads_settings_section_notifications" text="Tips en meldingen"/>
+        <text name="ads_settings_section_gameplay" text="Gameplay en interactie"/>
         <text name="ads_exhaustSmoke_label" text="Rookeffecten"/>
         <text name="ads_exhaustSmoke_tooltip" text="Schakelt ADS-uitlaatrook in of uit. Bij uitschakeling blijft de standaarduitlaat van het voertuig actief."/>
         <text name="ads_usedFluids_label" text="Gebruikte vloeistoffen in vaten opvangen"/>
@@ -627,14 +653,34 @@
         <text name="ads_smokeSettings_rate_description" text="Frequentie van de rookwolken."/>
         <text name="ads_settings_section_service_wear" text="Slijtage en levensduur"/>
         <text name="ads_settings_section_thermal_model" text="Temperatuur"/>
-        <text name="ads_settings_section_battery_alternator" text="Elektra"/>
+        <text name="ads_settings_section_battery_alternator" text="Elektrische systemen en stroomvoorziening"/>
+        <text name="ads_settings_section_own_workshop" text="Eigen werkplaats"/>
         <text name="ads_settings_section_other" text="AI-medewerker"/>
-        <text name="ads_settings_section_hud" text="Meters op het scherm (persoonlijke instellingen)"/>
+        <text name="ads_settings_section_hud" text="Spelinterface"/>
         <text name="ads_hudBackgroundOpacity_label" text="Transparantie van de dashboardachtergrond"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="Past de transparantie aan van de achtergronden en randen van het instrumentenpaneel, de snelheidsmeter en de verlichtingsindicatoren."/>
         <text name="ads_hudShowLightSymbols_label" text="Lichtindicatoren"/>
         <text name="ads_hudShowLightSymbols_off" text="Uit"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Kies de stijl van de lichtindicatoren op basis van het modeljaar, gebruik één stijl voor alle geschikte voertuigen of schakel de indicatoren uit. Deze instelling staat los van het dashboard en de snelheidsmeter. Bij selectie op bouwjaar geldt ook de instelling voor merkgebonden dashboards."/>
+        <text name="ads_symptom_noStart" text="De motor slaat niet aan"/>
+        <text name="ads_symptom_noCrank" text="De motor draait niet rond bij het starten"/>
+        <text name="ads_symptom_starter" text="De startmotor reageert niet"/>
+        <text name="ads_symptom_slip" text="De transmissie slipt"/>
+        <text name="ads_symptom_hydraulics" text="De hydrauliek reageert niet"/>
+        <text name="ads_symptom_lift" text="Het werktuig gaat niet omhoog"/>
+        <text name="ads_symptom_pressure" text="De hydraulische druk is gedaald"/>
+        <text name="ads_symptom_wheel" text="Het wiel zit vast"/>
+        <text name="ads_symptom_track" text="De rupsband zit vast"/>
+        <text name="ads_symptom_boom" text="De giek beweegt niet"/>
+        <text name="ads_symptom_pto" text="Het toerental van de aftakas daalt"/>
+        <text name="ads_symptom_sowing" text="Het zaaien is gestopt"/>
+        <text name="ads_symptom_delivery" text="De materiaaltoevoer is gestopt"/>
+        <text name="ads_hudOperationWarnings_label" text="Waarschuwingen bij gebruik"/>
+        <text name="ads_hudOperationWarnings_tooltip" text="Toont midden op het scherm waarschuwingen over gebruiksomstandigheden, zoals een hoog toerental bij koude motor of overbelasting van de hydrauliek."/>
+        <text name="ads_hudFaultWarnings_label" text="Storingswaarschuwingen"/>
+        <text name="ads_hudFaultWarnings_tooltip" text="Toont midden op het scherm waarschuwingen over storingen aan voertuigen en werktuigen."/>
+        <text name="ads_hudRestrictionWarnings_label" text="Waarschuwingen bij blokkering"/>
+        <text name="ads_hudRestrictionWarnings_tooltip" text="Toont midden op het scherm waarom starten of gebruik wordt geblokkeerd, bijvoorbeeld door ontbrekende onderdelen of losgekoppelde accuklemmen."/>
         <text name="ads_hudLightStyle_ivory" text="Amberlampje"/>
         <text name="ads_hudLightStyle_sector" text="Verchroomde lampjes"/>
         <text name="ads_hudLightStyle_lamps" text="Richtingpijlen"/>
@@ -675,11 +721,11 @@
         <text name="ads_aiWorker_refusal_message" text="%s: het voertuig is in slechte staat, de medewerker neemt er geen verantwoordelijkheid voor. Onderhoud het voertuig."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: niet genoeg geld voor vet of kettingolie."/>
         <text name="ads_aiWorker_oil_pressure_stop_message" text="%s stopte met werken wegens lage motoroliedruk!"/>
-        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s stopte automatisch wegens lage motoroliedruk!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s: Automatische stop wegens lage motoroliedruk!"/>
         <text name="ads_debugMode_label" text="Debugmodus"/>
         <text name="ads_debugMode_tooltip" text="Toont een paneel met interne voertuiggegevens en schrijft een uitgebreid logboek. Bedoeld om fouten te zoeken, laat dit uit tijdens normaal spelen."/>
-        <text name="ads_warningMessages_label" text="Waarschuwingen op het scherm"/>
-        <text name="ads_warningMessages_tooltip" text="Knipperende meldingen over oververhitting, een koude motor, storingen en andere problemen. Geldt voor alle spelers."/>
+        <text name="ads_warningMessages_label" text="Boerderijmeldingen"/>
+        <text name="ads_warningMessages_tooltip" text="Toont storingsmeldingen rechtsboven en automatische generatormeldingen. Geldt voor alle spelers."/>
         <text name="ads_consumablesWear_label" text="Slijtagesnelheid van verbruiksmiddelen"/>
         <text name="ads_vehicleLifespan_label" text="Levensduur van onderdelen"/>
         <text name="ads_passiveWear_label" text="Slijtage bij stilstand"/>
@@ -710,6 +756,7 @@
         <text name="finance_adsElectricityCosts" text="Stroomkosten"/>
         <text name="ads_electricityExpense" text="Stroomkosten"/>
         <text name="ads_electricityBill" text="- %s (Elektriciteit · %s kWh)"/>
+        <text name="ads_electricityBill_details" text="- %s · %s kWh"/>
         <text name="ads_electricityDualRate_label" text="Dag- en nachttarief"/>
         <text name="ads_electricityDualRate_tooltip" text="Gebruikt verschillende prijzen overdag en ’s nachts. Bij één tarief geldt de dagprijs dag en nacht."/>
         <text name="ads_electricityDayPrice_label" text="Dagtarief (per kWh)"/>
@@ -2368,6 +2415,7 @@
         <text name="ads_tutorial_idle_and_downtime_message" text="Trouwens, elk onderdeel van een voertuig heeft eigen slijtageregels voor actieve en passieve toestand. Zelfs met draaiende motor slijten verschillende onderdelen met verschillende snelheid, afhankelijk van welke onderdelen op dat moment worden gebruikt.&#10;&#10;Sommige onderdelen, zoals de bedrading, verslechteren zelfs als de motor uit staat. Het goede nieuws: de machine overdekt stallen met de motor uit voorkomt ook deze slijtage."/>
         <text name="ads_tutorial_service_interval_title" text="Onderhoudsinterval"/>
         <text name="ads_tutorial_service_interval_message" text="Wist je dat? Je kunt een eigen onderhoudsinterval instellen via ‘Voertuig’ in het radiale menu. Het is een teller van bedrijfsuren: wanneer die afloopt, herinnert het dashboard je eraan dat het voertuig onderhoud nodig heeft.&#10;&#10;Het interval wordt meestal afgestemd op het olieverversingsschema van de motor. Met je huidige instellingen is het aanbevolen interval ongeveer %s bedrijfsuren.&#10;&#10;Belangrijk: de teller controleert de staat van de olie of andere verbruiksmiddelen niet. Inspecteer ze apart en onderhoud het voertuig eerder als dat nodig is."/>
+        <text name="ads_tutorial_service_point_editor_message" text="Wist je dat je de servicepunten op je machines handmatig kunt verplaatsen?&#10;&#10;ADS plaatst de meeste servicepunten automatisch. Door de bouw van sommige machines kunnen ze op een onhandige of moeilijk bereikbare plek terechtkomen.&#10;&#10;Open de Servicepunteneditor in het venster ‘Voertuigen’. Hier kun je onder meer de punten voor het vervangen van olie, filters en de accu verplaatsen, net als de smeerpunten en het primaire interactiepunt dat het radiale menu opent.&#10;&#10;Met de exportfunctie kun je je instellingen delen met andere spelers."/>
         <text name="ads_tutorial_self_service_title" text="Zelf onderhoud doen"/>
         <text name="ads_tutorial_self_service_message" text="Trouwens, je kunt zelf het luchtfilter of de accu vervangen, onderdelen smeren en vloeistoffen bijvullen. Gereedschap en benodigdheden koop je in de winkel. Om olie bij te vullen, zet je de motor uit, richt je de jerrycan op de gemarkeerde vulopening en houd je de knop ‘Gieten’ ingedrukt."/>
         <text name="ads_tutorial_grease_selection_title" text="Welk vet moet je kiezen?"/>
@@ -2439,7 +2487,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Dynamo zwaar belast"/>
         <text name="ads_tutorial_alternator_load_message" text="Een diep ontladen accu lijkt de dynamo tot het uiterste te laten werken, vooral bij lage toerentallen. Dit versnelt de slijtage van de dynamo.&#10;&#10;Verhoog het motortoerental een beetje om de belasting te verminderen. Beter nog: laad de accu op met een Mobiele starthulp."/>
         <text name="ads_tutorial_hard_start_title" text="Moeilijk starten"/>
-        <text name="ads_tutorial_hard_start_message" text="De motor van de %s start moeilijk. Mogelijke oorzaken zijn een zwakke accu, slijtage of een defect. Houd de startknop ingedrukt. Lang starten versnelt de slijtage van de startmotor. Zodra de motor aanslaat, kan een beetje gas in neutraal helpen om hem gelijkmatig te laten lopen. Als de diesel aanslaat en weer afslaat, laat dan de startknop los en druk hem opnieuw in."/>
+        <text name="ads_tutorial_hard_start_message" text="De motor van de %s start moeilijk. Mogelijke oorzaken zijn een zwakke accu, slijtage of een defect. Houd de startknop ingedrukt. Lang starten versnelt de slijtage van de startmotor. Als de diesel aanslaat en weer afslaat, laat dan de startknop los en druk hem opnieuw in."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritieke storing"/>
         <text name="ads_tutorial_critical_failure_message" text="Tja, pech gehad. Je %s kan niet meer op eigen kracht rijden. Als het voertuig goed genoeg onderhoudbaar is, kan een mobiele werkplaats de storing tijdelijk verhelpen zodat je naar een werkplaats kunt rijden voor een volledige reparatie. Kies «Berging» in het radiale voertuigmenu om het voertuig naar de dealer of een werkplaats van je boerderij te laten brengen."/>
         <text name="ads_tutorial_heavy_lift_title" text="Werktuig te zwaar"/>
@@ -2941,6 +2989,9 @@
         <text name="ads_hint_grease_reload_discard" text="(%s %s in de spuit gaat verloren)"/>
         <text name="ads_grease_box_cartridges" text="Patronen"/>
         <text name="ads_hint_grease_reload_box" text="(in doos: %d)"/>
+        <text name="ads_reload_cartridge_title" text="Patroon plaatsen"/>
+        <text name="ads_reload_cartridge_stock" text="%d stuks in de doos"/>
+        <text name="ads_reload_cartridge_loss" text="Het resterende vet in de vetspuit gaat verloren — %s"/>
         <text name="ads_grease_gun_full" text="De vetspuit is al vol"/>
         <text name="ads_air_blower_action" text="Radiateur en luchtinlaat schoonmaken"/>
         <text name="ads_air_blower_no_vehicle" text="Geen voertuig binnen schoonmaakbereik"/>
@@ -3050,6 +3101,7 @@
         <text name="ads_wo8_lower" text="Zet de pallet neer en trek de vorken terug."/>
         <text name="ads_wo8_sell_oil" text="Bij verkoop van de WO-8 gaat de afgewerkte olie in de tank verloren (%s)."/>
         <text name="ads_wo8_idle" text="Stationair"/>
+        <text name="ads_wo8_low_level" text="Weinig olie"/>
         <text name="ads_inv_wo8_reading" text="Maand · Verbruik %s kWh · Opgewekt %s kWh · Bespaard %s · %s"/>
         <text name="ads_tutorial_wo8_title" text="ADS WO-8 Generator op afgewerkte olie"/>
         <text name="ads_tutorial_wo8_message" text="Gebruik een heftruck en slagmoersleutel voor montage vanaf de pallet. Open de rode klep en vul afgewerkte olie bij via de vulopening of aanzuigslang. Start de motor handmatig. Ook stationair verbruikt hij olie. De meter telt alleen stroom van het net."/>
@@ -3110,6 +3162,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Vetspuit leeg"/>
         <text name="ads_supply_load_cartridge" text="Plaats een patroon"/>
         <text name="ads_supply_pan_empty" text="Opvangbak leeg"/>
+        <text name="ads_supply_low" text="Laag vloeistofpeil"/>
         <text name="ads_supply_pan_full" text="%s · Bak vol"/>
         <text name="ads_activity_source_canister" text="Jerrycan %s %s"/>
         <text name="ads_activity_source_dispenser" text="Vat %s %s"/>
@@ -3167,13 +3220,21 @@
         <text name="ads_item_destroy_confirm_message" text="%s vernietigen? Het gaat definitief verloren."/>
         <text name="ads_part_install_cancelled" text="Plaatsen geannuleerd"/>
         <text name="ads_hint_top_up_motor_oil" text="Motorolie bijvullen in %s"/>
+        <text name="ads_action_top_up_motor_oil" text="Motorolie bijvullen"/>
         <text name="ads_hint_top_up_transmission_hydraulic_oil" text="Transmissie-/hydraulische olie bijvullen in %s"/>
+        <text name="ads_action_top_up_transmission_hydraulic_oil" text="Transmissie-/hydraulische olie bijvullen"/>
         <text name="ads_hint_top_up_transmission_oil" text="Transmissieolie bijvullen in %s"/>
+        <text name="ads_action_top_up_transmission_oil" text="Transmissieolie bijvullen"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Hydraulische olie bijvullen in %s"/>
+        <text name="ads_action_top_up_hydraulic_oil" text="Hydraulische olie bijvullen"/>
         <text name="ads_hint_top_up_coolant" text="Koelvloeistof bijvullen in %s"/>
+        <text name="ads_action_top_up_coolant" text="Koelvloeistof bijvullen"/>
         <text name="ads_hint_blow_out" text="Radiateur en luchtinlaat van %s uitblazen"/>
+        <text name="ads_action_blow_out" text="Radiateur en luchtinlaat uitblazen"/>
         <text name="ads_hint_jumper_connect" text="Startkabels aansluiten op %s"/>
+        <text name="ads_action_jumper_connect" text="Startkabels aansluiten"/>
         <text name="ads_hint_jumper_disconnect" text="Startkabels loskoppelen van %s"/>
+        <text name="ads_action_jumper_disconnect" text="Startkabels loskoppelen"/>
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Ingedrukt houden om inspectie te starten"/>
@@ -3338,8 +3399,8 @@
 
         <!-- ===== MAINTENANCE CORE (scripts/core/ADS_Maintenance.lua) ===== -->
         <text name="ads_ws_followup_cancelled_notification" text="Vervolgwerk geannuleerd: onvoldoende geld (%s nodig)"/>
-        <text name="ads_spec_maintenance_complete_notification" text="voltooid"/>
-        <text name="ads_spec_maintenance_cancelled_notification" text="geannuleerd"/>
+        <text name="ads_spec_maintenance_complete_notification" text="Procedure voltooid: %s"/>
+        <text name="ads_spec_maintenance_cancelled_notification" text="Procedure geannuleerd: %s"/>
         <text name="ads_spec_inspection_issues_detected_notification" text="%s probleem/problemen gevonden"/>
         <text name="ads_spec_inspection_no_issues_detected_notification" text="Geen problemen gevonden"/>
         <text name="ads_spec_next_planned_service_notification" text="Geplande procedure gestart: %s"/>
@@ -3493,6 +3554,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="Dit onderdeel kan niet op het veld worden noodgerepareerd: alleen reparatie of vervanging helpt."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Deze storing heeft al een noodreparatie gehad."/>
         <text name="ads_ws_error_priceChanged" text="De prijs van dit werk is gewijzigd. Controleer de order en start hem opnieuw."/>
+        <text name="ads_ws_server_price_question" text="De server heeft een andere prijs berekend. Het werk starten voor de getoonde prijs?"/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Een gebruikt vervangingsonderdeel is niet toegestaan voor een van de gekozen onderdelen."/>
         <text name="ads_ws_error_actionNotFound" text="Deze actie is niet beschikbaar."/>
         <text name="ads_ws_error_actionRejected" text="Deze actie is geweigerd."/>
@@ -3669,9 +3731,9 @@
         <text name="ads_debug_update_server" text="ADS: servermodus niet beschikbaar"/>
         <text name="ads_debug_update_unregistered" text="ADS: niet ingepland voor updates"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopManagement_label" text="Eigen werkplaats: ontwikkeling"/>
+        <text name="ads_ownWorkshopManagement_label" text="Werkplaatsontwikkeling"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Je moet personeel aannemen en opleiden en uitrusting kopen. Indien uit, is alles meteen beschikbaar, zonder lonen. Personeel en aankopen blijven bewaard tot je dit weer inschakelt."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Eigen werkplaats: personeel van The Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Personeel van The Contractor"/>
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="In de werkplaats werken mensen uit de mod The Contractor en hij is dag en nacht open. Je ADS-personeel wacht zonder loon en komt terug als je dit uitschakelt."/>
         <text name="ads_own_staff_contractor_paused" text="ADS-personeel gepauzeerd"/>
         <text name="ads_own_staff_contractor_note" text="Beheer: Contractor"/>
@@ -3699,13 +3761,13 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="De vereiste werkplaatsspecialist is momenteel niet beschikbaar."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="Het personeelsmenu van The Contractor is niet beschikbaar."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personeel wordt beheerd via The Contractor. ADS-personeel en opleidingen blijven bewaard en gepauzeerd."/>
-        <text name="ads_ownWorkshopSalary_label" text="Eigen werkplaats: lonen en opleiding"/>
+        <text name="ads_ownWorkshopSalary_label" text="Lonen en opleiding"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Wat maandlonen en opleiding van personeel kosten. 100% is de normale prijs."/>
         <text name="ads_ownWorkshopSalary_zero" text="Gratis"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Eigen werkplaats: prijs van uitrusting"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Uitrustingskosten"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Wat de uitrusting kost. 100% is de normale prijs."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Gratis"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Eigen werkplaats: duur van verbeteringen"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Duur van verbeteringen"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Hoelang aannemen, opleiden en installeren van uitrusting duren. Bij 300% drie keer zo lang. Begonnen verbeteringen veranderen niet."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Direct"/>
         <text name="ads_own_manage_action" text="Werkplaats beheren"/>
@@ -3922,6 +3984,8 @@
         <text name="ads_drain_hoses" text="Aftapslangen"/>
         <text name="ads_drain_hose_name" text="Aftapslang van voertuig"/>
         <text name="ads_drain_hose_toggle" text="Aftapslang openen / sluiten"/>
+        <text name="ads_drain_hose_open" text="Aftapslang openen"/>
+        <text name="ads_drain_hose_close" text="Aftapslang sluiten"/>
         <text name="ads_drain_hose_return" text="Aftapslang terugleggen"/>
         <text name="ads_drain_hose_take" text="Aftapslang pakken"/>
         <text name="ads_wrench_dismantle" text="Demonteren"/>
@@ -3929,6 +3993,11 @@
         <text name="ads_wrench_part_new" text="Nieuw"/>
         <text name="ads_wrench_part_used" text="Gebruikt"/>
         <text name="ads_wrench_choose_part" text="%d onderdelen beschikbaar"/>
+        <text name="ads_wrench_tag_premium" text="PREM"/>
+        <text name="ads_wrench_tag_oem" text="OEM"/>
+        <text name="ads_wrench_tag_aftermarket" text="ALT"/>
+        <text name="ads_wrench_prev_page" text="Vorige pagina"/>
+        <text name="ads_wrench_next_page" text="Volgende pagina"/>
         <text name="ads_engine_start_missing_component" text="Motorstart geblokkeerd: %s ontbreekt."/>
         <text name="ads_ws_progress_action_dismantle_component" text="onderdeel demonteren"/>
         <text name="ads_ws_progress_action_install_component" text="onderdeel monteren"/>
@@ -3996,7 +4065,8 @@
         <text name="ads_component_seed_distribution" text="Zaadverdeling"/>
         <text name="ads_component_implement_frame" text="Werktuigframe en aankoppeling"/>
         <text name="ads_component_implement_running_gear" text="Onderstel en assen"/>
-        <text name="ads_settings_section_performance" text="Prestaties"/>
+        <text name="ads_settings_section_performance" text="Prestaties en foutopsporing"/>
+        <text name="ads_settings_section_system" text="Systeemacties"/>
         <text name="ads_mainUpdateDelay_label" text="Rekeninterval: werkende voertuigen"/>
         <text name="ads_mainUpdateDelay_tooltip" text="Hoe vaak de mod de staat van werkende voertuigen herberekent. Verhoog dit als het spel hapert: berekeningen worden minder vaak en iets grover uitgevoerd. Standaard: 250 ms."/>
         <text name="ads_inactiveUpdateDelay_label" text="Rekeninterval: stilstaande voertuigen"/>
@@ -4009,6 +4079,7 @@
         <text name="ads_pointEditor_drains" text="Aftappunten"/>
         <text name="ads_pointEditor_filters" text="Filters"/>
         <text name="ads_pointEditor_inspection" text="Inspectie"/>
+        <text name="ads_pointEditor_mainInteractionPoint" text="Primair interactiepunt"/>
         <text name="ads_pointEditor_grease" text="Vet"/>
         <text name="ads_pointEditor_air" text="Lucht"/>
         <text name="ads_pointEditor_zones" text="Zones"/>
@@ -4798,6 +4869,8 @@
         <text name="ads_lab_breakdown_header_saws_failure" text="Schade aan de cirkelzagen"/>
         <text name="ads_lab_breakdown_header_pickup_failure" text="Schade aan de opraper"/>
         <text name="ads_lab_breakdown_header_feed_failure" text="Schade aan de invoer van het maaibord"/>
+        <text name="ads_ws_tip_component_implementFrame_mower_activity" text="Het frame slijt als de aandrijving draait en tijdens het transport."/>
+        <text name="ads_ws_tip_component_implementFrame_mower_failure" text="Een scheur beperkt de maaisnelheid. Snel rijden zonder te maaien laat de scheur sneller groeien, ook als de aftakas draait."/>
         <text name="ads_ws_tip_component_implementFrame_header_purpose" text="Draagt het maaibord en zijn mechanismen en brengt hun belasting over op de maaidorser."/>
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="Het frame slijt tijdens de oogst, wanneer de aandrijving loopt en tijdens het transport van het maaibord."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="Trillingen op de weg, onvoldoende smeervet bij de scharnieren en losse bevestigingen versnellen de slijtage."/>
@@ -4832,6 +4905,7 @@
         <text name="ads_inspection_tip_headerUttoOil_info" text="De hydraulische aandrijving van het maaibord heeft een eigen tank. Controleer het peil apart van de maaidorser. Gebruik UTTO voor transmissie en hydrauliek. Tandwielolie en HVLP zijn ongeschikt voor deze tank."/>
         <text name="ads_ws_consumable_gear_oil" text="Tandwielkastolie"/>
         <text name="ads_hint_top_up_gear_oil" text="Vul de tandwielkastolie bij in %s"/>
+        <text name="ads_action_top_up_gear_oil" text="Tandwielkastolie bijvullen"/>
         <text name="ads_ws_consumable_header_work_grease" text="Werkende delen van het maaibord"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Scharnierpunten van het maaibord"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Kettingen van het maaibord"/>
@@ -4839,6 +4913,7 @@
         <text name="ads_inspection_tip_headerFeedChain_info" text="De invoerketting van het maaibord verbruikt minder olie als hij leeg draait en meer naarmate hij meer gewas verwerkt. Regen verhoogt het verbruik."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Hydraulische olie van het maaibord (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Vul de hydrauliektank van %s bij met UTTO"/>
+        <text name="ads_action_top_up_header_hydraulic_utto" text="Hydrauliektank bijvullen met UTTO"/>
         <text name="ads_canister_gear_oil" text="Jerrycan tandwielkastolie (10 L)"/>
         <text name="ads_canister_gear_oil_30" text="Jerrycan tandwielkastolie (30 L)"/>
         <text name="ads_barrel_pallet_gear_oil" text="Vat tandwielkastolie (200 L)"/>
@@ -4993,6 +5068,9 @@
         <text name="ads_spec_system_mowing" text="Maaisysteem"/>
         <text name="ads_component_assembly_mower_mechanisms" text="Maaimechanismen"/>
         <text name="ads_mower_work_blocked" text="Maaien niet mogelijk. Controleer de maaier."/>
+        <text name="ads_mower_under_service" text="Maaien is niet mogelijk tijdens het onderhoud van de maaier."/>
+        <text name="ads_mower_missing_component" text="Maaien niet mogelijk. Ontbrekend onderdeel: %s."/>
+        <text name="ads_mower_merger_missing" text="Zwaden samenvoegen is niet mogelijk. Breed afleggen kan nog wel."/>
         <text name="ads_inspection_finding_mower_leak" text="Oil traces on the mower gearbox housing."/>
         <text name="ads_inspection_finding_mower_drive_leak" text="The mower drive is damaged and the gearbox housing is oily."/>
         <text name="ads_mowerSkips_label" text="Ongemaaide stroken door maaierschade"/>
@@ -5021,6 +5099,8 @@
 
         <!-- Diesel start diagnostics -->
         <text name="ads_debug_start_title" text="DIESEL START DIAGNOSTICS"/>
+        <text name="ads_debug_start_motor_sound" text="Motorgeluid"/>
+        <text name="ads_debug_start_motor_stock" text="Standaardgeluid van het spel"/>
         <text name="ads_debug_start_drive" text="STARTER DRIVE"/>
         <text name="ads_debug_start_compression" text="COMPRESSION &amp; IGNITION"/>
         <text name="ads_debug_start_waiting" text="Waiting for a cranking sample"/>

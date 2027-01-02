@@ -217,6 +217,9 @@
         <textSelectedColor value="$preset_fs25_colorMainDark"/>
         <textDisabledColor value="$preset_colorDisabled"/>
     </Profile>
+    <Profile name="ads_settingsSystemButton" extends="ads_settingsButton">
+        <textColor value="0.94 0.53 0.21 1"/>
+    </Profile>
     <Profile name="ads_settingsButtonBg" extends="fs25_settingsButtonBg">
         <imageFocusedColor value="$preset_fs25_colorMainHighlight"/>
         <imageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
@@ -464,6 +467,64 @@
     <Profile name="ads_menuSettingsLayout" extends="fs25_settingsLayout">
         <elementSpacing value="4px"/>
     </Profile>
+    <!-- Contextual help sits outside the scrolling settings list. -->
+    <Profile name="ads_helpCard" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
+        <position value="931px -4px"/>
+        <size value="564px 300px"/>
+    </Profile>
+    <Profile name="ads_helpFrame" extends="baseReference" with="anchorTopLeft pivotTopLeft">
+        <color value="0.095 0.102 0.082 1"/>
+        <cornerSize value="0.3"/>
+    </Profile>
+    <Profile name="ads_helpSurface" extends="ads_helpFrame">
+        <color value="0.019 0.020 0.018 1"/>
+        <cornerSize value="0.25"/>
+    </Profile>
+    <Profile name="ads_helpAccent" extends="ads_helpFrame">
+        <color value="$preset_fs25_colorMainHighlight"/>
+        <cornerSize value="0.07"/>
+    </Profile>
+    <Profile name="ads_helpRowMark" extends="ads_helpAccent">
+        <position value="1px -5px"/>
+        <size value="3px 27px"/>
+    </Profile>
+    <Profile name="ads_helpIcon" extends="baseReference" with="anchorTopLeft pivotTopLeft">
+        <position value="24px -19px"/>
+        <size value="21px 21px"/>
+        <imageSliceId value="noSlice"/>
+        <imageUVs value="0 0 1 1"/>
+        <imageColor value="$preset_fs25_colorMainHighlight"/>
+    </Profile>
+    <Profile name="ads_helpText" extends="baseReference" with="anchorTopLeft pivotTopLeft">
+        <size value="516px 48px"/>
+        <textSize value="16px"/>
+        <textMaxNumLines value="26"/>
+        <textLineHeightScale value="1.12"/>
+        <textLayoutMode value="truncate"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="top"/>
+        <textColor value="0.84 0.84 0.76 1"/>
+    </Profile>
+    <Profile name="ads_helpTitle" extends="ads_helpText">
+        <textSize value="20px"/>
+        <textBold value="true"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+    </Profile>
+    <Profile name="ads_helpValue" extends="ads_helpTitle">
+        <textSize value="18px"/>
+        <textAlignment value="right"/>
+        <textColor value="$preset_fs25_colorMainHighlight"/>
+    </Profile>
+    <Profile name="ads_helpCaption" extends="ads_helpText">
+        <textSize value="13px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textColor value="$preset_fs25_colorMainHighlight"/>
+    </Profile>
+    <Profile name="ads_helpNote" extends="ads_helpText">
+        <textSize value="14px"/>
+        <textColor value="0.59 0.60 0.54 1"/>
+    </Profile>
     <Profile name="ads_menuSettingsRow" extends="fs25_multiTextOptionContainer">
         <height value="37px"/>
         <imageColor value="0 0 0 0"/>
@@ -549,6 +610,20 @@
         <textColor value="$preset_fs25_colorMainHighlight"/>
         <textAlignment value="left"/>
         <textVerticalAlignment value="middle"/>
+    </Profile>
+    <Profile name="ads_settingsPersonalHead" extends="baseReference" with="anchorMiddleLeft">
+        <position value="0px 3px"/>
+        <size value="6px 6px"/>
+        <color value="$preset_fs25_colorMainHighlight"/>
+        <cornerSize value="0.15"/>
+    </Profile>
+    <Profile name="ads_settingsPersonalShoulders" extends="ads_settingsPersonalHead">
+        <position value="0px -3.5px"/>
+        <size value="12px 5px"/>
+        <cornerSize value="0.125"/>
+    </Profile>
+    <Profile name="ads_settingsPersonalRowTitle" extends="ads_menuSettingsRowTitle">
+        <width value="436px"/>
     </Profile>
     <Profile name="ads_menuSettingsSectionDivider" extends="ads_divider" with="anchorBottomStretchingX">
         <position value="0px 1px"/>

@@ -40,6 +40,7 @@ ADS_ServiceMaterial = {consumeCost = function() return 0 end}
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/core/ADS_Consumables.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
+dofile("scripts/ADS_Utils.lua")
 dofile("scripts/items/ADS_Canisters.lua")
 dofile("scripts/core/ADS_FieldFilters.lua")
 local parts, field = ADS_Consumables, ADS_FieldFilters

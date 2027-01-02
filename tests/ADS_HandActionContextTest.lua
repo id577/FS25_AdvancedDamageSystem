@@ -167,25 +167,35 @@ g_currentModName = "ADS"
 dofile("scripts/items/ADS_HandTools.lua")
 local refresh = upvalue(adsHandTools.onUpdate, "updateActionHint")
 local hint = upvalue(refresh, "getActionHintText")
+local blower = upvalue(hint, "getAirBlowerHint")
+local blowerSpec = {}
+local filter = {getAirFilterCleaningState = function() return {clogging = 0.7} end}
+local filterHint, filterTitle = blower(filter, blowerSpec)
+assert(filterHint == "ads_air_filter_clean_action" and filterHint == filterTitle)
+assert(blowerSpec.actionHintIcon == "images/icons/service/consumables/airFilter.dds")
+AdvancedDamageSystem = {getVehicleCapability = function() return true end}
+local tractor = {spec_AdvancedDamageSystem = {radiatorClogging = 0.4}, getFullName = function() return "Lintrac 130" end}
+local _, _, blowTitle, blowTarget = blower(tractor, {})
+assert(blowTitle == "ads_action_blow_out" and blowTarget == "Lintrac 130")
 local reload = upvalue(hint, "updateGreaseReloadPoint")
 upvalue(reload, "findNearbyCartridges", function() return {} end)
 local full = false
 upvalue(reload, "findCartridgeTarget", function() return {} end)
-upvalue(reload, "getCartridgeTier", function() return "original" end)
+upvalue(reload, "getCartridgeTier", function() return "ORIGINAL", 400 end)
 upvalue(reload, "getTierName", function() return "Heavy grease" end)
 upvalue(reload, "getBoxCartridgeCount", function() return 3 end)
-adsHandTools.getGunGrease = function() return full and 400 or 120, 400, "original" end
+adsHandTools.getGunGrease = function() return full and 400 or 120, 400, "ORIGINAL" end
 local translations = {
     ads_hint_grease_reload = "Load cartridge: %s",
-    ads_hint_grease_reload_box = "(box: %d)",
-    ads_hint_grease_reload_discard = "(discard %s %s)", ads_unit_gram_short = "g"
+    ads_reload_cartridge_title = "Load cartridge", ads_reload_cartridge_stock = "In box: %d",
+    ads_reload_cartridge_loss = "Discard %s", ads_unit_gram_short = "g"
 }
 g_i18n.getText = function(_, key) return translations[key] or key end
 local tool = {["spec_ADS.adsHandTools"] = {toolKind = "greaseGun", isActive = true}}
 assert(hint(tool) == nil, "reload uses a world marker")
-local _, title, notice, blocked = adsHandTools.getGreaseReloadPoint(tool)
-assert(title == "Load cartridge: Heavy grease" and not blocked)
-assert(notice == "(box: 3) (discard 120 g)")
+local _, title, notice, blocked, _, _, _, reading = adsHandTools.getGreaseReloadPoint(tool)
+assert(title == "Load cartridge" and notice == "Heavy grease" and not blocked)
+assert(reading.summary == "In box: 3" and reading.caution == "Discard 120 g" and reading.amount == "400 g")
 full = true
 assert(hint(tool) == nil)
 local _, _, fullNotice, fullBlocked = adsHandTools.getGreaseReloadPoint(tool)
@@ -213,4 +223,136 @@ hud:drawHandActionHint()
 assert(renderedColor[1] == 0.94 and renderedColor[2] == 0.89 and renderedColor[3] == 0.72)
 ADS_Hud.clearHandActionHint()
 assert(hud.handActionHintColor == nil)
+
+-- A real context exposes the selected binding. The ADS card uses the same
+-- resolution, preserves sentence case and never changes the native overlays.
+reset()
+hud.handActionContext = nil
+ADS_Config = {HUD = {NOTIFICATION_FADE_IN_MS = 180, NOTIFICATION_FADE_OUT_MS = 140}}
+screenWidth, screenHeight, hudScale = 3440, 1440, 1.25
+g_screenWidth, g_screenHeight = screenWidth, screenHeight
+function display:getPosition() return 0.5, 0.02 end
+function icon:setPosition(x, y) self.x, self.y = x, y end
+function icon:render() end
+function drawFilledRect() end
+local frames, lines, keys, measured, deleted = {}, {}, {}, 0, 0
+function hud:drawActivityFrame(x, y, w, h, color, alpha)
+    assert(math.abs(x + w * 0.5 - 0.5) < 1e-6 and w <= 392 * hudScale / screenWidth + 1e-6)
+    frames[#frames + 1] = {y = y, h = h, alpha = alpha}
+end
+function getTextWidth(size, text)
+    measured = measured + 1
+    return size * #text * 0.45 * screenHeight / screenWidth
+end
+function renderText(x, y, size, text) lines[#lines + 1] = text end
+local function newOverlay()
+    return {
+        setMinWidth = function(self, width) self.width = width end,
+        getButtonWidth = function(self) return self.width end,
+        setColor = function(self, r, g, b, a) self.alpha = a end,
+        renderButton = function(self, key, x, y, height, colored)
+            keys[#keys + 1] = {key = key, x = x, alpha = self.alpha}
+        end,
+        delete = function() deleted = deleted + 1 end
+    }
+end
+ButtonOverlay, GlyphButtonOverlay = {new = newOverlay}, {new = newOverlay}
+display.controls = {keys = {"X", "Ctrl"}, buttons = {}}
+local function drawOil(dt)
+    g_time = g_time + dt
+    lines, keys = {}, {}
+    ADS_Hud.showHandActionContext("Top up oil in Lintrac 130", "oil.dds", "primary", "Top up oil", nil, "Lintrac 130")
+    display:draw()
+end
+drawOil(0)
+drawOil(90)
+assert(#lines == 2 and lines[1] == "Top up oil" and lines[2] == "Lintrac 130")
+assert(keys[1].key == "Ctrl" and keys[2].key == "X" and keys[2].x > keys[1].x)
+assert(frames[1].alpha > 0 and frames[1].alpha < 1 and keys[1].alpha == frames[1].alpha)
+assert(math.abs(icon.width * screenWidth - 27 * hudScale) < 1e-6)
+assert(math.abs(icon.height * screenHeight - 27 * hudScale) < 1e-6)
+local count = measured
+drawOil(90)
+assert(measured == count and frames[2].alpha == 1 and frames[1].y < frames[2].y)
+assert(renderedIcon == nil and display.iconOverlay == originalIcon)
+
+local buttons = {"LB", "A"}
+display.controls = {keys = {}, buttons = buttons, isComboButtonMapping = true}
+drawOil(16)
+assert(#keys == 1 and keys[1].key == buttons and keys[1].x == true, "use the resolved controller combo")
+local twoLineHeight = frames[#frames].h
+lines = {}
+ADS_Hud.showHandActionContext("Clean air filter", "oil.dds", "primary", "Clean air filter")
+display:draw()
+assert(#lines == 1 and lines[1] == "Clean air filter" and frames[#frames].h < twoLineHeight)
+lines = {}
+ADS_Hud.showHandActionContext("Full hint", "oil.dds", "primary",
+    "Top up the shared transmission and hydraulic oil reservoir", nil, "Lintrac 130")
+display:draw()
+assert(#lines == 3 and lines[1] .. " " .. lines[2] == "Top up the shared transmission and hydraulic oil reservoir")
+assert(lines[3] == "Lintrac 130" and frames[#frames].h < 90 * hudScale / screenHeight)
+
+-- The native context can reset before the last 140 ms of animation.
+reset()
+display.controls = nil
+g_time = g_time + 70
+hud:drawReleasedHandAction()
+local fade = frames[#frames].alpha
+assert(fade > 0 and fade < 1)
+display.controls = {buttons = {}, keys = {"Y"}}
+drawOil(16)
+assert(frames[#frames].alpha > fade and frames[#frames].alpha < 1 and keys[1].key == "Y")
+local before = #frames
+g_currentMission.hud.ingameMessage = {getVisible = function() return true end}
+display:draw()
+assert(#frames == before and renderedIcon == nil)
+g_currentMission.hud.ingameMessage = nil
+drawOil(16)
+drawOil(180)
+before = #frames
+display:setContext("primary", "attach", display.text, 2, display.actionText)
+display:draw()
+assert(renderedIcon == originalIcon and #frames == before and hud.handActionContext == nil)
+reset()
+drawOil(0)
+drawOil(180)
+reset()
+g_time = g_time + 150
+hud:drawReleasedHandAction()
+assert(hud.handActionContext == nil)
+-- Driver actions compete at their original medium priority. Losing either
+-- before or after submission must leave the winning native display intact.
+HUD.CONTEXT_PRIORITY.MEDIUM = 2
+display.controls = {buttons = {}, keys = {"R", "Shift"}}
+local function driverPrompt()
+    ADS_Hud.showDriverActionContext("Oil · 42.5 l", "oil.dds", "refill", "Refill station from drum")
+end
+driverPrompt()
+display:draw()
+g_time = g_time + 180
+lines, keys = {}, {}
+driverPrompt()
+submit()
+display:draw()
+assert(display.contextPriority == 2 and display.contextAction == "refill")
+assert(lines[1] == "Refill station from drum" and lines[2] == "Oil · 42.5 l")
+assert(keys[1].key == "Shift" and keys[2].key == "R")
+lines = {}
+ADS_Hud.showDriverActionContext(string.rep("Hydraulic oil ", 8) .. "HVLP 46 · 42.5 l", "oil.dds", "refill", "Refill station")
+display:draw()
+assert(lines[2]:find("... · 42.5 l", 1, true), "long fluid names retain the volume")
+before = #frames
+display:setContext("attach", "attach", "Implement", 3, "Attach")
+display:draw()
+assert(glyphAction == "attach" and #frames == before and not hud.handActionContext)
+driverPrompt()
+display:draw()
+assert(glyphAction == "attach" and renderedIcon == originalIcon and #frames == before)
+reset()
+driverPrompt()
+display:setContext("refill", "attach", "Fuel station", 2, "Refuel")
+display:draw()
+assert(renderedText == "FUEL STATION" and #frames == before and not hud.handActionContext)
+hud:releaseGunControls()
+assert(deleted == 2)
 print("ADS_HandActionContextTest: passed")

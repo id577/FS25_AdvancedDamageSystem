@@ -86,11 +86,10 @@ local function warnBlockedThrottle(vehicle, spec)
         local pedal = vehicle:getDirectionChangeMode() == 2 and drivable.axisForward or vehicle:getAccelerationAxis()
         if pedal <= 0 then return end
     end
-    if not AdvancedDamageSystem.getWarningMessagesEnabled() or vehicle:getIsAIActive()
+    if not AdvancedDamageSystem.getWarningMessagesEnabled("operation") or vehicle:getIsAIActive()
         or vehicle:isUnderService() or (g_gui ~= nil and g_gui:getIsGuiVisible()) then return end
     spec.nextThrottleWarningTime = now + ADS_Config.HUD.THROTTLE_WARNING_COOLDOWN_MS
-    g_currentMission:showBlinkingWarning(g_i18n:getText("ads_throttle_zero_warning"),
-        ADS_Config.HUD.THROTTLE_WARNING_DURATION_MS)
+    ADS_Utils.showWarningKey("ads_throttle_zero_warning", ADS_Config.HUD.THROTTLE_WARNING_DURATION_MS)
 end
 
 function ADS_ThrottleControl.update(vehicle)

@@ -234,7 +234,31 @@ end
 assert(M.handleRequestServer(vehicle, "motorOil", "take", player))
 hose = completeLoad(true)
 assert(loadedSamples == 1)
+local prompt, f1, changes, atKeeper = nil, nil, 0, false
+InputAction = {ACTIVATE_HANDTOOL = "primary"}
+g_i18n = {getText = function(_, key) return key end}
+g_inputBinding = {setActionEventTextPriority = function() end,
+    setActionEventText = function(_, id, text) assert(id == 38); f1, changes = text, changes + 1 end}
+ADS_PlayerWorkshop = {STOCK_NAME_KEYS = {motorOil = "motor oil"}}
+ADS_Consumables.getConsumableNameKey = function(owner, key, fallback)
+    assert(owner == vehicle and key == "motorOil")
+    return fallback
+end
+ADS_ServicePointHud = {isDrainHoseReturnFocused = function(tool) assert(tool == hose); return atKeeper end}
+ADS_Hud = {showHandActionContext = function(...) prompt = {...} end}
+hose.getIsActiveForInput = function() return true end
+hose.addActionEvent = function() return true, 38 end
+hose:onRegisterActionEvents()
 hose:onUpdate(1)
+assert(f1 == "ads_drain_hose_open" and prompt[1] == "motor oil" and prompt[3] == "primary" and prompt[4] == f1)
+local previousChanges = changes
+prompt = nil
+hose:onUpdate(0)
+assert(prompt and changes == previousChanges, "stable prompt does not rewrite F1")
+atKeeper, prompt = true, nil
+hose:onUpdate(0)
+assert(not prompt and f1 == "ads_drain_hose_return")
+atKeeper = false
 local restingY = modelPosition[2]
 checkKeeper()
 assert(modelDirection[3] < 0, "the capped end points forward")
@@ -245,6 +269,7 @@ assert(math.abs(modelPosition[1] + modelDirection[1] * distance) < 1e-8
 assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
 hose:onUpdate(ADS_Config.SERVICE_POINTS.DRAIN_HOSE.CAP_DURATION_MS / 2)
 local halfwayY = modelPosition[2]
+assert(f1 == "ads_drain_hose_close" and prompt[4] == f1)
 checkKeeper()
 assert(capZ > 0.091, "cap clears the threads before swinging aside")
 assert(halfwayY > restingY and halfwayY < restingY + ADS_Config.SERVICE_POINTS.DRAIN_HOSE.POUR_LIFT_METERS,
@@ -265,6 +290,8 @@ assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
 hose:onUpdate(ADS_Config.SERVICE_POINTS.DRAIN_HOSE.CAP_DURATION_MS)
 assert(math.abs(modelPosition[2] - restingY) < 1e-8, "closing returns the grip to its resting height")
 assert(sounds["tool.canister.pourOil"] == false, "closing stops the pour sound")
+assert(f1 == "ads_drain_hose_open" and prompt[4] == f1)
+ADS_ServicePointHud, ADS_Hud = nil, nil
 assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
 hose:onUpdate(1)
 assert(M.handleRequestServer(vehicle, "motorOil", "return", player))

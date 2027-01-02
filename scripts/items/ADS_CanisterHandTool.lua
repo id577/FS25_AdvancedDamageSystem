@@ -1018,7 +1018,8 @@ local function updatePrimaryActionTarget(handTool, dt)
         spec.actionTargetTimer = ACTION_TARGET_REFRESH_MS
 
         local actionKey
-        spec.actionHintText, spec.actionHintIcon, spec.actionNoticeText, actionKey = ADS_Canisters.getPourHint(handTool)
+        spec.actionHintText, spec.actionHintIcon, spec.actionNoticeText, actionKey,
+            spec.actionContextText, spec.actionTargetName = ADS_Canisters.getPourHint(handTool)
         if spec.pourActionKey ~= actionKey and spec.pourActionEventId ~= nil then
             spec.pourActionKey = actionKey
             g_inputBinding:setActionEventText(spec.pourActionEventId, g_i18n:getText(actionKey or "ads_canister_pour"))
@@ -1582,7 +1583,7 @@ function M:onDraw()
     end
     if spec.canPour and spec.pumpLabel == nil and ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
         ADS_Hud.showHandActionContext(spec.actionHintText, spec.actionHintIcon, InputAction.ACTIVATE_HANDTOOL,
-            g_i18n:getText(spec.pourActionKey or "ads_canister_pour"))
+            spec.actionContextText or g_i18n:getText(spec.pourActionKey or "ads_canister_pour"), nil, spec.actionTargetName)
     end
 
     -- Carried parts such as batteries and filters keep their native condition lines.

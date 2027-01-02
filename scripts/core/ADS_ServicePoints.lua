@@ -2,6 +2,7 @@
 --                      SERVICE POINTS
 -- ==========================================================
 -- Shared geometry and access rules for inspection, drain and filter interactions.
+-- Fastener work checks vehicle status, speed and mower engine state throughout the hold.
 -- Editor IDs resolve here for both gameplay and server validation. defaultsOnly
 -- keeps bundled positions but ignores personal/server edits for the requested role.
 -- Saved frames are bound independently of geometry. Separation passes reserve
@@ -3689,6 +3690,24 @@ local function isFastenersTool(tool)
             and ADS_PlayerWorkshop.isImpactWrench(tool))
 end
 
+-- Shared by the prompt and both sides of an active hold. Reach tolerance
+-- and the starting tightness threshold differ between those checks.
+function M.getFastenersVehicleBlockKey(vehicle)
+    if vehicle.getCurrentStatus ~= nil and vehicle:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then
+        return "ads_ws_work_status_active"
+    end
+    local cfg = ADS_Config ~= nil and ADS_Config.SERVICE_POINTS ~= nil and ADS_Config.SERVICE_POINTS.FASTENERS or {}
+    local maxSpeed = tonumber(cfg.MAX_SPEED_KMH) or 1.0
+    local speedKmh = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
+    if speedKmh >= maxSpeed then
+        return "ads_fasteners_moving"
+    end
+    if mowerPoints.has(vehicle) and ADS_Maintenance.isServiceTargetRunning(vehicle) then
+        return "ads_service_point_park_and_stop"
+    end
+    return nil
+end
+
 function M.getFastenersBlockKey(vehicle, player, handTool)
     if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
         or player:getIsInVehicle() or vehicle == nil or not isImplementFastenersReady(vehicle) then
@@ -3709,23 +3728,14 @@ function M.getFastenersBlockKey(vehicle, player, handTool)
     if not M.isFastenersPointWithinReach(vehicle, px, py, pz) then
         return "ads_service_point_unavailable"
     end
-    if vehicle.getCurrentStatus ~= nil and vehicle:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then
-        return "ads_ws_work_status_active"
-    end
-    local cfg = ADS_Config ~= nil and ADS_Config.SERVICE_POINTS ~= nil and ADS_Config.SERVICE_POINTS.FASTENERS or {}
-    local maxSpeed = tonumber(cfg.MAX_SPEED_KMH) or 1.0
-    local speedKmh = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
-    if speedKmh >= maxSpeed then
-        return "ads_fasteners_moving"
-    end
-    if mowerPoints.has(vehicle) and ADS_Maintenance.isServiceTargetRunning(vehicle) then
-        return "ads_service_point_park_and_stop"
-    end
+    local blockKey = M.getFastenersVehicleBlockKey(vehicle)
+    if blockKey ~= nil then return blockKey end
     local state = ADS_Consumables ~= nil and ADS_Consumables.getConsumableState ~= nil
         and ADS_Consumables.getConsumableState(vehicle, M.IMPLEMENT_FASTENERS_KEY) or nil
     if state == nil then
         return "ads_service_point_unavailable"
     end
+    local cfg = ADS_Config ~= nil and ADS_Config.SERVICE_POINTS ~= nil and ADS_Config.SERVICE_POINTS.FASTENERS or {}
     if (tonumber(state.level) or 1.0) >= (tonumber(cfg.FULL_LEVEL) or 0.99) then
         return "ads_fasteners_already_tight"
     end

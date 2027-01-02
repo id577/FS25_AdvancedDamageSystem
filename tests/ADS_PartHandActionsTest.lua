@@ -14,7 +14,8 @@ g_localPlayer, g_server = player, {}
 g_i18n = {getText = function(_, key) return key end}
 g_currentMission = {vehicleSystem = {vehicles = {vehicle}}, getNodeObject = function() return vehicle end,
     showBlinkingWarning = function(_, text) shown[#shown + 1] = text end}
-ADS_Utils = {getDistanceToVehicleBounds = function() return 1 end}
+dofile("scripts/ADS_Utils.lua")
+ADS_Utils.getDistanceToVehicleBounds = function() return 1 end
 ADS_ServicePoints = {isDrainTool = function() return false end, canAccess = function(v) return v == vehicle end,
     getInspectionPointOffset = function(_, key)
         markerKey = key

@@ -1,4 +1,4 @@
--- Field service through the actual client request and server handlers. Only
+-- Header and mower field service through the actual request and server handlers. Only
 -- engine objects, loose item spawning and the stream transport are simulated.
 dofile("scripts/ADS_Units.lua")
 math.clamp = function(v, lo, hi) return math.min(math.max(v, lo), hi) end
@@ -23,24 +23,32 @@ InitEventClass = function() end
 dofile("scripts/events/ADS_ConsumableActionEvent.lua")
 local C, P, E = ADS_Consumables, ADS_ServicePoints, ADS_ConsumableActionRequestEvent
 local function owner() return 1 end
-local function header(path)
+local function workingUnit(path, isMower)
     local v = {
         configFileName = "data/vehicles/" .. path .. ".xml", uniqueId = path, rootNode = 1, isServer = true,
         operatingTime = 0, getOperatingTime = function(self) return self.operatingTime end,
-        spec_AdvancedDamageSystemImplement = {adsDirtyFlag_consumables = 1}, spec_cutter = {},
-        spec_attachable = {inputAttacherJoints = {{jointType = 3}}},
+        spec_AdvancedDamageSystemImplement = {adsDirtyFlag_consumables = 1},
+        spec_attachable = {inputAttacherJoints = {{jointType = isMower and 1 or 3}}},
         getName = function(self) return self.configFileName end, getBrand = owner,
         getOwnerFarmId = owner, getIsSynchronized = function(self) return not self.stale end,
         getAttacherVehicle = function(self) return self.host end,
         getRootVehicle = function(self) return self.host or self end,
         getLastSpeed = function() return 0 end, raiseDirtyFlags = function(self) self.dirty = true end
     }
+    if isMower then
+        local area = {index = 1, functionName = "processMowerArea", workWidth = 3}
+        v.spec_mower = {workAreas = {area}}
+        v.spec_workArea = {workAreas = {area}}
+    else
+        v.spec_cutter = {}
+    end
     ADS_ImplementState.initializeState(v)
     ADS_VehicleProfile.resolveImplementProfile(v)
     ADS_ImplementState.detectCapabilities(v)
     C.initializeImplementState(v)
     return v
 end
+local function header(path) return workingUnit(path, false) end
 local v = header("macDon/fd250/fd250")
 local plain = header("caseIH/terraFlex3020/terraFlex3020")
 local combine = {spec_combine = {attachedCutters = {[v] = true}}, spec_AdvancedDamageSystem = {},
@@ -511,4 +519,112 @@ do
     setup.applyModelValues(key, {})
     profile.resolveImplementProfile(headerVehicle)
     assert(not hose.hasHoses(headerVehicle), "clearing the setting restores the plug")
+end
+
+-- Reuse the request, loose filter and replication fixtures with a KDD and
+-- its own client replica. Only the mower's inspection reach grants access.
+do
+    local path = "samasz/kdd941STH/kdd941STH"
+    v, client = workingUnit(path, true), workingUnit(path, true)
+    client.isServer = false
+    v.size = {width = 3.05, length = 4.5, height = 3}
+    oil, filter = C.getHydraulicOilKey(v)
+    gear, tank, slot = C.getConsumableState(v, "gearOil"), C.getConsumableState(v, oil), C.getConsumableState(v, filter)
+    assert(gear and tank and slot and ADS_Mowers.getProfile(v) and not ADS_Headers.getProfile(v))
+    local simple = workingUnit("kuhn/gmd3123F/gmd3123F", true)
+    local tow = {spec_motorized = {}, spec_AdvancedDamageSystem = {}, rootNode = 2,
+        getIsMotorStarted = function(self) return self.running end}
+    v.host, player.tool, g_localPlayer = tow, nil, player
+    ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
+    position = {12, 0, 0}
+    assert(not E.send(v, "gearOil", "drain", 1), "standing at the tractor is insufficient")
+    position = {0, 0, 0}
+    assert(not E.send(simple, oil, "drain", 1) and not E.send(simple, filter, E.BEGIN_FILTER))
+    assert(not E.send(v, "motorOil", "drain", 1) and not E.send(v, "oilFilter", E.BEGIN_FILTER))
+    request(foreign, "gearOil", "drain")
+    tow.running = true
+    request(own, "gearOil", "drain")
+    tow.running = false
+    local spec = v.spec_AdvancedDamageSystemImplement
+    spec.workOrder = {status = ADS_Maintenance.WORK_ORDER_STATUS.RUNNING}
+    request(own, "gearOil", "drain")
+    spec.workOrder = nil
+    assert(gear.level == 1 and tank.level == 1)
+    dofile("gui/dialogs/ADS_DrainFluidDialog.lua")
+    local dialog = {close = function() end, updateContent = function(self) self.selectedLiters = 1 end}
+    ADS_DrainFluidDialog.INSTANCE = dialog
+    g_gui = {showDialog = function() end}
+    ADS_DrainFluidDialog.show(v, "gearOil", "Gear oil")
+    v.host = nil
+    ADS_DrainFluidDialog.onClickDrain(dialog)
+    assert(gear.level == 1, "stale report confirmation after detachment")
+    v.host = tow
+    assert(E.send(v, "gearOil", "drain", 1), "host inspection drain")
+    assert(math.abs(gear.level - 11 / 12) < 1e-6 and tank.level == 1 and broadcasts[#broadcasts].vehicle == v)
+    syncState()
+
+    player.tool = ratchet
+    position = {P.getDrainPosition(v, oil)}
+    request(own, oil, E.FIELD_DRAIN)
+    assert(math.abs(tank.level - 32 / 33) < 1e-6, "simplified ratchet drain on mower tank")
+    ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = true
+    assert(E.send(v, oil, E.BEGIN_SPILL_DRAIN))
+    v.host = nil
+    g_time = g_time + ADS_Config.SERVICE_POINTS.RATCHET.DURATION_MS
+    assert(not E.send(v, oil, E.SPILL_DRAIN), "detaching cancels pending plug")
+    assert(not ADS_FieldDrain.isActive(v, oil))
+    request(own, oil, E.BEGIN_SPILL_DRAIN)
+    g_time = g_time + ADS_Config.SERVICE_POINTS.RATCHET.DURATION_MS
+    request(own, oil, E.SPILL_DRAIN)
+    assert(ADS_FieldDrain.isActive(v, oil))
+    ADS_FieldDrain.updateServer(500)
+    request(own, oil, E.BEGIN_SPILL_DRAIN)
+    g_time = g_time + ADS_Config.getRatchetCloseDurationMs()
+    request(own, oil, E.SPILL_DRAIN)
+    assert(not ADS_FieldDrain.isActive(v, oil) and tank.level < 32 / 33 and tank.level > 0)
+    syncState()
+
+    v.host, player.tool = tow, pliers
+    position = {P.getOffsetPosition(v, P.getFilterOffset(v, filter))}
+    tow.running = true
+    request(own, filter, E.BEGIN_FILTER)
+    assert(C.getPartRemoveBlockReason(v, filter, player) == C.PART_BLOCK_REASONS.ENGINE_RUNNING,
+        "inspection removal also checks the carrier")
+    tow.running = false
+    assert(not ADS_FieldFilters.isActive(v))
+    request(own, filter, E.BEGIN_FILTER)
+    assert(ADS_FieldFilters.isActive(v), "mounted KDD accepts pliers")
+    g_time = g_time + cfg.REMOVE_MS
+    request(own, filter, E.FINISH_FILTER)
+    assert(loading and slot.installed)
+    loading(item)
+    loading = nil
+    assert(not slot.installed and not item.isDeleted)
+    syncState()
+    local order = {{componentId = filter, tier = "OEM", count = 1}}
+    local storeItem = {xmlFilename = v.configFileName, price = 70500}
+    g_storeManager = {getItemByXMLFilename = function(_, filename)
+        if filename == v.configFileName then return storeItem end
+    end}
+    local target = ADS_PartsShop.getModelTarget(v)
+    local total = ADS_PartsShop.quoteOrder(v, order, target)
+    assert(total and total > 0 and total == ADS_PartsShop.quoteOrder(nil, order, target),
+        "a matching replacement filter is sold for the KDD")
+    assert(not ADS_PartsShop.quoteOrder(simple, order, target), "no filter on the simple mower")
+    local removed = item
+    item = {state = {vehicleModel = simple.configFileName, componentId = filter, tier = "OEM"}, delete = removed.delete}
+    player.tool = {[hand] = {vehicle = item, filterGripNode = 5}, getCarryingPlayer = function() return player end}
+    request(own, filter, E.BEGIN_FILTER)
+    assert(not ADS_FieldFilters.isActive(v), "a filter for a different model cannot be installed")
+    item.state.vehicleModel = v.configFileName
+    local server, sent = g_server, nil
+    g_server = nil
+    g_client = {getServerConnection = function() return {sendEvent = function(_, event) sent = event end} end}
+    assert(E.send(v, filter, E.BEGIN_FILTER) and sent and sent.vehicle == v)
+    g_server, g_client = server, nil
+    sent:run(own)
+    g_time = g_time + cfg.INSTALL_MS
+    request(own, filter, E.FINISH_FILTER)
+    assert(slot.installed and item.isDeleted and not removed.isDeleted and receipts == 2)
+    syncState()
 end

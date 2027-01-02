@@ -8,6 +8,8 @@
 -- Holder, switch and filler records carry the world reach used to preview
 -- their icons. The HUD can request wrong-side dots without granting access.
 -- Only reachable controls participate in selection.
+-- Refill prompts reuse the shop scan for both input contexts. A compatible
+-- barrel still takes priority over opening the shop from the driver's seat.
 -- Crane switch progress follows the live boom pose toward the current target, including reversals.
 -- adsFieldServiceSkid owns built-in equipment. The WB-600 shares the
 -- configured tank layout with external stations and the Daily's holder input.
@@ -36,8 +38,9 @@
 -- engine fuel ahead of the service fill units. Only engine refueling tops
 -- up DEF, even when the station carries ordinary diesel. The shutters guard access to
 -- their tools and fillers, and parked meshes mirror native holder transfers.
--- The driver fills from a nearby pallet. Stationary workshops also sell bulk
--- refills to the driver or to a player beside the station. The oil gun feeds the
+-- The driver card shows the amount that fits from a nearby pallet.
+-- Stationary workshops also sell bulk refills to the driver or to a player
+-- beside the station. The oil gun feeds the
 -- matching filler using the same native fill units. The diesel tank uses the
 -- native fuel station flow from the cab or on foot. Each tank accepts one
 -- diesel type at a time, including RED_DIESEL when registered. A held FC20
@@ -1939,7 +1942,7 @@ local function getShopRefillDistance(station, player, carrier, dealerOnly)
             and ADS_Workshop.isSiteAccessibleToFarm(site.owner, farmId)
             and (ADS_Workshop.isVehicleInSellingPoint(site.point, station)
                 or (vehicle ~= station and ADS_Workshop.isVehicleInSellingPoint(site.point, vehicle))) then
-            return distance
+            return distance, workshopType
         end
     end
 end
@@ -2072,18 +2075,29 @@ end
 
 local function findShopStation(player, carrier)
     if ADS_StationRefillDialog == nil then return nil end
-    if carrier ~= nil and getShopRefillDistance(carrier, player, carrier) ~= nil then return carrier end
-    local closest, nearestDistance = nil, math.huge
+    if carrier ~= nil then
+        local distance, siteType = getShopRefillDistance(carrier, player, carrier)
+        if distance ~= nil then return carrier, siteType end
+    end
+    local closest, nearestDistance, nearestType = nil, math.huge, nil
     for station in pairs(stations) do
         if station ~= carrier then
-            local distance = getShopRefillDistance(station, player, carrier)
+            local distance, siteType = getShopRefillDistance(station, player, carrier)
             if distance ~= nil and distance < nearestDistance then
-                closest, nearestDistance = station, distance
+                closest, nearestDistance, nearestType = station, distance, siteType
                 if distance == 0 then break end
             end
         end
     end
-    return closest
+    return closest, nearestType
+end
+
+local function shopRefillDetails(station, siteType)
+    if not station then return nil end
+    local site = g_i18n:getText(siteType == AdvancedDamageSystem.WORKSHOP.DEALER
+        and "ads_spec_workshop_dealer" or "ads_ws_header_title")
+    local name = station.getFullName and station:getFullName()
+    return name and name ~= "" and (name .. " · " .. site) or site
 end
 
 local function onDriverRefill(inputComponent)
@@ -2124,7 +2138,8 @@ function M.registerDriverAction(inputComponent, contextName)
             onFootRefill, false, true, false, false, nil)
         if not registered or eventId == nil then return end
         onFoot = {inputComponent = inputComponent, eventId = eventId, nextScan = 0, active = false}
-        g_inputBinding:setActionEventText(eventId, g_i18n:getText("ads_station_refill_title"))
+        onFoot.title = g_i18n:getText("ads_station_refill_title")
+        g_inputBinding:setActionEventText(eventId, onFoot.title)
         g_inputBinding:setActionEventTextVisibility(eventId, false)
         g_inputBinding:setActionEventTextPriority(eventId, GS_PRIO_HIGH)
         return
@@ -2147,28 +2162,36 @@ end
 local function updateOnFootAction()
     if onFoot.eventId == nil then return end
     local player = g_localPlayer
-    local active = false
-    if player == onFoot.inputComponent.player and g_inputBinding:getContextName() == PlayerInputComponent.INPUT_CONTEXT_NAME
+    if player and player == onFoot.inputComponent.player and g_inputBinding:getContextName() == PlayerInputComponent.INPUT_CONTEXT_NAME
         and not player:getIsInVehicle() and not g_gui:getIsGuiVisible() then
-        if g_time < onFoot.nextScan then return end
-        onFoot.nextScan = g_time + ADS_Config.FIELD_SERVICE_SKID.BARREL_SCAN_MS
-        active = findShopStation(player) ~= nil
+        if g_time >= onFoot.nextScan then
+            onFoot.nextScan = g_time + ADS_Config.FIELD_SERVICE_SKID.BARREL_SCAN_MS
+            onFoot.details = shopRefillDetails(findShopStation(player))
+        end
     else
-        onFoot.nextScan = 0
+        onFoot.nextScan, onFoot.details = 0, nil
     end
+    local active = onFoot.details ~= nil
     if active ~= onFoot.active then
         g_inputBinding:setActionEventActive(onFoot.eventId, active)
         g_inputBinding:setActionEventTextVisibility(onFoot.eventId, active)
         onFoot.active = active
     end
+    if active and ADS_Hud and ADS_Hud.showHandActionContext then
+        -- The held hose owns its own prompt, including when aiming at its keeper.
+        if ADS_DrainHose and ADS_DrainHose.getSpec(player:getHeldHandTool()) then return end
+        ADS_Hud.showHandActionContext(onFoot.details, "images/icons/hud/hud_fuel_level.dds",
+            InputAction.ADS_STATION_REFILL, onFoot.title)
+    end
 end
 
 function M.updateDriverAction()
+    if ADS_Utils.isHeadlessServer() then return end
     updateOnFootAction()
     if driver.eventId == nil then return end
     local player = g_localPlayer
     local carrier
-    if player == driver.inputComponent.player and g_inputBinding:getContextName() == Vehicle.INPUT_CONTEXT_NAME
+    if player and player == driver.inputComponent.player and g_inputBinding:getContextName() == Vehicle.INPUT_CONTEXT_NAME
         and not g_gui:getIsGuiVisible() then
         carrier = getCarrier(player)
     end
@@ -2184,18 +2207,19 @@ function M.updateDriverAction()
             local x, _, z = getWorldTranslation(station.rootNode)
             local _, liters, fillType = getBarrelTransfer(station, player, pallet, x, z)
             if liters ~= nil then
-                driver.details = g_fillTypeManager:getFillTypeTitleByIndex(fillType)
-                    .. " (" .. ADS_Units.volume(liters, 1) .. ")"
+                driver.details = g_fillTypeManager:getFillTypeTitleByIndex(fillType) .. " · " .. ADS_Units.volume(liters, 1)
+                driver.cardTitle = g_i18n:getText("ads_action_station_from_barrel")
             end
         else
-            driver.shopRefill = findShopStation(player, carrier) ~= nil
+            driver.shopRefill = shopRefillDetails(findShopStation(player, carrier))
+            if driver.shopRefill then driver.cardTitle = g_i18n:getText("ads_station_refill_title") end
         end
     end
     local text
     if driver.details ~= nil then
         text = g_i18n:getText("input_ADS_SKID_REFILL_FROM_BARREL")
     elseif driver.shopRefill then
-        text = g_i18n:getText("ads_station_refill_title")
+        text = driver.cardTitle
     end
     if driver.text ~= text then
         g_inputBinding:setActionEventActive(driver.eventId, text ~= nil)
@@ -2203,10 +2227,9 @@ function M.updateDriverAction()
         if text ~= nil then g_inputBinding:setActionEventText(driver.eventId, text) end
         driver.text = text
     end
-    local hud = g_currentMission.hud
-    if driver.details ~= nil and hud ~= nil and hud.contextActionDisplay ~= nil then
-        hud.contextActionDisplay:setContext(InputAction.ADS_SKID_REFILL_FROM_BARREL, ContextActionDisplay.CONTEXT_ICON.ATTACH,
-            driver.details, HUD.CONTEXT_PRIORITY.MEDIUM, text)
+    if text and ADS_Hud ~= nil and ADS_Hud.showDriverActionContext ~= nil then
+        ADS_Hud.showDriverActionContext(driver.details or driver.shopRefill, "images/icons/hud/hud_fuel_level.dds",
+            InputAction.ADS_SKID_REFILL_FROM_BARREL, driver.cardTitle)
     end
 end
 

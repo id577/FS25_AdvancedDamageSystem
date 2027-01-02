@@ -152,6 +152,8 @@ function project() return 0.5,0.5,0.5 end
 function player:getPosition() return 0,0,0 end
 function player:getIsInVehicle() return false end
 function player:getHeldHandTool() return tool end
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/items/ADS_VehicleToolBox.lua")
 dofile("gui/hud/ADS_ServicePointHud.lua")
 local iconPath = "/mod/images/icons/service/consumables/greaseReload.dds"
 local ringPath = "/mod/images/textures/ui/servicePointProgress.dds"
@@ -318,8 +320,9 @@ local boxed,boxedSpec,boxedNodes=newTool()
 target = box
 boxedSpec.actionHintTimer = 0
 M.onUpdate(boxed,0)
-local aimedBox, _, boxNotice = M.getGreaseReloadPoint(boxed)
-assert(aimedBox == box and boxNotice:find("ads_hint_grease_reload_box", 1, true),
+local aimedBox, _, _, _, _, _, _, reading = M.getGreaseReloadPoint(boxed)
+assert(aimedBox == box and reading.summary == "ads_reload_cartridge_stock" and reading.greaseTier == "PREMIUM"
+    and reading.amount == "400 ads_unit_gram_short",
     "a box supplies the same reload point and shows how many cartridges remain")
 begin(boxed)
 assert(poses[slots[2]].visible and not poses[slots[3]].visible and not poses[boxSpec.caps[3]].visible)

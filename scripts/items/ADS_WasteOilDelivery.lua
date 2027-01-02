@@ -421,7 +421,7 @@ end
 
 local function showDenied()
     if g_currentMission == nil or g_localPlayer == nil or ADS_Utils.isHeadlessServer() then return end
-    g_currentMission:showBlinkingWarning(g_i18n:getText(BLOCKED), 2000)
+    ADS_Utils.showWarningKey(BLOCKED, 2000)
     ADS_ServicePointHud.playDenied()
 end
 

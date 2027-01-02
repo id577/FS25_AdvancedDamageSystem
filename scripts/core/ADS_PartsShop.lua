@@ -24,6 +24,7 @@ local M = ADS_PartsShop
 --     consumable quality (OEM = Original, AFTERMARKET = Lizard, PREMIUM =
 --     Premium, no used filters) and their price is the material price of the
 --     workshop filter replacement (ADS_Maintenance.getFilterPrice);
+--     mowers with a separate hydraulic filter order it for the mower model;
 --   - the fixed-size parts (SPARE_PARTS_BOX.GRADED_PARTS: battery, air
 --     filter) are sold in the size grade the vehicle takes, with the same
 --     qualities, at the shop price of that grade (ADS_Canisters
@@ -152,6 +153,10 @@ function M.createModelTarget(storeItem)
     end
     local target = {
         isShopTarget = true,
+        -- Motor configurations are registered even for a single engine and
+        -- available on the server before the shop loads display specs.
+        isMotorized = configurations.motor ~= nil
+            or (storeItem.configurations ~= nil and storeItem.configurations.motor ~= nil),
         storeItem = storeItem,
         configFileName = storeItem.xmlFilename,
         configurations = configurations,
@@ -327,7 +332,8 @@ end
 
 local function isConsumableApplicable(vehicle, partId)
     if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil and not hasADS(vehicle) then
-        return false
+        return ADS_Mowers ~= nil and ADS_Mowers.getProfile(vehicle) ~= nil
+            and ADS_Consumables.isFieldFilter(partId) and ADS_Consumables.isConsumableApplicable(vehicle, partId)
     end
     if not hasADS(vehicle) then
         return true

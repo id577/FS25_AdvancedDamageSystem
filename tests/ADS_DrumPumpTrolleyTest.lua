@@ -298,6 +298,38 @@ O.pallets = {[vacant] = true}
 ADS_OilDispenser.updateDriverAction(cart, driver, 1000)
 local choice, choiceMode = ADS_OilDispenser.getDriverChoice(cart)
 assert(choice == vacant and choiceMode == O.MODE_UNLOAD, "a pallet still takes the drum")
+do
+    dofile("scripts/ADS_Units.lua")
+    dofile("scripts/ADS_Utils.lua")
+    local card, formats = nil, 0
+    InputAction = {ACTIVATE_OBJECT = "cart"}
+    ADS_Hud = {showDriverActionContext = function(...) card = {...} end}
+    g_fillTypeManager.getFillTypeTitleByIndex = function(_, index) return world.names[index] end
+    g_i18n.formatVolume = function(_, amount, decimals)
+        formats = formats + 1
+        assert(decimals == 0)
+        return amount .. " l"
+    end
+    ADS_OilDispenser.updateDriverAction(cart, driver, 16)
+    assert(card[1] == OIL .. " · 150 l" and card[2] == "images/icons/service/drumPump/toPallet.dds")
+    assert(card[3] == "cart" and card[4] == "ads_barrel_unload_action")
+    card = nil
+    ADS_OilDispenser.updateDriverAction(cart, driver, 16)
+    assert(card and formats == 1, "resubmit the binding without reformatting unchanged contents")
+    local from, emptyCart = openedPallet(), trolley()
+    O.showDriverContext(from, emptyCart, O.MODE_LOAD, 1, O.getDriverActionText(O.MODE_LOAD))
+    assert(card[1] == OIL .. " · 120 l" and card[2] == "images/icons/service/drumPump/toTrolley.dds")
+    assert(card[3] == "cart" and card[4] == "ads_barrel_load_action")
+    local units = ADS_Config.HUD.UNIT_SYSTEM
+    ADS_Config.HUD.UNIT_SYSTEM = 2
+    O.showDriverContext(from, emptyCart, O.MODE_LOAD, 1, O.getDriverActionText(O.MODE_LOAD))
+    assert(card[1]:find("ads_unit_gal", 1, true), "changing units refreshes the same drum")
+    ADS_Config.HUD.UNIT_SYSTEM = units
+    O.showDriverContext(from, emptyCart, O.MODE_LOAD, 2, O.getDriverActionText(O.MODE_LOAD))
+    assert(card[1] == "ads_waste_drum_name", "empty drums have no previous contents or quantity")
+    assert(O.getDrumText(ids[OIL], 140) == OIL .. ", 140 l", "world labels retain their existing format")
+    ADS_Hud, InputAction = nil, nil
+end
 O.pallets = {}
 assert(setDown())
 assert(not O.canChooseGround(cart), "already on its way")

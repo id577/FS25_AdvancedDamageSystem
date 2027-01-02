@@ -37,7 +37,7 @@ raycastAll = function(_, _, _, _, _, _, _, _, object)
     object[key].raycastVehicle = vehicle
 end
 InputAction = { ACTIVATE_HANDTOOL = 1 }
-local context, notice, hintIcon, hintColor, kind
+local context, notice, hintIcon, hintColor, kind, cardTitle, cardTarget
 ADS_Hud = {
     TOOL_WARNING_ICON = "warning", TOOL_WARNING_COLOR = {},
     setHandActionHint = function(text, icon, color) notice, hintIcon, hintColor = text, icon, color end,
@@ -45,7 +45,9 @@ ADS_Hud = {
         assert(duration == 2200)
         warnings[#warnings + 1], kind = text, tone or "warning"
     end,
-    showHandActionContext = function(text) context = text end
+    showHandActionContext = function(text, icon, input, title, keep, target)
+        context, cardTitle, cardTarget = text, title, target
+    end
 }
 local establishes = 0
 ADS_Electrical = {
@@ -81,6 +83,7 @@ ADS_Config.HUD.UNIT_SYSTEM = 1
 positions[2][1] = 8
 hint()
 assert(context == "Connect CLAAS" and notice == nil, "exactly eight metres allows connection")
+assert(cardTitle == "ads_action_jumper_connect" and cardTarget == "CLAAS")
 tool.isServer = true
 assert(M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle) and establishes == 1, "server accepts the same boundary")
 assert(kind == "info", "a successful connection is a confirmation")
@@ -93,6 +96,7 @@ assert(toolSpec.connectedVehicleA == vehicle and vehicle.spec_AdvancedDamageSyst
 positions[2][1] = 8.01
 hint()
 assert(context == "Disconnect CLAAS", "connected target retains the disconnect hint")
+assert(cardTitle == "ads_action_jumper_disconnect" and cardTarget == "CLAAS")
 tool.isServer = true
 M.onUpdate(tool, 200)
 assert(toolSpec.connectedVehicleA == nil and vehicle.spec_AdvancedDamageSystem.externalPowerConnection == nil,

@@ -78,7 +78,7 @@ g_currentMission = {getNodeObject = function() end,
 ADS_PowerOutlet = {getHeldOutlet = function() end, isInReach = function() return true end}
 ADS_MainsCord = {getHeld = function() end}
 ADS_Canisters = {getHeldByPlayer = function() return holder end}
-ADS_Utils = {isHeadlessServer = function() return false end}
+dofile("scripts/ADS_Utils.lua")
 ADS_ServicePointHud = {playDenied = function() denied = denied + 1 end}
 g_gui = {getIsGuiVisible = function() return false end}
 g_i18n, InputAction = {getText = function(_, k) return k end}, {ACTIVATE_HANDTOOL = 1}

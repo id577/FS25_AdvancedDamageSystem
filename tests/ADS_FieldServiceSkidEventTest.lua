@@ -145,7 +145,8 @@ end
 -- Server replies never execute the request. Only the crane may return a
 -- warning to the operator, using the existing station and deployment flag.
 local warnings, dedicated = 0, false
-ADS_Utils = {isHeadlessServer = function() return dedicated end}
+dofile("scripts/ADS_Utils.lua")
+ADS_Utils.isHeadlessServer = function() return dedicated end
 g_i18n = {getText = function(_, key) return key end}
 function g_currentMission:showBlinkingWarning(key)
     assertEqual(key, "ads_daily_supports_blocked", "outrigger warning")
@@ -184,7 +185,7 @@ function streamWriteFloat32(_, value) push(value) end
 function streamReadFloat32() return pop() end
 FillType = {UNKNOWN = 0}
 Farm = {PERMISSION = {BUY_VEHICLE = 42}}
-ADS_Utils = {isHeadlessServer = function() return false end}
+ADS_Utils.isHeadlessServer = function() return false end
 local allowed, purchases, receipt = true, 0
 station.getIsSynchronized = function() return true end
 station.getOwnerFarmId = function() return 7 end

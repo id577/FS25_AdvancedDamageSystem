@@ -879,3 +879,32 @@ vehicles["FS25_Volkswagen_Amarok_2022:Amarok_2022.xml"] = {
         "ModHub 378702 specifies model year 2022: https://www.farming-simulator.com/mod.php?mod_id=378702&title=fs2025",
     }
 }
+
+-- NEXAT carries its working module inside the C-shaped frame, so the size-based
+-- points end up in the empty module bay. Keep them on the outer wall of the main
+-- beam (x = 1.745), which no module, wheel leg or swivelling cab covers.
+-- The radiator point is on the rear cooler housing, behind the module bay.
+vehicles["pdlc_nexatPack:vehicles/nexat/widespanVehicle/widespanVehicle.xml"] = {
+    features = {
+        servicePoints = {
+            inspectionMarker = {1.79, 1.70, 5.30},
+            batteryMarker = {1.79, 1.72, 0.70},
+            motorOilFill = {1.79, 1.90, -3.60},
+            motorOilDrain = {1.66, 1.50, -3.60}, motorOilMarker = {1.66, 1.50, -3.60},
+            coolantFill = {1.79, 1.90, -2.60},
+            coolantDrain = {1.66, 1.50, -2.60}, coolantMarker = {1.66, 1.50, -2.60},
+            transmissionHydraulicOilFill = {1.79, 1.90, 2.40},
+            transmissionHydraulicOilDrain = {1.66, 1.50, 2.40}, transmissionHydraulicOilMarker = {1.66, 1.50, 2.40},
+            hydraulicOilFill = {1.79, 1.90, 3.60},
+            hydraulicOilDrain = {1.66, 1.50, 3.60}, hydraulicOilMarker = {1.66, 1.50, 3.60},
+            airFilterMarker = {1.62, 1.99, -6.48},
+            airIntakeMarker = {1.79, 2.07, -4.97},
+            radiatorMarker = {0.40, 1.98, -7.78},
+            hitchLubricationMarker = {1.66, 1.50, -5.30},
+            chassisLubricationMarker = {1.66, 1.50, 5.90}
+        }
+    },
+    references = {
+        "Claude estimate: point positions measured from in-game screenshots of NEXAT Pack 1.3.1.0 (outer beam wall, air filter housing, rear cooler); filters are in xml/servicePoints.xml"
+    }
+}

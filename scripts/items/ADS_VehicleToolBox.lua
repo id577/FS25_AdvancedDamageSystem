@@ -4,6 +4,7 @@
 -- Every self-propelled ADS vehicle carries a tool box. It is opened from the
 -- third sector of the bare-hand inspection wheel and filled from the
 -- vehicle toolbox storage marker shown while something is held.
+-- Storage and cartridge reload captions share the same grease codes and tier colours.
 --
 -- Standard tool boxes and cases take: a 10 L canister or the 20 L FC20,
 -- any filter (loose oil, fuel and hydraulic filters, the air filter),
@@ -655,6 +656,11 @@ end
 -- the local grease name. A cartridge has neither paint nor a level gauge.
 local GREASE_CODES = {LIZARD = "UNI", ORIGINAL = "HD", PREMIUM = "BRG"}
 
+function M.setGreaseTag(option, tier)
+    option.badges, option.tagColor = tierBadges("grease", tier)
+    option.tagText = GREASE_CODES[tier] or "—"
+end
+
 local function setGroundGauge(option, level, capacity)
     if option.ground and capacity and capacity > 0 then
         option.gauge, option.level = true, math.clamp(level / capacity, 0, 1)
@@ -666,9 +672,8 @@ local function formatGrease(name, tier, grams, option, capacity, paint)
         ADS_Units.isMetric() and tostring(math.floor(grams + 0.5)) or ADS_Units.number(grams, "g", 0),
         ADS_Units.label("g", getText("ads_unit_gram_short")))
     if option then
-        option.badges, option.tagColor = tierBadges("grease", tier)
+        M.setGreaseTag(option, tier)
         option.paintColor = paint
-        option.tagText = GREASE_CODES[tier] or "—"
         option.tagLevel = tier and capacity and capacity > 0 and math.min(grams / capacity, 1) or nil
         option.amount = amount
         option.detail = tier and getText("ads_grease_type_" .. string.lower(tier)) or getText("ads_storage_no_grease")
@@ -995,14 +1000,14 @@ function M.onSlotChanged(vehicle)
     if ADS_Utils.isHeadlessServer() then return end
     if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.onToolBoxSlotChanged(vehicle) end
     if g_currentMission ~= nil then
-        g_currentMission:showBlinkingWarning(getText("ads_vehicle_toolbox_slot_changed"), 2000)
+        ADS_Utils.showWarning(getText("ads_vehicle_toolbox_slot_changed"), 2000)
     end
 end
 
 function M.showFeedback(code)
     local key = FEEDBACK_TEXT_KEYS[code]
     if key ~= nil and g_currentMission ~= nil then
-        g_currentMission:showBlinkingWarning(getText(key), 2000)
+        ADS_Utils.showWarning(getText(key), 2000)
     end
 end
 

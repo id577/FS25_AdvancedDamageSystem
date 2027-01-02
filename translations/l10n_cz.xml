@@ -339,6 +339,7 @@
         <text name="ads_service_points_hide" text="Skrýt interakční body"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Zavřít oznámení"/>
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Doplnit servisní stanici ze sudů"/>
+        <text name="ads_action_station_from_barrel" text="Doplnit stanici ze sudu"/>
         <text name="input_ADS_FULL_THROTTLE" text="Maximální plyn"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Nastavit omezení plynu (kolečko myši)"/>
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Předehřev motoru"/>
@@ -386,6 +387,30 @@
         <text name="ads_own_guest_no_vehicle" text="Přistavte vozidlo své farmy do prostoru dílny."/>
         <text name="ads_settings_title" text="NASTAVENÍ"/>
         <text name="ads_settings_admin_required" text="Nastavení ADS vyžaduje v režimu více hráčů oprávnění administrátora."/>
+        <text name="ads_help_personal" text="Osobní nastavení"/>
+        <text name="ads_help_shared" text="Společné nastavení"/>
+        <text name="ads_help_example" text="Příklad"/>
+        <text name="ads_help_locked" text="Uzamčeno"/>
+        <text name="ads_help_immediate" text="Ukládá se ihned do vašeho profilu"/>
+        <text name="ads_help_admin" text="Toto nastavení může změnit pouze správce"/>
+        <text name="ads_help_dependency" text="Závisí na dalších nastaveních"/>
+        <text name="ads_settings_example_labor_price" text="Cena práce: %s → %s"/>
+        <text name="ads_settings_example_work_duration" text="Doba práce: %s → %s"/>
+        <text name="ads_settings_example_clogging" text="Při stejné prašnosti: zanesení %s → %s"/>
+        <text name="ads_settings_example_lubrication" text="Při stejné práci: úbytek maziva %s → %s."/>
+        <text name="ads_settings_example_header_skips_on" text="Vynechanou úrodu lze sklidit při druhém průjezdu."/>
+        <text name="ads_settings_example_header_skips_off" text="Poškození žací lišty může dál způsobovat ztráty úrody a zasekávání."/>
+        <text name="ads_settings_example_mower_skips_on" text="Vynechanou trávu lze posekat při druhém průjezdu."/>
+        <text name="ads_settings_example_mower_skips_off" text="Poškození sekačky může dál zpomalit nebo zastavit sečení."/>
+        <text name="ads_settings_example_dealer_hours" text="Směna u prodejce: %s–%s"/>
+        <text name="ads_settings_example_dealer_all_day" text="Prodejce pracuje nepřetržitě."/>
+        <text name="ads_settings_example_workshop_hours" text="Běžná směna: %s–%s"/>
+        <text name="ads_settings_example_workshop_all_day" text="Běžná směna pokrývá celý den."/>
+        <text name="ads_settings_example_salary" text="Měsíční mzda mechanika 1. úrovně: %s → %s"/>
+        <text name="ads_settings_example_equipment_price" text="Sklad dílů: %s → %s"/>
+        <text name="ads_settings_example_upgrade_duration" text="Doba náboru: %s → %s"/>
+        <text name="ads_settings_example_self_repair" text="Dvě hodiny práce zaberou %s skutečného času."/>
+        <text name="ads_settings_example_electricity_cost" text="10 kWh stojí %s."/>
         <text name="ads_ws_age_unit" text="měsíců"/>
         <text name="ads_ws_hours_unit" text="h"/>
         <text name="ads_ws_minutes_unit" text="min"/>
@@ -532,7 +557,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="Rezervováno"/>
         <text name="ads_ingame_menu_inv_waste" text="Odpad"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Sklad palet"/>
-        <text name="ads_equipment_lease_ended" text="Vybavení ADS si již nelze pronajmout. Vráceno prodejci: %d"/>
+        <text name="ads_equipment_lease_ended" text="Vybavení si již nelze pronajmout. Vráceno prodejci: %d"/>
         <text name="ads_inv_header_purpose" text="Účel"/>
         <text name="ads_inv_header_contents" text="Obsah"/>
         <text name="ads_inv_header_distance" text="Vzdálenost"/>
@@ -601,7 +626,8 @@
         <text name="ads_preShiftInspectionCache_label" text="Pamatovat si výsledky prohlídky"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Opakovaná předsměnová prohlídka přeskočí zkontrolované body, pokud se jejich stav nezměnil. Výsledky se zapomenou po startu motoru nebo po 15 minutách."/>
         <text name="ads_ws_header_title" text="Dílna"/>
-        <text name="ads_settings_section_gameplay" text="Hratelnost a vyvážení"/>
+        <text name="ads_settings_section_notifications" text="Tipy a oznámení"/>
+        <text name="ads_settings_section_gameplay" text="Hratelnost a interakce"/>
         <text name="ads_exhaustSmoke_label" text="Kouřové efekty"/>
         <text name="ads_exhaustSmoke_tooltip" text="Zapíná nebo vypíná výfukový kouř ADS. Po vypnutí zůstane aktivní standardní výfuk vozidla."/>
         <text name="ads_usedFluids_label" text="Sbírat použité kapaliny do sudů"/>
@@ -627,14 +653,34 @@
         <text name="ads_smokeSettings_rate_description" text="Jak často se vypouští oblaky kouře."/>
         <text name="ads_settings_section_service_wear" text="Opotřebení a životnost"/>
         <text name="ads_settings_section_thermal_model" text="Teplota"/>
-        <text name="ads_settings_section_battery_alternator" text="Elektrika"/>
+        <text name="ads_settings_section_battery_alternator" text="Elektroinstalace a napájení"/>
+        <text name="ads_settings_section_own_workshop" text="Vlastní dílna"/>
         <text name="ads_settings_section_other" text="AI pracovník"/>
-        <text name="ads_settings_section_hud" text="Ukazatele na obrazovce (osobní nastavení)"/>
+        <text name="ads_settings_section_hud" text="Herní rozhraní"/>
         <text name="ads_hudBackgroundOpacity_label" text="Průhlednost pozadí přístrojové desky"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="Upravuje průhlednost pozadí a rámečků panelu přístrojů, rychloměru a kontrolek osvětlení."/>
         <text name="ads_hudShowLightSymbols_label" text="Kontrolky světel"/>
         <text name="ads_hudShowLightSymbols_off" text="Vypnuto"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Zvolte styl kontrolek světel podle modelového roku, použijte jeden styl pro všechna kompatibilní vozidla nebo kontrolky vypněte. Toto nastavení je nezávislé na přístrojové desce a rychloměru. Výběr podle roku výroby zohledňuje také nastavení značkových přístrojových desek."/>
+        <text name="ads_symptom_noStart" text="Motor nestartuje"/>
+        <text name="ads_symptom_noCrank" text="Motor se při startování neprotáčí"/>
+        <text name="ads_symptom_starter" text="Startér nereaguje"/>
+        <text name="ads_symptom_slip" text="Převodovka prokluzuje"/>
+        <text name="ads_symptom_hydraulics" text="Hydraulika nereaguje"/>
+        <text name="ads_symptom_lift" text="Nářadí nelze zvednout"/>
+        <text name="ads_symptom_pressure" text="Tlak v hydraulice klesl"/>
+        <text name="ads_symptom_wheel" text="Kolo je zablokované"/>
+        <text name="ads_symptom_track" text="Pás je zablokovaný"/>
+        <text name="ads_symptom_boom" text="Výložník se nehýbe"/>
+        <text name="ads_symptom_pto" text="Otáčky vývodového hřídele klesají"/>
+        <text name="ads_symptom_sowing" text="Setí se zastavilo"/>
+        <text name="ads_symptom_delivery" text="Podávání materiálu se zastavilo"/>
+        <text name="ads_hudOperationWarnings_label" text="Provozní varování"/>
+        <text name="ads_hudOperationWarnings_tooltip" text="Zobrazuje uprostřed obrazovky varování o provozních podmínkách, například při vysokých otáčkách studeného motoru nebo přetížení hydrauliky."/>
+        <text name="ads_hudFaultWarnings_label" text="Varování o poruchách"/>
+        <text name="ads_hudFaultWarnings_tooltip" text="Zobrazuje uprostřed obrazovky varování o poruchách vozidel a nářadí."/>
+        <text name="ads_hudRestrictionWarnings_label" text="Varování o omezeních"/>
+        <text name="ads_hudRestrictionWarnings_tooltip" text="Zobrazuje uprostřed obrazovky důvod zablokování startu nebo provozu, například chybějící díly nebo odpojené svorky akumulátoru."/>
         <text name="ads_hudLightStyle_ivory" text="Jantarová kontrolka"/>
         <text name="ads_hudLightStyle_sector" text="Chromované kontrolky"/>
         <text name="ads_hudLightStyle_lamps" text="Směrové šipky"/>
@@ -675,11 +721,11 @@
         <text name="ads_aiWorker_refusal_message" text="%s: stroj je ve špatném stavu, pracovník za něj nepřevezme odpovědnost. Proveďte údržbu stroje."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: nedostatek peněz na mazací tuk nebo řetězový olej."/>
         <text name="ads_aiWorker_oil_pressure_stop_message" text="%s přerušil práci kvůli nízkému tlaku motorového oleje!"/>
-        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s se automaticky zastavil kvůli nízkému tlaku motorového oleje!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s: Automatické zastavení kvůli nízkému tlaku motorového oleje!"/>
         <text name="ads_debugMode_label" text="Ladicí režim"/>
         <text name="ads_debugMode_tooltip" text="Zobrazí panel s vnitřními údaji vozidla a zapisuje podrobný protokol. Slouží k hledání chyb, při běžné hře ho nezapínejte."/>
-        <text name="ads_warningMessages_label" text="Varování na obrazovce"/>
-        <text name="ads_warningMessages_tooltip" text="Blikající zprávy o přehřátí, studeném motoru, poruchách a dalších problémech. Platí pro všechny hráče."/>
+        <text name="ads_warningMessages_label" text="Oznámení farmy"/>
+        <text name="ads_warningMessages_tooltip" text="Zobrazuje oznámení o poruchách vpravo nahoře a automatická upozornění generátorů. Platí pro všechny hráče."/>
         <text name="ads_consumablesWear_label" text="Rychlost opotřebení spotřebního materiálu"/>
         <text name="ads_vehicleLifespan_label" text="Životnost dílů"/>
         <text name="ads_passiveWear_label" text="Opotřebení při stání"/>
@@ -710,6 +756,7 @@
         <text name="finance_adsElectricityCosts" text="Výdaje za elektřinu"/>
         <text name="ads_electricityExpense" text="Výdaje za elektřinu"/>
         <text name="ads_electricityBill" text="- %s (Elektřina · %s kWh)"/>
+        <text name="ads_electricityBill_details" text="- %s · %s kWh"/>
         <text name="ads_electricityDualRate_label" text="Denní a noční tarif"/>
         <text name="ads_electricityDualRate_tooltip" text="Používá různé ceny ve dne a v noci. Při jednotném tarifu platí denní cena po celý den."/>
         <text name="ads_electricityDayPrice_label" text="Denní tarif (za kWh)"/>
@@ -2368,6 +2415,7 @@
         <text name="ads_tutorial_idle_and_downtime_message" text="Mimochodem, každý komponent vozidla má vlastní pravidla opotřebení pro aktivní a pasivní stav. I při běžícím motoru se různé díly opotřebovávají různě rychle podle toho, které komponenty se zrovna používají.&#10;&#10;Některé díly, například kabeláž, degradují i při vypnutém motoru. Dobrá zpráva je, že když stroj zaparkujete pod střechou a s vypnutým motorem, vyhnete se i tomuto opotřebení."/>
         <text name="ads_tutorial_service_interval_title" text="Servisní interval"/>
         <text name="ads_tutorial_service_interval_message" text="Věděli jste? Vlastní servisní interval si můžete nastavit v okně „Vozidlo“ v kruhové nabídce. Jde o čítadlo provozních hodin: až vyprší, přístrojový panel vás upozorní, že vozidlo potřebuje servis.&#10;&#10;Interval se obvykle nastavuje podle výměny motorového oleje. Při vašem aktuálním nastavení je doporučený interval asi %s provozních hodin.&#10;&#10;Důležité: čítadlo nekontroluje stav oleje ani jiného spotřebního materiálu. Ten kontrolujte samostatně a v případě potřeby servis proveďte dříve."/>
+        <text name="ads_tutorial_service_point_editor_message" text="Víte, že můžete ručně přesouvat servisní body na strojích?&#10;&#10;ADS umisťuje většinu servisních bodů automaticky. Kvůli konstrukci některých strojů se mohou body ocitnout na nevhodných nebo těžko přístupných místech.&#10;&#10;V okně „Vozidla“ otevřete „Editor servisních bodů“. Můžete zde přesouvat body pro výměnu oleje, filtrů a baterie, mazací body i další místa včetně hlavního bodu interakce, který otevírá kruhovou nabídku.&#10;&#10;Pomocí exportu můžete své nastavení sdílet s ostatními hráči."/>
         <text name="ads_tutorial_self_service_title" text="Svépomocná údržba"/>
         <text name="ads_tutorial_self_service_message" text="Mimochodem, vzduchový filtr nebo baterii můžete vyměnit sami. Zvládnete také promazat součásti a doplnit kapaliny. Nářadí a materiál koupíte v obchodě. Pro doplnění oleje vypněte motor, namiřte kanystr na zvýrazněné plnicí hrdlo a podržte tlačítko „Vylít“."/>
         <text name="ads_tutorial_grease_selection_title" text="Jaké mazivo zvolit?"/>
@@ -2439,7 +2487,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternátor pod velkým zatížením"/>
         <text name="ads_tutorial_alternator_load_message" text="Hluboce vybitá baterie zřejmě nutí alternátor pracovat na hranici možností, zejména v nízkých otáčkách. To urychluje jeho opotřebení.&#10;&#10;Mírně zvyšte otáčky motoru, aby se zatížení snížilo. Ještě lepší je baterii dobít startovací nabíječkou."/>
         <text name="ads_tutorial_hard_start_title" text="Těžký start"/>
-        <text name="ads_tutorial_hard_start_message" text="Motor stroje %s se špatně spouští. Příčinou může být slabá baterie, opotřebení nebo porucha. Podržte tlačítko startu. Dlouhé startování urychluje opotřebení startéru. Po nastartování může mírné přidání plynu na neutrál pomoci ustálit chod motoru. Pokud diesel naskočí a zhasne, uvolněte tlačítko startu a znovu ho stiskněte."/>
+        <text name="ads_tutorial_hard_start_message" text="Motor stroje %s se špatně spouští. Příčinou může být slabá baterie, opotřebení nebo porucha. Podržte tlačítko startu. Dlouhé startování urychluje opotřebení startéru. Pokud diesel naskočí a zhasne, uvolněte tlačítko startu a znovu ho stiskněte."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritické selhání"/>
         <text name="ads_tutorial_critical_failure_message" text="Tak to je smůla. Vaše %s je zcela vyřazeno z provozu a už se nepohne vlastní silou. Pokud je vozidlo dostatečně udržovatelné, mobilní dílna může závadu dočasně opravit, abyste dojeli do dílny na kompletní opravu. V radiálním menu vozidla můžete zvolit „Odtah“ a nechat vozidlo odvézt k prodejci nebo do dílny farmy."/>
         <text name="ads_tutorial_heavy_lift_title" text="Příliš těžké nářadí"/>
@@ -2941,6 +2989,9 @@
         <text name="ads_hint_grease_reload_discard" text="(%s %s zbývajících v maznici přijde vniveč)"/>
         <text name="ads_grease_box_cartridges" text="Kartuše"/>
         <text name="ads_hint_grease_reload_box" text="(v krabici: %d)"/>
+        <text name="ads_reload_cartridge_title" text="Vložit kartuš"/>
+        <text name="ads_reload_cartridge_stock" text="V krabici %d ks"/>
+        <text name="ads_reload_cartridge_loss" text="Zbývající mazivo v maznici přijde vniveč — %s"/>
         <text name="ads_grease_gun_full" text="Maznice už je plná"/>
         <text name="ads_air_blower_action" text="Vyčistit chladič a přívod vzduchu"/>
         <text name="ads_air_blower_no_vehicle" text="V dosahu čištění není žádné vozidlo"/>
@@ -3050,6 +3101,7 @@
         <text name="ads_wo8_lower" text="Položte paletu na zem a vysuňte vidlice."/>
         <text name="ads_wo8_sell_oil" text="Prodejem WO-8 přijdete o použitý olej v nádrži (%s)."/>
         <text name="ads_wo8_idle" text="Volnoběh"/>
+        <text name="ads_wo8_low_level" text="Málo oleje"/>
         <text name="ads_inv_wo8_reading" text="Měsíc · Spotřeba %s kWh · Výroba %s kWh · Úspora %s · %s"/>
         <text name="ads_tutorial_wo8_title" text="ADS WO-8 Generátor na použitý olej"/>
         <text name="ads_tutorial_wo8_message" text="K montáži WO-8 z palety použij vysokozdvižný vozík a rázový utahovák. Otevři červený kryt a doplň použitý olej hrdlem nebo sací hadicí. Motor spusť ručně. Olej spotřebovává i při volnoběhu. Elektroměr počítá jen odběr ze sítě."/>
@@ -3110,6 +3162,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Mazací pistole je prázdná"/>
         <text name="ads_supply_load_cartridge" text="Vložte kartuši"/>
         <text name="ads_supply_pan_empty" text="Sběrná vana je prázdná"/>
+        <text name="ads_supply_low" text="Nízká hladina kapaliny"/>
         <text name="ads_supply_pan_full" text="%s · Vana je plná"/>
         <text name="ads_activity_source_canister" text="Kanystr %s %s"/>
         <text name="ads_activity_source_dispenser" text="Sud %s %s"/>
@@ -3167,13 +3220,21 @@
         <text name="ads_item_destroy_confirm_message" text="Zničit %s? Navždy o něj přijdete."/>
         <text name="ads_part_install_cancelled" text="Instalace zrušena"/>
         <text name="ads_hint_top_up_motor_oil" text="Dolít motorový olej v %s"/>
+        <text name="ads_action_top_up_motor_oil" text="Dolít motorový olej"/>
         <text name="ads_hint_top_up_transmission_hydraulic_oil" text="Dolít převodový / hydraulický olej v %s"/>
+        <text name="ads_action_top_up_transmission_hydraulic_oil" text="Dolít převodový / hydraulický olej"/>
         <text name="ads_hint_top_up_transmission_oil" text="Dolít převodový olej v %s"/>
+        <text name="ads_action_top_up_transmission_oil" text="Dolít převodový olej"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Dolít hydraulický olej v %s"/>
+        <text name="ads_action_top_up_hydraulic_oil" text="Dolít hydraulický olej"/>
         <text name="ads_hint_top_up_coolant" text="Dolít chladicí kapalinu v %s"/>
+        <text name="ads_action_top_up_coolant" text="Dolít chladicí kapalinu"/>
         <text name="ads_hint_blow_out" text="Profouknout chladič a sání vzduchu u %s"/>
+        <text name="ads_action_blow_out" text="Profouknout chladič a sání vzduchu"/>
         <text name="ads_hint_jumper_connect" text="Připojit startovací kabely k %s"/>
+        <text name="ads_action_jumper_connect" text="Připojit startovací kabely"/>
         <text name="ads_hint_jumper_disconnect" text="Odpojit startovací kabely od %s"/>
+        <text name="ads_action_jumper_disconnect" text="Odpojit startovací kabely"/>
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Podržte pro zahájení prohlídky"/>
@@ -3338,8 +3399,8 @@
 
         <!-- ===== MAINTENANCE CORE (scripts/core/ADS_Maintenance.lua) ===== -->
         <text name="ads_ws_followup_cancelled_notification" text="Následné práce zrušeny: nedostatek prostředků (vyžadováno %s)"/>
-        <text name="ads_spec_maintenance_complete_notification" text="dokončeno"/>
-        <text name="ads_spec_maintenance_cancelled_notification" text="zrušeno"/>
+        <text name="ads_spec_maintenance_complete_notification" text="Dokončený postup: %s"/>
+        <text name="ads_spec_maintenance_cancelled_notification" text="Zrušený postup: %s"/>
         <text name="ads_spec_inspection_issues_detected_notification" text="detekováno problémů: %s"/>
         <text name="ads_spec_inspection_no_issues_detected_notification" text="Nezjištěny žádné problémy"/>
         <text name="ads_spec_next_planned_service_notification" text="Plánovaná údržba zahájena: %s"/>
@@ -3493,6 +3554,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="Tento komponent nelze provizorně opravit v terénu: pomůže jen oprava nebo výměna."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Tato závada už má svou rychlou opravu."/>
         <text name="ads_ws_error_priceChanged" text="Cena této práce se změnila. Zkontrolujte zakázku a spusťte ji znovu."/>
+        <text name="ads_ws_server_price_question" text="Server vypočítal jinou cenu. Zahájit práci za uvedenou cenu?"/>
         <text name="ads_ws_error_usedPartNotAllowed" text="U jednoho ze zvolených komponentů není povolena použitá náhradní součástka."/>
         <text name="ads_ws_error_actionNotFound" text="Tato akce není k dispozici."/>
         <text name="ads_ws_error_actionRejected" text="Tato akce byla zamítnuta."/>
@@ -3669,9 +3731,9 @@
         <text name="ads_debug_update_server" text="ADS: režim serveru není k dispozici"/>
         <text name="ads_debug_update_unregistered" text="ADS: není naplánováno"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopManagement_label" text="Vlastní dílna: rozvoj"/>
+        <text name="ads_ownWorkshopManagement_label" text="Rozvoj dílny"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Personál je třeba najímat a školit a vybavení kupovat. Pokud je vypnuto, je hned dostupné vše a bez mezd. Najatý personál a nákupy zůstanou uloženy do opětovného zapnutí."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Vlastní dílna: personál The Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Personál The Contractor"/>
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="V dílně pracují lidé z modu The Contractor a má otevřeno nepřetržitě. Váš personál ADS čeká bez mzdy a po vypnutí se vrátí."/>
         <text name="ads_own_staff_contractor_paused" text="Personál ADS pozastaven"/>
         <text name="ads_own_staff_contractor_note" text="Správa: Dodavatel"/>
@@ -3699,13 +3761,13 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Požadovaný specialista dílny momentálně není dostupný."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="Nabídka personálu Dodavatel není dostupná."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personál se spravuje přes Dodavatele. Personál ADS a školení zůstávají uloženy a pozastaveny."/>
-        <text name="ads_ownWorkshopSalary_label" text="Vlastní dílna: mzdy a školení"/>
+        <text name="ads_ownWorkshopSalary_label" text="Mzdy a školení"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Kolik stojí měsíční mzdy a školení personálu. 100% je běžná cena."/>
         <text name="ads_ownWorkshopSalary_zero" text="Zdarma"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Vlastní dílna: cena vybavení"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Cena vybavení"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Kolik stojí vybavení. 100% je běžná cena."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Zdarma"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Vlastní dílna: doba vylepšení"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Doba vylepšování"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Jak dlouho trvá nábor, školení a instalace vybavení. Při 300% třikrát déle. Už zahájená vylepšení se nemění."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Okamžitě"/>
         <text name="ads_own_manage_action" text="Správa dílny"/>
@@ -3922,6 +3984,8 @@
         <text name="ads_drain_hoses" text="Vypouštěcí hadice"/>
         <text name="ads_drain_hose_name" text="Vypouštěcí hadice vozidla"/>
         <text name="ads_drain_hose_toggle" text="Otevřít / zavřít hadici"/>
+        <text name="ads_drain_hose_open" text="Otevřít vypouštěcí hadici"/>
+        <text name="ads_drain_hose_close" text="Zavřít vypouštěcí hadici"/>
         <text name="ads_drain_hose_return" text="Vrátit hadici"/>
         <text name="ads_drain_hose_take" text="Vzít hadici"/>
         <text name="ads_wrench_dismantle" text="Demontovat"/>
@@ -3929,6 +3993,11 @@
         <text name="ads_wrench_part_new" text="Nový"/>
         <text name="ads_wrench_part_used" text="Použitý"/>
         <text name="ads_wrench_choose_part" text="Dostupné díly: %d"/>
+        <text name="ads_wrench_tag_premium" text="PREM"/>
+        <text name="ads_wrench_tag_oem" text="OEM"/>
+        <text name="ads_wrench_tag_aftermarket" text="ALT"/>
+        <text name="ads_wrench_prev_page" text="Předchozí stránka"/>
+        <text name="ads_wrench_next_page" text="Další stránka"/>
         <text name="ads_engine_start_missing_component" text="Start motoru zablokován: chybí %s."/>
         <text name="ads_ws_progress_action_dismantle_component" text="demontáž komponenty"/>
         <text name="ads_ws_progress_action_install_component" text="montáž komponenty"/>
@@ -3996,7 +4065,8 @@
         <text name="ads_component_seed_distribution" text="Rozvod osiva"/>
         <text name="ads_component_implement_frame" text="Rám a závěs nářadí"/>
         <text name="ads_component_implement_running_gear" text="Podvozek a nápravy"/>
-        <text name="ads_settings_section_performance" text="Výkon"/>
+        <text name="ads_settings_section_performance" text="Výkon a ladění"/>
+        <text name="ads_settings_section_system" text="Systémové akce"/>
         <text name="ads_mainUpdateDelay_label" text="Interval výpočtů: pracující vozidla"/>
         <text name="ads_mainUpdateDelay_tooltip" text="Jak často mod přepočítává stav pracujících vozidel. Pokud se hra seká, zvyšte ho: výpočty budou méně časté a o něco hrubší. Výchozí: 250 ms."/>
         <text name="ads_inactiveUpdateDelay_label" text="Interval výpočtů: stojící vozidla"/>
@@ -4009,6 +4079,7 @@
         <text name="ads_pointEditor_drains" text="Vypouštění"/>
         <text name="ads_pointEditor_filters" text="Filtry"/>
         <text name="ads_pointEditor_inspection" text="Kontrola"/>
+        <text name="ads_pointEditor_mainInteractionPoint" text="Hlavní bod interakce"/>
         <text name="ads_pointEditor_grease" text="Mazání"/>
         <text name="ads_pointEditor_air" text="Vzduch"/>
         <text name="ads_pointEditor_zones" text="Zóny"/>
@@ -4798,6 +4869,8 @@
         <text name="ads_lab_breakdown_header_saws_failure" text="Poškození kotoučových pil"/>
         <text name="ads_lab_breakdown_header_pickup_failure" text="Poškození sběracího ústrojí"/>
         <text name="ads_lab_breakdown_header_feed_failure" text="Poškození podávacího ústrojí žací lišty"/>
+        <text name="ads_ws_tip_component_implementFrame_mower_activity" text="rám se opotřebovává při běžícím pohonu a během přepravy."/>
+        <text name="ads_ws_tip_component_implementFrame_mower_failure" text="prasklina omezuje rychlost sečení. Rychlá jízda bez sečení urychluje šíření praskliny i při zapnutém vývodovém hřídeli."/>
         <text name="ads_ws_tip_component_implementFrame_header_purpose" text="Nese žací lištu a její mechanismy a přenáší jejich zatížení na kombajn."/>
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="opotřebení pokračuje při sklizni, při běžícím pohonu a při přepravě žací lišty."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="vibrace při silniční přepravě, nedostatečné mazání kloubů a povolené spoje urychlují opotřebení."/>
@@ -4832,6 +4905,7 @@
         <text name="ads_inspection_tip_headerUttoOil_info" text="Hydraulický pohon lišty má vlastní nádrž. Kontroluj hladinu nezávisle na kombajnu. Používej převodový a hydraulický olej UTTO. Olej do reduktorů ani HVLP do této nádrže nepatří."/>
         <text name="ads_ws_consumable_gear_oil" text="Převodový olej"/>
         <text name="ads_hint_top_up_gear_oil" text="Doplnit převodový olej v %s"/>
+        <text name="ads_action_top_up_gear_oil" text="Doplnit převodový olej"/>
         <text name="ads_ws_consumable_header_work_grease" text="Pracovní části žací lišty"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Klouby žací lišty"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Řetězy žací lišty"/>
@@ -4839,6 +4913,7 @@
         <text name="ads_inspection_tip_headerFeedChain_info" text="Podávací řetěz žacího adaptéru spotřebovává naprázdno méně oleje. S rostoucím průtokem sklízené hmoty spotřeba stoupá. Déšť zvyšuje spotřebu."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Hydraulický olej žací lišty (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Doplnit olej UTTO do hydraulické nádrže stroje %s"/>
+        <text name="ads_action_top_up_header_hydraulic_utto" text="Doplnit olej UTTO do hydraulické nádrže"/>
         <text name="ads_canister_gear_oil" text="Kanystr s převodovým olejem (10 L)"/>
         <text name="ads_canister_gear_oil_30" text="Kanystr s převodovým olejem (30 L)"/>
         <text name="ads_barrel_pallet_gear_oil" text="Sud s převodovým olejem (200 L)"/>
@@ -4993,6 +5068,9 @@
         <text name="ads_spec_system_mowing" text="Žací systém"/>
         <text name="ads_component_assembly_mower_mechanisms" text="Mechanismy žacího stroje"/>
         <text name="ads_mower_work_blocked" text="Sečení není možné. Zkontrolujte žací stroj."/>
+        <text name="ads_mower_under_service" text="Během servisu žacího stroje nelze sekat."/>
+        <text name="ads_mower_missing_component" text="Sečení není možné. Chybí součást: %s."/>
+        <text name="ads_mower_merger_missing" text="Slučování řádků není k dispozici. Trávu lze stále ukládat naširoko."/>
         <text name="ads_inspection_finding_mower_leak" text="Oil traces on the mower gearbox housing."/>
         <text name="ads_inspection_finding_mower_drive_leak" text="The mower drive is damaged and the gearbox housing is oily."/>
         <text name="ads_mowerSkips_label" text="Vynechané pruhy při poškození žacího stroje"/>
@@ -5021,6 +5099,8 @@
 
         <!-- Diesel start diagnostics -->
         <text name="ads_debug_start_title" text="DIESEL START DIAGNOSTICS"/>
+        <text name="ads_debug_start_motor_sound" text="Zvuk motoru"/>
+        <text name="ads_debug_start_motor_stock" text="Výchozí zvuk hry"/>
         <text name="ads_debug_start_drive" text="STARTER DRIVE"/>
         <text name="ads_debug_start_compression" text="COMPRESSION &amp; IGNITION"/>
         <text name="ads_debug_start_waiting" text="Waiting for a cranking sample"/>

@@ -1,4 +1,4 @@
--- Keep the header's original mount until the final waste-disposal confirmation.
+-- Retain the header or mower mount until the final waste-disposal confirmation.
 ADS_DrainFluidDialog = {}
 ADS_DrainFluidDialog.INSTANCE = nil
 
@@ -123,7 +123,7 @@ function ADS_DrainFluidDialog.show(vehicle, consumableKey, fluidTitle, fromServi
 
     local dialog = getInstance()
     dialog.vehicle = vehicle
-    dialog.headerMount = ADS_Headers ~= nil and ADS_Headers.getServiceMount(vehicle) or nil
+    dialog.serviceMount = ADS_ServicePoints.getWorkingUnitServiceMount(vehicle)
     dialog.consumableKey = consumableKey
     dialog.fluidTitle = fluidTitle
     dialog.fromServicePoint = fromServicePoint
@@ -190,7 +190,7 @@ function ADS_DrainFluidDialog:onClickDrain()
     local vehicle, consumableKey, liters = self.vehicle, self.consumableKey, self.selectedLiters
     local currentLiters = self.currentLiters
     local fromServicePoint = self.fromServicePoint
-    local headerMount = self.headerMount
+    local serviceMount = self.serviceMount
     self:close()
     if vehicle == nil or consumableKey == nil or liters == nil or not ADS_Config.isSimplifiedServiceEnabled() then
         return
@@ -201,7 +201,7 @@ function ADS_DrainFluidDialog:onClickDrain()
     local isAll = liters >= currentLiters
     local function drain()
         if not ADS_Config.isSimplifiedServiceEnabled() then return end
-        if headerMount ~= nil and not ADS_Headers.isServiceMountCurrent(vehicle, headerMount) then return end
+        if serviceMount ~= nil and not ADS_ServicePoints.isWorkingUnitServiceMountCurrent(vehicle, serviceMount) then return end
         local operation = "drain"
         if fromServicePoint then
             local blockKey = ADS_ServicePoints.getDrainBlockKey(vehicle, g_localPlayer, consumableKey)
@@ -236,6 +236,6 @@ function ADS_DrainFluidDialog:onClose()
     self.vehicle = nil
     self.consumableKey = nil
     self.fromServicePoint = nil
-    self.headerMount = nil
+    self.serviceMount = nil
     ADS_DrainFluidDialog:superClass().onClose(self)
 end

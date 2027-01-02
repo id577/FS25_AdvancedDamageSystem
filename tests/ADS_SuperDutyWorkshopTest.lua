@@ -744,6 +744,8 @@ Overlay = {new = function()
 end}
 dofile("gui/hud/ADS_ServicePointHud.lua")
 local hud = ADS_ServicePointHud
+local sharedShutters = hud.collectsShutters
+hud.collectsShutters = false -- Exercise the independent listener where the shared HUD is unavailable.
 hud.getHandsEnabled = yes
 hud.getOpenCase = function() return openWheel end
 local draw = hud.drawStationMarker
@@ -824,6 +826,56 @@ markerZ = -.2225
 openWheel, selected = v, false
 drawListener:draw()
 assert(not selected and not M.useFocus(player))
+do
+    openWheel, label, selected = nil, nil, false
+    hud.collectsShutters = sharedShutters
+    assert(hud.collectsShutters)
+    drawListener:draw()
+    assert(not selected and label == nil, "the shared HUD owns shutter drawing")
+    local points, focused, moving = M.collectHudPoints(player)
+    assert(#points > 1 and focused.index == 2 and not moving and label == expectedTitle)
+    assert(M.getFocusTitle(player) == expectedTitle)
+
+    local exclusive = hud.hasExclusiveWheel
+    hud.hasExclusiveWheel = yes
+    assert(not M.getFocusTitle(player) and not M.useFocus(player), "an exclusive wheel takes input immediately")
+    assert(not M.collectHudPoints(player) and #points == 0)
+    hud.hasExclusiveWheel = exclusive
+
+    local _, refreshed = M.collectHudPoints(player)
+    assert(refreshed == focused)
+    local raycast, nodeObject = RaycastUtil.raycastClosest, g_currentMission.getNodeObject
+    RaycastUtil.raycastClosest = function() return "wall" end
+    g_currentMission.getNodeObject = noop
+    assert(not M.useFocus(player), "a new occluder blocks the click before the next draw")
+    assert(not M.collectHudPoints(player) and #points == 0 and not M.getFocusTitle(player))
+    RaycastUtil.raycastClosest, g_currentMission.getNodeObject = raycast, nodeObject
+
+    local world, distant, rootReads = getWorldTranslation, true, 0
+    function getWorldTranslation(node)
+        if node == "root" then
+            rootReads = rootReads + 1
+            if distant then return 100, 0, 0 end
+        end
+        return world(node)
+    end
+    g_time = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
+    assert(not M.collectHudPoints(player) and rootReads == 1)
+    for i = 1, 5 do
+        g_time = g_time + 1
+        assert(not M.collectHudPoints(player))
+    end
+    assert(rootReads == 1, "distant trucks are scanned on the discovery interval")
+    g_time = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
+    distant = false
+    assert(M.collectHudPoints(player) == points and #points > 1)
+    g_time = g_time + 201
+    assert(not M.getFocusTitle(player) and not M.useFocus(player), "undrawn focus expires")
+    getWorldTranslation = world
+    M.clearHudFocus()
+    assert(#points == 0)
+    hud.collectsShutters = false
+end
 do
     -- Move the camera across the cargo side. A moving control remains visible
     -- without ever taking the primary action, including on the return stroke.

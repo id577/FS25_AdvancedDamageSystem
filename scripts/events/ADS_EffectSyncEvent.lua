@@ -19,6 +19,7 @@
 -- disengagement. A direct retry only updates the pending native burst.
 -- Only the current cab driver may send starter requests, including contractors
 -- from a different farm. The host checks its local driver at the input binding.
+-- Hard-start and engagement attempts share the held-key and motor admission checks.
 
 ADS_EffectSyncEvent = {}
 local ADS_EffectSyncEvent_mt = Class(ADS_EffectSyncEvent, Event)
@@ -90,24 +91,30 @@ EFFECT_HANDLERS.ENGINE_STALLS_CHANCE = function(event, vehicle)
     if vehicle.stopMotor ~= nil then
         vehicle:stopMotor()
     end
-    if AdvancedDamageSystem.getWarningMessagesEnabled() and vehicle:getIsActiveForInput(true) then
-        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_engine_stalled_message"), 5000)
+    if AdvancedDamageSystem.getWarningMessagesEnabled("fault") and vehicle:getIsActiveForInput(true) then
+        ADS_Utils.showWarningKey("ads_breakdowns_engine_stalled_message", 5000)
     end
 end
 
 
-local function receiveStarterRequest(event, vehicle, spec, runtime)
+local function receiveStarterRequest(event, vehicle, spec)
     -- Releases arrive through StartButtonEvent. Ignore a late crank after release.
     if not spec.startButtonHeld or spec.starterStalled or spec.physicalStarterReleased then return end
     local hard = spec.effectRuntime and spec.effectRuntime.ENGINE_HARD_START_MODIFIER
     local failed = spec.effectRuntime and spec.effectRuntime.ENGINE_FAILURE
     if (hard and hard.status ~= "IDLE") or (failed and failed.status == "CRANKING") then return end
-    if event.effectId == "ENGINE_HARD_START_MODIFIER" and event.status == "ATTEMPT" then
+    if event.status == "ATTEMPT" then
+        if event.effectId == "ENGINE_FAILURE" or spec.starterAttemptInProgress then return end
+        local state = vehicle.getMotorState and vehicle:getMotorState()
+        if state and MotorState and (state == MotorState.STARTING or state == MotorState.ON) then return end
+        if not state and vehicle.getIsMotorStarted and vehicle:getIsMotorStarted() then return end
         -- The server knows current heat, fuel supply and terminal faults.
-        if vehicle:getCanMotorRun() then vehicle:startMotor(false) end
+        if vehicle.getCanMotorRun ~= nil and vehicle:getCanMotorRun() then vehicle:startMotor(false) end
         return
     end
-    if event.status ~= "CRANKING" or runtime == nil or runtime.status ~= "IDLE" then return end
+    if event.status ~= "CRANKING" or event.effectId == "STARTER_ENGAGEMENT_FAILURE_EFFECT" then return end
+    local runtime = ADS_VehiclePerformance.getEffectRuntime(vehicle, event.effectId)
+    if runtime == nil or runtime.status ~= "IDLE" then return end
     if spec.batterySoc ~= nil and ADS_VehiclePerformance.rejectUnpoweredStarterRequest(vehicle, event.effectId) then return end
     runtime.status = "CRANKING"
     if event.effectId == "ENGINE_HARD_START_MODIFIER"
@@ -183,16 +190,9 @@ EFFECT_HANDLERS.OVERFILL_SPILL = function(event, vehicle)
 end
 
 
-EFFECT_HANDLERS.STARTER_ENGAGEMENT_FAILURE_EFFECT = function(event, vehicle, spec, runtime, isFromClient)
-    if isFromClient and vehicle.isServer and event.status == "ATTEMPT" then
-        vehicle:startMotor(false)
-    end
-end
-
-
 EFFECT_HANDLERS.PTO_FAILED = function(event, vehicle)
-    if AdvancedDamageSystem.getWarningMessagesEnabled() and vehicle:getIsActiveForInput(true) then
-        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_pto_auto_disengage_message"), 4000)
+    if AdvancedDamageSystem.getWarningMessagesEnabled("fault") and vehicle:getIsActiveForInput(true) then
+        ADS_Utils.showWarningKey("ads_breakdowns_pto_auto_disengage_message", 4000)
     end
 end
 
@@ -225,8 +225,8 @@ EFFECT_HANDLERS.GEAR_REJECTION_CHANCE = function(event, vehicle, spec, runtime, 
     if ADS_Audio ~= nil then
         ADS_Audio.play(vehicle, "vehicle.gearDisengage1")
     end
-    if AdvancedDamageSystem.getWarningMessagesEnabled() and vehicle:getIsActiveForInput(true) then
-        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_gear_disengage_message"), 3000)
+    if AdvancedDamageSystem.getWarningMessagesEnabled("fault") and vehicle:getIsActiveForInput(true) then
+        ADS_Utils.showWarningKey("ads_breakdowns_gear_disengage_message", 3000)
     end
 end
 
@@ -304,7 +304,10 @@ function ADS_EffectSyncEvent:run(connection)
     end
 
     local isFromClient = connection ~= nil and not connection:getIsServer()
-    if isFromClient and (not DRIVER_EFFECTS[self.effectId] or not ADS_Utils.connectionDrivesVehicle(connection, vehicle)) then
+    if isFromClient then
+        if DRIVER_EFFECTS[self.effectId] and ADS_Utils.connectionDrivesVehicle(connection, vehicle) then
+            receiveStarterRequest(self, vehicle, spec)
+        end
         return
     end
 
@@ -315,10 +318,7 @@ function ADS_EffectSyncEvent:run(connection)
 
     local runtime = ADS_VehiclePerformance.getEffectRuntime(vehicle, self.effectId)
     if self.effectId == "ENGINE_HARD_START_MODIFIER" or self.effectId == "ENGINE_FAILURE" then
-        if isFromClient then
-            receiveStarterRequest(self, vehicle, spec, runtime)
-            return
-        elseif self.status == "ATTEMPT" or vehicle.isServer then
+        if self.status == "ATTEMPT" or vehicle.isServer then
             return
         elseif ADS_VehiclePerformance.receiveStarterSound(vehicle, self.effectId, self.status, false, self.extraFloat, self.extraInt) then
             return

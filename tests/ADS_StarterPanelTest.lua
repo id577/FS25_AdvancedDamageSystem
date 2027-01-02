@@ -87,6 +87,7 @@ local basePanelHeight = hud.starterDebugCache.background.height
 assert(not drawn["COMBUSTION"] and not drawn["FUEL SYSTEM"])
 
 local attempt = {
+    motorSoundIndex = 7, motorSoundFile = "data\\vehicles\\volvo\\fh16\\sounds\\fh16_loop.gls",
     elapsedMs = 3210, volts = 9.56, amps = 311, drag = 0.26,
     rpm = 93, targetRpm = 112, minimum = 85, turns = 4, catchRpm = 420,
     cylinders = 6, fireCount = 0, strokeCount = 12, fireRpm = 0, lastKickRpm = 0,
@@ -104,6 +105,7 @@ local attempt = {
 crank.status, crank.drive = "CRANKING", attempt
 draw()
 assert(drawn["Live readings"] and drawn["Low temperature"] and drawn["3.21 s"])
+assert(drawn["Engine sound"] and drawn["#7  fh16_loop.gls"])
 assert(drawn["9.56 V"] and drawn["93 / 112 rpm"] and drawn["85 rpm"] and drawn["42%"])
 assert(drawn["34.8 / 30.0 bar abs"] and drawn["330.0 / 340.0 °C"] and drawn["-10.0 °C"])
 assert(drawn["2.97 kW"] and drawn["4.00 rev"] and drawn["-18.3 °C"] and drawn["+2.5 °C"])
@@ -143,8 +145,12 @@ spec.starterDebugLast, crank.drive, crank.status = attempt, nil, "IDLE"
 spec.batterySoc, vehicle.started = 0.48, true
 draw()
 assert(drawn["Last attempt: Engine caught"] and drawn["Engine running"] and drawn["4.25 s"])
+assert(drawn["#7  fh16_loop.gls"], "last attempt keeps its motor selection")
 assert(drawn["49.0%"] and not drawn["48.0%"], "terminal result keeps the sampled battery state")
 assert(drawn["Available"] and drawn["290.5 / 250.0 bar"] and drawn["95%"], "last attempt keeps its fuel readings")
+attempt.motorSoundIndex, attempt.motorSoundFile = 0, nil
+draw()
+assert(drawn["Standard game audio"] and not drawn["#7  fh16_loop.gls"])
 assert(drawn["16 / 29"] and drawn["+624 rpm"] and drawn["+39 rpm"] and drawn["100%"],
     "last attempt keeps its combustion readings")
 assert(drawn["624 / 650 rpm"] and drawn["0 A"] and not drawn["9.56 V"],

@@ -161,7 +161,7 @@ function M.showDenied(noPermission)
     if not g_currentMission or g_currentMission.isExitingGame or ADS_Utils.isHeadlessServer() or not g_localPlayer then return end
     ADS_WallMount.stopInstallation(M)
     local key = noPermission and "ads_installation_box_permission" or "ads_installation_box_blocked"
-    g_currentMission:showBlinkingWarning(g_i18n:getText(key), 2500)
+    ADS_Utils.showWarningKey(key, 2500)
     ADS_ServicePointHud.playDenied()
 end
 

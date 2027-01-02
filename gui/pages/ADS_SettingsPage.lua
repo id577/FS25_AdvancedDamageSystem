@@ -1,6 +1,9 @@
--- Shared gameplay settings require admin access. Personal tutorial, HUD and sound
+-- Shared gameplay settings require admin access. Player-marked tutorial and HUD
 -- preferences are available to every client and save immediately to its profile.
 -- Dashboard, speedometer and light strip can use automatic or manual styles.
+-- Center warnings are local HUD options independent of the farm alert switch.
+-- One fixed help card follows row hover and controller focus. Only a new
+-- selection or a settings refresh remeasures text and recomputes examples.
 -- An open session tracks its own edits independently of incoming server settings.
 ADS_SettingsPage = ADS_SettingsPage or {}
 ADS_InGameSettings = ADS_SettingsPage
@@ -108,24 +111,44 @@ local function addSettingsRowSurface(rowElement)
     return surface
 end
 
-local function addSettingsRowTitle(rowElement, title)
-    local titleElement = addProfiledElement(rowElement, TextElement.new(), "ads_menuSettingsRowTitle")
+-- Measure once per localized label. For scrolling text keep the silhouette
+-- outside the text viewport and clear of the control on the right.
+local function addPersonalIcon(row, label)
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")[1]
+    local width = math.min(label:getTextWidth(false), label.size[1])
+    local x = label.position[1] + width + 7 * pixel
+    local head = addProfiledElement(row, RoundCornerElement.new(), "ads_settingsPersonalHead")
+    head:setPosition(x + 3 * pixel, nil)
+    head:onGuiSetupFinished()
+    local shoulders = addProfiledElement(row, RoundCornerElement.new(), "ads_settingsPersonalShoulders")
+    shoulders:setPosition(x, nil)
+    shoulders:onGuiSetupFinished()
+end
+
+local function addSettingsRowTitle(rowElement, title, style)
+    local personal = style == "personal"
+    local titleElement = addProfiledElement(rowElement, TextElement.new(),
+        personal and "ads_settingsPersonalRowTitle" or "ads_menuSettingsRowTitle")
     if titleElement ~= nil then
         titleElement:setText(title)
+        if personal then addPersonalIcon(rowElement, titleElement) end
     end
     return titleElement
 end
 
-local function addSettingsTooltip(parentElement, tooltip)
-    local tooltipElement = addProfiledElement(parentElement, TextElement.new(), "fs25_multiTextOptionTooltip")
-    if tooltipElement ~= nil then
-        tooltipElement.name = "ignore"
-        tooltipElement:setText(tooltip)
-    end
-    return tooltipElement
+local function registerHelp(page, row, control, title, tooltip, style, action)
+    local mark = addProfiledElement(row, RoundCornerElement.new(), "ads_helpRowMark")
+    mark:setVisible(false)
+    mark:onGuiSetupFinished()
+    local entry = {row = row, control = control, title = title, body = tooltip, mark = mark,
+        section = page.ads_helpSection, personal = style == "personal", action = action}
+    page.ads_helpRows = page.ads_helpRows or {}
+    table.insert(page.ads_helpRows, entry)
+    control.ads_helpEntry = entry
+    if control.ads_disabledLockIcon then control.ads_disabledLockIcon.ads_helpEntry = entry end
 end
 
-local function addDisabledLockToSettingsRow(rowElement, optionElement, tooltip)
+local function addDisabledLockToSettingsRow(rowElement, optionElement)
     if rowElement == nil or optionElement == nil then
         return nil
     end
@@ -138,15 +161,7 @@ local function addDisabledLockToSettingsRow(rowElement, optionElement, tooltip)
     lockButton:setCallback("onClickCallback", "onClickSettingsLockedIcon")
     lockButton:setCallback("onFocusCallback", "onFocusSettingsLockedIcon")
 
-    local lockTooltip = addSettingsTooltip(lockButton, tooltip)
-    if lockTooltip ~= nil then
-        lockTooltip:setPosition(unpack(GuiUtils.getNormalizedScreenValues("940px 0px", lockTooltip.position)))
-    end
-
     lockButton:onGuiSetupFinished()
-    if lockTooltip ~= nil then
-        lockTooltip:onGuiSetupFinished()
-    end
     lockButton:setDisabled(true)
 
     local oldSetDisabled = optionElement.setDisabled
@@ -478,21 +493,46 @@ function M:initializeSettingsPageControls(targetPage)
     M:generateAllSteps()
 
     -- ----------------------------------------------------------
-    --                         GENERAL
+    --                 TIPS AND NOTIFICATIONS
     -- ----------------------------------------------------------
+
+    M:addSectionHeader(page, g_i18n:getText("ads_settings_section_notifications"))
 
     page.ads_tutorialMode = M:addBinaryOption(
         page,
         "onTutorialModeChanged",
         g_i18n:getText("ads_tutorialMode_label"),
-        g_i18n:getText("ads_tutorialMode_tooltip")
+        g_i18n:getText("ads_tutorialMode_tooltip"),
+        "personal"
     )
     page.ads_tutorialResetTips = M:addButtonOption(
         page,
         "onResetTutorialTipsClicked",
         g_i18n:getText("ads_tutorialResetTips_label"),
         g_i18n:getText("ads_tutorialResetTips_text"),
-        g_i18n:getText("ads_tutorialResetTips_tooltip")
+        g_i18n:getText("ads_tutorialResetTips_tooltip"),
+        "personal"
+    )
+    page.ads_hudOperationWarnings = M:addBinaryOption(
+        page,
+        "onHudOperationWarningsChanged",
+        g_i18n:getText("ads_hudOperationWarnings_label"),
+        g_i18n:getText("ads_hudOperationWarnings_tooltip"),
+        "personal"
+    )
+    page.ads_hudFaultWarnings = M:addBinaryOption(
+        page,
+        "onHudFaultWarningsChanged",
+        g_i18n:getText("ads_hudFaultWarnings_label"),
+        g_i18n:getText("ads_hudFaultWarnings_tooltip"),
+        "personal"
+    )
+    page.ads_hudRestrictionWarnings = M:addBinaryOption(
+        page,
+        "onHudRestrictionWarningsChanged",
+        g_i18n:getText("ads_hudRestrictionWarnings_label"),
+        g_i18n:getText("ads_hudRestrictionWarnings_tooltip"),
+        "personal"
     )
     page.ads_warningMessages = M:addBinaryOption(
         page,
@@ -500,22 +540,88 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_warningMessages_label"),
         g_i18n:getText("ads_warningMessages_tooltip")
     )
-    page.ads_debugMode = M:addBinaryOption(
+
+    -- ----------------------------------------------------------
+    --                         HUD
+    -- ----------------------------------------------------------
+
+    -- Personal preferences of the local player: applied and saved at once,
+    -- outside the synchronized server settings session.
+    M:addSectionHeader(page, g_i18n:getText("ads_settings_section_hud"))
+
+    page.ads_hudBrandedDashboards = M:addBinaryOption(
         page,
-        "onDebugModeChanged",
-        g_i18n:getText("ads_debugMode_label"),
-        g_i18n:getText("ads_debugMode_tooltip")
+        "onHudBrandedDashboardsChanged",
+        g_i18n:getText("ads_hudBrandedDashboards_label"),
+        g_i18n:getText("ads_hudBrandedDashboards_tooltip"),
+        "personal"
     )
-    page.ads_resetSettings = M:addButtonOption(
+    page.ads_hudDashboard = M:addMultiTextOption(
         page,
-        "onResetSettingsClicked",
-        g_i18n:getText("ads_resetSettings_label"),
-        g_i18n:getText("ads_resetSettings_text"),
-        g_i18n:getText("ads_resetSettings_tooltip")
+        "onHudDashboardChanged",
+        M.steps.hudDashboard,
+        g_i18n:getText("ads_hudDashboard"),
+        g_i18n:getText("ads_hudDashboard_tooltip"),
+        "personal"
+    )
+    page.ads_hudSpeedMeter = M:addMultiTextOption(
+        page,
+        "onHudSpeedMeterChanged",
+        M.steps.hudSpeedMeter,
+        g_i18n:getText("ads_hudSpeedMeter_label"),
+        g_i18n:getText("ads_hudSpeedMeter_tooltip"),
+        "personal"
+    )
+    page.ads_hudShowOdometer = M:addBinaryOption(
+        page,
+        "onHudShowOdometerChanged",
+        g_i18n:getText("ads_hudShowOdometer_label"),
+        g_i18n:getText("ads_hudShowOdometer_tooltip"),
+        "personal"
+    )
+    page.ads_hudShowLightSymbols = M:addMultiTextOption(
+        page,
+        "onHudShowLightSymbolsChanged",
+        M.steps.hudLightSymbols,
+        g_i18n:getText("ads_hudShowLightSymbols_label"),
+        g_i18n:getText("ads_hudShowLightSymbols_tooltip"),
+        "personal"
+    )
+    page.ads_hudBackgroundOpacity = M:addMultiTextOption(
+        page,
+        "onHudBackgroundOpacityChanged",
+        M.steps.hudBackgroundOpacity.texts,
+        g_i18n:getText("ads_hudBackgroundOpacity_label"),
+        g_i18n:getText("ads_hudBackgroundOpacity_tooltip"),
+        "personal"
+    )
+    page.ads_hudUnitSystem = M:addMultiTextOption(
+        page,
+        "onHudUnitSystemChanged",
+        M.steps.hudUnitSystem,
+        g_i18n:getText("ads_units_label"),
+        g_i18n:getText("ads_units_tooltip"),
+        "personal"
+    )
+    page.ads_hudFuelUnit = M:addMultiTextOption(
+        page,
+        "onHudFuelUnitChanged",
+        fuelModeTexts(),
+        g_i18n:getText("ads_hudFuelUnit_label"),
+        g_i18n:getText("ads_hudFuelUnit_tooltip"),
+        "personal"
+    )
+
+    page.ads_hudSoftFocusCone = M:addBinaryOption(
+        page,
+        "onHudSoftFocusConeChanged",
+        g_i18n:getText("ads_hudSoftFocusCone_label"),
+        g_i18n:getText("ads_hudSoftFocusCone_tooltip"),
+        "personal"
     )
 
     -- ----------------------------------------------------------
-    --                    GAMEPLAY AND BALANCE
+    --                    GAMEPLAY AND INTERACTION
     -- ----------------------------------------------------------
 
     M:addSectionHeader(page, g_i18n:getText("ads_settings_section_gameplay"))
@@ -561,31 +667,11 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_triWallAutoLoad_label"),
         g_i18n:getText("ads_triWallAutoLoad_tooltip")
     )
-    page.ads_equipmentPower = M:addBinaryOption(
-        page,
-        "onEquipmentPowerChanged",
-        g_i18n:getText("ads_equipmentPower_label"),
-        g_i18n:getText("ads_equipmentPower_tooltip")
-    )
     page.ads_puddleFadeSpeed = M:addMultiTextOption(
         page, "onPuddleFadeSpeedChanged",
         M.steps.puddleFadeSpeed.texts,
         g_i18n:getText("ads_puddleFadeSpeed_label"),
         g_i18n:getText("ads_puddleFadeSpeed_tooltip")
-    )
-    page.ads_cloggingSpeed = M:addMultiTextOption(
-        page,
-        "onCloggingSpeedChanged",
-        M.steps.cloggingSpeed.texts,
-        g_i18n:getText("ads_cloggingSpeed_label"),
-        g_i18n:getText("ads_cloggingSpeed_tooltip")
-    )
-    page.ads_lubricationDryingSpeed = M:addMultiTextOption(
-        page,
-        "onLubricationDryingSpeedChanged",
-        M.steps.lubricationDryingSpeed.texts,
-        g_i18n:getText("ads_lubricationDryingSpeed_label"),
-        g_i18n:getText("ads_lubricationDryingSpeed_tooltip")
     )
     page.ads_fieldInspectionDuration = M:addMultiTextOption(
         page,
@@ -599,6 +685,13 @@ function M:initializeSettingsPageControls(targetPage)
         "onPreShiftInspectionCacheChanged",
         g_i18n:getText("ads_preShiftInspectionCache_label"),
         g_i18n:getText("ads_preShiftInspectionCache_tooltip")
+    )
+    page.ads_selfRepairDuration = M:addMultiTextOption(
+        page,
+        "onSelfRepairDurationChanged",
+        M.steps.selfRepairDuration.texts,
+        g_i18n:getText("ads_selfRepairDuration_label"),
+        g_i18n:getText("ads_selfRepairDuration_tooltip")
     )
 
     -- ----------------------------------------------------------
@@ -637,6 +730,20 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_passiveWear_label"),
         g_i18n:getText("ads_passiveWear_tooltip")
     )
+    page.ads_cloggingSpeed = M:addMultiTextOption(
+        page,
+        "onCloggingSpeedChanged",
+        M.steps.cloggingSpeed.texts,
+        g_i18n:getText("ads_cloggingSpeed_label"),
+        g_i18n:getText("ads_cloggingSpeed_tooltip")
+    )
+    page.ads_lubricationDryingSpeed = M:addMultiTextOption(
+        page,
+        "onLubricationDryingSpeedChanged",
+        M.steps.lubricationDryingSpeed.texts,
+        g_i18n:getText("ads_lubricationDryingSpeed_label"),
+        g_i18n:getText("ads_lubricationDryingSpeed_tooltip")
+    )
     page.ads_headerSkips = M:addBinaryOption(
         page,
         "onHeaderSkipsChanged",
@@ -648,13 +755,6 @@ function M:initializeSettingsPageControls(targetPage)
         "onMowerSkipsChanged",
         g_i18n:getText("ads_mowerSkips_label"),
         g_i18n:getText("ads_mowerSkips_tooltip")
-    )
-    page.ads_reinitializeVehicles = M:addButtonOption(
-        page,
-        "onReinitializeVehiclesClicked",
-        g_i18n:getText("ads_reinitializeVehicles_label"),
-        g_i18n:getText("ads_reinitializeVehicles_text"),
-        g_i18n:getText("ads_reinitializeVehicles_tooltip")
     )
 
     -- ----------------------------------------------------------
@@ -691,49 +791,6 @@ function M:initializeSettingsPageControls(targetPage)
         M.steps.maintDuration.texts,
         g_i18n:getText("ads_maintenanceDuration_label"),
         g_i18n:getText("ads_maintenanceDuration_tooltip")
-    )
-
-    page.ads_ownWorkshopManagement = M:addBinaryOption(
-        page, "onOwnWorkshopManagementChanged",
-        g_i18n:getText("ads_ownWorkshopManagement_label"),
-        g_i18n:getText("ads_ownWorkshopManagement_tooltip")
-    )
-
-    if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.isContractorInstalled() then
-        page.ads_ownWorkshopContractorStaff = M:addBinaryOption(
-            page, "onOwnWorkshopContractorStaffChanged",
-            g_i18n:getText("ads_ownWorkshopContractorStaff_label"),
-            g_i18n:getText("ads_ownWorkshopContractorStaff_tooltip")
-        )
-    end
-
-    page.ads_ownWorkshopSalary = M:addMultiTextOption(
-        page, "onOwnWorkshopSalaryChanged",
-        M.steps.ownWorkshopSalary.texts,
-        g_i18n:getText("ads_ownWorkshopSalary_label"),
-        g_i18n:getText("ads_ownWorkshopSalary_tooltip")
-    )
-
-    page.ads_ownWorkshopEquipmentPrice = M:addMultiTextOption(
-        page, "onOwnWorkshopEquipmentPriceChanged",
-        M.steps.ownWorkshopEquipmentPrice.texts,
-        g_i18n:getText("ads_ownWorkshopEquipmentPrice_label"),
-        g_i18n:getText("ads_ownWorkshopEquipmentPrice_tooltip")
-    )
-
-    page.ads_ownWorkshopUpgradeDuration = M:addMultiTextOption(
-        page, "onOwnWorkshopUpgradeDurationChanged",
-        M.steps.ownWorkshopUpgradeDuration.texts,
-        g_i18n:getText("ads_ownWorkshopUpgradeDuration_label"),
-        g_i18n:getText("ads_ownWorkshopUpgradeDuration_tooltip")
-    )
-
-    page.ads_selfRepairDuration = M:addMultiTextOption(
-        page,
-        "onSelfRepairDurationChanged",
-        M.steps.selfRepairDuration.texts,
-        g_i18n:getText("ads_selfRepairDuration_label"),
-        g_i18n:getText("ads_selfRepairDuration_tooltip")
     )
 
     page.ads_dealerWorkshopAvailable = M:addBinaryOption(
@@ -774,6 +831,47 @@ function M:initializeSettingsPageControls(targetPage)
         M.steps.hours.texts,
         g_i18n:getText("ads_workshopCloseHour_label"),
         g_i18n:getText("ads_workshopCloseHour_tooltip")
+    )
+
+    -- ----------------------------------------------------------
+    --                         OWN WORKSHOP
+    -- ----------------------------------------------------------
+
+    M:addSectionHeader(page, g_i18n:getText("ads_settings_section_own_workshop"))
+
+    page.ads_ownWorkshopManagement = M:addBinaryOption(
+        page, "onOwnWorkshopManagementChanged",
+        g_i18n:getText("ads_ownWorkshopManagement_label"),
+        g_i18n:getText("ads_ownWorkshopManagement_tooltip")
+    )
+
+    if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.isContractorInstalled() then
+        page.ads_ownWorkshopContractorStaff = M:addBinaryOption(
+            page, "onOwnWorkshopContractorStaffChanged",
+            g_i18n:getText("ads_ownWorkshopContractorStaff_label"),
+            g_i18n:getText("ads_ownWorkshopContractorStaff_tooltip")
+        )
+    end
+
+    page.ads_ownWorkshopSalary = M:addMultiTextOption(
+        page, "onOwnWorkshopSalaryChanged",
+        M.steps.ownWorkshopSalary.texts,
+        g_i18n:getText("ads_ownWorkshopSalary_label"),
+        g_i18n:getText("ads_ownWorkshopSalary_tooltip")
+    )
+
+    page.ads_ownWorkshopEquipmentPrice = M:addMultiTextOption(
+        page, "onOwnWorkshopEquipmentPriceChanged",
+        M.steps.ownWorkshopEquipmentPrice.texts,
+        g_i18n:getText("ads_ownWorkshopEquipmentPrice_label"),
+        g_i18n:getText("ads_ownWorkshopEquipmentPrice_tooltip")
+    )
+
+    page.ads_ownWorkshopUpgradeDuration = M:addMultiTextOption(
+        page, "onOwnWorkshopUpgradeDurationChanged",
+        M.steps.ownWorkshopUpgradeDuration.texts,
+        g_i18n:getText("ads_ownWorkshopUpgradeDuration_label"),
+        g_i18n:getText("ads_ownWorkshopUpgradeDuration_tooltip")
     )
 
     -- ----------------------------------------------------------
@@ -855,6 +953,12 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_mobileChargerBattery_label"),
         g_i18n:getText("ads_mobileChargerBattery_tooltip")
     )
+    page.ads_equipmentPower = M:addBinaryOption(
+        page,
+        "onEquipmentPowerChanged",
+        g_i18n:getText("ads_equipmentPower_label"),
+        g_i18n:getText("ads_equipmentPower_tooltip")
+    )
     page.ads_electricityEnabled = M:addBinaryOption(
         page, "onElectricityEnabledChanged",
         g_i18n:getText("ads_electricityEnabled_label"),
@@ -877,7 +981,7 @@ function M:initializeSettingsPageControls(targetPage)
     )
 
     -- ----------------------------------------------------------
-    --                         AI AND OTHER
+    --                         AI HELPER
     -- ----------------------------------------------------------
 
     M:addSectionHeader(page, g_i18n:getText("ads_settings_section_other"))
@@ -922,7 +1026,7 @@ function M:initializeSettingsPageControls(targetPage)
     )
 
     -- ----------------------------------------------------------
-    --                         PERFORMANCE
+    --                         PERFORMANCE AND DEBUGGING
     -- ----------------------------------------------------------
 
     M:addSectionHeader(page, g_i18n:getText("ads_settings_section_performance"))
@@ -941,83 +1045,223 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_inactiveUpdateDelay_label"),
         g_i18n:getText("ads_inactiveUpdateDelay_tooltip")
     )
+    page.ads_debugMode = M:addBinaryOption(
+        page,
+        "onDebugModeChanged",
+        g_i18n:getText("ads_debugMode_label"),
+        g_i18n:getText("ads_debugMode_tooltip")
+    )
 
     -- ----------------------------------------------------------
-    --                         HUD
+    --                         SYSTEM ACTIONS
     -- ----------------------------------------------------------
 
-    -- Personal preferences of the local player: applied and saved at once,
-    -- outside the synchronized server settings session.
-    M:addSectionHeader(page, g_i18n:getText("ads_settings_section_hud"))
+    M:addSectionHeader(page, g_i18n:getText("ads_settings_section_system"))
 
-    page.ads_hudBrandedDashboards = M:addBinaryOption(
+    page.ads_reinitializeVehicles = M:addButtonOption(
         page,
-        "onHudBrandedDashboardsChanged",
-        g_i18n:getText("ads_hudBrandedDashboards_label"),
-        g_i18n:getText("ads_hudBrandedDashboards_tooltip")
+        "onReinitializeVehiclesClicked",
+        g_i18n:getText("ads_reinitializeVehicles_label"),
+        g_i18n:getText("ads_reinitializeVehicles_text"),
+        g_i18n:getText("ads_reinitializeVehicles_tooltip"),
+        "system"
     )
-    page.ads_hudDashboard = M:addMultiTextOption(
+    page.ads_resetSettings = M:addButtonOption(
         page,
-        "onHudDashboardChanged",
-        M.steps.hudDashboard,
-        g_i18n:getText("ads_hudDashboard"),
-        g_i18n:getText("ads_hudDashboard_tooltip")
-    )
-    page.ads_hudSpeedMeter = M:addMultiTextOption(
-        page,
-        "onHudSpeedMeterChanged",
-        M.steps.hudSpeedMeter,
-        g_i18n:getText("ads_hudSpeedMeter_label"),
-        g_i18n:getText("ads_hudSpeedMeter_tooltip")
-    )
-    page.ads_hudShowOdometer = M:addBinaryOption(
-        page,
-        "onHudShowOdometerChanged",
-        g_i18n:getText("ads_hudShowOdometer_label"),
-        g_i18n:getText("ads_hudShowOdometer_tooltip")
-    )
-    page.ads_hudShowLightSymbols = M:addMultiTextOption(
-        page,
-        "onHudShowLightSymbolsChanged",
-        M.steps.hudLightSymbols,
-        g_i18n:getText("ads_hudShowLightSymbols_label"),
-        g_i18n:getText("ads_hudShowLightSymbols_tooltip")
-    )
-    page.ads_hudBackgroundOpacity = M:addMultiTextOption(
-        page,
-        "onHudBackgroundOpacityChanged",
-        M.steps.hudBackgroundOpacity.texts,
-        g_i18n:getText("ads_hudBackgroundOpacity_label"),
-        g_i18n:getText("ads_hudBackgroundOpacity_tooltip")
-    )
-    page.ads_hudUnitSystem = M:addMultiTextOption(
-        page,
-        "onHudUnitSystemChanged",
-        M.steps.hudUnitSystem,
-        g_i18n:getText("ads_units_label"),
-        g_i18n:getText("ads_units_tooltip")
-    )
-    page.ads_hudFuelUnit = M:addMultiTextOption(
-        page,
-        "onHudFuelUnitChanged",
-        fuelModeTexts(),
-        g_i18n:getText("ads_hudFuelUnit_label"),
-        g_i18n:getText("ads_hudFuelUnit_tooltip")
-    )
-
-    page.ads_hudSoftFocusCone = M:addBinaryOption(
-        page,
-        "onHudSoftFocusConeChanged",
-        g_i18n:getText("ads_hudSoftFocusCone_label"),
-        g_i18n:getText("ads_hudSoftFocusCone_tooltip")
+        "onResetSettingsClicked",
+        g_i18n:getText("ads_resetSettings_label"),
+        g_i18n:getText("ads_resetSettings_text"),
+        g_i18n:getText("ads_resetSettings_tooltip"),
+        "system"
     )
 
     deleteElementById(page, "subTitlePrefab")
     deleteElementById(page, "binaryPrefab")
     deleteElementById(page, "multiPrefab")
 
+    -- Controls have their stable page IDs only after the factory calls return.
+    for id, control in pairs(page) do
+        if type(control) == "table" and control.ads_helpEntry ~= nil then
+            control.ads_helpEntry.id = id
+        end
+    end
     page.settingsLayout:invalidateLayout()
     page.ads_initSettingsMenuDone = true
+end
+
+-- ==========================================================
+--                      CONTEXTUAL SETTINGS HELP
+-- ==========================================================
+
+local helpIcons = {
+    ads_maintenancePrice = "workshop/workshop_total_cost.dds",
+    ads_ownWorkshopSalary = "workshop/workshop_total_cost.dds",
+    ads_ownWorkshopEquipmentPrice = "workshop/workshop_total_cost.dds",
+    ads_electricityDayPrice = "workshop/workshop_total_cost.dds",
+    ads_electricityNightPrice = "workshop/workshop_total_cost.dds",
+    ads_maintenanceDuration = "mod/welcome_clock.dds",
+    ads_selfRepairDuration = "mod/welcome_clock.dds",
+    ads_ownWorkshopUpgradeDuration = "mod/welcome_clock.dds"
+}
+
+local function placeText(element, text, x, top, width, pixel)
+    element:setPosition(x * pixel[1], -top * pixel[2])
+    element:setSize(width * pixel[1], nil)
+    element:setText(text)
+    local height = math.ceil(element:getTextHeight(true) / pixel[2]) + 3
+    element:setSize(nil, height * pixel[2])
+    return top + height
+end
+
+local function layoutSchedule(page, startHour, endHour, y, pixel)
+    local show = startHour ~= nil
+    page.helpTrack:setVisible(show)
+    page.helpHours:setVisible(show)
+    page.helpOvernight:setVisible(show and endHour < startHour and endHour > 0)
+    page.helpStart:setVisible(show)
+    page.helpNoon:setVisible(show)
+    page.helpEnd:setVisible(show)
+    if not show then return y end
+
+    y = y + 9
+    local hour = 516 * pixel[1] / 24
+    local stop = endHour < startHour and 24 or endHour
+    page.helpTrack:setPosition(24 * pixel[1], -y * pixel[2])
+    page.helpHours:setPosition(24 * pixel[1] + hour * startHour, -y * pixel[2])
+    page.helpHours:setSize(hour * (stop - startHour), nil)
+    if endHour < startHour then
+        page.helpOvernight:setPosition(24 * pixel[1], -y * pixel[2])
+        page.helpOvernight:setSize(hour * endHour, nil)
+    end
+    placeText(page.helpStart, "00", 24, y + 13, 80, pixel)
+    placeText(page.helpNoon, "12", 242, y + 13, 80, pixel)
+    return placeText(page.helpEnd, "24", 460, y + 13, 80, pixel)
+end
+
+local function layoutHelp(page, entry)
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
+    local control = entry.control
+    local value = entry.action or (control.texts and control.texts[control.state]) or ""
+    local example, startHour, endHour, outcome = M.getSettingsExample(entry.id, M.pendingConfig)
+    local icon = startHour and "mod/welcome_clock.dds" or helpIcons[entry.id] or "mod/hudInfo.dds"
+    if page.ads_helpIconFile ~= icon then
+        page.helpIcon:setImageFilename(M.modDirectory .. "images/icons/" .. icon)
+        page.ads_helpIconFile = icon
+    end
+    local y = math.max(40, placeText(page.helpSection, entry.section, 54, 20, 486, pixel)) + 11
+    -- Reserve just enough space for a short value. Long model names and
+    -- translated button captions get their own line.
+    page.helpValue:setSize(516 * pixel[1], nil)
+    page.helpValue:setText(value)
+    local width = math.ceil(page.helpValue:getTextWidth(false) / pixel[1]) + 6
+    if width > 195 then
+        y = placeText(page.helpTitle, entry.title, 24, y, 516, pixel)
+        y = placeText(page.helpValue, value, 24, y + 4, 516, pixel)
+    else
+        local titleEnd = placeText(page.helpTitle, entry.title, 24, y, 500 - width, pixel)
+        y = math.max(titleEnd, placeText(page.helpValue, value, 540 - width, y + 1, width, pixel))
+    end
+    y = placeText(page.helpBody, entry.body, 24, y + 10, 516, pixel) + 15
+    page.helpDivider:setPosition(24 * pixel[1], -y * pixel[2])
+    y = y + 14
+    local label = example ~= nil and not outcome and not startHour
+    page.helpExampleLabel:setVisible(label)
+    if label then
+        y = placeText(page.helpExampleLabel, g_i18n:getText("ads_help_example"), 24, y, 516, pixel) + 4
+    end
+    page.helpExample:setVisible(example ~= nil)
+    if example then
+        if startHour then
+            local duration = (endHour - startHour) % 24
+            example = string.format("%s  ·  %s %s", example,
+                g_i18n:formatNumber(duration == 0 and 24 or duration, 0), g_i18n:getText("ads_ws_hours_unit"))
+        end
+        y = placeText(page.helpExample, example, 24, y, 516, pixel)
+    end
+    y = layoutSchedule(page, startHour, endHour, y, pixel)
+    local scope = g_i18n:getText(entry.personal and "ads_help_personal" or "ads_help_shared")
+    if control.disabled then
+        local reason = canChangeADSSettings() and "ads_help_dependency" or "ads_help_admin"
+        scope = g_i18n:getText("ads_help_locked") .. "  ·  " .. g_i18n:getText(reason)
+    elseif entry.personal then
+        scope = scope .. "  ·  " .. g_i18n:getText("ads_help_immediate")
+    end
+    y = placeText(page.helpScope, scope, 24, y + (example and 14 or 0), 516, pixel) + 18
+    page.settingsHelp:setSize(nil, y * pixel[2])
+    page.helpFrame:setSize(nil, y * pixel[2])
+    page.helpSurface:setSize(nil, (y - 2) * pixel[2])
+    page.helpAccent:setSize(nil, (y - 14) * pixel[2])
+end
+
+-- A label is not a focusable control. Hit-test only on cursor movement or
+-- scrolling, without stealing input from spinners, lock icons or the slider.
+function M.settingsPointer(page, x, y)
+    if page.ads_mouseX ~= x or page.ads_mouseY ~= y then
+        page.ads_mouseX, page.ads_mouseY = x, y
+        page.ads_helpPointer = true
+        page.ads_helpScan = true
+    end
+end
+
+local function pointerEntry(page)
+    local x, y = page.ads_mouseX, page.ads_mouseY
+    local layout = page.settingsLayout
+    if not GuiUtils.checkOverlayOverlap(x, y, layout.absPosition[1], layout.absPosition[2],
+        layout.absSize[1], layout.absSize[2]) then return end
+    for _, entry in ipairs(page.ads_helpRows) do
+        local row = entry.row
+        if GuiUtils.checkOverlayOverlap(x, y, row.absPosition[1], row.absPosition[2],
+            row.absSize[1], row.absSize[2]) then return entry end
+    end
+end
+
+local function hideHelp(page)
+    if page.ads_helpActive then
+        page.ads_helpActive.mark:setVisible(false)
+        page.ads_helpActive = nil
+        page.settingsHelp:setVisible(false)
+    end
+end
+
+function M.updateHelp(page, dt)
+    if not page.settingsHelp or not page.ads_helpRows or not page.settingsLayout.visible then return end
+    local focus = FocusManager and FocusManager.currentFocusData
+    local focused = focus and focus.focusElement and focus.focusElement.ads_helpEntry
+    local selected = page.ads_helpActive
+    -- Mouse clicks can leave keyboard focus behind after the pointer has left.
+    -- A fresh pointer position takes precedence over that retained focus.
+    if focused and focused ~= page.ads_lastHelpFocus and not page.ads_helpScan then
+        page.ads_helpPointer = false
+    end
+    page.ads_lastHelpFocus = focused
+    if not page.ads_helpPointer then
+        selected = focused
+    elseif page.ads_helpScan or page.ads_helpOffset ~= page.settingsLayout.contentOffsetY then
+        page.ads_helpOffset = page.settingsLayout.contentOffsetY
+        page.ads_helpScan = false
+        selected = pointerEntry(page)
+    end
+    if not selected then
+        hideHelp(page)
+        return
+    end
+    if selected ~= page.ads_helpActive then
+        if page.ads_helpActive then page.ads_helpActive.mark:setVisible(false) end
+        page.ads_helpActive = selected
+        selected.mark:setVisible(true)
+        page.ads_helpDirty = true
+        page.ads_helpFade = 0
+    end
+    if page.ads_helpDirty or page.ads_helpState ~= selected.control.state then
+        page.settingsHelp:setVisible(true)
+        layoutHelp(page, selected)
+        page.ads_helpState = selected.control.state
+        page.ads_helpDirty = false
+    end
+    if page.ads_helpFade < 1 then
+        page.ads_helpFade = math.min(1, page.ads_helpFade + dt / 140)
+        page.settingsHelp:setAlpha(1 - (1 - page.ads_helpFade) ^ 3)
+    end
 end
 
 function M:activateEmbeddedSettingsPage(page)
@@ -1026,6 +1270,9 @@ function M:activateEmbeddedSettingsPage(page)
     end
 
     self.embeddedPage = page
+    hideHelp(page)
+    page.ads_mouseX, page.ads_mouseY = nil, nil
+    page.ads_helpPointer, page.ads_helpScan, page.ads_lastHelpFocus = false, false, nil
 
     if self.pendingConfig == nil then
         M.beginSettingsSession()
@@ -1079,6 +1326,7 @@ function M:updateADSPageVisibility(targetPage)
     end
 
     local canChangeSettings = canChangePersonalSettings()
+    if not canChangeSettings and page.settingsHelp then page.settingsHelp:setVisible(false) end
 
     if page.noPermissionText ~= nil then
         page.noPermissionText:setVisible(not canChangeSettings)
@@ -1185,10 +1433,14 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_hudFuelUnit:setTexts(fuelModeTexts())
     currentPage.ads_hudFuelUnit:setState(ADS_Config.HUD.FUEL_MODE)
     currentPage.ads_hudSoftFocusCone:setIsChecked(ADS_Config.HUD.SOFT_FOCUS_CONE, false, false)
+    currentPage.ads_hudOperationWarnings:setIsChecked(ADS_Config.HUD.OPERATION_WARNINGS, false, false)
+    currentPage.ads_hudFaultWarnings:setIsChecked(ADS_Config.HUD.FAULT_WARNINGS, false, false)
+    currentPage.ads_hudRestrictionWarnings:setIsChecked(ADS_Config.HUD.RESTRICTION_WARNINGS, false, false)
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
     setIndex(currentPage.ads_workshopCloseHour, steps.hours.values, pending.closeHour)
 
     updateSettingsAccess(currentPage, pending)
+    currentPage.ads_helpDirty = true
 end
 
 -- ==========================================================
@@ -1682,6 +1934,18 @@ function M:onHudSoftFocusConeChanged(state)
     applyHudPreferences({ SOFT_FOCUS_CONE = state == BinaryOptionElement.STATE_RIGHT })
 end
 
+function M:onHudOperationWarningsChanged(state)
+    applyHudPreferences({ OPERATION_WARNINGS = state == BinaryOptionElement.STATE_RIGHT })
+end
+
+function M:onHudFaultWarningsChanged(state)
+    applyHudPreferences({ FAULT_WARNINGS = state == BinaryOptionElement.STATE_RIGHT })
+end
+
+function M:onHudRestrictionWarningsChanged(state)
+    applyHudPreferences({ RESTRICTION_WARNINGS = state == BinaryOptionElement.STATE_RIGHT })
+end
+
 function M:onHudShowLightSymbolsChanged(state)
     if not M.steps.hudLightSymbols[state] then return end
     applyHudPreferences({ SHOW_LIGHT_SYMBOLS = state > 1, LIGHT_SYMBOL_STYLE = math.max(1, state - 1) })
@@ -1692,6 +1956,7 @@ end
 -- ==========================================================
 
 function M:addSectionHeader(inGameMenuSettingsFrame, titleText)
+    inGameMenuSettingsFrame.ads_helpSection = titleText
     local layout = inGameMenuSettingsFrame.settingsLayout
     local sectionRow = addProfiledElement(layout, BitmapElement.new(), "ads_menuSettingsSection")
     if sectionRow == nil then
@@ -1713,7 +1978,7 @@ function M:addSectionHeader(inGameMenuSettingsFrame, titleText)
     sectionRow:onGuiSetupFinished()
 end
 
-function M:addMultiTextOption(inGameMenuSettingsFrame, onClickCallback, texts, title, tooltip)
+function M:addMultiTextOption(inGameMenuSettingsFrame, onClickCallback, texts, title, tooltip, style)
     local row = addProfiledElement(inGameMenuSettingsFrame.settingsLayout, BitmapElement.new(), "ads_menuSettingsRow")
     if row == nil then
         return nil
@@ -1726,16 +1991,13 @@ function M:addMultiTextOption(inGameMenuSettingsFrame, onClickCallback, texts, t
     multiTextOption:setCallback("onClickCallback", onClickCallback)
     multiTextOption:setTexts(texts)
 
-    local multiTextOptionTooltip = addSettingsTooltip(multiTextOption, tooltip)
-    addDisabledLockToSettingsRow(row, multiTextOption, tooltip)
+    addDisabledLockToSettingsRow(row, multiTextOption)
+    registerHelp(inGameMenuSettingsFrame, row, multiTextOption, title, tooltip, style)
 
     multiTextOption:onGuiSetupFinished()
     applyMultiTextOptionBackgroundProfile(multiTextOption)
-    if multiTextOptionTooltip ~= nil then
-        multiTextOptionTooltip:onGuiSetupFinished()
-    end
 
-    local multiTextOptionTitle = addSettingsRowTitle(row, title)
+    local multiTextOptionTitle = addSettingsRowTitle(row, title, style)
     if multiTextOptionTitle ~= nil then
         multiTextOptionTitle:onGuiSetupFinished()
     end
@@ -1744,7 +2006,7 @@ function M:addMultiTextOption(inGameMenuSettingsFrame, onClickCallback, texts, t
     return multiTextOption
 end
 
-function M:addBinaryOption(inGameMenuSettingsFrame, onClickCallback, title, tooltip)
+function M:addBinaryOption(inGameMenuSettingsFrame, onClickCallback, title, tooltip, style)
     local row = addProfiledElement(inGameMenuSettingsFrame.settingsLayout, BitmapElement.new(), "ads_menuSettingsRow")
     if row == nil then
         return nil
@@ -1756,15 +2018,12 @@ function M:addBinaryOption(inGameMenuSettingsFrame, onClickCallback, title, tool
     binaryOption.target = M
     binaryOption:setCallback("onClickCallback", onClickCallback)
 
-    local binaryOptionTooltip = addSettingsTooltip(binaryOption, tooltip)
-    addDisabledLockToSettingsRow(row, binaryOption, tooltip)
+    addDisabledLockToSettingsRow(row, binaryOption)
+    registerHelp(inGameMenuSettingsFrame, row, binaryOption, title, tooltip, style)
 
     binaryOption:onGuiSetupFinished()
-    if binaryOptionTooltip ~= nil then
-        binaryOptionTooltip:onGuiSetupFinished()
-    end
 
-    local binaryOptionTitle = addSettingsRowTitle(row, title)
+    local binaryOptionTitle = addSettingsRowTitle(row, title, style)
     if binaryOptionTitle ~= nil then
         binaryOptionTitle:onGuiSetupFinished()
     end
@@ -1773,14 +2032,15 @@ function M:addBinaryOption(inGameMenuSettingsFrame, onClickCallback, title, tool
     return binaryOption
 end
 
-function M:addButtonOption(inGameMenuSettingsFrame, onClickCallback, title, text, tooltip)
+function M:addButtonOption(inGameMenuSettingsFrame, onClickCallback, title, text, tooltip, style)
     local row = addProfiledElement(inGameMenuSettingsFrame.settingsLayout, BitmapElement.new(), "ads_menuSettingsRow")
     if row == nil then
         return nil
     end
     addSettingsRowSurface(row)
 
-    local button = addProfiledElement(row, ButtonElement.new(), "ads_settingsButton")
+    local button = addProfiledElement(row, ButtonElement.new(),
+        style == "system" and "ads_settingsSystemButton" or "ads_settingsButton")
     button.target = M
     button:setCallback("onClickCallback", onClickCallback)
     button:setText(text)
@@ -1790,17 +2050,14 @@ function M:addButtonOption(inGameMenuSettingsFrame, onClickCallback, title, text
     -- The plate profile is a three part slice, so it needs the element that
     -- renders the rounded end caps the option plates use.
     local buttonBackground = addProfiledElement(button, ThreePartBitmapElement.new(), "ads_settingsButtonBg")
-    local buttonTooltip = addSettingsTooltip(button, tooltip)
+    registerHelp(inGameMenuSettingsFrame, row, button, title, tooltip, style, text)
 
     button:onGuiSetupFinished()
     if buttonBackground ~= nil then
         buttonBackground:onGuiSetupFinished()
     end
-    if buttonTooltip ~= nil then
-        buttonTooltip:onGuiSetupFinished()
-    end
 
-    local buttonTitle = addSettingsRowTitle(row, title)
+    local buttonTitle = addSettingsRowTitle(row, title, style)
     if buttonTitle ~= nil then
         buttonTitle:onGuiSetupFinished()
     end
@@ -2080,3 +2337,97 @@ end
 -- ==========================================================
 
 initializeState()
+
+-- ==========================================================
+--                         SETTINGS EXAMPLES
+-- ==========================================================
+
+local function exampleText(key, ...)
+    return string.format(g_i18n:getText("ads_settings_example_" .. key), ...)
+end
+
+local function exampleMoney(amount, decimals)
+    return g_i18n:formatMoney(amount, decimals or 0, true)
+end
+
+local function exampleHours(hours)
+    local decimals = math.abs(hours - math.floor(hours + 0.5)) < 0.0001 and 0 or 1
+    return g_i18n:formatNumber(hours, decimals) .. " " .. g_i18n:getText("ads_ws_hours_unit")
+end
+
+local function exampleSchedule(pending, dealer)
+    local openHour, closeHour = pending.openHour, pending.closeHour
+    if dealer and pending.dealerAlwaysAvailable then
+        return exampleText("dealer_all_day"), 0, 24
+    end
+    if openHour == closeHour then
+        return exampleText(dealer and "dealer_all_day" or "workshop_all_day"), 0, 24
+    end
+    return exampleText(dealer and "dealer_hours" or "workshop_hours",
+        ADS_Utils.formatFinishTime(openHour), ADS_Utils.formatFinishTime(closeHour)), openHour, closeHour
+end
+
+-- The small round baseline amounts illustrate the selected multiplier with
+-- other inputs held constant. They are never used as a quote or a prediction.
+local SETTINGS_EXAMPLES = {
+    ads_maintenancePrice = function(pending)
+        return exampleText("labor_price", exampleMoney(1000), exampleMoney(1000 * pending.globalPriceMultiplier))
+    end,
+    ads_maintenanceDuration = function(pending)
+        return exampleText("work_duration", exampleHours(2), exampleHours(2 * pending.globalTimeMultiplier))
+    end,
+    ads_cloggingSpeed = function(pending)
+        return exampleText("clogging", "10%", g_i18n:formatNumber(10 * math.clamp(pending.cloggingSpeed, 0, 10), 0) .. "%")
+    end,
+    ads_lubricationDryingSpeed = function(pending)
+        return exampleText("lubrication", "10%", g_i18n:formatNumber(math.min(10 * pending.lubricationDryingSpeed, 100), 0) .. "%")
+    end,
+    ads_headerSkips = function(pending)
+        return exampleText(pending.headerSkipsEnabled and "header_skips_on" or "header_skips_off"), nil, nil, true
+    end,
+    ads_mowerSkips = function(pending)
+        return exampleText(pending.mowerSkipsEnabled and "mower_skips_on" or "mower_skips_off"), nil, nil, true
+    end,
+    ads_dealerWorkshopAvailable = function(pending)
+        return exampleSchedule(pending, true)
+    end,
+    ads_workshopOpenHour = exampleSchedule,
+    ads_workshopCloseHour = exampleSchedule,
+    ads_ownWorkshopSalary = function(pending)
+        local base = ADS_Config.MAINTENANCE.OWN_WORKSHOP.STAFF.mechanic.SALARY[1]
+        local adjusted = math.floor(base * pending.ownWorkshopSalary / 10 + 0.5) * 10
+        return exampleText("salary", exampleMoney(base), exampleMoney(adjusted))
+    end,
+    ads_ownWorkshopEquipmentPrice = function(pending)
+        local base = ADS_Config.MAINTENANCE.OWN_WORKSHOP.EQUIPMENT.partsStorage.PRICE
+        local adjusted = math.floor(base * pending.ownWorkshopEquipmentPrice / 100 + 0.5) * 100
+        return exampleText("equipment_price", exampleMoney(base), exampleMoney(adjusted))
+    end,
+    ads_ownWorkshopUpgradeDuration = function(pending)
+        local base = ADS_Config.MAINTENANCE.OWN_WORKSHOP.HIRE_HOURS
+        return exampleText("upgrade_duration", exampleHours(base), exampleHours(base * pending.ownWorkshopUpgradeDuration))
+    end,
+    ads_selfRepairDuration = function(pending)
+        return exampleText("self_repair", ADS_PlayerWorkshop.formatRealDuration(2 * pending.selfRepairSecondsPerNormHour))
+    end,
+    ads_electricityDayPrice = function(pending)
+        if pending.electricityEnabled then
+            return exampleText("electricity_cost", exampleMoney(10 * pending.electricityDayPrice, 2))
+        end
+    end,
+    ads_electricityNightPrice = function(pending)
+        if pending.electricityEnabled and pending.electricityDualRate then
+            return exampleText("electricity_cost", exampleMoney(10 * pending.electricityNightPrice, 2))
+        end
+    end,
+}
+
+-- Schedule previews also return the shift boundaries. A consequence-only
+-- line uses the fourth result so the detail card can omit its example heading.
+function M.getSettingsExample(id, pending)
+    local example = SETTINGS_EXAMPLES[id]
+    if example ~= nil and pending ~= nil then
+        return example(pending)
+    end
+    return nil
+end

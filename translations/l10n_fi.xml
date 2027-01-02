@@ -339,6 +339,7 @@
         <text name="ads_service_points_hide" text="Piilota vuorovaikutuspisteet"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Sulje ilmoitus"/>
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Täytä huoltoasema tynnyreistä"/>
+        <text name="ads_action_station_from_barrel" text="Täytä asema tynnyristä"/>
         <text name="input_ADS_FULL_THROTTLE" text="Täysi kaasu"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Säädä kaasurajoitusta (hiiren rulla)"/>
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Esilämmitä dieselmoottori"/>
@@ -386,6 +387,30 @@
         <text name="ads_own_guest_no_vehicle" text="Tuo oman tilasi ajoneuvo korjaamoalueelle."/>
         <text name="ads_settings_title" text="ASETUKSET"/>
         <text name="ads_settings_admin_required" text="ADS-asetukset vaativat järjestelmänvalvojan oikeudet moninpelissä."/>
+        <text name="ads_help_personal" text="Henkilökohtainen asetus"/>
+        <text name="ads_help_shared" text="Yhteinen asetus"/>
+        <text name="ads_help_example" text="Esimerkki"/>
+        <text name="ads_help_locked" text="Lukittu"/>
+        <text name="ads_help_immediate" text="Tallennetaan heti profiiliisi"/>
+        <text name="ads_help_admin" text="Vain ylläpitäjä voi muuttaa tätä asetusta"/>
+        <text name="ads_help_dependency" text="Riippuu muista asetuksista"/>
+        <text name="ads_settings_example_labor_price" text="Työn hinta: %s → %s"/>
+        <text name="ads_settings_example_work_duration" text="Työn kesto: %s → %s"/>
+        <text name="ads_settings_example_clogging" text="Samalla pölykuormalla: kertymä %s → %s"/>
+        <text name="ads_settings_example_lubrication" text="Samassa työssä: rasvan vähenemä %s → %s."/>
+        <text name="ads_settings_example_header_skips_on" text="Korjaamatta jääneen sadon voi korjata toisella ajokerralla."/>
+        <text name="ads_settings_example_header_skips_off" text="Vaurioitunut leikkuupöytä voi yhä aiheuttaa satotappioita ja tukoksia."/>
+        <text name="ads_settings_example_mower_skips_on" text="Leikkaamatta jääneen ruohon voi leikata toisella ajokerralla."/>
+        <text name="ads_settings_example_mower_skips_off" text="Vaurioitunut niittokone voi yhä hidastaa tai pysäyttää niiton."/>
+        <text name="ads_settings_example_dealer_hours" text="Jälleenmyyjän työvuoro: %s–%s"/>
+        <text name="ads_settings_example_dealer_all_day" text="Jälleenmyyjä työskentelee ympäri vuorokauden."/>
+        <text name="ads_settings_example_workshop_hours" text="Tavallinen työvuoro: %s–%s"/>
+        <text name="ads_settings_example_workshop_all_day" text="Tavallinen työvuoro kattaa koko vuorokauden."/>
+        <text name="ads_settings_example_salary" text="Tason 1 mekaanikon kuukausipalkka: %s → %s"/>
+        <text name="ads_settings_example_equipment_price" text="Varaosavarasto: %s → %s"/>
+        <text name="ads_settings_example_upgrade_duration" text="Rekrytoinnin kesto: %s → %s"/>
+        <text name="ads_settings_example_self_repair" text="Kaksi työtuntia vie %s todellista aikaa."/>
+        <text name="ads_settings_example_electricity_cost" text="10 kWh maksaa %s."/>
         <text name="ads_ws_age_unit" text="kuukautta"/>
         <text name="ads_ws_hours_unit" text="t"/>
         <text name="ads_ws_minutes_unit" text="min"/>
@@ -532,7 +557,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="Varattu"/>
         <text name="ads_ingame_menu_inv_waste" text="Jäte"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Lavavarasto"/>
-        <text name="ads_equipment_lease_ended" text="ADS-laitteita ei voi enää vuokrata. Palautettu jälleenmyyjälle: %d"/>
+        <text name="ads_equipment_lease_ended" text="Laitteita ei voi enää vuokrata. Palautettu jälleenmyyjälle: %d"/>
         <text name="ads_inv_header_purpose" text="Käyttö"/>
         <text name="ads_inv_header_contents" text="Sisältö"/>
         <text name="ads_inv_header_distance" text="Etäisyys"/>
@@ -601,7 +626,8 @@
         <text name="ads_preShiftInspectionCache_label" text="Muista tarkastuksen tulokset"/>
         <text name="ads_preShiftInspectionCache_tooltip" text="Uusi vuoroa edeltävä tarkastus ohittaa jo tarkastetut kohteet, jos niiden kunto ei ole muuttunut. Tulokset unohtuvat moottorin käynnistyksen jälkeen tai 15 minuutin kuluttua."/>
         <text name="ads_ws_header_title" text="Korjaamo"/>
-        <text name="ads_settings_section_gameplay" text="Pelattavuus ja tasapaino"/>
+        <text name="ads_settings_section_notifications" text="Vinkit ja ilmoitukset"/>
+        <text name="ads_settings_section_gameplay" text="Pelattavuus ja vuorovaikutus"/>
         <text name="ads_exhaustSmoke_label" text="Savutehosteet"/>
         <text name="ads_exhaustSmoke_tooltip" text="Ottaa ADS-pakokaasusavun käyttöön tai poistaa sen käytöstä. Kun se on pois käytöstä, ajoneuvon tavallinen pakokaasu pysyy käytössä."/>
         <text name="ads_usedFluids_label" text="Kerää käytetyt nesteet tynnyreihin"/>
@@ -627,14 +653,34 @@
         <text name="ads_smokeSettings_rate_description" text="Savupilvien päästötiheys."/>
         <text name="ads_settings_section_service_wear" text="Kuluminen ja käyttöikä"/>
         <text name="ads_settings_section_thermal_model" text="Lämpötila"/>
-        <text name="ads_settings_section_battery_alternator" text="Sähköjärjestelmä"/>
+        <text name="ads_settings_section_battery_alternator" text="Sähköjärjestelmät ja virransyöttö"/>
+        <text name="ads_settings_section_own_workshop" text="Oma korjaamo"/>
         <text name="ads_settings_section_other" text="Tekoälytyöntekijä"/>
-        <text name="ads_settings_section_hud" text="Mittarit näytöllä (henkilökohtaiset asetukset)"/>
+        <text name="ads_settings_section_hud" text="Pelin käyttöliittymä"/>
         <text name="ads_hudBackgroundOpacity_label" text="Kojelaudan taustan läpinäkyvyys"/>
         <text name="ads_hudBackgroundOpacity_tooltip" text="Säätää mittaripaneelin, nopeusmittarin ja valojen merkkivalojen taustojen ja kehysten läpinäkyvyyttä."/>
         <text name="ads_hudShowLightSymbols_label" text="Valojen merkkivalot"/>
         <text name="ads_hudShowLightSymbols_off" text="Pois"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Valitse merkkivalojen tyyli mallivuoden mukaan, käytä samaa tyyliä kaikissa yhteensopivissa ajoneuvoissa tai kytke merkkivalot pois. Asetus on riippumaton kojelaudasta ja nopeusmittarista. Vuosimallin mukainen valinta ottaa huomioon myös merkkikohtaisen mittariston asetuksen."/>
+        <text name="ads_symptom_noStart" text="Moottori ei käynnisty"/>
+        <text name="ads_symptom_noCrank" text="Moottori ei pyöri käynnistettäessä"/>
+        <text name="ads_symptom_starter" text="Käynnistin ei reagoi"/>
+        <text name="ads_symptom_slip" text="Voimansiirto luistaa"/>
+        <text name="ads_symptom_hydraulics" text="Hydrauliikka ei reagoi"/>
+        <text name="ads_symptom_lift" text="Työlaite ei nouse"/>
+        <text name="ads_symptom_pressure" text="Hydraulipaine on laskenut"/>
+        <text name="ads_symptom_wheel" text="Pyörä on lukkiutunut"/>
+        <text name="ads_symptom_track" text="Telaketju on jumissa"/>
+        <text name="ads_symptom_boom" text="Puomi ei liiku"/>
+        <text name="ads_symptom_pto" text="Voimanottoakselin kierrosluku laskee"/>
+        <text name="ads_symptom_sowing" text="Kylvö on keskeytynyt"/>
+        <text name="ads_symptom_delivery" text="Materiaalinsyöttö on pysähtynyt"/>
+        <text name="ads_hudOperationWarnings_label" text="Käyttövaroitukset"/>
+        <text name="ads_hudOperationWarnings_tooltip" text="Näyttää ruudun keskellä varoituksia käyttöolosuhteista, kuten kylmän moottorin korkeista kierroksista tai hydrauliikan ylikuormituksesta."/>
+        <text name="ads_hudFaultWarnings_label" text="Vikavaroitukset"/>
+        <text name="ads_hudFaultWarnings_tooltip" text="Näyttää ruudun keskellä varoituksia ajoneuvojen ja työlaitteiden vioista."/>
+        <text name="ads_hudRestrictionWarnings_label" text="Rajoitusvaroitukset"/>
+        <text name="ads_hudRestrictionWarnings_tooltip" text="Näyttää ruudun keskellä, mikä estää käynnistyksen tai käytön. Syynä voivat olla esimerkiksi puuttuvat osat tai irrotetut akkukengät."/>
         <text name="ads_hudLightStyle_ivory" text="Oranssi merkkivalo"/>
         <text name="ads_hudLightStyle_sector" text="Kromivalot"/>
         <text name="ads_hudLightStyle_lamps" text="Vilkkunuolet"/>
@@ -675,11 +721,11 @@
         <text name="ads_aiWorker_refusal_message" text="%s: ajoneuvo on huonossa kunnossa, työntekijä ei ota siitä vastuuta. Huolla ajoneuvo."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: rahat eivät riitä rasvaan tai ketjuöljyyn."/>
         <text name="ads_aiWorker_oil_pressure_stop_message" text="%s keskeytti työn moottoriöljyn alhaisen paineen vuoksi!"/>
-        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s pysähtyi automaattisesti moottoriöljyn alhaisen paineen vuoksi!"/>
+        <text name="ads_aiWorker_oil_pressure_stop_notification" text="%s: Automaattinen pysäytys alhaisen moottoriöljyn paineen vuoksi!"/>
         <text name="ads_debugMode_label" text="Virheenkorjaustila"/>
         <text name="ads_debugMode_tooltip" text="Näyttää paneelin ajoneuvon sisäisistä tiedoista ja kirjoittaa yksityiskohtaista lokia. Tarkoitettu virheiden etsintään, älä käytä sitä tavallisessa pelissä."/>
-        <text name="ads_warningMessages_label" text="Varoitukset näytöllä"/>
-        <text name="ads_warningMessages_tooltip" text="Vilkkuvat viestit ylikuumenemisesta, kylmästä moottorista, vioista ja muista ongelmista. Koskee kaikkia pelaajia."/>
+        <text name="ads_warningMessages_label" text="Tilan ilmoitukset"/>
+        <text name="ads_warningMessages_tooltip" text="Näyttää vikailmoitukset oikeassa yläkulmassa sekä generaattorien automaattiset hälytykset. Koskee kaikkia pelaajia."/>
         <text name="ads_consumablesWear_label" text="Kulutustarvikkeiden kulumisnopeus"/>
         <text name="ads_vehicleLifespan_label" text="Osien käyttöikä"/>
         <text name="ads_passiveWear_label" text="Kuluminen seisonnassa"/>
@@ -710,6 +756,7 @@
         <text name="finance_adsElectricityCosts" text="Sähkökulut"/>
         <text name="ads_electricityExpense" text="Sähkökulut"/>
         <text name="ads_electricityBill" text="- %s (Sähkö · %s kWh)"/>
+        <text name="ads_electricityBill_details" text="- %s · %s kWh"/>
         <text name="ads_electricityDualRate_label" text="Päivä- ja yötariffi"/>
         <text name="ads_electricityDualRate_tooltip" text="Käyttää eri hintoja päivällä ja yöllä. Yhden tariffin tilassa päivähinta on voimassa vuorokauden ympäri."/>
         <text name="ads_electricityDayPrice_label" text="Päivätariffi (per kWh)"/>
@@ -2368,6 +2415,7 @@
         <text name="ads_tutorial_idle_and_downtime_message" text="Muuten, jokaisella ajoneuvon komponentilla on omat kulussääntönsä aktiiviselle ja passiiviselle tilalle. Jopa käyvän moottorin aikana eri osat kuluvat eri tahtia sen mukaan, mitä komponentteja juuri käytetään.&#10;&#10;Jotkut osat, kuten johdotus, huonontuvat moottorin ollessa sammutettunakin. Hyvä uutinen on, että koneen varastointi katoksen alla ja moottori sammutettuna estää myös tämän kuluman."/>
         <text name="ads_tutorial_service_interval_title" text="Huoltoväli"/>
         <text name="ads_tutorial_service_interval_message" text="Tiesitkö? Voit asettaa oman huoltovälin säteittäisvalikon kohdassa ”Ajoneuvo”. Se on käyttötuntien laskuri: sen umpeutuessa kojelauta muistuttaa, että ajoneuvo on huollettava.&#10;&#10;Väli asetetaan yleensä moottoriöljyn vaihdon mukaan. Nykyisillä asetuksilla suositeltu väli on noin %s käyttötuntia.&#10;&#10;Tärkeää: laskuri ei tarkista öljyn tai muiden kuluvien tarvikkeiden kuntoa. Tarkista ne erikseen ja huollo ajoneuvo tarvittaessa aiemmin."/>
+        <text name="ads_tutorial_service_point_editor_message" text="Tiesitkö, että voit siirtää koneiden huoltopisteitä käsin?&#10;&#10;ADS sijoittaa useimmat huoltopisteet automaattisesti. Joidenkin koneiden rakenteen vuoksi pisteet voivat päätyä hankaliin tai vaikeapääsyisiin paikkoihin.&#10;&#10;Avaa Ajoneuvot-ikkunasta Huoltopisteiden muokkain. Voit siirtää muun muassa öljyn, suodattimien ja akun vaihtopisteitä, voitelupisteitä sekä ensisijaista vuorovaikutuspistettä, josta avaat säteittäisvalikon.&#10;&#10;Voit jakaa asetuksesi muille pelaajille vientitoiminnolla."/>
         <text name="ads_tutorial_self_service_title" text="Omatoiminen huolto"/>
         <text name="ads_tutorial_self_service_message" text="Muuten, voit itse vaihtaa ilmansuodattimen tai akun, rasvata osia ja lisätä nesteitä. Työkalut ja tarvikkeet saat kaupasta. Kun lisäät öljyä, sammuta moottori, suuntaa kanisteri korostettuun täyttöaukkoon ja pidä Valuta-painiketta painettuna."/>
         <text name="ads_tutorial_grease_selection_title" text="Minkä rasvan valita?"/>
@@ -2439,7 +2487,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Laturi suuressa kuormassa"/>
         <text name="ads_tutorial_alternator_load_message" text="Syvästi purkautunut akku näyttää pakottavan laturin työskentelemään lähellä rajaansa, erityisesti matalilla kierroksilla. Tämä nopeuttaa laturin kulumista.&#10;&#10;Nosta moottorin kierroksia hieman kuorman vähentämiseksi. Vielä parempi: lataa akku käynnistysavustimella."/>
         <text name="ads_tutorial_hard_start_title" text="Vaikea käynnistys"/>
-        <text name="ads_tutorial_hard_start_message" text="Koneen %s moottori käynnistyy huonosti. Syynä voi olla heikko akku, kuluminen tai vika. Pidä käynnistyspainike pohjassa. Pitkä käynnistys kuluttaa käynnistintä. Kun moottori käynnistyy, kevyt kaasun painaminen vaihteen ollessa vapaalla voi auttaa tasaamaan käyntiä. Jos dieselmoottori käynnistyy mutta sammuu, vapauta käynnistyspainike ja paina sitä uudelleen."/>
+        <text name="ads_tutorial_hard_start_message" text="Koneen %s moottori käynnistyy huonosti. Syynä voi olla heikko akku, kuluminen tai vika. Pidä käynnistyspainike pohjassa. Pitkä käynnistys kuluttaa käynnistintä. Jos dieselmoottori käynnistyy mutta sammuu, vapauta käynnistyspainike ja paina sitä uudelleen."/>
         <text name="ads_tutorial_critical_failure_title" text="Kriittinen vika"/>
         <text name="ads_tutorial_critical_failure_message" text="No, huonoa onnea. %s on täysin toimintakyvytön eikä enää pysty liikkumaan omalla voimallaan. Jos ajoneuvo on riittävän huollettavissa, liikkuva korjaamo voi korjata vian väliaikaisesti, jotta pääset korjaamolle täyskorjaukseen. Valitse ajoneuvon säteisvalikosta Hinaus, jos haluat kuljettaa sen jälleenmyyjälle tai tilan korjaamolle."/>
         <text name="ads_tutorial_heavy_lift_title" text="Kiinnike liian raskas"/>
@@ -2941,6 +2989,9 @@
         <text name="ads_hint_grease_reload_discard" text="(%s %s prässissä olevaa häviää)"/>
         <text name="ads_grease_box_cartridges" text="Patruunat"/>
         <text name="ads_hint_grease_reload_box" text="(laatikossa: %d)"/>
+        <text name="ads_reload_cartridge_title" text="Lataa patruuna"/>
+        <text name="ads_reload_cartridge_stock" text="Laatikossa %d kpl"/>
+        <text name="ads_reload_cartridge_loss" text="Prässissä jäljellä oleva rasva menetetään — %s"/>
         <text name="ads_grease_gun_full" text="Rasvaprässi on jo täynnä"/>
         <text name="ads_air_blower_action" text="Puhdista jäähdytin ja ilmanotto"/>
         <text name="ads_air_blower_no_vehicle" text="Ei ajoneuvoa puhdistusalueella"/>
@@ -3050,6 +3101,7 @@
         <text name="ads_wo8_lower" text="Laske lava maahan ja vedä haarukat pois."/>
         <text name="ads_wo8_sell_oil" text="Kun myyt WO-8:n, menetät säiliössä olevan jäteöljyn (%s)."/>
         <text name="ads_wo8_idle" text="Tyhjäkäynti"/>
+        <text name="ads_wo8_low_level" text="Öljy vähissä"/>
         <text name="ads_inv_wo8_reading" text="Kk · Kulutus %s kWh · Tuotanto %s kWh · Säästö %s · %s"/>
         <text name="ads_tutorial_wo8_title" text="ADS WO-8 Jäteöljygeneraattori"/>
         <text name="ads_tutorial_wo8_message" text="Asenna WO-8 lavalta trukilla ja mutterinvääntimellä. Avaa punainen luukku ja lisää jäteöljyä täyttöaukosta tai imuletkulla. Käynnistä käsin. Moottori kuluttaa öljyä myös tyhjäkäynnillä. Mittari laskee vain verkkosähkön."/>
@@ -3110,6 +3162,7 @@
         <text name="ads_activity_source_grease_gun_empty" text="Rasvapuristin on tyhjä"/>
         <text name="ads_supply_load_cartridge" text="Aseta patruuna"/>
         <text name="ads_supply_pan_empty" text="Keräysastia on tyhjä"/>
+        <text name="ads_supply_low" text="Nestettä vähän"/>
         <text name="ads_supply_pan_full" text="%s · Astia täynnä"/>
         <text name="ads_activity_source_canister" text="Kanisteri %s %s"/>
         <text name="ads_activity_source_dispenser" text="Tynnyri %s %s"/>
@@ -3167,13 +3220,21 @@
         <text name="ads_item_destroy_confirm_message" text="Tuho %s? Se katoaa pysyvästi."/>
         <text name="ads_part_install_cancelled" text="Asennus peruutettu"/>
         <text name="ads_hint_top_up_motor_oil" text="Täydennä moottoriöljy ajoneuvossa %s"/>
+        <text name="ads_action_top_up_motor_oil" text="Lisää moottoriöljyä"/>
         <text name="ads_hint_top_up_transmission_hydraulic_oil" text="Täydennä vaihteisto- / hydrauliöljy ajoneuvossa %s"/>
+        <text name="ads_action_top_up_transmission_hydraulic_oil" text="Lisää vaihteisto- / hydrauliöljyä"/>
         <text name="ads_hint_top_up_transmission_oil" text="Täydennä vaihteistoöljy ajoneuvossa %s"/>
+        <text name="ads_action_top_up_transmission_oil" text="Lisää vaihteistoöljyä"/>
         <text name="ads_hint_top_up_hydraulic_oil" text="Täydennä hydrauliöljy ajoneuvossa %s"/>
+        <text name="ads_action_top_up_hydraulic_oil" text="Lisää hydrauliöljyä"/>
         <text name="ads_hint_top_up_coolant" text="Täydennä jäähdytysneste ajoneuvossa %s"/>
+        <text name="ads_action_top_up_coolant" text="Lisää jäähdytysnestettä"/>
         <text name="ads_hint_blow_out" text="Puhalla jäähdytin ja imukanava auki kohteessa %s"/>
+        <text name="ads_action_blow_out" text="Puhalla jäähdytin ja imukanava puhtaiksi"/>
         <text name="ads_hint_jumper_connect" text="Kytke apukaapelit kohteeseen %s"/>
+        <text name="ads_action_jumper_connect" text="Kytke apukaapelit"/>
         <text name="ads_hint_jumper_disconnect" text="Irrota apukaapelit kohteesta %s"/>
+        <text name="ads_action_jumper_disconnect" text="Irrota apukaapelit"/>
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Pidä pohjassa aloittaaksesi tarkastuksen"/>
@@ -3338,8 +3399,8 @@
 
         <!-- ===== MAINTENANCE CORE (scripts/core/ADS_Maintenance.lua) ===== -->
         <text name="ads_ws_followup_cancelled_notification" text="Jatkotyöt peruutettiin: varat eivät riitä (tarvitaan %s)"/>
-        <text name="ads_spec_maintenance_complete_notification" text="valmis"/>
-        <text name="ads_spec_maintenance_cancelled_notification" text="peruutettu"/>
+        <text name="ads_spec_maintenance_complete_notification" text="Toimenpide valmis: %s"/>
+        <text name="ads_spec_maintenance_cancelled_notification" text="Toimenpide peruutettu: %s"/>
         <text name="ads_spec_inspection_issues_detected_notification" text="%s ongelma(a) havaittu"/>
         <text name="ads_spec_inspection_no_issues_detected_notification" text="Ei ongelmia havaittu"/>
         <text name="ads_spec_next_planned_service_notification" text="Aikataulutettu toimenpide aloitettu: %s"/>
@@ -3493,6 +3554,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="Tätä komponenttia ei voi pikakorjata kentällä: vain korjaus tai vaihto auttaa."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Tähän vikaan on jo tehty pikakorjaus."/>
         <text name="ads_ws_error_priceChanged" text="Tämän työn hinta on muuttunut. Tarkista tilaus ja aloita se uudelleen."/>
+        <text name="ads_ws_server_price_question" text="Palvelin laski eri hinnan. Aloitetaanko työ näytetyllä hinnalla?"/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Yhdelle valituista komponenteista ei sallita käytettyä varaosaa."/>
         <text name="ads_ws_error_actionNotFound" text="Tämä toimi ei ole käytettävissä."/>
         <text name="ads_ws_error_actionRejected" text="Tämä toimi hylättiin."/>
@@ -3669,9 +3731,9 @@
         <text name="ads_debug_update_server" text="ADS: palvelintila ei ole käytettävissä"/>
         <text name="ads_debug_update_unregistered" text="ADS: ei päivityskierrossa"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopManagement_label" text="Oma korjaamo: kehittäminen"/>
+        <text name="ads_ownWorkshopManagement_label" text="Korjaamon kehittäminen"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Henkilöstö täytyy palkata ja kouluttaa ja laitteet ostaa. Jos pois päältä, kaikki on heti käytössä ilman palkkoja. Palkatut ja ostokset säilyvät, kunnes otat asetuksen taas käyttöön."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Oma korjaamo: The Contractorin henkilöstö"/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="The Contractorin henkilöstö"/>
         <text name="ads_ownWorkshopContractorStaff_tooltip" text="Korjaamossa työskentelee The Contractor -modin väki, ja se on auki ympäri vuorokauden. Oma ADS-henkilöstösi odottaa ilman palkkaa ja palaa, jos poistat asetuksen käytöstä."/>
         <text name="ads_own_staff_contractor_paused" text="ADS-henkilöstö tauolla"/>
         <text name="ads_own_staff_contractor_note" text="Hallinta: Contractor"/>
@@ -3699,13 +3761,13 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Tarvittava korjaamon asiantuntija ei ole nyt käytettävissä."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="The Contractorin henkilöstövalikko ei ole käytettävissä."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Henkilöstöä hallitaan The Contractorin kautta. ADS-henkilöstö ja koulutus säilytetään ja keskeytetään."/>
-        <text name="ads_ownWorkshopSalary_label" text="Oma korjaamo: palkat ja koulutus"/>
+        <text name="ads_ownWorkshopSalary_label" text="Palkat ja koulutus"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Paljonko kuukausipalkat ja henkilöstön koulutus maksavat. 100% on tavallinen hinta."/>
         <text name="ads_ownWorkshopSalary_zero" text="Ilmainen"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Oma korjaamo: laitteiden hinta"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Laitteiden hinta"/>
         <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Paljonko laitteet maksavat. 100% on tavallinen hinta."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Ilmainen"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Oma korjaamo: parannusten kesto"/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Parannusten kesto"/>
         <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Kuinka kauan palkkaus, koulutus ja laitteiden asennus kestävät. Arvolla 300% kolme kertaa pidempään. Aloitetut parannukset eivät muutu."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Välittömästi"/>
         <text name="ads_own_manage_action" text="Hallinnoi korjaamoa"/>
@@ -3922,6 +3984,8 @@
         <text name="ads_drain_hoses" text="Tyhjennysletkut"/>
         <text name="ads_drain_hose_name" text="Ajoneuvon tyhjennysletku"/>
         <text name="ads_drain_hose_toggle" text="Avaa / sulje letku"/>
+        <text name="ads_drain_hose_open" text="Avaa tyhjennysletku"/>
+        <text name="ads_drain_hose_close" text="Sulje tyhjennysletku"/>
         <text name="ads_drain_hose_return" text="Palauta letku"/>
         <text name="ads_drain_hose_take" text="Ota letku"/>
         <text name="ads_wrench_dismantle" text="Irrota"/>
@@ -3929,6 +3993,11 @@
         <text name="ads_wrench_part_new" text="Uusi"/>
         <text name="ads_wrench_part_used" text="Käytetty"/>
         <text name="ads_wrench_choose_part" text="%d osaa saatavilla"/>
+        <text name="ads_wrench_tag_premium" text="PREM"/>
+        <text name="ads_wrench_tag_oem" text="OEM"/>
+        <text name="ads_wrench_tag_aftermarket" text="TARV."/>
+        <text name="ads_wrench_prev_page" text="Edellinen sivu"/>
+        <text name="ads_wrench_next_page" text="Seuraava sivu"/>
         <text name="ads_engine_start_missing_component" text="Moottorin käynnistys estetty: %s puuttuu."/>
         <text name="ads_ws_progress_action_dismantle_component" text="komponentin irrotus"/>
         <text name="ads_ws_progress_action_install_component" text="komponentin asennus"/>
@@ -3996,7 +4065,8 @@
         <text name="ads_component_seed_distribution" text="Siementen jakelujärjestelmä"/>
         <text name="ads_component_implement_frame" text="Työkoneen runko ja kiinnitys"/>
         <text name="ads_component_implement_running_gear" text="Alusta ja akselit"/>
-        <text name="ads_settings_section_performance" text="Suorituskyky"/>
+        <text name="ads_settings_section_performance" text="Suorituskyky ja virheenkorjaus"/>
+        <text name="ads_settings_section_system" text="Järjestelmätoiminnot"/>
         <text name="ads_mainUpdateDelay_label" text="Laskentaväli: työssä olevat ajoneuvot"/>
         <text name="ads_mainUpdateDelay_tooltip" text="Kuinka usein modi laskee työssä olevien ajoneuvojen kunnon. Jos peli nykii, suurenna arvoa: laskenta harvenee ja karkeutuu hieman. Oletus: 250 ms."/>
         <text name="ads_inactiveUpdateDelay_label" text="Laskentaväli: seisovat ajoneuvot"/>
@@ -4009,6 +4079,7 @@
         <text name="ads_pointEditor_drains" text="Tyhjennyspisteet"/>
         <text name="ads_pointEditor_filters" text="Suodattimet"/>
         <text name="ads_pointEditor_inspection" text="Tarkastus"/>
+        <text name="ads_pointEditor_mainInteractionPoint" text="Ensisijainen vuorovaikutuspiste"/>
         <text name="ads_pointEditor_grease" text="Voitelu"/>
         <text name="ads_pointEditor_air" text="Ilma"/>
         <text name="ads_pointEditor_zones" text="Alueet"/>
@@ -4798,6 +4869,8 @@
         <text name="ads_lab_breakdown_header_saws_failure" text="Pyörösahanterien vaurio"/>
         <text name="ads_lab_breakdown_header_pickup_failure" text="Noukinyksikön vaurio"/>
         <text name="ads_lab_breakdown_header_feed_failure" text="Leikkuupöydän syöttölaitteen vaurio"/>
+        <text name="ads_ws_tip_component_implementFrame_mower_activity" text="runko kuluu voimansiirron käydessä ja kuljetuksen aikana."/>
+        <text name="ads_ws_tip_component_implementFrame_mower_failure" text="halkeama rajoittaa niittonopeutta. Kun ajat kovaa leikkaamatta ruohoa, halkeama kasvaa nopeammin myös voimanoton ollessa kytkettynä."/>
         <text name="ads_ws_tip_component_implementFrame_header_purpose" text="Kannattelee leikkuupöytää ja sen mekanismeja ja välittää niiden kuorman puimuriin."/>
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="kulumista tapahtuu korjuussa, voimansiirron käydessä ja leikkuupöytää kuljetettaessa."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="tärinä tiellä, nivelten vähäinen rasva ja löysät kiinnikkeet nopeuttavat kulumista."/>
@@ -4832,6 +4905,7 @@
         <text name="ads_inspection_tip_headerUttoOil_info" text="Leikkuupöydän hydraulikäytöllä on oma säiliö. Tarkista öljytaso erillään puimurista. Käytä UTTO-voimansiirto- ja hydrauliöljyä. Alennusvaihdeöljy ja HVLP eivät sovellu tähän säiliöön."/>
         <text name="ads_ws_consumable_gear_oil" text="Vaihteistoöljy"/>
         <text name="ads_hint_top_up_gear_oil" text="Lisää vaihteistoöljyä kohteeseen %s"/>
+        <text name="ads_action_top_up_gear_oil" text="Lisää vaihteistoöljyä"/>
         <text name="ads_ws_consumable_header_work_grease" text="Leikkuupöydän työosat"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Leikkuupöydän nivelet"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Leikkuupöydän ketjut"/>
@@ -4839,6 +4913,7 @@
         <text name="ads_inspection_tip_headerFeedChain_info" text="Leikkuupöydän syöttöketju kuluttaa vähemmän öljyä tyhjänä käydessään. Kulutus kasvaa, kun syötettävää kasvustoa on enemmän. Sade lisää kulutusta."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Leikkuupöydän hydrauliöljy (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Lisää UTTO-öljyä kohteen %s hydraulisäiliöön"/>
+        <text name="ads_action_top_up_header_hydraulic_utto" text="Lisää UTTO-öljyä hydraulisäiliöön"/>
         <text name="ads_canister_gear_oil" text="Vaihteistoöljykanisteri (10 L)"/>
         <text name="ads_canister_gear_oil_30" text="Vaihteistoöljykanisteri (30 L)"/>
         <text name="ads_barrel_pallet_gear_oil" text="Vaihteistoöljytynnyri (200 L)"/>
@@ -4993,6 +5068,9 @@
         <text name="ads_spec_system_mowing" text="Niittojärjestelmä"/>
         <text name="ads_component_assembly_mower_mechanisms" text="Niittokoneen mekanismit"/>
         <text name="ads_mower_work_blocked" text="Niitto ei onnistu. Tarkista niittokone."/>
+        <text name="ads_mower_under_service" text="Niitto ei onnistu niittokoneen huollon aikana."/>
+        <text name="ads_mower_missing_component" text="Niitto ei onnistu. Puuttuva osa: %s."/>
+        <text name="ads_mower_merger_missing" text="Karhojen yhdistäminen ei onnistu. Voit edelleen levittää ruohon koko leveydelle."/>
         <text name="ads_inspection_finding_mower_leak" text="Oil traces on the mower gearbox housing."/>
         <text name="ads_inspection_finding_mower_drive_leak" text="The mower drive is damaged and the gearbox housing is oily."/>
         <text name="ads_mowerSkips_label" text="Niittämättömät kaistat niittokoneen vaurioituessa"/>
@@ -5021,6 +5099,8 @@
 
         <!-- Diesel start diagnostics -->
         <text name="ads_debug_start_title" text="DIESEL START DIAGNOSTICS"/>
+        <text name="ads_debug_start_motor_sound" text="Moottorin ääni"/>
+        <text name="ads_debug_start_motor_stock" text="Pelin oletusääni"/>
         <text name="ads_debug_start_drive" text="STARTER DRIVE"/>
         <text name="ads_debug_start_compression" text="COMPRESSION &amp; IGNITION"/>
         <text name="ads_debug_start_waiting" text="Waiting for a cranking sample"/>

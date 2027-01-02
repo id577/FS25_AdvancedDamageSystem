@@ -12,7 +12,8 @@ GS_PRIO_VERY_HIGH = 100
 local headless, driver, now = false, false, 0
 local requests, changes, warnings = 0, 0, {}
 local keyTaken = false
-ADS_Utils = {isHeadlessServer = function() return headless end}
+dofile("scripts/ADS_Utils.lua")
+ADS_Utils.isHeadlessServer = function() return headless end
 ADS_Consumables = {registerMaintenanceState = function() end, hasReversibleFan = function() return true end,
     isConsumableInstalled = function() return true end}
 ADS_Electrical = {areBatteryTerminalsDisconnected = function(v) return v.disconnected end}

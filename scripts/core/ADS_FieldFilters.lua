@@ -327,7 +327,7 @@ local function updateRemovalNotice()
         removalNotice = nil
     elseif not ADS_Consumables.isConsumableInstalled(notice.vehicle, notice.key) then
         removalNotice = nil
-        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_field_filter_removed_nearby"), config().REMOVED_MESSAGE_MS)
+        ADS_Utils.showWarning(g_i18n:getText("ads_field_filter_removed_nearby"), config().REMOVED_MESSAGE_MS)
     end
 end
 

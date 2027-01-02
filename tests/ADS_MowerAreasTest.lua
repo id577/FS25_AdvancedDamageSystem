@@ -8,6 +8,7 @@ WorkAreaType = {MOWER = 1, AUXILIARY = 2}
 Mower = {CLIENT_DM_UPDATE_RADIUS = 150}
 g_i18n = {getText = function(_, key) return key end}
 ADS_ImplementState = {getSimulationTime = function() return g_currentMission.time end}
+ADS_Components = {getComponentDefinition = function(id) return {name = id} end}
 ADS_VehiclePerformance = {resolveEffect = function(vehicle, id)
     local value = vehicle.effects[id]
     if value ~= nil then return {value = value} end
@@ -282,8 +283,9 @@ for _, isServer in ipairs({true, false}) do
         assert(areas[1].dropAreaIndex == nativeLeft and areas[2].dropAreaIndex == nativeRight)
         near(areas[expectedLeft].litersToDrop, areas[1].pickedUpLiters)
         near(areas[expectedRight].litersToDrop, areas[2].pickedUpLiters)
-        local running, _, merging = ADS_Mowers.getActivity(vehicle)
+        local running, _, merging, mergerLoad = ADS_Mowers.getActivity(vehicle)
         assert(running and merging == expectMerger)
+        assert((mergerLoad > 0) == (isServer and expectMerger))
     end
 
     for modeIndex = 1, 4 do
@@ -408,12 +410,64 @@ setAreaWidth(decks[2], -1.653781, 1.654, 3.307781)
 setAreaWidth(decks[3], -1.453, -5, 3.547)
 near(sampleLoad(1, 1, 1, false, bigM), 3.546594 / 9.95)
 
+-- A common conveyor drive is rated for both wings. A centre deck dropping
+-- directly into the swath never puts material through either conveyor.
+for _, powered in ipairs({false, true}) do
+    local v = makeMower(powered, true)
+    local time = 30000
+    local function run(workMode, leftCoverage, rightCoverage, frames)
+        setMode(v, workMode)
+        for _ = 1, frames or 30 do
+            time = time + 100
+            startWork(v, time)
+            for index, section in ipairs(v.spec_mower.workAreas) do
+                v.coverage = index == 1 and leftCoverage or (powered and index == 2 and 1 or rightCoverage)
+                process(v, section.index)
+            end
+        end
+        local drive, load, merging, mergerLoad = ADS_Mowers.getActivity(v)
+        assert(drive and merging == (workMode ~= 1))
+        return mergerLoad, load
+    end
+    local empty, cutting = run(3, 0, 1)
+    near(empty, 0)
+    near(cutting, powered and 0.6 or 0.5)
+    near(run(3, 1, 1), 0.5)
+    near(run(4, 1, 0, 1), 0) -- changing sides cannot transfer load
+    near(run(2, 1, 1), 1)
+    near(run(2, 0.5, 0.5), 0.5)
+    v.yield = 0.5
+    near(run(2, 1, 1), 0.5)
+    v.yield = 1
+    v.effects.MOWER_MERGER_FAILURE = 1
+    near(run(2, 1, 1), 0.5)
+    near(run(2, 1, 0, 4), 0) -- cutting continues after the last belt sample expires
+    v.effects.MOWER_MERGER_FAILURE = nil
+    v.effects.MOWER_CUT_FAILURE = cfg.STRIP_THRESHOLD
+    near(run(2, 1, 1), 1 - cfg.STRIP_WIDTH_MIN / 2)
+    near(run(1, 1, 1, 1), 0)
+    near(run(2, 0, 0, 1), 0)
+    near(run(4, 1, 1), 0.5)
+    ADS_Mowers.resetActivity(v)
+    near(select(4, ADS_Mowers.getActivity(v)), 0)
+    local wings = v.spec_mower.workAreas
+    setAreaWidth(wings[1], -4, -1, 3)
+    setAreaWidth(wings[#wings], 1, 6, 5)
+    v.spec_workArea.workAreas = {unpack(v.spec_workArea.workAreas)}
+    v.effects.MOWER_CUT_FAILURE = nil
+    near(run(3, 1, 1), 3 / 8)
+    near(run(4, 1, 1), 5 / 8)
+end
+
 -- An uninstalled cutter or fitted conditioner prevents field work. Turning
 -- off a blocked mower leaves the carrier and attached machines available.
 profile.kind = "sickle"
 spec.components.mowerKnife = {installed = false}
 startWork(mower, 25000)
-assert(ADS_Mowers.getBlockWarning(mower) == "ads_mower_work_blocked")
+local message, id = ADS_Mowers.getBlockWarning(mower)
+assert(message == "ads_mower_missing_component" and id == "mowerKnife")
+assert(ADS_Mowers.getWorkingWarning(mower, false, true) == "ads_mower_missing_component")
+assert(ADS_Mowers.getWorkingWarning(mower, true, false) == nil)
 near(process(mower, 1), 0)
 assert(#mower.calls == 0)
 ADS_Mowers.stopBlockedWork(mower)
@@ -429,6 +483,8 @@ near(process(mower, 1), leftFullArea)
 client.effects.MOWER_STOP = 1
 ADS_Mowers.stopBlockedWork(client)
 assert(client.turnedOn and ADS_Mowers.isBlocked(client))
+assert(ADS_Mowers.getWorkingWarning(client, true, false) == "ads_mower_work_blocked")
+assert(ADS_Mowers.getWorkingWarning(client, false, true) == nil)
 local selfPropelled, selfSpec = makeMower(true, true)
 assert(ADS_Mowers.getProfile(selfPropelled) == selfSpec.adsVehicleCapabilities.mower)
 selfPropelled.effects.MOWER_STOP = 1

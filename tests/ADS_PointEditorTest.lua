@@ -402,7 +402,7 @@ approx(editor.pointList.size[2] + editor.pixelUnitY * 10, editor.pointsTitle.pos
 approx(editor.pointSliderBox.size[2], editor.pointList.size[2])
 assert(editor.filter1.text == "ads_pointEditor_fluids" and editor.filterSurface1.selected)
 assert(#editor.visiblePoints == 4, "expected inspection, shared check/fill, drain and air outlet")
-assert(editor.visiblePoints[1].label == "ads_inspection_manual")
+assert(editor.visiblePoints[1].label == "ads_pointEditor_mainInteractionPoint")
 assert(editor.visiblePoints[4].label == "ads_air_supply_point")
 assert(not editor.filter8.visible, "no electrical filter without a heater")
 scene.active = true

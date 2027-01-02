@@ -1887,6 +1887,16 @@ function M.registerXMLPaths(schema)
     end
 end
 
+-- Capacities are sized from the mass at load, which every peer shares. The
+-- live mass follows fuel and cargo, so a later re-resolution on one peer
+-- (the Vehicle Setup window) would change its tanks and workshop prices.
+local function resolveCapacityMassTons(vehicle, spec)
+    if spec.capacityMassTons == nil then
+        spec.capacityMassTons = resolveOwnMassTons(vehicle)
+    end
+    return spec.capacityMassTons
+end
+
 function M.resolveFluidCapacities(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local profile = getProfile(vehicle)
@@ -1894,7 +1904,7 @@ function M.resolveFluidCapacities(vehicle)
         return nil
     end
 
-    local massTons = math.clamp(resolveOwnMassTons(vehicle), 0.1, 250)
+    local massTons = math.clamp(resolveCapacityMassTons(vehicle, spec), 0.1, 250)
     local horsepower, horsepowerSource = resolveHorsepower(vehicle)
     local provisionalHorsepower = horsepower or math.max(massTons * 20, 20)
     local family = resolveFluidCapacityFamily(vehicle, provisionalHorsepower, massTons)

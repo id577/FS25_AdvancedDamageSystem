@@ -369,6 +369,26 @@
                     </Bitmap>
                 </ScrollingLayout>
                 <Bitmap profile="fs25_settingsTooltipSeparator" id="settingsTooltipSeparator"/>
+                <GuiElement profile="ads_helpCard" id="settingsHelp" visible="false">
+                    <RoundCorner profile="ads_helpFrame" id="helpFrame" size="564px 300px"/>
+                    <RoundCorner profile="ads_helpSurface" id="helpSurface" position="1px -1px" size="562px 298px"/>
+                    <RoundCorner profile="ads_helpAccent" id="helpAccent" position="2px -7px" size="3px 286px"/>
+                    <Bitmap profile="ads_helpIcon" id="helpIcon"/>
+                    <Text profile="ads_helpCaption" id="helpSection"/>
+                    <Text profile="ads_helpTitle" id="helpTitle"/>
+                    <Text profile="ads_helpValue" id="helpValue"/>
+                    <Text profile="ads_helpText" id="helpBody"/>
+                    <RoundCorner profile="ads_helpFrame" id="helpDivider" size="516px 1px" cornerSize="0"/>
+                    <Text profile="ads_helpCaption" id="helpExampleLabel"/>
+                    <Text profile="ads_helpText" id="helpExample"/>
+                    <RoundCorner profile="ads_helpFrame" id="helpTrack" size="516px 8px" cornerSize="0.1"/>
+                    <RoundCorner profile="ads_helpAccent" id="helpHours" size="1px 8px"/>
+                    <RoundCorner profile="ads_helpAccent" id="helpOvernight" size="1px 8px"/>
+                    <Text profile="ads_helpNote" id="helpStart"/>
+                    <Text profile="ads_helpNote" id="helpNoon" textAlignment="center"/>
+                    <Text profile="ads_helpNote" id="helpEnd" textAlignment="right"/>
+                    <Text profile="ads_helpNote" id="helpScope"/>
+                </GuiElement>
                 <ThreePartBitmap profile="ads_menuSettingsDockedSliderBg" id="settingsSliderBox">
                     <ThreePartBitmap profile="ads_menuDockedSliderBox">
                         <Slider profile="ads_menuDockedSlider" id="settingsSlider" dataElementId="settingsLayout"/>

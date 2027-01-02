@@ -14,7 +14,7 @@ end
 
 local function showWarning(warning)
     local duration = warning == "ads_preheat_insufficient_power" and 3500 or 2500
-    g_currentMission:showBlinkingWarning(g_i18n:getText(warning), duration)
+    ADS_Utils.showWarningKey(warning, duration, "restriction")
 end
 
 local function sendWarning(connection, vehicle, warning)

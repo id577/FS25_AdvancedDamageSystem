@@ -284,7 +284,7 @@ end
 
 local function showSupportWarning()
     if not ADS_Utils.isHeadlessServer() then
-        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_daily_supports_blocked"), 3500)
+        ADS_Utils.showWarningKey("ads_daily_supports_blocked", 3500)
     end
 end
 

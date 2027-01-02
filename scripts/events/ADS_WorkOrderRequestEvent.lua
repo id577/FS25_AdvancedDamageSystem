@@ -2,6 +2,8 @@
 -- their target with the implement's synchronized server ID in the same string.
 -- A wrench order requests its own session in the same transaction. An
 -- ordinary PLAYER order from the workshop window still waits for the worker.
+-- A request refused over its price is answered with the server quote, so the
+-- player confirms the price the server will charge.
 ADS_WorkOrderRequestEvent = {}
 local ADS_WorkOrderRequestEvent_mt = Class(ADS_WorkOrderRequestEvent, Event)
 
@@ -16,6 +18,10 @@ local PART_BOX_OBJECT_PREFIX = "object:"
 -- the price, order options and part selection on their normal wire paths.
 local HAND_WORK_REQUEST = "@ADS:handWork"
 
+-- The request this client waits for: onServerQuote presents the server price,
+-- description is the quote the player confirmed, logged when it is refused.
+local pendingRequest = nil
+
 ADS_WorkOrderResultEvent = {}
 local ADS_WorkOrderResultEvent_mt = Class(ADS_WorkOrderResultEvent, Event)
 InitEventClass(ADS_WorkOrderResultEvent, "ADS_WorkOrderResultEvent")
@@ -24,21 +30,74 @@ function ADS_WorkOrderResultEvent.emptyNew()
     return Event.new(ADS_WorkOrderResultEvent_mt)
 end
 
-function ADS_WorkOrderResultEvent.new(success, errorCode)
+function ADS_WorkOrderResultEvent.new(success, errorCode, serverQuote)
     local self = ADS_WorkOrderResultEvent.emptyNew()
     self.success = success == true
     self.errorCode = errorCode or ""
+    self.serverQuote = serverQuote
     return self
+end
+
+local function writeServerQuote(streamId, quote)
+    streamWriteFloat32(streamId, quote.totalPrice)
+    streamWriteFloat32(streamId, quote.suppliesPrice)
+    streamWriteFloat32(streamId, quote.workHours)
+    streamWriteFloat32(streamId, quote.startDelayHours or 0)
+    streamWriteFloat32(streamId, quote.priceMultiplier)
+    streamWriteString(streamId, ADS_Utils.serializePriceLines(quote.orderLines))
+    local count = math.min(#quote.procedures, 128)
+    streamWriteUInt8(streamId, count)
+    for index = 1, count do
+        local procedure = quote.procedures[index]
+        streamWriteString(streamId, procedure.type or "")
+        streamWriteString(streamId, procedure.targetId or "")
+        streamWriteFloat32(streamId, procedure.price or 0)
+        streamWriteFloat32(streamId, procedure.materialPrice or 0)
+        streamWriteFloat32(streamId, procedure.laborPrice or 0)
+        streamWriteFloat32(streamId, procedure.workHours or 0)
+        streamWriteString(streamId, ADS_Utils.serializePriceLines(procedure.lines))
+    end
+end
+
+local function readServerQuote(streamId)
+    local quote = {
+        totalPrice = streamReadFloat32(streamId),
+        suppliesPrice = streamReadFloat32(streamId),
+        workHours = streamReadFloat32(streamId),
+        startDelayHours = streamReadFloat32(streamId),
+        priceMultiplier = streamReadFloat32(streamId),
+        orderLines = ADS_Utils.deserializePriceLines(streamReadString(streamId)) or {},
+        procedures = {}
+    }
+    for index = 1, streamReadUInt8(streamId) do
+        quote.procedures[index] = {
+            type = streamReadString(streamId),
+            targetId = streamReadString(streamId),
+            price = streamReadFloat32(streamId),
+            materialPrice = streamReadFloat32(streamId),
+            laborPrice = streamReadFloat32(streamId),
+            workHours = streamReadFloat32(streamId),
+            lines = ADS_Utils.deserializePriceLines(streamReadString(streamId))
+        }
+    end
+    return quote
 end
 
 function ADS_WorkOrderResultEvent:writeStream(streamId, connection)
     streamWriteBool(streamId, self.success)
     streamWriteString(streamId, self.errorCode)
+    streamWriteBool(streamId, self.serverQuote ~= nil)
+    if self.serverQuote ~= nil then
+        writeServerQuote(streamId, self.serverQuote)
+    end
 end
 
 function ADS_WorkOrderResultEvent:readStream(streamId, connection)
     self.success = streamReadBool(streamId)
     self.errorCode = streamReadString(streamId)
+    if streamReadBool(streamId) then
+        self.serverQuote = readServerQuote(streamId)
+    end
     self:run(connection)
 end
 
@@ -46,6 +105,8 @@ function ADS_WorkOrderResultEvent:run(connection)
     if not connection:getIsServer() then
         return
     end
+    local request = pendingRequest
+    pendingRequest = nil
     local dialog = ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.INSTANCE or nil
     if dialog ~= nil and dialog.isDialogOpen then
         if self.success then
@@ -64,6 +125,15 @@ function ADS_WorkOrderResultEvent:run(connection)
             end
         end
         dialog:syncOrderControls()
+    end
+    if self.serverQuote ~= nil and request ~= nil then
+        if request.description ~= nil then
+            Logging.info("%s", "[ADS] Work order price mismatch: client " .. request.description
+                .. " | server " .. ADS_Maintenance.describeOrderQuote(nil, self.serverQuote))
+        end
+        if request.onServerQuote ~= nil and request.onServerQuote(self.serverQuote) then
+            return
+        end
     end
     if not self.success then
         local key = "ads_ws_error_" .. tostring(self.errorCode)
@@ -265,18 +335,38 @@ function ADS_WorkOrderRequestEvent:submit(connection, farmId)
     )
 end
 
+-- Written only on a refusal. A client repeating the same request does not
+-- repeat the line.
+local lastMismatch = nil
+local function logPriceMismatch(request, serverQuote)
+    local message = string.format("[ADS] Work order price mismatch: %s, %s, client total=%.2f | server %s",
+        tostring(request.vehicle.configFileName), tostring(request.workshopType),
+        request.expectedTotalPrice or 0, ADS_Maintenance.describeOrderQuote(request.vehicle, serverQuote))
+    if message ~= lastMismatch then
+        lastMismatch = message
+        Logging.info("%s", message)
+    end
+end
+
 function ADS_WorkOrderRequestEvent:run(connection)
     local farmId = getRequestFarmId(connection, self.vehicle, self.workshopType)
     if farmId ~= nil then
-        local success, result
+        local success, result, serverQuote
         if ADS_UsedVehicles ~= nil then
-            success, result = ADS_UsedVehicles.runAsCustomer(self.vehicle, farmId, self.submit, self, connection, farmId)
+            success, result, serverQuote = ADS_UsedVehicles.runAsCustomer(self.vehicle, farmId, self.submit, self, connection, farmId)
         else
-            success, result = self:submit(connection, farmId)
+            success, result, serverQuote = self:submit(connection, farmId)
+        end
+        if serverQuote ~= nil then
+            logPriceMismatch(self, serverQuote)
+            -- Identical settings are the precondition of equal quotes: repair a
+            -- client that missed them before it reads the refusal.
+            ADS_SettingsSyncEvent.synchronize(connection)
         end
         connection:sendEvent(ADS_WorkOrderResultEvent.new(
             success,
-            success and "" or tostring(result or "workOrderFailed")
+            success and "" or tostring(result or "workOrderFailed"),
+            serverQuote
         ))
         if success and self.startHandWork then
             ADS_PlayerWorkshop.onSessionRequest(self.vehicle, true, "", connection, result.id)
@@ -294,8 +384,11 @@ function ADS_WorkOrderRequestEvent.sendHandWork(vehicle, descriptor)
     end
 end
 
-function ADS_WorkOrderRequestEvent.send(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice, orderOptions)
+--- onServerQuote(quote) presents the server price of a refused request
+--- and returns true when it opened a new confirmation.
+function ADS_WorkOrderRequestEvent.send(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice, orderOptions, onServerQuote, description)
     if g_client ~= nil then
+        pendingRequest = {onServerQuote = onServerQuote, description = description}
         g_client:getServerConnection():sendEvent(
             ADS_WorkOrderRequestEvent.new(
                 vehicle,

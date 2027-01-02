@@ -111,7 +111,7 @@ function M.getAttachedHeader(host)
 end
 
 local function missing(components, id)
-    return components[id] ~= nil and components[id].installed == false
+    return components ~= nil and components[id] ~= nil and components[id].installed == false
 end
 
 function M.hasSeparateCylinderCircuit(header)
@@ -126,24 +126,33 @@ function M.hasPoweredLines(profile)
     return profile.hasHydraulicDrive == true
 end
 
-function M.getDriveModifier(header, profile)
-    if not M.hasPoweredLines(profile) then return 0 end
-    local spec = header.spec_AdvancedDamageSystemImplement
-    if spec.components and missing(spec.components, "implementHydraulicHoses") then return -1 end
+local function getHydraulicDriveFailureModifier(header)
     local vp = ADS_VehiclePerformance
     if vp.resolveEffect(header, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER") == nil then return 0 end
     return vp.resolveEffectForComponent(header, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER", "implementHydraulicHoses")
 end
 
-function M.isBlocked(header, profile)
-    if profile == nil then return false end
+function M.getDriveModifier(header, profile)
+    if not M.hasPoweredLines(profile) then return 0 end
+    if missing(header.spec_AdvancedDamageSystemImplement.components, "implementHydraulicHoses") then return -1 end
+    return getHydraulicDriveFailureModifier(header)
+end
+
+local function isBlocked(header, profile, faultsEnabled, restrictionsEnabled)
     local components = header.spec_AdvancedDamageSystemImplement.components
-    if components ~= nil and (missing(components, "headerDrive") or missing(components, "headerFeed")
+    if restrictionsEnabled and (missing(components, "headerDrive") or missing(components, "headerFeed")
         or missing(components, profile.workComponentId) or missing(components, "implementFrame")) then
         return true
     end
-    local stop = ADS_VehiclePerformance.resolveEffect(header, "HEADER_STOP")
-    return (stop ~= nil and stop.value > 0) or M.getDriveModifier(header, profile) <= -1
+    local stop = faultsEnabled and ADS_VehiclePerformance.resolveEffect(header, "HEADER_STOP")
+    if stop and stop.value > 0 then return true end
+    if not M.hasPoweredLines(profile) then return false end
+    if missing(components, "implementHydraulicHoses") then return restrictionsEnabled end
+    return faultsEnabled and getHydraulicDriveFailureModifier(header) <= -1
+end
+
+function M.isBlocked(header, profile)
+    return profile ~= nil and isBlocked(header, profile, true, true)
 end
 
 local function hasBeltMonitor(combine, profile)
@@ -153,11 +162,12 @@ local function hasBeltMonitor(combine, profile)
         or path:match("data/vehicles/claas/lexion8900/lexion8900%.xml$")) ~= nil
 end
 
-function M.getBlockWarning(header)
+function M.getBlockWarning(header, faultsEnabled, restrictionsEnabled)
     local profile = M.getProfile(header)
-    if not M.isBlocked(header, profile) then return nil end
+    faultsEnabled = faultsEnabled ~= false
+    if profile == nil or not isBlocked(header, profile, faultsEnabled, restrictionsEnabled ~= false) then return nil end
     local combine = M.getCombine(header)
-    if hasBeltMonitor(combine, profile) then
+    if faultsEnabled and hasBeltMonitor(combine, profile) then
         local failures = header.spec_AdvancedDamageSystemImplement.activeBreakdowns
         local feed = failures and failures.HEADER_FEED_FAILURE
         if feed ~= nil and feed.breakdownProgress >= 1 then
@@ -169,7 +179,7 @@ end
 
 -- Remember a recent command locally so the warning survives the server's
 -- turn-off event arriving in the same update as the terminal fault.
-function M.getWorkingWarning(header, combine)
+function M.getWorkingWarning(header, combine, faultsEnabled, restrictionsEnabled)
     local host, receiver = M.getCombine(header)
     if host == nil or host ~= combine then return nil end
     local spec = header.spec_AdvancedDamageSystemImplement
@@ -178,7 +188,7 @@ function M.getWorkingWarning(header, combine)
         spec.headerLastCommandTime = time
     end
     if spec.headerLastCommandTime ~= nil and time - spec.headerLastCommandTime < 1000 then
-        return M.getBlockWarning(header)
+        return M.getBlockWarning(header, faultsEnabled, restrictionsEnabled)
     end
 end
 

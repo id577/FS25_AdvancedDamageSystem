@@ -296,15 +296,17 @@ local INSPECTION_ICONS = {
 -- inspection. Only the inspection itself is charged when the order starts;
 -- the selected follow-up work is quoted and charged once the inspection
 -- results are known, so it appears as an estimate row and in the estimated
--- duration and finish time only.
-local function buildInspectionConfirmation(self, definition, orderOptions)
+-- duration and finish time only. A server quote replaces the local prices.
+local function buildInspectionConfirmation(self, definition, orderOptions, serverQuote)
     local ctx = ADS_Workshop.getContext(self.workshopType, self.vehicle)
-    local quote = getInspectionQuote(self, definition, orderOptions)
+    local quote = serverQuote ~= nil and serverQuote.procedures[1]
+        or getInspectionQuote(self, definition, orderOptions)
     local hasFollowUp = toFollowUpLevel(self.repairFollowupState) > 0
         or toFollowUpLevel(self.maintenanceFollowupState) > 0
-    local totals = ADS_Maintenance.calculateOrderTotals(
+    local totals = serverQuote or ADS_Maintenance.calculateOrderTotals(
         self.vehicle, ctx, {quote},
         {ids = orderOptions or {}, followUpPlanned = hasFollowUp})
+    totals.procedures = totals.procedures or {quote}
     local procedures = {{
         name = g_i18n:getText("ads_inspection_setup_" .. self.inspectionType .. "_title"),
         icon = inspectionIconDirectory .. INSPECTION_ICONS[self.inspectionType],
@@ -342,7 +344,8 @@ local function buildInspectionConfirmation(self, definition, orderOptions)
         -- so the estimate only sums the follow-up procedure quotes.
         local followUpPrice = 0
         local followUpHours = 0
-        for _, followUpQuote in ipairs(getFollowUpEstimate(self, definition.level, quote.procedure.attachmentId)) do
+        for _, followUpQuote in ipairs(getFollowUpEstimate(self, definition.level,
+            quote.procedure ~= nil and quote.procedure.attachmentId or nil)) do
             followUpPrice = followUpPrice + math.max(tonumber(followUpQuote.price) or 0, 0)
             followUpHours = followUpHours + math.max(tonumber(followUpQuote.workHours)
                 or ((tonumber(followUpQuote.duration) or 0) / 3600000), 0)
@@ -375,7 +378,7 @@ local function buildInspectionConfirmation(self, definition, orderOptions)
             finish = formatFollowUpEstimate(hasFollowUp,
                 ADS_Utils.formatFinishTime(finishTime, finishDays))
         }
-    }
+    }, totals
 end
 
 -- Starting an inspection goes through the shared work order confirmation,
@@ -397,78 +400,111 @@ function ADS_InspectionSetupDialog:onClickStart()
         or ADS_Maintenance.supportsServicePackages == nil
         or ADS_Maintenance.supportsServicePackages(self.vehicle)
     local maintenanceLevel = supportsPackages and toFollowUpLevel(self.maintenanceFollowupState) or 0
-    local totalPrice, confirmation = buildInspectionConfirmation(self, definition, {})
-
-    ADS_WorkOrderConfirmationDialog.show({
-        mode = "start",
+    -- This window closes with the request; the order keeps what its
+    -- confirmation page needs if the server answers with another price.
+    local order = {
         vehicle = self.vehicle,
         workshopType = self.workshopType,
-        showResetServiceInterval = false,
-        title = g_i18n:getText("ads_inspection_setup_title"),
-        question = g_i18n:getText("ads_inspection_confirm_question"),
-        procedures = confirmation.procedures,
-        confirmText = g_i18n:getText("ads_inspection_setup_start"),
-        summary = confirmation.summary,
-        options = ADS_WorkOrderConfirmationDialog.buildOptionPresentations(
-            ADS_Workshop.getContext(self.workshopType, self.vehicle),
-            self.vehicle
-        ),
-        requote = function(selectedOptions)
-            local newPrice, result = buildInspectionConfirmation(
-                self, definition, selectedOptions)
-            totalPrice = newPrice
-            return result
-        end,
-        callback = function(_, selectedOptions)
-            local success = true
-            local errorCode = nil
-            if g_server ~= nil then
-                success, errorCode = self.vehicle:submitWorkOrder(
-                    self.workshopType,
-                    descriptors,
-                    false,
-                    repairLevel,
-                    maintenanceLevel,
-                    totalPrice,
-                    selectedOptions or {},
-                    g_currentMission:getFarmId()
-                )
-            else
-                ADS_WorkOrderRequestEvent.send(
-                    self.vehicle,
-                    self.workshopType,
-                    descriptors,
-                    false,
-                    repairLevel,
-                    maintenanceLevel,
-                    totalPrice,
-                    selectedOptions or {}
-                )
-            end
-            if not success then
-                local key = "ads_ws_error_" .. tostring(errorCode)
-                local message = g_i18n:getText(key)
-                if message == nil or message == "" or message == key then
-                    message = tostring(errorCode or "Unable to start inspection")
+        inspectionType = self.inspectionType,
+        repairFollowupState = self.repairFollowupState,
+        maintenanceFollowupState = self.maintenanceFollowupState
+    }
+
+    local function showConfirmation(serverQuote, requestedOptions)
+        local totalPrice, confirmation, shownQuote = buildInspectionConfirmation(
+            order, definition, requestedOptions or {}, serverQuote)
+        ADS_WorkOrderConfirmationDialog.show({
+            mode = "start",
+            vehicle = order.vehicle,
+            workshopType = order.workshopType,
+            showResetServiceInterval = false,
+            title = g_i18n:getText("ads_inspection_setup_title"),
+            question = g_i18n:getText(serverQuote ~= nil and "ads_ws_server_price_question"
+                or "ads_inspection_confirm_question"),
+            procedures = confirmation.procedures,
+            confirmText = g_i18n:getText("ads_inspection_setup_start"),
+            summary = confirmation.summary,
+            options = serverQuote == nil and ADS_WorkOrderConfirmationDialog.buildOptionPresentations(
+                ADS_Workshop.getContext(order.workshopType, order.vehicle),
+                order.vehicle
+            ) or {},
+            requote = serverQuote == nil and function(selectedOptions)
+                local newPrice, result, newQuote = buildInspectionConfirmation(
+                    order, definition, selectedOptions)
+                totalPrice, shownQuote = newPrice, newQuote
+                return result
+            end or nil,
+            callback = function(_, selectedOptions)
+                local success = true
+                local errorCode, newQuote = nil, nil
+                selectedOptions = requestedOptions or selectedOptions or {}
+                local function onServerQuote(quote)
+                    local workshopDialog = ADS_WorkshopDialog ~= nil
+                        and ADS_WorkshopDialog.INSTANCE or nil
+                    if order.vehicle.isDeleted or #quote.procedures ~= 1
+                        or (self.vehicle ~= order.vehicle and (workshopDialog == nil
+                            or not workshopDialog.isDialogOpen or workshopDialog.vehicle ~= order.vehicle)) then
+                        return false
+                    end
+                    showConfirmation(quote, selectedOptions)
+                    return true
                 end
-                InfoDialog.show(message)
-                if errorCode == "priceChanged" then
-                    self:updateContent()
+                if g_server ~= nil then
+                    success, errorCode, newQuote = order.vehicle:submitWorkOrder(
+                        order.workshopType,
+                        descriptors,
+                        false,
+                        repairLevel,
+                        maintenanceLevel,
+                        totalPrice,
+                        selectedOptions,
+                        g_currentMission:getFarmId()
+                    )
+                else
+                    ADS_WorkOrderRequestEvent.send(
+                        order.vehicle,
+                        order.workshopType,
+                        descriptors,
+                        false,
+                        repairLevel,
+                        maintenanceLevel,
+                        totalPrice,
+                        selectedOptions,
+                        onServerQuote,
+                        ADS_Maintenance.describeOrderQuote(order.vehicle, shownQuote)
+                    )
                 end
-                return false
+                if not success then
+                    if errorCode == "priceChanged" and self.vehicle ~= nil then
+                        self:updateContent()
+                    end
+                    if newQuote ~= nil and onServerQuote(newQuote) then
+                        return false
+                    end
+                    local key = "ads_ws_error_" .. tostring(errorCode)
+                    local message = g_i18n:getText(key)
+                    if message == nil or message == "" or message == key then
+                        message = tostring(errorCode or "Unable to start inspection")
+                    end
+                    InfoDialog.show(message)
+                    return false
+                end
+                local workshopDialog = ADS_WorkshopDialog ~= nil
+                    and ADS_WorkshopDialog.INSTANCE or nil
+                if workshopDialog ~= nil and workshopDialog.isDialogOpen then
+                    workshopDialog.workOrderRequestPending = g_server == nil
+                    workshopDialog:setActivePage("overview")
+                    workshopDialog:updateInspectionState()
+                    workshopDialog:syncOrderControls()
+                end
+                if self.vehicle ~= nil then
+                    self:close()
+                end
+                return true
             end
-            local workshopDialog = ADS_WorkshopDialog ~= nil
-                and ADS_WorkshopDialog.INSTANCE or nil
-            if workshopDialog ~= nil and workshopDialog.isDialogOpen then
-                workshopDialog.workOrderRequestPending = g_server == nil
-                workshopDialog:setActivePage("overview")
-                workshopDialog:updateInspectionState()
-                workshopDialog:syncOrderControls()
-            end
-            self:close()
-            return true
-        end
-    })
+        })
+    end
+    showConfirmation()
 end
 
 function ADS_InspectionSetupDialog:onClickRepairOption(state)

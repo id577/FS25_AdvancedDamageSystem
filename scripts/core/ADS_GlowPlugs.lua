@@ -115,7 +115,7 @@ function M.request(vehicle)
     if notNeeded then
         vehicle.spec_AdvancedDamageSystem.preheatNotNeededUntil = (g_time or 0) + cfg.INDICATOR.NOT_NEEDED_DURATION
     elseif warning ~= nil then
-        g_currentMission:showBlinkingWarning(g_i18n:getText(warning), 2500)
+        ADS_Utils.showWarningKey(warning, 2500, "restriction")
     end
     return false
 end

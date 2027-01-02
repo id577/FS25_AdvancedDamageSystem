@@ -192,7 +192,7 @@ end
 function M.showDenied()
     if g_currentMission == nil or g_localPlayer == nil or ADS_Utils.isHeadlessServer() then return end
     ADS_WallMount.stopInstallation(M)
-    g_currentMission:showBlinkingWarning(g_i18n:getText(BLOCKED_KEY), 2000)
+    ADS_Utils.showWarningKey(BLOCKED_KEY, 2000)
     ADS_ServicePointHud.playDenied()
 end
 

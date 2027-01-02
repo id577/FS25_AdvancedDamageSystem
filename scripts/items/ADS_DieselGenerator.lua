@@ -182,7 +182,7 @@ end
 -- ----------------------------------------------------------
 
 local function warnEmpty()
-    g_currentMission:showBlinkingWarning(g_i18n:getText("ads_generator_empty"), 2500)
+    ADS_Utils.showWarningKey("ads_generator_empty", 2500)
 end
 
 local function canWarnOperator(vehicle, key, farmWide)
@@ -199,8 +199,12 @@ end
 function M.notifyOverload(vehicle)
     local spec = getSpec(vehicle)
     if spec ~= nil and spec.presentation and canWarnOperator(vehicle, spec.key, true) then
-        g_currentMission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_CRITICAL,
-            g_i18n:getText("ads_generator_overload"))
+        local text = g_i18n:getText("ads_generator_overload")
+        if ADS_Hud ~= nil and ADS_Hud.showSideNotice ~= nil
+            and ADS_Hud.showSideNotice("DG7500", text, "critical", "power") then
+            return
+        end
+        g_currentMission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_CRITICAL, text)
     end
 end
 

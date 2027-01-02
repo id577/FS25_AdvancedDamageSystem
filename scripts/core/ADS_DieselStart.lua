@@ -2,18 +2,22 @@
 -- admission uses live causes, independent of legacy difficulty scores.
 -- An audio forecast may supply the current cold condition before the
 -- stopped engine's marker refreshes. Actual requests use the synced state.
+-- The starter slows on compression and recovers after top dead center.
+-- Shaft angle, flywheel inertia and per-stroke load changes determine speed.
+-- Near the cold firing threshold part of the load persists across several cycles.
+-- This changes shaft speed within the existing torque envelope only.
 -- Server-side four-stroke diesel start. The starter and combustion contribute
--- separately to shaft speed. The caller can supply a normalized throttle
--- request instead of a driver's axis. Each compression samples the shared charge,
+-- separately to shaft speed. Each compression samples the shared charge,
 -- injection and cylinder scatter. During cranking and stabilization,
 -- metering and timing errors reduce useful work. A lost command delivers
 -- no fuel even when the pump is maintaining pressure. Starter-induced
 -- voltage faults end as the overrunning clutch releases. A successful burn
 -- adds impulse and residual heat. Late cold burns transfer less work
 -- to the shaft, and reliable firing needs sustained temperature across
--- successive compressions. Once the starter releases, the driver can
--- use remaining pump capacity to reach idle. After native ON, follow the
--- shaft until combustion settles or the short start window expires.
+-- successive compressions. By default the governor draws on spare pump
+-- flow after weak strokes until the engine reaches idle or stalls. Regular
+-- effects take over at native ON. Optional stabilization enables pedal
+-- assistance at release and continues combustion briefly after native ON.
 -- The governor and driver meter fuel. Sustained missing work can stop
 -- the engine. After the last stroke, the existing RPM, sound and mist
 -- response fades as the regular idle wave returns. No extra combustion
@@ -126,9 +130,15 @@ function M.applyCompressionLoad(spec, d)
     local valves = leakage(spec.components, spec.activeBreakdowns, "cylinderHeadValveTrain",
         "CYLINDER_HEAD_VALVE_TRAIN_FAILURE", cfg.VALVE_WEAR_LEAK, cfg.VALVE_FAULT_LEAK)
     d.leak = cfg.BASE_LEAK + rings + valves
-    -- Lower trapped mass reduces the compressive part of shaft resistance.
-    -- The oil drag and the starting position sampled on engagement stay intact.
-    d.compression = d.compression * (1 - cfg.LOAD_SHARE * (1 - math.exp(-rings - valves)))
+    local drive = ADS_Config.COMPONENTS.HARD_START.DRIVE
+    local escaped = 1 - math.exp(-rings - valves)
+    local mean = (drive.LOAD_MIN + drive.LOAD_MAX) * 0.5
+    -- A leak also costs expansion work on the return stroke. Use a
+    -- quadratic relief for net motoring drag so a small leak cannot
+    -- buy the full reduction in peak resistance on every shaft turn.
+    d.crankLoad = mean * (1 - cfg.LOAD_SHARE * escaped * escaped)
+    d.loadRange = (drive.LOAD_MAX - drive.LOAD_MIN) * 0.5 * (1 - cfg.LOAD_SHARE * escaped)
+    d.compression = mean * (1 - cfg.LOAD_SHARE * escaped)
 end
 
 function M.initialize(vehicle, d, retainedHeat)
@@ -149,7 +159,16 @@ function M.initialize(vehicle, d, retainedHeat)
     d.cylinders = ADS_VehicleProfile.getCrankingCylinderCount(vehicle)
     d.strokeTurns = 2 / d.cylinders
     d.stabilityGain = 1 - math.exp(-d.strokeTurns / fire.STABILITY_TURNS)
-    d.nextStroke = d.strokeTurns
+    -- Randomize only the initial shaft position. Compression variation
+    -- and combustion have independent, repeatable sequences after engagement.
+    d.nextStroke = (1 - math.random()) * d.strokeTurns
+    d.loadState = math.floor(math.random() * 2147483645) + 1
+    -- Cold mechanical resistance follows the block, not glow plug temperature.
+    -- Warm engines retain their original per-stroke load, even with a weak starter.
+    local drive = ADS_Config.COMPONENTS.HARD_START.DRIVE
+    local threshold = ADS_Config.RUNTIME_STATES.COLD_ENGINE.DIESEL_THRESHOLD_C
+    d.slowLoadShare = drive.SLOW_LOAD_SHARE * math.clamp((threshold - d.engineC) / (threshold - drive.SLOW_LOAD_FULL_C), 0, 1)
+    d.loadBias, d.slowLoad, d.meanStarterRpm = 0, 0, 0
     d.fireCount, d.strokeCount, d.lastKickRpm = 0, 0, 0
     d.fireRpm, d.starterRpm, d.progress = 0, 0, 0
     d.catchRpm = fire.CATCH_RPM
@@ -192,11 +211,32 @@ local function heatBalance(d, rpm, gain, cfg)
     return input / math.max(loss, 0.000001), loss
 end
 
--- One draw per compression, never per frame. Keep the sequence local so
--- muted clients, extra HUD updates and unrelated effects cannot change it.
-local function nextSample(d)
-    d.randomState = d.randomState * 16807 % 2147483647
-    return d.randomState / 2147483647
+-- Advance independent load and firing sequences by stroke, never by frame.
+local function nextSample(state)
+    state = state * 16807 % 2147483647
+    return state, state / 2147483647
+end
+
+-- Sample once per compression, even on a misfire. Keep the same stroke
+-- sequence as the shaft moves in and out of the marginal speed range.
+local function updateCompressionLoad(d, cfg)
+    local sample
+    d.loadState, sample = nextSample(d.loadState)
+    local bias = 2 * sample - 1
+    if d.slowLoadShare > 0 then
+        if (d.strokeCount - 1) % (d.cylinders * cfg.SLOW_LOAD_CYCLES) == 0 then
+            d.slowLoad = bias
+        end
+        -- Use starter speed alone so a firing impulse cannot change resistance.
+        -- Redistribute the existing scatter without adding another torque term.
+        local gap = math.abs(d.targetRpm - d.minimum)
+        if gap < cfg.SLOW_LOAD_END_RPM then
+            local fade = (cfg.SLOW_LOAD_END_RPM - gap) / (cfg.SLOW_LOAD_END_RPM - cfg.SLOW_LOAD_FULL_RPM)
+            local share = d.slowLoadShare * math.min(1, fade)
+            bias = (1 - share) * bias + share * d.slowLoad
+        end
+    end
+    d.loadBias = d.loadBias + (cfg.LOAD_SCATTER * bias - d.loadBias) * cfg.LOAD_RESPONSE
 end
 
 local function ignitionChance(d, cfg, quality, stableMarginC, coldShare)
@@ -211,7 +251,8 @@ local function sampleBurn(d, start, quench)
     local cylinder = d.strokeCount % d.cylinders
     d.strokeCount = d.strokeCount + 1
     d.lastBurn, d.fireChance = 0, 0
-    local sample = nextSample(d)
+    local sample
+    d.randomState, sample = nextSample(d.randomState)
     -- One kick improves compression immediately, but cannot warm every
     -- chamber at once. Follow rising margins in shaft turns, including
     -- missed strokes. A loss of speed or heat takes effect immediately.
@@ -292,7 +333,11 @@ local function compressStroke(d, start, time)
         -- full-load acceleration across the actual firing order. The governor
         -- trims the dose when the next burn would overshoot idle.
         local run = start.RUN_UP
-        local gain = 120 * d.strokeTurns * run.FULL_LOAD * math.sqrt(f.delivery) * f.spray * d.lastBurn * work
+        -- Keep the low-dose response for starved cylinders. Above the nominal
+        -- dose the automatic governor earns work in proportion to fuel delivered.
+        local dose = f.delivery
+        if dose < 1 or start.AFTER_START.ENABLED then dose = math.sqrt(dose) end
+        local gain = 120 * d.strokeTurns * run.FULL_LOAD * dose * f.spray * d.lastBurn * work
         local headroom = d.idleRpm ^ 2 - d.rpm ^ 2
         if headroom <= 0 or gain <= 0 then
             d.lastBurn = 0
@@ -339,14 +384,19 @@ end
 function M.advance(d, dt, vehicle, pedal)
     local start = ADS_Config.COMPONENTS.HARD_START
     local governor = start.AFTER_START.GOVERNOR
-    -- Read the replicated pedal once per update. A held input applies to
-    -- the first free stroke, including release partway through this tick.
-    d.pedal = vehicle and governor.ENABLED and startPedal(vehicle, pedal) or 0
-    d.runUpRequest = d.pedal * governor.PEDAL_GAIN
+    -- The optional manual mode accepts either a replicated axis or a caller's
+    -- request. Automatic run-up never samples the driver's controls.
+    local automatic = not start.AFTER_START.ENABLED
+    d.pedal = not automatic and vehicle and governor.ENABLED and startPedal(vehicle, pedal) or 0
+    if not automatic then d.runUpRequest = d.pedal * governor.PEDAL_GAIN end
     local cfg, fire = start.COMPRESSION, start.COMBUSTION
     local step = fire.STEP_MS
     local wallDecay = math.exp(-start.AFTER_START.WALL_LOSS_PER_S * step / 1000)
     local response = 1 - math.exp(-step / d.tau)
+    local drive = start.DRIVE
+    local rated = ADS_Config.ELECTRICAL.CRANK_SPEED.RATED_RPM
+    local wave = (1 - drive.LOAD_SCATTER) * d.rippleRpm
+    local radians = 2 * math.pi / d.strokeTurns
     local coast = fire.COAST_MS / (1 + d.drag)
     local loss = 1 - math.exp(-step / coast)
     local interval = d.remainderMs + dt
@@ -361,9 +411,14 @@ function M.advance(d, dt, vehicle, pedal)
             -- Below firing speed there is no remaining source of torque.
             d.stalled = nextRpm < d.minimum
         else
-            local delta = d.targetRpm - d.starterRpm
-            turns = (d.targetRpm * step - delta * d.tau * response + d.fireRpm * coast * loss) / 60000
+            -- Torque opposes the shaft before TDC and helps it afterwards.
+            -- Apply it through the same inertial response as electrical drive.
+            local phase = (d.nextStroke - d.turns) * radians
+            local target = math.clamp(d.loadCenterRpm - d.rippleRpm * d.loadBias - wave * math.sin(phase), 0, rated)
+            local delta = target - d.starterRpm
+            turns = (target * step - delta * d.tau * response + d.fireRpm * coast * loss) / 60000
             d.starterRpm = d.starterRpm + delta * response
+            d.meanStarterRpm = d.meanStarterRpm + (d.targetRpm - d.meanStarterRpm) * response
             d.fireRpm = d.fireRpm * (1 - loss)
             d.rpm = d.starterRpm + d.fireRpm
         end
@@ -380,6 +435,14 @@ function M.advance(d, dt, vehicle, pedal)
         while d.turns >= d.nextStroke and not d.caught do
             d.nextStroke = d.nextStroke + d.strokeTurns
             compressStroke(d, start, interval - remaining)
+            if not d.runUp then
+                updateCompressionLoad(d, drive)
+            elseif automatic then
+                -- Request reserve for the next stroke, starting at release.
+                -- The pump must still build pressure and cover return flow.
+                local shortfall = 1 - d.lastBurn * d.fuel.spray
+                d.runUpRequest = math.clamp(shortfall * (1 - d.rpm / d.idleRpm), 0, start.RUN_UP.AUTO_RESERVE)
+            end
         end
         remaining = remaining - step
     end
@@ -416,11 +479,21 @@ end
 --                  COMBUSTION AFTER START
 -- ==========================================================
 
+-- Retain only the temperature rises for a quick restart. Cooling starts
+-- at shutdown and bulk engine temperature remains ADS_Thermal's concern.
+local function rememberRunningHeat(spec, d)
+    spec.dieselRunningHeat = {heatC = d.heatC, wallRiseC = d.wallRiseC}
+end
+
 -- Keep the final crank reading immutable. The new counters start at ON,
 -- but injection pressure, shaft phase, heat and the local random stream
 -- continue from the last successful compression.
 function M.beginAfterStart(vehicle, drive)
     local spec = vehicle.spec_AdvancedDamageSystem
+    if not ADS_Config.COMPONENTS.HARD_START.AFTER_START.ENABLED then
+        rememberRunningHeat(spec, drive)
+        return
+    end
     local f = drive.fuel
     local d = {
         mechanical = drive.mechanical, compression = drive.compression, leak = drive.leak,
@@ -631,10 +704,8 @@ function M.endAfterStart(vehicle, overshootMs)
     local spec = vehicle.spec_AdvancedDamageSystem
     local d = spec.dieselAfterStart
     if not d then return end
-    -- No further simulation while running. Keep only the two local rises,
-    -- separate from the bulk temperature maintained by ADS_Thermal.
     if (d.stable or d.timedOut) and not spec.starterTest then
-        spec.dieselRunningHeat = {heatC = d.heatC, wallRiseC = d.wallRiseC}
+        rememberRunningHeat(spec, d)
     end
     spec.dieselAfterStart = nil
     -- Only a normal exit has a handoff. A long effects tick may already

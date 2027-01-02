@@ -6,6 +6,7 @@
 -- A first handover uses the chosen interval even when settings were changed
 -- after onLoad. Explicit reinitialization retains a player's custom interval.
 -- Player cancellations identify the displayed order before any settlement.
+-- Insufficient funds for follow-up work use the cost warning on the local HUD.
 -- Join and re-enable snapshots replace the entire client history and its
 -- last-entry reference. Ordinary updates still send individual receipts.
 -- Vehicle and implement updates separate orders and progress from the last
@@ -5030,10 +5031,8 @@ function M.getProcedureTypeHandler(typeId)
     return procedureTypeHandlers[typeId]
 end
 
--- The two vehicle values every component price follows: the configured new
--- vehicle price and the maintainability. A pricing target is a vehicle or a
--- plain source {vehiclePrice = ..., maintainability = ...}, so a store item
--- without a vehicle instance (the parts menu of the shop) prices the same.
+-- Model and appraisal quotes carry the motor flag without a live vehicle.
+-- Older price sources without the flag keep the standard implement rates.
 local function getPricingTargetValues(target)
     if type(target) ~= "table" then
         return 0, 1
@@ -5041,13 +5040,13 @@ local function getPricingTargetValues(target)
     local spec = M.getVehicleSpec(target)
     if spec == nil then
         return math.max(tonumber(target.vehiclePrice) or 0, 0),
-            math.max(tonumber(target.maintainability) or 1, 0.001)
+            math.max(tonumber(target.maintainability) or 1, 0.001), target.isMotorized == true
     end
     local newPrice = ADS_Components.getConfiguredVehiclePrice ~= nil
         and ADS_Components.getConfiguredVehiclePrice(target)
         or (target.getPrice ~= nil and target:getPrice() or 0)
     return math.max(tonumber(newPrice) or 0, 0),
-        math.max(tonumber(spec.maintainability) or 1, 0.001)
+        math.max(tonumber(spec.maintainability) or 1, 0.001), target.spec_AdvancedDamageSystem ~= nil
 end
 
 -- Shared pricing base of the component procedures: the component base price
@@ -5056,10 +5055,15 @@ local function getComponentPricingData(vehicle, componentId)
     local config = ADS_Config.MAINTENANCE
     local definition = ADS_Components.getComponentDefinition(componentId)
     local workshopDefinition = definition ~= nil and definition.workshop or nil
-    local newPrice, maintainability = getPricingTargetValues(vehicle)
+    local newPrice, maintainability, motorized = getPricingTargetValues(vehicle)
     local componentPriceRatio = math.max(tonumber(
         workshopDefinition ~= nil and workshopDefinition.priceRatio
     ) or 0, 0)
+    -- The whole carrier is included in the machine price. Scale parts and
+    -- labor together without changing the registry weights used for wear.
+    if motorized and definition ~= nil and definition.assemblyId == "mowerMechanisms" then
+        componentPriceRatio = componentPriceRatio * ADS_Config.COMPONENTS.MOWER.SELF_PROPELLED_PRICE_FACTOR
+    end
     return {
         workshopDefinition = workshopDefinition,
         laborHours = workshopDefinition ~= nil and workshopDefinition.laborHours or nil,
@@ -5074,7 +5078,7 @@ end
 
 --- Price of one new part of a component: the single part price formula of
 --- the replacement quotes, the parts menu and the parts boxes. target is a
---- vehicle or a plain source {vehiclePrice, maintainability}; partType is an
+--- vehicle or a plain source {vehiclePrice, maintainability, isMotorized}; partType is an
 --- AdvancedDamageSystem.PART_TYPES value. A workshop context (type id or
 --- resolved ctx) applies its part price multiplier (a storekeeper discount);
 --- without one the price is the list price. Returns 0 for a component
@@ -8539,13 +8543,13 @@ end
 -- ----------------------------------------------------------
 
 local function notifyFollowUpCancelled(charge)
-    if ADS_Hud == nil or ADS_Hud.showNotification == nil or g_i18n == nil then
+    if ADS_Hud == nil or ADS_Hud.showNotification == nil or g_i18n == nil or ADS_Utils.isHeadlessServer() then
         return
     end
     ADS_Hud.showNotification(string.format(
         g_i18n:getText("ads_ws_followup_cancelled_notification"),
         g_i18n:formatMoney(math.floor(charge), 0, true, false)
-    ), 6000, nil, nil, "stopped")
+    ), 6000, nil, nil, "funds")
 end
 
 -- Materializes the follow-up work of the work order once its inspection has
@@ -8812,6 +8816,64 @@ local function workOrderHasNonInspectionWork(workOrder)
     return false
 end
 
+-- The authoritative invoice of a refused draft, in the order the client
+-- listed the work. The shape follows calculateOrderTotals and quoteProcedure,
+-- so the confirmation window presents it like a local quote.
+local function buildOrderQuote(workOrder, totals)
+    local procedures = {}
+    for index, procedure in ipairs(workOrder.procedures) do
+        procedures[index] = {
+            id = procedure.id,
+            type = procedure.type,
+            targetId = procedure.targetId,
+            price = procedure.price,
+            materialPrice = procedure.materialPrice,
+            laborPrice = procedure.laborPrice,
+            workHours = (tonumber(procedure.duration) or 0) / 3600000,
+            lines = copyPriceLines(procedure.priceLines)
+        }
+    end
+    table.sort(procedures, function(first, second) return first.id < second.id end)
+    return {
+        procedures = procedures,
+        suppliesPrice = totals.suppliesPrice,
+        orderLines = copyPriceLines(totals.orderLines) or {},
+        totalPrice = totals.totalPrice,
+        workHours = totals.workHours,
+        startDelayHours = totals.startDelayHours,
+        priceMultiplier = getWorkshopWorkPriceMultiplier()
+    }
+end
+
+--- One log line of a quote for a price mismatch. vehicle adds the inputs of
+--- this peer and must be nil for a quote received from the other one.
+function M.describeOrderQuote(vehicle, quote)
+    local parts = {string.format("total=%.2f supplies=%.2f priceMultiplier=%.2f",
+        tonumber(quote.totalPrice) or 0, tonumber(quote.suppliesPrice) or 0,
+        tonumber(quote.priceMultiplier) or getWorkshopWorkPriceMultiplier())}
+    local spec = vehicle ~= nil and M.getVehicleSpec(vehicle) or nil
+    if spec ~= nil then
+        local capacities = spec.fluidCapacities or {}
+        parts[#parts + 1] = string.format(
+            "maintainability=%.2f oil=%.1fL utto=%.1fL hydraulic=%.1fL coolant=%.1fL",
+            tonumber(spec.maintainability) or 1, tonumber(capacities.motorOilLiters) or 0,
+            tonumber(capacities.transmissionHydraulicOilLiters) or 0,
+            tonumber(capacities.hydraulicOilLiters) or 0, tonumber(capacities.coolantLiters) or 0)
+    end
+    for _, quoted in ipairs(quote.procedures or {}) do
+        local procedure = quoted.procedure or quoted
+        parts[#parts + 1] = string.format("%s:%s price=%.2f material=%.2f labor=%.2f",
+            tostring(procedure.type), tostring(procedure.targetId), tonumber(quoted.price) or 0,
+            tonumber(quoted.materialPrice) or 0, tonumber(quoted.laborPrice) or 0)
+    end
+    for _, line in ipairs(quote.orderLines or {}) do
+        parts[#parts + 1] = string.format("%s=%.2f", tostring(line.id), tonumber(line.amount) or 0)
+    end
+    return table.concat(parts, " | ")
+end
+
+--- Starts the draft of the vehicle. A refusal with "priceChanged" also returns
+--- the server quote; the player has to confirm it in a new request.
 function M.startWorkOrder(vehicle, expectedTotalPrice)
     if vehicle == nil or M.getVehicleSpec(vehicle) == nil or not vehicle.isServer then
         return false, "serverOnly"
@@ -8916,7 +8978,7 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
         return firstPriority == secondPriority and first.id < second.id
             or firstPriority < secondPriority
     end)
-    updateWorkOrderTotals(vehicle, workOrder, ctx)
+    local totals = updateWorkOrderTotals(vehicle, workOrder, ctx)
 
     -- The client pays exactly the sum it saw in the confirmation window; a
     -- drifted price cancels the draft instead of charging a surprise amount.
@@ -8924,7 +8986,7 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     if expectedTotalPrice ~= nil and math.abs(
         (tonumber(workOrder.totalPrice) or 0) - (tonumber(expectedTotalPrice) or 0)
     ) > 1 then
-        return false, "priceChanged"
+        return false, "priceChanged", buildOrderQuote(workOrder, totals)
     end
 
     if (workOrder.mechanicFarmId or 0) > 0
@@ -8989,6 +9051,9 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     end
     workOrder.procedures[1].status = M.PROCEDURE_STATUS.RUNNING
     setRunningWorkOrderState(vehicle)
+    -- An implement has no engine to stop. Shut down its own drive as soon
+    -- as payment succeeds, before the next scheduled implement update.
+    if vehicle.spec_mower ~= nil then ADS_Mowers.stopBlockedWork(vehicle) end
     addOrderChargeLogEntry(vehicle, workOrder)
     spec.maintenanceTimer = workOrder.totalDuration
     spec.maintenanceClockHours = ADS_Workshop.getAbsoluteHours()
@@ -9047,11 +9112,11 @@ function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInter
         end
     end
 
-    local started, result = M.startWorkOrder(vehicle, expectedTotalPrice)
+    local started, result, serverQuote = M.startWorkOrder(vehicle, expectedTotalPrice)
     if not started then
         M.getVehicleSpec(vehicle).workOrder = nil
         M.raiseDirty(vehicle)
-        return false, result
+        return false, result, serverQuote
     end
     return true, result
 end
@@ -9633,6 +9698,22 @@ end
 --                    SERVICE COMPLETION
 -- ----------------------------------------------------------
 
+local function showServiceNotice(vehicle, text, kind, icon)
+    local mission = g_currentMission
+    if ADS_Utils.isHeadlessServer() or mission.hud == nil
+        or vehicle:getOwnerFarmId() ~= mission:getFarmId() then
+        return
+    end
+    local name = vehicle:getFullName()
+    if ADS_Hud ~= nil and ADS_Hud.showSideNotice ~= nil
+        and ADS_Hud.showSideNotice(name, text, kind, icon) then
+        return
+    end
+    if mission.hud.addSideNotification ~= nil then
+        mission.hud:addSideNotification({ 1, 1, 1, 1 }, name .. ": " .. text)
+    end
+end
+
 function M.completeService(vehicle)
     local spec = M.getVehicleSpec(vehicle)
     local states = AdvancedDamageSystem.STATUS
@@ -9714,11 +9795,8 @@ function M.completeService(vehicle)
     -- TODO(component workshop): replace the removed transmission stress cap with
     -- a repair effect on the component referenced by the breakdown.
 
-    local completionText = vehicle:getFullName()
-        .. ": "
-        .. g_i18n:getText(serviceType)
-        .. " "
-        .. g_i18n:getText("ads_spec_maintenance_complete_notification")
+    local completionMessage = string.format(
+        g_i18n:getText("ads_spec_maintenance_complete_notification"), g_i18n:getText(serviceType))
 
     if serviceType == states.INSPECTION or serviceType == states.MAINTENANCE then
         local visibleBreakdownCount = 0
@@ -9729,11 +9807,11 @@ function M.completeService(vehicle)
         end
 
         if visibleBreakdownCount == 0 then
-            completionText = completionText
+            completionMessage = completionMessage
                 .. ". "
                 .. g_i18n:getText("ads_spec_inspection_no_issues_detected_notification")
         else
-            completionText = completionText
+            completionMessage = completionMessage
                 .. ". "
                 .. string.format(
                     g_i18n:getText("ads_spec_inspection_issues_detected_notification"),
@@ -9742,11 +9820,8 @@ function M.completeService(vehicle)
         end
     end
 
-    if g_currentMission.hud ~= nil
-        and g_currentMission.hud.addSideNotification ~= nil
-        and vehicle:getOwnerFarmId() == g_currentMission:getFarmId() then
-        g_currentMission.hud:addSideNotification({ 1, 1, 1, 1 }, completionText)
-    end
+    showServiceNotice(vehicle, completionMessage, "success", "done")
+    local completionText = vehicle:getFullName() .. ": " .. completionMessage
 
     if g_currentMission:getFarmId() == vehicle.ownerFarmId
         and ADS_Main.samples ~= nil
@@ -9830,34 +9905,18 @@ function M.completeService(vehicle)
                     )
                 end
                 local nextServiceText = string.format(
-                    "%s: %s",
-                    vehicle:getFullName(),
-                    string.format(
-                        g_i18n:getText("ads_spec_next_planned_service_notification"),
-                        g_i18n:getText(nextServiceType)
-                    )
+                    g_i18n:getText("ads_spec_next_planned_service_notification"),
+                    g_i18n:getText(nextServiceType)
                 )
-                if g_currentMission.hud ~= nil
-                    and g_currentMission.hud.addSideNotification ~= nil
-                    and vehicle:getOwnerFarmId() == g_currentMission:getFarmId() then
-                    g_currentMission.hud:addSideNotification({ 1, 1, 1, 1 }, nextServiceText)
-                end
+                showServiceNotice(vehicle, nextServiceText, "info", "repair")
             end
             ADS_VehicleChangeStatusEvent.send(vehicle, completionText)
         else
             local notEnoughMoneyText = string.format(
-                "%s: %s",
-                vehicle:getFullName(),
-                string.format(
-                    g_i18n:getText("ads_spec_next_planned_service_not_enouth_money_notification"),
-                    g_i18n:getText(nextServiceType)
-                )
+                g_i18n:getText("ads_spec_next_planned_service_not_enouth_money_notification"),
+                g_i18n:getText(nextServiceType)
             )
-            if g_currentMission.hud ~= nil
-                and g_currentMission.hud.addSideNotification ~= nil
-                and vehicle:getOwnerFarmId() == g_currentMission:getFarmId() then
-                g_currentMission.hud:addSideNotification({ 1, 1, 1, 1 }, notEnoughMoneyText)
-            end
+            showServiceNotice(vehicle, notEnoughMoneyText, "warning", "repair")
             ADS_VehicleChangeStatusEvent.send(vehicle, completionText)
         end
     else
@@ -9906,18 +9965,12 @@ function M.cancelService(vehicle)
         vehicle.spec_enterable:setIsTabbable(true)
     end
 
-    local cancelText = string.format(
-        "%s: %s %s",
-        vehicle:getFullName(),
-        g_i18n:getText(serviceType),
-        g_i18n:getText("ads_spec_maintenance_cancelled_notification")
+    local cancelMessage = string.format(
+        g_i18n:getText("ads_spec_maintenance_cancelled_notification"),
+        g_i18n:getText(serviceType)
     )
 
-    if g_currentMission.hud ~= nil
-        and g_currentMission.hud.addSideNotification ~= nil
-        and vehicle:getOwnerFarmId() == g_currentMission:getFarmId() then
-        g_currentMission.hud:addSideNotification({ 1, 1, 1, 1 }, cancelText)
-    end
+    showServiceNotice(vehicle, cancelMessage, "info", "repair")
 
     if vehicle.isServer and lastEntry ~= nil then
         ADS_LogEntrySyncEvent.sendToClients(vehicle, lastEntry)
@@ -9933,7 +9986,7 @@ function M.cancelService(vehicle)
 
     M.raiseDirty(vehicle)
 
-    ADS_VehicleChangeStatusEvent.send(vehicle, cancelText)
+    ADS_VehicleChangeStatusEvent.send(vehicle, vehicle:getFullName() .. ": " .. cancelMessage)
 end
 
 -- ==========================================================

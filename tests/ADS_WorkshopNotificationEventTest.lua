@@ -91,6 +91,7 @@ g_messageCenter = {publish = function(_, messageType, arg)
 end}
 g_farmManager = {}
 
+dofile("scripts/ADS_Utils.lua")
 dofile("scripts/events/ADS_VehicleChangeStatusEvent.lua")
 
 translations = {
@@ -122,6 +123,32 @@ broadcastEvent:run(serverConnection)
 assertEqual(notifications[1],
     "Трактор: 9: Inspection complete. Work starting: repair — radiator.",
     "the receiving client uses its own localization")
+
+local cards = {}
+ADS_Hud = {showSideNotice = function(title, body, kind, icon)
+    cards[#cards + 1] = {title = title, body = body, kind = kind, icon = icon}
+    return true
+end}
+translations.ads_ws_notification_work_completed = "%s : Tous les travaux sont terminés."
+ADS_VehicleChangeStatusEvent.sendLocalized(vehicle,
+    "ads_ws_notification_work_completed", {"Tracteur : 9"})
+assertEqual(#notifications, 1, "the native notification is skipped when the card consumes the notice")
+assertEqual(#cards, 1, "the host receives one card")
+assertEqual(cards[1].title, "Tracteur : 9", "the complete subject is shown as the title")
+assertEqual(cards[1].body, "Tous les travaux sont terminés.", "the body omits the repeated subject")
+assertEqual(cards[1].kind, "success", "work completion uses the success accent")
+assertEqual(cards[1].icon, "done", "work completion uses the completion icon")
+
+local workCompletedEvent = broadcastEvent
+g_dedicatedServer = {}
+workCompletedEvent:run(serverConnection)
+g_dedicatedServer = nil
+currentFarmId = 7
+workCompletedEvent:run(serverConnection)
+assertEqual(#cards, 1, "a headless server and unrelated farm do not receive the card")
+currentFarmId = 4
+ADS_Hud = nil
+broadcastEvent = localizedEvent
 
 local writtenVehicle = nil
 local writtenText = nil

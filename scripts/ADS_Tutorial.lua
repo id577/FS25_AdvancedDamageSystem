@@ -4,6 +4,7 @@
 -- Personal history and display decisions stay on the local client in SP/MP.
 -- Remote clients use only native or already replicated data. Server-derived
 -- conditions remain available to the host, without extending the wire protocol.
+-- The Service Point Editor tip is part of the general rotation, even on foot.
 -- Only shown messages complete learning. Sampled event sequences are baselines,
 -- never a queue. Missed events and general tip intervals expire on that tick.
 -- Road drag and soil entry advice requires a moving, lowered, unfolded tool.
@@ -77,6 +78,11 @@ M.BY_THE_WAY_TIPS = {
         messageId = "SELF_SERVICE",
         messageKey = "ads_tutorial_self_service_message",
         titleKey = "ads_tutorial_self_service_title"
+    },
+    {
+        messageId = "SERVICE_POINT_EDITOR",
+        messageKey = "ads_tutorial_service_point_editor_message",
+        titleKey = "ads_pointEditor_title"
     },
     {
         messageId = "CONSUMABLES_WEAR",
